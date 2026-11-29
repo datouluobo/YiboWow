@@ -1,0 +1,76 @@
+{
+  "resources": 576,
+  "missingEnglish": [],
+  "extraEnglish": [],
+  "duplicateKeys": [],
+  "formatMismatch": [],
+  "unknownKeys": [],
+  "hardcoded": [],
+  "layoutReview": [
+    {
+      "path": "YiboQuestBlocker/Common/AccountPage.lua",
+      "line": 305
+    },
+    {
+      "path": "YiboQuestBlocker/Common/AccountPage.lua",
+      "line": 311
+    },
+    {
+      "path": "YiboQuestBlocker/Common/AccountPage.lua",
+      "line": 338
+    },
+    {
+      "path": "YiboQuestBlocker/Common/AccountPage.lua",
+      "line": 357
+    },
+    {
+      "path": "YiboQuestBlocker/Common/AccountPage.lua",
+      "line": 360
+    },
+    {
+      "path": "YiboQuestBlocker/Common/AccountPage.lua",
+      "line": 364
+    }
+  ],
+  "exceptions": [
+    {
+      "path": "YiboQuestBlocker/Common/TocHint.lua",
+      "line": 3,
+      "text": "\"|cff20e070[Yibo]|r YiboQuestBlocker：未选择适用的目标 TOC，请安装匹配客户端的插件包。\"",
+      "reason": "Missing-target hint uses client language before Core can initialize."
+    },
+    {
+      "path": "YiboQuestBlocker/Mists/Migrations.lua",
+      "line": 108,
+      "text": "\"以上\"",
+      "reason": "Legacy levelOp value read only while migrating saved settings; preserve the stored token."
+    },
+    {
+      "path": "YiboQuestBlocker/Mists/Migrations.lua",
+      "line": 110,
+      "text": "\"以下\"",
+      "reason": "Legacy levelOp value read only while migrating saved settings; preserve the stored token."
+    },
+    {
+      "path": "YiboQuestBlocker/Mists/Migrations.lua",
+      "line": 112,
+      "text": "\"等于\"",
+      "reason": "Legacy levelOp value read only while migrating saved settings; preserve the stored token."
+    },
+    {
+      "path": "YiboQuestBlocker/Mists/Migrations.lua",
+      "line": 114,
+      "text": "\"至\"",
+      "reason": "Legacy levelOp value read only while migrating saved settings; preserve the stored token."
+    }
+  ],
+  "addons": {
+    "YiboQuestBlocker": {
+      "shippedFiles": 19,
+      "hardcodedCandidates": 0,
+      "localizedReferences": 77,
+      "regions": {}
+    }
+  },
+  "catalogReview": []
+}

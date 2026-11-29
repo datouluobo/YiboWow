@@ -1,9 +1,10 @@
 -- Real Mists scanner/store/queue with a chronological virtual client clock.
-local clock, timers, inbox, total, shown, behaviour, calls, headers, fullReads, scans
+local clock, timers, inbox, total, shown, behaviour, calls, headers, fullReads, scans, chat
 local character = { id = "queue-test", name = "Collector", realm = "Realm" }
 function CreateFrame() return { HookScript = function(self, name, fn) self[name] = fn end } end
 function GetTime() return clock end
 function GetServerTime() return 1000 + math.floor(clock) end
+DEFAULT_CHAT_FRAME = { AddMessage = function(_, message) chat[#chat + 1] = message end }
 MailFrame = { IsShown = function() return shown end, HookScript = function() end }
 C_Timer = { After = function(delay, callback) timers[#timers + 1] = { at = clock + delay, callback = callback } end }
 local function Advance(seconds)
@@ -73,6 +74,7 @@ local function Normal(index, slot)
 end
 local function Reset(mails)
     clock, timers, inbox, total, shown, behaviour, calls, headers, fullReads, scans = 0, {}, mails, #mails, true, Normal, {}, 0, 0, 0
+    chat = {}
     Q.state, Q.pending, Q.actions, Q.preflight, Q.onSuccess = "idle", nil, {}, nil, nil
     Q.requestInterval, Q.notifyPending, Q.pauseCode, Q.cooldownUntil, Q.responseLatency = 0.25, nil, nil, nil, nil
     S.open, S.updated, S.lastError, S.validAt, S.scheduledScan = true, true, nil, nil, nil
@@ -100,6 +102,18 @@ local function Complete(count)
     assert(Archives() == count and not S.lastError and not S.refreshPending)
 end
 Q:Install()
+
+Reset({ Mail("Single attachment", { Item(101, 1) }) })
+Start(); Advance(2); Complete(1)
+assert(#chat == 0 and Q.message == A:T("UI.TEXT_0404"), "Single-letter success stays in the inbox")
+
+Reset({ Mail("Several attachments", { Item(101, 1), Item(102, 2) }, 1) })
+Start(); Advance(2); Complete(3)
+assert(#chat == 0, "Several actions on one letter are still a single-letter collection")
+
+Reset({ Mail("First letter", { Item(101, 1) }), Mail("Second letter", { Item(102, 1) }) })
+Start(); Advance(2); Complete(2)
+assert(#chat == 1 and chat[1]:find(A:T("UI.TEXT_0405"), 1, true), "A multi-letter collection prints one summary")
 
 -- AH returns can expose an empty row before the client removes it. The next
 -- request must rebase instead of pausing at the old selected inbox index.

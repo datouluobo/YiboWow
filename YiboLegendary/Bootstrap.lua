@@ -254,8 +254,11 @@ SlashCmdList.YIBOLEGENDARY = function(command)
     elseif command:match("^test%s+") then
         local targetID, nodeID = command:match("^test%s+(%S+)%s*(%S*)")
         local store, character = Addon:GetCharacterStore()
-        local ok, message = character and Addon.Model:SetTestProjection(character.id, string.upper(targetID or ""), nodeID ~= "" and nodeID or nil)
-        Addon:Print(ok and self:T("CHAT.TEST_UPDATED") or (message or self:T("CHAT.TEST_FAILED")))
+        local ok, message
+        if character then
+            ok, message = Addon.Model:SetTestProjection(character.id, string.upper(targetID or ""), nodeID ~= "" and nodeID or nil)
+        end
+        Addon:Print(ok and Addon:T("CHAT.TEST_UPDATED") or (message or Addon:T("CHAT.TEST_FAILED")))
         if ok then Addon:Refresh("test") end
     else
         Addon.UI:ToggleDetails()

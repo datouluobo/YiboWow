@@ -34,7 +34,6 @@ local function RefreshOverview(parent, context)
         end, function(message) return tostring(message) end)
         if not ok then
             page.lastError = result
-            Core:Print(Core:Text("FORMAT.PAGE_CALLBACK_FAILED", page.title, tostring(page.addonName), callbackName, tostring(result)))
             return nil
         end
         return result

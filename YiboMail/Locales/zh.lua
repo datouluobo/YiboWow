@@ -395,7 +395,6 @@ if Core and Core.Locale and type(Core.Locale.Register) == "function" then
         ["UI.TEXT_0297"] = "快捷收件人已改变，请重新选择。",
         ["UI.TEXT_0298"] = "快捷格",
         ["UI.TEXT_0299"] = "快捷格不可用。",
-        ["UI.TEXT_0300"] = "快捷格已保存。",
         ["UI.TEXT_0301"] = "急",
         ["UI.TEXT_0302"] = "恢复",
         ["UI.TEXT_0303"] = "恢复收件人规则",

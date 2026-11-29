@@ -1,0 +1,6 @@
+## Interface: 50504
+## Title: |cff20e070[Yibo]|r YQB Migration Probe
+## X-Yibo-Probe-Target: Mists
+## SavedVariables: YiboQuestMigrationProbeMistsDB
+
+Probe.lua

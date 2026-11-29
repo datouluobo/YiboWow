@@ -196,7 +196,6 @@ if Core and Core.Locale and type(Core.Locale.Register) == "function" then
         ["TEXT.PAGES_AF8438"] = " pages",
         ["TEXT.PERSONAL_BANK_225443"] = "Personal Bank",
         ["TEXT.PERSONAL_BANK_32E155"] = "Personal Bank · ",
-        ["TEXT.PERSONAL_BANK_SCAN_FAILED_D_OF_D_CONTAINER_0C2648"] = "Personal bank scan failed: %d of %d containers could not be read.",
         ["TEXT.PLUS_A298C2"] = "Plus ",
         ["TEXT.PREVIOUS_GUILD_380DF6"] = "Previous Guild",
         ["TEXT.QUANTITY_MUST_BE_A_WHOLE_NUMBER_FROM_1_TO_EE5267"] = "Quantity must be a whole number from 1 to 100,000,000.",

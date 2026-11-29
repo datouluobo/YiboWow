@@ -112,6 +112,15 @@ function Addon:SetCurrencyDisplay(reference, surface, visible)
     return true
 end
 
+function Addon:ToggleHoverCurrency(reference)
+    local entry = self:GetCatalogEntry(reference)
+    if not entry then return false end
+    local enabled = not self:IsMonitored(entry)
+    return self:SetCurrencyDisplay(entry.id, "hover", enabled)
+end
+
+function Addon:GetMonitoredCount() return #self:GetMonitoredCatalog() end
+
 function Addon:IsHoverTransposed()
     return self:GetSettings().hoverTranspose == true
 end

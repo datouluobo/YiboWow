@@ -147,7 +147,7 @@ function Queue:NextReturn()
     if not action then
         self.state, self.message = "complete", Addon:T(plan.deleteEmpty and "EMPTY_MAIL.SUMMARY" or "RETURN.SUMMARY", self.completed, plan.skipped)
         Addon.Scanner:Schedule(true)
-        if Addon:GetInboxPreferences().showSummary then Addon:Print(self.message) end
+        if #self.actions > 1 and Addon:GetInboxPreferences().showSummary then Addon:Print(self.message) end
         self:Notify(); return
     end
     local batch = self.batchToken

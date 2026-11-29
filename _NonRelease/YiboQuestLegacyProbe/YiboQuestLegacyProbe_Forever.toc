@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: |cff20e070[Yibo]|r YQB Migration Legacy Probe
+## X-Yibo-Probe-Target: Forever
+## X-Yibo-Probe-Phase: bridge
+## SavedVariables: YiboQuestLegacyProbeForeverDB
+## LoadOnDemand: 1
+
+Bridge.lua

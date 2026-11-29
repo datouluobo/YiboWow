@@ -215,7 +215,7 @@ function Queue:ProcessNext()
         return
     end
     Addon.runtime.queueState = "USING"
-    local pending = { itemID = item.itemID, bag = bag, slot = slot, slotItemID = item.itemID, slotCount = item.count, beforeTotal = Addon.BagAdapter:GetTotalItemCount(item.itemID), retries = Addon.runtime.failures[item.itemID] or 0, startedAt = GetTime and GetTime() or 0, token = Addon.runtime.generation }
+    local pending = { itemID = item.itemID, itemLink = item.link, bag = bag, slot = slot, slotItemID = item.itemID, slotCount = item.count, beforeTotal = Addon.BagAdapter:GetTotalItemCount(item.itemID), retries = Addon.runtime.failures[item.itemID] or 0, startedAt = GetTime and GetTime() or 0, token = Addon.runtime.generation }
     Addon.runtime.pending = pending
     if Addon.BindConfirmAssist then Addon.BindConfirmAssist:Arm(pending) end
     pending.usingItem = true
@@ -271,6 +271,10 @@ function Queue:ResolvePending(fromBagEvent)
     end
     if used == true then
         if Addon.BindConfirmAssist then Addon.BindConfirmAssist:AwaitPossibleBind(pending) end
+        if Addon.db.notificationMode == "verbose" then
+            local label = pending.itemLink or Addon:T("ITEM.UNKNOWN", pending.itemID)
+            Addon:Print(Addon:T("QUEUE.OPENED", label), "verbose")
+        end
         Addon.runtime.failures[pending.itemID] = nil; Addon.runtime.pending = nil; Addon.runtime.queueState = "READY"; Addon.runtime.pauseReason = nil; self:RequestScan(); return
     end
     if fromBagEvent then return end

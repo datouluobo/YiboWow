@@ -93,20 +93,21 @@ local function CollectDefinitions(definitions, eventName)
         local ok, data, state, changedKeys = xpcall(function()
             return definition.Collect(context)
         end, function(message) return tostring(message) end)
-        if ok then
-            if state == nil then state = "known" end
-            if DataDomains:IsStateValid(state) and (state ~= "known" or type(data) == "table") then
-                context.changedKeys = state == "known" and changedKeys or nil
-                -- Failure/partial results cannot replace the last good values.
-                -- A known empty table is an explicit, successful empty snapshot.
-                Core._private.CommitCollectedDomain(character.id, definition.id, state == "known" and data or nil, state, context)
-            else
-                if DataDomains:IsStateValid(state) then Core:Print(Core:Text("CORE.DOMAIN_INVALID_DATA", definition.id))
-                else Core:Print(Core:Text("CORE.DOMAIN") .. definition.id .. Core:Text("CORE.RETURNED_AN_INVALID_STATE") .. tostring(state)) end
-                Core._private.CommitCollectedDomain(character.id, definition.id, nil, "error", context)
-            end
+        if state == nil then state = "known" end
+        local validState = DataDomains:IsStateValid(state)
+        if ok and validState and (state ~= "known" or type(data) == "table") then
+            if state == "known" then definition.collectionErrorReported = nil end
+            context.changedKeys = state == "known" and changedKeys or nil
+            -- Failure/partial results cannot replace the last good values.
+            -- A known empty table is an explicit, successful empty snapshot.
+            Core._private.CommitCollectedDomain(character.id, definition.id, state == "known" and data or nil, state, context)
         else
-            Core:Print(Core:Text("CORE.DOMAIN") .. definition.id .. Core:Text("CORE.COLLECTION_FAILED") .. tostring(data))
+            if not definition.collectionErrorReported then
+                definition.collectionErrorReported = true
+                if not ok then Core:Print(Core:Text("CORE.DOMAIN") .. definition.id .. Core:Text("CORE.COLLECTION_FAILED") .. tostring(data))
+                elseif validState then Core:Print(Core:Text("CORE.DOMAIN_INVALID_DATA", definition.id))
+                else Core:Print(Core:Text("CORE.DOMAIN") .. definition.id .. Core:Text("CORE.RETURNED_AN_INVALID_STATE") .. tostring(state)) end
+            end
             Core._private.CommitCollectedDomain(character.id, definition.id, nil, "error", context)
         end
         count = count + 1

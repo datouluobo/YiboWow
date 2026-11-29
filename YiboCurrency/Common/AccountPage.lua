@@ -19,12 +19,9 @@ local function IconText(entry, size, preview)
     return "|T" .. tostring(Addon:GetIcon(entry)) .. ":" .. size .. ":" .. size .. ":0:0|t " .. EntryTitle(entry, preview)
 end
 local function EntryColumnWidth(entry, iconSize, fontSize, preview)
-    if MISTS_LABEL_CHARACTERS or (preview and entry.preservePreviewLabel) then
-        -- This matrix subtracts its own cell padding from the column width.
-        local width = Theme:GetIconTextColumnWidth(iconSize, fontSize, EntryTitle(entry, preview), MISTS_LABEL_CHARACTERS)
-        return math.max(52, width - Theme.Table.cellPadding + Theme.Space.sm)
-    end
-    return math.max(52, Theme:MeasureText(fontSize or Theme.Font.assist, entry.title) + (iconSize or 18) + Theme.Space.md)
+    -- This matrix subtracts its own cell padding from the column width.
+    local width = Theme:GetIconTextColumnWidth(iconSize, fontSize, EntryTitle(entry, preview), MISTS_LABEL_CHARACTERS)
+    return math.max(52, width - Theme.Table.cellPadding + Theme.Space.sm)
 end
 local function CharacterColor(character)
     local color = RAID_CLASS_COLORS and character and RAID_CLASS_COLORS[character.class or ""]
@@ -113,6 +110,7 @@ local function AddEntryTooltip(row, character)
             text = Addon:FormatExact(value, entry)
         end
         GameTooltip:AddDoubleLine(DisplayName(character), text)
+        if Addon.AddCurrencyDetailLines then Addon:AddCurrencyDetailLines(character, entry) end
         local weekly = Addon.FormatWeeklyProgress and Addon:FormatWeeklyProgress(value, entry)
         if weekly then GameTooltip:AddLine(weekly, Theme.Colors.muted[1], Theme.Colors.muted[2], Theme.Colors.muted[3]) end
         if state ~= "known" and Addon.StateDescription then
@@ -124,10 +122,10 @@ local function AddEntryTooltip(row, character)
     GameTooltip:Show()
 end
 
-local function ConfigureToolbar(parent, characters)
+local function ConfigureToolbar(parent, characters, entries)
     local toolbar = parent.currencyToolbar; toolbar:SetShown(true)
     local label = toolbar.label or Text(toolbar, "LEFT"); toolbar.label = label; label:ClearAllPoints(); label:SetPoint("LEFT", 0, 0)
-    label:SetText(Addon:T("UI.DISPLAY_SUMMARY", #Addon:GetDisplayCatalog(false), #Addon:GetCatalog(), Addon:GetMonitoredCount(), #characters)); label:SetTextColor(Theme.Colors.muted[1], Theme.Colors.muted[2], Theme.Colors.muted[3]); label:Show()
+    label:SetText(Addon:T("UI.DISPLAY_SUMMARY", #entries, #Addon:GetCatalog(), Addon:GetMonitoredCount(), #characters)); label:SetTextColor(Theme.Colors.muted[1], Theme.Colors.muted[2], Theme.Colors.muted[3]); label:Show()
     -- The page summary belongs to this toolbar, but all paging chrome belongs
     -- to Core at the matrix header. Hide any legacy controls retained by an
     -- already-created frame pool.
@@ -144,7 +142,7 @@ local function PinHeaderToDivider(header, inset)
     header.label:ClearAllPoints(); header.label:SetPoint("TOPLEFT", header, "TOPLEFT", inset, 0); header.label:SetPoint("BOTTOMRIGHT", header, "BOTTOMRIGHT", -inset, 0)
 end
 
-function Addon:RenderCurrencyTable(scroll, body, frames, entries, width, rowHeight, render)
+local function RenderCurrencyTable(scroll, body, frames, entries, width, rowHeight, render)
     for index, entry in ipairs(entries) do
         local row = frames[index]
         if not row then
@@ -195,7 +193,7 @@ local function Layout(parent, context, columns, rows, preview, projection)
         x = x + column.width
     end
     for index = #columns + 1, #parent.currencyHeaders do parent.currencyHeaders[index]:Hide() end
-    Addon:RenderCurrencyTable(parent.currencyScroll, parent.currencyBody, parent.currencyRows, rows, x, ROW_HEIGHT, function(row, entry)
+    RenderCurrencyTable(parent.currencyScroll, parent.currencyBody, parent.currencyRows, rows, x, ROW_HEIGHT, function(row, entry)
         local rowEntry = entry
         row.preview = preview
         if row.hoverToggle then row.hoverToggle:Hide() end
@@ -317,20 +315,14 @@ function Addon:RefreshCurrencyPage(parent, context)
     local currencyWidth, totalWidth = MainFixedWidths(entries, characters, projection, preview)
     local characterWidth = CharacterColumnWidth(characters, context, entries, projection)
     local minimum = MinimumCharacterWidth(characters, context, entries, projection)
-    -- On MoP, paginate character columns before shortening measured currency labels.
-    if not MISTS_LABEL_CHARACTERS then
-        currencyWidth = math.min(currencyWidth, math.max(160, available - totalWidth - #characters * minimum))
-    end
+    -- Paginate character columns before shortening measured currency labels.
     if not preview then
-        if not MISTS_LABEL_CHARACTERS then
-            currencyWidth = math.min(currencyWidth, math.floor(available * 0.48))
-        end
         totalWidth = math.min(totalWidth, math.floor(available * 0.23))
         minimum = math.min(minimum, math.max(1, available - currencyWidth - totalWidth))
     end
     characterWidth = Core.AccountView:FitRepeatedColumnWidth(available, currencyWidth + totalWidth, #characters, characterWidth, minimum)
     shown, pageInfo = Core.AccountView:GetColumnPage(PAGE_ID, "matrix", characters, available, currencyWidth + totalWidth, characterWidth)
-    if not preview then ConfigureToolbar(parent, characters) end
+    if not preview then ConfigureToolbar(parent, characters, entries) end
     columns = { { kind="currency", title=Addon:T("CURRENCY.CURRENCY_219994"), width=currencyWidth, justify="LEFT" }, { kind="total", title=Addon:T("CURRENCY.TOTAL_3AF1AC"), width=totalWidth, justify="CENTER" } }
     for _, character in ipairs(shown) do columns[#columns + 1] = { kind="character", character=character, width=characterWidth, justify="CENTER" } end
     for _, entry in ipairs(entries) do entry.tooltipCharacters = characters end
@@ -370,7 +362,7 @@ function Addon:GetCurrencySurfaceMetrics(context)
         local currencyWidth = columns[2] and columns[2].width or 0
         for index, column in ipairs(columns) do
             width = width + column.width
-            if MISTS_LABEL_CHARACTERS and index > 1 then currencyWidth = math.max(currencyWidth, column.width) end
+            if index > 1 then currencyWidth = math.max(currencyWidth, column.width) end
         end
         local fixedHeight = inset.top + Theme:GetCharacterHeaderHeight(context) + inset.bottom
         return { minContentWidth = columns[1].width + currencyWidth + inset.left + inset.right,
@@ -384,7 +376,7 @@ function Addon:GetCurrencySurfaceMetrics(context)
     local minWidth = 420
     if preview then
         minWidth = currencyWidth + totalWidth + (#characters > 0 and columnWidth or 0) + inset.left + inset.right
-    elseif MISTS_LABEL_CHARACTERS then
+    else
         local characterFloor = #characters > 0 and MinimumCharacterWidth(characters, context, entries, projection) or 0
         minWidth = math.max(minWidth, currencyWidth + totalWidth + characterFloor + inset.left + inset.right)
     end

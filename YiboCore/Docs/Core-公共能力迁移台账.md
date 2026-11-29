@@ -2,6 +2,8 @@
 
 2026-11-29 YiboCrafting Forever 0.3.0 通过 CAP-003 的 `item-resolver:2` 读取和按需请求物品信息，复用 CAP-004 的矩阵与悬停以及 CAP-009 双语资源。配套 Core Forever 0.4.0 / API14，基础能力缺失时在写库前停止。离线回放通过，客户端悬停和覆盖更新待验。[验收记录](../../YiboCrafting/Docs/Forever-专业与配方最小适配与验收.md#配方悬停与名称目录)
 
+2026-11-28 Currency（CAP-001／004／009，MoP 1.1.4／Forever 0.2.0 工作树）。Forever 主窗复用已有图文宽度、角色范围、表头、分页与单元格提示。继续使用 API13、既有能力门槛及 owner 双语资源。双端离线与包检查通过，新布局的实机范围待验。[双端验收](../../YiboCurrency/Docs/双端货币目标-第三批验收.md#无限服跨角色主窗与货币列宽)
+
 2026-11-27 Currency Mists 1.1.3 工作树 CAP-004 接入既有 Core 图文列宽测量，仅用于至尊石系列悬停短名。API13 保持并检查实际方法。MoP 双语、Forever 回归及双目标构建预检通过，MoP 实机待验。[目录与显示验收](../../YiboCurrency/Docs/货币目录与显示管理-实施与验收.md#2026-11-27-mop-至尊石悬停名称)
 
 2026-11-27 Currency Forever 0.1.9 工作树 CAP-004 接入 Core 图标加文字列宽测量，用于悬停金币字段，并在初始化检查实际方法。API13 和既有能力版本沿用。普通与转置单金币离线验证和双端构建预检通过，实机待验。[主窗复验与列宽](../../YiboCurrency/Docs/双端货币目标-第三批验收.md#主窗截图复验与金币列宽)
@@ -11,7 +13,6 @@
 2026-11-27 Currency 第二批设置共享（CAP-003／CAP-004／CAP-009，Mists 1.1.3／Forever 0.1.9 工作树）。共用 Core 物品选择与确认、动态主窗字段、悬停列分页和语言服务。API13 及能力版本沿用，Forever 入口补查字段读写、确认和按宽分页方法。本次接入范围部分接入，双端离线与构建通过，实机待验。[第二批验收](../../YiboCurrency/Docs/双端设置与悬停转置-第二批验收.md)
 
 2026-11-27 Currency 第一批表格共享（CAP-001／CAP-004／CAP-009，Mists 1.1.3／Forever 0.1.9 工作树）。Forever 共用 Core 角色表头、颜色、列宽、分页与滚动视口，动态字段补查 `account-dynamic-fields:1`，沿用 API13、`account-surface-budget:2` 和语言服务。双端离线回放与构建通过，本批新增接入范围为部分接入，实机待验。[双端验收](../../YiboCurrency/Docs/双端目录与表格共享-第一批验收.md)
-
 
 2026-11-18 YiboMail Forever收件表面：CAP-003复用Core.ItemConfirmation:Show完成批量退信/空信删除确认，API13与既有能力保持，初始化对collect增加Show方法检查，缺失在业务写库前停止；CAP-004/007/009沿用托管账号页、GUID与owner语言。真实目标清单UI安装/缺依赖/队列和退信离线通过，客户端确认与操作待验，记部分接入。见[Mail整体记录](../../YiboMail/Docs/Forever-整体适配方案-2026-11-17.md)。
 
@@ -24,6 +25,8 @@
 2026-11-11 Vault Forever 0.6.3-api1 主窗复用 CAP-002 输入、CAP-003 物品解析、CAP-004 托管页和下拉、CAP-007 GUID、CAP-009 双语资源。API13 和能力版本沿用，启动补查公开下拉方法。3145 项 Forever 模拟和双目标构建通过，实机待验。
 
 2026-11-27 Vault 主窗第三批，MoP 1.4.0-api1 搜索名称接入 CAP-003 的 `ItemResolver:GetInfo`，与 Forever 0.8.0-api1 共用名称／ID 匹配和持有者归组。沿用 API14、`item-resolver:1` 及启动方法检查。CAP-002／004／007／009 继续使用公共输入、页面与控件、角色身份及既有语言资源。两端规格、构建及安装包干净和覆盖回放通过，游戏内交互待验，CAP-003 部分接入。[实施记录](../../YiboVault/Docs/Forever-MoP基线接入-2026-11-20.md#2026-11-27-共用主窗浏览与搜索)
+
+2026-11-28 Crafting Forever 0.2.0 全目录主窗复用 CAP-004 的 Core 复选框与文字测量、CAP-009 的 owner 双语资源，以及 CAP-011 的权威专业档案判定角色是否拥有专业。沿用 API14 和现有能力门槛，启动补查控件和测量方法。155 项旧档回放、MoP 回归及双端构建预检通过，新增调用待实机验收。[全目录与验收](../../YiboCrafting/Docs/Forever-专业与配方最小适配与验收.md#2026-11-28-无限服主窗浏览全专业目录)
 
 2026-11-11 Crafting Forever 0.1.4 配方悬停矩阵复用 CAP-002 输入、CAP-004 服务器范围和列分页、CAP-007 GUID、CAP-009 语言、CAP-011 专业档案。API13 和能力版本沿用，增加公开方法门槛。108 项 Forever 模拟和双目标构建通过，实机待验。
 
@@ -723,6 +726,8 @@ Core 状态：**已提供（1.12.0 / API v13 起，语言服务仍兼容；当�
 
 证据：[实施与验收记录](../../Docs/Core系列中英文客户端适配-实施与验收记录.md)，`_NonRelease/Localization/{Core-Report,Workspace-Report}.md`。字符串数不是加权区域覆盖度。后续新增/修改区域触发接入；达到单插件收尾条件时固定能力基线并集中验证。Core 间接给旧业务页面提供英文壳，不等于该业务已接入语言服务。
 
+2026-11-26 CAP-009：YiboAutoOpen 确认开包成功的详细提示复用现有双语资源入口（Mists 独立模式沿用本地资源例外，Core 路径维持 API13／localization:1）。YiboLegendary 的 `/yle test` 结果与 YiboQuestBlocker 的播报设置标签继续使用各自 owner 的中英文资源（API14／localization:1）。任务屏蔽开关复用 CAP-004 工作台与 Core 复选框，保存到既有 `filters.reportChat`。离线覆盖双语命令结果、开包模式与设置开关，客户端待验。其它提示、能力最低版本及接入状态沿用历史记录。
+
 本轮仅修改 Core 运行代码及直接关联测试夹具；业务源代码没有因语言服务新增而迁移，CAP-001～008 状态保持。模拟布局中的 Fixture 是测试数据，不登记为插件接入。
 
 2026-10-11 CAP-009：本轮 Core 入口／设置新增18对资源（总497对），继续 Core:Text 与统一会话语言，未涉及业务源码语言迁移；严格静态检查零缺失／未知／参数差异／硬编码，客户端待验收。
@@ -1025,3 +1030,19 @@ Core 在 API14 下提供 `account-compact-layout:2`，包含试点的 v1 测宽�
 2026-11-27 Reputation Mists 1.8.0／Forever 0.2.0 共享矩阵，接入状态为部分接入。CAP-004／014 共用 Core 托管页、角色范围、视口预算 2、分页和字段显隐。CAP-001／007 共用角色表头、短名和 GUID 选择。CAP-002 使用 Core 输入，CAP-009 使用原 owner 双语资源，CAP-013 使用 `pixel-line:1` 的按边线框和像素锚点。启动继续要求 API14 和各目标所需能力，存档所有权、CAP-010 清理及 Mists CAP-005／008 目标操作沿用。两端实际清单和临时包回放通过，界面、语言及缩放实机待验。 [双端实施与验收](../../YiboReputation/Docs/双端共享矩阵-实施与验收.md)
 
 2026-11-27 Reputation 首轮截图修订复用 CAP-004／014 的视口预算 2、FitRepeatedColumnWidth 与角色分页，启动核对已有方法，API14 门槛沿用。CAP-009 双语资源更新旧快照、阵营排序与 Core 角色排序。Core 三端双语窗口 630 项、工作区回放和三端构建预检通过。Reputation 双端构建和 179 项打包回放通过，客户端布局待验。 [修订证据](../../YiboReputation/Docs/双端共享矩阵-实施与验收.md#首轮截图修订)
+
+2026-11-28 YiboCrafting 双端跨角色配方矩阵复核。Forever 在 API14 及紧凑布局 1 上新增 CAP-013 `pixel-line:1` 和共用矩阵方法检查，复用 Core 像素边框、行线及当前角色列描边。CAP-001／002／004／009／011／014 继续使用 Core 公开接口，MoP 既有 CAP-003／005／008 保留。实际清单双端回放通过，Forever 缺能力时在写库前停止，矩阵代码已接入，双端布局、交互与缩放实机待验。[Crafting 验收](../../YiboCrafting/Docs/Forever-专业与配方最小适配与验收.md#2026-11-28-双端跨角色配方矩阵)
+
+2026-11-28 YiboReputation 双端主矩阵和悬停补齐 CAP-013 列分隔线，复用 Core API14 `pixel-line:1` 的 `CreatePixelRule` 和 `SetPixelAnchor`。列坐标沿用共享矩阵的角色布局。双端构建和离线回归通过，新增格线与缩放效果待实机，状态为部分接入。[声望验收](../../YiboReputation/Docs/双端共享矩阵-实施与验收.md#2026-11-28-共享矩阵列分隔线)
+
+2026-11-28 YiboReputation 根据 Forever 实机截图补充 CAP-013 列缝底色，继续由 `CreatePixelRule` 提供固定物理宽度，由 `SetPixelAnchor` 对齐分隔线和进度槽。Forever 170 项及双端构建预检通过，第二轮观感待实机。[声望验收](../../YiboReputation/Docs/双端共享矩阵-实施与验收.md#2026-11-28-共享矩阵列分隔线)
+
+2026-11-28 YiboReputation 二次实机反馈后取消额外列缝底色，CAP-013 继续复用 Core 表头、按边框、像素竖线及进度锚点。Forever 当前缩放的主矩阵与关注悬停普通行实机复验通过，其他缩放及 MoP 新布局待验。[声望验收](../../YiboReputation/Docs/双端共享矩阵-实施与验收.md#2026-11-28-共享矩阵列分隔线)
+
+2026-11-28 按用户要求恢复 YiboReputation 原高进度条。CAP-013 固定底色限制在原有列间留白，表头与表体共用同色像素线。Forever 当前缩放的悬停和主矩阵已实机复验。[声望验收](../../YiboReputation/Docs/双端共享矩阵-实施与验收.md#2026-11-28-共享矩阵列分隔线)
+
+2026-11-28 YiboCrafting Forever 配方资料 Tooltip 新接入 CAP-003 `item-resolver:1`，调用公开 GetInfo，物品名暂不可读时显示稳定 ID。复用 CAP-004 Tooltip 与 CAP-009 双语资源。启动检查能力及方法，缺失时在写库前停止，最低 API14 沿用。真实 TOC 与旧档回放通过，交互及动态名称实机待验。[资料与验收](../../YiboCrafting/Docs/Forever-专业与配方最小适配与验收.md#2026-11-28-无限服专业配方资料)
+
+2026-11-28 YiboCrafting 双端成品交互共用后继续通过 CAP-003 ItemResolver:GetInfo 取原生链接，MoP 补方法检查，现有 API14／`item-resolver:1` 沿用。CAP-005／008 的 MoP 目标适配包在共用按钮外层，既有手势优先。双端离线通过，实机待验。[Crafting 验收](../../YiboCrafting/Docs/Forever-专业与配方最小适配与验收.md#双端共用成品图标和链接)
+
+2026-11-28 YiboCrafting Forever 的教学物品 Tooltip 使用 CAP-003 ItemResolver:GetInfo 的品质字段，最低 `item-resolver:2`，API14 沿用。旧能力在写库前停止，双端构建预检及 Forever 148 项回放通过，用户确认重载后书名号与品质颜色显示正常。[Crafting 验收](../../YiboCrafting/Docs/Forever-专业与配方最小适配与验收.md#配方来源交叉核对)

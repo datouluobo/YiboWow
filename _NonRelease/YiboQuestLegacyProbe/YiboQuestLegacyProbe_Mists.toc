@@ -1,0 +1,8 @@
+## Interface: 50504
+## Title: |cff20e070[Yibo]|r YQB Migration Legacy Probe
+## X-Yibo-Probe-Target: Mists
+## X-Yibo-Probe-Phase: bridge
+## SavedVariables: YiboQuestLegacyProbeMistsDB
+## LoadOnDemand: 1
+
+Bridge.lua

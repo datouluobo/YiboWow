@@ -51,6 +51,9 @@ end
 _G.CreateFrame = function(_, _, parent) return Node(parent) end
 _G.UIParent = Node()
 _G.GameTooltip = Node()
+function GameTooltip:ClearLines() self.lines = {} end
+function GameTooltip:AddLine(text) self.lines[#self.lines + 1] = { text } end
+function GameTooltip:AddDoubleLine(left, right) self.lines[#self.lines + 1] = { left, right } end
 _G.STANDARD_TEXT_FONT = "fixture"
 
 -- Mock Core
@@ -133,11 +136,6 @@ local mockCore = {
         SetFieldVisible = function(_, _, id, visible) fieldVisibility[id] = visible end,
         NotifyPageChanged = function() end,
         Toggle = function() end,
-        GetColumnPage = function(_, _, _, characters) return characters, {} end,
-        GetColumnPageByWidth = function(_, _, _, columns) return columns, {} end,
-        GetScrollSurfaceWidth = function() return 500 end,
-        FitRepeatedColumnWidth = function(_, _, _, _, width) return width end,
-        UpdateColumnPager = function() end,
     },
     Entry = {
         RegisterBusinessEntry = function() return true end,
@@ -156,6 +154,12 @@ local mockCore = {
 }
 _G.YiboCore = mockCore
 dofile("YiboCore/UI/Theme.lua")
+dofile("YiboCore/Util/CharacterSort.lua")
+dofile("YiboCore/Runtime/EntryConfig.lua")
+local pageAPI = mockCore.AccountView
+dofile("YiboCore/UI/AccountView.lua")
+for name, method in pairs(pageAPI) do mockCore.AccountView[name] = method end
+mockCore.AccountView.UpdateColumnPager = function(_, parent, _, _, info) parent.pageInfo = info end
 dofile("YiboCore/Runtime/Contracts.lua")
 dofile("YiboCore/UI/BusinessItemActions.lua")
 local Theme = mockCore.UITheme
@@ -218,6 +222,12 @@ if not supportsGoalActions then
     assertEqual(Addon.Store.db.goalSourceEpoch, nil, "Disabled goal features do not write goal metadata")
     Addon.Scanner.inWorld = true
     assertTrue(Addon.Scanner:Scan(true), "The base scanner remains usable")
+    local page = registeredPages[Addon.PAGE_ID]
+    local main = Node()
+    page.Create(main)
+    page.Refresh(main, { characters = { mockCore.Characters:GetCurrent() }, fields = { { id = "money" } } })
+    assertEqual(main.currencyRows[1].entry.id, "money", "Main matrix works without the optional goal capability")
+    assertEqual(actions.bindings[main.currencyRows[1].goalHits[3]], nil, "The coin cell has no action binding")
     print("ForeverDiscoverySpec optional goal capability fallback passed.")
     return
 end
@@ -347,7 +357,7 @@ local previewPageHost = Node()
 regPage.Create(previewPageHost, preview)
 local previewMetrics = regPage.GetSurfaceMetrics(preview)
 regPage.Refresh(previewPageHost, preview)
-local host = previewPageHost.currencyPreview
+local host = previewPageHost
 assertEqual(previewMetrics.scrollContentHeight, 2 * Theme.Table.rowHeight, "Only selected currencies are measured")
 assertEqual(host.currencyRows[1].entry.id, "currency:100", "Selected native field is rendered")
 assertEqual(host.currencyRows[1].cells[2]:GetText(), "—", "Native currency of unknown scope must not be summed")
@@ -359,25 +369,45 @@ assertEqual(host.currencyRows[2].cells[4]:GetText(), "Unknown", "Unavailable val
 Addon.Store.db.settings.customItems = { [100] = "Saved item" }
 _G.GetItemCount = function(itemID) if itemID == 100 then return 0 end end
 Addon.Store:CommitItems(currentID, { [100] = 0 }, 1100)
-local function MainContext()
+assertEqual(regPage.scope.mode, "realms", "The main window uses the Core realm scope")
+assertTrue(not regPage.scope.previewOnly, "Scope is available in both surfaces")
+local eligible = regPage.GetEligibleCharacters({ first, second, { id = "no-currency-data" } })
+assertEqual(#eligible, 2, "Both roles with a snapshot are eligible")
+assertEqual(eligible[1], first, "An offline character remains eligible")
+assertEqual(eligible[2], second, "The current character remains eligible")
+local function MainContext(width)
     local fields = {}
     for _, field in ipairs(regPage.GetFieldDefinitions()) do
         if mockCore.AccountView:GetFieldVisible(Addon.PAGE_ID, field.id) then fields[#fields + 1] = field end
     end
-    return { characters = { second }, fields = fields }
+    return { characters = eligible, fields = fields, surfaceAvailableWidth = width or 1200 }
 end
 local main = MainContext()
 local mainPageHost = Node()
 regPage.Create(mainPageHost, main)
 regPage.Refresh(mainPageHost, main)
-local mainHost = mainPageHost.currencyMain
-assertEqual(mainHost.itemRows[1].count:GetText(), "0", "Main table shows the same confirmed item value")
-assertEqual(mainHost.itemRows[1].name:GetText(), "Item 100 · ID 100", "Item and currency may share the same number")
-assertTrue(mainHost.balance.shown, "Main money visibility is independent of preview")
-local goldBinding = actions.bindings[mainHost.balanceGoal]
+local mainHost = mainPageHost
+assertEqual(mainHost.currencyRows[2].entry.id, "item:100", "Items and currencies have separate IDs")
+assertEqual(mainHost.currencyRows[2].cells[3]:GetText(), "Unknown", "An unscanned alt item stays unknown")
+assertEqual(mainHost.currencyRows[2].cells[4]:GetText(), "0", "Main table shows the same confirmed item value")
+assertEqual(mainHost.currencyRows[1].entry.id, "money", "Main money visibility is independent of preview")
+local goldCheckbox = mainHost.currencyRows[1].hoverToggle
+assertTrue(goldCheckbox:IsShown(), "The main table provides the row hover checkbox")
+goldCheckbox:GetScript("OnClick")(goldCheckbox)
+assertTrue(Addon:IsMonitored(mainHost.currencyRows[1].entry), "The main checkbox updates the shared preview field")
+goldCheckbox:GetScript("OnClick")(goldCheckbox)
+assertTrue(mainHost.currencyToolbar.refresh:GetScript("OnClick"), "The main table retains manual refresh")
+local goldHit = mainHost.currencyRows[1].goalHits[4]
+goldHit:GetScript("OnEnter")(goldHit)
+local changeLine
+for _, line in ipairs(GameTooltip.lines) do
+    if line[1] == "Session net change" then changeLine = line[2] end
+end
+assertTrue(changeLine ~= nil, "The current gold cell exposes the session change")
+local goldBinding = actions.bindings[goldHit]
 assertEqual(goldBinding.GetIntent().objectID, "money", "The gold balance offers the Core target action")
 assertEqual(goldBinding.GetIntent().scope.characterID, second.id, "Gold binds the current stable character ID")
-local _, unavailable = actions:Invoke(mainHost.balanceGoal)
+local _, unavailable = actions:Invoke(goldHit)
 assertEqual(unavailable, "unavailable", "Missing consumer is handled by Core")
 assertTrue(#coreMessages > 0, "Core reports that the action center is unavailable")
 
@@ -387,7 +417,7 @@ local consumer = assert(contracts:Register("TestConsumer", { kind = "service", n
     providerID = "TestConsumer:demands", version = { major = 1, minor = 0 }, methods = {
         Add = function(request) sharedIntent = request.intent; return { id = "test" } end,
     } }))
-assertTrue(actions:Invoke(mainHost.balanceGoal), "A late compatible consumer can accept the action")
+assertTrue(actions:Invoke(goldHit), "A late compatible consumer can accept the action")
 assertEqual(sharedIntent.objectID, "money", "Core forwards the gold intent")
 assertTrue(regPage.SetPreviewFieldVisible("item:100", true), "Item is independently selectable")
 local projected = Addon:GetCurrencyProjection({}, { second }, Addon:GetDisplayCatalog(true))
@@ -396,49 +426,60 @@ assertEqual(item.quantity, 0, "Preview projection sees the same item count")
 assertEqual(itemState, "known", "Preview projection sees the same item state")
 
 -- Core creates the instance once, then refreshes it for either surface.
-local previewWithGold = { preview = true, characters = { first, second }, surfaceAvailableWidth = 700 }
+local function PreviewContext(width)
+    return { preview = true, characters = eligible, surfaceAvailableWidth = width or 1200 }
+end
 assertTrue(regPage.SetPreviewFieldVisible("money", true), "Enable the gold row for the transition replay")
-regPage.Refresh(previewPageHost, main)
-local mainAfterPreview = previewPageHost.currencyMain
-assertTrue(mainAfterPreview:IsShown() and mainAfterPreview.balance:IsShown(), "Preview-first instance opens the main balance")
-assertTrue(not previewPageHost.currencyPreview:IsShown(), "The preview matrix is hidden under the main window")
-assertEqual(mainAfterPreview.balanceTitle:GetText(), "Current character money", "Main balance keeps the single-character label")
-assertEqual(mainAfterPreview.itemRows[1].count:GetText(), "0", "Main item counts still render after preview")
+regPage.Refresh(previewPageHost, MainContext())
+assertTrue(host.currencyToolbar:IsShown(), "Preview-first instance opens the main matrix")
+assertEqual(host.currencyRows[2].entry.id, "item:100", "Main fields are applied after preview")
+local reusedRows = host.currencyRows
+regPage.Refresh(previewPageHost, PreviewContext())
+assertTrue(not host.currencyToolbar:IsShown(), "Reopening preview hides the main controls")
+assertTrue(not host.currencyRows[1].hoverToggle:IsShown(), "Preview removes main-only row controls")
+assertEqual(host.currencyRows, reusedRows, "Changing surfaces reuses the matrix rows")
 
-regPage.Refresh(previewPageHost, previewWithGold)
-assertTrue(previewPageHost.currencyPreview:IsShown() and not mainAfterPreview:IsShown(), "Reopening preview hides the main balance and controls")
-assertEqual(previewPageHost.currencyPreview.currencyRows[1].entry.title, "Gold", "The multi-character preview row is named Gold")
-
-local otherPreviewFields = { "currency:100", "currency:200", "item:100" }
-for _, id in ipairs(otherPreviewFields) do regPage.SetPreviewFieldVisible(id, false) end
+for _, id in ipairs({ "currency:100", "currency:200", "item:100" }) do regPage.SetPreviewFieldVisible(id, false) end
 language = "zh"
-local chinesePreview = { preview = true, characters = { first, second }, surfaceAvailableWidth = 700 }
-regPage.Refresh(previewPageHost, chinesePreview)
-assertEqual(host.currencyRows[1].cells[1]:GetText():match("金币$"), "金币", "The Chinese preview renders the full gold label")
-local goldLabelWidth = Theme:GetIconTextColumnWidth(16, Theme.Font.body, "金币") - Theme.Table.cellPadding
-assertTrue(host.currencyRows[1].cells[1]:GetWidth() >= goldLabelWidth,
-    "The hover cell reserves readable width for the gold icon and both Chinese characters")
+mockCurrencyDetails[3402] = { name = "商人青睐", quantity = 0, icon = 135725 }
+assertTrue(Addon.Scanner:Scan(true), "Capture the merchant balance shown in the client")
+assertTrue(regPage.SetPreviewFieldVisible("currency:3402", true), "Select Merchant's Favor for hover")
+local chinesePreview = PreviewContext(300)
+regPage.Refresh(host, chinesePreview)
+local merchant = host.currencyRows[2]
+local label = "商人青睐"
+assertEqual(merchant.cells[1]:GetText():match(label .. "$"), label, "The Chinese preview uses the full merchant label")
+local labelWidth = Theme:GetIconTextColumnWidth(16, Theme.Font.body, label) - Theme.Table.cellPadding
+assertTrue(merchant.cells[1]:GetWidth() >= labelWidth, "A narrow hover preserves width for the icon and all four characters")
 Addon:GetSettings().hoverTranspose = true
-regPage.Refresh(previewPageHost, { preview = true, characters = { first, second }, surfaceAvailableWidth = 700 })
-assertEqual(host.currencyHeaders[2].label:GetText():match("金币$"), "金币", "The transposed column uses the same label")
-assertTrue(host.currencyHeaders[2]:GetWidth() >= Theme:GetIconTextColumnWidth(16, Theme.Font.body, "金币"),
-    "The transposed header has enough width for the gold icon and label")
+regPage.Refresh(host, PreviewContext())
+assertEqual(host.currencyHeaders[3].label:GetText():match(label .. "$"), label, "The transposed header uses the same merchant label")
+assertTrue(host.currencyHeaders[3]:GetWidth() >= labelWidth + 2, "The transposed header reserves both label insets")
 Addon:GetSettings().hoverTranspose = false
-for _, id in ipairs(otherPreviewFields) do regPage.SetPreviewFieldVisible(id, true) end
-regPage.Refresh(previewPageHost, { characters = { second }, fields = regPage.GetFieldDefinitions() })
-assertEqual(mainAfterPreview.balanceTitle:GetText(), "当前角色金币", "The Chinese main title still names the current character")
+assertTrue(Addon:SetCurrencyDisplay("currency:3402", "main", true), "Enable the merchant currency in the main matrix")
+regPage.Refresh(host, MainContext())
+assertEqual(host.currencyRows[2].cells[3]:GetText(), "12（上次）", "The other character retains its historical merchant balance")
+assertEqual(host.currencyRows[2].cells[4]:GetText(), "0", "The current merchant currency balance is confirmed zero")
+local currentOnly = MainContext(1)
+currentOnly.surfaceAvailableWidth = regPage.GetSurfaceMetrics(currentOnly).minContentWidth
+regPage.Refresh(host, currentOnly)
+assertTrue(host.pageInfo.pages > 1 and host.pageInfo.total == 2, "At minimum width the main matrix paginates the roster")
+assertEqual(host.currencyRows[2].cells[3]:GetText(), "0", "The initial page includes the current character")
+assertTrue(host.currencyRows[2].cells[1]:GetWidth() >= labelWidth, "Main pagination also preserves the full label")
+Addon:SetCurrencyDisplay("currency:3402", "main", false)
+regPage.SetPreviewFieldVisible("currency:3402", false)
+for _, id in ipairs({ "currency:100", "currency:200", "item:100" }) do regPage.SetPreviewFieldVisible(id, true) end
 language = "en"
 
-regPage.Refresh(mainPageHost, previewWithGold)
-assertTrue(mainPageHost.currencyPreview:IsShown() and not mainPageHost.currencyMain:IsShown(), "Main-first instance opens the preview matrix")
-assertEqual(mainPageHost.currencyPreview.currencyRows[1].entry.id, "money", "Main-first preview still reads the same gold field")
-regPage.Refresh(mainPageHost, main)
-assertTrue(mainPageHost.currencyMain:IsShown() and not mainPageHost.currencyPreview:IsShown(), "Returning to main hides the preview")
-assertEqual(mainPageHost.currencyMain.balance, mainHost.balance, "Revisiting main reuses its controls")
-assertEqual(previewPageHost.currencyPreview.currencyRows, host.currencyRows, "Revisiting preview reuses its matrix")
+regPage.Refresh(mainPageHost, PreviewContext())
+assertTrue(not mainHost.currencyToolbar:IsShown(), "A main-first instance hides the toolbar in preview")
+assertEqual(mainHost.currencyRows[1].entry.id, "money", "Main-first preview still reads gold")
+regPage.Refresh(mainPageHost, MainContext())
+assertTrue(mainHost.currencyToolbar:IsShown(), "Returning to main restores the toolbar")
+assertEqual(mainHost.currencyRows[2].entry.id, "item:100", "Returning to main restores the main fields")
 assertTrue(regPage.SetPreviewFieldVisible("money", false), "Restore the independently hidden money field")
 
--- Both tabs use the shared panel, with native fields limited to the existing hover surface.
+-- Both tabs use the shared panel with independent field settings for each surface.
 local settingsHost = Node()
 local settingsContext = {availableHeight = 460, notifyPageChanged = function() end}
 local createSettings = regPage.settings.CreateSettingsPanel
@@ -463,13 +504,13 @@ panel.rows[2].hover:GetScript("OnClick")(panel.rows[2].hover)
 assertTrue(Addon:SetCurrencyDisplay("currency:515", "main", true), "Unobserved built-ins can be shown prominently")
 assertTrue(not Addon:IsMonitored(Addon:GetCatalogEntry("currency:515")), "Selecting a built-in in the main window does not select it for hover")
 regPage.Refresh(mainPageHost, MainContext())
-assertEqual(mainHost.itemRows[1].count:GetText(), "15", "Main and hover use the same observed native balance")
-assertEqual(mainHost.itemRows[2].count:GetText(), "Unknown", "An unread built-in balance is unknown in the main window")
-assertEqual(mainHost.itemRows[3].count:GetText(), "0", "Native main rows preserve the separate item row")
+assertEqual(mainHost.currencyRows[2].cells[4]:GetText(), "15", "Main and hover use the same observed native balance")
+assertEqual(mainHost.currencyRows[3].cells[4]:GetText(), "Unknown", "An unread built-in balance is unknown in the main window")
+assertEqual(mainHost.currencyRows[4].cells[4]:GetText(), "0", "Native main rows preserve the separate item row")
 mockCurrencyDetails[100] = nil
 assertTrue(Addon.Scanner:Scan(true), "A scan may succeed with unavailable native currency")
 regPage.Refresh(mainPageHost, MainContext())
-assertEqual(mainHost.itemRows[1].count:GetText(), "Unknown", "An unread current native balance does not show an old amount as current")
+assertEqual(mainHost.currencyRows[2].cells[4]:GetText(), "Unknown", "An unread current native balance does not show an old amount as current")
 mockCurrencyDetails[100] = { name = "Honor Points", quantity = 15, icon = 1001 }
 assertTrue(Addon.Scanner:Scan(true), "Restore numeric observations for the remaining preview checks")
 panel.rows[2].main:GetScript("OnClick")(panel.rows[2].main)

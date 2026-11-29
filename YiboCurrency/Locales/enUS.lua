@@ -25,7 +25,7 @@ Core.Locale:Register("YiboCurrency", "en", {
     ["FOREVER.CUSTOM_NO_SESSION"] = "—",
     ["FOREVER.CUSTOM_CHOOSE"] = "Choose a tracked item",
     ["FOREVER.CUSTOM_EMPTY"] = "No custom items added",
-    ["FOREVER.CUSTOM_HELP"] = "Add or remove items by ID under Data and Cache. Counts cover items carried by the current character.",
+    ["FOREVER.CUSTOM_HELP"] = "Add or remove items by ID under Data and Cache. Counts show carried items for each recorded character.",
     ["FOREVER.CUSTOM_ITEM_LABEL"] = "%s · ID %s",
     ["FOREVER.CUSTOM_UNKNOWN"] = "Unknown",
     ["FOREVER.CUSTOM_STALE"] = "%s (last seen)",

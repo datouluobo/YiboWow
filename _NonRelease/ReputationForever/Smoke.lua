@@ -45,7 +45,7 @@ local function Boot(saved,configure,defaultManifest,localeCase)
     return e,c,e.YiboReputation,fire,Flush,data
 end
 local e,c,a,fire,flush,d=Boot()
-Check(a.initialized and a.VERSION=="0.3.0","Forever manifest starts")
+Check(a.initialized and a.VERSION=="0.3.2","Forever manifest starts")
 Check(not e.YiboReputationDB.settings and e.YiboReputationDB.sentinel=="mists","Mists save untouched")
 Check(not a.Migration and not a.FactionRegistry and not a.GoalTargets and not a.Nomi,"MoP catalogs and operations excluded")
 Check(not a.Scanner:Scan() and d.reads==0,"no native reads before world entry")
@@ -116,6 +116,12 @@ a.Store.db.characters[matrixAlt.id] = {observedAt=1, factions={}}
 local look = {preview=true,surfaceAvailableWidth=800,characters={c.Characters:GetCurrent(),matrixAlt}}
 a:RefreshMatrixView(panel,look)
 Check(Cell(panel,1,2).muted and Cell(panel,1,2).details[1]==a:T("STATE.NEEDS_LOGIN"),"missing observation stays unknown")
+local previewRow = panel.matrixRows[1]
+local seam = previewRow.columnRules[2]
+local _, _, _, seamX = seam:GetPoint(1)
+local _, _, _, headerX = panel.matrixHeaders[3]:GetPoint(1)
+Check(seam:IsShown() and seamX == headerX and not previewRow.progressBars[3].track:IsShown(),
+    "the column rule aligns with the header even when there is no progress track")
 a.Store.db.characters[matrixAlt.id].factions[9999] = {factionID=9999, name="Faction9999",
     reaction=5, minimum=3000, maximum=9000, value=4123, observedAt=1}
 a:NotifyChanged()
@@ -125,6 +131,20 @@ Check(Cell(panel,1,2).text=="1123" and not Cell(panel,1,2).delta
     and table.concat(Cell(panel,1,2).details,"|"):find(a:T("STATE.STALE"),1,true)
     and table.concat(Cell(panel,1,2).details,"|"):find(a:T("MATRIX.OBSERVED_AT",os.date("%m-%d %H:%M",1)),1,true),
     "saved progress stays unmarked in the cell and keeps its rank and timestamp in details")
+Check(previewRow.columnRules[2] == seam and seam:IsShown() and previewRow.progressBars[3].track:IsShown(),
+    "refresh reuses the same column rule when the track becomes visible")
+local rightTrack = previewRow.progressBars[3].track
+local point, _, from, trackX, trackY = rightTrack:GetPoint(1)
+local _, _, _, _, textY = previewRow.cells[3]:GetPoint(1)
+local _, _, _, gapRight = seam.gap:GetPoint(1)
+local inset = c.UITheme:GetPixelSize(previewRow, 3)
+Check(point == "LEFT" and from == "LEFT" and trackY == 0 and textY == 0
+    and rightTrack:GetHeight() == previewRow:GetHeight() - 2 * inset
+    and math.abs(trackX - seamX - inset) < 0.00001
+    and gapRight == trackX and seam.gap:GetWidth() == 2 * inset,
+    "fixed backing fits the original cell gap and leaves the full-height track and centered value intact")
+a:RefreshMatrixView(panel, {preview=true, surfaceAvailableWidth=800, characters={look.characters[1]}})
+Check(previewRow:IsShown() and not seam:IsShown() and not seam.gap:IsShown(), "reused rows hide separators for removed columns")
 a.Store.db.characters[matrixAlt.id] = nil
 a:NotifyChanged()
 c.AccountView:HidePreview(); c.AccountView:Toggle("reputation"); flush()
@@ -317,8 +337,11 @@ Check(exalted.text=="998" and exalted.fraction==0.998 and exalted.gainColor and 
 pdata.rows[1].currentStanding=42999
 pa.Scanner:Scan(); pdrain()
 local cappedExalted = Cell(pp,1)
+local completedRow = pp.matrixRows[1]
+local completedTrack = completedRow.progressBars[2].track
 Check(pp.matrixRows[1].cells[2]:GetText()==pa:T("STANDING.8") and cappedExalted.fraction==1
     and cappedExalted.details[1]==pa:T("STANDING.8") and cappedExalted.textColor
+    and completedTrack:GetHeight()==completedRow:GetHeight()-2*pc.UITheme:GetPixelSize(completedRow,3)
     and cappedExalted.baseColor ~= exalted.baseColor and not pp.matrixRows[1].progressBars[2].gain:IsShown(),
     "maximum standing uses a dark gold fill and a localized Exalted label")
 local se,sc,sa,sf,sflush,sd=Boot()

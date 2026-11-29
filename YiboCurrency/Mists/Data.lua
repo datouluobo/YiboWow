@@ -66,15 +66,8 @@ function Addon:SetVisible(entry, value)
     return self:SetCurrencyDisplay(entry, "main", value)
 end
 function Addon:IsMonitored(entry) return self:GetSettings().previewColumns[entry.id] == true end
-function Addon:GetMonitoredCount() return #self:GetMonitoredCatalog() end
 function Addon:SetMonitored(entry, value)
     return self:SetCurrencyDisplay(entry, "hover", value)
-end
-function Addon:ToggleHoverCurrency(reference)
-    local entry = self:GetCatalogEntry(reference)
-    if not entry then return false end
-    local enabled = not self:IsMonitored(entry)
-    return self:SetCurrencyDisplay(entry.id, "hover", enabled)
 end
 function Addon:GetIcon(entry)
     if entry.icon then return entry.icon end

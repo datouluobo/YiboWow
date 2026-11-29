@@ -3358,6 +3358,32 @@
       ]
     },
     {
+      "npcID": 4897,
+      "npcName": "海伦妮亚·奥德恩",
+      "zone": "尘泥沼泽",
+      "subZone": "塞拉摩岛",
+      "playerPosition": [66, 52],
+      "page": "2/2",
+      "screenshot": "codex-clipboard-35cc4182-81b1-4dae-bb99-bee5391be2dd.png",
+      "prices": [
+        {
+          "currencyID": 0,
+          "amount": 5000,
+          "items": [12228]
+        },
+        {
+          "currencyID": 0,
+          "amount": 3000,
+          "items": [12233]
+        },
+        {
+          "currencyID": 0,
+          "amount": 2800,
+          "items": [5789]
+        }
+      ]
+    },
+    {
       "npcID": 5494,
       "npcName": "凯瑟琳·利兰",
       "zone": "暴风城",

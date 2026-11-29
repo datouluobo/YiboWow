@@ -208,13 +208,15 @@ end
 
 function Model:SetTestProjection(characterID, targetID, nodeID)
     local target = Addon.Catalog:GetTarget(targetID)
-    if not target then return false, "未知传说目标" end
+    if not target then return false, Addon:T("CHAT.TEST_UNKNOWN_TARGET") end
     Addon.runtime.testProjectionByCharacter[characterID] = Addon.runtime.testProjectionByCharacter[characterID] or {}
     if nodeID == nil or nodeID == "" or string.upper(nodeID) == "CLEAR" then Addon.runtime.testProjectionByCharacter[characterID][targetID] = nil; return true end
     if string.upper(nodeID) == "ALL" then nodeID = "COMPLETED" end
-    if targetID ~= "THUNDERFURY" then return false, "当前测试投影仅支持风剑路线" end
+    if targetID ~= "THUNDERFURY" then return false, Addon:T("CHAT.TEST_UNSUPPORTED_TARGET") end
     local state = ProjectionState(target, nodeID)
-    if not state then return false, "可用节点：BINDING_LEFT、BINDING_RIGHT、BINDINGS、ELEMENTIUM、THUNDERAAN、COMPLETED" end
+    if not state then
+        return false, Addon:T("CHAT.TEST_AVAILABLE_NODES", "BINDING_LEFT, BINDING_RIGHT, BINDINGS, ELEMENTIUM, THUNDERAAN, COMPLETED")
+    end
     Addon.runtime.testProjectionByCharacter[characterID][targetID] = state
     return true
 end

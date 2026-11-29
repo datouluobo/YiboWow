@@ -196,7 +196,6 @@ if Core and Core.Locale and type(Core.Locale.Register) == "function" then
         ["TEXT.PAGES_AF8438"] = " 页",
         ["TEXT.PERSONAL_BANK_225443"] = "个人银行",
         ["TEXT.PERSONAL_BANK_32E155"] = "个人银行 · ",
-        ["TEXT.PERSONAL_BANK_SCAN_FAILED_D_OF_D_CONTAINER_0C2648"] = "个人银行扫描失败：%d/%d 个容器未能读取。",
         ["TEXT.PLUS_A298C2"] = "另有 ",
         ["TEXT.PREVIOUS_GUILD_380DF6"] = "历史公会",
         ["TEXT.QUANTITY_MUST_BE_A_WHOLE_NUMBER_FROM_1_TO_EE5267"] = "数量必须是 1～100000000 的整数",

@@ -25,7 +25,7 @@ Core.Locale:Register("YiboCurrency", "zh", {
     ["FOREVER.CUSTOM_NO_SESSION"] = "—",
     ["FOREVER.CUSTOM_CHOOSE"] = "选择已登记物品",
     ["FOREVER.CUSTOM_EMPTY"] = "尚未添加自定义物品",
-    ["FOREVER.CUSTOM_HELP"] = "在数据与缓存中按物品 ID 添加或移出。数量仅统计当前角色随身物品。",
+    ["FOREVER.CUSTOM_HELP"] = "在数据与缓存中按物品 ID 添加或移出。数量按角色显示已采集的随身物品。",
     ["FOREVER.CUSTOM_ITEM_LABEL"] = "%s · ID %s",
     ["FOREVER.CUSTOM_UNKNOWN"] = "未知",
     ["FOREVER.CUSTOM_STALE"] = "%s（上次）",

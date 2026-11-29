@@ -57,10 +57,14 @@ local function RunLegacyCollectors(reason)
             end
             local ok, errorMessage = xpcall(function() collector.callback(record, reason, now) end, function(message) return tostring(message) end)
             if ok then
+                collector.errorReported = nil
                 record.observedAt.collectors = record.observedAt.collectors or {}; record.observedAt.collectors[name] = now
             else
                 record.availability["collector:" .. name] = "error"
-                Core:Print(Core:Text("CORE.CHARACTER_PROFILE_COLLECTOR") .. name .. Core:Text("CORE.FAILED") .. errorMessage)
+                if not collector.errorReported then
+                    collector.errorReported = true
+                    Core:Print(Core:Text("CORE.CHARACTER_PROFILE_COLLECTOR") .. name .. Core:Text("CORE.FAILED") .. errorMessage)
+                end
             end
         end
     end

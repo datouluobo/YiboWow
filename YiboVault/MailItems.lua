@@ -42,10 +42,7 @@ function MailItems:ScheduleScan(reason, delay, retries)
             local success = self:Scan(reason)
             if success or self.lastStatus ~= "error" then return end
         end
-        if remaining <= 0 then
-            if self.lastStatus == "error" then Addon:Print(Addon:T("ERROR.MAIL_SCAN_FAILED", tostring(self.lastResult))) end
-            return
-        end
+        if remaining <= 0 then return end
         if C_Timer and type(C_Timer.After) == "function" then
             C_Timer.After(0.5, function() Attempt(remaining - 1) end)
         end

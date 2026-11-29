@@ -319,7 +319,15 @@ function Queue:Next()
         self.state, self.message = "complete", Addon:T("UI.TEXT_0404")
         self.historyCopies = nil
         Addon.Scanner:Schedule(true)
-        if Addon:GetInboxPreferences().showSummary then Addon:Print(Addon:T("UI.TEXT_0405") .. self.completed .. "/" .. #self.actions .. Addon:T("UI.TEXT_0053")) end
+        if #self.actions > 1 and Addon:GetInboxPreferences().showSummary then
+            local firstMail = self.actions[1].original.inboxIndex
+            for index = 2, #self.actions do
+                if self.actions[index].original.inboxIndex ~= firstMail then
+                    Addon:Print(Addon:T("UI.TEXT_0405") .. self.completed .. "/" .. #self.actions .. Addon:T("UI.TEXT_0053"))
+                    break
+                end
+            end
+        end
         self:Notify(); return
     end
     local elapsed = self.lastRequestAt and (GetTime() - self.lastRequestAt) or self.requestInterval

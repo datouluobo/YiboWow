@@ -567,7 +567,6 @@ local function SurfaceMetrics(page, context)
     if type(callback) ~= "function" then return metrics end
     local ok, supplied = xpcall(function() return callback(context) end, function(message) return tostring(message) end)
     if not ok or type(supplied) ~= "table" then
-        Core:Print(Core:Text("CORE.ACCOUNT_PAGE") .. tostring(page.title) .. Core:Text("CORE.SIZE_MEASUREMENT_FAILED_USING_COMPATIBLE_DIMENSIONS"))
         return metrics
     end
     -- GetLayoutMetrics is the removed window-sized API.  Retain it only as a
@@ -838,9 +837,8 @@ function AccountView:UnregisterPage(pageID)
     return true
 end
 
-local function PageError(instance, page, phase, errorMessage)
+local function PageError(instance, page, errorMessage)
     page.lastError = tostring(errorMessage)
-    Core:Print(Core:Text("CORE.ACCOUNT_PAGE") .. page.title .. Core:Text("FORMAT.QUOTE_OPEN_PAREN") .. tostring(page.addonName or "Core") .. Core:Text("FORMAT.CLOSE_PAREN") .. phase .. Core:Text("CORE.FAILED_154") .. page.lastError)
     if not instance.errorText then
         instance.errorText = AddText(instance, "GameFontNormal", nil, { 1, 0.48, 0.5 })
         instance.errorText:SetPoint("TOPLEFT", 20, -20); instance.errorText:SetPoint("TOPRIGHT", -20, -20)
@@ -853,7 +851,7 @@ end
 local function CallPage(instance, page, phase, context)
     local callback = phase == Core:Text("CORE.CREATE") and page.Create or page.Refresh
     local ok, errorMessage = xpcall(function() callback(instance, context) end, function(message) return tostring(message) end)
-    if not ok then PageError(instance, page, phase, errorMessage); return false end
+    if not ok then PageError(instance, page, errorMessage); return false end
     if instance.errorText then instance.errorText:Hide() end
     page.lastError = nil
     return true
@@ -1072,6 +1070,12 @@ function AccountView:UpdateSortButton()
     frame.sortButton.sortDescription = (sort.inherited and Core:Text("CORE.USES_SHARED_SETTINGS") or Core:Text("CORE.USES_PAGE_SPECIFIC_SETTINGS")) .. Core:Text("CORE.LEFT_CLICK_TO_CHANGE_SORT_SHIFT_CLICK")
 end
 
+local function ReportSnapshotReadFailure(page, errorMessage)
+    if page.snapshotReadReported then return end
+    page.snapshotReadReported = true
+    Core:Print(Core:Text("CORE.ACCOUNT_PAGE_161") .. tostring(page.title or page.id) .. Core:Text("CORE.COULD_NOT_READ_CHARACTER_SNAPSHOTS") .. errorMessage)
+end
+
 local function GetScopeDefinition(page, characters, preview)
     if type(page) == "table" and page.scope and page.scope.mode == "realms" then
         if (page.scope.previewOnly and not preview) or (page.scope.mainOnly and preview) then return nil end
@@ -1083,9 +1087,7 @@ local function GetScopeDefinition(page, characters, preview)
         local readBatch = page.scope.GetSnapshotCharacters
         if readBatch then
             local ok, result = xpcall(function() return readBatch(characters) end, tostring)
-            if not ok then
-                Core:Print(Core:Text("CORE.ACCOUNT_PAGE_161") .. tostring(page.title or page.id) .. Core:Text("CORE.COULD_NOT_READ_CHARACTER_SNAPSHOTS") .. result)
-            end
+            if not ok then ReportSnapshotReadFailure(page, result) end
             characters = ok and type(result) == "table" and result or {}
         end
         for _, character in ipairs(characters) do
@@ -1093,7 +1095,7 @@ local function GetScopeDefinition(page, characters, preview)
             if not readBatch and type(page.HasCharacterSnapshot) == "function" then
                 local ok, result = xpcall(function() return page.HasCharacterSnapshot(character) end, function(message) return tostring(message) end)
                 admitted = ok and result == true
-                if not ok then Core:Print(Core:Text("CORE.ACCOUNT_PAGE_161") .. tostring(page.title or page.id) .. Core:Text("CORE.COULD_NOT_READ_CHARACTER_SNAPSHOTS") .. result) end
+                if not ok then ReportSnapshotReadFailure(page, result) end
             end
             if admitted and character.realm and character.realm ~= "" then realms[character.realm] = true end
         end
@@ -1741,13 +1743,15 @@ function AccountView:BuildContext(page, options)
         local ok, eligible = xpcall(function()
             return page.GetEligibleCharacters(characters, baseContext)
         end, function(message) return tostring(message) end)
-        if not ok then
-            Core:Print(Core:Text("CORE.ACCOUNT_PAGE") .. page.title .. Core:Text("FORMAT.QUOTE_OPEN_PAREN") .. tostring(page.addonName or "Core") .. Core:Text("CORE.CHARACTER_ELIGIBILITY_FAILED") .. tostring(eligible))
-            characters = {}
-        elseif type(eligible) == "table" then
+        if ok and type(eligible) == "table" then
             characters = eligible
         else
-            Core:Print(Core:Text("CORE.ACCOUNT_PAGE") .. page.title .. Core:Text("FORMAT.QUOTE_OPEN_PAREN") .. tostring(page.addonName or "Core") .. Core:Text("CORE.CHARACTER_ELIGIBILITY_MUST_RETURN_A_TABLE"))
+            if not page.eligibilityReported then
+                page.eligibilityReported = true
+                local reason = ok and Core:Text("CORE.CHARACTER_ELIGIBILITY_MUST_RETURN_A_TABLE")
+                    or Core:Text("CORE.CHARACTER_ELIGIBILITY_FAILED") .. tostring(eligible)
+                Core:Print(Core:Text("CORE.ACCOUNT_PAGE") .. page.title .. Core:Text("FORMAT.QUOTE_OPEN_PAREN") .. tostring(page.addonName or "Core") .. reason)
+            end
             characters = {}
         end
     end
@@ -2050,8 +2054,6 @@ local function HoverMetrics(page, context)
             CopyScrollMetrics(metrics, supplied)
             metrics.horizontalOverflow = supplied.horizontalOverflow == "paginate" and "paginate" or supplied.horizontalOverflow == "matrix" and "matrix" or "content"
             metrics.verticalOverflow = supplied.verticalOverflow == "none" and "none" or "content"
-        else
-            Core:Print(Core:Text("CORE.ACCOUNT_PAGE") .. tostring(page.title) .. Core:Text("CORE.HOVER_MEASUREMENT_FAILED_USING_COMPATIBLE_DIMENSIONS"))
         end
     elseif type(page.GetSurfaceMetrics) == "function" then
         local ok, supplied = xpcall(function() return page.GetSurfaceMetrics(context) end, function(message) return tostring(message) end)

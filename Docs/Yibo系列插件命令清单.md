@@ -38,6 +38,7 @@
 | 探针技术名 | Slash 命令 | 状态 |
 |---|---|---|
 | `YiboLocaleProbe` | `/ylp` | 已占用 |
+| `YiboQuestMigrationProbe` | `/ygm` | YQB 技术名迁移阶段 0 |
 | `YiboProgressForeverProbe` | `/ypg` | 已占用；2026-11-03已联接无限正式客户端，待运行核验 |
 | `YiboAltoBossForeverProbe` | `/yaf` | 已占用；2026-11-03已联接无限正式客户端，待运行核验 |
 | `YiboBuildsForeverProbe` | `/ybf` | 已占用；2026-11-03已联接无限正式客户端，待运行核验 |

@@ -1,5 +1,6 @@
 local Addon = _G.YiboReputation
 local Scanner = { generation = 0 }; Addon.Scanner = Scanner
+local AZEROTH_COMMERCE_AUTHORITY_ID = 2586
 local function Read(callback, ...)
     if type(callback) ~= "function" then return false end
     local ok, value = pcall(callback, ...)
@@ -46,6 +47,12 @@ function Scanner:Collect(known, stamp)
                     if row then factions[id] = row end
                 end
             end
+        end
+        local id = AZEROTH_COMMERCE_AUTHORITY_ID
+        if not factions[id] and not known[id] and UnitFactionGroup("player") == "Alliance" then
+            local success, info = Read(api.GetFactionDataByID, id)
+            local row = success and Parse(info, stamp)
+            if row and row.factionID == id then factions[id] = row end
         end
     end
     return factions, count

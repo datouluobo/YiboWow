@@ -6,7 +6,7 @@ SlashCmdList.YIBOVAULT = function(message)
     if message == "open" then
         Addon.AccountPage:Open()
     elseif message == "scan" or message == "" then
-        Addon:ScanInitial()
+        Addon:ScanInitial(true)
         if Addon.MailItems and Addon.MailItems:IsOpen() then
             local ok = Addon.MailItems:Scan("manual")
             if not ok and Addon.MailItems.lastStatus == "error" then

@@ -1,5 +1,6 @@
 local Addon, Core = _G.YiboReputation, _G.YiboCore
 local Theme = Core and Core.UITheme
+local progressInsetPixels = 3
 -- Keep the matrix's measurement contract beside the renderer.  Core uses
 -- these values when it chooses the account-window width, so a character is
 -- never paged merely because the measurement and the rendered columns drift.
@@ -63,6 +64,13 @@ end
 
 function Addon:CreateMatrixView(parent)
     parent:SetClipsChildren(true)
+    local line, background = Theme.Colors.matrixLine, Theme.Colors.chrome
+    local alpha = line[4]
+    parent.matrixLineColor = {
+        line[1] * alpha + background[1] * (1 - alpha),
+        line[2] * alpha + background[2] * (1 - alpha),
+        line[3] * alpha + background[3] * (1 - alpha),
+    }
     parent.matrixToolbar = CreateFrame("Frame", nil, parent)
     parent.matrixToolbar.filterButtons = {}
     parent.matrixHeader = CreateFrame("Frame", nil, parent)
@@ -339,9 +347,9 @@ function Addon:RefreshMatrixView(parent, context)
         header:ClearAllPoints(); header:SetPoint("TOPLEFT", parent.matrixHeader, "TOPLEFT", tableWidth, 0); header:SetSize(column.width, headerHeight)
         if column.character then
             local snapshot = Snapshot(column.character)
-            Theme:SetCharacterHeader(header, column.character, context, { updatedAt=snapshot and snapshot.updatedAt, state=snapshot and snapshot.state or "unsynced", recovery=self:T("PAGE.SNAPSHOT_HINT") })
+            Theme:SetCharacterHeader(header, column.character, context, { updatedAt=snapshot and snapshot.updatedAt, state=snapshot and snapshot.state or "unsynced", recovery=self:T("PAGE.SNAPSHOT_HINT"), rule=parent.matrixLineColor })
         else
-            Theme:SetMatrixHeader(header, column.title, { height=headerHeight, justify="LEFT", color=Theme.Colors.muted, inset=Theme.Space.xxs+starWidth })
+            Theme:SetMatrixHeader(header, column.title, { height=headerHeight, justify="LEFT", color=Theme.Colors.muted, inset=Theme.Space.xxs+starWidth, rule=parent.matrixLineColor })
             header:SetScript("OnEnter", nil); header:SetScript("OnLeave", nil)
         end
         if currentCharacter and column.character and column.character.id == currentCharacter.id then currentColumnHeader, currentColumnX = header, tableWidth end
@@ -384,14 +392,15 @@ function Addon:PaintMatrixRows(parent)
         row:SetPoint("TOPLEFT", parent.matrixBody, "TOPLEFT", 0, -((rowIndex - 1) * rowHeight))
         row:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         row.matrixNode = node
-        Theme:CreatePixelBorder(row, { color = Theme.Colors.matrixLine,
-            sides = { top = rowIndex == 1, right = true, bottom = true, left = true } })
+        Theme:CreatePixelBorder(row, { color = parent.matrixLineColor,
+            sides = { right = true, bottom = true, left = true } })
         local faction = node.kind == "faction"
         local grouped = #node.children > 0 and not context.preview and not entry.flat
         local shade = node.kind == "expansion" and Theme.Colors.selected
             or (node.kind == "category" and Theme.Colors.toolbar or Theme:GetDataRowColor(rowIndex))
         row:SetBackdropColor(unpack(shade))
         Theme:ApplyDataColumnTints(row, columns, rowHeight)
+        row.columnRules = row.columnRules or {}
         row.cells, row.progressBars = row.cells or {}, row.progressBars or {}
         if not row.star then
             row.star = Theme:CreateButton(row, self.MatrixColumnLayout.starWidth, "", "secondary")
@@ -426,6 +435,31 @@ function Addon:PaintMatrixRows(parent)
         row.tooltipNode, row.tooltipColumns, row.tooltipColumn, row.displays = node, {}, nil, {}
         local left = 0
         for ci, column in ipairs(columns) do
+            if ci > 1 then
+                local rule = row.columnRules[ci - 1]
+                if not rule then
+                    rule = Theme:CreatePixelRule(row, "vertical", { color = parent.matrixLineColor })
+                    -- Fill only the existing gap so row tints cannot change the seam.
+                    rule.gap = Theme:CreatePixelRule(row, "vertical", {
+                        color = Theme.Colors.chrome, pixels = 2 * progressInsetPixels, sublevel = 6,
+                    })
+                    rule.align = function()
+                        local pixel = Theme:GetPixelSize(row, Theme.Table.lineWidth)
+                        local gapRight = rule.columnX + Theme:GetPixelSize(row, progressInsetPixels)
+                        rule.gap:ClearAllPoints()
+                        rule.gap:SetPoint("TOPRIGHT", row, "TOPLEFT", gapRight, 0)
+                        rule.gap:SetPoint("BOTTOMRIGHT", row, "BOTTOMLEFT", gapRight, 0)
+                        rule:ClearAllPoints()
+                        rule:SetPoint("TOPRIGHT", row, "TOPLEFT", rule.columnX, 0)
+                        rule:SetPoint("BOTTOMRIGHT", row, "BOTTOMLEFT", rule.columnX, pixel)
+                    end
+                    row.columnRules[ci - 1] = rule
+                end
+                rule.columnX = left
+                Theme:SetPixelAnchor(rule, rule.align)
+                rule:Show()
+                rule.gap:Show()
+            end
             row.tooltipColumns[ci] = { left = left, width = column.width }
             local cell = row.cells[ci] or Text(row, Theme.Font.body, Theme.Colors.text, ci == 1 and "LEFT" or "CENTER")
             row.cells[ci] = cell
@@ -450,7 +484,7 @@ function Addon:PaintMatrixRows(parent)
                     }
                     row.progressBars[ci] = bar
                     bar.align = function()
-                        local inset = Theme:GetPixelSize(row, 3)
+                        local inset = Theme:GetPixelSize(row, progressInsetPixels)
                         local width = math.max(0, bar.width - 2 * inset)
                         local height = math.max(0, row:GetHeight() - 2 * inset)
                         bar.track:ClearAllPoints()
@@ -498,6 +532,10 @@ function Addon:PaintMatrixRows(parent)
             end
             cell:Show()
             left = left + column.width
+        end
+        for index = #columns, #row.columnRules do
+            row.columnRules[index]:Hide()
+            row.columnRules[index].gap:Hide()
         end
         if self.BindMatrixRow and not context.preview then self:BindMatrixRow(row, node, characters)
         elseif row.goalHits then

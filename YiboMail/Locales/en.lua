@@ -395,7 +395,6 @@ if Core and Core.Locale and type(Core.Locale.Register) == "function" then
         ["UI.TEXT_0297"] = "Favorite recipient changed. Select it again.",
         ["UI.TEXT_0298"] = "Quick slot",
         ["UI.TEXT_0299"] = "Quick slot is unavailable.",
-        ["UI.TEXT_0300"] = "Quick slot saved.",
         ["UI.TEXT_0301"] = "Urgent",
         ["UI.TEXT_0302"] = "Restore",
         ["UI.TEXT_0303"] = "Restore recipient rule",

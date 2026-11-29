@@ -277,7 +277,7 @@ function U:Drop(contact)
         if ClearCursor then ClearCursor() end
         local allowed, reason = Addon.Recipients:CheckRuleRealm(address)
         if not allowed then
-            Addon.RuleSendController.notice = reason; Addon:Print(reason); U:Refresh(); return
+            Addon.RuleSendController.notice = reason; U:Refresh(); return
         end
         local item = Addon.SendRules:GetItem(itemID)
         if not item or not item.ready then Addon:Print(Addon:T("UI.TEXT_0458")); return end
@@ -291,7 +291,7 @@ function U:Drop(contact)
         end
         if existing and Addon.Recipients:Key(existing.recipient) == Addon.Recipients:Key(address) then
             local message = Addon:T("UI.TEXT_0517") .. item.name .. " → " .. Addon.Recipients:Label(contact) .. Addon:T("UI.TEXT_0079")
-            Addon.RuleSendController.notice = message; Addon:Print(message); U:Refresh(); return
+            Addon.RuleSendController.notice = message; U:Refresh(); return
         end
         local text = Addon:T("UI.TEXT_0241") .. item.name .. Addon:T("UI.TEXT_0081") .. address .. Addon:T("UI.TEXT_0082")
         if existing then text = text .. Addon:T("UI.TEXT_0072") .. Addon.SendRules:Label(existing) .. Addon:T("UI.TEXT_0651") .. existing.recipient end
@@ -302,7 +302,7 @@ function U:Drop(contact)
             OnAccept = function()
                 local allowed, reason = Addon.Recipients:CheckRuleRealm(address)
                 if not allowed then
-                    Addon.RuleSendController.notice = reason; Addon:Print(reason); U:Refresh(); return
+                    Addon.RuleSendController.notice = reason; U:Refresh(); return
                 end
                 local draft = existing and Addon.Copy(existing) or { kind = "item", itemID = item.itemID, enabled = true }
                 draft.recipient = address

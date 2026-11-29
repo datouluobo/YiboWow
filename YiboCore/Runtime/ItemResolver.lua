@@ -2,6 +2,7 @@ local Core = _G.YiboCore
 local Resolver = { pending = {}, failed = {} }
 local frame = CreateFrame("Frame")
 local Poll, pollElapsed = nil, 0
+local callbackErrorReported
 Core.ItemResolver = Resolver
 Core.Capabilities:Register("item-resolver", 2)
 
@@ -85,7 +86,10 @@ function Resolver:Finish(itemID, success)
         waiter.callback = nil
         if not waiter.cancelled then
             local ok, err = pcall(callback, info, message)
-            if not ok then Core:Print(Core:Text("CORE.ITEM_INFORMATION_CALLBACK_FAILED") .. tostring(err)) end
+            if not ok and not callbackErrorReported then
+                callbackErrorReported = true
+                Core:Print(Core:Text("CORE.ITEM_INFORMATION_CALLBACK_FAILED") .. tostring(err))
+            end
         end
     end
 end

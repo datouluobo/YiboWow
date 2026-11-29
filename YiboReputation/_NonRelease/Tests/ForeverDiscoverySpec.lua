@@ -144,6 +144,8 @@ _G.YiboCore = mockCore
 -- Mock Reputation Native APIs
 local mockFactionsList = {}
 local mockFactionsByID = {}
+local playerFaction = "Alliance"
+_G.UnitFactionGroup = function() return playerFaction end
 _G.C_Reputation = {
     GetNumFactions = function() return #mockFactionsList end,
     GetFactionDataByIndex = function(index) return mockFactionsList[index] end,
@@ -253,5 +255,21 @@ assertTrue(afterDeleteDir[101] ~= nil, "Directory must retain ID 101 after char-
 assertTrue(afterDeleteDir[102] ~= nil, "Directory must retain ID 102 after char-1 deletion")
 assertTrue(afterDeleteDir[103] ~= nil, "Directory must retain ID 103 after char-1 deletion")
 assertEqual(Addon.Store.db.characters["player-reputation-guid-1"], nil, "Char-1 snapshot should be deleted")
+
+-- Forever's trade faction can be discovered by ID before it appears in the native list.
+local tradeFactionID = 2586
+mockFactionsByID[tradeFactionID] = { factionID = tradeFactionID, name = "Azeroth Commerce Authority",
+    reaction = 4, currentReactionThreshold = 0, nextReactionThreshold = 3000, currentStanding = 0,
+    isHeader = false, isHeaderWithRep = false, isAccountWide = false }
+playerFaction = "Horde"
+assertTrue(Addon.Scanner:Scan(), "Horde scan should succeed")
+assertEqual(dir[tradeFactionID], nil, "The Alliance lookup should not run for Horde")
+playerFaction = "Alliance"
+assertTrue(Addon.Scanner:Scan(), "Alliance scan should include the trade faction lookup")
+assertEqual(dir[tradeFactionID].name, "Azeroth Commerce Authority", "The API name should be stored")
+assertEqual(Addon.Store.db.characters[currentID].factions[tradeFactionID].value, 0, "Valid zero should be stored")
+mockFactionsByID[tradeFactionID].currentStanding = 500
+Addon.Scanner:OnEvent("UPDATE_FACTION")
+assertEqual(Addon.Store.db.characters[currentID].factions[tradeFactionID].value, 500, "Faction updates should refresh the standing")
 
 print("ForeverReputationDiscoverySpec passed successfully.")

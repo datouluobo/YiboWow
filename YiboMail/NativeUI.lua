@@ -523,7 +523,6 @@ function Native:SaveFavoriteFromEditor()
     if editor.address.IsInIMEComposition and editor.address:IsInIMEComposition() then return end
     local ok, err = Addon.Recipients:SetShortcut(editor.slot, address)
     if not ok then editor.status:SetText(err or Addon:T("UI.TEXT_0120")); editor.address:SetFocus(); editor.address:HighlightText(); return end
-    Addon:Print(Addon:T("UI.TEXT_0300"))
     editor:Hide()
     self:RefreshBasicSend()
 end

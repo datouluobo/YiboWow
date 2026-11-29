@@ -90,9 +90,6 @@ function Addon:ScanBank()
         if ok then success = success + 1 else failed = failed + 1 end
     end
     wipe(self._dirtyBank)
-    if failed > 0 then
-        self:Print(string.format(Addon:T("TEXT.PERSONAL_BANK_SCAN_FAILED_D_OF_D_CONTAINER_0C2648"), failed, #BankContainerIDs()))
-    end
     return success, failed
 end
 
@@ -136,9 +133,10 @@ function Addon:ScanEquipment()
     return true, changed, coverage
 end
 
-function Addon:ScanInitial()
+function Addon:ScanInitial(reportErrors)
     local _, failed = self:ScanBags()
     local equipmentOK, equipmentError = self:ScanEquipment()
+    if not reportErrors then return end
     if failed > 0 then self:Print(Addon:T("TEXT.BAG_SCAN_FAILED_FABD98") .. failed .. Addon:T("TEXT.CONTAINERS_COULD_NOT_BE_READ_6271F9")) end
     if not equipmentOK then self:Print(Addon:T("ERROR.EQUIPMENT_SCAN_FAILED", tostring(equipmentError))) end
 end
