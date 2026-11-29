@@ -8,3 +8,9 @@ tmp/
 *.log
 *.tmp
 *.bak
+
+# YQB local test packages and unpacked addon copies
+/_NonRelease/YQB-MigrationFixtures/*.zip
+/_NonRelease/YQB-MultiTarget/**/*.zip
+/_NonRelease/YQB-MultiTarget/**/YiboCore/
+/_NonRelease/YQB-MultiTarget/**/YiboQuestBlocker/
