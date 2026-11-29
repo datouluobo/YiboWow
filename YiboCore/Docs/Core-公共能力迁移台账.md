@@ -1,5 +1,7 @@
 2026-11-18 YiboMail Forever发件扩展：CAP-003接入既有item-picker:2/CreateItemPicker，CAP-007接入character-identity:2与account-identity-context:1用于联系人/规则；API13及对应能力/方法在写库前检查，不保留并行回退。CAP-004/009继续复用托管页面/设置和owner资源。Vault Forever经Core.Contracts消费mail.items v1.1离线角色在途；未新增Core公共API。真实Mail/Vault清单发送/失败/在途与隔离、双目标规则专项及缺依赖回归通过；金币发送继续客户端原生确认。实机与覆盖恢复待验，部分接入。见[Mail整体记录](../../YiboMail/Docs/Forever-整体适配方案-2026-11-17.md)。
 
+2026-11-29 YiboCrafting Forever 0.3.0 通过 CAP-003 的 `item-resolver:2` 读取和按需请求物品信息，复用 CAP-004 的矩阵与悬停以及 CAP-009 双语资源。配套 Core Forever 0.4.0 / API14，基础能力缺失时在写库前停止。离线回放通过，客户端悬停和覆盖更新待验。[验收记录](../../YiboCrafting/Docs/Forever-专业与配方最小适配与验收.md#配方悬停与名称目录)
+
 2026-11-27 Currency Mists 1.1.3 工作树 CAP-004 接入既有 Core 图文列宽测量，仅用于至尊石系列悬停短名。API13 保持并检查实际方法。MoP 双语、Forever 回归及双目标构建预检通过，MoP 实机待验。[目录与显示验收](../../YiboCurrency/Docs/货币目录与显示管理-实施与验收.md#2026-11-27-mop-至尊石悬停名称)
 
 2026-11-27 Currency Forever 0.1.9 工作树 CAP-004 接入 Core 图标加文字列宽测量，用于悬停金币字段，并在初始化检查实际方法。API13 和既有能力版本沿用。普通与转置单金币离线验证和双端构建预检通过，实机待验。[主窗复验与列宽](../../YiboCurrency/Docs/双端货币目标-第三批验收.md#主窗截图复验与金币列宽)

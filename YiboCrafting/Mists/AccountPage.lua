@@ -5,8 +5,13 @@ local function L(key, ...)
     return Core.Locale:Get("YiboCrafting", fullKey, ...)
 end
 local Theme = Core.UITheme
+local Matrix, Product = Addon.RecipeMatrix, Addon.RecipeProduct
+local Panel, Row, ClearRows = Matrix.Panel, Matrix.Row, Matrix.ClearRows
+local PositionScroll, RenderVisibleRows, BindVisibleRows = Matrix.PositionScroll, Matrix.RenderVisibleRows, Matrix.BindVisibleRows
 local Page = {}
 Addon.AccountPage = Page
+
+Page.BindVisibleRows = BindVisibleRows
 
 local ID = "crafting"
 local C = Theme.Colors
@@ -44,13 +49,6 @@ local function CachedProductName(itemID)
     end
 end
 
-local function ProductName(itemID)
-    if not itemID then return nil end
-    local info = Core.ItemResolver:GetInfo(itemID)
-    local name = info and info.name
-    if name then cachedProductNames[itemID] = name; return name end
-end
-
 local function Label(parent, size, color, justify)
     return Theme:CreateText(parent, size or Theme.Font.body, color or C.text, justify or "LEFT")
 end
@@ -63,14 +61,6 @@ end
 -- inside it, so insets use one border and budgets use two.
 local function BorderPixel(panel)
     return Theme:GetPixelSize(panel, 1)
-end
-
-local function Panel(parent)
-    local frame = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    Theme:ApplyPixelBackdrop(frame)
-    frame:SetBackdropColor(C.panel[1], C.panel[2], C.panel[3], C.panel[4])
-    frame:SetBackdropBorderColor(C.matrixLine[1], C.matrixLine[2], C.matrixLine[3], C.matrixLine[4])
-    return frame
 end
 
 local function CharacterName(character, context)
@@ -89,17 +79,6 @@ local function ColoredCharacterName(character, context)
         return math.floor(math.max(0, math.min(1, value or 1)) * 255 + 0.5)
     end
     return string.format("|cff%02x%02x%02x%s|r", Channel(color.r), Channel(color.g), Channel(color.b), name)
-end
-
-local function MatrixCharacterWidth()
-    -- Status cells fit their two-character values. Long names wrap in headers
-    -- instead of widening every character column.
-    return math.ceil(Theme:MeasureText(Theme.Font.assist, L("NAME_WIDTH")) + Theme.Table.cellInset * 2 + Theme.Table.iconTextRasterTolerance)
-end
-
-local function MatrixCharacterMinWidth()
-    -- Two-character status values stay readable; long character names wrap.
-    return math.ceil(Theme:MeasureText(Theme.Font.assist, L("NAME_MIN_WIDTH")) + Theme.Table.cellInset * 2 + Theme.Table.iconTextRasterTolerance)
 end
 
 local function ProfessionName(id, names)
@@ -250,166 +229,31 @@ function Page:ProfessionsForCharacter(professionList, characterID)
     return visible
 end
 
+local function RecipeState(entry, characterID)
+    return Addon.Store:GetRecipeState(characterID, entry.professionID, entry.id)
+end
+
+local function MatchesCategory(entry, category)
+    return CategoryKey(entry.professionID, entry.category, entry.categoryID) == category
+end
+
+local function MatchesProduct(entry, query)
+    for _, itemID in ipairs(entry.outputItemIDs or {}) do
+        if tostring(itemID):find(query, 1, true) then return true end
+        local name = (entry.outputItemNames and entry.outputItemNames[itemID]) or CachedProductName(itemID)
+        if name and name:lower():find(query, 1, true) then return true end
+    end
+end
+
 function Page:Filtered(entries, characters, state)
-    local result, query = {}, (state.search or ""):lower()
-    for _, entry in ipairs(entries) do
-        local matchesProfession = not state.profession or entry.professionID == state.profession
-        local matchesCategory = not state.category or CategoryKey(entry.professionID, entry.category, entry.categoryID) == state.category
-        if matchesProfession and matchesCategory then
-            local matchesName = query == "" or entry.name:lower():find(query, 1, true)
-                or tostring(entry.id):find(query, 1, true)
-            for _, itemID in ipairs(entry.outputItemIDs or {}) do
-                if not matchesName and tostring(itemID):find(query, 1, true) then matchesName = true end
-                if not matchesName then
-                    local productName = (entry.outputItemNames and entry.outputItemNames[itemID])
-                        or CachedProductName(itemID)
-                    matchesName = productName and productName:lower():find(query, 1, true)
-                end
-            end
-            if matchesName then
-                local function HasCharacterState(wanted)
-                    for _, character in ipairs(characters) do
-                        if (not state.character or character.id == state.character)
-                            and Addon.Store:GetRecipeState(character.id, entry.professionID, entry.id) == wanted then
-                            return true
-                        end
-                    end
-                    return false
-                end
-                local matchesStatus = true
-                if state.status == "learned" then
-                    matchesStatus = HasCharacterState("learned")
-                elseif state.status == "unknown" then
-                    matchesStatus = HasCharacterState("unknown")
-                elseif state.status == "unlearned" then
-                    matchesStatus = HasCharacterState("unlearned")
-                end
-                if matchesStatus then result[#result + 1] = entry end
-            end
-        end
-    end
-    return result
-end
-
-local function Row(parent, index)
-    local row = parent.rows[index]
-    if row then return row end
-    row = CreateFrame("Button", nil, parent.body, "BackdropTemplate")
-    row:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-    row.icon = row:CreateTexture(nil, "ARTWORK")
-    row.name = Label(row)
-    row.meta = Label(row, Theme.Font.assist, C.muted)
-    row.cells = {}
-    -- The row's only line is its bottom rule; Core keeps it one physical pixel.
-    row.rule = row:CreateTexture(nil, "OVERLAY")
-    row.rule:SetPoint("BOTTOMLEFT"); row.rule:SetPoint("BOTTOMRIGHT")
-    Theme:ApplyPixelRule(row.rule, "horizontal", { color = C.matrixLine })
-    parent.rows[index] = row
-    return row
-end
-
-local function ClearRows(panel, from)
-    for index = from, #panel.rows do panel.rows[index]:Hide() end
-end
-
-local function SetProductHit(row, entry, iconOffset, iconSize, onClick)
-    local hit = row.iconHit
-    if not hit then
-        hit = CreateFrame("Button", nil, row)
-        row.iconHit = hit
-    end
-    if not entry.outputItemID then hit:Hide(); return end
-    hit:ClearAllPoints(); hit:SetPoint("LEFT", row, "LEFT", iconOffset, 0)
-    hit:SetSize(iconSize, iconSize)
-    hit:SetScript("OnEnter", function(self) Page:ShowItemTooltip(self, entry) end)
-    hit:SetScript("OnLeave", function()
-        if row.nameHit and row.nameHit:IsShown() and row.nameHit:IsMouseOver() then
-            Page:ShowRecipeTooltip(row.nameHit, entry)
-        else GameTooltip:Hide() end
-    end)
-    hit:SetScript("OnClick", function(self)
-        onClick()
-        Page:ShowItemTooltip(self, entry)
-    end)
-    hit:Show()
+    return Matrix:Filter(entries, characters, state, RecipeState, MatchesCategory, MatchesProduct)
 end
 
 -- `top` is the content offset below the panel's top border; pass
 -- `absoluteTop` when it is measured from the panel edge (title areas).
 -- Core re-runs the anchor after every pixel-size change.
-local function PositionScroll(panel, top, absoluteTop)
-    Theme:SetPixelAnchor(panel.scroll, function()
-        local px = BorderPixel(panel)
-        panel.scroll:ClearAllPoints()
-        panel.scroll:SetPoint("TOPLEFT", panel, "TOPLEFT", px, -(absoluteTop and top or top + px))
-        panel.scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -px, px)
-    end)
-end
-
--- Scroll over the complete catalog while retaining only enough row frames for
--- the visible viewport. The scroll child still has the full catalog height.
-local function RenderVisibleRows(panel, items, totalHeight, paint)
-    panel.visibleItems = items
-    panel.paintVisible = paint
-    local lastFirst, lastLast
-    panel.renderVisible = function(force)
-        local offset = panel.scroll:GetVerticalScroll() or 0
-        local height = math.max(1, panel.scroll:GetHeight() or 1)
-        local maxOffset = math.max(0, totalHeight - height)
-        if offset > maxOffset then
-            offset = maxOffset
-            panel.scroll:SetVerticalScroll(offset)
-        end
-        local low, high = 1, #panel.visibleItems
-        while low <= high do
-            local middle = math.floor((low + high) / 2)
-            local item = panel.visibleItems[middle]
-            if item.top + item.height <= offset then low = middle + 1
-            else high = middle - 1 end
-        end
-        if panel.onVisibleRange then panel.onVisibleRange(low) end
-        local last = low - 1
-        for index = low, #panel.visibleItems do
-            local item = panel.visibleItems[index]
-            if item.top > offset + height + H then break end
-            last = index
-        end
-        if not force and low == lastFirst and last == lastLast then return end
-        lastFirst, lastLast = low, last
-        local count = 0
-        for index = low, last do
-            local item = panel.visibleItems[index]
-            count = count + 1
-            local row = Row(panel, count)
-            row:ClearAllPoints(); row:SetPoint("TOPLEFT", panel.body, "TOPLEFT", 0, -item.top)
-            row:SetSize(panel.contentWidth, item.height)
-            panel.paintVisible(row, item, index)
-            row:Show()
-        end
-        ClearRows(panel, count + 1)
-    end
-    panel.body:SetSize(math.max(1, panel.contentWidth), math.max(1, totalHeight))
-    panel.scroll:SetContentHeight(totalHeight)
-    panel.renderVisible()
-    panel.scroll:RefreshScrollbar()
-end
-
-local function BindVisibleRows(panel)
-    panel.scroll:HookScript("OnVerticalScroll", function()
-        GameTooltip:Hide()
-        if panel.renderVisible then panel.renderVisible() end
-    end)
-    panel.scroll:HookScript("OnSizeChanged", function(scroll)
-        local width = scroll:GetWidth()
-        if panel.lastViewportWidth and panel.lastViewportWidth ~= width then Addon:NotifyPageChanged() end
-        panel.lastViewportWidth = width
-        if panel.renderVisible then panel.renderVisible() end
-    end)
-end
-Page.BindVisibleRows = BindVisibleRows
-
-function Page:Create(parent)
-    parent.crafting = {}
+function Page:Create(parent, backToComparison)
+    parent.crafting = { backToComparison = backToComparison }
     local ui = parent.crafting
     ui.toolbar = CreateFrame("Frame", nil, parent)
     ui.search = Theme:CreateInput(ui.toolbar, {
@@ -458,18 +302,12 @@ function Page:Create(parent)
             Core.AccountView:NotifyPageChanged(ID)
         end)
     end
-    ui.matrix = Panel(parent)
+    if backToComparison then
+        ui.modeProfession.label:SetText(L("RECIPE_COMPARISON"))
+        ui.modeProfession:SetScript("OnClick", backToComparison)
+    end
+    ui.matrix = Matrix:Create(parent)
     self.matrixPanel = ui.matrix -- Pixel-size reference for surface metrics.
-    ui.matrix.header = CreateFrame("Frame", nil, ui.matrix)
-    ui.matrix.header.title = Label(ui.matrix.header, Theme.Font.assist, C.muted)
-    ui.matrix.header.cells = {}
-    ui.matrix.scroll = Theme:CreateScrollFrame(ui.matrix)
-    ui.matrix.body = CreateFrame("Frame", nil, ui.matrix.scroll)
-    ui.matrix.scroll:SetScrollChild(ui.matrix.body)
-    ui.matrix.rows = {}
-    BindVisibleRows(ui.matrix)
-    ui.matrix.empty = Label(ui.matrix, Theme.Font.body, C.muted)
-    ui.matrix.empty:SetPoint("CENTER")
     ui.professions = Panel(parent)
     ui.professions.title = Label(ui.professions, Theme.Font.section, C.text)
     ui.professions.title:SetText(L("PROFESSIONS"))
@@ -494,7 +332,6 @@ function Page:Create(parent)
     ui.detail = Panel(parent)
     ui.detail.title = Label(ui.detail, Theme.Font.section, C.text)
     ui.detail.icon = ui.detail:CreateTexture(nil, "ARTWORK")
-    ui.detail.iconHit = CreateFrame("Button", nil, ui.detail)
     ui.detail.name = Label(ui.detail, Theme.Font.section, C.accent)
     ui.detail.meta = Label(ui.detail, Theme.Font.body, C.text)
     ui.detail.note = Label(ui.detail, Theme.Font.assist, C.warning)
@@ -512,7 +349,6 @@ function Page:Create(parent)
     ui.rolePagerAnchor = CreateFrame("Frame", nil, parent)
     ui.rolePagerAnchor:SetSize(1, 26)
     ui.state = { search = "" }
-    self.filterState = ui.state
     ui.itemEvents = CreateFrame("Frame")
     ui.itemEvents:RegisterEvent("GET_ITEM_INFO_RECEIVED")
     ProductInfoReady = function(_, _, itemID, success)
@@ -540,9 +376,9 @@ function Page:Create(parent)
     ui.itemEvents:SetScript("OnEvent", ProductInfoReady)
 end
 
-local function ToolbarHeight(context, mode, width)
+local function ToolbarHeight(context, mode, width, comparisonButtonWidth)
     local function Field(label, minimum) return math.max(minimum, Theme:GetIconTextColumnWidth(16, Theme.Font.body, label, 1)) end
-    local modes = context.preview and 0 or math.max(66, Theme:GetIconTextColumnWidth(0, Theme.Font.body, L("PROFESSIONS"), 1)) * 2 + 4
+    local modes = context.preview and 0 or comparisonButtonWidth or math.max(66, Theme:GetIconTextColumnWidth(0, Theme.Font.body, L("PROFESSIONS"), 1)) * 2 + 4
     local fields = Field(L("ALL_CHARACTERS"), 96) + (mode == "recipes" and Field(L("ALL_PROFESSIONS"), 88) or 0)
         + Field(L("SELECT_PROFESSION"), 88) + Field(L("HAS_UNLEARNED"), 88) + modes + (mode == "recipes" and 34 or 28) + 12
     return fields + 120 > width and 70 or 32
@@ -551,9 +387,9 @@ end
 local function MatrixBodyHeight(entries)
     return #entries * H
 end
-local function MatrixFixedHeight(context, width, headerHeight, px)
+local function MatrixFixedHeight(context, width, headerHeight, px, comparisonButtonWidth)
     local inset = Theme:GetMatrixInsets(false)
-    return inset.top + inset.bottom + ToolbarHeight(context, "recipes", width) + 5 + (headerHeight or 42) + 2 * px + 32
+    return inset.top + inset.bottom + ToolbarHeight(context, "recipes", width, comparisonButtonWidth) + 5 + (headerHeight or 42) + 2 * px + 32
 end
 function Page:GetMatrixEntries(context, entries, state, toolbarHeight)
     local characters = self:CharactersForProfession(context.characters, state.professionFilter)
@@ -570,12 +406,12 @@ function Page:GetMatrixEntries(context, entries, state, toolbarHeight)
     return subset, #filtered, characters
 end
 function Page:GetMatrixSurfaceMetrics(context)
-    local state = self.filterState or { search = "" }
+    local state = (context.preview and self.previewFilterState or self.filterState) or { search = "" }
     local characters = self:CharactersForProfession(context.characters, state.professionFilter)
-    local recipeWidth = math.max(225, Theme:GetIconTextColumnWidth(23, Theme.Font.body, L("RECIPE_NAME"), 8))
+    local recipeWidth = Matrix:GetRecipeWidth()
     local inset = Theme:GetMatrixInsets(false)
     local px = BorderPixel(self.matrixPanel)
-    local naturalWidth = math.max(760, recipeWidth + MatrixCharacterWidth() * #characters + inset.left + inset.right + 2 * px)
+    local naturalWidth = math.max(760, recipeWidth + Matrix:GetCharacterWidth() * #characters + inset.left + inset.right + 2 * px)
     local width = math.max(1, math.min(naturalWidth, context.surfaceAvailableWidth or naturalWidth) - inset.left - inset.right)
     local snapshot = context.craftingSurfaceSnapshot
     if not snapshot then
@@ -600,7 +436,13 @@ function Page:Layout(parent, context, mode)
     local modeButtonWidth = math.max(66, Theme:GetIconTextColumnWidth(0, Theme.Font.body, L("PROFESSIONS"), 1))
     ui.modeRecipe:SetWidth(modeButtonWidth); ui.modeProfession:SetWidth(modeButtonWidth)
     local modeWidth = modeButtonWidth * 2 + 4
-    ui.modeRecipe:SetShown(not context.preview); ui.modeProfession:SetShown(not context.preview)
+    ui.modeRecipe:SetShown(not context.preview and not ui.backToComparison)
+    ui.modeProfession:SetShown(not context.preview)
+    if ui.backToComparison then
+        ui.comparisonButtonWidth = math.max(66, Theme:GetIconTextColumnWidth(0, Theme.Font.body, L("RECIPE_COMPARISON"), 1))
+        ui.modeProfession:SetWidth(ui.comparisonButtonWidth)
+        modeWidth = ui.comparisonButtonWidth
+    end
     if context.preview then modeWidth = 0 end
     local gapBudget = mode == "recipes" and 34 or 28
     local function FilterWidth(label, base)
@@ -626,7 +468,7 @@ function Page:Layout(parent, context, mode)
     if mode == "recipes" then ui.category:SetPoint("LEFT", ui.profession, "RIGHT", 4, 0)
     else ui.category:SetPoint("LEFT", ui.character, "RIGHT", 6, 0) end
     ui.status:ClearAllPoints(); ui.status:SetPoint("LEFT", ui.category, "RIGHT", 4, 0)
-    if ToolbarHeight(context, mode, width) > 32 then
+    if ToolbarHeight(context, mode, width, ui.comparisonButtonWidth) > 32 then
         ui.toolbar:SetHeight(70)
         ui.search:SetWidth(math.max(120, width - modeWidth - 24))
         ui.search:ClearAllPoints(); ui.search:SetPoint("TOPLEFT", ui.toolbar, "TOPLEFT", 6, -2)
@@ -670,7 +512,6 @@ local function RenderSimpleList(panel, entries, selected, width, click)
         local fill = selected == entry.id and C.selected or (Theme:GetDataRowColor(index))
         row:SetBackdropColor(fill[1], fill[2], fill[3], fill[4])
         row.icon:ClearAllPoints(); row.icon:SetPoint("LEFT", row, "LEFT", 9, 0); row.icon:SetSize(25, 25)
-        row.icon:SetTexture(entry.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
         row.name:ClearAllPoints(); row.name:SetPoint("LEFT", row.icon, "RIGHT", 8, 0)
         row.name:SetPoint("RIGHT", row, "RIGHT", -4, 0); row.name:SetText(entry.name)
         row.meta:Hide()
@@ -706,27 +547,6 @@ function Page:ShowRecipeTooltip(owner, entry)
     GameTooltip:Show()
 end
 
-function Page:ShowItemTooltip(owner, entry)
-    if not entry.outputItemID then return self:ShowRecipeTooltip(owner, entry) end
-    GameTooltip:SetOwner(owner, "ANCHOR_CURSOR")
-    GameTooltip:ClearLines()
-    local shown = false
-    if GameTooltip.SetItemByID then
-        local ok = pcall(GameTooltip.SetItemByID, GameTooltip, entry.outputItemID)
-        shown = ok and HasGameTooltipContent()
-    end
-    if not shown and GameTooltip.SetHyperlink then
-        GameTooltip:ClearLines()
-        local ok = pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. entry.outputItemID)
-        shown = ok and HasGameTooltipContent()
-    end
-    if not shown then
-        GameTooltip:ClearLines()
-        GameTooltip:SetText(ProductName(entry.outputItemID) or entry.name)
-    end
-    GameTooltip:Show()
-end
-
 local function SetRecipeNameHit(row, entry, left, width, onClick)
     local hit = row.nameHit
     if not hit then
@@ -755,7 +575,6 @@ function Page:RenderCompactRecipeList(panel, entries, onSelect)
         row:SetBackdropColor(fill[1], fill[2], fill[3], fill[4])
         row.icon:SetPoint("LEFT", inset, 0)
         row.icon:SetSize(iconWidth, iconWidth)
-        row.icon:SetTexture(entry.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
         row.name:SetPoint("LEFT", nameLeft, 0)
         row.name:SetPoint("RIGHT", -inset, 0)
         row.name:SetWordWrap(false)
@@ -764,9 +583,48 @@ function Page:RenderCompactRecipeList(panel, entries, onSelect)
         local function Select() onSelect(entry) end
         row:SetScript("OnClick", Select)
         SetRecipeNameHit(row, entry, nameLeft, panel.contentWidth - nameLeft - inset, Select)
-        SetProductHit(row, entry, inset, iconWidth, Select)
+        Product:Apply(row, entry.outputItemID, entry.icon, true, Select)
         if Addon.GoalTargets and Addon.GoalTargets.ref then Addon.GoalTargets:BindRecipeHits(row, entry) end
     end)
+end
+
+local function PaintMatrixRecipe(row, entry, recipeWidth, tagWidth, showNames)
+    row.icon:ClearAllPoints(); row.icon:SetPoint("LEFT", row, "LEFT", 7, 0); row.icon:SetSize(21, 21)
+    local actionPadding = Addon.GoalTargets and Addon.GoalTargets.ref and 18 or 0
+    row.name:ClearAllPoints(); row.name:SetPoint("LEFT", row.icon, "RIGHT", 6 + actionPadding, 0)
+    row.name:SetWidth(math.max(1, recipeWidth - 36 - 2 * actionPadding - tagWidth)); row.name:SetText(entry.name); SetColor(row.name, C.text)
+    row.name:SetShown(showNames)
+end
+
+local function BindMatrixCells(row, entry, characters, ui, panel, showNames, recipeWidth)
+    local function SelectRecipe()
+        ui.state.selectedRecipe = entry.key
+        panel.renderVisible(true)
+    end
+    local actionPadding = Addon.GoalTargets and Addon.GoalTargets.ref and 18 or 0
+    row:SetScript("OnClick", SelectRecipe)
+    SetRecipeNameHit(row, entry, 34 + actionPadding, recipeWidth - 36 - actionPadding, SelectRecipe)
+    Product:Apply(row, entry.outputItemID, entry.icon, showNames, SelectRecipe)
+    row.nameHit:SetShown(showNames)
+    if Addon.GoalTargets and Addon.GoalTargets.ref then
+        row.goalHits = row.goalHits or {}
+        Addon.GoalTargets:Bind(row, entry, nil, SelectRecipe, false)
+        Addon.GoalTargets:BindRecipeHits(row, entry)
+        for index, character in ipairs(characters) do
+            local hit = row.goalHits[index] or CreateFrame("Button", nil, row)
+            row.goalHits[index] = hit
+            hit:SetAllPoints(row.cells[index])
+            hit:SetFrameLevel(row:GetFrameLevel() + 2)
+            if RecipeState(entry, character.id) == "learned" then
+                Addon.GoalTargets:Bind(hit, entry, character.id, SelectRecipe)
+                hit:Show()
+            else
+                Core.BusinessItemActions:Unbind(hit)
+                hit:Hide()
+            end
+        end
+        for index = #characters + 1, #row.goalHits do row.goalHits[index]:Hide() end
+    end
 end
 
 function Page:RenderMatrix(parent, context, entries, names)
@@ -774,138 +632,17 @@ function Page:RenderMatrix(parent, context, entries, names)
     local characters = context.characters or {}
     local showNames = not context.GetFieldVisible or context:GetFieldVisible("recipe-name")
     local showStates = not context.GetFieldVisible or context:GetFieldVisible("recipe-state")
-    PositionScroll(panel, 42)
-    local inset = Theme:GetMatrixInsets(false)
-    local px = BorderPixel(panel)
-    local fixedHeight = MatrixFixedHeight(context, ui.matrixWidth, nil, px)
-    local width = math.max(1, Core.AccountView:GetScrollSurfaceWidth(context, parent, MatrixBodyHeight(entries), fixedHeight) - inset.left - inset.right - 2 * px)
-    local recipeWidth = math.max(225, Theme:GetIconTextColumnWidth(23, Theme.Font.body, L("RECIPE_NAME"), 8))
-    local characterWidth = Core.AccountView:FitRepeatedColumnWidth(
-        width, recipeWidth, #characters, MatrixCharacterWidth(), MatrixCharacterMinWidth())
-    local shown, pageInfo = Core.AccountView:GetColumnPage(ID, "characters", characters, width, recipeWidth, characterWidth)
-    local displayCharacters = #entries > 0 and showStates and shown or {}
-    local headerHeight = pageInfo and pageInfo.pages and pageInfo.pages > 1 and 72 or 42
-    if headerHeight > 42 then
-        fixedHeight = MatrixFixedHeight(context, ui.matrixWidth, headerHeight, px)
-        width = math.max(1, Core.AccountView:GetScrollSurfaceWidth(context, parent, MatrixBodyHeight(entries), fixedHeight) - inset.left - inset.right - 2 * px)
-        characterWidth = Core.AccountView:FitRepeatedColumnWidth(width, recipeWidth, #characters, MatrixCharacterWidth(), MatrixCharacterMinWidth())
-        shown, pageInfo = Core.AccountView:GetColumnPage(ID, "characters", characters, width, recipeWidth, characterWidth)
-        displayCharacters = #entries > 0 and showStates and shown or {}
-    end
-    PositionScroll(panel, headerHeight)
-    -- The header and the scroll share the same left border inset, so the
-    -- outline's viewport x below stays equal to the header cell's x.
-    Theme:SetPixelAnchor(panel.header, function()
-        local inner = BorderPixel(panel)
-        panel.header:ClearAllPoints(); panel.header:SetPoint("TOPLEFT", panel, "TOPLEFT", inner, -inner)
-        panel.header:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -inner, -inner)
-    end)
-    panel.header:SetHeight(headerHeight)
-    panel.header.title:ClearAllPoints(); panel.header.title:SetPoint("BOTTOMLEFT", panel.header, "BOTTOMLEFT", 8, 0)
-    panel.header.title:SetSize(math.max(1, recipeWidth - 8), 42)
-    panel.header.title:SetText(L("RECIPE_HEADER"))
-    for index, character in ipairs(displayCharacters) do
-        local header = panel.header.cells[index] or Theme:CreateMatrixHeader(panel.header)
-        panel.header.cells[index] = header
-        header:ClearAllPoints(); header:SetPoint("BOTTOMLEFT", panel.header, "BOTTOMLEFT", recipeWidth + (index - 1) * characterWidth, 0)
-        header:SetWidth(characterWidth)
-        Theme:SetCharacterHeader(header, character, context, { nameMode = "short" })
-    end
-    for index = #displayCharacters + 1, #panel.header.cells do panel.header.cells[index]:Hide() end
-    if not panel.gutterBound then panel.scroll:BindScrollbarGutter(panel.header); panel.gutterBound = true end
-    panel.currentOutline = panel.currentOutline or Theme:CreateCurrentCharacterOutline(panel)
-    local currentID = Core.Characters:GetCurrentID()
-    local currentX, currentHeader
-    for index, character in ipairs(displayCharacters) do
-        if character.id == currentID then
-            currentX, currentHeader = recipeWidth + (index - 1) * characterWidth, panel.header.cells[index]
-        end
-    end
-    -- The header strip is taller than the character cells (pager row), so the
-    -- outline starts at the current character's own header cell.
-    Theme:UpdateCurrentCharacterColumnOutline(panel.currentOutline, currentHeader, panel.scroll,
-        0, characterWidth, currentX ~= nil, currentX)
-    -- Profession names live in the recipe column header instead of taking a
-    -- separate row.  The header follows the profession of the first visible
-    -- row; when several professions are listed, the first recipe of each
-    -- profession also carries a small profession tag.
-    local items, top, lastProfession, professionCount = {}, 0, nil, 0
-    for _, entry in ipairs(entries) do
-        local first = entry.professionID ~= lastProfession
-        if first then lastProfession = entry.professionID; professionCount = professionCount + 1 end
-        items[#items + 1] = { kind = "recipe", entry = entry, top = top, height = H, professionStart = first }
-        top = top + H
-    end
-    local function SetProfessionHeader(firstIndex)
-        local item = items[firstIndex] or items[1]
-        local name = item and ProfessionName(item.entry.professionID, names)
-        panel.header.title:SetText(name and L("RECIPE_HEADER_PROFESSION", name) or L("RECIPE_HEADER"))
-    end
-    panel.onVisibleRange = SetProfessionHeader
-    SetProfessionHeader(1)
-    panel.contentWidth = width
-    RenderVisibleRows(panel, items, top, function(row, item, index)
-        row.meta:Hide()
-        local tag = professionCount > 1 and item.professionStart and ProfessionName(item.entry.professionID, names)
-        local tagWidth = 0
-        if tag then
-            row.meta:ClearAllPoints(); row.meta:SetPoint("RIGHT", row, "LEFT", recipeWidth - 6, 0)
-            row.meta:SetText(tag); SetColor(row.meta, C.muted); row.meta:SetShown(showNames)
-            tagWidth = math.ceil((row.meta:GetStringWidth() or 0) + 6)
-        end
-        local entry = item.entry
-        local columnWidths = {}
-        for ci = 1, #shown do columnWidths[ci] = characterWidth end
-        Theme:ApplyDataColumnTints(row, columnWidths, H, recipeWidth)
-        row.goalHits = row.goalHits or {}
-        local fill = entry.key == ui.state.selectedRecipe and C.selected or (Theme:GetDataRowColor(index))
-        row:SetBackdropColor(fill[1], fill[2], fill[3], fill[4])
-        row.icon:ClearAllPoints(); row.icon:SetPoint("LEFT", row, "LEFT", 7, 0); row.icon:SetSize(21, 21)
-        row.icon:SetTexture(entry.icon or "Interface\\Icons\\INV_Misc_QuestionMark"); row.icon:Show()
-        local actionPadding = Addon.GoalTargets and Addon.GoalTargets.ref and 18 or 0
-        row.name:ClearAllPoints(); row.name:SetPoint("LEFT", row.icon, "RIGHT", 6 + actionPadding, 0)
-        row.name:SetWidth(math.max(1, recipeWidth - 36 - 2 * actionPadding - tagWidth)); row.name:SetText(entry.name); SetColor(row.name, C.text)
-        row.name:SetShown(showNames); row.icon:SetShown(showNames)
-        for cellIndex, character in ipairs(shown) do
-            local cell = row.cells[cellIndex] or Label(row, Theme.Font.assist, C.muted, "CENTER")
-            row.cells[cellIndex] = cell
-            cell:ClearAllPoints(); cell:SetPoint("LEFT", row, "LEFT", recipeWidth + (cellIndex - 1) * characterWidth, 0)
-            cell:SetSize(characterWidth, H)
-            local state = Addon.Store:GetRecipeState(character.id, entry.professionID, entry.id)
-            cell:SetText(state == "learned" and L("LEARNED") or (state == "unlearned" and L("UNLEARNED") or L("UNKNOWN_SYMBOL")))
-            SetColor(cell, state == "learned" and C.accent or (state == "unlearned" and C.muted or C.warning))
-            cell:SetShown(showStates)
-        end
-        for cellIndex = #shown + 1, #row.cells do row.cells[cellIndex]:Hide() end
-        local function SelectRecipe()
-            ui.state.selectedRecipe = entry.key
-            panel.renderVisible(true)
-        end
-        row:SetScript("OnClick", SelectRecipe)
-        SetRecipeNameHit(row, entry, 34 + actionPadding, recipeWidth - 36 - actionPadding, SelectRecipe)
-        SetProductHit(row, entry, 7, 21, SelectRecipe)
-        row.nameHit:SetShown(showNames); row.iconHit:SetShown(showNames and entry.outputItemID ~= nil)
-        if Addon.GoalTargets and Addon.GoalTargets.ref then
-            Addon.GoalTargets:Bind(row, entry, nil, SelectRecipe, false)
-            Addon.GoalTargets:BindRecipeHits(row, entry)
-            for ci, character in ipairs(shown) do
-                local hit = row.goalHits[ci] or CreateFrame("Button", nil, row); row.goalHits[ci] = hit
-                hit:SetAllPoints(row.cells[ci]); hit:SetFrameLevel(row:GetFrameLevel() + 2)
-                if showStates and Addon.Store:GetRecipeState(character.id, entry.professionID, entry.id) == "learned" then
-                    Addon.GoalTargets:Bind(hit, entry, character.id, SelectRecipe); hit:Show()
-                else Core.BusinessItemActions:Unbind(hit); hit:Hide() end
-            end
-            for ci = #shown + 1, #row.goalHits do row.goalHits[ci]:Hide() end
-        end
-    end)
-    panel.empty:SetShown(#entries == 0)
-    panel.empty:SetWidth(math.max(220, width - 48))
-    panel.empty:SetWordWrap(true)
-    if #entries == 0 then
-        local hasFilter = ui.state.search ~= "" or ui.state.professionFilter or ui.state.category or ui.state.character or ui.state.status
-        panel.empty:SetText(hasFilter and L("EMPTY_FILTER") or L("EMPTY_CATALOG"))
-    end
-    Core.AccountView:UpdateColumnPager(parent, ID, "characters", #entries > 0 and showStates and pageInfo or nil, panel.header, L("CHARACTERS"))
+    local hasFilter = ui.state.search ~= "" or ui.state.professionFilter or ui.state.category or ui.state.character or ui.state.status
+    Matrix:Render(parent, panel, context, entries, characters, {
+        pageKey = "characters", inlinePager = true,
+        fixedHeight = MatrixFixedHeight(context, ui.matrixWidth, 0, BorderPixel(panel), ui.comparisonButtonWidth),
+        showNames = showNames, showProfessions = showNames, showLearning = showStates,
+        selectedKey = ui.state.selectedRecipe, getState = RecipeState,
+        emptyText = hasFilter and L("EMPTY_FILTER") or L("EMPTY_CATALOG"),
+        professionName = function(id) return ProfessionName(id, names) end,
+        paintRecipe = function(row, entry, width, tagWidth) PaintMatrixRecipe(row, entry, width, tagWidth, showNames) end,
+        bindCells = function(row, entry, visible, width) BindMatrixCells(row, entry, visible, ui, panel, showNames, width) end,
+    })
     if #characters == 0 then
         ui.footer:SetText(ui.state.professionFilter
             and L("NO_CONFIRMED_OWNERS")
@@ -919,7 +656,6 @@ function Page:RenderDetail(parent, context, entry, names)
     detail.title:SetText(L("DETAILS"))
     detail.icon:ClearAllPoints(); detail.icon:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -50)
     detail.icon:SetSize(42, 42)
-    detail.iconHit:ClearAllPoints(); detail.iconHit:SetAllPoints(detail.icon)
     detail.name:ClearAllPoints(); detail.name:SetPoint("LEFT", detail.icon, "RIGHT", 10, 0)
     detail.name:SetPoint("RIGHT", detail, "RIGHT", -10, 0)
     detail.meta:ClearAllPoints(); detail.meta:SetPoint("TOPLEFT", detail.icon, "BOTTOMLEFT", 0, -16)
@@ -928,17 +664,10 @@ function Page:RenderDetail(parent, context, entry, names)
     detail.note:SetPoint("RIGHT", detail, "RIGHT", -10, 0); detail.note:SetHeight(80)
     detail.characters:ClearAllPoints(); detail.characters:SetPoint("TOPLEFT", detail.note, "BOTTOMLEFT", 0, -12)
     detail.characters:SetPoint("BOTTOMRIGHT", detail, "BOTTOMRIGHT", -12, 10)
-    detail.icon:SetTexture(entry and (entry.icon or "Interface\\Icons\\INV_Misc_QuestionMark") or nil)
-    detail.icon:SetShown(entry ~= nil)
-    detail.iconHit:SetShown(entry ~= nil)
-    detail.iconHit:SetScript("OnEnter", entry and function(self) Page:ShowItemTooltip(self, entry) end or nil)
-    detail.iconHit:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    if Addon.GoalTargets and Addon.GoalTargets.ref and entry and entry.outputItemID then
-        local enter = detail.iconHit:GetScript("OnEnter")
-        Addon.GoalTargets:Bind(detail.iconHit, entry, nil, nil, true, true)
-        detail.iconHit:SetScript("OnEnter", enter)
-        detail.iconHit:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    elseif Core.BusinessItemActions then Core.BusinessItemActions:Unbind(detail.iconHit) end
+    local hit = Product:Apply(detail, entry and entry.outputItemID, entry and entry.icon, entry ~= nil)
+    if hit and hit:IsShown() and Addon.GoalTargets and Addon.GoalTargets.ref then
+        Addon.GoalTargets:BindProductHit(hit, entry)
+    end
     detail.name:SetText(entry and entry.name or L("SELECT_RECIPE"))
     detail.meta:SetText(entry and L("DETAIL_META", ProfessionName(entry.professionID, names),
         entry.category or L("UNCATEGORIZED"), entry.id,
@@ -1033,7 +762,6 @@ function Page:RenderProfessionMode(parent, context, entries, professionList, nam
         local fill = entry.key == ui.state.selectedRecipe and C.selected or (Theme:GetDataRowColor(index))
         row:SetBackdropColor(fill[1], fill[2], fill[3], fill[4])
         row.icon:ClearAllPoints(); row.icon:SetPoint("LEFT", row, "LEFT", 8, 0); row.icon:SetSize(27, 27)
-        row.icon:SetTexture(entry.icon or "Interface\\Icons\\INV_Misc_QuestionMark"); row.icon:Show()
         local actionPadding = Addon.GoalTargets and Addon.GoalTargets.ref and 18 or 0
         row.name:ClearAllPoints(); row.name:SetPoint("LEFT", row.icon, "RIGHT", 8 + actionPadding, 0)
         row.name:SetPoint("RIGHT", row, "RIGHT", -4 - actionPadding, 0); row.name:SetText(entry.name); SetColor(row.name, C.text)
@@ -1045,7 +773,7 @@ function Page:RenderProfessionMode(parent, context, entries, professionList, nam
         end
         row:SetScript("OnClick", SelectRecipe)
         SetRecipeNameHit(row, entry, 43 + actionPadding, width - 47 - actionPadding, SelectRecipe)
-        SetProductHit(row, entry, 8, 27, SelectRecipe)
+        Product:Apply(row, entry.outputItemID, entry.icon, true, SelectRecipe)
         if Addon.GoalTargets and Addon.GoalTargets.ref then Addon.GoalTargets:BindRecipeHits(row, entry) end
     end)
     ui.list.empty:ClearAllPoints(); ui.list.empty:SetPoint("CENTER", ui.list, "CENTER", 0, -12)
@@ -1069,7 +797,7 @@ function Page:RenderResults(parent)
     if not ui or not ui.snapshot then return end
     GameTooltip:Hide()
     local snapshot = ui.snapshot
-    local mode = not snapshot.context.preview and Addon.Store.db.settings.viewMode == "professions" and "professions" or "recipes"
+    local mode = not snapshot.context.preview and not ui.backToComparison and Addon.Store.db.settings.viewMode == "professions" and "professions" or "recipes"
     if ui.renderedSearch ~= ui.state.search then
         ui.matrix.scroll:SetVerticalScroll(0)
         ui.list.scroll:SetVerticalScroll(0)
@@ -1099,6 +827,8 @@ end
 
 function Page:Refresh(parent, context)
     local ui = parent.crafting
+    if context.preview then self.previewFilterState = ui.state
+    else self.filterState = ui.state end
     ui.searchGeneration = (ui.searchGeneration or 0) + 1
     local cached = context.craftingSurfaceSnapshot
     local entries, professionList, names
@@ -1110,7 +840,7 @@ function Page:Refresh(parent, context)
     for _, entry in ipairs(entries) do
         for _, itemID in ipairs(entry.outputItemIDs or {}) do self.catalogItemIDs[itemID] = true end
     end
-    local mode = not context.preview and Addon.Store.db.settings.viewMode == "professions" and "professions" or "recipes"
+    local mode = not context.preview and not ui.backToComparison and Addon.Store.db.settings.viewMode == "professions" and "professions" or "recipes"
     ui.modeRecipe:SetState(mode == "recipes" and "selected" or "default")
     ui.modeProfession:SetState(mode == "professions" and "selected" or "default")
     local professionOptions = { { value = nil, label = L("ALL_PROFESSIONS") } }
@@ -1239,9 +969,9 @@ function Page:Register()
         },
         scope = { mode = "realms", allTitle = L("ALL_REALMS") },
         GetSurfaceMetrics = function(context)
-            if not context.preview and Addon.Store.db.settings.viewMode == "professions" then
+            if not context.preview and not Page.showRecipeMatrix and Addon.Store.db.settings.viewMode == "professions" then
                 local count = #Page:CharactersForProfession(context.characters, Page.filterState and Page.filterState.professionFilter)
-                return { minContentWidth = 760, naturalContentWidth = math.max(760, 235 + MatrixCharacterWidth() * count), minContentHeight = 470,
+                return { minContentWidth = 760, naturalContentWidth = math.max(760, 235 + Matrix:GetCharacterWidth() * count), minContentHeight = 470,
                     naturalContentHeight = 640, verticalOverflow = "content" }
             end
             return Page:GetMatrixSurfaceMetrics(context)

@@ -22,6 +22,7 @@ function Addon:Initialize()
     if not (Core.IsInitialized and Core:IsInitialized()) then return nil, L("CORE_NOT_READY") end
     if not (Core.Characters and Core.DataDomains and Core.Contracts and Core.ItemResolver and Core.AccountView and Core.UITheme
         and Core.CharacterCleanup and Core.Events and Core.Entry and Core.BusinessItemActions
+        and type(Core.ItemResolver.GetInfo) == "function"
         and type(Core.UITheme.CreateInput) == "function"
         and type(Core.Characters.FormatName) == "function"
         and type(Core.UITheme.CreateMatrixHeader) == "function"

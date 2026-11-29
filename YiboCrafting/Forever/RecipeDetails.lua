@@ -1,0 +1,144 @@
+local Addon, Core = _G.YiboCrafting, _G.YiboCore or {}
+local Details = {}
+Addon.RecipeDetails = Details
+
+local function LocalizedName(labels, zh, en)
+    if not labels then return end
+    if Core.Locale:GetLanguage() == "en" then zh, en = en, zh end
+    if labels[zh] ~= "" then return labels[zh] end
+    if labels[en] ~= "" then return labels[en] end
+end
+
+local function ItemName(itemID, unresolved, teachingItem)
+    local info = Core.ItemResolver:GetInfo(itemID)
+    local name = info.name or LocalizedName(Addon.RecipeItemNames[itemID], 1, 2)
+    if unresolved and not name and info.state ~= "failed" then unresolved[itemID] = true end
+    local reference = not name and LocalizedName(Addon.RecipeItemNameReferences[itemID], 1, 2)
+    if not name and not reference then return Addon:T("FOREVER.ITEM_NAME_UNKNOWN", itemID) end
+    name = name or reference
+    if teachingItem then
+        name = Addon:T("FOREVER.RECIPE_BOOK_TITLE", name)
+        local quality = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[info.quality]
+        if quality and quality.hex then name = quality.hex .. name .. "|r" end
+    end
+    return reference and Addon:T("FOREVER.RECIPE_REFERENCE_NAME", name) or name
+end
+
+local function VendorLocation(npcID)
+    local labels = Addon.RecipeVendorNames[npcID]
+    local map = LocalizedName(labels, 1, 3)
+    local name = LocalizedName(labels, 2, 4)
+    return Addon:T("FOREVER.RECIPE_VENDOR_LOCATION", map or Addon:T("FOREVER.RECIPE_VENDOR_MAP_UNKNOWN"),
+        name or Addon:T("FOREVER.RECIPE_VENDOR_NAME_UNKNOWN", npcID))
+end
+
+local factions = { [92] = "FOREVER.GELKIS", [93] = "FOREVER.MAGRAM" }
+local standings = { [5] = "FOREVER.HONORED", [8] = "FOREVER.EXALTED" }
+
+local function AddTeachingItem(lines, recipe, itemID, unresolved)
+    lines[#lines + 1] = Addon:T("FOREVER.RECIPE_TEACHING_ITEM", ItemName(itemID, unresolved, true))
+    for _, offer in ipairs(recipe.vendors or {}) do
+        local item, npc, faction, standing, costItem, quantity = unpack(offer)
+        if item == itemID then
+            lines[#lines + 1] = Addon:T("FOREVER.RECIPE_REPUTATION_VENDOR", VendorLocation(npc),
+                Addon:T(factions[faction]), Addon:T(standings[standing]), quantity, ItemName(costItem, unresolved))
+        end
+    end
+    for _, source in ipairs(recipe.itemVendorsVerified or {}) do
+        if source[1] == itemID then
+            lines[#lines + 1] = Addon:T("FOREVER.RECIPE_VENDOR_SOURCE", VendorLocation(source[2]))
+        end
+    end
+    for _, hint in ipairs(recipe.itemVendorsHints or {}) do
+        if hint[1] == itemID then
+            lines[#lines + 1] = Addon:T("FOREVER.RECIPE_VENDOR_HINT", VendorLocation(hint[2]))
+        end
+    end
+    for _, source in ipairs(recipe.itemQuestsVerified or {}) do
+        if source[1] == itemID then
+            lines[#lines + 1] = Addon:T("FOREVER.RECIPE_QUEST_SOURCE", source[2])
+        end
+    end
+    for _, hint in ipairs(recipe.itemQuestsHints or {}) do
+        if hint[1] == itemID then
+            lines[#lines + 1] = Addon:T("FOREVER.RECIPE_QUEST_HINT", hint[2])
+        end
+    end
+end
+
+local function CatalogRecipe(entry)
+    local profession = Addon.RecipeCatalog[entry.professionID]
+    return profession and profession[entry.id]
+end
+
+local function RenderRecipeDetails(row, unresolved)
+    local entry = row.recipeDetailEntry
+    if not entry then return end
+    local recipe = CatalogRecipe(entry)
+    if not recipe then return end
+    local lines = {}
+    for _, item in ipairs(recipe.products or {}) do
+        lines[#lines + 1] = Addon:T("FOREVER.RECIPE_PRODUCT", ItemName(item, unresolved))
+    end
+    if recipe.materials then
+        lines[#lines + 1] = {kind="section", text=Addon:T("FOREVER.RECIPE_MATERIALS")}
+        for _, ingredient in ipairs(recipe.materials) do
+            lines[#lines + 1] = Addon:T("FOREVER.RECIPE_INGREDIENT", ItemName(ingredient[1], unresolved), ingredient[2])
+        end
+    end
+    for _, item in ipairs(recipe.teachingItems or {}) do
+        AddTeachingItem(lines, recipe, item, unresolved)
+    end
+    if recipe.grantSkill then
+        lines[#lines + 1] = recipe.grantSkill <= 1 and Addon:T("FOREVER.RECIPE_LEARN_WITH_PROFESSION")
+            or Addon:T("FOREVER.RECIPE_SKILL_GRANT", recipe.grantSkill)
+    end
+    if recipe.trainerHints then
+        lines[#lines + 1] = Addon:T(recipe.trainerVerified and "FOREVER.RECIPE_TRAINER_SOURCE" or "FOREVER.RECIPE_TRAINER_HINT")
+    end
+    Core.UITheme:ShowTooltip(row, entry.name, lines)
+end
+
+local function ShowRecipeDetails(row)
+    local entry = row.recipeDetailEntry
+    local unresolved = {}
+    RenderRecipeDetails(row, unresolved)
+    for itemID in pairs(unresolved) do
+        Core.ItemResolver:Request(itemID, function(info)
+            if info.name and row.recipeDetailEntry == entry and GameTooltip:IsOwned(row) then
+                RenderRecipeDetails(row)
+            end
+        end)
+    end
+end
+
+local function HideRecipeDetails(row)
+    if GameTooltip:IsOwned(row) then GameTooltip:Hide() end
+end
+
+function Details:Bind(row, entry)
+    row.recipeDetailEntry = entry
+    if row.recipeDetailsBound then return end
+    row.recipeDetailsBound = true
+    row:SetScript("OnEnter", ShowRecipeDetails)
+    row:SetScript("OnLeave", HideRecipeDetails)
+    row:HookScript("OnHide", HideRecipeDetails)
+end
+
+local ICON_SIZE = 21
+local ICON_INSET = 8
+
+function Details:Paint(row, entry, width, tagWidth, visible)
+    local recipe = visible and CatalogRecipe(entry)
+    local products = recipe and recipe.products
+    local itemID = products and #products == 1 and products[1] or nil
+    row.icon:SetPoint("LEFT", row, "LEFT", ICON_INSET, 0)
+    row.icon:SetSize(ICON_SIZE, ICON_SIZE)
+    Addon.RecipeProduct:Apply(row, itemID, recipe and recipe.productIcon, itemID ~= nil)
+    local nameLeft = ICON_INSET + ICON_SIZE + Core.UITheme.Table.iconTextGap
+    row.name:ClearAllPoints()
+    row.name:SetPoint("LEFT", nameLeft, 0)
+    row.name:SetWidth(math.max(1, width - nameLeft - ICON_INSET - tagWidth))
+    row.name:SetText(entry.name)
+    row.name:SetShown(visible)
+end

@@ -1,5 +1,7 @@
 local eventHandler, cleanupOwner, coreListener
-local now = 1790500000
+WOW_PROJECT_MISTS_CLASSIC = 19
+WOW_PROJECT_ID = WOW_PROJECT_MISTS_CLASSIC
+local now, uptime = 1790500000, 0
 local linked, shown = false, true
 local rows = {
     { "材料", "header" },
@@ -8,6 +10,7 @@ local rows = {
 }
 
 function GetServerTime() return now end
+function GetTime() return uptime end
 function CreateFrame()
     return {
         RegisterEvent = function() end,
@@ -30,7 +33,10 @@ function GetItemInfo(itemID)
     if itemID == 2002 then return "成品乙" end
 end
 C_Item = { IsItemDataCachedByID = function(id) return id == 2001 or id == 2002 end }
-C_Timer = { After = function(_, callback) callback() end }
+C_Timer = { After = function(delay, callback)
+    uptime = uptime + delay
+    callback()
+end }
 
 local domain = { state = "known", data = { professions = { { id = 197, name = "裁缝" } } } }
 YiboCore = {
@@ -67,7 +73,9 @@ dofile("YiboCrafting/Namespace.lua")
 dofile("YiboCrafting/Tests/LoadLocale.lua")
 dofile("YiboCrafting/Store.lua")
 dofile("YiboCrafting/Collector.lua")
-dofile("YiboCrafting/AccountPage.lua")
+dofile("YiboCrafting/Common/RecipeProduct.lua")
+dofile("YiboCrafting/Common/RecipeMatrix.lua")
+dofile("YiboCrafting/Mists/AccountPage.lua")
 dofile("YiboCrafting/Bootstrap.lua")
 eventHandler(nil, "PLAYER_LOGIN")
 assert(YiboCrafting.initialized and YiboCraftingDB.schemaVersion == 2)

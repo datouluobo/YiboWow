@@ -57,7 +57,9 @@ YiboCrafting.RecipeCatalog={catalogVersion="test",professions={[333]={}}}
 for id=1,100 do YiboCrafting.RecipeCatalog.professions[333][id]={outputItemIDs={600}}end
 GetSpellInfo=function(id)return"Recipe "..id end
 YiboCrafting.Store.db.characters.A={professions={[333]={learnedRecipeIDs={[1]=true}}}}
-dofile("YiboCrafting/AccountPage.lua")
+dofile("YiboCrafting/Common/RecipeProduct.lua")
+dofile("YiboCrafting/Common/RecipeMatrix.lua")
+dofile("YiboCrafting/Mists/AccountPage.lua")
 local Page=YiboCrafting.AccountPage;assert(Page:Register())
 assert(registered.previewEnabled and registered.settings)
 assert(entry.defaultChannels.broker==false and entry.defaultChannels.builtinBar==false)

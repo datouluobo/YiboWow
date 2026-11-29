@@ -22,6 +22,8 @@ CategoryCatalog.lua
 Mists/RecipeCatalog.lua
 RecipeStateScanner.lua
 Mists/GoalTargets.lua
-AccountPage.lua
+Common/RecipeProduct.lua
+Common/RecipeMatrix.lua
+Mists/AccountPage.lua
 Mists/RecipeComparison.lua
 Bootstrap.lua

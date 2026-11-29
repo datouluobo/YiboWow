@@ -272,22 +272,30 @@ function Targets:Bind(control, entry, characterID, original, menu, product)
     Core.UITheme:BindTooltip(control, entry.name, Core.BusinessItemActions:TooltipLines(control.tooltipLines or {}, control))
 end
 
-function Targets:BindRecipeHits(row, entry)
-    for _, hit in ipairs({ row.nameHit, row.iconHit }) do
-        local product = hit == row.iconHit
-        if not product or entry.outputItemID then
-            local enter, leave = hit:GetScript("OnEnter"), hit:GetScript("OnLeave")
-            self:Bind(hit, entry, nil, hit:GetScript("OnClick"), true, product)
-            hit:SetScript("OnEnter", function(control)
-                if enter then enter(control) end
-                if GameTooltip and GameTooltip:IsShown() then
-                    GameTooltip:AddLine(L("ACTION_HINT", Core.BusinessItemActions:GestureLabel()))
-                    GameTooltip:Show()
-                end
-            end)
-            hit:SetScript("OnLeave", leave)
-        else Core.BusinessItemActions:Unbind(hit) end
+local function BindRecipeHit(hit, entry, product)
+    if not hit:IsShown() or (product and not entry.outputItemID) then
+        Core.BusinessItemActions:Unbind(hit)
+        return
     end
+    local enter, leave = hit:GetScript("OnEnter"), hit:GetScript("OnLeave")
+    Targets:Bind(hit, entry, nil, hit:GetScript("OnClick"), true, product)
+    hit:SetScript("OnEnter", function(control)
+        if enter then enter(control) end
+        if GameTooltip and GameTooltip:IsShown() then
+            GameTooltip:AddLine(L("ACTION_HINT", Core.BusinessItemActions:GestureLabel()))
+            GameTooltip:Show()
+        end
+    end)
+    hit:SetScript("OnLeave", leave)
+end
+
+function Targets:BindProductHit(hit, entry)
+    BindRecipeHit(hit, entry, true)
+end
+
+function Targets:BindRecipeHits(row, entry)
+    BindRecipeHit(row.nameHit, entry, false)
+    if row.iconHit then self:BindProductHit(row.iconHit, entry) end
 end
 function Targets:Shutdown()
     Core.Events:Unregister("DATA_DOMAIN_UPDATED", self)

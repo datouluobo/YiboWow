@@ -92,7 +92,9 @@ Check(bossRowCells == #slices[stage].shown, "Boss row layout paginates actual bo
 -- Crafting: real filters, grouping, matrix renderer and locale resources.
 YiboCrafting = { NAME = "YiboCrafting", Store = { db = { settings = {}, characters = {} }, GetRecipeState = function() return "unknown" end } }
 dofile("YiboCrafting/Locales/Interface.lua"); dofile("YiboCrafting/Locales/Categories.lua")
-dofile("YiboCrafting/AccountPage.lua")
+dofile("YiboCrafting/Common/RecipeProduct.lua")
+dofile("YiboCrafting/Common/RecipeMatrix.lua")
+dofile("YiboCrafting/Mists/AccountPage.lua")
 local crafting, recipes, snapshotReads = YiboCrafting.AccountPage, {}, 0
 for i = 1, 54 do recipes[i] = { id = i, key = "333:" .. i, professionID = 333, name = "Recipe " .. i, outputItemIDs = {}, categoryID = 1 } end
 crafting.Snapshot = function() snapshotReads = snapshotReads + 1; return recipes, {}, { [333] = "Enchanting" } end
@@ -195,7 +197,7 @@ local emptyTargetColumns = legendary:GetSurfaceMetrics(hiddenTargets)
 Check(emptyTargetColumns.naturalContentWidth < legendary:GetSurfaceMetrics(Context(true)).naturalContentWidth, "Legendary hidden target columns change natural width")
 
 -- Source invariant supplements runtime checks: business matrices must not own a track constant or screen budget.
-for _, path in ipairs({ "YiboAltoBoss/Mists/AccountPage.lua", "YiboAltoBoss/Common/LockoutsPage.lua", "YiboCrafting/AccountPage.lua",
+for _, path in ipairs({ "YiboAltoBoss/Mists/AccountPage.lua", "YiboAltoBoss/Common/LockoutsPage.lua", "YiboCrafting/Common/RecipeMatrix.lua", "YiboCrafting/Mists/AccountPage.lua",
     "YiboLegendary/UI.lua", "YiboQuestBlocker/Common/AccountPage.lua", "YiboCurrency/Common/AccountPage.lua", "YiboReputation/Common/AccountMatrixView.lua" }) do
     local file = assert(io.open(path, "r")); local source = file:read("*a"); file:close()
     Check(not source:find("scrollbarGutter", 1, true) and not source:find("PREVIEW_SCROLLBAR_GUTTER", 1, true)

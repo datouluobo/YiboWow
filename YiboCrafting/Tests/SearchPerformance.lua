@@ -12,7 +12,9 @@ GetItemInfo = function(id)
     assert(id == 6001, "search must not load uncached item data")
     return "Cached lantern"
 end
-dofile("YiboCrafting/AccountPage.lua")
+dofile("YiboCrafting/Common/RecipeProduct.lua")
+dofile("YiboCrafting/Common/RecipeMatrix.lua")
+dofile("YiboCrafting/Mists/AccountPage.lua")
 local entries = {}
 for i = 1, 6000 do
     entries[i] = { id = i, professionID = 333, name = i == 1 and "魔法灯笼" or "Other recipe",

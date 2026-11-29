@@ -1,4 +1,7 @@
 -- Run from the repository root with Lua 5.1.
+WOW_PROJECT_MISTS_CLASSIC = 19
+WOW_PROJECT_ID = WOW_PROJECT_MISTS_CLASSIC
+
 local function Frame()
     return setmetatable({}, { __index = function(_, key)
         if key == "GetHeight" then return function() return 300 end end
@@ -46,7 +49,7 @@ YiboCore = {
     HasCapability = function(_, name) return name ~= "character-name-format" or capability end,
     Characters = { FormatName = FormatName },
     DataDomains = { Get = function() return { state = "known", data = { professions = { { id = 202 } } } } end },
-    ItemResolver = {},
+    ItemResolver = { GetInfo = function() return {} end },
     RegisterAddon = function(_, _, info) registrations = registrations + 1; assert(info.requiredAPI == 14); return true end,
     Print = function(_, message) printed = message end,
     AccountView = {
@@ -101,7 +104,9 @@ assert(YiboCrafting.initialized and writes == 1 and registrations == 1, "late Co
 assert(YiboCrafting:Initialize() and writes == 1 and registrations == 1)
 assert(YiboCrafting:Initialize() and writes == 1 and registrations == 1)
 
-dofile("YiboCrafting/AccountPage.lua")
+dofile("YiboCrafting/Common/RecipeProduct.lua")
+dofile("YiboCrafting/Common/RecipeMatrix.lua")
+dofile("YiboCrafting/Mists/AccountPage.lua")
 local page = YiboCrafting.AccountPage
 local row = Frame()
 row.icon, row.name, row.meta, row.cells = Frame(), Frame(), Frame(), {}

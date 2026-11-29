@@ -1,0 +1,3387 @@
+{
+  "excludedTrainers": [
+    {
+      "professionID": 171,
+      "spells": [11479, 11480],
+      "npcIDs": [3137, 4254],
+      "scope": "Mining trainers, with the two Alchemy teaching items sold by Alchemist Pestlezugg",
+      "source": "https://questing.wiki/wow-forever/professions/alchemy/",
+      "corroboratedBy": "https://theforeverguides.com/professions/transmutes/"
+    }
+  ],
+  "excludedVendors": [
+    {
+      "npcID": 217689,
+      "items": [215149, 215156, 215163],
+      "scope": "Season of Discovery offers removed from the Forever recipe guide",
+      "source": "https://www.curseforge.com/wow/addons/craftsmart/files/9711384/additional-files",
+      "corroboratedBy": "https://www.wowhead.com/classic/npc=217689/ziri-the-wrench-littlesprocket"
+    },
+    {
+      "npcID": 277945,
+      "items": [273085, 273086, 273087, 273092, 273096, 273097, 273098, 273099, 273102, 273103, 273105, 273106, 273141],
+      "scope": "PTR only",
+      "source": "https://www.wowhead.com/forever/npc=277945/happy-camper",
+      "corroboratedBy": "https://warcraft.wiki.gg/wiki/Happy_Camper"
+    }
+  ],
+  "vendors": [
+    {
+      "npcID": 15471,
+      "items": [22219, 22221],
+      "source": "https://questing.wiki/wow-forever/npcs/15471/?inventory=22221",
+      "corroboratedBy": "https://maxdps.com/forever/npcs/lieutenant-general-andorov"
+    },
+    {
+      "npcID": 5758,
+      "items": [6349],
+      "source": "https://forevertwinking.com/items/6349",
+      "corroboratedBy": "https://ahledger.com/items/6349-formula-enchant-2h-weapon-lesser-intellect"
+    },
+    {
+      "npcID": 11536,
+      "items": [12698],
+      "source": "https://www.wowhead.com/forever/item=12698/plans-dawnbringer-shoulders"
+    },
+    {
+      "npcID": 3499,
+      "items": [6275],
+      "source": "https://ahledger.com/items/6275-pattern-greater-adepts-robe",
+      "corroboratedBy": "https://questing.wiki/wow-forever/npcs/3499/?inventory=6275"
+    },
+    {
+      "npcID": 777,
+      "items": [20576],
+      "source": "https://foreverquestlog.com/npcs/777/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/777/"
+    },
+    {
+      "npcID": 1250,
+      "items": [6272],
+      "source": "https://foreverquestlog.com/npcs/1250/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/1250/"
+    },
+    {
+      "npcID": 1304,
+      "items": [18649],
+      "source": "https://foreverquestlog.com/npcs/1304/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/1304/"
+    },
+    {
+      "npcID": 1684,
+      "items": [6325, 6328, 6329],
+      "source": "https://foreverquestlog.com/npcs/1684/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/1684/"
+    },
+    {
+      "npcID": 1685,
+      "items": [5640, 6053],
+      "source": "https://foreverquestlog.com/npcs/1685/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/1685/"
+    },
+    {
+      "npcID": 2381,
+      "items": [4355],
+      "source": "https://foreverquestlog.com/npcs/2381/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/2381/"
+    },
+    {
+      "npcID": 2480,
+      "items": [14634],
+      "source": "https://foreverquestlog.com/npcs/2480/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/2480/"
+    },
+    {
+      "npcID": 2481,
+      "items": [6068],
+      "source": "https://foreverquestlog.com/npcs/2481/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/2481/"
+    },
+    {
+      "npcID": 2482,
+      "items": [217282],
+      "source": "https://foreverquestlog.com/npcs/2482/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/2482/"
+    },
+    {
+      "npcID": 2670,
+      "items": [217258],
+      "source": "https://foreverquestlog.com/npcs/2670/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/2670/"
+    },
+    {
+      "npcID": 2672,
+      "items": [10318],
+      "source": "https://foreverquestlog.com/npcs/2672/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/2672/"
+    },
+    {
+      "npcID": 2679,
+      "items": [7290],
+      "source": "https://foreverquestlog.com/npcs/2679/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/2679/"
+    },
+    {
+      "npcID": 2682,
+      "items": [14639],
+      "source": "https://foreverquestlog.com/npcs/2682/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/2682/"
+    },
+    {
+      "npcID": 2683,
+      "items": [14639],
+      "source": "https://foreverquestlog.com/npcs/2683/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/2683/"
+    },
+    {
+      "npcID": 2687,
+      "items": [13311],
+      "source": "https://foreverquestlog.com/npcs/2687/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/2687/"
+    },
+    {
+      "npcID": 2688,
+      "items": [10609],
+      "source": "https://foreverquestlog.com/npcs/2688/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/2688/"
+    },
+    {
+      "npcID": 2697,
+      "items": [7289],
+      "source": "https://foreverquestlog.com/npcs/2697/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/2697/"
+    },
+    {
+      "npcID": 2698,
+      "items": [7613],
+      "source": "https://foreverquestlog.com/npcs/2698/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/2698/"
+    },
+    {
+      "npcID": 2699,
+      "items": [18239],
+      "source": "https://foreverquestlog.com/npcs/2699/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/2699/"
+    },
+    {
+      "npcID": 2803,
+      "items": [16110],
+      "source": "https://foreverquestlog.com/npcs/2803/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/2803/"
+    },
+    {
+      "npcID": 2806,
+      "items": [16110],
+      "source": "https://foreverquestlog.com/npcs/2806/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/2806/"
+    },
+    {
+      "npcID": 2816,
+      "items": [13288],
+      "source": "https://foreverquestlog.com/npcs/2816/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/2816/"
+    },
+    {
+      "npcID": 2819,
+      "items": [13287],
+      "source": "https://foreverquestlog.com/npcs/2819/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/2819/"
+    },
+    {
+      "npcID": 2838,
+      "items": [18648],
+      "source": "https://foreverquestlog.com/npcs/2838/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/2838/"
+    },
+    {
+      "npcID": 3134,
+      "items": [7561, 210709],
+      "source": "https://foreverquestlog.com/npcs/3134/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/3134/"
+    },
+    {
+      "npcID": 3346,
+      "items": [6346],
+      "source": "https://foreverquestlog.com/npcs/3346/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/3346/"
+    },
+    {
+      "npcID": 3364,
+      "items": [215369, 215370],
+      "source": "https://foreverquestlog.com/npcs/3364/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/3364/"
+    },
+    {
+      "npcID": 3499,
+      "items": [5640, 6272],
+      "source": "https://foreverquestlog.com/npcs/3499/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/3499/"
+    },
+    {
+      "npcID": 3537,
+      "items": [7561, 210709],
+      "source": "https://foreverquestlog.com/npcs/3537/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/3537/"
+    },
+    {
+      "npcID": 3956,
+      "items": [6054],
+      "source": "https://foreverquestlog.com/npcs/3956/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/3956/"
+    },
+    {
+      "npcID": 3958,
+      "items": [5973],
+      "source": "https://foreverquestlog.com/npcs/3958/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/3958/"
+    },
+    {
+      "npcID": 3960,
+      "items": [3734, 5489],
+      "source": "https://foreverquestlog.com/npcs/3960/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/3960/"
+    },
+    {
+      "npcID": 4086,
+      "items": [7561],
+      "source": "https://foreverquestlog.com/npcs/4086/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/4086/"
+    },
+    {
+      "npcID": 4168,
+      "items": [215369, 215370],
+      "source": "https://foreverquestlog.com/npcs/4168/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/4168/"
+    },
+    {
+      "npcID": 4186,
+      "items": [5786, 5787],
+      "source": "https://foreverquestlog.com/npcs/4186/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/4186/"
+    },
+    {
+      "npcID": 4226,
+      "items": [5642, 5643],
+      "source": "https://foreverquestlog.com/npcs/4226/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/4226/"
+    },
+    {
+      "npcID": 4228,
+      "items": [6342, 20752, 20753, 20758, 22307],
+      "source": "https://foreverquestlog.com/npcs/4228/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/4228/"
+    },
+    {
+      "npcID": 4229,
+      "items": [11223],
+      "source": "https://foreverquestlog.com/npcs/4229/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/4229/"
+    },
+    {
+      "npcID": 4782,
+      "items": [18046],
+      "source": "https://foreverquestlog.com/npcs/4782/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/4782/"
+    },
+    {
+      "npcID": 4879,
+      "items": [12239],
+      "source": "https://foreverquestlog.com/npcs/4879/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/4879/"
+    },
+    {
+      "npcID": 4897,
+      "items": [5789, 12228, 12233, 12239],
+      "source": "https://foreverquestlog.com/npcs/4897/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/4897/"
+    },
+    {
+      "npcID": 5162,
+      "items": [6326, 6328, 6369, 17062],
+      "source": "https://foreverquestlog.com/npcs/5162/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/5162/"
+    },
+    {
+      "npcID": 5411,
+      "items": [217280],
+      "source": "https://foreverquestlog.com/npcs/5411/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/5411/"
+    },
+    {
+      "npcID": 5757,
+      "items": [6346],
+      "source": "https://foreverquestlog.com/npcs/5757/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/5757/"
+    },
+    {
+      "npcID": 5758,
+      "items": [6342, 20752, 20753, 20758, 22307],
+      "source": "https://foreverquestlog.com/npcs/5758/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/5758/"
+    },
+    {
+      "npcID": 6567,
+      "items": [4355],
+      "source": "https://foreverquestlog.com/npcs/6567/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/6567/"
+    },
+    {
+      "npcID": 6568,
+      "items": [217244],
+      "source": "https://foreverquestlog.com/npcs/6568/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/6568/"
+    },
+    {
+      "npcID": 6576,
+      "items": [7089, 253665, 253668],
+      "source": "https://foreverquestlog.com/npcs/6576/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/6576/"
+    },
+    {
+      "npcID": 6731,
+      "items": [7361],
+      "source": "https://foreverquestlog.com/npcs/6731/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/6731/"
+    },
+    {
+      "npcID": 6777,
+      "items": [7742],
+      "source": "https://foreverquestlog.com/npcs/6777/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/6777/"
+    },
+    {
+      "npcID": 6779,
+      "items": [18160],
+      "source": "https://foreverquestlog.com/npcs/6779/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/6779/"
+    },
+    {
+      "npcID": 7852,
+      "items": [15734, 217271],
+      "source": "https://foreverquestlog.com/npcs/7852/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/7852/"
+    },
+    {
+      "npcID": 7854,
+      "items": [217271],
+      "source": "https://foreverquestlog.com/npcs/7854/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/7854/"
+    },
+    {
+      "npcID": 7947,
+      "items": [12229, 13947, 13949],
+      "source": "https://foreverquestlog.com/npcs/7947/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/7947/"
+    },
+    {
+      "npcID": 8131,
+      "items": [18650],
+      "source": "https://foreverquestlog.com/npcs/8131/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/8131/"
+    },
+    {
+      "npcID": 8150,
+      "items": [12233, 12240],
+      "source": "https://foreverquestlog.com/npcs/8150/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/8150/"
+    },
+    {
+      "npcID": 8157,
+      "items": [6057, 9302],
+      "source": "https://foreverquestlog.com/npcs/8157/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/8157/"
+    },
+    {
+      "npcID": 8161,
+      "items": [7995],
+      "source": "https://foreverquestlog.com/npcs/8161/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/8161/"
+    },
+    {
+      "npcID": 8176,
+      "items": [7995],
+      "source": "https://foreverquestlog.com/npcs/8176/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/8176/"
+    },
+    {
+      "npcID": 8178,
+      "items": [9300],
+      "source": "https://foreverquestlog.com/npcs/8178/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/8178/"
+    },
+    {
+      "npcID": 8678,
+      "items": [10607],
+      "source": "https://foreverquestlog.com/npcs/8678/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/8678/"
+    },
+    {
+      "npcID": 8679,
+      "items": [10602],
+      "source": "https://foreverquestlog.com/npcs/8679/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/8679/"
+    },
+    {
+      "npcID": 8681,
+      "items": [10314, 10317, 10321, 10323, 10326],
+      "source": "https://foreverquestlog.com/npcs/8681/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/8681/"
+    },
+    {
+      "npcID": 9499,
+      "items": [13483, 15759, 227902],
+      "source": "https://foreverquestlog.com/npcs/9499/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/9499/"
+    },
+    {
+      "npcID": 9544,
+      "items": [10602],
+      "source": "https://foreverquestlog.com/npcs/9544/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/9544/"
+    },
+    {
+      "npcID": 9636,
+      "items": [7114, 12232, 12240],
+      "source": "https://foreverquestlog.com/npcs/9636/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/9636/"
+    },
+    {
+      "npcID": 10856,
+      "items": [19216, 19217, 19329],
+      "source": "https://foreverquestlog.com/npcs/10856/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/10856/"
+    },
+    {
+      "npcID": 10857,
+      "items": [19216, 19217, 19329],
+      "source": "https://foreverquestlog.com/npcs/10857/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/10857/"
+    },
+    {
+      "npcID": 11185,
+      "items": [18652, 18656],
+      "source": "https://foreverquestlog.com/npcs/11185/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/11185/"
+    },
+    {
+      "npcID": 11187,
+      "items": [16110],
+      "source": "https://foreverquestlog.com/npcs/11187/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/11187/"
+    },
+    {
+      "npcID": 11278,
+      "items": [228313],
+      "source": "https://foreverquestlog.com/npcs/11278/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/11278/"
+    },
+    {
+      "npcID": 11536,
+      "items": [19203, 19205, 19216, 19217, 19328, 19329, 19446, 19447],
+      "source": "https://foreverquestlog.com/npcs/11536/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/11536/"
+    },
+    {
+      "npcID": 11557,
+      "items": [20253, 228982],
+      "source": "https://foreverquestlog.com/npcs/11557/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/11557/"
+    },
+    {
+      "npcID": 11874,
+      "items": [15726, 228309],
+      "source": "https://foreverquestlog.com/npcs/11874/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/11874/"
+    },
+    {
+      "npcID": 12246,
+      "items": [3734, 4609, 12227, 12229, 12233, 12239, 13308, 217258],
+      "source": "https://foreverquestlog.com/npcs/12246/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/12246/"
+    },
+    {
+      "npcID": 12942,
+      "items": [15741],
+      "source": "https://foreverquestlog.com/npcs/12942/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/12942/"
+    },
+    {
+      "npcID": 12943,
+      "items": [15741],
+      "source": "https://foreverquestlog.com/npcs/12943/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/12943/"
+    },
+    {
+      "npcID": 12944,
+      "items": [229008, 229009],
+      "source": "https://foreverquestlog.com/npcs/12944/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/12944/"
+    },
+    {
+      "npcID": 12957,
+      "items": [15729, 15751, 227898],
+      "source": "https://foreverquestlog.com/npcs/12957/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/12957/"
+    },
+    {
+      "npcID": 12958,
+      "items": [15735],
+      "source": "https://foreverquestlog.com/npcs/12958/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/12958/"
+    },
+    {
+      "npcID": 12959,
+      "items": [15758],
+      "source": "https://foreverquestlog.com/npcs/12959/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/12959/"
+    },
+    {
+      "npcID": 13278,
+      "items": [228979],
+      "source": "https://foreverquestlog.com/npcs/13278/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/13278/"
+    },
+    {
+      "npcID": 13420,
+      "items": [17200, 17201],
+      "source": "https://foreverquestlog.com/npcs/13420/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/13420/"
+    },
+    {
+      "npcID": 13429,
+      "items": [17200, 17201],
+      "source": "https://foreverquestlog.com/npcs/13429/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/13429/"
+    },
+    {
+      "npcID": 13432,
+      "items": [17200, 17201],
+      "source": "https://foreverquestlog.com/npcs/13432/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/13432/"
+    },
+    {
+      "npcID": 13433,
+      "items": [17200, 17201],
+      "source": "https://foreverquestlog.com/npcs/13433/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/13433/"
+    },
+    {
+      "npcID": 13435,
+      "items": [17200, 17201],
+      "source": "https://foreverquestlog.com/npcs/13435/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/13435/"
+    },
+    {
+      "npcID": 14371,
+      "items": [18487, 228303],
+      "source": "https://foreverquestlog.com/npcs/14371/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/14371/"
+    },
+    {
+      "npcID": 14637,
+      "items": [19027],
+      "source": "https://foreverquestlog.com/npcs/14637/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/14637/"
+    },
+    {
+      "npcID": 15176,
+      "items": [275598, 275599, 275600, 275601, 275602, 275603],
+      "source": "https://foreverquestlog.com/npcs/15176/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/15176/"
+    },
+    {
+      "npcID": 15179,
+      "items": [275585],
+      "source": "https://foreverquestlog.com/npcs/15179/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/15179/"
+    },
+    {
+      "npcID": 15419,
+      "items": [20732, 20733],
+      "source": "https://foreverquestlog.com/npcs/15419/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/15419/"
+    },
+    {
+      "npcID": 32287,
+      "items": [276984, 276985, 276986, 276987, 276988, 276989, 276990, 276991],
+      "source": "https://foreverquestlog.com/npcs/32287/",
+      "corroboratedBy": "https://everlookdb.com/npc/32287/archmage-alvareaux"
+    },
+    {
+      "npcID": 227853,
+      "items": [228121],
+      "source": "https://foreverquestlog.com/npcs/227853/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/227853/"
+    },
+    {
+      "npcID": 251973,
+      "items": [253665, 253668],
+      "source": "https://foreverquestlog.com/npcs/251973/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/251973/"
+    },
+    {
+      "npcID": 251997,
+      "items": [7087, 7089],
+      "source": "https://foreverquestlog.com/npcs/251997/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/251997/"
+    },
+    {
+      "npcID": 252083,
+      "items": [21099, 21219],
+      "source": "https://foreverquestlog.com/npcs/252083/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/252083/"
+    },
+    {
+      "npcID": 254695,
+      "items": [21099, 21219, 253665, 253668],
+      "source": "https://foreverquestlog.com/npcs/254695/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/254695/"
+    },
+    {
+      "npcID": 264797,
+      "items": [274002, 274003, 274004, 274005, 274006, 274007, 274008, 274009, 274010, 274011, 274012, 274013, 274014, 274015, 274016, 274017, 274019, 276542, 276543, 276545],
+      "source": "https://foreverquestlog.com/npcs/264797/",
+      "corroboratedBy": "https://azeroth.wiki/forever/map/mount-hyjal/aisarra-nightmeadow"
+    },
+    {
+      "npcID": 267000,
+      "items": [21099, 21219],
+      "source": "https://foreverquestlog.com/npcs/267000/",
+      "corroboratedBy": "https://foreverbase.org/en/db/npc/267000/"
+    },
+    {
+      "npcID": 12246,
+      "items": [6401, 7561, 13310, 14630],
+      "source": "https://www.wow-professions.com/forever/npc/super-seller-680"
+    },
+    {
+      "npcID": 264797,
+      "items": [273952, 273953, 273954, 273955, 273956, 273957, 273958, 273959, 273960, 273961, 273962, 273963, 273964, 273965, 273966, 273973, 273974, 273975, 273977, 273978, 273979, 273980, 273981, 273982, 273983, 273984, 273985, 273986, 273987, 273988, 273989, 273990, 273991, 273992, 273993, 273994, 273995, 273996, 273997, 273998, 273999, 274000, 274001],
+      "source": "https://www.wowhead.com/forever/npc=264797/aisarra-nightmeadow"
+    },
+    {
+      "npcID": 14921,
+      "items": [19764, 19765, 19766, 19769, 19770, 19771, 19772, 19773, 19778, 19779, 19780, 19781, 20000, 20001, 20011, 20012, 20013, 20014, 20756, 20757, 232610],
+      "source": "https://outof.games/realms/forever/npc/14921-rinwosho-the-trader/"
+    },
+    {
+      "npcID": 264797,
+      "items": [276544],
+      "source": "https://www.wowhead.com/forever/item=276544"
+    },
+    {
+      "npcID": 264797,
+      "items": [274018],
+      "source": "https://www.wowhead.com/forever/item=274018"
+    },
+    {
+      "npcID": 66,
+      "items": [6270, 6325],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70938/vendors.json"
+    },
+    {
+      "npcID": 734,
+      "items": [12228, 12231],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 777,
+      "items": [5772],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70938/vendors.json"
+    },
+    {
+      "npcID": 843,
+      "items": [5771, 5786, 5787, 6274],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70938/vendors.json"
+    },
+    {
+      "npcID": 1146,
+      "items": [12164],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 1148,
+      "items": [3682, 12228, 12231],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 1149,
+      "items": [16111],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70888/vendors.json"
+    },
+    {
+      "npcID": 1313,
+      "items": [9301],
+      "source": "https://www.foreverdb.app/en/forever/npcs/1313"
+    },
+    {
+      "npcID": 1454,
+      "items": [5772, 6275, 253665, 253668],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70959/vendors.json"
+    },
+    {
+      "npcID": 1465,
+      "items": [6892],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70959/vendors.json"
+    },
+    {
+      "npcID": 1471,
+      "items": [10858],
+      "source": "https://www.foreverdb.app/en/forever/npcs/1471"
+    },
+    {
+      "npcID": 1474,
+      "items": [5772, 6275, 253665, 253668],
+      "source": "https://www.foreverdb.app/en/forever/npcs/1474"
+    },
+    {
+      "npcID": 1669,
+      "items": [5640],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70840/vendors.json"
+    },
+    {
+      "npcID": 1672,
+      "items": [253665, 253668],
+      "source": "https://www.foreverdb.app/en/forever/npcs/1672"
+    },
+    {
+      "npcID": 2118,
+      "items": [12226],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71037/vendors.json"
+    },
+    {
+      "npcID": 2380,
+      "items": [6055],
+      "source": "https://www.foreverdb.app/en/forever/npcs/2380"
+    },
+    {
+      "npcID": 2381,
+      "items": [5788, 11163, 21099, 21219],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71037/vendors.json"
+    },
+    {
+      "npcID": 2383,
+      "items": [6330, 6369, 17062],
+      "source": "https://www.foreverdb.app/en/forever/npcs/2383"
+    },
+    {
+      "npcID": 2393,
+      "items": [5788, 6054],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70862/vendors.json"
+    },
+    {
+      "npcID": 2394,
+      "items": [6274, 6401, 253665, 253668],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 2397,
+      "items": [6330, 21099, 21219],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 2482,
+      "items": [12163],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70959/vendors.json"
+    },
+    {
+      "npcID": 2483,
+      "items": [12164],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71037/vendors.json"
+    },
+    {
+      "npcID": 2626,
+      "items": [16083],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71037/vendors.json"
+    },
+    {
+      "npcID": 2663,
+      "items": [10728],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 2668,
+      "items": [14627, 253665, 253668],
+      "source": "https://www.foreverdb.app/en/forever/npcs/2668"
+    },
+    {
+      "npcID": 2669,
+      "items": [6275, 6401, 253665, 253668],
+      "source": "https://www.foreverdb.app/en/forever/npcs/2669"
+    },
+    {
+      "npcID": 2670,
+      "items": [7087, 14630, 253665, 253668],
+      "source": "https://www.foreverdb.app/en/forever/npcs/2670"
+    },
+    {
+      "npcID": 2679,
+      "items": [7114, 7613],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71037/vendors.json"
+    },
+    {
+      "npcID": 2684,
+      "items": [13308],
+      "source": "https://www.foreverdb.app/en/forever/npcs/2684"
+    },
+    {
+      "npcID": 2685,
+      "items": [13310, 18651],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70959/vendors.json"
+    },
+    {
+      "npcID": 2810,
+      "items": [5973, 12228],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71037/vendors.json"
+    },
+    {
+      "npcID": 2812,
+      "items": [6056],
+      "source": "https://www.foreverdb.app/en/forever/npcs/2812"
+    },
+    {
+      "npcID": 2814,
+      "items": [4609],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71037/vendors.json"
+    },
+    {
+      "npcID": 2821,
+      "items": [3682, 5973, 11163, 12228],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70938/vendors.json"
+    },
+    {
+      "npcID": 2843,
+      "items": [12162],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 2846,
+      "items": [5788, 5789],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 2848,
+      "items": [6056, 6057],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70888/vendors.json"
+    },
+    {
+      "npcID": 3005,
+      "items": [5771, 5772, 10311, 10325, 252783, 252784, 252811, 252812, 253665, 253668],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70888/vendors.json"
+    },
+    {
+      "npcID": 3012,
+      "items": [6342, 6349, 6377, 20752, 20753, 20758, 22307],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70862/vendors.json"
+    },
+    {
+      "npcID": 3027,
+      "items": [6330, 21099, 21219],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70888/vendors.json"
+    },
+    {
+      "npcID": 3029,
+      "items": [6325, 6330],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70959/vendors.json"
+    },
+    {
+      "npcID": 3081,
+      "items": [5484],
+      "source": "https://www.foreverdb.app/en/forever/npcs/3081"
+    },
+    {
+      "npcID": 3085,
+      "items": [21099, 21219],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70888/vendors.json"
+    },
+    {
+      "npcID": 3091,
+      "items": [253665, 253668],
+      "source": "https://www.foreverdb.app/en/forever/npcs/3091"
+    },
+    {
+      "npcID": 3096,
+      "items": [253665, 253668],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70938/vendors.json"
+    },
+    {
+      "npcID": 3134,
+      "items": [6053],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70888/vendors.json"
+    },
+    {
+      "npcID": 3178,
+      "items": [6368, 6369, 17062],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/vendors.json"
+    },
+    {
+      "npcID": 3333,
+      "items": [6368, 6369, 17062],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 3335,
+      "items": [5640, 5643],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70862/vendors.json"
+    },
+    {
+      "npcID": 3346,
+      "items": [6342, 6349, 20752, 20753, 20758, 22307],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70840/vendors.json"
+    },
+    {
+      "npcID": 3348,
+      "items": [5642, 13478],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 3356,
+      "items": [12162],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70938/vendors.json"
+    },
+    {
+      "npcID": 3364,
+      "items": [5772, 6270, 6274, 10314, 10317, 253665, 253668],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 3366,
+      "items": [18731, 252783, 252784],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70938/vendors.json"
+    },
+    {
+      "npcID": 3400,
+      "items": [21099, 21219],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 3413,
+      "items": [18647],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70938/vendors.json"
+    },
+    {
+      "npcID": 3482,
+      "items": [5486, 5488],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70862/vendors.json"
+    },
+    {
+      "npcID": 3485,
+      "items": [5772, 6270, 6272, 253665, 253668],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70790/vendors.json"
+    },
+    {
+      "npcID": 3489,
+      "items": [3735],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70959/vendors.json"
+    },
+    {
+      "npcID": 3490,
+      "items": [6053],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70790/vendors.json"
+    },
+    {
+      "npcID": 3495,
+      "items": [18648],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70790/vendors.json"
+    },
+    {
+      "npcID": 3497,
+      "items": [6368],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 3522,
+      "items": [6270],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70862/vendors.json"
+    },
+    {
+      "npcID": 3537,
+      "items": [5772, 6377, 7362],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70938/vendors.json"
+    },
+    {
+      "npcID": 3550,
+      "items": [6325, 6326],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70938/vendors.json"
+    },
+    {
+      "npcID": 3556,
+      "items": [5771, 5786, 5787, 6272, 6892],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70959/vendors.json"
+    },
+    {
+      "npcID": 3683,
+      "items": [5772],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70790/vendors.json"
+    },
+    {
+      "npcID": 3881,
+      "items": [5483],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 4083,
+      "items": [6055],
+      "source": "https://www.foreverdb.app/en/forever/npcs/4083"
+    },
+    {
+      "npcID": 4189,
+      "items": [5771, 5772, 6270, 253665, 253668],
+      "source": "https://www.foreverdb.app/en/forever/npcs/4189"
+    },
+    {
+      "npcID": 4200,
+      "items": [5485],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71037/vendors.json"
+    },
+    {
+      "npcID": 4223,
+      "items": [21099, 21219],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71037/vendors.json"
+    },
+    {
+      "npcID": 4225,
+      "items": [7451, 252783, 252784, 252811, 252812, 277716],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/vendors.json"
+    },
+    {
+      "npcID": 4265,
+      "items": [6325, 6328, 21099, 21219],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71037/vendors.json"
+    },
+    {
+      "npcID": 4305,
+      "items": [6326, 16111],
+      "source": "https://www.foreverdb.app/en/forever/npcs/4305"
+    },
+    {
+      "npcID": 4307,
+      "items": [5528, 6368, 6369, 17062],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71037/vendors.json"
+    },
+    {
+      "npcID": 4553,
+      "items": [6330, 6368, 21099, 21219],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 4574,
+      "items": [6325, 6328, 6369, 17062],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70790/vendors.json"
+    },
+    {
+      "npcID": 4589,
+      "items": [7451, 252783, 252784],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70938/vendors.json"
+    },
+    {
+      "npcID": 4610,
+      "items": [9301],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 4617,
+      "items": [6342, 20752, 20753, 20758, 22307],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70888/vendors.json"
+    },
+    {
+      "npcID": 4877,
+      "items": [5973],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70862/vendors.json"
+    },
+    {
+      "npcID": 4878,
+      "items": [6068],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70888/vendors.json"
+    },
+    {
+      "npcID": 4879,
+      "items": [12228, 12232, 20075],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 5160,
+      "items": [21099, 21219],
+      "source": "https://www.foreverdb.app/en/forever/npcs/5160"
+    },
+    {
+      "npcID": 5411,
+      "items": [6047],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/vendors.json"
+    },
+    {
+      "npcID": 5483,
+      "items": [21099, 21219],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/vendors.json"
+    },
+    {
+      "npcID": 5512,
+      "items": [12162],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70938/vendors.json"
+    },
+    {
+      "npcID": 5565,
+      "items": [252783, 252784],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71037/vendors.json"
+    },
+    {
+      "npcID": 5594,
+      "items": [6057, 9304, 9305, 12958],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/vendors.json"
+    },
+    {
+      "npcID": 5695,
+      "items": [6342],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70862/vendors.json"
+    },
+    {
+      "npcID": 5748,
+      "items": [6328, 6368],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70862/vendors.json"
+    },
+    {
+      "npcID": 5757,
+      "items": [6342, 20752, 20753, 20758, 22307],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70862/vendors.json"
+    },
+    {
+      "npcID": 5783,
+      "items": [6474, 6475],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70790/vendors.json"
+    },
+    {
+      "npcID": 5940,
+      "items": [6325, 6328],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70938/vendors.json"
+    },
+    {
+      "npcID": 5942,
+      "items": [6326, 6368],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70790/vendors.json"
+    },
+    {
+      "npcID": 5944,
+      "items": [5772, 6274, 253665, 253668],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70862/vendors.json"
+    },
+    {
+      "npcID": 6567,
+      "items": [253665, 253668],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70888/vendors.json"
+    },
+    {
+      "npcID": 6568,
+      "items": [7088, 21358, 253665, 253668],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 6574,
+      "items": [7089, 253665, 253668],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 6730,
+      "items": [7560, 13309],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71037/vendors.json"
+    },
+    {
+      "npcID": 7733,
+      "items": [18046],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 7852,
+      "items": [7451, 8385],
+      "source": "https://www.foreverdb.app/en/forever/npcs/7852"
+    },
+    {
+      "npcID": 7854,
+      "items": [8385],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 7940,
+      "items": [14469, 253665, 253668],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 8125,
+      "items": [18046],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 8137,
+      "items": [13942, 13945, 13946],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/vendors.json"
+    },
+    {
+      "npcID": 8139,
+      "items": [16767],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70959/vendors.json"
+    },
+    {
+      "npcID": 8145,
+      "items": [12229, 13947, 13949],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 8158,
+      "items": [6057, 9302],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70938/vendors.json"
+    },
+    {
+      "npcID": 8160,
+      "items": [8409, 252783, 252784, 252811, 252812, 252942],
+      "source": "https://www.foreverdb.app/en/forever/npcs/8160"
+    },
+    {
+      "npcID": 8177,
+      "items": [9300],
+      "source": "https://www.foreverdb.app/en/forever/npcs/8177"
+    },
+    {
+      "npcID": 8307,
+      "items": [21099, 21219],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70862/vendors.json"
+    },
+    {
+      "npcID": 8508,
+      "items": [6325],
+      "source": "https://www.foreverdb.app/en/forever/npcs/8508"
+    },
+    {
+      "npcID": 8878,
+      "items": [10858],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70888/vendors.json"
+    },
+    {
+      "npcID": 9179,
+      "items": [10858],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71037/vendors.json"
+    },
+    {
+      "npcID": 10118,
+      "items": [6326, 6368],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71037/vendors.json"
+    },
+    {
+      "npcID": 11185,
+      "items": [16046, 16050],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 12022,
+      "items": [14483],
+      "source": "https://www.foreverdb.app/en/forever/npcs/12022"
+    },
+    {
+      "npcID": 12033,
+      "items": [6369, 16072, 17062, 21099, 21219],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70959/vendors.json"
+    },
+    {
+      "npcID": 12941,
+      "items": [15756],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/vendors.json"
+    },
+    {
+      "npcID": 12962,
+      "items": [6369, 17062],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70862/vendors.json"
+    },
+    {
+      "npcID": 14738,
+      "items": [21099, 21219],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/vendors.json"
+    },
+    {
+      "npcID": 242498,
+      "items": [21099, 21219, 253665, 253668],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70862/vendors.json"
+    },
+    {
+      "npcID": 248196,
+      "items": [250378],
+      "source": "https://www.foreverdb.app/en/forever/npcs/248196"
+    },
+    {
+      "npcID": 248197,
+      "items": [251414, 251415, 251416, 251417, 251418, 251419, 251420, 251421, 251422, 251423, 251424, 251425, 251427, 251428, 251429, 251430, 251431, 251433, 251434, 251435, 251436, 251437, 251447, 251448, 251449, 251465, 251466, 251471],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71037/vendors.json"
+    },
+    {
+      "npcID": 248198,
+      "items": [249890],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70938/vendors.json"
+    },
+    {
+      "npcID": 248199,
+      "items": [249493, 249494, 249495, 249496, 249503, 249504, 249505, 249506, 249507, 249508, 249509, 249510, 249525, 249526, 249529, 249530, 249532, 249534, 249535, 249537, 249538, 249539, 274393, 274394, 274398, 274399, 274401],
+      "source": "https://www.foreverdb.app/en/forever/npcs/248199"
+    },
+    {
+      "npcID": 248200,
+      "items": [264211, 264216, 264217, 264220, 264232, 264234, 264235, 264237, 280321, 280322, 280323, 280325, 280326, 280327, 280328, 285286, 285287, 285288],
+      "source": "https://www.foreverdb.app/en/forever/npcs/248200"
+    },
+    {
+      "npcID": 248201,
+      "items": [252834, 252836, 252837, 252838, 252839, 252840, 252841, 252842, 252848, 252849, 252850, 252851, 252852, 252853, 252854, 252855, 252856, 252860, 252861, 252862, 252863, 252864, 252872, 252873, 252874, 252875, 252876, 252900, 252901, 252902, 252903, 252904, 252905, 252906, 252910, 252911, 252912, 252913, 252922, 252923, 252924, 252925],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70862/vendors.json"
+    },
+    {
+      "npcID": 248202,
+      "items": [253892, 253894, 253896, 253898, 253900, 253914, 253916, 253918, 253920, 253922, 253924, 253926, 253928, 253930, 253932, 253934, 253936, 253950, 253952, 253954, 253956, 253958, 253960, 253962, 253964, 253966, 253968, 253970, 253972, 253988, 253990, 253992, 253994, 253996, 253998, 254024, 254026, 254028, 254030, 254032, 254050, 254052, 254054, 254056, 254058, 254060, 254062, 254064, 254066, 254068, 254070, 254072, 254080, 254082, 254084, 254086, 254088, 254090, 254092, 254108, 254110, 254112, 254114, 254116, 254118],
+      "source": "https://www.foreverdb.app/en/forever/npcs/248202"
+    },
+    {
+      "npcID": 251905,
+      "items": [21099, 21219],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70959/vendors.json"
+    },
+    {
+      "npcID": 251991,
+      "items": [253665, 253668],
+      "source": "https://www.foreverdb.app/en/forever/npcs/251991"
+    },
+    {
+      "npcID": 252380,
+      "items": [253665, 253668],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/vendors.json"
+    },
+    {
+      "npcID": 254151,
+      "items": [276928, 276929, 276930, 276931, 276932, 276933, 276934, 276935, 276936, 276937, 276938, 276939, 276940, 276941, 276942, 276943, 276944, 276945, 276952, 276953, 276954, 276955, 276956, 276957, 276958, 276959, 276960, 276961, 276962, 276963, 276964, 276965, 276966, 276967, 276968, 276969],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/vendors.json"
+    },
+    {
+      "npcID": 255894,
+      "items": [18046],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/vendors.json"
+    },
+    {
+      "npcID": 255895,
+      "items": [16767],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/vendors.json"
+    },
+    {
+      "npcID": 256629,
+      "items": [13517, 254134, 274415, 274424],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 256732,
+      "items": [249525, 249526, 274394],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70938/vendors.json"
+    },
+    {
+      "npcID": 256733,
+      "items": [264222],
+      "source": "https://www.foreverdb.app/en/forever/npcs/256733"
+    },
+    {
+      "npcID": 257004,
+      "items": [6342],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/vendors.json"
+    },
+    {
+      "npcID": 257006,
+      "items": [6325, 6326, 6328],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70790/vendors.json"
+    },
+    {
+      "npcID": 257020,
+      "items": [6342, 20752, 20753, 20758, 22307],
+      "source": "https://www.foreverdb.app/en/forever/npcs/257020"
+    },
+    {
+      "npcID": 258415,
+      "items": [253665, 253668],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 258463,
+      "items": [253665, 253668],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/vendors.json"
+    },
+    {
+      "npcID": 258466,
+      "items": [253665, 253668],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70888/vendors.json"
+    },
+    {
+      "npcID": 258568,
+      "items": [253665, 253668],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70959/vendors.json"
+    },
+    {
+      "npcID": 258572,
+      "items": [253665, 253668],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71037/vendors.json"
+    },
+    {
+      "npcID": 259860,
+      "items": [251460, 274977],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/vendors.json"
+    },
+    {
+      "npcID": 259962,
+      "items": [21099, 21219],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70959/vendors.json"
+    },
+    {
+      "npcID": 260487,
+      "items": [6330, 6368],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/vendors.json"
+    },
+    {
+      "npcID": 260565,
+      "items": [16046, 16047],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/vendors.json"
+    },
+    {
+      "npcID": 260566,
+      "items": [18650],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/vendors.json"
+    },
+    {
+      "npcID": 260570,
+      "items": [7088, 21358, 253665, 253668],
+      "source": "https://www.foreverdb.app/en/forever/npcs/260570"
+    },
+    {
+      "npcID": 261313,
+      "items": [5483],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71037/vendors.json"
+    },
+    {
+      "npcID": 264078,
+      "items": [276976, 276977, 276978, 276979, 276980, 276981, 276982, 276983],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71037/vendors.json"
+    },
+    {
+      "npcID": 270780,
+      "items": [21099, 21219],
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.70959/vendors.json"
+    },
+    {
+      "npcID": 272646,
+      "items": [21099, 21219],
+      "source": "https://www.foreverdb.app/en/forever/npcs/272646"
+    },
+    {
+      "npcID": 340,
+      "items": [728, 2697, 2698, 2699, 2700, 2701, 2889, 3678, 3679, 3680, 3681, 3682, 3683],
+      "source": "https://www.wowhead.com/forever/npc=340/kendor-kabonka"
+    },
+    {
+      "npcID": 989,
+      "items": [11223, 12232, 16111],
+      "source": "https://www.wowhead.com/forever/npc=989/banalash"
+    },
+    {
+      "npcID": 2664,
+      "items": [6039, 6369, 13940, 13941, 13943, 17062, 21099, 21219],
+      "source": "https://www.wowhead.com/forever/npc=2664/kelsey-yance"
+    },
+    {
+      "npcID": 2682,
+      "items": [13309],
+      "source": "https://www.wowhead.com/forever/item=13309/schematic-lovingly-crafted-boomstick"
+    },
+    {
+      "npcID": 2805,
+      "items": [16112, 16113],
+      "source": "https://www.wowhead.com/forever/guide/professions/first-aid/overview"
+    },
+    {
+      "npcID": 3413,
+      "items": [16041],
+      "source": "https://www.wowhead.com/forever/item=16041/schematic-thorium-grenade"
+    },
+    {
+      "npcID": 3955,
+      "items": [16072],
+      "source": "https://www.wowhead.com/forever/item=16072/expert-cookbook"
+    },
+    {
+      "npcID": 4168,
+      "items": [6272, 6275, 10311, 253665, 253668],
+      "source": "https://www.wowhead.com/forever/npc=4168/elynna"
+    },
+    {
+      "npcID": 4305,
+      "items": [5528],
+      "source": "https://www.wowhead.com/forever/item=5528/recipe-clam-chowder"
+    },
+    {
+      "npcID": 4305,
+      "items": [6368],
+      "source": "https://www.wowhead.com/forever/item=6368/recipe-rainbow-fin-albacore"
+    },
+    {
+      "npcID": 4577,
+      "items": [5772, 6275, 10321, 10323, 10326, 253665, 253668],
+      "source": "https://www.wowhead.com/forever/npc=4577/millie-gregorian"
+    },
+    {
+      "npcID": 7854,
+      "items": [7451, 8409, 15734, 252783, 252784, 252811, 252812, 252942],
+      "source": "https://www.wowhead.com/forever/npc=7854/jangdor-swiftstrider"
+    },
+    {
+      "npcID": 10856,
+      "items": [12698, 13482, 19203, 19205, 19328, 19442, 19446, 19447],
+      "source": "https://www.wowhead.com/forever/npc=10856/argent-quartermaster-hasana"
+    },
+    {
+      "npcID": 10857,
+      "items": [12698, 13482, 19203, 19205, 19328, 19442, 19446, 19447],
+      "source": "https://www.wowhead.com/forever/npc=10857/argent-quartermaster-lightspark"
+    },
+    {
+      "npcID": 11189,
+      "items": [14468, 14481, 14526, 15740, 16221],
+      "source": "https://www.wowhead.com/forever/npc=11189/qia"
+    },
+    {
+      "npcID": 11278,
+      "items": [8030, 12703, 12819, 12823, 13485, 13501],
+      "source": "https://www.wowhead.com/forever/npc=11278/magnus-frostwake"
+    },
+    {
+      "npcID": 11536,
+      "items": [13482],
+      "source": "https://www.wowhead.com/forever/item=13482/recipe-transmute-air-to-fire"
+    },
+    {
+      "npcID": 11536,
+      "items": [19442],
+      "source": "https://www.wowhead.com/forever/item=19442/formula-powerful-anti-venom"
+    },
+    {
+      "npcID": 11557,
+      "items": [13484, 19202, 19204, 19215, 19218, 19326, 19327, 19445, 20254, 22392],
+      "source": "https://www.wowhead.com/forever/guide/reputation/timbermaw-hold-quests-quartermaster-rewards"
+    },
+    {
+      "npcID": 12245,
+      "items": [3735, 5489, 5642, 5643, 5973, 6068, 7451, 7613, 12228, 12231, 12232, 12240, 14635],
+      "source": "https://www.wowhead.com/forever/npc=12245/vendor-tron-1000"
+    },
+    {
+      "npcID": 12246,
+      "items": [7087],
+      "source": "https://www.wowhead.com/forever/item=7087/pattern-crimson-silk-cloak"
+    },
+    {
+      "npcID": 12944,
+      "items": [17017, 17018, 17022, 17023, 17025, 17049, 17051, 17052, 17053, 17059, 17060, 19206, 19207, 19208, 19209, 19210, 19211, 19212, 19219, 19220, 19330, 19331, 19332, 19333, 19444, 19448, 19449, 20040, 20754, 20755, 20761, 22308],
+      "source": "https://www.wowhead.com/forever/npc=12944/lokhtos-darkbargainer"
+    },
+    {
+      "npcID": 13476,
+      "items": [16112, 16113],
+      "source": "https://www.wowhead.com/forever/guide/professions/first-aid/overview"
+    },
+    {
+      "npcID": 14921,
+      "items": [19776],
+      "source": "https://www.wowhead.com/forever/item=19776/plans-bloodsoul-breastplate"
+    },
+    {
+      "npcID": 14921,
+      "items": [19777],
+      "source": "https://www.wowhead.com/forever/item=19777/plans-bloodsoul-shoulders"
+    },
+    {
+      "npcID": 15179,
+      "items": [22310, 22312, 22683, 22772, 22773, 22774, 275580, 275581, 275582, 275583, 275584],
+      "source": "https://www.wowhead.com/forever/npc=15179/mishta"
+    },
+    {
+      "npcID": 15419,
+      "items": [6342, 20752, 20753, 20754, 20755, 20758, 22307, 22308],
+      "source": "https://www.wowhead.com/forever/npc=15419/kania"
+    },
+    {
+      "npcID": 248196,
+      "items": [250365],
+      "source": "https://www.wowhead.com/forever/item=250365/recipe-elixir-of-the-phalanx"
+    },
+    {
+      "npcID": 248196,
+      "items": [250373],
+      "source": "https://www.wowhead.com/forever/item=250373/recipe-elixir-of-the-owl"
+    },
+    {
+      "npcID": 248196,
+      "items": [250384],
+      "source": "https://www.wowhead.com/forever/item=250384/recipe-elixir-of-the-whale"
+    },
+    {
+      "npcID": 248196,
+      "items": [250367, 250376, 250381, 250388, 250978, 250984, 250990],
+      "source": "https://www.wowhead.com/forever/npc=248196/apothecary-durelle"
+    },
+    {
+      "npcID": 248197,
+      "items": [251413],
+      "source": "https://www.wowhead.com/forever/item=251413/plans-officers-sabatons"
+    },
+    {
+      "npcID": 248197,
+      "items": [251432],
+      "source": "https://www.wowhead.com/forever/item=251432/plans-justicars-pauldrons"
+    },
+    {
+      "npcID": 248197,
+      "items": [251355, 251356, 251357, 251358, 251359, 251360, 251361, 251362, 251363, 251364, 251365, 251366, 251367, 251368, 251369, 251370, 251371, 251372, 251373, 251374, 251375, 251376, 251377, 251378, 251379, 251380, 251381, 251382, 251383, 251384],
+      "source": "https://www.wowhead.com/forever/npc=248197/gormak"
+    },
+    {
+      "npcID": 248198,
+      "items": [249888],
+      "source": "https://www.wowhead.com/forever/item=249888/recipe-calcified-smoothie"
+    },
+    {
+      "npcID": 248198,
+      "items": [249889],
+      "source": "https://www.wowhead.com/forever/item=249889/recipe-spicy-smoothie"
+    },
+    {
+      "npcID": 248198,
+      "items": [21099, 21219, 249885, 249886, 249887],
+      "source": "https://www.wowhead.com/forever/npc=248198/azabek"
+    },
+    {
+      "npcID": 248199,
+      "items": [249502],
+      "source": "https://www.wowhead.com/forever/item=249502/formula-enchant-necklace-spell-power"
+    },
+    {
+      "npcID": 248199,
+      "items": [249536],
+      "source": "https://www.wowhead.com/forever/item=249536/formula-enchant-gloves-holy-power"
+    },
+    {
+      "npcID": 248199,
+      "items": [249476, 249477, 249478, 249479, 249480, 249481, 249482, 249483, 249484, 249485],
+      "source": "https://www.wowhead.com/forever/npc=248199/beneris"
+    },
+    {
+      "npcID": 248200,
+      "items": [264209],
+      "source": "https://www.wowhead.com/forever/item=264209/schematic-saf-t-bell"
+    },
+    {
+      "npcID": 248200,
+      "items": [264201, 264202, 264203, 264204, 264205, 264206, 285285],
+      "source": "https://www.wowhead.com/forever/npc=248200/fizzlefuse"
+    },
+    {
+      "npcID": 248201,
+      "items": [252857],
+      "source": "https://www.wowhead.com/forever/item=252857/pattern-menders-leather-bracers"
+    },
+    {
+      "npcID": 248201,
+      "items": [252907],
+      "source": "https://www.wowhead.com/forever/item=252907/pattern-menders-mail-bracers"
+    },
+    {
+      "npcID": 248201,
+      "items": [252941],
+      "source": "https://www.wowhead.com/forever/item=252941/pattern-mystic-rugged-armor-kit"
+    },
+    {
+      "npcID": 248201,
+      "items": [252765, 252766, 252767, 252768, 252769, 252770, 252777, 252778, 252779, 252780, 252781, 252782, 252786, 252787, 252788, 252789, 252790, 252791, 252798, 252799, 252800, 252801, 252802, 252803, 252805, 252806, 252807, 252808, 252809, 252810, 252820, 252821, 252822, 252823, 252824, 252825],
+      "source": "https://www.wowhead.com/forever/npc=248201/pawani"
+    },
+    {
+      "npcID": 248202,
+      "items": [253890],
+      "source": "https://www.wowhead.com/forever/item=253890/pattern-pristine-boots"
+    },
+    {
+      "npcID": 248202,
+      "items": [254036],
+      "source": "https://www.wowhead.com/forever/item=254036/pattern-mageweave-reagent-bag"
+    },
+    {
+      "npcID": 256729,
+      "items": [250365],
+      "source": "https://www.wowhead.com/forever/item=250365/recipe-elixir-of-the-phalanx"
+    },
+    {
+      "npcID": 256729,
+      "items": [250373],
+      "source": "https://www.wowhead.com/forever/item=250373/recipe-elixir-of-the-owl"
+    },
+    {
+      "npcID": 256729,
+      "items": [250384],
+      "source": "https://www.wowhead.com/forever/item=250384/recipe-elixir-of-the-whale"
+    },
+    {
+      "npcID": 256729,
+      "items": [250367, 250376, 250381, 250388, 250978, 250984, 250990],
+      "source": "https://www.wowhead.com/forever/npc=256729/nina-surefire"
+    },
+    {
+      "npcID": 256730,
+      "items": [251413],
+      "source": "https://www.wowhead.com/forever/item=251413/plans-officers-sabatons"
+    },
+    {
+      "npcID": 256730,
+      "items": [251432],
+      "source": "https://www.wowhead.com/forever/item=251432/plans-justicars-pauldrons"
+    },
+    {
+      "npcID": 256730,
+      "items": [251355, 251356, 251357, 251358, 251359, 251360, 251361, 251362, 251363, 251364, 251365, 251366, 251367, 251368, 251369, 251370, 251371, 251372, 251373, 251374, 251375, 251376, 251377, 251378, 251379, 251380, 251381, 251382, 251383, 251384],
+      "source": "https://www.wowhead.com/forever/npc=256730/stondry-darkhammer"
+    },
+    {
+      "npcID": 256731,
+      "items": [249888],
+      "source": "https://www.wowhead.com/forever/item=249888/recipe-calcified-smoothie"
+    },
+    {
+      "npcID": 256731,
+      "items": [249889],
+      "source": "https://www.wowhead.com/forever/item=249889/recipe-spicy-smoothie"
+    },
+    {
+      "npcID": 256731,
+      "items": [21099, 21219, 249885, 249886, 249887],
+      "source": "https://www.wowhead.com/forever/npc=256731/kalsey-sanden"
+    },
+    {
+      "npcID": 256732,
+      "items": [249494],
+      "source": "https://www.wowhead.com/forever/item=249494/formula-libram-of-invocation"
+    },
+    {
+      "npcID": 256732,
+      "items": [249536],
+      "source": "https://www.wowhead.com/forever/item=249536/formula-enchant-gloves-holy-power"
+    },
+    {
+      "npcID": 256733,
+      "items": [264201],
+      "source": "https://www.wowhead.com/forever/item=264201/schematic-saf-t-tabs"
+    },
+    {
+      "npcID": 256733,
+      "items": [264203],
+      "source": "https://www.wowhead.com/forever/item=264203/schematic-saf-t-copper-bomb"
+    },
+    {
+      "npcID": 256733,
+      "items": [280321],
+      "source": "https://www.wowhead.com/forever/item=280321/schematic-whimsical-waistwrap"
+    },
+    {
+      "npcID": 256734,
+      "items": [252857],
+      "source": "https://www.wowhead.com/forever/item=252857/pattern-menders-leather-bracers"
+    },
+    {
+      "npcID": 256734,
+      "items": [252907],
+      "source": "https://www.wowhead.com/forever/item=252907/pattern-menders-mail-bracers"
+    },
+    {
+      "npcID": 256734,
+      "items": [252941],
+      "source": "https://www.wowhead.com/forever/item=252941/pattern-mystic-rugged-armor-kit"
+    },
+    {
+      "npcID": 256734,
+      "items": [252765, 252766, 252767, 252768, 252769, 252770, 252777, 252778, 252779, 252780, 252781, 252782, 252786, 252787, 252788, 252789, 252790, 252791, 252798, 252799, 252800, 252801, 252802, 252803, 252805, 252806, 252807, 252808, 252809, 252810, 252820, 252821, 252822, 252823, 252824, 252825],
+      "source": "https://www.wowhead.com/forever/npc=256734/daniel-stitchsong"
+    },
+    {
+      "npcID": 256735,
+      "items": [254068],
+      "source": "https://www.wowhead.com/forever/item=254068/pattern-netherpearl-cuffs"
+    },
+    {
+      "npcID": 256735,
+      "items": [253890, 253892, 253894, 253896, 253898, 253900, 253914, 253916, 253918, 253920, 253922, 253924, 253926, 253928, 253930, 253932, 253934, 253936, 253950, 253952, 253954, 253956, 253958, 253960, 253962, 253964, 253966, 253968, 253970, 253972, 253988, 253990, 253992, 253994, 253996, 253998],
+      "source": "https://www.wowhead.com/forever/npc=256735/mivin-shadowweave"
+    },
+    {
+      "npcID": 258306,
+      "items": [252761, 252762, 252763, 252764],
+      "source": "https://www.wowhead.com/forever/npc=258306/granny-finespindle"
+    },
+    {
+      "npcID": 264797,
+      "items": [273976],
+      "source": "https://www.wowhead.com/forever/item=273976/plans-justice-leggings"
+    },
+    {
+      "npcID": 264797,
+      "items": [273967, 273968, 273969, 273970, 273971, 273972],
+      "source": "https://www.wowhead.com/forever/npc=264797/aisarra-nightmeadow"
+    },
+    {
+      "npcID": 266901,
+      "items": [251468, 252877, 252933, 254124, 255729, 264233],
+      "source": "https://www.wowhead.com/forever/npc=266901/pexmit"
+    },
+    {
+      "npcID": 248196,
+      "items": [250364, 250369, 250371, 250372, 250374, 250377, 250379, 250383, 250386, 250387, 250981, 250987, 250993, 250994, 250995, 250997, 250998],
+      "source": "https://www.wowhead.com/forever/guide/professions/alchemy-overview-trainer-locations-recipes"
+    },
+    {
+      "npcID": 254151,
+      "items": [276946, 276947, 276948, 276949, 276950, 276951, 276970, 276971, 276972, 276973, 276974, 276975],
+      "source": "https://www.wowhead.com/forever/guide/professions/tailoring-overview-trainer-locations-recipes"
+    },
+    {
+      "npcID": 256729,
+      "items": [250364, 250369, 250371, 250372, 250374, 250377, 250379, 250383, 250386, 250387, 250981, 250987, 250993, 250994, 250995, 250997, 250998],
+      "source": "https://www.wowhead.com/forever/guide/professions/alchemy-overview-trainer-locations-recipes"
+    },
+    {
+      "npcID": 66,
+      "items": [6328],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/cooking"
+    },
+    {
+      "npcID": 2699,
+      "items": [14635],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/leatherworking?guide=5"
+    },
+    {
+      "npcID": 3027,
+      "items": [6328],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/cooking"
+    },
+    {
+      "npcID": 3413,
+      "items": [16042],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/engineering"
+    },
+    {
+      "npcID": 3497,
+      "items": [6330],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/cooking"
+    },
+    {
+      "npcID": 3954,
+      "items": [11039, 11101],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/enchanting"
+    },
+    {
+      "npcID": 4226,
+      "items": [13477],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/alchemy"
+    },
+    {
+      "npcID": 4229,
+      "items": [16217],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/enchanting"
+    },
+    {
+      "npcID": 4561,
+      "items": [16217],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/enchanting"
+    },
+    {
+      "npcID": 4610,
+      "items": [13477],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/alchemy"
+    },
+    {
+      "npcID": 5175,
+      "items": [16042],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/engineering"
+    },
+    {
+      "npcID": 5594,
+      "items": [9303],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/alchemy"
+    },
+    {
+      "npcID": 7940,
+      "items": [14472, 14488],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/tailoring"
+    },
+    {
+      "npcID": 7947,
+      "items": [13948],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/cooking"
+    },
+    {
+      "npcID": 8137,
+      "items": [13939],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/cooking"
+    },
+    {
+      "npcID": 8145,
+      "items": [13948],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/cooking"
+    },
+    {
+      "npcID": 11185,
+      "items": [16047],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/engineering"
+    },
+    {
+      "npcID": 12022,
+      "items": [16224, 16243],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/enchanting"
+    },
+    {
+      "npcID": 12043,
+      "items": [11039, 11101],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/enchanting"
+    },
+    {
+      "npcID": 12942,
+      "items": [15725],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/leatherworking?guide=5"
+    },
+    {
+      "npcID": 12943,
+      "items": [15725],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/leatherworking?guide=5"
+    },
+    {
+      "npcID": 12956,
+      "items": [15724, 15762],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/leatherworking?guide=5"
+    }
+  ],
+  "trainers": [
+    {
+      "professionID": 202,
+      "spells": [
+        12717,
+        12718,
+        12754,
+        12755,
+        12758,
+        12759,
+        12760,
+        12897,
+        12899,
+        12902,
+        12903,
+        12905,
+        12906,
+        12907,
+        12908
+      ],
+      "source": "https://www.hardcorehelper.com/forever/guides/engineering-specializations",
+      "corroboratedBy": "https://foreverquestlog.com/npcs/8126/"
+    },
+    {
+      "professionID": 171,
+      "spells": [4508, 1244645, 1244646, 1244647, 1244648],
+      "npcID": 1937,
+      "source": "https://questing.wiki/wow-forever/npcs/1937/training/",
+      "corroboratedBy": "https://www.curseforge.com/wow/addons/professionwizard/files/9826772"
+    },
+    {
+      "professionID": 202,
+      "spells": [12895],
+      "source": "https://www.wowhead.com/forever/guide/professions/engineering-overview-trainer-locations-recipes",
+      "corroboratedBy": "https://foreverquestlog.com/npcs/7944/"
+    },
+    {
+      "professionID": 333,
+      "spells": [13663, 13917],
+      "npcID": 11073,
+      "source": "https://outof.games/realms/forever/npc/11073-annora/",
+      "corroboratedBy": "https://www.wowhead.com/forever/npc=11073/annora"
+    },
+    {
+      "professionID": 185,
+      "spells": [4094],
+      "npcID": 2818,
+      "source": "https://wowfah.com/npc/slagg-2818",
+      "corroboratedBy": "https://www.method.gg/wow-forever/all-cooking-recipes-and-best-food-in-wow-forever"
+    },
+    {
+      "professionID": 164,
+      "spells": [9954, 9974],
+      "npcID": 7230,
+      "source": "https://foreverquestlog.com/npcs/7230/",
+      "corroboratedBy": "https://foreverdiff.com/recipes/truesilver-gauntlets-5326/"
+    },
+    {
+      "professionID": 165,
+      "spells": [10619, 10650, 24654, 24655],
+      "npcID": 7867,
+      "source": "https://foreverquestlog.com/npcs/7867/",
+      "corroboratedBy": "https://foreverquestlog.com/npcs/7866/"
+    },
+    {
+      "professionID": 197,
+      "spells": [12052, 12055, 12071, 12076, 12082],
+      "npcID": 9584,
+      "source": "https://foreverquestlog.com/npcs/9584/",
+      "corroboratedBy": "https://foreverquestlog.com/npcs/4578/"
+    },
+    {
+      "professionID": 202,
+      "spells": [12715],
+      "npcID": 8126,
+      "source": "https://www.wowhead.com/forever/guide/professions/engineering-overview-trainer-locations-recipes",
+      "corroboratedBy": "https://foreverquestlog.com/npcs/8126/"
+    },
+    {
+      "professionID": 333,
+      "spells": [13631, 13635, 13637, 13642, 13644, 13648, 13657, 13659, 13693, 13695, 13700, 13794, 13822, 13887, 13890, 13905, 13935, 13937, 13939, 13941, 13943, 13948, 14809, 14810, 17180, 17181],
+      "npcID": 11073,
+      "source": "https://foreverquestlog.com/npcs/11073/",
+      "corroboratedBy": "https://www.wowhead.com/forever/npc=11073/annora"
+    },
+    {
+      "professionID": 333,
+      "spells": [13640],
+      "npcID": 11073,
+      "source": "https://www.wowhead.com/forever/npc=11073/annora",
+      "corroboratedBy": "https://www.wowhead.com/forever/spells/professions/enchanting/min-skill-level:150/max-skill-level:225"
+    },
+    {
+      "professionID": 129,
+      "spells": [1230117],
+      "npcID": 4591,
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/trainers.json"
+    },
+    {
+      "professionID": 164,
+      "spells": [16639, 16641, 20201],
+      "npcID": 2836,
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71037/trainers.json"
+    },
+    {
+      "professionID": 164,
+      "spells": [2664, 2670, 2675, 2740, 2741, 2742, 3117, 3292, 3296, 3328, 3331, 3333, 3337, 3491, 3502, 3508, 6517, 7817, 7818, 9916, 9918, 9920, 9921, 9926, 9935, 9986, 9987, 9993, 14379, 14380, 15972, 19667, 19668, 1252305, 1252306, 1252307, 1252308, 1252309],
+      "npcID": 3355,
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71037/trainers.json"
+    },
+    {
+      "professionID": 164,
+      "spells": [2662, 2665, 2737, 2738, 2739, 3116, 3293, 3294, 3319, 3323, 3324, 3326, 7408, 8880, 9983, 1230171, 1252229, 1252230, 1252231],
+      "npcID": 259250,
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/trainers.json"
+    },
+    {
+      "professionID": 165,
+      "spells": [3774, 3776, 6661, 7147, 9196, 9198, 9201, 9206, 10482, 10499, 10507, 10511, 10518, 14930, 14932, 20650],
+      "npcID": 4212,
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/trainers.json"
+    },
+    {
+      "professionID": 165,
+      "spells": [2153, 2159, 2160, 2161, 2165, 2166, 2168, 3759, 3760, 3761, 3764, 3768, 3780, 3817, 9060, 9062, 9065, 9068, 9074, 9145, 9193, 9194, 20648, 20649, 1229432, 1255075, 1255076, 1255077, 1255078, 1255079, 1255080, 1255081],
+      "npcID": 11081,
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/trainers.json"
+    },
+    {
+      "professionID": 165,
+      "spells": [10552, 10556, 10558, 19047, 22331],
+      "npcID": 11098,
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/trainers.json"
+    },
+    {
+      "professionID": 171,
+      "spells": [11461, 11465, 11467, 11478, 15833, 17551],
+      "npcID": 1386,
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/trainers.json"
+    },
+    {
+      "professionID": 171,
+      "spells": [3176, 3177, 3448, 3450, 7179, 7836, 7837, 7841, 7845, 11450, 11451, 12609, 22808],
+      "npcID": 4611,
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/trainers.json"
+    },
+    {
+      "professionID": 171,
+      "spells": [2329, 2332, 3170],
+      "npcID": 253004,
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/trainers.json"
+    },
+    {
+      "professionID": 182,
+      "spells": [1229705],
+      "npcID": 4204,
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71037/trainers.json"
+    },
+    {
+      "professionID": 185,
+      "spells": [2539, 2541, 2544, 2546, 6499, 6500],
+      "npcID": 257006,
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/trainers.json"
+    },
+    {
+      "professionID": 186,
+      "spells": [1230161],
+      "npcID": 4598,
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/trainers.json"
+    },
+    {
+      "professionID": 197,
+      "spells": [12072, 12073, 12074, 12077, 12079, 12088, 12092],
+      "npcID": 2399,
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/trainers.json"
+    },
+    {
+      "professionID": 197,
+      "spells": [3861, 8483, 8489, 8762, 8764, 8766, 8772, 8774, 8791, 8799, 8804, 12048, 12049, 12050, 12065, 12067, 12069, 12070],
+      "npcID": 4576,
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/trainers.json"
+    },
+    {
+      "professionID": 197,
+      "spells": [1229504],
+      "npcID": 11049,
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/trainers.json"
+    },
+    {
+      "professionID": 197,
+      "spells": [2386, 2392, 2393, 2394, 2395, 2396, 2399, 2401, 2406, 3757, 3813, 3840, 3841, 3842, 3843, 3845, 3850, 3852, 3855, 3859, 3866, 3914, 6521, 7623, 7624, 8465, 8467, 8758, 12045, 12046, 1257368, 1257369, 1263425],
+      "npcID": 252380,
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/trainers.json"
+    },
+    {
+      "professionID": 202,
+      "spells": [3924, 3925, 3926, 3930, 3932, 3934, 3936, 3937, 3941, 3945, 3946, 3947, 3949, 3950, 3956, 3958, 3961, 3962, 3963, 3965, 3967, 3977, 6458, 8334, 9271, 12584, 12586, 12594, 12595, 12596, 12603, 12618, 12621, 12622, 15255, 19567, 23070, 1230656, 1249634],
+      "npcID": 249235,
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/trainers.json"
+    },
+    {
+      "professionID": 333,
+      "spells": [7745, 7779, 7788, 7857, 7861, 7863, 13378, 13421, 13485, 13503, 13529, 13538, 13607, 13622, 13626],
+      "npcID": 4616,
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/trainers.json"
+    },
+    {
+      "professionID": 333,
+      "spells": [7420, 7454, 7748, 7771, 1230643],
+      "npcID": 257004,
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/trainers.json"
+    },
+    {
+      "professionID": 356,
+      "spells": [1229745],
+      "npcID": 257008,
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71139/trainers.json"
+    },
+    {
+      "professionID": 393,
+      "spells": [1229517],
+      "npcID": 8144,
+      "source": "https://github.com/JIVESCORP/eg-link-output-wowf/blob/62b0bbc6786fb719ace03c57b39f3255e908f06f/data/wowf/1.60.1.71091/trainers.json"
+    },
+    {
+      "professionID": 129,
+      "spells": [3276, 3277, 3278, 7928, 7934, 1244431, 1244432, 1244433, 1259342, 1259347],
+      "source": "https://www.wowhead.com/forever/skill=129/first-aid"
+    },
+    {
+      "professionID": 185,
+      "spells": [21175],
+      "source": "https://www.wowhead.com/forever/skill=185/cooking-skill"
+    },
+    {
+      "professionID": 186,
+      "spells": [2658, 2659, 3304, 3307, 3308, 3569, 10097, 10098, 16153, 1249637, 1306126],
+      "source": "https://www.wowhead.com/forever/skill=186/mining"
+    },
+    {
+      "professionID": 171,
+      "spells": [1230564, 1249630, 1249631, 1249632, 1249633],
+      "source": "https://www.wowhead.com/forever/guide/professions/alchemy-overview-trainer-locations-recipes"
+    },
+    {
+      "professionID": 197,
+      "spells": [1257426, 1257427, 1257428, 1257429, 1257430, 1257431],
+      "source": "https://www.wowhead.com/forever/guide/professions/tailoring-overview-trainer-locations-recipes"
+    },
+    {
+      "professionID": 164,
+      "spells": [2661, 2666, 2668, 2672, 2674, 3320, 3501, 3506, 7223, 8768, 9928, 9931, 9959, 9961, 9968, 9985, 10001, 16640, 19666, 19669],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/blacksmithing?guide=3"
+    },
+    {
+      "professionID": 165,
+      "spells": [2167, 3756, 3763, 3766, 3770, 3816, 3818, 7135, 7151, 7156, 10487, 10548, 19058],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/leatherworking?guide=5"
+    },
+    {
+      "professionID": 171,
+      "spells": [2331, 2334, 3171, 3173, 3452, 11448, 11449, 11460, 1231583],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/alchemy"
+    },
+    {
+      "professionID": 197,
+      "spells": [2385, 2397, 2402, 2964, 3839, 3848, 3865, 3871, 6690, 8760, 8770, 8776, 12053, 12061, 18401, 18402],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/tailoring"
+    },
+    {
+      "professionID": 202,
+      "spells": [3922, 3923, 3929, 3931, 3938, 3942, 3953, 3955, 3973, 3978, 7430, 12585, 12589, 12590, 12591, 12599, 12619, 19788],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/engineering"
+    },
+    {
+      "professionID": 333,
+      "spells": [7426, 7457, 7795, 13501, 13628, 13661, 13702, 13746, 13815, 13836, 13858, 14293, 14807],
+      "source": "https://www.wowhead.com/forever/profession-leveling-guides/enchanting"
+    },
+    {
+      "professionID": 165,
+      "spells": [2162, 3753, 1255143, 1255144, 1255145, 1255146],
+      "source": "User screenshot, Ironforge Great Forge, 2026-11-28",
+      "npcID": 1466,
+      "npcName": "格雷塔",
+      "zone": "铁炉堡",
+      "subZone": "大锻炉",
+      "playerPosition": [39, 33],
+      "screenshot": "codex-clipboard-b40407bc-d2fb-4e29-84ac-54a1cfbe79b8.png"
+    }
+  ],
+  "quests": [
+    {
+      "itemID": 2697,
+      "questID": 22,
+      "source": "https://www.wowhead.com/forever/quest=22/goretusk-liver-pie"
+    },
+    {
+      "itemID": 2701,
+      "questID": 90,
+      "source": "https://www.wowhead.com/forever/quest=90"
+    },
+    {
+      "itemID": 3683,
+      "questID": 93,
+      "source": "https://www.wowhead.com/forever/quest=93"
+    },
+    {
+      "itemID": 2889,
+      "questID": 384,
+      "source": "https://www.wowhead.com/forever/quest=384/beer-basted-boar-ribs"
+    },
+    {
+      "itemID": 3678,
+      "questID": 385,
+      "source": "https://www.wowhead.com/forever/quest=385/crocolisk-hunting"
+    },
+    {
+      "itemID": 3679,
+      "questID": 418,
+      "source": "https://www.wowhead.com/forever/quest=418/thelsamar-blood-sausages"
+    },
+    {
+      "itemID": 3681,
+      "questID": 471,
+      "source": "https://www.wowhead.com/forever/quest=471/apprentices-duties"
+    },
+    {
+      "itemID": 3736,
+      "questID": 564,
+      "source": "https://www.wowhead.com/forever/quest=564/costly-menace"
+    },
+    {
+      "itemID": 5083,
+      "questID": 769,
+      "source": "https://www.wowhead.com/forever/quest=769/kodo-hide-bag"
+    },
+    {
+      "itemID": 6476,
+      "questID": 1487,
+      "source": "https://www.wowhead.com/forever/quest=1487"
+    },
+    {
+      "itemID": 3609,
+      "questID": 1578,
+      "source": "https://www.wowhead.com/forever/quest=1578/supplying-the-front"
+    },
+    {
+      "itemID": 6710,
+      "questID": 1582,
+      "source": "https://www.wowhead.com/forever/quest=1582/moonglow-vest"
+    },
+    {
+      "itemID": 6735,
+      "questID": 1618,
+      "source": "https://www.wowhead.com/forever/quest=1618/gearing-redridge"
+    },
+    {
+      "itemID": 7979,
+      "questID": 2751,
+      "source": "https://www.wowhead.com/forever/quest=2751/barbaric-battlements"
+    },
+    {
+      "itemID": 7978,
+      "questID": 2752,
+      "source": "https://www.wowhead.com/forever/quest=2752/on-iron-pauldrons"
+    },
+    {
+      "itemID": 7981,
+      "questID": 2753,
+      "source": "https://www.wowhead.com/forever/quest=2753/trampled-under-foot"
+    },
+    {
+      "itemID": 7980,
+      "questID": 2754,
+      "source": "https://www.wowhead.com/forever/quest=2754/horns-of-frenzy"
+    },
+    {
+      "itemID": 7982,
+      "questID": 2755,
+      "source": "https://www.wowhead.com/forever/quest=2755/joys-of-omosh"
+    },
+    {
+      "itemID": 9367,
+      "questID": 2758,
+      "source": "https://www.wowhead.com/forever/quest=2758/the-origins-of-smithing"
+    },
+    {
+      "itemID": 10463,
+      "questID": 3402,
+      "source": "https://www.wowhead.com/forever/quest=3402/the-undermarket"
+    },
+    {
+      "itemID": 250185,
+      "questID": 95697,
+      "source": "https://www.wowhead.com/forever/quest=95697"
+    },
+    {
+      "itemID": 728,
+      "questID": 38,
+      "source": "https://www.wowhead.com/forever/quest=38/westfall-stew"
+    },
+    {
+      "itemID": 2699,
+      "questID": 92,
+      "source": "https://www.wowhead.com/forever/quest=92/redridge-goulash"
+    },
+    {
+      "itemID": 3680,
+      "questID": 127,
+      "source": "https://www.wowhead.com/forever/quest=127/selling-fish"
+    },
+    {
+      "itemID": 3737,
+      "questID": 555,
+      "source": "https://www.wowhead.com/forever/quest=555/soothing-turtle-bisque"
+    },
+    {
+      "itemID": 4609,
+      "questID": 703,
+      "source": "https://www.wowhead.com/forever/quest=703/barbecued-buzzard-wings"
+    },
+    {
+      "itemID": 4624,
+      "questID": 715,
+      "source": "https://www.wowhead.com/forever/quest=715/liquid-stone"
+    },
+    {
+      "itemID": 269901,
+      "questID": 1371,
+      "source": "https://www.wowhead.com/forever/quest=1371/gizmo-for-warug"
+    },
+    {
+      "itemID": 269903,
+      "questID": 1371,
+      "source": "https://www.wowhead.com/forever/quest=1371/gizmo-for-warug"
+    },
+    {
+      "itemID": 7983,
+      "questID": 2761,
+      "source": "https://www.wowhead.com/forever/quest=2761/smelt-on-smelt-off"
+    },
+    {
+      "itemID": 7984,
+      "questID": 2762,
+      "source": "https://www.wowhead.com/forever/quest=2762/the-great-silver-deceiver"
+    },
+    {
+      "itemID": 7985,
+      "questID": 2763,
+      "source": "https://www.wowhead.com/forever/quest=2763/the-art-of-the-imbue"
+    },
+    {
+      "itemID": 8404,
+      "questID": 2849,
+      "source": "https://www.wowhead.com/forever/quest=2849/wild-leather-vest"
+    },
+    {
+      "itemID": 8405,
+      "questID": 2850,
+      "source": "https://www.wowhead.com/forever/quest=2850/wild-leather-helmet"
+    },
+    {
+      "itemID": 8406,
+      "questID": 2851,
+      "source": "https://www.wowhead.com/forever/quest=2851/wild-leather-boots"
+    },
+    {
+      "itemID": 8404,
+      "questID": 2856,
+      "source": "https://www.wowhead.com/forever/quest=2856/wild-leather-vest"
+    },
+    {
+      "itemID": 8405,
+      "questID": 2857,
+      "source": "https://www.wowhead.com/forever/quest=2857/wild-leather-helmet"
+    },
+    {
+      "itemID": 8406,
+      "questID": 2858,
+      "source": "https://www.wowhead.com/forever/quest=2858/wild-leather-boots"
+    },
+    {
+      "itemID": 8407,
+      "questID": 2859,
+      "source": "https://www.wowhead.com/forever/quest=2859/wild-leather-leggings"
+    },
+    {
+      "itemID": 8408,
+      "questID": 2860,
+      "source": "https://www.wowhead.com/forever/quest=2860/master-of-the-wild-leather"
+    },
+    {
+      "itemID": 12699,
+      "questID": 5124,
+      "source": "https://www.wowhead.com/forever/quest=5124/fiery-plate-gauntlets"
+    },
+    {
+      "itemID": 12696,
+      "questID": 5127,
+      "source": "https://www.wowhead.com/forever/quest=5127/the-demon-forge"
+    },
+    {
+      "itemID": 12824,
+      "questID": 5305,
+      "source": "https://www.wowhead.com/forever/quest=5305/sweet-serenity"
+    },
+    {
+      "itemID": 12821,
+      "questID": 5306,
+      "source": "https://www.wowhead.com/forever/quest=5306/snakestone-of-the-shadow-huntress"
+    },
+    {
+      "itemID": 3737,
+      "questID": 7321,
+      "source": "https://www.wowhead.com/forever/quest=7321/soothing-turtle-bisque"
+    },
+    {
+      "itemID": 12727,
+      "questID": 7649,
+      "source": "https://www.wowhead.com/forever/quest=7649/enchanted-thorium-platemail-volume-i"
+    },
+    {
+      "itemID": 12726,
+      "questID": 7650,
+      "source": "https://www.wowhead.com/forever/quest=7650/enchanted-thorium-platemail-volume-ii"
+    },
+    {
+      "itemID": 12725,
+      "questID": 7651,
+      "source": "https://www.wowhead.com/forever/quest=7651/enchanted-thorium-platemail-volume-iii"
+    },
+    {
+      "itemID": 12688,
+      "questID": 7653,
+      "source": "https://www.wowhead.com/forever/quest=7653/imperial-plate-belt"
+    },
+    {
+      "itemID": 12700,
+      "questID": 7654,
+      "source": "https://www.wowhead.com/forever/quest=7654/imperial-plate-boots"
+    },
+    {
+      "itemID": 12690,
+      "questID": 7655,
+      "source": "https://www.wowhead.com/forever/quest=7655/imperial-plate-bracer"
+    },
+    {
+      "itemID": 12705,
+      "questID": 7656,
+      "source": "https://www.wowhead.com/forever/quest=7656/imperial-plate-chest"
+    },
+    {
+      "itemID": 12701,
+      "questID": 7657,
+      "source": "https://www.wowhead.com/forever/quest=7657/imperial-plate-helm"
+    },
+    {
+      "itemID": 12715,
+      "questID": 7658,
+      "source": "https://www.wowhead.com/forever/quest=7658/imperial-plate-leggings"
+    },
+    {
+      "itemID": 12687,
+      "questID": 7659,
+      "source": "https://www.wowhead.com/forever/quest=7659/imperial-plate-shoulders"
+    },
+    {
+      "itemID": 21025,
+      "questID": 8586,
+      "source": "https://www.wowhead.com/forever/quest=8586/dirges-kickin-chimaerok-chops"
+    },
+    {
+      "itemID": 21722,
+      "questID": 8878,
+      "source": "https://www.wowhead.com/forever/quest=8878/festive-recipes"
+    },
+    {
+      "itemID": 21723,
+      "questID": 8878,
+      "source": "https://www.wowhead.com/forever/quest=8878/festive-recipes"
+    },
+    {
+      "itemID": 249486,
+      "questID": 92755,
+      "source": "https://www.wowhead.com/forever/quest=92755/mysterious-mysticism"
+    },
+    {
+      "itemID": 249489,
+      "questID": 92755,
+      "source": "https://www.wowhead.com/forever/quest=92755/mysterious-mysticism"
+    },
+    {
+      "itemID": 277716,
+      "questID": 96875,
+      "source": "https://www.wowhead.com/forever/quest=96875/beasts-of-thunder-ridge"
+    },
+    {
+      "itemID": 3682,
+      "questID": 296,
+      "source": "https://www.wowhead.com/forever/quest=296/ormers-revenge"
+    },
+    {
+      "itemID": 3734,
+      "questID": 498,
+      "source": "https://www.wowhead.com/forever/quest=498/the-rescue"
+    },
+    {
+      "itemID": 3735,
+      "questID": 501,
+      "source": "https://www.wowhead.com/forever/quest=501/elixir-of-pain"
+    },
+    {
+      "itemID": 5487,
+      "questID": 862,
+      "source": "https://www.wowhead.com/forever/quest=862/dig-rat-stew"
+    },
+    {
+      "itemID": 6672,
+      "questID": 1559,
+      "source": "https://www.wowhead.com/forever/quest=1559/flash-bomb-recipe"
+    },
+    {
+      "itemID": 5486,
+      "questID": 2178,
+      "source": "https://www.wowhead.com/forever/quest=2178/easy-strider-living"
+    },
+    {
+      "itemID": 18160,
+      "questID": 2359,
+      "source": "https://www.wowhead.com/forever/quest=2359/klavens-tower"
+    },
+    {
+      "itemID": 18160,
+      "questID": 2478,
+      "source": "https://www.wowhead.com/forever/quest=2478/mission-possible-but-not-probable"
+    },
+    {
+      "itemID": 8403,
+      "questID": 2848,
+      "source": "https://www.wowhead.com/forever/quest=2848/wild-leather-shoulders"
+    },
+    {
+      "itemID": 8407,
+      "questID": 2852,
+      "source": "https://www.wowhead.com/forever/quest=2852/wild-leather-leggings"
+    },
+    {
+      "itemID": 8408,
+      "questID": 2853,
+      "source": "https://www.wowhead.com/forever/quest=2853/master-of-the-wild-leather"
+    },
+    {
+      "itemID": 8403,
+      "questID": 2855,
+      "source": "https://www.wowhead.com/forever/it/quest=2855/wild-leather-shoulders"
+    },
+    {
+      "itemID": 5482,
+      "questID": 4161,
+      "source": "https://www.wowhead.com/forever/quest=4161/recipe-of-the-kaldorei"
+    },
+    {
+      "itemID": 12825,
+      "questID": 5307,
+      "source": "https://www.wowhead.com/forever/fr/quest=5307/corruption"
+    },
+    {
+      "itemID": 18592,
+      "questID": 7604,
+      "source": "https://www.wowhead.com/forever/quest=7604/a-binding-contract"
+    },
+    {
+      "itemID": 12824,
+      "questID": 8869,
+      "source": "https://www.wowhead.com/forever/quest=8869/sweet-serenity"
+    },
+    {
+      "itemID": 21738,
+      "questID": 8877,
+      "source": "https://www.wowhead.com/forever/quest=8877/firework-launcher"
+    },
+    {
+      "itemID": 21737,
+      "questID": 8882,
+      "source": "https://www.wowhead.com/forever/quest=8882/cluster-launcher"
+    },
+    {
+      "itemID": 22729,
+      "questID": 9249,
+      "source": "https://www.wowhead.com/forever/quest=9249/40-tickets-schematic-steam-tonk-controller"
+    },
+    {
+      "itemID": 4597,
+      "questID": 91920,
+      "source": "https://www.wowhead.com/forever/quest=91920/wild-eyes"
+    },
+    {
+      "itemID": 4597,
+      "questID": 92110,
+      "source": "https://www.wowhead.com/forever/quest=92110/my-first-real-potion"
+    },
+    {
+      "itemID": 263511,
+      "questID": 92553,
+      "source": "https://www.wowhead.com/forever/quest=92553/restocking-the-larders"
+    },
+    {
+      "itemID": 250979,
+      "questID": 92754,
+      "source": "https://www.wowhead.com/forever/quest=92754/a-new-need-for-shadow-protection"
+    },
+    {
+      "itemID": 250985,
+      "questID": 92754,
+      "source": "https://www.wowhead.com/forever/quest=92754/a-new-need-for-shadow-protection"
+    },
+    {
+      "itemID": 253974,
+      "questID": 92814,
+      "source": "https://www.wowhead.com/forever/quest=92814/i-need-a-tailor"
+    },
+    {
+      "itemID": 254682,
+      "questID": 92814,
+      "source": "https://www.wowhead.com/forever/quest=92814/i-need-a-tailor"
+    },
+    {
+      "itemID": 252833,
+      "questID": 92817,
+      "source": "https://www.wowhead.com/forever/quest=92817/leather-technique"
+    },
+    {
+      "itemID": 252883,
+      "questID": 92817,
+      "source": "https://www.wowhead.com/forever/quest=92817/leather-technique"
+    },
+    {
+      "itemID": 251390,
+      "questID": 92818,
+      "source": "https://www.wowhead.com/forever/de/quest=92818/gro%C3%9Fe-nein-massive-eisen%C3%A4xte"
+    },
+    {
+      "itemID": 251458,
+      "questID": 92818,
+      "source": "https://www.wowhead.com/forever/de/quest=92818/gro%C3%9Fe-nein-massive-eisen%C3%A4xte"
+    },
+    {
+      "itemID": 277470,
+      "questID": 92911,
+      "source": "https://www.wowhead.com/forever/quest=92911/harvesting-the-harvesters"
+    },
+    {
+      "itemID": 263513,
+      "questID": 93317,
+      "source": "https://www.wowhead.com/forever/quest=93317/crab-season"
+    },
+    {
+      "itemID": 277673,
+      "questID": 95217,
+      "source": "https://www.wowhead.com/forever/quest=95217/the-quarrys-smith"
+    },
+    {
+      "itemID": 277673,
+      "questID": 96874,
+      "source": "https://www.wowhead.com/forever/quest=96874/this-is-spinal-axe"
+    }
+  ],
+  "vendorScreenshots": [
+    {
+      "npcID": 256732,
+      "npcName": "阿林希亚",
+      "page": "1/3",
+      "screenshot": "codex-clipboard-1def30f1-af47-432f-8d05-fa0700b0ca61.png",
+      "prices": [
+        {
+          "currencyID": 3402,
+          "amount": 45,
+          "items": [249483, 249485, 249484, 249482, 249476, 249478, 249477, 249479, 249480, 249481]
+        },
+        {
+          "currencyID": 3402,
+          "amount": 120,
+          "items": [249509, 249503, 249502, 249496, 249494, 249493, 249495, 249510, 249506, 249507]
+        }
+      ]
+    },
+    {
+      "npcID": 256732,
+      "npcName": "阿林希亚",
+      "page": "2/3",
+      "screenshot": "codex-clipboard-d549d748-06aa-45f9-87ce-3410ef894fea.png",
+      "prices": [
+        {
+          "currencyID": 3402,
+          "amount": 120,
+          "items": [249508, 249504, 249505]
+        },
+        {
+          "currencyID": 3402,
+          "amount": 180,
+          "items": [249537, 289560]
+        },
+        {
+          "currencyID": 3402,
+          "amount": 240,
+          "items": [274401, 274399, 274398, 274393, 249532, 249530, 249529, 249535, 249536, 249534, 249538, 249539]
+        }
+      ]
+    },
+    {
+      "npcID": 256729,
+      "npcName": "妮娜·神准",
+      "page": "1/2",
+      "screenshot": "codex-clipboard-e1b6e6cd-dca9-42de-a246-d2c500f992f4.png",
+      "prices": [
+        {
+          "currencyID": 3402,
+          "amount": 45,
+          "items": [250381, 250367, 250388, 250378, 250990, 250978, 250376, 250984]
+        },
+        {
+          "currencyID": 3402,
+          "amount": 120,
+          "items": [250383, 250377, 250997, 250369, 250371]
+        },
+        {
+          "currencyID": 3402,
+          "amount": 180,
+          "items": [250373, 250993, 250998, 250372, 250379, 250981, 250994]
+        }
+      ]
+    },
+    {
+      "npcID": 256729,
+      "npcName": "妮娜·神准",
+      "page": "2/2",
+      "screenshot": "codex-clipboard-aaff26d3-dddc-4b45-aace-f674c825e0e9.png",
+      "prices": [
+        {
+          "currencyID": 3402,
+          "amount": 180,
+          "items": [250365, 250995, 250364, 250374, 250384, 250386]
+        },
+        {
+          "currencyID": 3402,
+          "amount": 240,
+          "items": [250987, 250387]
+        }
+      ]
+    },
+    {
+      "npcID": 256731,
+      "npcName": "凯尔茜·桑登",
+      "page": "1/1",
+      "screenshot": "codex-clipboard-7de0c73a-8cd0-4855-b476-b04a16e6ea6a.png",
+      "prices": [
+        {
+          "currencyID": 3402,
+          "amount": 30,
+          "items": [249885, 249887, 249886]
+        },
+        {
+          "currencyID": 3402,
+          "amount": 60,
+          "items": [249889, 249888]
+        },
+        {
+          "currencyID": 3402,
+          "amount": 90,
+          "items": [249890]
+        },
+        {
+          "currencyID": 0,
+          "amount": 500,
+          "items": [21099]
+        },
+        {
+          "currencyID": 0,
+          "amount": 5000,
+          "items": [21219]
+        }
+      ]
+    },
+    {
+      "npcID": 256733,
+      "npcName": "弗里茨·菲兹尔",
+      "page": "1/2",
+      "screenshot": "codex-clipboard-d4953359-0b97-497a-94bf-4cf4f3766a26.png",
+      "prices": [
+        {
+          "currencyID": 3402,
+          "amount": 45,
+          "items": [264201, 264202, 264203, 264204, 264206, 264205, 285285]
+        },
+        {
+          "currencyID": 3402,
+          "amount": 180,
+          "items": [280321, 280322, 280323, 280325, 264211, 280327, 280328, 264209, 280326, 285286]
+        },
+        {
+          "currencyID": 3402,
+          "amount": 270,
+          "items": [264216, 264217, 264220]
+        }
+      ]
+    },
+    {
+      "npcID": 256733,
+      "npcName": "弗里茨·菲兹尔",
+      "page": "2/2",
+      "screenshot": "codex-clipboard-0a47046e-4cd0-49db-a85d-33a18687c87f.png",
+      "prices": [
+        {
+          "currencyID": 3402,
+          "amount": 270,
+          "items": [285287, 285288]
+        },
+        {
+          "currencyID": 3402,
+          "amount": 360,
+          "items": [264234, 264232, 264235, 264237]
+        }
+      ]
+    },
+    {
+      "npcID": 256730,
+      "npcName": "斯通德里·暗锤",
+      "page": "1/4",
+      "screenshot": "codex-clipboard-28b2c6b8-4dcb-4ca3-925e-c0a2d17d0ae1.png",
+      "prices": [
+        {
+          "currencyID": 3402,
+          "amount": 30,
+          "items": [251366, 251367, 251369, 251368, 251365, 251363, 251375, 251361, 251362, 251360, 251358, 251359, 251356, 251357, 251355, 251383, 251384, 251381, 251382, 251380]
+        }
+      ]
+    },
+    {
+      "npcID": 256730,
+      "npcName": "斯通德里·暗锤",
+      "page": "2/4",
+      "screenshot": "codex-clipboard-0aae329a-f94f-4ff7-b7d8-49765a55574c.png",
+      "prices": [
+        {
+          "currencyID": 3402,
+          "amount": 30,
+          "items": [251373, 251374, 251371, 251372, 251370, 251378, 251379, 251376, 251377, 251364, 285289]
+        },
+        {
+          "currencyID": 3402,
+          "amount": 60,
+          "items": [251422, 251418, 251421, 251419, 251430, 251432, 251428, 251431, 251429]
+        }
+      ]
+    },
+    {
+      "npcID": 256730,
+      "npcName": "斯通德里·暗锤",
+      "page": "3/4",
+      "screenshot": "codex-clipboard-d07d2146-5e2c-4fef-93b9-b1d64481274e.png",
+      "prices": [
+        {
+          "currencyID": 3402,
+          "amount": 60,
+          "items": [251420, 285290]
+        },
+        {
+          "currencyID": 3402,
+          "amount": 90,
+          "items": [251437, 251425, 251436, 251434, 251435, 251417, 251413, 251416, 251414, 251415, 251427, 251423, 251424, 251466, 251433, 285291, 251426, 251465]
+        }
+      ]
+    },
+    {
+      "npcID": 256730,
+      "npcName": "斯通德里·暗锤",
+      "page": "4/4",
+      "screenshot": "codex-clipboard-d0521517-c05c-4a44-b751-4fab6174067e.png",
+      "prices": [
+        {
+          "currencyID": 3402,
+          "amount": 120,
+          "items": [251447, 251449, 251448, 251471]
+        }
+      ]
+    },
+    {
+      "npcID": 256741,
+      "npcName": "纺织补给篮",
+      "page": "1/1",
+      "screenshot": "codex-clipboard-96a1a6bf-a0d5-4a15-8476-c550b172d400.png",
+      "prices": [
+        {
+          "currencyID": 0,
+          "amount": 150,
+          "items": [253665]
+        },
+        {
+          "currencyID": 0,
+          "amount": 250,
+          "items": [253668]
+        }
+      ]
+    },
+    {
+      "npcID": 256735,
+      "npcName": "米文·影纹",
+      "page": "1/4",
+      "screenshot": "codex-clipboard-8b48d0b9-58bc-44f8-988f-3dd368e723ec.png",
+      "prices": [
+        {
+          "currencyID": 3402,
+          "amount": 30,
+          "items": [253892, 253898, 253890, 253894, 253896, 253900, 253972, 253968, 253962, 253970, 253966, 253952, 253960, 253956, 253950, 253958, 253954, 253928, 253936, 253932]
+        }
+      ]
+    },
+    {
+      "npcID": 256735,
+      "npcName": "米文·影纹",
+      "page": "2/4",
+      "screenshot": "codex-clipboard-5ce26c2e-b762-4cfb-b9e1-4474afd379cc.png",
+      "prices": [
+        {
+          "currencyID": 3402,
+          "amount": 30,
+          "items": [253934, 253930, 253916, 253924, 253920, 253914, 253922, 253918, 253926, 253964, 253992, 253996, 253988, 253994, 253998, 253990]
+        },
+        {
+          "currencyID": 3402,
+          "amount": 60,
+          "items": [254028, 254026, 254024, 254080]
+        }
+      ]
+    },
+    {
+      "npcID": 256735,
+      "npcName": "米文·影纹",
+      "page": "3/4",
+      "screenshot": "codex-clipboard-ef130a10-e1bc-4a87-9d37-e07d35600295.png",
+      "prices": [
+        {
+          "currencyID": 3402,
+          "amount": 60,
+          "items": [254092, 254090, 254082, 254084, 254086, 254088, 254070, 254068, 254072, 254062, 254064, 254066, 254058, 254056, 254060, 254050, 254052, 254054, 254036, 254032]
+        }
+      ]
+    },
+    {
+      "npcID": 256735,
+      "npcName": "米文·影纹",
+      "page": "4/4",
+      "screenshot": "codex-clipboard-c75eb6f6-2798-4142-921e-a4493c6cb30f.png",
+      "prices": [
+        {
+          "currencyID": 3402,
+          "amount": 60,
+          "items": [254030]
+        },
+        {
+          "currencyID": 3402,
+          "amount": 90,
+          "items": [254118, 254114, 254116, 254108, 254110, 254112]
+        }
+      ]
+    },
+    {
+      "npcID": 256734,
+      "npcName": "丹尼尔·缝歌",
+      "page": "1/5",
+      "screenshot": "codex-clipboard-2a7100e4-5659-4b5b-ab87-79b241ee808b.png",
+      "prices": [
+        {
+          "currencyID": 3402,
+          "amount": 30,
+          "items": [252770, 252767, 252765, 252768, 252766, 252769, 252777, 252824, 252822, 252823, 252820, 252821, 252825, 252810, 252808, 252805, 252807, 252806, 252809, 252800]
+        }
+      ]
+    },
+    {
+      "npcID": 256734,
+      "npcName": "丹尼尔·缝歌",
+      "page": "2/5",
+      "screenshot": "codex-clipboard-ac1c1cea-1798-45a7-ac4b-7e81c07801b3.png",
+      "prices": [
+        {
+          "currencyID": 3402,
+          "amount": 30,
+          "items": [252803, 252802, 252801, 252799, 252798, 252787, 252786, 252790, 252789, 252791, 252788, 252781, 252780, 252779, 252782, 252778]
+        },
+        {
+          "currencyID": 3402,
+          "amount": 60,
+          "items": [252900, 252849, 252842, 252834]
+        }
+      ]
+    },
+    {
+      "npcID": 256734,
+      "npcName": "丹尼尔·缝歌",
+      "page": "3/5",
+      "screenshot": "codex-clipboard-ee412531-cc9d-45e5-8229-f53b58ee8e40.png",
+      "prices": [
+        {
+          "currencyID": 3402,
+          "amount": 60,
+          "items": [252850, 252901, 252903, 252848, 252851, 252852, 252839, 252840, 252837, 252836, 252841, 252838, 252902]
+        },
+        {
+          "currencyID": 3402,
+          "amount": 90,
+          "items": [252905, 252873, 252857, 252904, 252854, 252906, 252856]
+        }
+      ]
+    },
+    {
+      "npcID": 256734,
+      "npcName": "丹尼尔·缝歌",
+      "page": "4/5",
+      "screenshot": "codex-clipboard-f7016730-79d8-409c-8b32-687f789df10b.png",
+      "prices": [
+        {
+          "currencyID": 3402,
+          "amount": 90,
+          "items": [252855, 252907, 252863, 252864, 252912, 252913, 252911, 252860, 252862, 252861, 252910, 252941, 252872, 252875, 252922, 252923, 252925, 252874, 252876, 252924]
+        }
+      ]
+    },
+    {
+      "npcID": 256734,
+      "npcName": "丹尼尔·缝歌",
+      "page": "5/5",
+      "screenshot": "codex-clipboard-2d83e5fb-e150-4a9b-a3c4-ea5473ca04a7.png",
+      "prices": [
+        {
+          "currencyID": 3402,
+          "amount": 90,
+          "items": [252853]
+        }
+      ]
+    },
+    {
+      "npcID": 5178,
+      "npcName": "苏雷·浆泡",
+      "zone": "铁炉堡",
+      "subZone": "侏儒区",
+      "playerPosition": [66, 55],
+      "page": "1/1",
+      "screenshot": "codex-clipboard-97ecfd3c-ab1b-4fc2-8ec2-812e373884d6.png",
+      "prices": [
+        {
+          "currencyID": 0,
+          "amount": 1800,
+          "items": [5642]
+        },
+        {
+          "currencyID": 0,
+          "amount": 13000,
+          "items": [13478]
+        }
+      ]
+    },
+    {
+      "npcID": 5175,
+      "npcName": "考格斯宾",
+      "zone": "铁炉堡",
+      "subZone": "侏儒区",
+      "playerPosition": [68, 43],
+      "page": "1/1",
+      "screenshot": "codex-clipboard-21119391-52b7-4dae-aa2f-a3544e67cc65.png",
+      "prices": [
+        {
+          "currencyID": 0,
+          "amount": 12000,
+          "items": [16041, 16042]
+        },
+        {
+          "currencyID": 0,
+          "amount": 1800,
+          "items": [18649]
+        },
+        {
+          "currencyID": 0,
+          "amount": 1200,
+          "items": [7560]
+        }
+      ]
+    },
+    {
+      "npcID": 5128,
+      "npcName": "伯布斯·钢轴",
+      "zone": "铁炉堡",
+      "subZone": "大锻炉",
+      "playerPosition": [40, 34],
+      "page": "1/1",
+      "screenshot": "codex-clipboard-ee4961cc-03cd-4cc1-ba83-15bc4b9877e4.png",
+      "prices": [
+        {
+          "currencyID": 0,
+          "amount": 500,
+          "items": [252783, 252784]
+        },
+        {
+          "currencyID": 0,
+          "amount": 2000,
+          "items": [18731]
+        }
+      ]
+    },
+    {
+      "npcID": 258306,
+      "npcName": "钢轴奶奶",
+      "zone": "铁炉堡",
+      "subZone": "大锻炉",
+      "playerPosition": [39, 34],
+      "page": "1/1",
+      "screenshot": "codex-clipboard-32ce7808-1ee4-47f3-a0c0-72e4eacf203d.png",
+      "prices": [
+        {
+          "currencyID": 0,
+          "amount": 500,
+          "items": [252761, 252762, 252763, 252764]
+        },
+        {
+          "currencyID": 0,
+          "amount": 2000,
+          "items": [252826, 252827, 252828, 252829, 252830, 252831, 252832]
+        }
+      ]
+    },
+    {
+      "npcID": 5154,
+      "npcName": "博兰纳·雪衣",
+      "zone": "铁炉堡",
+      "subZone": "大锻炉",
+      "playerPosition": [43, 28],
+      "page": "1/1",
+      "screenshot": "codex-clipboard-af85b1e4-c48f-4dd1-946c-73da7e6fd091.png",
+      "prices": [
+        {
+          "currencyID": 0,
+          "amount": 150,
+          "items": [253665]
+        },
+        {
+          "currencyID": 0,
+          "amount": 250,
+          "items": [253668]
+        }
+      ]
+    },
+    {
+      "npcID": 258548,
+      "npcName": "艾莉·石眉",
+      "zone": "铁炉堡",
+      "subZone": "大锻炉",
+      "playerPosition": [43, 28],
+      "page": "1/1",
+      "screenshot": "codex-clipboard-29b6fae9-73de-491c-8448-da82faf81dd3.png",
+      "prices": [
+        {
+          "currencyID": 0,
+          "amount": 150,
+          "items": [253665]
+        },
+        {
+          "currencyID": 0,
+          "amount": 250,
+          "items": [253668]
+        }
+      ]
+    },
+    {
+      "npcID": 8681,
+      "npcName": "埃瑞克",
+      "zone": "铁炉堡",
+      "subZone": "大锻炉",
+      "playerPosition": [43, 29],
+      "page": "2/2",
+      "screenshot": "codex-clipboard-1835f4ce-4385-4327-b6a9-844ed1fe2ca6.png",
+      "prices": [
+        {
+          "currencyID": 0,
+          "amount": 150,
+          "items": [253665]
+        },
+        {
+          "currencyID": 0,
+          "amount": 250,
+          "items": [253668]
+        }
+      ]
+    },
+    {
+      "npcID": 5158,
+      "npcName": "提尔利·草须",
+      "zone": "铁炉堡",
+      "subZone": "大锻炉",
+      "playerPosition": [61, 44],
+      "page": "1/1",
+      "screenshot": "codex-clipboard-91089dca-afa4-4e2a-a734-db2ff6315059.png",
+      "prices": [
+        {
+          "currencyID": 0,
+          "amount": 500,
+          "items": [6349, 20758]
+        },
+        {
+          "currencyID": 0,
+          "amount": 3000,
+          "items": [20752]
+        },
+        {
+          "currencyID": 0,
+          "amount": 4000,
+          "items": [20753]
+        },
+        {
+          "currencyID": 0,
+          "amount": 300,
+          "items": [6342]
+        },
+        {
+          "currencyID": 0,
+          "amount": 6000,
+          "items": [22307]
+        }
+      ]
+    },
+    {
+      "npcID": 1318,
+      "npcName": "杰萨拉·考迪尔",
+      "zone": "暴风城",
+      "subZone": "运河",
+      "playerPosition": [53, 74],
+      "page": "1/1",
+      "screenshot": "codex-clipboard-1ab68c2a-5c14-4e30-8149-45badfae78ec.png",
+      "prices": [
+        {
+          "currencyID": 0,
+          "amount": 500,
+          "items": [20758]
+        },
+        {
+          "currencyID": 0,
+          "amount": 3000,
+          "items": [20752]
+        },
+        {
+          "currencyID": 0,
+          "amount": 4000,
+          "items": [20753]
+        },
+        {
+          "currencyID": 0,
+          "amount": 300,
+          "items": [6342]
+        },
+        {
+          "currencyID": 0,
+          "amount": 6000,
+          "items": [22307]
+        }
+      ]
+    },
+    {
+      "npcID": 1347,
+      "npcName": "亚历山德拉·波利罗",
+      "zone": "暴风城",
+      "subZone": "法师区",
+      "playerPosition": [53, 82],
+      "page": "1/1",
+      "screenshot": "codex-clipboard-1bc52b20-3ae6-4fb4-885a-7fb2ac3fb279.png",
+      "prices": [
+        {
+          "currencyID": 0,
+          "amount": 10000,
+          "items": [10325]
+        },
+        {
+          "currencyID": 0,
+          "amount": 400,
+          "items": [6274]
+        },
+        {
+          "currencyID": 0,
+          "amount": 150,
+          "items": [253665]
+        },
+        {
+          "currencyID": 0,
+          "amount": 250,
+          "items": [253668]
+        }
+      ]
+    },
+    {
+      "npcID": 5494,
+      "npcName": "凯瑟琳·利兰",
+      "zone": "暴风城",
+      "subZone": "运河",
+      "playerPosition": [55, 70],
+      "page": "1/1",
+      "screenshot": "codex-clipboard-35833516-5c05-4a18-a264-83d2afea7d0e.png",
+      "prices": [
+        {
+          "currencyID": 0,
+          "amount": 40,
+          "items": [6325]
+        },
+        {
+          "currencyID": 0,
+          "amount": 400,
+          "items": [6368]
+        },
+        {
+          "currencyID": 0,
+          "amount": 1200,
+          "items": [6330]
+        }
+      ]
+    }
+  ]
+}

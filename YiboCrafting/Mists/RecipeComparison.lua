@@ -116,8 +116,8 @@ local function SelectRecipe(view, entry)
         local width = Theme:GetCompactColumnWidth("", { entry.name }, ICON_WIDTH)
         view.selected:SetWidth(math.min(view.roleWidth, width))
         view.selectedName:SetText(entry.name)
-        view.icon:SetTexture(entry.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
     end
+    Addon.RecipeProduct:Apply(view.selected, entry and entry.outputItemID, entry and entry.icon, entry ~= nil)
     RenderRoles(view, entry)
 end
 
@@ -191,14 +191,22 @@ local function CreateComparison(view)
             end
         end })
     view.search:SetPoint("TOPLEFT", view.profession, "BOTTOMLEFT", 0, -gap)
-    view.search:SetPoint("TOPRIGHT", view.profession, "BOTTOMRIGHT", 0, -gap)
+    local matrixButton = Theme:CreateButton(left,
+        Theme:GetIconTextColumnWidth(0, Theme.Font.body, L("RECIPE_MATRIX"), 1), L("RECIPE_MATRIX"), "secondary")
+    view.matrixButton = matrixButton
+    matrixButton:SetPoint("TOPRIGHT", view.profession, "BOTTOMRIGHT", 0, -gap)
+    matrixButton:SetScript("OnClick", function()
+        Page.showRecipeMatrix = true
+        Addon:NotifyPageChanged()
+    end)
+    view.search:SetPoint("RIGHT", matrixButton, "LEFT", -gap, 0)
     Theme:AttachClearButton(view.search, { OnClear = function() Search("") end })
 
     local list = { rows = {} }
     view.list = list
     list.header = Theme:CreateMatrixHeader(left)
     list.header:SetPoint("TOPLEFT", view.search, "BOTTOMLEFT", 0, -gap)
-    list.header:SetPoint("TOPRIGHT", view.search, "BOTTOMRIGHT", 0, -gap)
+    list.header:SetPoint("TOPRIGHT", matrixButton, "BOTTOMRIGHT", 0, -gap)
     list.scroll = Theme:CreateScrollFrame(left)
     list.scroll:SetPoint("TOPLEFT", list.header, "BOTTOMLEFT")
     list.scroll:SetPoint("BOTTOMRIGHT", left, "BOTTOMRIGHT")
@@ -216,11 +224,11 @@ local function CreateComparison(view)
     view.selected:SetPoint("TOPLEFT", view.category, "BOTTOMLEFT", 0, -gap)
     view.selected:SetScript("OnEnter", function(owner) Page:ShowRecipeTooltip(owner, view.selectedEntry) end)
     view.selected:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    view.icon = view.selected:CreateTexture(nil, "ARTWORK")
-    view.icon:SetSize(ICON_WIDTH, ICON_WIDTH)
-    view.icon:SetPoint("LEFT", inset, 0)
+    view.selected.icon = view.selected:CreateTexture(nil, "ARTWORK")
+    view.selected.icon:SetSize(ICON_WIDTH, ICON_WIDTH)
+    view.selected.icon:SetPoint("LEFT", inset, 0)
     view.selectedName = Theme:CreateText(view.selected, Theme.Font.body, Colors.text)
-    view.selectedName:SetPoint("LEFT", view.icon, "RIGHT", Theme.Table.iconTextGap, 0)
+    view.selectedName:SetPoint("LEFT", view.selected.icon, "RIGHT", Theme.Table.iconTextGap, 0)
     view.selectedName:SetPoint("RIGHT", -inset, 0)
     view.selectedName:SetWordWrap(false)
     view.header = CreateFrame("Frame", nil, right)
@@ -251,18 +259,28 @@ local function CreateComparison(view)
 end
 
 function Page:RenderAccountPage(parent, context)
-    local key, other = "recipeComparison", "recipePreview"
-    if context.preview then key, other = other, key end
-    if parent[other] then parent[other]:Hide() end
+    local key = context.preview and "recipePreview" or (self.showRecipeMatrix and "recipeMatrix" or "recipeComparison")
+    for _, name in ipairs({"recipeComparison", "recipeMatrix", "recipePreview"}) do
+        if name ~= key and parent[name] then parent[name]:Hide() end
+    end
     if not parent[key] then
         local child = CreateFrame("Frame", nil, parent)
         child:SetAllPoints(parent)
         parent[key] = child
-        if context.preview then self:Create(child) else CreateComparison(child) end
+        if key == "recipeMatrix" then
+            self:Create(child, function()
+                self.showRecipeMatrix = nil
+                Addon:NotifyPageChanged()
+            end)
+        elseif context.preview then
+            self:Create(child)
+        else
+            CreateComparison(child)
+        end
     end
     local view = parent[key]
     view:Show()
-    if context.preview then return self:Refresh(view, context) end
+    if key ~= "recipeComparison" then return self:Refresh(view, context) end
 
     local width = math.max(2, context.surfaceAvailableWidth - Theme.Space.xs * 2 - Theme.Space.sm)
     view.listWidth = math.floor(width / 2)

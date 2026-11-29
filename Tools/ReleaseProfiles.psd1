@@ -190,7 +190,7 @@
                     CurseForgeFlavor = 'forever'
                     CurseForgeVersionNames = @('1.60.1')
                     LuaVersion = '5.1'
-                    ValidationState = 'forever-0.1.5-realm-scope-client-pending-20261111'
+                    ValidationState = 'forever-0.3.0-recipe-catalog-offline-pass-client-pending-20261129'
                 }
             }
         }

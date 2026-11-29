@@ -71,3 +71,62 @@ assert(Hub.Goals:Update(reopened.id, reopened.revision, { state = "removed" }))
 actions:RefreshMarkers()
 assert(not controls[1].yiboGoalMarkerH.shown, "completed history alone does not restore a cleared marker")
 print("CraftingCastSpec OK: castBarID payload -> correct recipe -> Core change -> Hub cache invalidation -> completion history -> no task rows")
+
+-- The actual MoP goal wrapper sits on top of the shared product button. Core
+-- arbitrates its gestures before the client receives a regular item click.
+dofile("YiboCrafting/Common/RecipeProduct.lua")
+GameTooltip = CreateFrame("GameTooltip")
+local product = YiboCrafting.RecipeProduct
+local entry = { id = 104389, professionID = 333, name = "Enchant", outputItemID = 74700 }
+local row = CreateFrame("Button")
+row.icon = row:CreateTexture()
+local itemLink = "|Hitem:74700:0|h[Enchanting Scroll]|h"
+Core.Client.ReadItemInfo = function(_, id)
+    assert(id == entry.outputItemID)
+    return { name = "Enchanting Scroll", link = itemLink }, "known"
+end
+local selected, itemRef, chatLink = 0
+local ctrl, shift = false, false
+IsControlKeyDown = function() return ctrl end
+IsShiftKeyDown = function() return shift end
+SetItemRef = function(_, link) itemRef = link end
+HandleModifiedItemClick = function(link)
+    if shift then chatLink = link; return true end
+    return false
+end
+local function Select() selected = selected + 1 end
+local hit = product:Apply(row, entry.outputItemID, 135994, true, Select)
+targets:BindProductHit(hit, entry)
+local invoked = 0
+actions.Invoke = function(self, control)
+    local intent = self.bindings[control].GetIntent()
+    assert(intent.conditions.mode == "holding" and intent.conditions.outputItemID == entry.outputItemID)
+    invoked = invoked + 1
+end
+
+assert(actions:SetOptions({mode="middle"}))
+hit.scripts.OnClick(hit, "MiddleButton")
+assert(invoked == 1 and selected == 0 and not itemRef)
+hit.scripts.OnClick(hit, "LeftButton")
+assert(selected == 1 and itemRef == itemLink and invoked == 1)
+itemRef = nil
+shift = true
+hit.scripts.OnClick(hit, "LeftButton")
+assert(chatLink == itemLink and selected == 1 and not itemRef and invoked == 1)
+shift, ctrl = false, true
+assert(actions:SetOptions({mode="ctrlLeft"}))
+hit.scripts.OnClick(hit, "LeftButton")
+assert(invoked == 2 and selected == 1 and not itemRef)
+ctrl = false
+assert(actions:SetOptions({mode="menu"}))
+actions.bindings[hit].menu.scripts.OnClick()
+assert(invoked == 3 and selected == 1 and not itemRef)
+
+product:Apply(row, entry.outputItemID, 135994, false, Select)
+targets:BindProductHit(hit, entry)
+assert(not hit:IsShown() and not actions.bindings[hit])
+assert(product:Apply(row, entry.outputItemID, 135994, true, Select) == hit)
+targets:BindProductHit(hit, entry)
+hit.scripts.OnClick(hit, "LeftButton")
+assert(selected == 2 and itemRef == itemLink and invoked == 3)
+print("Crafting product gestures OK: middle, Ctrl+left, menu, normal item link, chat link and reused row")
