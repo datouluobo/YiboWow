@@ -13,6 +13,9 @@ Core.Locale:Register("YiboAltoBoss", "zh", {
     ["FOREVER.MANUAL_AT"] = "手动标记于 %s",
     ["FOREVER.TOGGLE_MARK"] = "左键添加或撤销当前角色的标记。",
     ["FOREVER.SNAPSHOT_AT"] = "采集于 %s",
+    ["FOREVER.PENDING_KILLS"] = "击杀 %d · 待实测",
+    ["FOREVER.DUNGEON_ID"] = "副本 %d",
+    ["FOREVER.ENCOUNTER_ID"] = "遭遇 %d",
     ["FOREVER.STORE_MISMATCH"] = "无限服存档格式不兼容，加载已停止。",
     ["FOREVER.START_FAILED"] = "目标与副本进度加载失败：%s",
 })
@@ -29,6 +32,9 @@ Core.Locale:Register("YiboAltoBoss", "en", {
     ["FOREVER.MANUAL_AT"] = "Manually marked at %s",
     ["FOREVER.TOGGLE_MARK"] = "Left-click to add or clear the current character's mark.",
     ["FOREVER.SNAPSHOT_AT"] = "Observed at %s",
+    ["FOREVER.PENDING_KILLS"] = "%d kills · Pending verification",
+    ["FOREVER.DUNGEON_ID"] = "Dungeon %d",
+    ["FOREVER.ENCOUNTER_ID"] = "Encounter %d",
     ["FOREVER.STORE_MISMATCH"] = "The Forever saved data format is incompatible. Loading stopped.",
     ["FOREVER.START_FAILED"] = "Targets and Instance Progress could not start: %s",
 })

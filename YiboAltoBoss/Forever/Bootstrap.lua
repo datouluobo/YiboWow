@@ -5,7 +5,7 @@ local Store = YAB.Store
 
 local function Initialize()
     if not Store:Initialize() then return nil, YAB.Text("FOREVER.STORE_MISMATCH") end
-    local registered, err = Core:RegisterAddon(addonName, { version = YAB.Version, requiredAPI = 13 })
+    local registered, err = Core:RegisterAddon(addonName, { version = YAB.Version, requiredAPI = 14 })
     if not registered then return nil, err end
     registered, err = Core.CharacterCleanup:RegisterOwner(addonName, {
         Inspect = function(character)
@@ -21,6 +21,7 @@ local function Initialize()
     if not registered then return nil, err end
     registered, err = YAB.RegisterForeverPages()
     if not registered then return nil, err end
+    YAB.RegisterForeverInstanceEvents()
     SLASH_YIBOALTOBOSS1 = "/yab"
     SlashCmdList.YIBOALTOBOSS = function() Core.AccountView:Toggle(YAB.GetAccountBusinessPageID()) end
     return true

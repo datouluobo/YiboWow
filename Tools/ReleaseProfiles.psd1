@@ -54,7 +54,7 @@
                     CurseForgeFlavor = 'forever'
                     CurseForgeVersionNames = @('1.60.1')
                     LuaVersion = '5.1'
-                    ValidationState = 'forever-0.1.0-manual-targets-instance-framework-client-pending'
+                    ValidationState = 'forever-0.3.0-normal-dungeon-progress-client-pending'
                 }
             }
         }

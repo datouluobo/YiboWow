@@ -108,6 +108,35 @@ local custom = {
     snapshot = function(id) return Store.db.marks[id] ~= nil end,
 }
 
+local function InstanceStatus(snapshot, column)
+    local status, label, active = Progress:Status(snapshot, column, GetServerTime())
+    if active and active.enteredAt and not active.bossCount then
+        local key = active.leftAt and "LOCKOUT.LAST_RUN" or "LOCKOUT.CURRENT_RUN"
+        label = Text(key, Text("FOREVER.PENDING_KILLS", #active.bosses))
+    end
+    return status, label, active
+end
+
+local function AppendVisitBosses(lines, visit, column)
+    local mapID = tonumber(column.key:match("^(%d+):1$"))
+    local observed = {}
+    for _, boss in ipairs(visit.bosses) do observed[boss.encounterID] = boss end
+    local listed = {}
+    for _, encounterID in ipairs(YAB.ForeverDungeonCatalog[mapID] or {}) do
+        local boss = observed[encounterID]
+        local name = boss and boss.name or Text("FOREVER.ENCOUNTER_" .. encounterID)
+        local key = boss and boss.killed and "TP.KILLED" or "TP.UNKNOWN"
+        lines[#lines + 1] = { kind = "pair", label = name, value = Text(key) }
+        listed[encounterID] = true
+    end
+    for _, boss in ipairs(visit.bosses) do
+        if boss.killed and not listed[boss.encounterID] then
+            lines[#lines + 1] = { kind = "pair", label = boss.name or Text("FOREVER.ENCOUNTER_ID", boss.encounterID),
+                value = Text("TP.KILLED") }
+        end
+    end
+end
+
 local instances = {
     id = instancesID, tab = "lockouts", title = function() return Text("UI.INSTANCES") end,
     empty = function(noColumns, context)
@@ -125,20 +154,26 @@ local instances = {
         return result
     end,
     status = function(id, column)
-        return Progress:Status(Store.db.instanceSnapshots[id], column, GetServerTime())
+        return InstanceStatus(Store.db.instanceSnapshots[id], column)
     end,
     tooltip = function(id, column)
         local snapshot = Store.db.instanceSnapshots[id]
-        local now = GetServerTime()
-        local _, label, active = Progress:Status(snapshot, column, now)
+        local _, label, active = InstanceStatus(snapshot, column)
         local lines = { { kind = "pair", label = column.name, value = label } }
-        if snapshot then lines[#lines + 1] = { kind = "text", text = Text("FOREVER.SNAPSHOT_AT", date("%Y-%m-%d %H:%M", snapshot.observedAt)) } end
+        if active then
+            local observedAt = active.observedAt or active.leftAt or snapshot.observedAt
+            lines[#lines + 1] = { kind = "text", text = Text("FOREVER.SNAPSHOT_AT", date("%Y-%m-%d %H:%M", observedAt)) }
+        end
         if active and active.resetAt then
             lines[#lines + 1] = { kind = "pair", label = Text("TP.RESET"), value = date("%Y-%m-%d %H:%M", active.resetAt) }
         end
-        for _, boss in ipairs(active and active.bosses or {}) do
-            local key = boss.killed == true and "TP.KILLED" or boss.killed == false and "TP.ALIVE" or "TP.UNKNOWN"
-            lines[#lines + 1] = { kind = "pair", label = boss.name, value = Text(key) }
+        if active and active.enteredAt then
+            AppendVisitBosses(lines, active, column)
+        else
+            for _, boss in ipairs(active and active.bosses or {}) do
+                local key = boss.killed == true and "TP.KILLED" or boss.killed == false and "TP.ALIVE" or "TP.UNKNOWN"
+                lines[#lines + 1] = { kind = "pair", label = boss.name, value = Text(key) }
+            end
         end
         local history = snapshot and snapshot.history and snapshot.history[column.key]
         if history then
@@ -180,7 +215,7 @@ end
 function YAB.RegisterForeverPages()
     local page, err = Register(custom, "marks", "FOREVER.MANUAL_MARK", true)
     if not page then return nil, err end
-    page, err = Register(instances, "lockout", "UI.INSTANCE_LOCKOUTS", false)
+    page, err = Register(instances, "lockout", "UI.INSTANCES", false)
     if not page then return nil, err end
     return Core.Entry:RegisterBusinessEntry(addonName, {
         id = "yab", brokerName = addonName, pageID = customID, resolvePageID = YAB.GetAccountBusinessPageID,

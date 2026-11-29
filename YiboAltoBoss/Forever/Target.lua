@@ -1,6 +1,6 @@
 local YAB = _G.YAB or {}
 _G.YAB = YAB
-YAB.Version = "0.2.0"
+YAB.Version = "0.3.0"
 YAB.CoreReady = false
 
 if type(WOW_PROJECT_CAMELOT) ~= "number" or WOW_PROJECT_ID ~= WOW_PROJECT_CAMELOT then

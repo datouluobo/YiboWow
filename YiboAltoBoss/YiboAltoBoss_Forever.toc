@@ -5,7 +5,7 @@
 ## Notes: Custom NPC targets and instance progress.
 ## Notes-zhCN: 自定义 NPC 目标与副本进度。
 ## Author: YiboSoft
-## Version: 0.2.0
+## Version: 0.3.0
 ## IconTexture: Interface\AddOns\YiboAltoBoss\Media\YiboAltoBossIcon-128
 ## SavedVariables: YiboAltoBossForeverDB
 ## RequiredDeps: YiboCore
@@ -18,10 +18,12 @@ Forever/Target.lua
 Common/Locale.lua
 Common/LockoutLocale.lua
 Forever/Locale.lua
+Forever/DungeonCatalog.lua
 Common/CustomTargets.lua
 Common/CustomTargetSettings.lua
 Common/InstanceProgress.lua
 Common/LockoutsPage.lua
 Forever/Store.lua
+Forever/InstanceRuns.lua
 Forever/Pages.lua
 Forever/Bootstrap.lua

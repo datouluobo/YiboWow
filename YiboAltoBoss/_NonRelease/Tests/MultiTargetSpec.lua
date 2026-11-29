@@ -32,11 +32,12 @@ local function Boot(forever, manifest, configure, saved)
 end
 
 local e, core, fire, flush = Boot(true, "YiboAltoBoss_Forever", function(env)
+    env.GetInstanceInfo = function() return "Eastern Kingdoms", "none", 0 end
     env.GetNumSavedInstances = function() error("unexpected instance acquisition") end
     env.CombatLogGetCurrentEventInfo = function() error("unexpected combat acquisition") end
 end)
 local addon = e.YAB
-Check(addon.initialized and addon.Version == "0.2.0", "Forever initializes through its actual TOC")
+Check(addon.initialized and addon.Version == "0.3.0", "Forever initializes through its actual TOC")
 Check(e.YiboAltoBossDB.sentinel == "mists" and not e.YiboAltoBossDB.settings, "old Mists store is untouched")
 Check(core.AccountView._pages["alto-custom"] and core.AccountView._pages["alto-lockouts"]
     and not core.AccountView._pages["alto-boss"], "only enabled business pages are registered")
@@ -46,7 +47,13 @@ fire("PLAYER_LOGIN")
 fire("PLAYER_ENTERING_WORLD")
 fire("UPDATE_INSTANCE_INFO")
 fire("COMBAT_LOG_EVENT_UNFILTERED")
-Check(entry and core.Entry.businessEntries.yab == entry, "duplicate login and native events do not register or scan")
+Check(entry and core.Entry.businessEntries.yab == entry and not next(addon.Store.db.instanceSnapshots),
+    "duplicate login and unrelated events outside the dungeon do not register or create progress")
+local encounterListeners = 0
+for _, frame in ipairs(e.TEST_FRAMES) do
+    if frame.events and frame.events.ENCOUNTER_END then encounterListeners = encounterListeners + 1 end
+end
+Check(encounterListeners == 1, "Forever registers one encounter listener")
 
 e.SlashCmdList.YIBOALTOBOSS("")
 flush()
@@ -87,7 +94,7 @@ view:ShowPage("alto-custom")
 cell = view.frame.instances["alto-custom"].rows[1].cells[1]
 cell.scripts.OnClick(cell)
 Check(not addon.Store:Mark(id, "custom:123"), "second click revokes the mark")
-view:ShowPage("alto-lockouts")
+view:Toggle("alto-lockouts")
 flush()
 local instances = view.frame.instances["alto-lockouts"]
 Check(instances and instances.empty:GetText() == addon.Text("FOREVER.NO_INSTANCE_DATA"), "instance page distinguishes uncollected state")
@@ -100,6 +107,135 @@ Check(addon.InstanceProgress:Status(snapshot, lockout, 200000) == "locked", "nor
 Check(addon.InstanceProgress:Status(snapshot, lockout, 200002) == "unknown", "expired lockout is not shown as current")
 local observedRun = { lockouts = {}, runs = { [lockout.key] = { bossCount = 2, bosses = { { killed = true } } } } }
 Check(addon.InstanceProgress:Status(observedRun, lockout, 200000) == "progress", "unlocked current run is separate from saved lockouts")
+
+local function Stockade()
+    return "The Stockade", "party", 1, "Normal", 5, 0, false, 34, 5, nil, false
+end
+
+e.GetInstanceInfo = function() return "Non-normal dungeon", "party", 2, "Heroic", 5, 0, false, 36 end
+fire("PLAYER_ENTERING_WORLD")
+fire("ENCOUNTER_END", 2756, "Targorr the Dread", 1, 5, 1, {})
+Check(not addon.Store.db.instanceSnapshots[id], "non-normal instances cannot create visit progress")
+e.GetInstanceInfo = Stockade
+fire("PLAYER_ENTERING_WORLD", false, false)
+flush()
+local instanceSnapshot = addon.Store.db.instanceSnapshots[id]
+local run = instanceSnapshot.runs["34:1"]
+local stockadeCell = instances.rows[1].cells[1]
+Check(run.enteredAt == 200000 and run.bossCount == 5 and not next(instanceSnapshot.lockouts),
+    "entry creates a five-encounter visit with no lockout")
+Check(stockadeCell.text:GetText() == addon.Text("LOCKOUT.CURRENT_RUN", "0/5"),
+    "entry renders visit progress through the account page")
+
+-- Successful encounter-end arguments and order from the Forever Stockade sample.
+fire("ENCOUNTER_END", 2756, "Targorr the Dread", 1, 5, 1, {})
+fire("ENCOUNTER_END", 2756, "Targorr the Dread", 1, 5, 1, {})
+fire("ENCOUNTER_END", 9999, "Other boss", 1, 5, 1, {})
+flush()
+Check(stockadeCell.text:GetText() == addon.Text("LOCKOUT.CURRENT_RUN", "1/5")
+    and stockadeCell.tooltipLines[3].label == "Targorr the Dread"
+    and stockadeCell.tooltipLines[3].value == addon.Text("TP.KILLED")
+    and stockadeCell.tooltipLines[4].value == addon.Text("TP.UNKNOWN"),
+    "duplicate and unknown encounters do not change the count; tooltip distinguishes killed and unknown")
+fire("ENCOUNTER_END", 2759, "Dextren Ward", 1, 5, 1, {})
+fire("ENCOUNTER_END", 2757, "Kam Deepfury", 1, 5, 1, {})
+fire("ENCOUNTER_END", 2758, "Hamhock", 1, 5, 1, {})
+fire("ENCOUNTER_END", 2760, "Bazil Thredd", 1, 5, 0, {})
+flush()
+Check(stockadeCell.text:GetText() == addon.Text("LOCKOUT.CURRENT_RUN", "4/5") and #run.bosses == 4,
+    "failed final encounter leaves the kill unknown")
+fire("ENCOUNTER_END", 2760, "Bazil Thredd", 1, 5, 1, {})
+flush()
+Check(stockadeCell.text:GetText() == addon.Text("LOCKOUT.CURRENT_RUN", addon.Text("LOCKOUT.CLEAR"))
+    and stockadeCell.tooltipLines[7].value == addon.Text("TP.KILLED"), "successful retry completes the run and tooltip")
+
+local reloadedDB = core.Defaults:Copy(addon.Store.db)
+local reloaded, reloadedCore, reloadedFire = Boot(true, "YiboAltoBoss_Forever", function(env)
+    env.GetInstanceInfo = Stockade
+end, reloadedDB)
+local reloadedSnapshot = reloadedDB.instanceSnapshots[reloadedCore.Characters:GetCurrentID()]
+local reloadedRun = reloadedSnapshot.runs["34:1"]
+reloadedFire("PLAYER_ENTERING_WORLD", false, true)
+Check(reloaded.YAB.initialized and reloadedSnapshot.runs["34:1"] == reloadedRun and reloadedRun.bosses[5].killed,
+    "reload inside retains the current visit")
+
+local previousDB = core.Defaults:Copy(addon.Store.db)
+local previousRun = previousDB.instanceSnapshots[id].runs["34:1"]
+previousRun.bosses = {
+    { encounterID = 2756, name = "Targorr the Dread", killed = true }, { encounterID = 2757 },
+    { encounterID = 2758 }, { encounterID = 2759 }, { encounterID = 2760 },
+}
+local _, _, previousFire = Boot(true, "YiboAltoBoss_Forever", function(env)
+    env.GetInstanceInfo = Stockade
+end, previousDB)
+previousFire("PLAYER_ENTERING_WORLD", false, true)
+previousFire("ENCOUNTER_END", 2757, "Kam Deepfury", 1, 5, 1, {})
+Check(previousDB.instanceSnapshots[id].runs["34:1"] == previousRun and previousRun.bosses[1].killed
+    and previousRun.bosses[2].killed and #previousRun.bosses == 5, "earlier Stockade-only visit keeps kills and fills the existing slot")
+
+e.GetServerTime = function() return 200100 end
+e.GetInstanceInfo = function() return "Eastern Kingdoms", "none", 0 end
+fire("PLAYER_ENTERING_WORLD", false, false)
+flush()
+Check(run.leftAt == 200100 and stockadeCell.text:GetText() == addon.Text("LOCKOUT.LAST_RUN", addon.Text("LOCKOUT.CLEAR")),
+    "leaving retains the latest progress without displaying it as active")
+view.frame:Hide()
+Check(view:ShowPreview("alto-lockouts", e.Minimap), "Core preview opens the instance page")
+local previewCell = view.frame.instances["alto-lockouts"].rows[1].cells[1]
+Check(previewCell.text:GetText() == stockadeCell.text:GetText()
+    and previewCell.tooltipLines[7].value == addon.Text("TP.KILLED"), "preview projects the same visit and kills")
+view:HidePreview()
+local afterExit = core.Defaults:Copy(addon.Store.db)
+local exitEnv, exitCore, exitFire = Boot(true, "YiboAltoBoss_Forever", function(env)
+    env.GetInstanceInfo = function() return "Eastern Kingdoms", "none", 0 end
+end, afterExit)
+local exitSnapshot = exitEnv.YAB.Store.db.instanceSnapshots[exitCore.Characters:GetCurrentID()]
+exitFire("PLAYER_ENTERING_WORLD", true, false)
+Check(exitSnapshot.runs["34:1"].leftAt == 200100 and exitSnapshot.runs["34:1"].bosses[5].killed,
+    "a reload outside restores the last visit")
+e.GetInstanceInfo = Stockade
+fire("PLAYER_ENTERING_WORLD", false, false)
+Check(instanceSnapshot.runs["34:1"] ~= run and #instanceSnapshot.runs["34:1"].bosses == 0,
+    "a later entry starts a separate observation without carrying old kills")
+
+local secondStockade = instanceSnapshot.runs["34:1"]
+e.GetInstanceInfo = function() return "The Deadmines", "party", 1, "Normal", 5, 0, false, 36 end
+fire("PLAYER_ENTERING_WORLD", false, false)
+local deadmines = instanceSnapshot.runs["36:1"]
+Check(secondStockade.leftAt == 200100 and deadmines and not deadmines.bossCount and #deadmines.bosses == 0,
+    "a new dungeon closes the prior visit and starts without a claimed encounter total")
+e.GetServerTime = function() return 200200 end
+fire("ENCOUNTER_END", 2741, "Rhahk'Zor", 1, 5, 0, {})
+fire("ENCOUNTER_END", 2741, "Rhahk'Zor", 1, 5, 1, {})
+fire("ENCOUNTER_END", 2741, "Rhahk'Zor", 1, 5, 1, {})
+fire("ENCOUNTER_END", 9900, "New native encounter", 1, 5, 1, {})
+Check(#deadmines.bosses == 2 and deadmines.bosses[2].encounterID == 9900 and not next(instanceSnapshot.lockouts),
+    "a candidate dungeon records unique successes, including native IDs missing from the reference catalog")
+view:Toggle("alto-lockouts")
+flush()
+local deadminesCell = instances.rows[1].cells[1]
+Check(deadminesCell.text:GetText() == addon.Text("LOCKOUT.CURRENT_RUN", addon.Text("FOREVER.PENDING_KILLS", 2))
+    and deadminesCell.tooltipLines[3].label == "Rhahk'Zor"
+    and deadminesCell.tooltipLines[3].value == addon.Text("TP.KILLED")
+    and deadminesCell.tooltipLines[4].value == addon.Text("TP.UNKNOWN")
+    and deadminesCell.tooltipLines[#deadminesCell.tooltipLines].label == "New native encounter",
+    "candidate display lists observed and unresolved catalog entries without claiming a full clear")
+Check(core.Locale.resources.YiboAltoBoss.zh["FOREVER.ENCOUNTER_2742"] == "斯尼德"
+    and core.Locale.resources.YiboAltoBoss.en["FOREVER.ENCOUNTER_2742"] == "Sneed",
+    "known candidate encounters have distinct Chinese and English names")
+Check(secondStockade.observedAt == 200100 and deadmines.observedAt == 200200,
+    "visits retain separate observation timestamps")
+
+e.GetInstanceInfo = function() return "Dungeon missing from catalogue", "party", 1, "Normal", 5, 0, false, 9901 end
+fire("PLAYER_ENTERING_WORLD", false, false)
+fire("ENCOUNTER_END", 9902, "Future boss", 1, 5, 1, {})
+Check(deadmines.leftAt and instanceSnapshot.runs["9901:1"].bosses[1].name == "Future boss",
+    "map catalogue coverage is not required to record a native normal visit")
+e.GetInstanceInfo = function() return "Eastern Kingdoms", "none", 0 end
+fire("PLAYER_ENTERING_WORLD", false, false)
+fire("ENCOUNTER_END", 9903, "Late event", 1, 5, 1, {})
+Check(instanceSnapshot.runs["9901:1"].leftAt and #instanceSnapshot.runs["9901:1"].bosses == 1,
+    "events outside a normal instance cannot add a kill")
 
 local restored, restoredCore = Boot(true, "YiboAltoBoss_Forever", nil, saved)
 local restoredID = restoredCore.Characters:GetCurrentID()

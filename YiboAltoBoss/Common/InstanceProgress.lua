@@ -28,7 +28,8 @@ function Progress:Status(snapshot, column, now)
                 status = "progress"
             end
             local detail = run.bossCount and run.bossCount > 0 and label or Text("LOCKOUT.UNKNOWN")
-            return status, Text("LOCKOUT.CURRENT_RUN", detail), run
+            local key = run.leftAt and "LOCKOUT.LAST_RUN" or "LOCKOUT.CURRENT_RUN"
+            return status, Text(key, detail), run
         end
         if snapshot.coverage == "complete" and not lockout and not run
             and (not snapshot.validUntil or snapshot.validUntil > now) then

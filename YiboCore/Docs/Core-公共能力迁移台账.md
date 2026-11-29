@@ -676,6 +676,8 @@ CAP-008 设置与状态同步追加审查：Core 统一设置提供右上角按�
 
 ## CAP-009：公共语言服务与账号语言偏好
 
+2026-11-29 YiboAltoBoss Forever 0.3.0 普通本进度复用 owner 的双语资源、Core 账号页刷新及角色 ID。静态目录覆盖 28 个地图和 241 条候选遭遇，原生副本及遭遇名称沿用客户端原文。未验副本在同源矩阵与悬停显示「待实测」。API14、`localization:1`、`account-view:2` 和 `character-identity:1` 门槛沿用。离线回放通过，双语客户端待验。 [副本取证记录](../../YiboAltoBoss/Docs/Forever-副本取证与适配准备.md)
+
 2026-11-25 YiboAltoBoss Mists 2.9.0 五人副本难度筛选增加 13 对 owner 资源，动态地图名称继续取客户端原文。API14 与 `localization:1` 门槛沿用。中文及 Core 英文手动模式实机通过，原生英文客户端待验证，见[统一窗口实施记录](../../Docs/统一账号主窗口-实施与验证.md#mop-五人副本难度复测2026-11-25)。
 
 2026-10-30：Legendary新增ERROR.CLIENT_REQUIRED并补充身份能力升级资源，QuestBlocker新增CORE.STARTUP_REQUIREMENTS，Mounts新增CLIENT_REQUIRED；均使用双语稳定key，Mounts沿用已记录的独立来源内置词条例外。18项自动/手动语言资源检查与静态缺英文/参数检查通过；客户端及其他既有语言延期范围未据此完成。详见[性能修复](../../Docs/其它插件-性能修复-2026-10-30.md)。
