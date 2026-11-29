@@ -116,6 +116,10 @@ for _, target in ipairs({ 'Forever', 'Mists', 'Retail' }) do
             Check(page.content:GetWidth() < budget and page.settingsContentHeight > 0, 'settings fit and measure the actual content pane')
             local _, _, _, _, top = page.scroll:GetPoint(1)
             Check(top == -42, 'settings viewport follows the single heading row')
+            Check(not frame.sortButton:IsShown() and frame.controls:GetWidth() == frame.settingsButton:GetWidth() + frame.close:GetWidth() + 6,
+                'hidden sort button releases its header space')
+            Check(page.scroll:GetVerticalScroll() == 0, 'new settings section starts at its heading')
+            page.scroll:SetVerticalScroll(60)
             Check(frame.nav:GetWidth() == navWidth, 'switching navigation groups keeps the left divider fixed')
         end
         view:ShowPage('about'); flush()

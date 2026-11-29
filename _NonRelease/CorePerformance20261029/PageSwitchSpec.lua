@@ -4,6 +4,9 @@ local Boot = dofile('_NonRelease/CoreRetailR2/Harness.lua')
 for _, target in ipairs({ 'Mists', 'Retail', 'Forever' }) do
     local env, core, fire, flush = Boot(target, nil, nil, function(e)
         local methods = getmetatable(e.UIParent).__index
+        -- The base fixture includes textures and font strings in GetChildren().
+        -- The host also enumerates WoW's separate region list during a switch.
+        methods.GetRegions = function() end
         local hide = methods.Hide
         methods.ClearFocus = function(control)
             local focused = control.focused

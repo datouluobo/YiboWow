@@ -6,25 +6,25 @@ local Theme = {}
 Core.UITheme = Theme
 
 Theme.Colors = {
-    bg = { 0.018, 0.045, 0.060, 0.98 },
-    chrome = { 0.035, 0.105, 0.125, 1 },
-    nav = { 0.028, 0.078, 0.094, 1 },
-    panel = { 0.035, 0.105, 0.125, 0.96 },
-    toolbar = { 0.045, 0.14, 0.16, 0.90 },
+    bg = { 0.067, 0.076, 0.088, 0.98 },
+    chrome = { 0.135, 0.151, 0.169, 1 },
+    nav = { 0.092, 0.104, 0.119, 1 },
+    panel = { 0.112, 0.126, 0.144, 1 },
+    toolbar = { 0.176, 0.196, 0.216, 1 },
     -- Account tables must retain a visible row rhythm over the game's varied
     -- world backgrounds. These are intentionally opaque enough to remain
     -- legible through per-addon controls and preview shells.
-    row = { 0.025, 0.090, 0.105, 0.98 },
-    alternate = { 0.052, 0.155, 0.170, 0.98 },
-    selected = { 0.055, 0.23, 0.23, 1 },
-    line = { 0.12, 0.42, 0.43, 0.85 },
-    lineSoft = { 0.12, 0.42, 0.43, 0.46 },
-    -- Dense data grids use a single low-contrast teal rule.  It remains
+    row = { 0.086, 0.098, 0.112, 0.98 },
+    alternate = { 0.119, 0.133, 0.149, 0.98 },
+    selected = { 0.145, 0.245, 0.251, 1 },
+    line = { 0.36, 0.40, 0.43, 0.85 },
+    lineSoft = { 0.31, 0.35, 0.38, 0.54 },
+    -- Dense data grids use a single low-contrast neutral rule.  It remains
     -- visible on dark surfaces without reading as a white spreadsheet grid.
-    matrixLine = { 0.10, 0.36, 0.37, 0.72 },
+    matrixLine = { 0.27, 0.31, 0.34, 0.58 },
     text = { 0.90, 0.96, 0.97 },
-    muted = { 0.53, 0.70, 0.73 },
-    accent = { 0.125, 0.88, 0.44 },
+    muted = { 0.67, 0.72, 0.76 },
+    accent = { 0.43, 0.85, 0.74 },
     -- Saved goal membership must stand apart from the current-character green.
     goalAdded = { 1.00, 0.78, 0.25 },
     -- Near-limit values use amber: visible in a dense dark matrix without
@@ -68,12 +68,12 @@ Theme.Font = { title = 18, section = 16, body = 16, assist = 14, meta = 12 }
 -- compact and shared so business pages do not trade comparable rows for
 -- local title chrome or arbitrary whitespace.
 Theme.Table = {
-    headerHeight = 28,
+    headerHeight = 26,
     characterHeaderHeight = 34,
-    rowHeight = 28,
+    rowHeight = 26,
     previewRowHeight = 26,
     iconRowHeight = 32,
-    groupHeight = 32,
+    groupHeight = 28,
     cellInset = 3,
     cellPadding = 6,
     iconTextGap = 3,
@@ -101,7 +101,7 @@ Theme.Geometry = {
     },
     mainInset = 8,
     previewInset = 6,
-    titleBar = 46,
+    titleBar = 38,
     navigation = 140,
     accountNavigationMax = 224,
     shellBorder = 1,
@@ -1065,10 +1065,9 @@ function Theme:CreateBusinessTabs(parent, definitions, onSelect)
     local overlay = CreateFrame("Frame", nil, tabs)
     overlay:SetAllPoints(); overlay:SetFrameLevel(tabs:GetFrameLevel() + 20)
     tabs.activeGap = overlay:CreateTexture(nil, "OVERLAY")
-    tabs.activeGap:SetHeight(2); tabs.activeGap:SetColorTexture(unpack(self.Colors.chrome))
+    self:ApplyPixelRule(tabs.activeGap, "horizontal", { color = self.Colors.accent, pixels = 2 })
     tabs.ruleLeft = overlay:CreateTexture(nil, "OVERLAY"); tabs.ruleRight = overlay:CreateTexture(nil, "OVERLAY")
-    -- The active tab opens into the page: its bottom edge is covered and the
-    -- baseline joins its side edges.  Every offset is one line width.
+    -- Keep the accent under the active tab; the remaining baseline is neutral.
     local function LayoutActive()
         local active = tabs.activeID and tabs.buttons[tabs.activeID]
         if not active then tabs.activeGap:Hide(); return end
@@ -1081,16 +1080,16 @@ function Theme:CreateBusinessTabs(parent, definitions, onSelect)
         tabs.ruleLeft:SetPoint("BOTTOMLEFT", tabs, "BOTTOMLEFT", 0, 0); tabs.ruleLeft:SetPoint("BOTTOMRIGHT", active, "BOTTOMLEFT", px, 0)
         tabs.ruleRight:SetPoint("BOTTOMLEFT", active, "BOTTOMRIGHT", -px, 0); tabs.ruleRight:SetPoint("BOTTOMRIGHT", tabs, "BOTTOMRIGHT", 0, 0)
     end
-    self:ApplyPixelRule(tabs.ruleLeft, "horizontal", { color = self.Colors.accent })
+    self:ApplyPixelRule(tabs.ruleLeft, "horizontal", { color = self.Colors.lineSoft })
     SetPixelAnchor(tabs.ruleRight, LayoutActive)
-    self:ApplyPixelRule(tabs.ruleRight, "horizontal", { color = self.Colors.accent })
+    self:ApplyPixelRule(tabs.ruleRight, "horizontal", { color = self.Colors.lineSoft })
     function tabs:SetActive(id)
         self.activeID = nil
         for key, button in pairs(self.buttons) do
             button.active = key == id
             if button.active then self.activeID = key end
             button:SetBackdropColor(unpack(button.active and Theme.Colors.chrome or Theme.Colors.bg))
-            button:SetBackdropBorderColor(unpack(button.active and Theme.Colors.accent or Theme.Colors.matrixLine))
+            button:SetBackdropBorderColor(unpack(button.active and Theme.Colors.line or Theme.Colors.matrixLine))
             button.label:SetTextColor(unpack(button.active and Theme.Colors.text or Theme.Colors.muted))
         end
         LayoutActive()
@@ -1247,10 +1246,10 @@ function Theme:CreateScrollFrame(parent)
     bar:SetBackdropBorderColor(Color(self.Colors.lineSoft))
     local thumb = bar:CreateTexture(nil, "ARTWORK")
     thumb:SetSize(10, 24)
-    thumb:SetColorTexture(Color(self.Colors.accent))
+    thumb:SetColorTexture(Color(self.Colors.muted))
     bar:SetThumbTexture(thumb)
     bar:SetScript("OnEnter", function(control) control:GetThumbTexture():SetColorTexture(Color(Theme.Colors.text)) end)
-    bar:SetScript("OnLeave", function(control) control:GetThumbTexture():SetColorTexture(Color(Theme.Colors.accent)) end)
+    bar:SetScript("OnLeave", function(control) control:GetThumbTexture():SetColorTexture(Color(Theme.Colors.muted)) end)
 
     local syncing = false
     -- WoW frame coordinates may differ by a fractional UI-scale pixel.  Do

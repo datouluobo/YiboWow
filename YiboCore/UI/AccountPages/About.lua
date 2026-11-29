@@ -21,7 +21,6 @@ local function SetAboutLinkOpen(parent, target)
             row.linkBox:SetShown(open)
             row.copyHint:SetShown(open)
             row.linkButton:SetText(open and Core:Text("CORE.HIDE_LINK") or Core:Text("CORE.GET_LINK"))
-            row:SetHeight(open and 130 or 96)
             if open then
                 row.linkBox:SetText(row.addon.url)
                 row.linkBox:SetFocus()
@@ -46,7 +45,6 @@ end
 local function SetAboutCoreLinkOpen(parent)
     local hero = parent.hero
     hero.linkOpen = not hero.linkOpen
-    hero:SetHeight(hero.linkOpen and 146 or 112)
     hero.linkBox:SetShown(hero.linkOpen)
     hero.copyHint:SetShown(hero.linkOpen)
     hero.linkButton:SetText(hero.linkOpen and Core:Text("CORE.HIDE_LINK") or Core:Text("CORE.GET_LINK"))
@@ -63,14 +61,14 @@ end
 local function CreateAboutAddonRow(parent, addon)
     addon.url = addon.projectURL or addon.url
     local row = CreateFrame("Frame", nil, parent.content or parent, "BackdropTemplate")
-    row:SetHeight(96)
+    row:SetHeight(70)
     Theme:ApplyPixelBackdrop(row)
     row:SetBackdropColor(COLORS.panel[1], COLORS.panel[2], COLORS.panel[3], 0.72)
     row:SetBackdropBorderColor(COLORS.line[1], COLORS.line[2], COLORS.line[3], 0.58)
     row.addon = addon
 
     row.iconFrame = CreateFrame("Frame", nil, row, "BackdropTemplate")
-    row.iconFrame:SetSize(72, 72); row.iconFrame:SetPoint("TOPLEFT", 12, -12)
+    row.iconFrame:SetSize(38, 38); row.iconFrame:SetPoint("TOPLEFT", 8, -8)
     Theme:ApplyPixelBackdrop(row.iconFrame)
     row.iconFrame:SetBackdropColor(COLORS.bg[1], COLORS.bg[2], COLORS.bg[3], 1)
     row.iconFrame:SetBackdropBorderColor(COLORS.line[1], COLORS.line[2], COLORS.line[3], 0.72)
@@ -78,12 +76,16 @@ local function CreateAboutAddonRow(parent, addon)
     row.icon:SetPoint("TOPLEFT", 3, -3); row.icon:SetPoint("BOTTOMRIGHT", -3, 3); row.icon:SetTexture(addon.icon)
 
     row.name = AddText(row, "GameFontNormal", Theme.Font.body, COLORS.text)
-    row.name:SetPoint("TOPLEFT", row.iconFrame, "TOPRIGHT", 12, -2); row.name:SetText(addon.title or addon.name)
+    row.name:SetPoint("TOPLEFT", row.iconFrame, "TOPRIGHT", 8, 0); row.name:SetText(addon.title or addon.name)
+    row.name:SetPoint("RIGHT", addon.url and -138 or -8, 0)
+    row.name:SetWordWrap(true)
     row.version = AddText(row, "GameFontNormalSmall", Theme.Font.meta, COLORS.muted)
-    row.version:SetPoint("LEFT", row.name, "RIGHT", 8, 0)
+    row.version:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -2)
+    row.version:SetPoint("RIGHT", addon.url and -138 or -8, 0)
+    row.version:SetWordWrap(true)
     row.version:SetText(FormatVersion(addon.version))
     row.description = AddText(row, "GameFontNormalSmall", Theme.Font.assist, COLORS.muted)
-    row.description:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -8); row.description:SetPoint("RIGHT", addon.url and -154 or -12, 0); row.description:SetText(addon.description)
+    row.description:SetPoint("TOPLEFT", row.version, "BOTTOMLEFT", 0, -3); row.description:SetPoint("RIGHT", addon.url and -138 or -8, 0); row.description:SetText(addon.description)
     row.description:SetWordWrap(true)
     row.relation = addon.relation or (addon.independent and "independent" or "core-child")
     row.isIndependent = row.relation == "independent"
@@ -91,15 +93,17 @@ local function CreateAboutAddonRow(parent, addon)
     if row.isIndependent or row.isOptionalCore then
         row.badge = AddText(row, "GameFontNormalSmall", Theme.Font.meta, COLORS.muted)
         row.badge:SetJustifyH("RIGHT")
-        row.badge:SetPoint("RIGHT", -142, 0)
+        row.badge:SetPoint("TOPRIGHT", -8, -39)
+        row.badge:SetWidth(122)
+        row.badge:SetWordWrap(true)
         row.badge:SetText(row.isOptionalCore and Core:Text("CORE.OPTIONAL_INTEGRATION") or Core:Text("CORE.STANDALONE_ADDON"))
     end
 
     if addon.url then
         row.linkButton = CreateChromeButton(row, 112, 26, Core:Text("CORE.GET_LINK"))
-        row.linkButton:SetPoint("TOPRIGHT", -12, -22)
+        row.linkButton:SetPoint("TOPRIGHT", -8, -8)
         row.linkBox = CreateFrame("EditBox", nil, row, "BackdropTemplate")
-        row.linkBox:SetHeight(24); row.linkBox:SetPoint("BOTTOMLEFT", 96, 9); row.linkBox:SetPoint("BOTTOMRIGHT", -128, 9)
+        row.linkBox:SetHeight(24); row.linkBox:SetPoint("BOTTOMLEFT", 54, 9); row.linkBox:SetPoint("BOTTOMRIGHT", -128, 9)
         Theme:ApplyPixelBackdrop(row.linkBox)
         row.linkBox:SetBackdropColor(COLORS.bg[1], COLORS.bg[2], COLORS.bg[3], 1)
         row.linkBox:SetBackdropBorderColor(COLORS.accent[1], COLORS.accent[2], COLORS.accent[3], 0.82)
@@ -133,7 +137,7 @@ local function CreateAbout(parent)
     -- The about page is a growing directory. Keep its footer and page chrome
     -- fixed, while only the directory content participates in scrolling.
     parent.scroll = Theme:CreateScrollFrame(parent)
-    parent.scroll:SetPoint("TOPLEFT", 20, -18); parent.scroll:SetPoint("BOTTOMRIGHT", -Theme.Space.xs, 34)
+    parent.scroll:SetPoint("TOPLEFT", 12, -12); parent.scroll:SetPoint("BOTTOMRIGHT", -Theme.Space.xs, 34)
     parent.content = CreateFrame("Frame", nil, parent.scroll)
     parent.content:SetPoint("TOPLEFT")
     parent.scroll:SetScrollChild(parent.content)
@@ -215,10 +219,10 @@ local function CreateAbout(parent)
     parent.footer:SetPoint("BOTTOMRIGHT", -20, 12); parent.footer:SetText(Core:Text("CORE.AUTHOR_YIBOSOFT_CURSEFORGE"))
     parent.LayoutAboutContent = function(container)
         for _, row in ipairs(container.addonRows) do
-            row:SetHeight(math.max(96, row.description:GetStringHeight() + 50) + (row.linkBox and row.linkBox:IsShown() and 34 or 0))
+            row:SetHeight(math.max(64, 21 + row.name:GetStringHeight() + row.version:GetStringHeight() + row.description:GetStringHeight(), row.badge and 47 + row.badge:GetStringHeight() or 0) + (row.linkBox and row.linkBox:IsShown() and 34 or 0))
         end
         container.hero:SetHeight(math.max(112, container.hero.description:GetStringHeight() + 82) + (container.hero.linkOpen and 34 or 0))
-        local y = (container.hero:GetHeight() or 112) + 28
+        local y = container.hero:GetHeight() + Theme.Space.sm
         local groups = {
             { heading = container.childHeading, Matches = function(row) return not row.isIndependent and not row.isOptionalCore end },
             { heading = container.optionalHeading, line = container.optionalLine, Matches = function(row) return row.isOptionalCore end },
@@ -240,7 +244,7 @@ local function CreateAbout(parent)
                 end
                 for _, row in ipairs(rows) do
                     row:ClearAllPoints(); row:SetPoint("TOPLEFT", 0, -y); row:SetPoint("TOPRIGHT", 0, -y)
-                    y = y + row:GetHeight() + 6
+                    y = y + row:GetHeight() + 2
                 end
                 y = y + 14
             end

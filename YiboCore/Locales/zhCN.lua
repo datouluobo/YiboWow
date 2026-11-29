@@ -383,6 +383,7 @@ Core.Locale:Register("YiboCore", "zh", {
     ["CORE.CLICK_THE_ADDON_BUTTON_ON_THE_WORLD"] = "点击世界地图上的插件按钮，可开关地图路线显示。",
     ["CORE.YIBOMOUNTS_MOUNT_JOURNAL"] = "YiboMounts · 坐骑图鉴",
     ["CORE.USE_THE_COLLECTED_AND_NOT_COLLECTED_CHECKBOXES"] = "在设置中点击“已收集”或“未收集”复选框，可切换对应坐骑是否显示。",
+    ["CORE.ADDON_SUMMARIES"] = "插件摘要",
     ["CORE.ACCOUNT_OVERVIEW_355"] = "账号概览",
     ["CORE.CHOOSE_A_BUSINESS_PAGE_ON_THE_LEFT"] = "从左侧选择业务页，比较角色的下一步行动。",
     ["CORE.DRAG_TO_ROTATE_MOUSE_WHEEL_TO_ZOOM"] = "拖动旋转 · 滚轮缩放。",

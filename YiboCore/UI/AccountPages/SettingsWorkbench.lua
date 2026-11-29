@@ -16,14 +16,14 @@ local ArchiveFieldVisible = Helpers.ArchiveFieldVisible
 local GetPreviewFieldVisible = Helpers.GetPreviewFieldVisible
 local PROFILE_FILTER_LABELS = Core.Locale:Bind(function() return { all = Core:Text("CORE.ALL_CHARACTERS"), profiled = Core:Text("CORE.WITH_PROFILES"), missing = Core:Text("CORE.WITHOUT_PROFILES") } end)
 local function CreateSettings(parent)
-    parent.heading = AddText(parent, "GameFontNormalLarge", nil, COLORS.text); parent.heading:SetPoint("TOPLEFT", 20, -10)
+    parent.heading = AddText(parent, "GameFontNormalLarge", nil, COLORS.text); parent.heading:SetPoint("TOPLEFT", 12, -8)
     parent.heading:SetHeight(Theme.Size.compact)
     local resetPosition = Core:Text("CORE.RESET_WINDOW_POSITION")
     parent.resetLayout = CreateChromeButton(parent, Theme:MeasureText(Theme.Font.body, resetPosition) + 24, 22, resetPosition)
     parent.resetLayout:SetPoint("TOPRIGHT", -20, -12)
     parent.resetLayout:SetScript("OnClick", function() AccountView:ResetWindowLayout() end)
     parent.scroll = Theme:CreateScrollFrame(parent)
-    parent.scroll:SetPoint("TOPLEFT", parent, "TOPLEFT", 20, -42)
+    parent.scroll:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, -42)
     parent.scroll:SetPoint("BOTTOMRIGHT", -Theme.Space.xs, 14)
     parent.content = CreateFrame("Frame", nil, parent.scroll); parent.content:SetWidth(620); parent.scroll:SetScrollChild(parent.content)
     parent.rows = {}
@@ -154,7 +154,7 @@ local function CreateHostedSettingsSection(parent, title, width, height)
     Theme:ApplyPixelBackdrop(section)
     section:SetBackdropColor(COLORS.panel[1], COLORS.panel[2], COLORS.panel[3], 0.92)
     section:SetBackdropBorderColor(COLORS.lineSoft[1], COLORS.lineSoft[2], COLORS.lineSoft[3], 1)
-    section.title = Theme:CreateText(section, Theme.Font.body, COLORS.accent, "LEFT")
+    section.title = Theme:CreateText(section, Theme.Font.body, COLORS.text, "LEFT")
     section.title:SetPoint("TOPLEFT", 12, -10)
     section.title:SetPoint("TOPRIGHT", -12, -10)
     section.title:SetText(title or "")
@@ -172,7 +172,7 @@ local function RefreshSettings(parent, context)
     -- may stay compact, but hosted plugin sections can use the spare width
     -- instead of leaving a narrow legacy panel stranded on the left.
     local availableWidth = context and context.surfaceAvailableWidth or parent:GetWidth()
-    parent.content:SetWidth(math.max(1, availableWidth - 20 - Theme.Space.xs - Theme.Geometry.scrollbarGutter - 4))
+    parent.content:SetWidth(math.max(1, availableWidth - 12 - Theme.Space.xs - Theme.Geometry.scrollbarGutter - 4))
     local targetID = AccountView.settingsTargetPageID or "display"
     local settingsOnlyID = type(targetID) == "string" and targetID:match("^addon%-settings:(.+)$")
     local selected = AccountView._pages[targetID]
@@ -182,6 +182,10 @@ local function RefreshSettings(parent, context)
     if not (displayMode or generalMode or barMode or sortingMode or coreMode or settingsOnly or (selected and not selected.internal)) then
         targetID, displayMode = "display", true
         AccountView.settingsTargetPageID = targetID
+    end
+    if parent.visibleSettingsTarget ~= targetID then
+        parent.scroll:SetVerticalScroll(0)
+        parent.visibleSettingsTarget = targetID
     end
     local titles = { bar = Core:Text("ENTRY.TAB_BAR"), general = Core:Text("CORE.CORE_SETTINGS"), display = Core:Text("CORE.DISPLAY_ENTRIES_385"), sorting = Core:Text("CORE.CHARACTERS_SORTING_386"), core = Core:Text("CORE.WINDOW_387") }
     parent.heading:SetText(titles[targetID] or ((selected and selected.title) or (settingsOnly and settingsOnly.title) or Core:Text("CORE.ADDON_388")) .. Core:Text("CORE.SETTINGS_389"))
@@ -199,15 +203,11 @@ local function RefreshSettings(parent, context)
     local gridColumns = math.max(1, math.floor((parent.content:GetWidth() + gridGap) / (gridMinimum + gridGap)))
     local compactForm = displayMode or generalMode or barMode or sortingMode
     local gridWidth = math.floor((parent.content:GetWidth() - gridGap * (gridColumns - 1)) / gridColumns)
-    local function PlaceGridControl(row)
-        row:ClearAllPoints(); row:SetPoint("TOPLEFT", 2 + gridColumn * (gridWidth + gridGap), -y); row:SetWidth(gridWidth)
-        gridColumn = gridColumn + 1
-        if gridColumn >= gridColumns then y = y + Theme.Size.standard + 4; gridColumn = 0 end
-    end
+    local gridHeight = Theme.Size.standard
     local function FinishGridRow()
         if gridColumn ~= 0 then
-            y = y + Theme.Size.standard + 4
-            gridColumn = 0
+            y = y + gridHeight + 4
+            gridColumn, gridHeight = 0, Theme.Size.standard
         end
     end
     local function SetGridMinimum(value, maximumColumns)
@@ -218,22 +218,28 @@ local function RefreshSettings(parent, context)
         gridWidth = math.floor((parent.content:GetWidth() - gridGap * (gridColumns - 1)) / gridColumns)
         if compactForm then gridWidth=math.min(gridWidth,380) end
     end
-    local function PlaceFormControl(row, minimumWidth)
+    local function PlaceFormControl(row, minimumWidth, height)
+        height = height or Theme.Size.standard
         if minimumWidth > gridWidth and gridColumns > 1 then
             FinishGridRow()
             local width = parent.content:GetWidth() - 4
             row:ClearAllPoints(); row:SetPoint("TOPLEFT", 2, -y); row:SetWidth(width)
-            y = y + Theme.Size.standard + 4
+            y = y + height + 4
             return width
         end
-        PlaceGridControl(row)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", 2 + gridColumn * (gridWidth + gridGap), -y)
+        row:SetWidth(gridWidth)
+        gridHeight = math.max(gridHeight, height)
+        gridColumn = gridColumn + 1
+        if gridColumn == gridColumns then FinishGridRow() end
         return gridWidth
     end
     local function Heading(text)
         FinishGridRow()
         index = index + 1; local row = SettingsRow(parent, index, "heading"); PlaceSettingsRow(row, y)
         row:SetWidth(math.max(1, parent.content:GetWidth() - 4)); row:SetWordWrap(true)
-        row:SetText(text); row:SetTextColor(COLORS.accent[1], COLORS.accent[2], COLORS.accent[3]); row:Show()
+        row:SetText(text); row:SetTextColor(unpack(COLORS.text)); row:Show()
         y = y + math.max(28, row:GetStringHeight() + 10)
     end
     local function Note(text)
@@ -248,11 +254,13 @@ local function RefreshSettings(parent, context)
     local function Check(label, checked, callback)
         index = index + 1; local row = SettingsRow(parent, index, "check")
         row:SetEnabled(true);row:SetAlpha(1)
-        local width = PlaceFormControl(row, sortingMode and 260 or Theme:MeasureText(Theme.Font.body,label)+28)
+        local minimum = sortingMode and 260 or Theme:MeasureText(Theme.Font.body, label) + 28
+        local width = minimum > gridWidth and gridColumns > 1 and parent.content:GetWidth() - 4 or gridWidth
         row.label:SetWidth(math.max(40, width - 24)); row.label:SetWordWrap(true)
         row.label:SetText(label); row:SetChecked(checked); row:SetScript("OnClick", function(self) self:SetChecked(not self:GetChecked()); callback(self:GetChecked()); AccountView:RefreshPage() end); row:Show()
         local height = math.max(Theme.Size.standard, row.label:GetStringHeight() + 8)
-        row:SetHeight(height); y = y + height - Theme.Size.standard
+        row:SetHeight(height)
+        PlaceFormControl(row, minimum, height)
         return row
     end
     local function Button(label, callback, width, kind, selected)
@@ -478,7 +486,7 @@ local function RefreshSettings(parent, context)
         local rowHeight=displayRowHeight
 
         row:SetHeight(rowHeight)
-        y = y + rowHeight + 8
+        y = y + rowHeight + 4
     end
     local function ArchiveEntryRow()
         FinishGridRow()
@@ -511,7 +519,7 @@ local function RefreshSettings(parent, context)
         row.previewFields:SetSummary(""); row.previewFields:SetOptions(previewOptions); row.previewFields:Show()
         row:Show()
         row:SetHeight(30)
-        y = y + 38
+        y = y + 34
     end
     local function CoreEntryRow(options)
         FinishGridRow()
@@ -533,7 +541,7 @@ local function RefreshSettings(parent, context)
             AccountView:RefreshPage()
         end)
         row:SetHeight(30)
-        row:Show(); y = y + 38
+        row:Show(); y = y + 34
     end
     local function AddonPanel(details)
         if type(details.CreateSettingsPanel) ~= "function" then return end
@@ -993,6 +1001,7 @@ local function RefreshSettings(parent, context)
         end
         row:Hide()
     end
+    FinishGridRow()
     parent.settingsContentHeight = y + 8
     parent.content:SetHeight(math.max(parent.settingsContentHeight, parent.scroll:GetHeight() or 1))
     -- WoW's native range can include pooled, hidden controls from another page.

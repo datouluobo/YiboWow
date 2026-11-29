@@ -33,7 +33,7 @@ local function CreateHelp(parent)
     parent.content = CreateFrame("Frame", nil, parent.scroll)
     parent.scroll:SetScrollChild(parent.content)
     parent.title = AddText(parent.content, "GameFontNormalLarge", Theme.Font.title, COLORS.text)
-    parent.title:SetPoint("TOPLEFT", 20, -18)
+    parent.title:SetPoint("TOPLEFT", 12, -12)
     parent.title:SetText(Core:Text("CORE.QUICK_CONTROLS"))
 
     parent.intro = AddText(parent.content, "GameFontNormalSmall", Theme.Font.assist, COLORS.muted)
@@ -46,15 +46,16 @@ local function CreateHelp(parent)
         local card = CreateFrame("Frame", nil, parent.content, "BackdropTemplate")
         Theme:ApplyPixelBackdrop(card)
         card:SetBackdropColor(COLORS.panel[1], COLORS.panel[2], COLORS.panel[3], 0.72)
-        card:SetBackdropBorderColor(COLORS.line[1], COLORS.line[2], COLORS.line[3], 0.58)
+        card:SetBackdropBorderColor(unpack(COLORS.lineSoft))
 
         card.addonName = operation.addonName
         card.title = AddText(card, "GameFontNormal", Theme.Font.body, COLORS.text)
-        card.title:SetPoint("TOPLEFT", 14, -11)
+        card.title:SetPoint("TOPLEFT", 10, -8)
+        card.title:SetWordWrap(true)
         card.title:SetText(operation[1])
         card.description = AddText(card, "GameFontNormalSmall", Theme.Font.assist, COLORS.muted)
-        card.description:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -6)
-        card.description:SetPoint("RIGHT", card, "RIGHT", -14, 0)
+        card.description:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -4)
+        card.description:SetPoint("RIGHT", card, "RIGHT", -10, 0)
         card.description:SetWordWrap(true)
         card.description:SetText(operation[2])
         parent.cards[index] = card
@@ -73,25 +74,33 @@ local function CreateHelp(parent)
     local function Layout(scroll)
         local width = math.max(1, scroll:GetWidth() or 1)
         parent.content:SetWidth(width)
-        local previous, contentHeight = parent.title, 40
-        for _, card in ipairs(parent.cards) do
-            card:ClearAllPoints()
-            card:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, previous == parent.title and -12 or -8)
-            card:SetWidth(math.max(1, width - 40))
-            card.description:SetWidth(math.max(1, card:GetWidth() - 28))
-            local height = math.max(68, card.description:GetStringHeight() + 42)
-            card:SetHeight(height)
-            previous = card
-            contentHeight = contentHeight + height + 8
+        local inset, gap = Theme.Space.sm, Theme.Space.xs
+        local columns = width >= 600 and 2 or 1
+        local cardWidth = math.max(1, math.floor((width - 2 * inset - (columns - 1) * gap) / columns))
+        local contentHeight = 40
+        for first = 1, #parent.cards, columns do
+            local last = math.min(first + columns - 1, #parent.cards)
+            local height = 0
+            for index = first, last do
+                local card = parent.cards[index]
+                card:ClearAllPoints()
+                card:SetPoint("TOPLEFT", parent.content, "TOPLEFT", inset + (index - first) * (cardWidth + gap), -contentHeight)
+                card:SetWidth(cardWidth)
+                card.title:SetWidth(math.max(1, cardWidth - 20))
+                card.description:SetWidth(math.max(1, cardWidth - 20))
+                height = math.max(height, 20 + card.title:GetStringHeight() + card.description:GetStringHeight())
+            end
+            for index = first, last do parent.cards[index]:SetHeight(height) end
+            contentHeight = contentHeight + height + gap
         end
         parent.notesHeading:ClearAllPoints()
-        parent.notesHeading:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -18)
-        previous = parent.notesHeading
-        contentHeight = contentHeight + 32
+        parent.notesHeading:SetPoint("TOPLEFT", parent.content, "TOPLEFT", inset, -contentHeight - gap)
+        local previous = parent.notesHeading
+        contentHeight = contentHeight + gap + parent.notesHeading:GetStringHeight()
         for _, line in ipairs(parent.notes) do
             line:ClearAllPoints()
             line:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -6)
-            line:SetWidth(math.max(1, width - 40))
+            line:SetWidth(math.max(1, width - 2 * inset))
             previous = line
             contentHeight = contentHeight + math.max(18, line:GetStringHeight()) + 6
         end

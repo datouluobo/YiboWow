@@ -383,6 +383,7 @@ Core.Locale:Register("YiboCore", "en", {
     ["CORE.CLICK_THE_ADDON_BUTTON_ON_THE_WORLD"] = "Click the addon button on the world map to toggle route display.",
     ["CORE.YIBOMOUNTS_MOUNT_JOURNAL"] = "YiboMounts · Mount Journal",
     ["CORE.USE_THE_COLLECTED_AND_NOT_COLLECTED_CHECKBOXES"] = "Use the Collected and Not Collected checkboxes in settings to control mount visibility.",
+    ["CORE.ADDON_SUMMARIES"] = "Addon summaries",
     ["CORE.ACCOUNT_OVERVIEW_355"] = "Account Overview",
     ["CORE.CHOOSE_A_BUSINESS_PAGE_ON_THE_LEFT"] = "Choose a business page on the left to compare characters' next actions.",
     ["CORE.DRAG_TO_ROTATE_MOUSE_WHEEL_TO_ZOOM"] = "Drag to rotate · Mouse wheel to zoom.",

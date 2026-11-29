@@ -655,7 +655,7 @@ local function SetHeaderIdentity(frame, page, subtitle)
     frame.title:ClearAllPoints()
     frame.title:SetPoint("LEFT", frame.titleBar, "LEFT", (selected.icon and page and page.icon) and 44 or 16, 0)
     if frame.identityHit then
-        local identityWidth = math.max(1, (frame:GetWidth() or 0) - controlsWidth - scopeWidth - pageControlWidth - Theme.Space.sm)
+        local identityWidth = math.max(1, (frame:GetWidth() or 0) - controlsWidth - scopeWidth - pageControlWidth - pagerWidth - Theme.Space.sm)
         frame.identityHit:SetWidth(identityWidth)
         -- The title bar is a drag handle, not a duplicate page description.
         -- Keep it mouse-enabled for dragging while deliberately leaving it
@@ -1052,14 +1052,17 @@ function AccountView:CycleCharacterSort(pageID, reverseDirection)
     return self:SetDefaultCharacterSort(updated)
 end
 
-function AccountView:UpdateSortButton()
+function AccountView:UpdateSortButton(pageID)
     local frame = self.frame
     if not (frame and frame.sortButton) then return end
-    local pageID = self.activePageID or "overview"
+    pageID = pageID or self.activePageID or "overview"
     local page = self._pages[pageID]
     local show = not frame.preview and page and pageID ~= "settings" and pageID ~= "about"
     frame.sortButton:SetShown(show)
-    if not show then return end
+    if not show then
+        frame.controls:SetWidth(frame.settingsButton:GetWidth() + frame.close:GetWidth() + 6)
+        return
+    end
     local sort = self:GetEffectiveCharacterSort(pageID)
     local arrow = sort.mode == "custom" and "" or (sort.direction == "asc" and " ↑" or " ↓")
     frame.sortButton:SetText(Core:Text("CORE.SORT") .. (SORT_LABELS[sort.mode] or Core:Text("CORE.RECENT_LOGIN")) .. arrow)
@@ -1187,17 +1190,11 @@ local function RefreshScopeBar(frame, context)
     local scope, bar = context.scopeDefinition, frame.scopeBar
     local pageAllowsScope = not (context.page and type(context.page.ShowScopeBar) == "function")
         or context.page.ShowScopeBar(context) ~= false
-    local function RestoreHeaderControls()
-        frame.controls:ClearAllPoints()
-        frame.controls:SetSize(256, Theme.Size.standard)
-        frame.controls:SetPoint("TOPRIGHT", frame.titleBar, "TOPRIGHT", -14, -8)
-    end
     frame.scopeOwnRow = false
     if not (pageAllowsScope and scope and #scope.values > 2) then
         bar:Hide()
         if bar.menu then bar.menu:Hide() end
         frame.compactTitle = false
-        RestoreHeaderControls()
         return false
     end
     -- A server range is never a linear strip of realm buttons.  It is the
@@ -1209,7 +1206,8 @@ local function RefreshScopeBar(frame, context)
     local selectedOther, directOther = scopeMetrics.selectedOther, scopeMetrics.directOther
     local currentWidth, otherWidth, allWidth = scopeMetrics.currentWidth, scopeMetrics.otherWidth, scopeMetrics.allWidth
     local otherTitle, barWidth = scopeMetrics.otherTitle, scopeMetrics.width
-    frame.scopeOwnRow = not frame.preview and barWidth + 256 + Theme.Space.sm * 2 + 22 > frame:GetWidth()
+    local titleWidth = Theme:MeasureText(Theme.Font.title, context.page.title) + Theme.Space.md
+    frame.scopeOwnRow = not frame.preview and barWidth + frame.controls:GetWidth() + titleWidth + Theme.Space.sm * 3 > frame:GetWidth()
     if frame.scopeOwnRow then
         local budget = frame:GetWidth() - ShellMetrics(false, frame.nav:GetWidth()) - Theme.Space.xs * 4
         local scale = math.min(1, math.max(3, budget) / (currentWidth + otherWidth + allWidth))
@@ -1222,7 +1220,6 @@ local function RefreshScopeBar(frame, context)
     bar.other = bar.other or Theme:CreateButton(bar, otherWidth, "", "secondary")
     bar.all = bar.all or Theme:CreateButton(bar, allWidth, "", "secondary")
     bar:ClearAllPoints(); bar:SetSize(barWidth, Theme.Size.standard)
-    RestoreHeaderControls()
     if frame.preview then
         -- No hidden normal controls may reserve title-bar space in a preview.
         bar:SetPoint("RIGHT", frame.titleBar, "RIGHT", -Theme.Space.sm, 0)
@@ -1380,7 +1377,7 @@ function AccountView:CreateFrame()
     frame.titleBar = CreateFrame("Frame", nil, frame)
     frame.titleBar:SetPoint("TOPLEFT", 1, -1)
     frame.titleBar:SetPoint("TOPRIGHT", -1, -1)
-    frame.titleBar:SetHeight(46)
+    frame.titleBar:SetHeight(Theme.Geometry.titleBar)
     frame.titleBar:SetFrameLevel(frame:GetFrameLevel() + 10)
     frame.titleBar:EnableMouse(true); frame.titleBar:RegisterForDrag("LeftButton")
     frame.titleBar:SetScript("OnDragStart", function() BeginWindowDrag(frame) end)
@@ -1406,9 +1403,8 @@ function AccountView:CreateFrame()
     frame.subtitle:SetPoint("BOTTOMLEFT", frame.version, "BOTTOMRIGHT", 12, 1); frame.subtitle:SetText(Core:Text("CORE.CHARACTER_STATUS"))
     frame.controls = CreateFrame("Frame", nil, frame.titleBar)
     frame.controls:SetSize(256, Theme.Size.standard)
-    frame.controls:SetPoint("TOPRIGHT", -14, -8)
+    frame.controls:SetPoint("RIGHT", frame.titleBar, "RIGHT", -Theme.Space.xs, 0)
     frame.sortButton = CreateChromeButton(frame.controls, 150, Theme.Size.standard, Core:Text("CORE.SORT_RECENT_LOGIN"))
-    frame.sortButton:SetPoint("LEFT", 0, 0)
     frame.sortButton:SetScript("OnClick", function()
         AccountView:CycleCharacterSort(AccountView.activePageID or "overview", IsShiftKeyDown and IsShiftKeyDown())
     end)
@@ -1420,10 +1416,11 @@ function AccountView:CreateFrame()
     end)
     frame.sortButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
     frame.settingsButton = CreateChromeButton(frame.controls, 62, Theme.Size.standard, Core:Text("CORE.SETTINGS"))
-    frame.settingsButton:SetPoint("LEFT", frame.sortButton, "RIGHT", 10, 0)
+    frame.sortButton:SetPoint("RIGHT", frame.settingsButton, "LEFT", -10, 0)
     frame.settingsButton:SetScript("OnClick", function() AccountView:ShowSettings() end)
-    frame.close = CreateChromeButton(frame.controls, 28, Theme.Size.standard, "×", true)
-    frame.close:SetPoint("LEFT", frame.settingsButton, "RIGHT", 6, 0)
+    frame.close = CreateChromeButton(frame.controls, 28, Theme.Size.standard, "×", false)
+    frame.close:SetPoint("RIGHT", frame.controls, "RIGHT")
+    frame.settingsButton:SetPoint("RIGHT", frame.close, "LEFT", -6, 0)
     frame.close.label:SetFont(STANDARD_TEXT_FONT, Theme.Font.section)
     frame.controls:SetWidth(frame.sortButton:GetWidth() + frame.settingsButton:GetWidth() + frame.close:GetWidth() + 16)
     -- Closing is an icon affordance, not a destructive text action.  Keep it
@@ -1431,7 +1428,7 @@ function AccountView:CreateFrame()
     frame.close.SetState = function(control)
         control:SetBackdropColor(0, 0, 0, 0)
         control:SetBackdropBorderColor(0, 0, 0, 0)
-        control.label:SetTextColor(COLORS.danger[1], COLORS.danger[2], COLORS.danger[3])
+        control.label:SetTextColor(unpack(COLORS.muted))
     end
     frame.close:SetState()
     frame.close:SetScript("OnEnter", function(control) control.label:SetTextColor(COLORS.text[1], COLORS.text[2], COLORS.text[3]) end)
@@ -1439,7 +1436,7 @@ function AccountView:CreateFrame()
     frame.close:SetScript("OnClick", function() frame:Hide() end)
     frame.resizeGrip = CreateWindowResizeGrip(frame)
     frame.nav = CreateFrame("Frame", nil, frame)
-    frame.nav:SetPoint("TOPLEFT", 1, -47); frame.nav:SetPoint("BOTTOMLEFT", 1, 1); frame.nav:SetWidth(Theme:GetNavigationWidth())
+    frame.nav:SetPoint("TOPLEFT", 1, -(Theme.Geometry.titleBar + 1)); frame.nav:SetPoint("BOTTOMLEFT", 1, 1); frame.nav:SetWidth(Theme:GetNavigationWidth())
     frame.nav.bg = frame.nav:CreateTexture(nil, "BACKGROUND"); frame.nav.bg:SetAllPoints(); frame.nav.bg:SetColorTexture(COLORS.nav[1], COLORS.nav[2], COLORS.nav[3], COLORS.nav[4])
     frame.navScroll = Theme:CreateScrollFrame(frame.nav)
     frame.navScroll:SetPoint("TOPLEFT", frame.nav, "TOPLEFT")
@@ -1550,7 +1547,7 @@ local function CreatePageViewport(parent)
     bar:SetBackdropBorderColor(unpack(COLORS.lineSoft))
     local thumb = bar:CreateTexture(nil, "ARTWORK")
     thumb:SetSize(24, 10)
-    thumb:SetColorTexture(unpack(COLORS.accent))
+    thumb:SetColorTexture(unpack(COLORS.muted))
     bar:SetThumbTexture(thumb)
     bar:SetScript("OnValueChanged", function(_, offset)
         host.offset = offset
@@ -1658,6 +1655,13 @@ function AccountView:RefreshNavigation()
             button:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
             button.label = AddText(button, "GameFontNormalSmall", nil, COLORS.text); button.label:SetPoint("LEFT", 9, 0); button.label:SetPoint("RIGHT", -6, 0)
             button.label:SetWordWrap(false)
+            button.marker = Theme:CreatePixelRule(button, "vertical", { color = COLORS.accent, pixels = 2 })
+            button.marker:SetPoint("TOPLEFT", 0, -4)
+            button.marker:SetPoint("BOTTOMLEFT", 0, 4)
+            local hover = button:CreateTexture(nil, "HIGHLIGHT")
+            hover:SetAllPoints()
+            hover:SetColorTexture(1, 1, 1, 0.055)
+            button:SetHighlightTexture(hover)
             button:SetScript("OnClick", function(self)
                 if self.back then AccountView:GoBack()
                 elseif self.settingsTargetID then AccountView:SelectSettingsTarget(self.settingsTargetID)
@@ -1683,7 +1687,8 @@ function AccountView:RefreshNavigation()
         local canGoBack = page.back and #self._navigationHistory > 0
         button.back = page.back == true
         button:EnableMouse(not page.section and (not page.back or canGoBack))
-        button.label:SetTextColor(page.back and not canGoBack and COLORS.muted[1] or (page.section or page.coreHeading) and COLORS.accent[1] or COLORS.text[1], page.back and not canGoBack and COLORS.muted[2] or (page.section or page.coreHeading) and COLORS.accent[2] or COLORS.text[2], page.back and not canGoBack and COLORS.muted[3] or (page.section or page.coreHeading) and COLORS.accent[3] or COLORS.text[3])
+        button.marker:SetShown(selected and not page.section)
+        button.label:SetTextColor(unpack(selected and COLORS.accent or page.back and COLORS.muted or COLORS.text))
         button:SetAlpha(page.back and not canGoBack and 0.62 or 1)
         button:SetBackdropColor(selected and not page.section and COLORS.selected[1] or 0, selected and not page.section and COLORS.selected[2] or 0, selected and not page.section and COLORS.selected[3] or 0, selected and not page.section and 1 or 0)
         button:Show()
@@ -1905,6 +1910,7 @@ function AccountView:ShowPage(pageID, options)
         instance = CreateFrame("Frame", nil, self.frame.content)
         self.frame.instances[page.id] = instance
     end
+    self:UpdateSortButton(page.id)
     local scopeRow = RefreshScopeBar(self.frame, context)
     PlacePage(self.frame, instance, page, context, scopeRow)
     if creating then CallPage(instance, page, Core:Text("CORE.CREATE"), context) end
@@ -1941,7 +1947,6 @@ function AccountView:ShowPage(pageID, options)
     -- the identity only after that chrome is final for this pass.
     SetHeaderIdentity(self.frame, page, page.title)
     self:RefreshNavigation()
-    self:UpdateSortButton()
     if not options.preview and type(page.firstUseTip) == "table" then
         Theme:ShowFirstUseTooltip(tostring(page.id), self.frame.titleBar,
             page.firstUseTip.title or (page.title .. Core:Text("CORE.CONTROLS")), page.firstUseTip.lines or {})
@@ -2210,7 +2215,7 @@ function AccountView:ShowPreview(pageID, anchor, forceRefresh)
     frame:SetSize(width, height)
     frame.nav:Hide(); frame.sortButton:Hide(); frame.settingsButton:Hide(); frame.close:Hide()
     frame.content:ClearAllPoints()
-    frame.content:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -47)
+    frame.content:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -(Theme.Geometry.titleBar + 1))
     frame.content:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -1, 1)
     SetHeaderIdentity(frame, page, page.title)
     frame:Show()
