@@ -157,7 +157,29 @@ local function HasCompletedSource(characterID, source)
     return false
 end
 
+local function SelectOwner(parent, id)
+    parent.browse:SelectOwner(id)
+    if not parent.searching then
+        parent.explicitGuild = nil
+        parent.selectedGuildTab = nil
+        parent.container:SetValue("all")
+    end
+    parent.scroll:SetVerticalScroll(0)
+    Core.AccountView:NotifyPageChanged(PAGE_ID)
+end
+
 local function PaintRoster(parent, owners, selected)
+    if parent.compactRoster then
+        local options = {}
+        for _, owner in ipairs(owners) do
+            options[#options + 1] = { value = owner.id, class = owner.class,
+                label = owner.label or Core.Characters:FormatName(owner, { realmMode = "full" }) }
+        end
+        local picker = parent.ownerPicker
+        picker:SetOptions(options); picker:SetValue(selected and selected.id)
+        picker:SetShown(#options > 0)
+        return
+    end
     local height = #owners * 36
     local width = Core.AccountView:GetScrollSurfaceWidth(
         { surfaceAvailableWidth = parent.rosterScroll:GetWidth() }, parent.rosterScroll, height, 0)
@@ -168,14 +190,7 @@ local function PaintRoster(parent, owners, selected)
             button:SetPoint("TOPLEFT", 0, -(index-1)*36)
             button:SetHeight(32)
             button:SetScript("OnClick", function(self)
-                parent.browse:SelectOwner(self.ownerID)
-                if not parent.searching then
-                    parent.explicitGuild = nil
-                    parent.selectedGuildTab = nil
-                    parent.container:SetValue("all")
-                end
-                parent.scroll:SetVerticalScroll(0)
-                Core.AccountView:NotifyPageChanged(PAGE_ID)
+                SelectOwner(parent, self.ownerID)
             end)
             parent.rosterButtons[index] = button
         end
@@ -408,11 +423,32 @@ function Page:Refresh(parent, context)
     end
     rosterWidth = math.max(124, math.min(204, math.floor(width * 0.32), math.ceil(rosterWidth)))
     local inset, rowGap = Theme.Geometry.mainInset, Theme.Space.xs
-    local left = rosterWidth + inset + Theme.Space.sm
+    local compact = width < Theme.Geometry.characterRosterMinWidth
+    parent.compactRoster = compact
+    local left = compact and inset or rosterWidth + inset + Theme.Space.sm
+    local headerTop = compact and (inset + Theme.Size.standard + rowGap) or inset
     parent.rosterScroll:SetWidth(rosterWidth)
+    parent.rosterScroll:SetShown(not compact)
     parent.showHidden:SetWidth(rosterWidth)
+    parent.showHidden:ClearAllPoints()
+    if compact then
+        local picker = parent.ownerPicker
+        if not picker then
+            picker = Theme:CreateDropdown(parent, 240, {}, "character")
+            parent.ownerPicker = picker
+            picker:SetMenuPageSize(8)
+            picker:SetOnValueChanged(function(id) SelectOwner(parent, id) end)
+        end
+        picker:SetWidth(math.min(240, math.max(1, width - inset * 2 - rosterWidth - Theme.Space.sm)))
+        picker:ClearAllPoints(); picker:SetPoint("TOPLEFT", inset, -inset)
+        parent.showHidden:SetPoint("LEFT", picker, "RIGHT", Theme.Space.sm, 0)
+    else
+        if parent.ownerPicker then parent.ownerPicker:Hide() end
+        parent.showHidden:SetPoint("TOPLEFT", inset, -inset)
+    end
+    parent.search:ClearAllPoints(); parent.search:SetPoint("TOPRIGHT", -inset, -headerTop)
     parent.heading:ClearAllPoints()
-    parent.heading:SetPoint("TOPLEFT",left,-inset)
+    parent.heading:SetPoint("TOPLEFT", left, -headerTop)
     parent.heading:SetText(character and Core.Characters:FormatName(character, { realmMode = "full" })
         or Addon:T("TEXT.ITEM_OVERVIEW_70B215"))
     parent.heading:SetTextColor(Theme:GetCharacterNameColor(character and character.class))
@@ -429,7 +465,7 @@ function Page:Refresh(parent, context)
     local gap = Theme.Space.xxs
     local tabPitch = 28 + gap
     local usable = math.max(1, width - left - inset)
-    local firstTab = inset + parent.search:GetHeight() + rowGap
+    local firstTab = headerTop + parent.search:GetHeight() + rowGap
     local visibleTabs = {}
     for _, tab in ipairs(sourceTabs) do
         local allowed = not searching and (not offline or tab.id ~= "guild-bank")

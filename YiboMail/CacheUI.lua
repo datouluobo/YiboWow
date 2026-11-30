@@ -117,6 +117,8 @@ function UI:Create(parent)
     root.tableHeader.background:SetColorTexture(unpack(Theme.Colors.toolbar))
     root.empty = Text(root, Theme.Font.body, Theme.Colors.muted); root.empty:SetWordWrap(true)
     root.owners = Theme:CreateScrollFrame(root)
+    root.ownerPicker = Theme:CreateDropdown(root, 240, {}, "character")
+    root.ownerPicker:SetMenuPageSize(8)
     root.ownersContent = CreateFrame("Frame", nil, root.owners); root.owners:SetScrollChild(root.ownersContent)
     root.list = Theme:CreateScrollFrame(root)
     root.listContent = CreateFrame("Frame", nil, root.list); root.list:SetScrollChild(root.listContent)
@@ -620,7 +622,7 @@ function UI:Refresh(parent, context)
     -- Keep the shared input visible while typing: its OnHide releases focus.
     if workspace.tab == "overview" then root.search:Hide() end
     for _, control in ipairs({ root.clear, root.mail, root.items, root.scope, root.source, root.kind, root.risk, root.sort, root.days,
-        root.historyCharacter, root.content, root.direction, root.result, root.owners, root.overview, root.tableHeader, root.list, root.detail, root.empty, root.back }) do control:Hide() end
+        root.historyCharacter, root.content, root.direction, root.result, root.owners, root.ownerPicker, root.overview, root.tableHeader, root.list, root.detail, root.empty, root.back }) do control:Hide() end
     for _, row in ipairs(root.rows) do row:Hide() end
     for _, tile in ipairs(root.tiles) do tile:Hide() end
     root.tabs:SetActive(workspace.tab)
@@ -639,7 +641,13 @@ function UI:Refresh(parent, context)
             rosterWidth = math.max(rosterWidth, Theme:MeasureText(Theme.Font.body, Identity(character)) + 70)
         end
     end
-    local detailLeft = math.min(238, rosterWidth + 24, math.floor(width * 0.35))
+    local compactOwners = workspace.tab ~= "overview" and width + inset * 2 < Theme.Geometry.characterRosterMinWidth
+    local detailLeft = compactOwners and inset or math.min(238, rosterWidth + 24, math.floor(width * 0.35))
+    if compactOwners then
+        Place(root.ownerPicker, inset, firstRow, math.min(240, width), Theme.Size.standard)
+        firstRow = firstRow + Theme.Size.standard + rowGap
+        top = firstRow
+    end
     if workspace.tab == "overview" then
         local summaryContext = setmetatable({ characters = characters, preview = false }, { __index = context })
         Place(root.overview, 0, firstRow, width + inset * 2, math.max(1, height - firstRow - Theme.Size.standard - rowGap - inset)); root.overview:Show()
@@ -722,7 +730,27 @@ function UI:Refresh(parent, context)
         local summaryHeight = math.max(26, root.summary:GetStringHeight())
         root.summary:SetHeight(summaryHeight); top = top + summaryHeight + Theme.Space.xxs
         root.data, root.capacity = data, math.max(1, math.floor((height - top - 76) / rowHeight))
-        if workspace.tab == "inbox" or workspace.tab == "history" then self:Owners(root, characters, workspace.tab == "history" and data or entries, state, inset, firstRow, left - inset - Theme.Space.sm, height - firstRow - inset) end
+        if compactOwners then
+            local options = { { label = Addon:T("UI.TEXT_0136") } }
+            for _, character in ipairs(characters) do
+                if workspace.tab ~= "history" or Addon.HistoryModel:HasHistory(character) then
+                    options[#options + 1] = { value = character.id, label = Identity(character), class = character.class }
+                end
+            end
+            root.ownerPicker:SetOptions(options)
+            root.ownerPicker:SetValue(state.character)
+            root.ownerPicker:SetOnValueChanged(function(id)
+                if workspace.tab == "history" then
+                    state.character = id
+                    state.scroll, state.anchor, state.anchorOffset, state.detail = 0, nil, nil, nil
+                else Addon.WorkspaceState:SelectCharacter(id, characters, root.data, root.capacity) end
+                root.refresh()
+            end)
+            root.ownerPicker:Show()
+        else
+            self:Owners(root, characters, workspace.tab == "history" and data or entries, state,
+                inset, firstRow, left - inset - Theme.Space.sm, height - firstRow - inset)
+        end
         root.total = #data
         if state.detail then
             self:Detail(root, state, data, left, top, contentWidth, math.max(1, height - top - 48))

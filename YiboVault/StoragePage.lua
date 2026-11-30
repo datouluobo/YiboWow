@@ -317,10 +317,36 @@ end
 function StoragePage:LayoutChrome(page)
     local width = page.context and page.context.surfaceAvailableWidth or page:GetWidth()
     local inset, rowGap = Theme.Geometry.mainInset, Theme.Space.xs
-    local left = (page.ownerWidth or OWNER_WIDTH) + inset + Theme.Space.sm + Theme.Geometry.scrollbarGutter
+    local compact = width < Theme.Geometry.characterRosterMinWidth
+    local left = compact and inset or (page.ownerWidth or OWNER_WIDTH) + inset + Theme.Space.sm + Theme.Geometry.scrollbarGutter
+    local searchTop = compact and (inset + Theme.Size.standard + rowGap) or inset
+    page.owners:SetShown(not compact)
+    if compact and page.ownerOptions then
+        local picker = page.ownerPicker
+        if not picker then
+            picker = Theme:CreateDropdown(page, 240, {}, "character")
+            page.ownerPicker = picker
+            picker:SetMenuPageSize(8)
+            picker:SetOnValueChanged(function(value)
+                page.browse:SelectOwner(value, true)
+                if page.explicitGuildKey ~= value then page.explicitGuildKey = nil end
+                page.grid:SetVerticalScroll(0)
+                self:Refresh(page, page.context)
+            end)
+        end
+        local pickerWidth = math.min(240, math.max(1, width - inset * 2 - page.showHidden:GetWidth() - Theme.Space.sm))
+        picker:SetWidth(pickerWidth)
+        picker:ClearAllPoints(); picker:SetPoint("TOPLEFT", inset, -inset)
+        picker:SetOptions(page.ownerOptions); picker:SetValue(page.selectedOwner)
+        picker:SetShown(#page.ownerOptions > 0)
+        page.showHidden:ClearAllPoints(); page.showHidden:SetPoint("LEFT", picker, "RIGHT", Theme.Space.sm, 0)
+    else
+        if page.ownerPicker then page.ownerPicker:Hide() end
+        page.showHidden:ClearAllPoints(); page.showHidden:SetPoint("TOPLEFT", inset, -inset)
+    end
     local detailWidth = math.max(1, width - left - inset)
     page.detailWidth = detailWidth
-    page.search:ClearAllPoints(); page.search:SetPoint("TOPLEFT", page, "TOPLEFT", left, -inset); page.search:SetWidth(detailWidth)
+    page.search:ClearAllPoints(); page.search:SetPoint("TOPLEFT", page, "TOPLEFT", left, -searchTop); page.search:SetWidth(detailWidth)
     page.header:ClearAllPoints(); page.header:SetPoint("TOPLEFT", page.search, "BOTTOMLEFT", 0, -rowGap)
     page.header:SetWidth(detailWidth)
     local composition = page.composition:GetText()
@@ -573,6 +599,12 @@ function StoragePage:Refresh(host, context)
     selection.owner = selected and selected.key
     selection.source = Browse:ResolveSource(selection.source, page.tabs)
     page.selectedOwner, page.area = selection.owner, selection.source
+    page.ownerOptions = {}
+    for _, owner in ipairs(owners) do
+        page.ownerOptions[#page.ownerOptions + 1] = {
+            value = owner.key, label = owner.label, class = owner.character and owner.character.class,
+        }
+    end
     if page.renderedOwner ~= page.selectedOwner or page.renderedArea ~= page.area then
         page.grid:SetVerticalScroll(0)
     end

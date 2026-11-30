@@ -29,7 +29,8 @@ function Addon:Initialize()
             "GetPixelSize", "SetPixelAnchor", "CreateMatrixHeader", "SetMatrixHeader", "GetDataRowColor" } }) do
         for index = 2, #group do if type(group[1]) ~= "table" or type(group[1][group[index]]) ~= "function" then valid = false end end
     end
-    if not valid then
+    local geometry = core and core.UITheme and core.UITheme.Geometry
+    if not valid or not geometry or type(geometry.characterRosterMinWidth) ~= "number" then
         if core and core.Locale and core.Locale.Get then self:Print(self:T("FOREVER.CORE_REQUIRED"))
         else self:Print("YiboBuilds requires a matching YiboCore build with API 14 and current-character capabilities.") end
         return false

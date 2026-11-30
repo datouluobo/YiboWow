@@ -277,6 +277,8 @@ host:SetSize(640, 480); Addon.AccountPage:Refresh(host, context)
 assert(root.overview.mailRows[1]:GetWidth() <= host:GetWidth() - 30)
 Click(root.tabs.buttons.inbox)
 assert(root.list:GetHeight() > 0 and not root.previous:IsShown() and not root.next:IsShown())
+assert(root.ownerPicker:IsShown() and not root.owners:IsShown() and root.ownerPicker.value == inbox.character,
+    "compact Mail uses a role dropdown bound to the same inbox selection")
 assert(root.ownerRows[1].kind == "character" and root.historyCharacter.kind == "character"
     and root.source.kind == "secondary", "mail role selectors use their dedicated style")
 local filterY = root.source.points[1][3]
@@ -293,6 +295,7 @@ end
 local matchingID = root.data[1] and root.data[1].id
 host:SetSize(1100, 620); Addon.AccountPage:Refresh(host, context)
 assert(inbox.anchor == matchingID)
+assert(not root.ownerPicker:IsShown() and root.owners:IsShown(), "wide Mail restores the role roster")
 Click(root.tabs.buttons.history); assert(root.search:GetText() == "Friend" and root.total == 1)
 assert(nativeCalls == 0)
 -- More than 20 roles are available through height-based overview and paged history filters.

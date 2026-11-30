@@ -37,7 +37,7 @@ local function Widget(frameType)
         if key == "SetEnabled" then return function(self, enabled) self.enabled = enabled end end
         if key == "SetScrollChild" then return function(self, child) self.scrollChild = child end end
         if key == "SetContentHeight" then return function(self, height) self.contentHeight = height end end
-        if key == "GetWidth" then return function(self) return self.width or 800 end end
+        if key == "GetWidth" then return function(self) return self.width or 1000 end end
         if key == "GetHeight" then return function() return 600 end end
         if key == "GetText" then return function() return "" end end
         return function() end
@@ -47,7 +47,7 @@ end
 _G.CreateFrame = function(frameType) return Widget(frameType) end
 _G.STANDARD_TEXT_FONT = "Fonts/FRIZQT__.TTF"
 local colors = setmetatable({}, { __index = function() return { 0.2, 0.3, 0.4, 1 } end })
-local theme = { Colors = colors, Font = { assist = 14, meta = 12, section = 16, body = 14 }, Geometry = { scrollbarGutter = 16, compactNavigationGap = 4, mainInset = 6 }, Size = { standard = 30 }, Space = { xxs = 4, xs = 8, sm = 12 } }
+local theme = { Colors = colors, Font = { assist = 14, meta = 12, section = 16, body = 14 }, Geometry = { scrollbarGutter = 16, compactNavigationGap = 4, mainInset = 6, characterRosterMinWidth = 930 }, Size = { standard = 30 }, Space = { xxs = 4, xs = 8, sm = 12 } }
 function theme:MeasureText(_, text) return #text * 4 end
 function theme:CreateText(_, _, color)
     local widget = Widget()
@@ -73,6 +73,7 @@ function theme:CreateDropdown()
     function dropdown:SetOptions(options) self.options = options end
     function dropdown:SetValue(value) self.value = value end
     function dropdown:SetOnValueChanged(callback) self.onValueChanged = callback end
+    function dropdown:SetShown(value) self.shown = value end
     function dropdown:Show() self.shown = true end
     function dropdown:Hide() self.shown = false end
     return dropdown
@@ -138,7 +139,7 @@ end
 assert(page.areaButtons[2].state == "disabled" and page.areaButtons[2].enabled == false
     and not page.areaButtons[2].tabEnabled and page.areaButtons[1].enabled,
     "unscanned source must be visibly disabled")
-page:SetWidth(900)
+page:SetWidth(980)
 page.tabs = {}
 for index = 1, 8 do page.tabs[index] = { id = "tab:" .. index, label = "页签 " .. index, enabled = index == 2 } end
 YiboVault.StoragePage:LayoutChrome(page)
@@ -159,7 +160,7 @@ assert(ownersPoint[1] == "TOPLEFT" and ownersPoint[2] == page.showHidden and own
     "the owner list must start at the top of the left column")
 assert(page.owners.width == 190 and page.ownersContent.width == 190,
     "the character list and its scroll child must use the compact width")
-YiboVault.StoragePage:Refresh(host, { characters = {}, surfaceAvailableWidth = 580 })
+YiboVault.StoragePage:Refresh(host, { characters = {}, surfaceAvailableWidth = 500 })
 assert(page.owners:GetWidth() < 190 and page.search:GetWidth() == page.header:GetWidth(),
     "short owner labels leave more of the viewport to the detail and search")
 page.tabs = {}
@@ -291,6 +292,8 @@ assert(page.slots[1] and page.slots[1].itemID == 200 and page.slots[1].quantity 
 local wideContext = page.context
 local narrowContext = setmetatable({ surfaceAvailableWidth = 540 }, { __index = wideContext })
 YiboVault.StoragePage:Refresh(host, narrowContext)
+assert(page.ownerPicker.shown and not page.owners.shown and page.ownerPicker.value == "guild-1",
+    "compact warehouse retains the selected owner in its dropdown")
 local guildMenu = page.guildTabDropdown
 assert(guildMenu.shown and guildMenu.value == "tab:2" and guildMenu.options[1].disabled and not guildMenu.options[2].disabled,
     "narrow guild view shows one selector with the selected and unscanned tabs")
@@ -298,6 +301,8 @@ guildMenu.onValueChanged(guildMenu.options[1].value, guildMenu.options[1])
 assert(page.area == "tab:2" and guildMenu.value == "tab:2", "unscanned tabs cannot replace the selected source")
 YiboVault.StoragePage:Refresh(host, wideContext)
 assert(not guildMenu.shown and page.areaButtons[2].state == "selected", "widening restores the selected tab")
+assert(not page.ownerPicker.shown and page.owners.shown and page.selectedOwner == "guild-1",
+    "widening restores the selected owner in its roster")
 page.ownerRows[3].scripts.OnClick(page.ownerRows[3])
 page.areaButtons[3].scripts.OnClick()
 assert(page.selectedOwner == "two" and page.area == "bank", "bank is selected before searching")

@@ -144,6 +144,10 @@ local function Run(target, language)
     archiveSettings.page.profile, archiveSettings.preview.profile = originalTableProfile, originalHoverProfile
 
     if target == "Forever" then
+        local buildsLayout = env.YiboBuilds.EquipmentView
+        local boundary = core.UITheme.Geometry.characterRosterMinWidth
+        assert(not buildsLayout.GetMainLayout(boundary - 1).rosterWidth and buildsLayout.GetMainLayout(boundary).rosterWidth,
+            "Forever Builds uses the same content-width boundary as other owner lists")
         VisitPage("vault-items")
         local addon, vault = env.YiboVault, frame.instances["vault-items"]
         local query, source = addon.Items.Query, addon.db.settings.foreverSource
@@ -162,6 +166,7 @@ local function Run(target, language)
         context.surfaceAvailableWidth = 470
         addon.AccountPage:Refresh(vault, context)
         local dropdown = vault.guildTabDropdown
+        assert(vault.ownerPicker:IsShown() and not vault.rosterScroll:IsShown(), "compact Forever Vault uses an owner dropdown")
         assert(dropdown:IsShown() and dropdown.value == "all" and not vault.container:IsShown(),
             "the Forever narrow guild view replaces its tabs with an all-tabs selector")
         Choose(dropdown, 8)
@@ -171,6 +176,7 @@ local function Run(target, language)
         context.surfaceAvailableWidth = 1500
         addon.AccountPage:Refresh(vault, context)
         assert(not dropdown:IsShown() and vault.guildTabs[9].state == "selected", "widening preserves the guild selection")
+        assert(not vault.ownerPicker:IsShown() and vault.rosterScroll:IsShown(), "wide Forever Vault restores its role roster")
         addon.Items.Query, addon.db.settings.foreverSource = query, source
         vault.selectedGuildTab = nil
     end
@@ -275,9 +281,8 @@ local function Run(target, language)
         VisitPage(builds.PAGE_ID)
         assert(not instance.buildsConfirm:IsShown() and equipment.layoutHeight == previousHeight,
             "equipment height stays stable when the save action is no longer needed")
-        local rosterRow = instance.buildsRoster.rows[1]
-        assert(rosterRow.realm:IsShown() and rosterRow.realm:GetText() == current.realm,
-            "cross-realm roster keeps the realm on its own line")
+        assert(instance.buildsCharacterPicker:IsShown() and not instance.buildsRoster:IsShown()
+            and instance.buildsCharacterPicker.value == current.id, "compact Builds displays its selected role in a dropdown")
         local originalTalents, originalGlyphs = slot.talents, slot.glyphs
         slot.talents = { [6] = { name = "Talent" }, ready = true }
         slot.glyphs = { major = { { name = string.rep("Long glyph ", 8) } } }
@@ -464,7 +469,7 @@ local function Run(target, language)
         for _, id in ipairs(restore) do todo.Settings:SetMonitoringGroupEnabled(id, true, true) end
     end
     local navWidth = frame.nav:GetWidth()
-    for _, size in ipairs({ { 960, 544 }, { 960, 600 }, { 1100, 600 }, { 736, 544 } }) do
+    for _, size in ipairs({ { 960, 544 }, { 960, 600 }, { 1100, 600 }, { 1200, 600 }, { 736, 544 } }) do
         expectedWidth, expectedHeight = size[1], size[2]
         assert(view:SetWindowDimension("width", expectedWidth) and view:SetWindowDimension("height", expectedHeight))
         for _, id in ipairs(pages) do VisitPage(id) end
@@ -548,9 +553,15 @@ local function Run(target, language)
                 and hub.header.cells[2]:GetWidth() <= hub.header:GetWidth() * 0.36
                 and hub.header.cells[4]:GetWidth() > taskSourceWidth,
                 "TaskHub caps the work column and gives extra space to supporting columns")
+        end
+        if target == "Mists" and expectedWidth == 1200 then
             VisitPage("builds")
             local instance = frame.instances.builds
             assert(not instance.buildsCompact, "wide layouts show both Builds panes")
+            local rosterRow = instance.buildsRoster.rows[1]
+            assert(instance.buildsRoster:IsShown() and not instance.buildsCharacterPicker:IsShown()
+                and rosterRow.realm:IsShown() and rosterRow.realm:GetText() == core.Characters:GetCurrent({ identityOnly = true }).realm,
+                "the wide cross-realm roster returns with realm on its own line")
             local expandedWidth = instance.buildsEquipment:GetWidth() + instance.buildsBuild.layoutWidth + core.UITheme.Space.sm
             local toggle = instance.buildsToolbar.buildToggle
             local notices = #env.TEST_MESSAGES

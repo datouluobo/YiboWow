@@ -23,6 +23,7 @@ local function CoreReady(core)
             "GetVisibleCharacters", "GetEffectiveCharacterSort", "GetCustomCharacterOrder", "GetScrollSurfaceWidth"})
         and Methods(core.Entry, {"RegisterBusinessEntry"})
         and Methods(core.UITheme, {"CreateInput", "CreateDropdown", "GetCharacterNameColor", "ApplyPixelBackdrop", "ApplyPixelRule", "GetPixelSize", "SetPixelAnchor"})
+        and core.UITheme.Geometry and type(core.UITheme.Geometry.characterRosterMinWidth) == "number"
         and Methods(core.ItemResolver, {"GetInfo", "Request"})
         and (not (Addon.FEATURES.send or Addon.FEATURES.collect) or Methods(core.ItemConfirmation, {"Show"}))
         and (not Addon.FEATURES.send or Methods(core, {"CreateItemPicker"}))

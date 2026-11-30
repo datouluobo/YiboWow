@@ -12,6 +12,8 @@
 
 2026-11-29 YiboCrafting Forever 0.3.0 通过 CAP-003 的 `item-resolver:2` 读取和按需请求物品信息，复用 CAP-004 的矩阵与悬停以及 CAP-009 双语资源。配套 Core Forever 0.4.0 / API14，基础能力缺失时在写库前停止。离线回放通过，客户端悬停和覆盖更新待验。[验收记录](../../YiboCrafting/Docs/Forever-专业与配方最小适配与验收.md#配方悬停与名称目录)
 
+2026-11-30 CAP-002／004 前端候选复用现有角色下拉和 Core 视口度量。Builds、Vault 双端与 Mail MoP 按同一视口断点切换角色名单和下拉，现有 API14、目标入口与存档沿用。离线回放、预检和联接核对通过，客户端布局待验，记部分接入。[验证范围](../../_NonRelease/CoreEnglishLayout/README.md#窄窗角色切换)
+
 2026-11-30 CAP-001／002／004 前端候选将角色名职业色统一到 UITheme，并给角色下拉选项补齐职业标识。BeastPaths、Builds、Crafting、Mail、TaskHub、Vault 的直接取色调用随现有 Core 门槛核对实际方法。离线回放覆盖已接入表面，实机待验，记部分接入。[验证范围](../../_NonRelease/CoreEnglishLayout/README.md#角色名职业色)
 
 2026-11-30 CAP-002／004 前端候选的按钮与下拉采用可选角色样式。Builds、Crafting、Mail、Vault 双端以及 BeastPaths、TaskHub MoP 使用既有选择控件，沿用版本门槛和业务回调。旧版控件仍执行既有选择逻辑。离线回放及构建预检通过，实机待验，记部分接入。[验证范围](../../_NonRelease/CoreEnglishLayout/README.md#角色选择样式)

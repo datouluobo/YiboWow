@@ -31,6 +31,7 @@ function Addon:HasCompatibleCore()
         and core.BusinessItemActions and core.Defaults
         and core.ItemResolver and type(core.ItemResolver.GetInfo) == "function"
         and theme and type(theme.CreateDropdown) == "function" and type(theme.ApplyPixelBackdrop) == "function"
+        and theme.Geometry and type(theme.Geometry.characterRosterMinWidth) == "number"
         and type(theme.ApplyPixelRule) == "function" and type(theme.CreatePixelBorder) == "function"
 end
 if type(WOW_PROJECT_CAMELOT)=="number" and WOW_PROJECT_ID==WOW_PROJECT_CAMELOT then

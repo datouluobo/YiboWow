@@ -51,7 +51,7 @@ function View.GetMainLayout(width, minPaneWidth, preferredRosterWidth)
     local inset = theme:GetMatrixInsets(false)
     local rosterWidth = preferredRosterWidth or (width >= 1050 and View.RosterMaxWidth or (width >= 850 and 185 or 160))
     local left = inset.left + rosterWidth + theme.Space.sm
-    if width - left - inset.right < (minPaneWidth or View.MinBuildPaneWidth) then rosterWidth, left = nil, inset.left end
+    if width < theme.Geometry.characterRosterMinWidth or width - left - inset.right < (minPaneWidth or View.MinBuildPaneWidth) then rosterWidth, left = nil, inset.left end
     return {inset=inset, rosterWidth=rosterWidth, left=left, width=math.max(1, width-left-inset.right)}
 end
 

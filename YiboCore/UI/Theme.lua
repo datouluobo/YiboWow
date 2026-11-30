@@ -100,6 +100,7 @@ Theme.Geometry = {
         preview = { top = 6, right = 6, bottom = 6, left = 6 },
     },
     mainInset = 6,
+    characterRosterMinWidth = 930,
     previewInset = 6,
     titleBar = 38,
     navigation = 140,

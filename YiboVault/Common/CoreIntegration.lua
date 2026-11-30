@@ -33,6 +33,7 @@ function Addon:CheckCoreRequirements()
         and core.CharacterSort and type(core.CharacterSort.Sort) == "function"
         and core.UITheme and type(core.UITheme.CreateInput) == "function"
         and type(core.UITheme.CreateDropdown) == "function"
+        and core.UITheme.Geometry and type(core.UITheme.Geometry.characterRosterMinWidth) == "number"
         and type(core.UITheme.MeasureText) == "function"
         and type(core.UITheme.ApplyPixelBackdrop) == "function" and type(core.UITheme.GetPixelSize) == "function"
         and type(core.UITheme.SetPixelAnchor) == "function"

@@ -587,6 +587,13 @@ function Page.Create(parent)
     parent.buildsRoster.scroll:SetScrollChild(parent.buildsRoster.body)
     parent.buildsRoster.scroll:HookScript("OnSizeChanged", function(scroll) parent.buildsRoster.body:SetWidth(math.max(1, scroll:GetWidth())) end)
     parent.buildsRoster.rows = {}
+    parent.buildsCharacterPicker = Theme:CreateDropdown(parent, 240, {}, "character")
+    parent.buildsCharacterPicker:SetMenuPageSize(8)
+    parent.buildsCharacterPicker:SetOnValueChanged(function(id)
+        parent.buildsSelectedID = id
+        Page.Refresh(parent, parent.buildsContext)
+    end)
+    parent.buildsCharacterPicker:Hide()
 
     parent.buildsMain = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     Theme:ApplyPixelBackdrop(parent.buildsMain)
@@ -2216,7 +2223,18 @@ local function LayoutMain(parent, characters)
     local rosterWidth = math.ceil(math.max(125, math.min(preferredWidth, rosterLimit)))
     parent.buildsRoster.nameRightInset = levelWidth + 12
     parent.buildsRoster:ClearAllPoints(); parent.buildsRoster:SetPoint("TOPLEFT", parent, "TOPLEFT", inset.left, -inset.top); parent.buildsRoster:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", inset.left, inset.bottom); parent.buildsRoster:SetWidth(rosterWidth)
-    parent.buildsMain:ClearAllPoints(); parent.buildsMain:SetPoint("TOPLEFT", parent.buildsRoster, "TOPRIGHT", Theme.Space.sm, 0); parent.buildsMain:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -inset.right, inset.bottom)
+    local narrowRoster = availableWidth < Theme.Geometry.characterRosterMinWidth
+    parent.buildsNarrowRoster = narrowRoster
+    local picker = parent.buildsCharacterPicker
+    picker:ClearAllPoints(); picker:SetPoint("TOPLEFT", parent, "TOPLEFT", inset.left, -inset.top)
+    picker:SetWidth(math.min(240, availableWidth - inset.left - inset.right))
+    parent.buildsMain:ClearAllPoints()
+    if narrowRoster then
+        parent.buildsMain:SetPoint("TOPLEFT", picker, "BOTTOMLEFT", 0, -Theme.Space.xs)
+    else
+        parent.buildsMain:SetPoint("TOPLEFT", parent.buildsRoster, "TOPRIGHT", Theme.Space.sm, 0)
+    end
+    parent.buildsMain:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -inset.right, inset.bottom)
     parent.buildsToolbar:ClearAllPoints(); parent.buildsToolbar:SetPoint("TOPLEFT", parent.buildsMain, "TOPLEFT", Theme.Space.sm, -Theme.Space.sm); parent.buildsToolbar:SetPoint("TOPRIGHT", parent.buildsMain, "TOPRIGHT", -Theme.Space.sm, -Theme.Space.sm); parent.buildsToolbar:SetHeight(Theme.Size.standard)
     parent.buildsToolbar.primary:ClearAllPoints(); parent.buildsToolbar.secondary:ClearAllPoints()
     parent.buildsToolbar.specIcon:ClearAllPoints()
@@ -2224,7 +2242,8 @@ local function LayoutMain(parent, characters)
     parent.buildsToolbar.secondary:SetPoint("LEFT", parent.buildsToolbar.primary, "RIGHT", 0, 0)
     parent.buildsToolbar.specIcon:SetPoint("LEFT", parent.buildsToolbar.secondary, "RIGHT", Theme.Space.sm, 0)
     parent.buildsToolbar.specName:SetPoint("LEFT", parent.buildsToolbar.specIcon, "RIGHT", 6, 0)
-    local mainWidth = availableWidth - inset.left - inset.right - rosterWidth - Theme.Space.sm
+    local mainWidth = availableWidth - inset.left - inset.right - (narrowRoster and 0 or rosterWidth + Theme.Space.sm)
+    if narrowRoster then availableHeight = availableHeight - Theme.Size.standard - Theme.Space.xs end
     Addon.buildsBuildCollapsed = collapsed
     parent.buildsToolbar.specName:SetWidth(collapsed and 72 or 96)
     parent.buildsToolbar.buildToggle:SetSize(44, Theme.Size.compact)
@@ -2294,7 +2313,7 @@ function Page.Refresh(parent, context)
     if preview then return Page.RefreshPreview(parent, context) end
     local characters = Eligible(context)
     LayoutMain(parent, characters)
-    parent.buildsEmpty:Hide(); parent.buildsRoster:Show(); parent.buildsMain:Show()
+    parent.buildsEmpty:Hide(); parent.buildsRoster:SetShown(not parent.buildsNarrowRoster); parent.buildsMain:Show()
     local selected
     for _, character in ipairs(characters) do if character.id == parent.buildsSelectedID then selected = character break end end
     if not selected then
@@ -2303,6 +2322,16 @@ function Page.Refresh(parent, context)
     selected = selected or characters[1]
     parent.buildsSelectedID = selected and selected.id
     parent.buildsSelectedCharacter = selected
+    local picker = parent.buildsCharacterPicker
+    picker:SetShown(parent.buildsNarrowRoster and selected ~= nil)
+    if parent.buildsNarrowRoster and selected then
+        local options = {}
+        for _, character in ipairs(characters) do
+            options[#options + 1] = { value = character.id, class = character.class,
+                label = Core.Characters:FormatName(character, { realmMode = context.scope == "all" and "full" or "omit" }) }
+        end
+        picker:SetOptions(options); picker:SetValue(selected.id)
+    end
     local rosterWidth = math.max(1, parent.buildsRoster.scroll:GetWidth() or 160)
     parent.buildsRoster.body:SetSize(rosterWidth, math.max(1, #characters * ROSTER_ROW_HEIGHT))
     parent.buildsRoster.scroll:SetContentHeight(parent.buildsRoster.body:GetHeight())
@@ -2448,6 +2477,7 @@ end
 
 function Page.RefreshPreview(parent, context)
     parent.buildsEmpty:Hide(); parent.buildsRoster:Hide(); parent.buildsMain:Hide()
+    parent.buildsCharacterPicker:Hide()
     -- The account projection is activity-relative: “当前” means each role's
     -- own last-used specialization, while “备用” is its other slot.
     local settings = Addon:GetSettings()
