@@ -119,10 +119,27 @@ local function GetIcon(parent, index)
     button:EnableMouse(true)
     button:RegisterForClicks("AnyUp")
     button:SetAttribute("useOnKeyDown", false)
+    -- Bind the summon only for this hardware click so a cached icon cannot
+    -- retain an action after the game state changes.
+    button:HookScript("PreClick", function(self, mouseButton)
+        if mouseButton ~= "LeftButton" or not self.summonItemID or (InCombatLockdown and InCombatLockdown()) then return end
+        if IsModifierKeyDown and IsModifierKeyDown() then return end
+        local kind = Addon.Actions:GetSummonKind(self.summonItemID)
+        if not kind then return end
+        self.summonKind = kind
+        self:SetAttribute(kind == "toy" and "toy1" or "item1",
+            kind == "toy" and self.summonItemID or ("item:" .. self.summonItemID))
+        self:SetAttribute("type1", kind)
+    end)
     -- Do not replace SecureActionButtonTemplate's OnClick handler.  It owns
     -- the protected item action; a post-click hook preserves that handler and
     -- still lets ordinary project icons run their Lua-side action afterward.
     button:HookScript("PostClick", function(self, mouseButton)
+        if self.summonKind then
+            self:SetAttribute("type1", nil)
+            self:SetAttribute(self.summonKind == "toy" and "toy1" or "item1", nil)
+            self.summonKind = nil
+        end
         if Addon.Core.BusinessItemActions and Addon.Core.BusinessItemActions:Handle(self, mouseButton) then return end
         if mouseButton ~= "LeftButton" and mouseButton ~= "RightButton" then return end
         -- Direct crafting from the interactive hover preview is a protected
@@ -205,6 +222,7 @@ local function SetIcon(button, project, isCurrentCharacter)
     button:SetBackdropBorderColor(C.matrixLine[1], C.matrixLine[2], C.matrixLine[3], C.matrixLine[4])
     button.actionProject = project.action and project or nil
     button.actionIsCurrent = isCurrentCharacter == true
+    button.summonItemID = isCurrentCharacter and project.summonItemID or nil
     local action = project.action
     local itemID = action and action.actionMode == "use-item" and tonumber(action.itemID)
     local itemName = itemID and (action.itemName or (GetItemInfo and GetItemInfo(itemID)))
@@ -252,6 +270,7 @@ local function SetIcon(button, project, isCurrentCharacter)
     end
     button:SetScript("OnHide", function(self)
         if Addon.Core.BusinessItemActions then Addon.Core.BusinessItemActions:Unbind(self) end
+        self.summonItemID = nil
         self.actionProject = nil; self.actionIsCurrent = false; self.secureLeftAction = false; self.secureRightAction = false; self.professionAction = false; self:SetAlpha(1)
     end)
     local lines = ProjectTooltip(project)
@@ -273,6 +292,16 @@ local function SetIcon(button, project, isCurrentCharacter)
         else Addon.Core.BusinessItemActions:Unbind(button) end
     end
     Theme:BindTooltip(button, project.label, lines)
+    if button.summonItemID then
+        button:SetScript("OnEnter", function(self)
+            local tooltip = lines
+            if not (InCombatLockdown and InCombatLockdown()) and Addon.Actions:GetSummonKind(self.summonItemID) then
+                tooltip = { unpack(lines) }
+                tooltip[#tooltip + 1] = { kind = "text", text = Addon:T("TOOLTIP.BRILLTRON_SUMMON") }
+            end
+            Theme:ShowTooltip(self, project.label, tooltip)
+        end)
+    end
     button:Show()
 end
 
@@ -349,7 +378,7 @@ local function ProfessionColumnWidth(snapshot, characters)
         local data = snapshot.characters[character.id]
         slots = math.max(slots, #(data and data.professionProjects or {}))
     end
-    return ProjectColumnWidth(slots)
+    return ProjectColumnWidth(slots), slots
 end
 
 local function HasFarmColumn()
@@ -370,9 +399,9 @@ local function DailyColumnWidth(snapshot, characters, groupID, headerTitle, cont
         local data = snapshot.characters[character.id]
         slots = math.max(slots, #(data and data.monitoringProjects and data.monitoringProjects[groupID] or {}))
     end
-    if contentOnly then return ProjectColumnWidth(slots) end
+    if contentOnly then return ProjectColumnWidth(slots), slots end
     local headerWidth = Theme:MeasureText(Theme.Font.assist, headerTitle or "") + Theme.Table.cellPadding * 2
-    return math.max(ProjectColumnWidth(slots), headerWidth)
+    return math.max(ProjectColumnWidth(slots), headerWidth), slots
 end
 
 local function Row(frame, index)
@@ -428,17 +457,20 @@ end
 
 local function ProjectColumns(snapshot, characters, showCommon)
     local columns = {}
-    local function Add(title, width, key, group)
-        columns[#columns + 1] = { title = title, width = width, key = key, group = group }
+    local function Add(title, width, key, group, slots)
+        columns[#columns + 1] = { title = title, width = width, key = key, group = group, extraIcons = (slots or 1) - 1 }
     end
     local function Daily(group, titleKey)
         if not Addon.Settings:IsMonitoringGroupEnabled(group) then return end
         if group == "darkmoon-faire" and not HasMonitoringProjects(snapshot, characters, group) then return end
         local title = Addon:T(titleKey)
-        Add(title, DailyColumnWidth(snapshot, characters, group, title, group == "brilltron-4000"), nil, group)
+        local width, slots = DailyColumnWidth(snapshot, characters, group, title, group == "brilltron-4000")
+        Add(title, width, nil, group, slots)
     end
     if Addon.Settings:IsMonitoringGroupEnabled("profession-cooldown") then
-        Add(Addon:T("COLUMN.PROFESSION"), ProfessionColumnWidth(snapshot, characters), "professionProjects")
+        local width, slots = ProfessionColumnWidth(snapshot, characters)
+        local title = Addon:T("COLUMN.PROFESSION")
+        Add(title, math.max(width, IconColumnWidth(title)), "professionProjects", nil, slots)
     end
     if Addon.Settings:IsMonitoringGroupEnabled("farm") and HasFarmColumn() then
         local title = Addon:T("COLUMN.FARM")
@@ -499,6 +531,20 @@ function Page.Refresh(frame, context)
         end
         projects, pageInfo = view:GetColumnPageByWidth("todo", "projects", projects, budget, characterWidth,
             function(column) return column.width + COLUMN_GAP end)
+        local spare, extraIcons = budget - characterWidth, 0
+        for _, column in ipairs(projects) do
+            spare = spare - column.width - COLUMN_GAP
+            extraIcons = extraIcons + column.extraIcons
+        end
+        if spare > 0 then
+            local nameExtra = extraIcons > 0 and spare * 0.4 or spare
+            characterWidth = characterWidth + nameExtra
+            if extraIcons > 0 then
+                for _, column in ipairs(projects) do
+                    column.width = column.width + (spare - nameExtra) * column.extraIcons / extraIcons
+                end
+            end
+        end
     end
     local pagerHeight = not context.columnPagerInFooter and pageInfo and pageInfo.pages > 1 and Theme.Size.standard or 0
     frame.pagerAnchor:ClearAllPoints()

@@ -143,7 +143,16 @@ function Provider:BuildProject(characterID, definition, now)
         local stored = Addon.db.byAccount.specialActivities and Addon.db.byAccount.specialActivities[definition.id]
         local completed = stored and stored.serverDay == ServerDay(definition, now)
         local isOwner = completed and stored.completedByCharacterID == characterID
-        return { groupID = definition.id, monitoringGroupID = definition.monitoringGroupID, label = ActivityLabel(definition), order = definition.order, state = completed and (isOwner and "completed" or "not-applicable") or "actionable", iconKind = iconKind, icon = icon, fallbackIcon = definition.icon, nextResetAt = completed and stored.nextResetAt or NextReset(definition, now), statusText = completed and (isOwner and Addon:T("STATUS.ACCOUNT_CLAIMED") or Addon:T("STATUS.OTHER_CLAIMED")) or Addon:T("STATUS.ACCOUNT_AVAILABLE") }
+        return {
+            groupID = definition.id, monitoringGroupID = definition.monitoringGroupID,
+            label = ActivityLabel(definition), order = definition.order,
+            state = completed and (isOwner and "completed" or "not-applicable") or "actionable",
+            iconKind = iconKind, icon = icon, fallbackIcon = definition.icon,
+            summonItemID = not completed and definition.summonItemID or nil,
+            nextResetAt = completed and stored.nextResetAt or NextReset(definition, now),
+            statusText = completed and (isOwner and Addon:T("STATUS.ACCOUNT_CLAIMED") or Addon:T("STATUS.OTHER_CLAIMED"))
+                or Addon:T("STATUS.ACCOUNT_AVAILABLE"),
+        }
     end
     if definition.scheduleKind == "event-daily-07" then
         if not IsRegistered(definition) or not IsHolidayOpen(definition) then return nil end

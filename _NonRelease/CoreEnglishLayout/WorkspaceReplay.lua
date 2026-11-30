@@ -83,7 +83,7 @@ local function Run(target, language)
     local function CheckVisit(route, id, notices)
         local label = string.format("%s %s %d×%d %s", target, language, expectedWidth, expectedHeight, route)
         assert(view.activePageID == id, label .. " route")
-        if id == "mail-inbox" or id == "taskhub" or id == "vault-items" then
+        if id == "mail-inbox" or id == "taskhub" or id == "vault-items" or id == "todo" then
             assert(not view._pages[id].lastError, label .. " " .. tostring(view._pages[id].lastError))
         end
         assert(frame:GetWidth() == expectedWidth and frame:GetHeight() == expectedHeight, label .. " window size")
@@ -294,6 +294,53 @@ local function Run(target, language)
             end
         end
         assert(visibleHeaders > 1, "Todo displays project columns")
+        local restore = {}
+        for id in pairs(todo.Catalog.monitoringGroups) do
+            if id ~= "brilltron-4000" and todo.Settings:IsMonitoringGroupEnabled(id) then
+                restore[#restore + 1] = id
+                todo.Settings:SetMonitoringGroupEnabled(id, false, true)
+            end
+        end
+        VisitPage("todo")
+        local summon
+        for _, cell in ipairs(taskTable.rows[1].cells) do
+            for _, icon in ipairs(cell.icons or {}) do
+                if icon:IsShown() and icon.summonItemID then summon = icon end
+            end
+        end
+        assert(summon, "unclaimed Blingtron is visible on the current character row")
+        local bagCount, collected, usable, duration, combat = 0, true, true, 0, false
+        local oldItem, oldContainer, oldHasToy, oldCombat = env.C_Item, env.C_Container, env.PlayerHasToy, env.InCombatLockdown
+        env.C_Item = {
+            IsUsableItem = function(id) assert(id == 87214); return usable end,
+            GetItemCount = function(id, includeBank) assert(id == 87214 and not includeBank); return bagCount end,
+        }
+        env.C_Container = { GetItemCooldown = function(id) assert(id == 87214); return env.GetTime(), duration, 1 end }
+        env.PlayerHasToy = function(id) assert(id == 87214); return collected end
+        env.InCombatLockdown = function() return combat end
+        summon:Fire("PreClick", "LeftButton")
+        assert(summon:GetAttribute("type1") == "toy" and summon:GetAttribute("toy1") == 87214, "owned toy uses a secure toy action")
+        summon:Fire("PostClick", "LeftButton")
+        assert(not summon:GetAttribute("type1") and not summon:GetAttribute("toy1"), "the summon action is scoped to the click")
+        collected, bagCount = false, 1
+        summon:Fire("PreClick", "LeftButton")
+        assert(summon:GetAttribute("type1") == "item" and summon:GetAttribute("item1") == "item:87214", "a usable bag item uses its item ID")
+        summon:Fire("PostClick", "LeftButton")
+        assert(not summon:GetAttribute("type1") and not summon:GetAttribute("item1"), "the pooled icon retains no item action")
+        duration = 60
+        summon:Fire("PreClick", "LeftButton")
+        assert(not summon:GetAttribute("type1"), "the icon checks current cooldown before each click")
+        duration, usable = 0, false
+        summon:Fire("PreClick", "LeftButton")
+        assert(not summon:GetAttribute("type1"), "an unusable item cannot be summoned")
+        usable, bagCount = true, 0
+        summon:Fire("PreClick", "LeftButton")
+        assert(not summon:GetAttribute("type1"), "an unowned item cannot be summoned")
+        bagCount, combat = 1, true
+        summon:Fire("PreClick", "LeftButton")
+        assert(not summon:GetAttribute("type1"), "combat cannot prepare a protected summon")
+        env.C_Item, env.C_Container, env.PlayerHasToy, env.InCombatLockdown = oldItem, oldContainer, oldHasToy, oldCombat
+        for _, id in ipairs(restore) do todo.Settings:SetMonitoringGroupEnabled(id, true, true) end
     end
     local navWidth = frame.nav:GetWidth()
     for _, size in ipairs({ { 960, 544 }, { 960, 600 }, { 1100, 600 }, { 736, 544 } }) do
@@ -325,6 +372,25 @@ local function Run(target, language)
             taskWorkWidth, taskSourceWidth = header.cells[2]:GetWidth(), header.cells[4]:GetWidth()
         end
         if target == "Mists" and expectedWidth == 1100 then
+            VisitPage("todo")
+            local tableView = frame.instances.todo
+            local context = view:BuildContext("todo")
+            local inset = core.UITheme:GetMatrixInsets(false)
+            local availableWidth = expectedWidth - frame.nav:GetWidth() - 3 - inset.left - inset.right
+            assert(math.abs(tableView.header:GetWidth() - availableWidth) < 0.01
+                and tableView.header:GetWidth() == tableView.rows[1]:GetWidth(), "Todo fills the hosted content width")
+            local naturalName = core.UITheme:GetCharacterRowHeaderWidth(true, context, context.characters)
+            assert(tableView.headers[1]:GetWidth() > naturalName, "Todo grows the character column first")
+            local wideRow, checkedCooking = tableView.rows[1], false
+            for index, header in ipairs(tableView.headers) do
+                if header:IsShown() and header.label:GetText() == env.YiboTodo:T("COLUMN.COOKING") then
+                    local cell = wideRow.cells[index - 1]
+                    assert(cell:GetWidth() > 4 * 22 + 3 * 3 and cell.icons[1]:GetWidth() == 22,
+                        "extra width goes to a dense project column without resizing icons")
+                    checkedCooking = true
+                end
+            end
+            assert(checkedCooking, "wide Todo fixture includes the dense cooking column")
             VisitPage("taskhub")
             local hub = frame.instances.taskhub.overview
             assert(hub.header.cells[2]:GetWidth() > taskWorkWidth

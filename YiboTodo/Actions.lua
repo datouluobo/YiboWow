@@ -27,6 +27,22 @@ function Actions:Describe(project, isCurrentCharacter)
         leftTitle = item and Addon:T("ACTION.USE_ITEM") or Addon:T("ACTION.CRAFT_ONCE"), rightTitle = target and Addon:T("ACTION.TARGET_NOMI") or Addon:T("ACTION.OPEN_PROFESSION") }
 end
 
+function Actions:GetSummonKind(itemID)
+    local cooldown = C_Container and C_Container.GetItemCooldown or C_Item and C_Item.GetItemCooldown or GetItemCooldown
+    if not cooldown then return nil end
+    local start, duration, enabled = cooldown(itemID)
+    if not start or not duration or (enabled ~= true and enabled ~= 1)
+        or (duration > 0 and start + duration > GetTime()) then return nil end
+
+    local usable = C_Item and C_Item.IsUsableItem or IsUsableItem
+    if PlayerHasToy and PlayerHasToy(itemID) then
+        local toyUsable = C_ToyBox and C_ToyBox.IsToyUsable or usable
+        return toyUsable and toyUsable(itemID) and "toy" or nil
+    end
+    local count = C_Item and C_Item.GetItemCount or GetItemCount
+    if count and usable and count(itemID, false) > 0 and usable(itemID) then return "item" end
+end
+
 local function Call(fn, ...)
     if type(fn) ~= "function" then return false, "api-unavailable" end
     local ok, result = pcall(fn, ...)

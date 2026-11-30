@@ -7,7 +7,7 @@ Catalog.specialActivities = {
     ["mop.nat-pagle.flying-tiger-gourami"] = { id = "mop.nat-pagle.flying-tiger-gourami", label = "飞行虎皮丝足鱼", questID = 31443, scope = "character", scheduleKind = "daily-07", resetHour = 7, monitoringGroupID = "nat-pagle", order = 10, iconItemID = 86542, defaultEnabled = true, verificationStatus = "verified", turnInNPCID = 63721 },
     ["mop.nat-pagle.spinefish-alpha"] = { id = "mop.nat-pagle.spinefish-alpha", label = "霸王刺皮鱼", questID = 31444, scope = "character", scheduleKind = "daily-07", resetHour = 7, monitoringGroupID = "nat-pagle", order = 20, iconItemID = 86544, defaultEnabled = true, verificationStatus = "verified", turnInNPCID = 63721 },
     ["mop.nat-pagle.mimic-octopus"] = { id = "mop.nat-pagle.mimic-octopus", label = "拟态章鱼", questID = 31446, scope = "character", scheduleKind = "daily-07", resetHour = 7, monitoringGroupID = "nat-pagle", order = 30, iconItemID = 86545, defaultEnabled = true, verificationStatus = "verified", turnInNPCID = 63721 },
-    ["mop.brilltron-4000"] = { id = "mop.brilltron-4000", label = "布林顿 4000", questID = 31752, scope = "account", scheduleKind = "daily-07", resetHour = 7, monitoringGroupID = "brilltron-4000", order = 10, iconItemID = 87214, verificationStatus = "user-confirmed", npcID = 43929 },
+    ["mop.brilltron-4000"] = { id = "mop.brilltron-4000", label = "布林顿 4000", questID = 31752, scope = "account", scheduleKind = "daily-07", resetHour = 7, monitoringGroupID = "brilltron-4000", order = 10, iconItemID = 87214, summonItemID = 87214, verificationStatus = "user-confirmed", npcID = 43929 },
 }
 
 local darkmoon = {

@@ -44,7 +44,10 @@ assert(provider:GetProject("fish-character", second, clock).state == "actionable
 assert(Addon.Catalog.specialActivities["mop.nat-pagle.mimic-octopus"].iconItemID == 86545, "third Nat fish uses its verified item icon")
 
 local brilltron = Addon.Catalog.specialActivities["mop.brilltron-4000"]
+assert(provider:GetProject("first-character", brilltron, clock).summonItemID == 87214, "unclaimed activity exposes the summon item")
 assert(provider:RecordTurnIn("first-character", 31752), "brilltron turn-in is recognized")
 assert(provider:GetProject("first-character", brilltron, clock).state == "completed", "owner sees brlltron completed")
 assert(provider:GetProject("second-character", brilltron, clock).state == "not-applicable", "other characters do not receive duplicate account work")
+assert(not provider:GetProject("first-character", brilltron, clock).summonItemID
+    and not provider:GetProject("second-character", brilltron, clock).summonItemID, "account claim removes the summon action")
 print("YiboTodo special activity smoke passed")
