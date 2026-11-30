@@ -1,6 +1,7 @@
 local Addon,Core=_G.YiboBuilds,_G.YiboCore or {}
 local Page,Theme={},Core.UITheme; Addon.AccountPage=Page
 local EquipmentView = Addon.EquipmentView
+local minEquipmentWidth = 360
 local slotKeys={"FOREVER.SLOT_HEAD","FOREVER.SLOT_NECK","FOREVER.SLOT_SHOULDER","FOREVER.SLOT_SHIRT","FOREVER.SLOT_CHEST","FOREVER.SLOT_WAIST","FOREVER.SLOT_LEGS","FOREVER.SLOT_FEET","FOREVER.SLOT_WRIST","FOREVER.SLOT_HANDS","FOREVER.SLOT_FINGER1","FOREVER.SLOT_FINGER2","FOREVER.SLOT_TRINKET1","FOREVER.SLOT_TRINKET2","FOREVER.SLOT_BACK","FOREVER.SLOT_MAINHAND","FOREVER.SLOT_OFFHAND","FOREVER.SLOT_RANGED","FOREVER.SLOT_TABARD"}
 local weaponSlots = { 16, 17, 18 }
 local slotOrder, slotPositions = EquipmentView.PaperDollSlots(weaponSlots)
@@ -827,7 +828,8 @@ function Page:Refresh(parent,context)
     parent.selectedCharacterID = id
     parent.renderedCharacterID = id
     local surfaceWidth = context.surfaceAvailableWidth or parent:GetWidth()
-    local layout = EquipmentView.GetMainLayout(surfaceWidth)
+    local scrollInset = Theme.Geometry.scrollbarGutter + Theme.Space.xxs
+    local layout = EquipmentView.GetMainLayout(surfaceWidth, minEquipmentWidth + scrollInset)
     EquipmentView.RenderCharacterSelector(parent.roster, parent, layout, characters, character, context)
     parent.heading:SetShown(not parent.roster.picker:IsShown())
     local activeTab=not context.preview and parent.selectedTab or "equipment"
@@ -867,7 +869,7 @@ function Page:Refresh(parent,context)
     parent.status:SetShown(saveState ~= nil or state ~= "known")
     parent.refresh:SetShown(not context.preview)
     parent.refresh:SetState(current and Addon.Scanner.inWorld and "default" or "disabled")
-    local width,columns,x,total=math.max(1,layout.width-20),{},0,0
+    local width,columns,x,total=math.max(1,layout.width-scrollInset),{},0,0
     local fields,weights=context.fields or self:Fields(),{slot=1,item=3}
     local canCombine = activeTab == "equipment" and character and width >= 810 and #fields == 2
     local detailItem = snapshot and parent.detailSlot and snapshot.slots[parent.detailSlot]
@@ -879,7 +881,7 @@ function Page:Refresh(parent,context)
     local sideDetail = showDetail and width >= 740 and #fields == 2
     local gearWidth, treeLeft = width, 0
     if combined or sideDetail then gearWidth, treeLeft = EquipmentView.SplitEquipmentPane(width) end
-    local showDoll = snapshot and activeTab=="equipment" and #fields == 2 and gearWidth >= 360
+    local showDoll = snapshot and activeTab=="equipment" and #fields == 2 and gearWidth >= minEquipmentWidth
     local showHeader = not showDoll and not showTalents
     parent.header:SetShown(showHeader)
     parent.talentSearch:SetShown(showTalents)

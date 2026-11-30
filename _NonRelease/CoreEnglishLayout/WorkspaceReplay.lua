@@ -144,10 +144,29 @@ local function Run(target, language)
     archiveSettings.page.profile, archiveSettings.preview.profile = originalTableProfile, originalHoverProfile
 
     if target == "Forever" then
-        local buildsLayout = env.YiboBuilds.EquipmentView
-        local boundary = core.UITheme.Geometry.characterRosterMinWidth
-        assert(not buildsLayout.GetMainLayout(boundary - 1).rosterWidth and buildsLayout.GetMainLayout(boundary).rosterWidth,
-            "Forever Builds uses the same content-width boundary as other owner lists")
+        VisitPage("builds")
+        local builds = frame.instances.builds
+        local buildsPage = env.YiboBuilds.AccountPage
+        local buildsContext = view:BuildContext(view._pages.builds)
+        local current = core.Characters:GetCurrent({ identityOnly = true })
+        local store = env.YiboBuilds.Store
+        local slots = {}
+        for slot = 1, 19 do slots[slot] = { itemID = 0 } end
+        assert(store:WriteSnapshot(current.id, "equipment", nil, { slots = slots, observedAt = 1 }))
+        buildsContext.characters = { current }
+        buildsContext.surfaceAvailableWidth = 860
+        buildsPage:Refresh(builds, buildsContext)
+        assert(builds.roster:IsShown() and not builds.roster.picker:IsShown() and builds.doll:IsShown(),
+            "Forever Builds keeps the roster at the reported viewport width with room for equipment")
+        buildsContext.surfaceAvailableWidth = 550
+        buildsPage:Refresh(builds, buildsContext)
+        assert(not builds.roster:IsShown() and builds.roster.picker:IsShown()
+            and builds.roster.picker.value == current.id,
+            "Forever Builds uses the picker when roster and equipment no longer fit")
+        buildsContext.surfaceAvailableWidth = 860
+        buildsPage:Refresh(builds, buildsContext)
+        assert(builds.roster:IsShown() and builds.selectedCharacterID == current.id,
+            "Forever Builds restores the roster and retains the selection")
         VisitPage("vault-items")
         local addon, vault = env.YiboVault, frame.instances["vault-items"]
         local query, source = addon.Items.Query, addon.db.settings.foreverSource

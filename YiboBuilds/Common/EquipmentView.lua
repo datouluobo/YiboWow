@@ -4,7 +4,6 @@ if not Addon then return end
 local View = {}
 Addon.EquipmentView = View
 View.MainContentWidth = 1120
-View.MinBuildPaneWidth = 720
 View.RosterMaxWidth = 210
 
 function View.SelectCharacter(characters, preferredID, currentID)
@@ -46,12 +45,14 @@ function View.CreateCharacterSelector(parent, title, onSelect)
     return roster
 end
 
-function View.GetMainLayout(width, minPaneWidth, preferredRosterWidth)
+function View.GetMainLayout(width, minPaneWidth)
     local theme = _G.YiboCore.UITheme
     local inset = theme:GetMatrixInsets(false)
-    local rosterWidth = preferredRosterWidth or (width >= 1050 and View.RosterMaxWidth or (width >= 850 and 185 or 160))
+    local rosterWidth = width >= 1050 and View.RosterMaxWidth or (width >= 850 and 185 or 160)
     local left = inset.left + rosterWidth + theme.Space.sm
-    if width < theme.Geometry.characterRosterMinWidth or width - left - inset.right < (minPaneWidth or View.MinBuildPaneWidth) then rosterWidth, left = nil, inset.left end
+    if width - left - inset.right < minPaneWidth then
+        rosterWidth, left = nil, inset.left
+    end
     return {inset=inset, rosterWidth=rosterWidth, left=left, width=math.max(1, width-left-inset.right)}
 end
 
