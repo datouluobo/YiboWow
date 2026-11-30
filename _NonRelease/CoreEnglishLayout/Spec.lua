@@ -71,8 +71,11 @@ for _, target in ipairs({ 'Forever', 'Mists', 'Retail' }) do
         Check(archive.listHeader.dynamicCells[1]:GetWidth() >= definitions[1].width,
             'archive gives spare room to its identity column')
         Check(archive.listHeader.dynamicCells[2]:GetWidth()
-            == theme:GetCompactColumnWidth(core:Text('CORE.LEVEL'), { tostring(core.Characters:GetCurrent().level) }),
-            'archive keeps numeric fields at their measured widths')
+            >= theme:GetCompactColumnWidth(core:Text('CORE.LEVEL'), { tostring(core.Characters:GetCurrent().level) }),
+            'archive preserves the numeric field minimum')
+        local archiveInset = theme:GetMatrixInsets(false)
+        Check(math.abs(archive.listHeader:GetWidth() - (budget - archiveInset.left - archiveInset.right)) < 0.01,
+            'archive fills the available width even with only two fields')
         env.wipe(fieldSettings)
         view:RefreshPage(); flush()
         local navWidth = frame.nav:GetWidth()

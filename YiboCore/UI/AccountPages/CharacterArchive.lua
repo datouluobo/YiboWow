@@ -235,13 +235,19 @@ local function GetCompactArchiveColumns(parent, context, fields, characters, sna
         spare = spare - width
     end
     -- Page selection uses compact widths. Extra space on the resulting page
-    -- goes to readable text without pushing numeric fields onto another page.
+    -- first goes to readable text, then fills the page with the same columns.
     for index, field in ipairs(shown) do
         if field == identity or field.id == "character.zone" then
             local preferred = math.max(widths[field], field.width)
             local extra = math.min(math.max(0, spare), preferred - visibleWidths[index])
             visibleWidths[index] = visibleWidths[index] + extra
             spare = spare - extra
+        end
+    end
+    if spare > 0 then
+        local extra = spare / #visibleWidths
+        for index, width in ipairs(visibleWidths) do
+            visibleWidths[index] = width + extra
         end
     end
     return shown, visibleWidths, info

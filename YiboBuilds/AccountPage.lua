@@ -796,8 +796,12 @@ local function BuildColumnLayout(buildWidth, slotData, iconSize)
     local columnGap = math.max(10, math.floor(contentWidth * 0.015))
     local columnsWidth = math.max(2, contentWidth - columnGap)
     local talentTextWidth, glyphTextWidth = 0, 0
-    for _, talent in pairs(slotData and slotData.talents or {}) do
-        talentTextWidth = math.max(talentTextWidth, Theme:MeasureText(Theme.Font.body, SnapshotName(talent, "talent")))
+    local talents = slotData and slotData.talents or {}
+    for tier = 1, 6 do
+        local talent = talents[tier]
+        if talent then
+            talentTextWidth = math.max(talentTextWidth, Theme:MeasureText(Theme.Font.body, SnapshotName(talent, "talent")))
+        end
     end
     local glyphs = slotData and slotData.glyphs or {}
     for _, group in ipairs({ glyphs.major or {}, glyphs.minor or {} }) do
@@ -2242,7 +2246,10 @@ local function LayoutMain(parent, characters)
     else
         parent.buildsToolbar.specIcon:SetSize(28, 28)
     end
-    local equipmentWidth = collapsed and FoldedEquipmentWidth() or math.floor((mainWidth - Theme.Space.sm * 3) * 0.55)
+    local equipmentWidth = math.max(1, mainWidth - Theme.Space.sm * 2)
+    if not compact and not collapsed then
+        equipmentWidth = math.floor((mainWidth - Theme.Space.sm * 3) * 0.55)
+    end
     parent.buildsConfirm:ClearAllPoints()
     parent.buildsEquipment:ClearAllPoints()
     parent.buildsEquipment:SetPoint("TOPLEFT", parent.buildsToolbar, "BOTTOMLEFT", 0, -Theme.Space.sm)
@@ -2250,7 +2257,6 @@ local function LayoutMain(parent, characters)
         parent.buildsConfirm:SetPoint("BOTTOMRIGHT", parent.buildsToolbar, "BOTTOMRIGHT")
         parent.buildsConfirm:SetHeight(Theme.Size.compact)
         parent.buildsEquipment:SetPoint("BOTTOMLEFT", parent.buildsMain, "BOTTOMLEFT", Theme.Space.sm, Theme.Space.sm)
-        equipmentWidth = math.max(1, mainWidth - Theme.Space.sm * 2)
         parent.buildsEquipment:SetWidth(equipmentWidth)
         parent.buildsBuild:ClearAllPoints(); parent.buildsBuild:SetAllPoints(parent.buildsEquipment)
         parent.buildsEquipment.layoutWidth, parent.buildsBuild.layoutWidth = equipmentWidth, equipmentWidth

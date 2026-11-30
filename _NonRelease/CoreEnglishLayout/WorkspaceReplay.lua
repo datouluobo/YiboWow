@@ -197,10 +197,11 @@ local function Run(target, language)
         assert(rosterRow.realm:IsShown() and rosterRow.realm:GetText() == current.realm,
             "cross-realm roster keeps the realm on its own line")
         local originalTalents, originalGlyphs = slot.talents, slot.glyphs
-        slot.talents = { { name = "Talent" } }
+        slot.talents = { [6] = { name = "Talent" }, ready = true }
         slot.glyphs = { major = { { name = string.rep("Long glyph ", 8) } } }
         VisitPage(builds.PAGE_ID)
-        local talent, glyph = instance.buildsBuild.talents[1], instance.buildsBuild.glyphs[1]
+        assert(not view._pages[builds.PAGE_ID].lastError, "the talent readiness flag does not interrupt rendering")
+        local talent, glyph = instance.buildsBuild.talents[6], instance.buildsBuild.glyphs[1]
         assert(glyph:GetWidth() > talent:GetWidth(), "long glyph receives width from the shorter talent column")
         assert(talent:GetWidth() >= (talent:GetWidth() + glyph:GetWidth()) * 0.4 - 1, "talent width retains its floor")
         slot.talents, slot.glyphs = originalTalents, originalGlyphs
@@ -291,7 +292,7 @@ local function Run(target, language)
         assert(visibleHeaders > 1, "Todo displays project columns")
     end
     local navWidth = frame.nav:GetWidth()
-    for _, size in ipairs({ { 960, 544 }, { 960, 600 }, { 736, 544 } }) do
+    for _, size in ipairs({ { 960, 544 }, { 960, 600 }, { 1100, 600 }, { 736, 544 } }) do
         expectedWidth, expectedHeight = size[1], size[2]
         assert(view:SetWindowDimension("width", expectedWidth) and view:SetWindowDimension("height", expectedHeight))
         for _, id in ipairs(pages) do VisitPage(id) end
@@ -299,6 +300,22 @@ local function Run(target, language)
             local notices = #env.TEST_MESSAGES
             view:ShowSettings(id)
             CheckVisit("settings/" .. id, "settings", notices)
+        end
+        if target == "Mists" and expectedWidth == 1100 then
+            VisitPage("builds")
+            local instance = frame.instances.builds
+            assert(not instance.buildsCompact, "wide layouts show both Builds panes")
+            local expandedWidth = instance.buildsEquipment:GetWidth() + instance.buildsBuild.layoutWidth + core.UITheme.Space.sm
+            local toggle = instance.buildsToolbar.buildToggle
+            local notices = #env.TEST_MESSAGES
+            toggle:GetScript("OnClick")(toggle)
+            CheckVisit("builds/folded", "builds", notices)
+            assert(not instance.buildsBuild:IsShown()
+                and math.abs(instance.buildsEquipment:GetWidth() - expandedWidth) < 0.01,
+                "the folded equipment pane fills the detail width")
+            toggle:GetScript("OnClick")(toggle)
+            CheckVisit("builds/expanded", "builds", notices)
+            assert(instance.buildsBuild:IsShown(), "expanding restores the talents and glyphs pane")
         end
         assert(frame.nav:GetWidth() == navWidth, "resizing keeps the navigation divider fixed")
     end
