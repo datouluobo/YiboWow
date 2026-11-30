@@ -65,7 +65,7 @@ for _, target in ipairs({ 'Forever', 'Mists', 'Retail' }) do
         local navWidth = frame.nav:GetWidth()
         local count = 0
         for _, button in ipairs(frame.navButtons) do if button:IsShown() then count = count + 1 end end
-        Check(count == 21, 'main navigation retains every route')
+        Check(count == 20 and frame.navButtons[1].pageID == 'overview', 'main navigation retains every page and starts at overview')
         Check(frame.navScroll.contentHeight > frame:GetHeight() - theme.Geometry.titleBar, 'navigation can scroll past one screen')
         Check(frame.navButtons[count].pageID == 'about', 'about remains last navigation item')
 
@@ -79,7 +79,7 @@ for _, target in ipairs({ 'Forever', 'Mists', 'Retail' }) do
         Check(firstX < secondX and firstY == secondY, 'too many icons for one column produce two columns')
         Check(secondIcon.icon:IsShown() and not secondIcon.label:IsShown() and secondIcon.tooltipTitle,
             'collapsed route retains icon and tooltip')
-        secondIcon:Fire("OnClick")
+        firstIcon:Fire("OnClick")
         Check(view.activePageID == 'overview' and frame.navMode == 'icons', 'icon changes page without expanding sidebar')
         view:ShowSettings('general')
         Check(not frame.navToggle:IsShown() and frame.nav:GetWidth() == navWidth, 'settings keep their full navigation')
@@ -105,9 +105,8 @@ for _, target in ipairs({ 'Forever', 'Mists', 'Retail' }) do
             'header returns to the originating page and restores the collapsed sidebar')
         Check(frame.settingsButton.label:GetText() == core:Text('CORE.SETTINGS')
             and frame.settingsButton.kind == 'secondary', 'main window restores its settings action')
+        Check(view:GoBack() and view.activePageID == 'characters', 'programmatic history skips settings')
         firstIcon:Fire('OnClick')
-        Check(view.activePageID == 'characters', 'main back skips settings history')
-        secondIcon:Fire('OnClick')
         for n = 8, 16 do settings.pages['layout.' .. n] = false end
         view:RefreshPage()
         local _, compactX, compactY = secondIcon:GetPoint(1)

@@ -205,7 +205,6 @@ Core.Locale:Register("YiboCore", "en", {
     ["NAV.HELP"] = "Help & Information",
     ["NAV.EXPAND"] = "Expand sidebar",
     ["NAV.COLLAPSE"] = "Collapse sidebar",
-    ["NAV.PREVIOUS_PAGE"] = "Previous page",
     ["NAV.RETURN_TO_MAIN"] = "Return to main window",
     ["CORE.BACK"] = "‹ Back ",
     ["CORE.CORE_SETTINGS"] = "Core Settings",

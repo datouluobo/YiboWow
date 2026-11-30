@@ -30,6 +30,7 @@ ready = ready and Core.Locale and Core.Locale.Register and Core.Locale.Get
     and Core.Entry and Core.Entry.RegisterBusinessEntry and Core.RegisterAddon
     and Core.CharacterCleanup and Core.CharacterCleanup.RegisterOwner
     and Core.UITheme and Core.UITheme.CreateInput
+    and type(Core.UITheme.CreateBusinessTabs) == "function"
     and type(Core.UITheme.ApplyPixelBackdrop) == "function" and type(Core.UITheme.ApplyPixelRule) == "function"
     and type(Core.UITheme.CreatePixelBorder) == "function" and type(Core.UITheme.GetPixelSize) == "function"
     and type(Core.UITheme.SetPixelAnchor) == "function"

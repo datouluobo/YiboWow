@@ -1,5 +1,7 @@
 2026-11-18 YiboMail Forever发件扩展：CAP-003接入既有item-picker:2/CreateItemPicker，CAP-007接入character-identity:2与account-identity-context:1用于联系人/规则；API13及对应能力/方法在写库前检查，不保留并行回退。CAP-004/009继续复用托管页面/设置和owner资源。Vault Forever经Core.Contracts消费mail.items v1.1离线角色在途；未新增Core公共API。真实Mail/Vault清单发送/失败/在途与隔离、双目标规则专项及缺依赖回归通过；金币发送继续客户端原生确认。实机与覆盖恢复待验，部分接入。见[Mail整体记录](../../YiboMail/Docs/Forever-整体适配方案-2026-11-17.md)。
 
+2026-11-30 前端候选 CAP-004：AltoBoss 双端页签改用 Core UITheme.CreateBusinessTabs，沿用 API14 并在 Core 就绪检查中补查该方法；Forever 的外层模块名复用 CAP-009 的 FOREVER.TITLE，目标页签仍用原有资源。Builds Forever 装备／天赋及保存／刷新、Mail 共享收件显示方式、Vault MoP 仓储及 Forever 公会银行页签经既有 Theme:CreateButton 使用统一样式。后者沿用原有 API 和 Theme 方法契约。接入部分待实机验收。[验证范围](../../_NonRelease/CoreEnglishLayout/README.md#共享工具栏与模块入口)
+
 2026-11-29 YiboCrafting Forever 0.3.0 通过 CAP-003 的 `item-resolver:2` 读取和按需请求物品信息，复用 CAP-004 的矩阵与悬停以及 CAP-009 双语资源。配套 Core Forever 0.4.0 / API14，基础能力缺失时在写库前停止。离线回放通过，客户端悬停和覆盖更新待验。[验收记录](../../YiboCrafting/Docs/Forever-专业与配方最小适配与验收.md#配方悬停与名称目录)
 
 2026-11-28 Currency（CAP-001／004／009，MoP 1.1.4／Forever 0.2.0 工作树）。Forever 主窗复用已有图文宽度、角色范围、表头、分页与单元格提示。继续使用 API13、既有能力门槛及 owner 双语资源。双端离线与包检查通过，新布局的实机范围待验。[双端验收](../../YiboCurrency/Docs/双端货币目标-第三批验收.md#无限服跨角色主窗与货币列宽)

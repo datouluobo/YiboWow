@@ -11,88 +11,13 @@ local ROW_H = 24
 function YAB.GetBusinessTabHeight() return TAB_H end
 
 function YAB.CreateBusinessTabs(parent, active)
-    local tabs = CreateFrame("Frame", nil, parent)
-    tabs:SetHeight(TAB_H)
-    tabs:SetPoint("TOPLEFT", 0, 0)
-    tabs:SetPoint("TOPRIGHT", 0, 0)
-    tabs:SetFrameLevel((parent:GetFrameLevel() or 0) + 5)
-    tabs.buttons = {}
-    -- Legacy bridge textures are always hidden; Core still owns their thickness.
-    tabs.leftBridge = tabs:CreateTexture(nil, "OVERLAY")
-    Theme:ApplyPixelRule(tabs.leftBridge, "horizontal")
-    tabs.rightBridge = tabs:CreateTexture(nil, "OVERLAY")
-    Theme:ApplyPixelRule(tabs.rightBridge, "horizontal")
-    for index, def in ipairs(YAB.BusinessTabs) do
-        local button = CreateFrame("Button", nil, tabs, "BackdropTemplate")
-        button:SetSize(def.width, TAB_H)
-        button:SetPoint("TOPLEFT", 8 + (index - 1) * (def.width + 2), 0)
-        -- Tabs are separated by a 2-unit gap, so each keeps its own frame.
-        Theme:ApplyPixelBackdrop(button, { background = true })
-        button.label = Theme:CreateText(button, Theme.Font.body, C.text, "CENTER")
-        button.label:SetPoint("CENTER")
-        button:SetScript("OnClick", function()
-            YAB.SetAccountBusinessPage(def.page)
-            if Core.AccountView and Core.AccountView.ShowPage then Core.AccountView:ShowPage(def.page) end
-        end)
-        button:SetScript("OnEnter", function(self) if self.active ~= true then self:SetBackdropColor(C.toolbar[1], C.toolbar[2], C.toolbar[3], 1) end end)
-        button:SetScript("OnLeave", function(self) self:SetBackdropColor(self.active and C.chrome[1] or C.bg[1], self.active and C.chrome[2] or C.bg[2], self.active and C.chrome[3] or C.bg[3], 1) end)
-        button.tabBottom = button:CreateTexture(nil, "OVERLAY")
-        button.tabBottom:SetPoint("BOTTOMLEFT", 1, 0)
-        button.tabBottom:SetPoint("BOTTOMRIGHT", -1, 0)
-        button.tabBottom:SetHeight(2)
-        button.label:SetText(def.title)
-        tabs.buttons[def.id] = button
-    end
-    -- Render the rule from a frame above every tab so button backdrops cannot
-    -- replace it with a different bottom border or leave a gap.
-    tabs.lineOverlay = CreateFrame("Frame", nil, tabs)
-    tabs.lineOverlay:SetAllPoints(tabs)
-    tabs.lineOverlay:SetFrameLevel(tabs:GetFrameLevel() + 20)
-    tabs.lineOverlay.left = tabs.lineOverlay:CreateTexture(nil, "OVERLAY")
-    Theme:ApplyPixelRule(tabs.lineOverlay.left, "horizontal", { color = { C.accent[1], C.accent[2], C.accent[3], 1 } })
-    tabs.lineOverlay.right = tabs.lineOverlay:CreateTexture(nil, "OVERLAY")
-    Theme:ApplyPixelRule(tabs.lineOverlay.right, "horizontal", { color = { C.accent[1], C.accent[2], C.accent[3], 1 } })
-    tabs.lineOverlay.activeGap = tabs.lineOverlay:CreateTexture(nil, "OVERLAY")
-    tabs.lineOverlay.activeGap:SetHeight(2)
-    tabs.lineOverlay.activeGap:SetColorTexture(C.chrome[1], C.chrome[2], C.chrome[3], 1)
-    -- The rule overlaps the active tab's 1px side border and the gap stays
-    -- inside it, so both offsets are one physical pixel, not one UI unit.
-    -- Core re-runs this after every pixel-size change; it reads the tab that
-    -- is active at that time.
-    local function AnchorActiveGeometry()
-        local activeButton = tabs.activeButton
-        local px = Theme:GetPixelSize(activeButton, 1)
-        tabs.lineOverlay.left:ClearAllPoints()
-        tabs.lineOverlay.left:SetPoint("BOTTOMLEFT", tabs, "BOTTOMLEFT", 0, 0)
-        tabs.lineOverlay.left:SetPoint("BOTTOMRIGHT", activeButton, "BOTTOMLEFT", px, 0)
-        tabs.lineOverlay.right:ClearAllPoints()
-        tabs.lineOverlay.right:SetPoint("BOTTOMLEFT", activeButton, "BOTTOMRIGHT", -px, 0)
-        tabs.lineOverlay.right:SetPoint("BOTTOMRIGHT", tabs, "BOTTOMRIGHT", 0, 0)
-        tabs.lineOverlay.activeGap:ClearAllPoints()
-        tabs.lineOverlay.activeGap:SetPoint("BOTTOMLEFT", activeButton, "BOTTOMLEFT", px, 0)
-        tabs.lineOverlay.activeGap:SetPoint("BOTTOMRIGHT", activeButton, "BOTTOMRIGHT", -px, 0)
-    end
-    function tabs:SetActive(id)
-        local activeButton
-        for key, button in pairs(self.buttons) do
-            button.active = key == id
-            local active = button.active
-            if active then activeButton = button end
-            button:SetBackdropColor(active and C.chrome[1] or C.bg[1], active and C.chrome[2] or C.bg[2], active and C.chrome[3] or C.bg[3], 1)
-            button:SetBackdropBorderColor(active and C.accent[1] or C.matrixLine[1], active and C.accent[2] or C.matrixLine[2], active and C.accent[3] or C.matrixLine[3], 1)
-            button.label:SetTextColor(active and C.text[1] or C.muted[1], active and C.text[2] or C.muted[2], active and C.text[3] or C.muted[3])
-            -- The rule is rendered above all tabs and remains continuous;
-            -- active state is communicated by the tab's fill and outline.
-            button.tabBottom:Hide()
-        end
-        self.activeButton = activeButton
-        Theme:SetPixelAnchor(self, AnchorActiveGeometry)
-        self.lineOverlay.left:Show()
-        self.lineOverlay.right:Show()
-        self.lineOverlay.activeGap:Show()
-        self.leftBridge:Hide()
-        self.rightBridge:Hide()
-    end
+    local destinations = {}
+    for _, tab in ipairs(YAB.BusinessTabs) do destinations[tab.id] = tab.page end
+    local tabs = Theme:CreateBusinessTabs(parent, YAB.BusinessTabs, function(id)
+        local pageID = destinations[id]
+        YAB.SetAccountBusinessPage(pageID)
+        Core.AccountView:ShowPage(pageID)
+    end)
     tabs:SetActive(active)
     return tabs
 end

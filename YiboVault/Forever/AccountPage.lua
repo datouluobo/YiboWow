@@ -249,7 +249,7 @@ local function SelectContainer(parent, records, source, searching, characterID, 
         selected = Browse:ResolveSource(parent.selectedGuildTab, tabs) or "all"
         parent.selectedGuildTab = selected
         for index = #parent.guildTabs + 1, #tabs do
-            local button = Theme:CreateButton(parent, 105, "", "secondary")
+            local button = Theme:CreateButton(parent, 105, "", "view")
             button:SetHeight(28)
             button:SetScript("OnClick", function(control)
                 if not control.tabEnabled or control.tabKey == parent.selectedGuildTab then return end

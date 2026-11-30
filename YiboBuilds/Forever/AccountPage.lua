@@ -254,7 +254,7 @@ function Page:Create(parent)
     end)
     parent.heading=Theme:CreateText(parent,Theme.Font.section,Theme.Colors.text)
     parent.heading:SetPoint("TOPLEFT",12,-10); parent.heading:SetPoint("RIGHT",-130,0); parent.heading:SetHeight(26)
-    parent.refresh=Theme:CreateButton(parent,100,Addon:T("FOREVER.REFRESH")); parent.refresh:SetPoint("TOPRIGHT",-12,-10)
+    parent.refresh=Theme:CreateButton(parent,100,Addon:T("FOREVER.REFRESH"),"secondary"); parent.refresh:SetPoint("TOPRIGHT",-12,-10)
     parent.refresh:SetScript("OnClick",function()
         if parent.buildMode == "backup" or parent.selectedCharacterID ~= Core.Characters:GetCurrentID() then return end
         if parent.showTalents then Addon.Talents:Scan() else Addon.Scanner:Scan(true) end
@@ -265,7 +265,7 @@ function Page:Create(parent)
     end)
     parent.refresh:HookScript("OnLeave", HideTooltip)
     parent.refresh:HookScript("OnHide", HideTooltip)
-    parent.saveNow = Theme:CreateButton(parent, 108, Addon:T("FOREVER.SAVE_EQUIPMENT_NOW"))
+    parent.saveNow = Theme:CreateButton(parent, 108, Addon:T("FOREVER.SAVE_EQUIPMENT_NOW"), "primary")
     parent.saveNow:SetScript("OnClick", function()
         if not parent.saveConfig or parent.selectedCharacterID ~= Core.Characters:GetCurrentID() then return end
         if not Addon.Scanner:Scan(true, parent.saveConfig) then
@@ -281,9 +281,9 @@ function Page:Create(parent)
         parent.scroll:SetVerticalScroll(0)
         Page:Refresh(parent, parent.context)
     end)
-    parent.talentsTab=Theme:CreateButton(parent,76,Addon:T("FOREVER.TALENTS"))
+    parent.talentsTab=Theme:CreateButton(parent,76,Addon:T("FOREVER.TALENTS"),"view")
     parent.talentsTab:SetPoint("TOPRIGHT",-12,-48)
-    parent.equipmentTab=Theme:CreateButton(parent,76,Addon:T("FOREVER.EQUIPMENT"))
+    parent.equipmentTab=Theme:CreateButton(parent,76,Addon:T("FOREVER.EQUIPMENT"),"view")
     parent.equipmentTab:SetPoint("RIGHT",parent.talentsTab,"LEFT",-6,0)
     parent.tabs={equipment=parent.equipmentTab, talents=parent.talentsTab}
     for tab, button in pairs(parent.tabs) do

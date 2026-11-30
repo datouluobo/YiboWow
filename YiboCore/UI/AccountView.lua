@@ -1499,7 +1499,6 @@ local NAVIGATION_GROUPS = {
 }
 
 local NAVIGATION_ICONS = {
-    ["account-view-back"] = "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Up",
     overview = "Interface\\AddOns\\YiboCore\\Media\\YiboCoreIcon",
     characters = "Interface\\Icons\\INV_Misc_Book_11",
     help = "Interface\\Icons\\INV_Misc_QuestionMark",
@@ -1539,7 +1538,6 @@ local function NavigationPages(activePageID)
         table.sort(businessSettings, function(left, right) return left.addonName < right.addonName end)
         for _, item in ipairs(businessSettings) do pages[#pages + 1] = item end
     else
-        pages[1] = { id = "account-view-back", title = Core:Text("NAV.PREVIOUS_PAGE"), back = true }
         local groups = {
             { AccountView._pages.overview, AccountView._pages.characters },
             {},
@@ -1576,7 +1574,7 @@ local function NavigationLayout(pageID, windowHeight)
     local rows, headings = {}, {}
     local lastGroup
     for index, page in ipairs(pages) do
-        if not compact and not settings and not page.back then
+        if not compact and not settings then
             local group = NavigationGroup(page)
             if group ~= lastGroup then
                 y = y + Theme.Space.xxs
@@ -1790,8 +1788,7 @@ function AccountView:RefreshNavigation()
             hover:SetColorTexture(1, 1, 1, 0.055)
             button:SetHighlightTexture(hover)
             button:SetScript("OnClick", function(self)
-                if self.back then AccountView:GoBack()
-                elseif self.settingsTargetID then AccountView:SelectSettingsTarget(self.settingsTargetID)
+                if self.settingsTargetID then AccountView:SelectSettingsTarget(self.settingsTargetID)
                 else AccountView:ShowPage(self.pageID) end
             end)
             frame.navButtons[index] = button
@@ -1833,14 +1830,12 @@ function AccountView:RefreshNavigation()
         elseif button.tooltipTitle then
             Theme:ClearTooltip(button)
         end
-        local selected = not page.back and (page.settingsTargetID and self.activePageID == "settings" and self.settingsTargetPageID == page.settingsTargetID or self.activePageID == page.id)
-        local canGoBack = page.back and #self._navigationHistory > 0
-        button.back = page.back == true
-        button:EnableMouse(not page.section and (not page.back or canGoBack))
-        button.marker:SetShown(selected and not page.section)
-        button.label:SetTextColor(unpack(selected and COLORS.accent or page.back and COLORS.muted or COLORS.text))
-        button:SetAlpha(page.back and not canGoBack and 0.62 or 1)
-        button:SetBackdropColor(selected and not page.section and COLORS.selected[1] or 0, selected and not page.section and COLORS.selected[2] or 0, selected and not page.section and COLORS.selected[3] or 0, selected and not page.section and 1 or 0)
+        local selected = page.settingsTargetID and self.settingsTargetPageID == page.settingsTargetID
+            or self.activePageID == page.id
+        button.marker:SetShown(selected)
+        button.label:SetTextColor(unpack(selected and COLORS.accent or COLORS.text))
+        if selected then button:SetBackdropColor(unpack(COLORS.selected))
+        else button:SetBackdropColor(0, 0, 0, 0) end
         button:Show()
     end
     for index = #pages + 1, #frame.navButtons do frame.navButtons[index]:Hide() end

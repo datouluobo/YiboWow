@@ -205,7 +205,6 @@ Core.Locale:Register("YiboCore", "zh", {
     ["NAV.HELP"] = "帮助与信息",
     ["NAV.EXPAND"] = "展开侧栏",
     ["NAV.COLLAPSE"] = "收起侧栏",
-    ["NAV.PREVIOUS_PAGE"] = "上一页",
     ["NAV.RETURN_TO_MAIN"] = "返回主窗口",
     ["CORE.BACK"] = "‹ 返回",
     ["CORE.CORE_SETTINGS"] = "Core 常规设置",

@@ -44,8 +44,8 @@ function UI:Create(parent)
     root.parent, root.rows, root.tiles, root.ownerRows, root.detailRows = parent, {}, {}, {}, {}
     local function Refresh() if root.context then UI:Refresh(parent, root.context) end end
     root.refresh = Refresh
-    local function Button(label, callback, width)
-        local control = Theme:CreateButton(root, width or 100, label, "secondary")
+    local function Button(label, callback, width, kind)
+        local control = Theme:CreateButton(root, width or 100, label, kind or "secondary")
         control:SetScript("OnClick", callback); return control
     end
     root.tabs = Theme:CreateBusinessTabs(root, {
@@ -77,8 +77,8 @@ function UI:Create(parent)
         local state = workspace[workspace.tab]; state.scroll, state.anchor, state.anchorOffset = 0, nil, nil
         Refresh()
     end)
-    root.mail = Button(Addon:T("UI.TEXT_0322"), function() local s = Addon.WorkspaceState:Get().inbox; s.mode, s.scroll, s.detail, s.detailReturn, s.anchor = "mail", 0, nil, nil, nil; Refresh() end, 84)
-    root.items = Button(Addon:T("UI.TEXT_0634"), function() local s = Addon.WorkspaceState:Get().inbox; s.mode, s.scroll, s.detail, s.detailReturn, s.anchor = "items", 0, nil, nil, nil; Refresh() end, 96)
+    root.mail = Button(Addon:T("UI.TEXT_0322"), function() local s = Addon.WorkspaceState:Get().inbox; s.mode, s.scroll, s.detail, s.detailReturn, s.anchor = "mail", 0, nil, nil, nil; Refresh() end, 84, "view")
+    root.items = Button(Addon:T("UI.TEXT_0634"), function() local s = Addon.WorkspaceState:Get().inbox; s.mode, s.scroll, s.detail, s.detailReturn, s.anchor = "items", 0, nil, nil, nil; Refresh() end, 96, "view")
     local function Dropdown(choices, key, width)
         local control = Theme:CreateDropdown(root, width or 140, choices)
         control:SetOnValueChanged(function(value)

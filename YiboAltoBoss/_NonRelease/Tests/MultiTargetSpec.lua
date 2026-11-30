@@ -60,6 +60,18 @@ flush()
 local view = core.AccountView
 local panel = view.frame.instances["alto-custom"]
 Check(panel and panel.empty:GetText() == addon.Text("FOREVER.ADD_TARGETS"), "custom page displays empty directory state")
+Check(view._pages["alto-custom"].title == addon.Text("FOREVER.TITLE")
+    and panel.businessTabs.buttons.custom.label:GetText() == addon.Text("UI.CUSTOM_TARGETS"),
+    "module title and inner tab use their distinct localized labels")
+Check(panel.businessTabs.activeID == "custom" and panel.businessTabs.activeGap:IsShown(), "custom has the shared active marker")
+panel.businessTabs.buttons.lockouts:Fire("OnClick")
+flush()
+local tabs = view.frame.instances["alto-lockouts"].businessTabs
+Check(view.activePageID == "alto-lockouts" and tabs.activeID == "lockouts"
+    and addon.GetAccountBusinessPageID() == "alto-lockouts", "shared tab switches the hosted page and updates the entry destination")
+tabs.buttons.custom:Fire("OnClick")
+flush()
+Check(view.activePageID == "alto-custom", "custom tab returns to its page")
 view:ShowSettings("alto-custom")
 flush()
 local editor

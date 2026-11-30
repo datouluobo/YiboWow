@@ -282,7 +282,7 @@ function StoragePage:Create(parent)
     page.composition:SetHeight(20)
 
     for index = 1, GUILD_TAB_COUNT do
-        local button = Theme:CreateButton(page, 105, "", "secondary")
+        local button = Theme:CreateButton(page, 105, "", "view")
         button:SetPoint("TOPLEFT", page.header, "BOTTOMLEFT", (index - 1) * 111, -4)
         button:SetScript("OnClick", function()
             if page.browse:SelectSource(button.tabKey, button.tabEnabled) then

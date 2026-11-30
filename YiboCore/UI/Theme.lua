@@ -763,6 +763,12 @@ function Theme:CreateButton(parent, width, label, kind)
     button:SetSize(width or 84, self.Size.standard)
     Theme:ApplyPixelBackdrop(button)
     button.kind = kind or "default"
+    if button.kind == "view" then
+        local marker = self:CreatePixelRule(button, "horizontal", { color = self.Colors.accent, pixels = 2 })
+        marker:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT")
+        marker:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT")
+        button.viewMarker = marker
+    end
     button.label = self:CreateText(button, self.Font.body, self.Colors.text, "CENTER")
     button.label:SetAllPoints()
     button.SetText = function(control, text) control.label:SetText(text or "") end
@@ -775,19 +781,33 @@ function Theme:CreateButton(parent, width, label, kind)
         if control.kind == "danger" then border, fill = Theme.Colors.danger, Theme.Colors.dangerSurface end
         if control.state == "selected" then border, fill = Theme.Colors.accent, Theme.Colors.selected end
         if control.state == "disabled" then border, fill = Theme.Colors.lineSoft, Theme.Colors.bg end
-        control:SetBackdropColor(Color(fill)); control:SetBackdropBorderColor(Color(border))
-        control.label:SetTextColor(Color(control.state == "disabled" and Theme.Colors.muted or Theme.Colors.text))
+        if control.viewMarker then
+            local selected = control.state == "selected"
+            control.viewMarker:SetShown(selected)
+            control:SetBackdropColor(Color(selected and Theme.Colors.chrome or Theme.Colors.bg))
+            control:SetBackdropBorderColor(0, 0, 0, 0)
+            control.label:SetTextColor(Color(selected and Theme.Colors.text or Theme.Colors.muted))
+        else
+            control:SetBackdropColor(Color(fill)); control:SetBackdropBorderColor(Color(border))
+            control.label:SetTextColor(Color(control.state == "disabled" and Theme.Colors.muted or Theme.Colors.text))
+        end
     end
     button:SetText(label)
     button:SetState("default")
     button:SetScript("OnEnter", function(control)
         -- Hover may clarify the hit target, but must not overwrite semantic
         -- text colours (class, success, warning, and per-cell status colours).
-        if control.state ~= "disabled" then
+        if control.viewMarker then
+            if control.state == "default" then control:SetBackdropColor(Color(Theme.Colors.toolbar)) end
+        elseif control.state ~= "disabled" then
             control:SetBackdropBorderColor(Color(control.kind == "primary" and Theme.Colors.text or Theme.Colors.accent))
         end
     end)
     button:SetScript("OnLeave", function(control)
+        if control.viewMarker then
+            if control.state == "default" then control:SetBackdropColor(Color(Theme.Colors.bg)) end
+            return
+        end
         local border = Theme.Colors.line
         if control.kind == "primary" then border = Theme.Colors.accent end
         if control.kind == "secondary" or control.kind == "disclosure" then border = Theme.Colors.lineSoft end
@@ -1051,52 +1071,57 @@ end
 -- Neutral business tabs: callers own page state and supply activation callbacks.
 function Theme:CreateBusinessTabs(parent, definitions, onSelect)
     local tabs = CreateFrame("Frame", nil, parent)
-    tabs:SetHeight(34); tabs:SetPoint("TOPLEFT", 0, 0); tabs:SetPoint("TOPRIGHT", 0, 0)
+    local height = self.Size.action
+    tabs:SetHeight(height)
+    tabs:SetPoint("TOPLEFT", 0, 0)
+    tabs:SetPoint("TOPRIGHT", 0, 0)
     tabs.buttons = {}
-    local left = 8
+    local left = self.Space.xs
     for _, definition in ipairs(definitions) do
         local id = definition.id
+        local width = math.max(definition.width or 112, self:MeasureText(self.Font.body, definition.title) + self.Space.md * 2)
         local button = CreateFrame("Button", nil, tabs, "BackdropTemplate")
-        button:SetSize(definition.width or 112, 34); button:SetPoint("TOPLEFT", left, 0)
-        Theme:ApplyPixelBackdrop(button)
-        button.label = self:CreateText(button, self.Font.body, self.Colors.text, "CENTER")
-        button.label:SetPoint("CENTER"); button.label:SetText(definition.title)
+        button:SetSize(width, height)
+        button:SetPoint("TOPLEFT", left, 0)
+        button:SetBackdrop({ bgFile = WHITE })
+        button:SetBackdropColor(0, 0, 0, 0)
+        button.label = self:CreateText(button, self.Font.body, self.Colors.muted, "CENTER")
+        button.label:SetPoint("CENTER")
+        button.label:SetText(definition.title)
         button:SetScript("OnClick", function() if onSelect then onSelect(id) end end)
-        button:SetScript("OnEnter", function(control) if not control.active then control:SetBackdropColor(unpack(Theme.Colors.toolbar)) end end)
-        button:SetScript("OnLeave", function(control) control:SetBackdropColor(unpack(control.active and Theme.Colors.chrome or Theme.Colors.bg)) end)
-        tabs.buttons[id] = button; left = left + (definition.width or 112) + 2
+        button:SetScript("OnEnter", function(control)
+            if not control.active then control:SetBackdropColor(unpack(Theme.Colors.toolbar)) end
+        end)
+        button:SetScript("OnLeave", function(control)
+            if not control.active then control:SetBackdropColor(0, 0, 0, 0) end
+        end)
+        tabs.buttons[id] = button
+        left = left + width + self.Space.xxs
     end
     local overlay = CreateFrame("Frame", nil, tabs)
-    overlay:SetAllPoints(); overlay:SetFrameLevel(tabs:GetFrameLevel() + 20)
-    tabs.activeGap = overlay:CreateTexture(nil, "OVERLAY")
-    self:ApplyPixelRule(tabs.activeGap, "horizontal", { color = self.Colors.accent, pixels = 2 })
-    tabs.ruleLeft = overlay:CreateTexture(nil, "OVERLAY"); tabs.ruleRight = overlay:CreateTexture(nil, "OVERLAY")
-    -- Keep the accent under the active tab; the remaining baseline is neutral.
-    local function LayoutActive()
-        local active = tabs.activeID and tabs.buttons[tabs.activeID]
-        if not active then tabs.activeGap:Hide(); return end
-        local px = Theme:GetPixelSize(tabs, Theme.Table.lineWidth)
-        tabs.activeGap:ClearAllPoints()
-        tabs.activeGap:SetPoint("BOTTOMLEFT", active, "BOTTOMLEFT", px, 0)
-        tabs.activeGap:SetPoint("BOTTOMRIGHT", active, "BOTTOMRIGHT", -px, 0)
-        tabs.activeGap:Show()
-        tabs.ruleLeft:ClearAllPoints(); tabs.ruleRight:ClearAllPoints()
-        tabs.ruleLeft:SetPoint("BOTTOMLEFT", tabs, "BOTTOMLEFT", 0, 0); tabs.ruleLeft:SetPoint("BOTTOMRIGHT", active, "BOTTOMLEFT", px, 0)
-        tabs.ruleRight:SetPoint("BOTTOMLEFT", active, "BOTTOMRIGHT", -px, 0); tabs.ruleRight:SetPoint("BOTTOMRIGHT", tabs, "BOTTOMRIGHT", 0, 0)
-    end
-    self:ApplyPixelRule(tabs.ruleLeft, "horizontal", { color = self.Colors.lineSoft })
-    SetPixelAnchor(tabs.ruleRight, LayoutActive)
-    self:ApplyPixelRule(tabs.ruleRight, "horizontal", { color = self.Colors.lineSoft })
+    overlay:SetAllPoints()
+    overlay:SetFrameLevel(tabs:GetFrameLevel() + 5)
+    local baseline = self:CreatePixelRule(overlay, "horizontal", { color = self.Colors.lineSoft })
+    baseline:SetPoint("BOTTOMLEFT", tabs, "BOTTOMLEFT")
+    baseline:SetPoint("BOTTOMRIGHT", tabs, "BOTTOMRIGHT")
+    tabs.activeGap = self:CreatePixelRule(overlay, "horizontal", { color = self.Colors.accent, pixels = 2 })
+    tabs.activeGap:Hide()
+
     function tabs:SetActive(id)
-        self.activeID = nil
-        for key, button in pairs(self.buttons) do
-            button.active = key == id
-            if button.active then self.activeID = key end
-            button:SetBackdropColor(unpack(button.active and Theme.Colors.chrome or Theme.Colors.bg))
-            button:SetBackdropBorderColor(0, 0, 0, 0)
+        local active = self.buttons[id]
+        self.activeID = active and id or nil
+        for _, button in pairs(self.buttons) do
+            button.active = button == active
+            if button.active then button:SetBackdropColor(unpack(Theme.Colors.chrome))
+            else button:SetBackdropColor(0, 0, 0, 0) end
             button.label:SetTextColor(unpack(button.active and Theme.Colors.text or Theme.Colors.muted))
         end
-        LayoutActive()
+        self.activeGap:SetShown(active ~= nil)
+        if active then
+            self.activeGap:ClearAllPoints()
+            self.activeGap:SetPoint("BOTTOMLEFT", active, "BOTTOMLEFT")
+            self.activeGap:SetPoint("BOTTOMRIGHT", active, "BOTTOMRIGHT")
+        end
     end
     return tabs
 end

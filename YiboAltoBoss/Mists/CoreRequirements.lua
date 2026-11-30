@@ -21,6 +21,7 @@ local ready = Core and Core.CheckAPIVersion and Core:CheckAPIVersion(14)
     and Core.Characters and type(Core.Characters.Get) == "function"
     and type(Core.Characters.FormatName) == "function" and type(Core.Characters.ResolveLegacyKey) == "function"
     and Core.UITheme and type(Core.UITheme.CreateInput) == "function" and type(Core.UITheme.CreatePixelBorder) == "function"
+    and type(Core.UITheme.CreateBusinessTabs) == "function"
     and type(Core.UITheme.ApplyPixelBackdrop) == "function" and type(Core.UITheme.ApplyPixelRule) == "function"
     and type(Core.UITheme.GetPixelSize) == "function" and type(Core.UITheme.SetPixelAnchor) == "function"
     and Core.AccountView and type(Core.AccountView.RegisterPage) == "function"
