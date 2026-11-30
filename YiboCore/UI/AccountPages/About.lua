@@ -137,7 +137,8 @@ local function CreateAbout(parent)
     -- The about page is a growing directory. Keep its footer and page chrome
     -- fixed, while only the directory content participates in scrolling.
     parent.scroll = Theme:CreateScrollFrame(parent)
-    parent.scroll:SetPoint("TOPLEFT", 12, -12); parent.scroll:SetPoint("BOTTOMRIGHT", -Theme.Space.xs, 34)
+    parent.scroll:SetPoint("TOPLEFT", Theme.Geometry.mainInset, -Theme.Geometry.mainInset)
+    parent.scroll:SetPoint("BOTTOMRIGHT", -Theme.Geometry.mainInset, Theme.Geometry.mainInset + Theme.Size.compact + Theme.Space.xs)
     parent.content = CreateFrame("Frame", nil, parent.scroll)
     parent.content:SetPoint("TOPLEFT")
     parent.scroll:SetScrollChild(parent.content)
@@ -216,7 +217,7 @@ local function CreateAbout(parent)
     parent.otherLine:SetColorTexture(COLORS.lineSoft[1], COLORS.lineSoft[2], COLORS.lineSoft[3], COLORS.lineSoft[4])
     for _, addon in ipairs(ABOUT_ADDONS) do CreateAboutAddonRow(parent, addon) end
     parent.footer = AddText(parent, "GameFontNormalSmall", Theme.Font.meta, COLORS.muted, "RIGHT")
-    parent.footer:SetPoint("BOTTOMRIGHT", -20, 12); parent.footer:SetText(Core:Text("CORE.AUTHOR_YIBOSOFT_CURSEFORGE"))
+    parent.footer:SetPoint("BOTTOMRIGHT", -Theme.Geometry.mainInset, Theme.Geometry.mainInset); parent.footer:SetText(Core:Text("CORE.AUTHOR_YIBOSOFT_CURSEFORGE"))
     parent.LayoutAboutContent = function(container)
         for _, row in ipairs(container.addonRows) do
             row:SetHeight(math.max(64, 21 + row.name:GetStringHeight() + row.version:GetStringHeight() + row.description:GetStringHeight(), row.badge and 47 + row.badge:GetStringHeight() or 0) + (row.linkBox and row.linkBox:IsShown() and 34 or 0))
@@ -244,9 +245,9 @@ local function CreateAbout(parent)
                 end
                 for _, row in ipairs(rows) do
                     row:ClearAllPoints(); row:SetPoint("TOPLEFT", 0, -y); row:SetPoint("TOPRIGHT", 0, -y)
-                    y = y + row:GetHeight() + 2
+                    y = y + row:GetHeight() + Theme.Space.xxs
                 end
-                y = y + 14
+                y = y + Theme.Space.md - Theme.Space.xxs
             end
         end
         local contentHeight = y + 4

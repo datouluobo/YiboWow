@@ -7,7 +7,7 @@ local C = Theme.Colors
 local ROW_HEIGHT, ROW_GAP, ICON_SIZE, ICON_GAP = Theme.Table.iconRowHeight, 0, 22, 3
 -- Use the theme's standard small gutter to make adjacent icon families
 -- scannable without adding a foreign divider treatment.
-local COLUMN_GAP = Theme.Space.xs
+local COLUMN_GAP = Theme.Space.xxs
 local MIN_PROJECT_SLOTS = 1
 local ICON_COLUMN_MIN_WIDTH = ICON_SIZE + 8
 

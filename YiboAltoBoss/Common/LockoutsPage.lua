@@ -4,7 +4,7 @@ local YAB = _G.YAB
 local Theme = Core.UITheme
 local C = Theme.Colors
 
-local TAB_H = 34
+local TAB_H = Theme.Geometry.mainInset + Theme.Size.action + Theme.Space.xs
 local CELL_W = 88
 local ROW_H = 24
 
@@ -109,14 +109,14 @@ function YAB.RefreshProgressPage(instance, context, view, compact)
     instance.header:SetPoint("TOPLEFT", inset.left, -tableTop)
     instance.header:SetPoint("TOPRIGHT", -inset.right, -tableTop)
     instance.body:ClearAllPoints()
-    instance.scroll:ClearAllPoints(); instance.scroll:SetPoint("TOPLEFT", instance.header, "BOTTOMLEFT", 0, -Theme.Space.xs)
+    instance.scroll:ClearAllPoints(); instance.scroll:SetPoint("TOPLEFT", instance.header, "BOTTOMLEFT", 0, 0)
     instance.scroll:SetPoint("BOTTOMRIGHT", instance, "BOTTOMRIGHT", -inset.right, inset.bottom)
     instance.body:SetPoint("TOPLEFT", instance.scroll, "TOPLEFT", 0, 0)
     local characterTitle = Core.Locale:Get("YiboAltoBoss", "UI.CHARACTER")
     local availableWidth = math.max(
         1,
-        Core.AccountView:GetScrollSurfaceWidth(context, instance, #keys * (ROW_H + 2),
-            tableTop + Theme.Table.headerHeight + Theme.Space.xs + inset.bottom) - inset.left - inset.right
+        Core.AccountView:GetScrollSurfaceWidth(context, instance, #keys * ROW_H,
+            tableTop + Theme.Table.headerHeight + inset.bottom) - inset.left - inset.right
     )
     local columns, pageInfo, charWidth
     local widths, titles, values, names = {}, {}, {}, {}
@@ -232,14 +232,14 @@ function YAB.RefreshProgressPage(instance, context, view, compact)
                 widths[column] or CELL_W, values[column] and values[column][charKey])
         end
         Release(row.cells, #columns + 1)
-        y = y + ROW_H + 2
+        y = y + ROW_H
     end
     if empty then y = ROW_H end
     Release(instance.rows, (empty and 0 or #keys) + 1)
     instance.body:SetSize(math.max(1, tableWidth), math.max(1, y))
     instance.scroll:SetContentHeight(math.max(1, y)); instance.scroll:RefreshScrollbar()
     instance.renderedContentHeight = tableTop + Theme.Table.headerHeight
-        + Theme.Space.xs + math.max(1, y) + inset.bottom
+        + math.max(1, y) + inset.bottom
 end
 
 function YAB.GetProgressSurfaceMetrics(context, view)
@@ -249,15 +249,15 @@ function YAB.GetProgressSurfaceMetrics(context, view)
     local empty = view.empty and (#columns == 0 or #keys == 0)
     local charWidth = empty and 340 or 150
     local columnCount = empty and 0 or #columns
-    local height = TAB_H + Theme.Table.headerHeight + Theme.Space.xs
-        + math.max(1, #keys) * (ROW_H + 2) + inset.bottom
+    local height = TAB_H + Theme.Table.headerHeight
+        + math.max(1, #keys) * ROW_H + inset.bottom
     return {
         naturalContentWidth = inset.left + charWidth + columnCount * CELL_W + inset.right,
         minContentWidth = inset.left + charWidth + math.min(1, columnCount) * CELL_W + inset.right,
         naturalContentHeight = height,
-        minContentHeight = TAB_H + Theme.Table.headerHeight + Theme.Space.xs + ROW_H + inset.bottom,
-        scrollContentHeight = #keys * (ROW_H + 2),
-        scrollFixedHeight = TAB_H + Theme.Table.headerHeight + Theme.Space.xs + inset.bottom,
+        minContentHeight = TAB_H + Theme.Table.headerHeight + ROW_H + inset.bottom,
+        scrollContentHeight = #keys * ROW_H,
+        scrollFixedHeight = TAB_H + Theme.Table.headerHeight + inset.bottom,
         fixedTopHeight = TAB_H,
         horizontalOverflow = "paginate",
         verticalOverflow = "content",

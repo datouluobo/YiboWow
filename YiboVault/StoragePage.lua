@@ -117,12 +117,12 @@ end
 
 local function CreateOwnerRow(page, index)
     local row = CreateFrame("Button", nil, page.ownersContent, "BackdropTemplate")
-    -- Owner rows are separated by a 2-unit gap and never share a boundary,
+    -- Owner rows are separated by the compact list gap and never share a boundary,
     -- so each keeps its own one-pixel frame (selected state = accent border).
     Theme:ApplyPixelBackdrop(row)
     row:SetHeight(OWNER_HEIGHT)
-    row:SetPoint("TOPLEFT", 0, -((index - 1) * (OWNER_HEIGHT + 2)))
-    row:SetPoint("TOPRIGHT", 0, -((index - 1) * (OWNER_HEIGHT + 2)))
+    row:SetPoint("TOPLEFT", 0, -((index - 1) * (OWNER_HEIGHT + Theme.Space.xxs)))
+    row:SetPoint("TOPRIGHT", 0, -((index - 1) * (OWNER_HEIGHT + Theme.Space.xxs)))
     row.icon = row:CreateTexture(nil, "ARTWORK")
     row.icon:SetSize(26, 26); row.icon:SetPoint("LEFT", 6, 0)
     row.name = Text(row, Theme.Font.assist, Colors.text)
@@ -238,7 +238,7 @@ function StoragePage:Create(parent)
     page.search:SetPoint("TOPLEFT", page, "TOPLEFT", CONTENT_LEFT, -10)
     page.searchBox, page.searchHint, page.searchClear = page.search, page.search.placeholder, page.search.clearButton
     page.showHidden = Theme:CreateCheckbox(page, Addon:T("TEXT.SHOW_HIDDEN_GUILDS_4B158B"))
-    page.showHidden:SetPoint("TOPLEFT", page, "TOPLEFT", 12, -8)
+    page.showHidden:SetPoint("TOPLEFT", page, "TOPLEFT", Theme.Geometry.mainInset, -Theme.Geometry.mainInset)
     page.showHidden:SetWidth(OWNER_WIDTH)
     page.showHidden:SetScript("OnClick", function(control)
         page.showHiddenGuilds = not control:GetChecked()
@@ -247,8 +247,8 @@ function StoragePage:Create(parent)
         StoragePage:Refresh(page, page.context)
     end)
     page.owners = Theme:CreateScrollFrame(page)
-    page.owners:SetPoint("TOPLEFT", page, "TOPLEFT", 12, -44)
-    page.owners:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 12, 12)
+    page.owners:SetPoint("TOPLEFT", page.showHidden, "BOTTOMLEFT", 0, -Theme.Space.xs)
+    page.owners:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", Theme.Geometry.mainInset, Theme.Geometry.mainInset)
     page.owners:SetWidth(OWNER_WIDTH)
     page.ownersContent = CreateFrame("Frame", nil, page.owners)
     page.ownersContent:SetWidth(OWNER_WIDTH)
@@ -317,26 +317,28 @@ end
 
 function StoragePage:LayoutChrome(page)
     local width = page.context and page.context.surfaceAvailableWidth or page:GetWidth()
-    local left = (page.ownerWidth or OWNER_WIDTH) + 27
-    local detailWidth = math.max(1, width - left - 12)
+    local inset, rowGap = Theme.Geometry.mainInset, Theme.Space.xs
+    local left = (page.ownerWidth or OWNER_WIDTH) + inset + Theme.Space.sm + Theme.Geometry.scrollbarGutter
+    local detailWidth = math.max(1, width - left - inset)
     page.detailWidth = detailWidth
-    page.search:ClearAllPoints(); page.search:SetPoint("TOPLEFT", page, "TOPLEFT", left, -10); page.search:SetWidth(detailWidth)
-    page.header:ClearAllPoints(); page.header:SetPoint("TOPLEFT", left, -46)
+    page.search:ClearAllPoints(); page.search:SetPoint("TOPLEFT", page, "TOPLEFT", left, -inset); page.search:SetWidth(detailWidth)
+    page.header:ClearAllPoints(); page.header:SetPoint("TOPLEFT", page.search, "BOTTOMLEFT", 0, -rowGap)
     page.header:SetWidth(detailWidth)
     local composition = page.composition:GetText()
     page.header:SetHeight(composition and composition ~= "" and 70 or 54)
     local tabs = page.tabs or CHARACTER_AREAS
     local gap, height = Theme.Space.xxs, 28
     local columns, buttonWidth = Layout:TabColumns(tabs, detailWidth)
-    Layout:PlaceTabs(page.areaButtons, tabs, page.area, page.header, buttonWidth, columns, gap, height, gap)
-    local top = math.ceil(#tabs / columns) * (height + gap) + gap
+    Layout:PlaceTabs(page.areaButtons, tabs, page.area, page.header, buttonWidth, columns, gap, height, rowGap)
+    local rows = math.ceil(#tabs / columns)
+    local top = rowGap + rows * height + math.max(0, rows - 1) * gap + rowGap
     page.transitMoney:ClearAllPoints()
     page.transitMoney:SetPoint("TOPLEFT", page.header, "BOTTOMLEFT", 8, -top)
     page.transitMoney:SetPoint("RIGHT", page.header, "RIGHT", -8, 0)
     if page.transitMoney:IsShown() then top = top + 24 end
     page.grid:ClearAllPoints()
     page.grid:SetPoint("TOPLEFT", page.header, "BOTTOMLEFT", 0, -top)
-    page.grid:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -12, 12)
+    page.grid:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -inset, inset)
 end
 
 function StoragePage:GetGridColumns(width)
@@ -587,7 +589,7 @@ function StoragePage:Refresh(host, context)
         row:Show()
     end
     for index = #owners + 1, #page.ownerRows do page.ownerRows[index]:Hide() end
-    local rosterHeight = #owners * (OWNER_HEIGHT + 2)
+    local rosterHeight = #owners * OWNER_HEIGHT + math.max(0, #owners - 1) * Theme.Space.xxs
     local rosterWidth = Core.AccountView:GetScrollSurfaceWidth(
         { surfaceAvailableWidth = page.ownerWidth }, page.owners, rosterHeight, 0)
     page.ownersContent:SetSize(rosterWidth, math.max(1, rosterHeight))

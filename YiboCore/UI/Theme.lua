@@ -96,10 +96,10 @@ Theme.Geometry = {
     -- to match, but pages must consume this table instead of assuming that a
     -- single arbitrary offset is valid on all four edges.
     matrixInsets = {
-        main = { top = 8, right = 8, bottom = 8, left = 8 },
+        main = { top = 6, right = 6, bottom = 6, left = 6 },
         preview = { top = 6, right = 6, bottom = 6, left = 6 },
     },
-    mainInset = 8,
+    mainInset = 6,
     previewInset = 6,
     titleBar = 38,
     navigation = 140,
@@ -882,6 +882,7 @@ function Theme:CreateDropdown(parent, width, options)
     dropdown.menu.buttons = {}
     TrackDropdown(dropdown)
     function dropdown:SetOptions(nextOptions)
+        local inset, rowHeight = Theme.Space.xs, Theme.Size.standard
         self.options = nextOptions or {}
         local pageSize = self.menuPageSize or math.max(1, #self.options)
         local pages = math.max(1, math.ceil(#self.options / pageSize))
@@ -897,7 +898,7 @@ function Theme:CreateDropdown(parent, width, options)
                 self.menu.buttons[index] = button
             end
             button:SetFrameLevel((dropdown.menu:GetFrameLevel() or 0) + 1)
-            button:ClearAllPoints(); button:SetPoint("TOPLEFT", 4, -4 - (index - 1) * (Theme.Size.standard + 2)); button:SetPoint("RIGHT", -4, 0)
+            button:ClearAllPoints(); button:SetPoint("TOPLEFT", inset, -inset - (index - 1) * rowHeight); button:SetPoint("RIGHT", -inset, 0)
             button:SetText(option.label or tostring(option.value or "")); button:SetState(option.value == self.value and "selected" or "default")
             button.option = option
             button:SetScript("OnClick", function()
@@ -907,7 +908,7 @@ function Theme:CreateDropdown(parent, width, options)
             end)
             button:Show()
         end
-        local footerTop = math.max(1, used) * (Theme.Size.standard + 2) + 6
+        local footerTop = inset + used * rowHeight + Theme.Space.xs
         if pages > 1 and not self.menu.previous then
             self.menu.previous = Theme:CreateButton(self.menu, 50, "<", "secondary")
             self.menu.next = Theme:CreateButton(self.menu, 50, ">", "secondary")
@@ -917,15 +918,15 @@ function Theme:CreateDropdown(parent, width, options)
         end
         if self.menu.previous then
             self.menu.previous:SetFrameLevel(self.menu:GetFrameLevel() + 1); self.menu.next:SetFrameLevel(self.menu:GetFrameLevel() + 1)
-            self.menu.previous:ClearAllPoints(); self.menu.previous:SetPoint("TOPLEFT", 4, -footerTop)
-            self.menu.next:ClearAllPoints(); self.menu.next:SetPoint("TOPRIGHT", -4, -footerTop)
+            self.menu.previous:ClearAllPoints(); self.menu.previous:SetPoint("TOPLEFT", inset, -footerTop)
+            self.menu.next:ClearAllPoints(); self.menu.next:SetPoint("TOPRIGHT", -inset, -footerTop)
             self.menu.pageText:ClearAllPoints(); self.menu.pageText:SetPoint("TOPLEFT", 58, -footerTop); self.menu.pageText:SetPoint("TOPRIGHT", -58, -footerTop); self.menu.pageText:SetHeight(30)
             self.menu.pageText:SetText(self.menuPage .. "/" .. pages)
             self.menu.previous:SetEnabled(self.menuPage > 1); self.menu.next:SetEnabled(self.menuPage < pages)
             self.menu.previous:SetState(self.menuPage > 1 and "default" or "disabled"); self.menu.next:SetState(self.menuPage < pages and "default" or "disabled")
             self.menu.previous:SetShown(pages > 1); self.menu.next:SetShown(pages > 1); self.menu.pageText:SetShown(pages > 1)
         end
-        self.menu:SetHeight(footerTop + (pages > 1 and 34 or 0))
+        self.menu:SetHeight(inset * 2 + used * rowHeight + (pages > 1 and (Theme.Space.xs + rowHeight) or 0))
     end
     function dropdown:SetMenuPageSize(size)
         self.menuPageSize = size and math.max(1, math.floor(size)) or nil
@@ -1011,7 +1012,8 @@ function Theme:CreateMultiSelectDropdown(parent, width, options)
         for _, option in ipairs(self.options) do
             if #self.groups <= 1 or (option.group or Core:Text("CORE.GENERAL")) == self.activeGroup then self.displayedOptions[#self.displayedOptions + 1] = option end
         end
-        local top = #self.groups > 1 and 40 or 5
+        local inset, rowHeight = Theme.Space.xs, Theme.Size.standard
+        local top = #self.groups > 1 and (inset * 2 + rowHeight) or inset
         local selected, states = ReadSelection(self)
         for _, check in ipairs(self.menu.checks) do check:Hide() end
         for index, option in ipairs(self.displayedOptions) do
@@ -1021,7 +1023,7 @@ function Theme:CreateMultiSelectDropdown(parent, width, options)
                 self.menu.checks[index] = check
             end
             check:SetFrameLevel((self.menu:GetFrameLevel() or 0) + 1)
-            check:ClearAllPoints(); check:SetPoint("TOPLEFT", 8, -top - (index - 1) * (Theme.Size.standard + 2)); check:SetPoint("RIGHT", -8, 0)
+            check:ClearAllPoints(); check:SetPoint("TOPLEFT", 8, -top - (index - 1) * rowHeight); check:SetPoint("RIGHT", -8, 0)
             check.label:SetText(option.title or "")
             check:SetChecked(states[option])
             check:SetScript("OnClick", function(control)
@@ -1033,7 +1035,7 @@ function Theme:CreateMultiSelectDropdown(parent, width, options)
             end)
             check:Show()
         end
-        self.menu:SetHeight(math.max(1, #self.displayedOptions) * (Theme.Size.standard + 2) + top + 5)
+        self.menu:SetHeight(math.max(1, #self.displayedOptions) * rowHeight + top + inset)
         self:SetText(self.summaryPrefix .. " " .. selected .. "/" .. #self.options)
     end
     function dropdown:SetOptions(nextOptions)
@@ -1075,10 +1077,11 @@ function Theme:CreateBusinessTabs(parent, definitions, onSelect)
     local tabs = CreateFrame("Frame", nil, parent)
     local height = self.Size.action
     tabs:SetHeight(height)
-    tabs:SetPoint("TOPLEFT", 0, 0)
-    tabs:SetPoint("TOPRIGHT", 0, 0)
+    local inset = self.Geometry.mainInset
+    tabs:SetPoint("TOPLEFT", inset, -inset)
+    tabs:SetPoint("TOPRIGHT", -inset, -inset)
     tabs.buttons = {}
-    local left = self.Space.xs
+    local left = 0
     for _, definition in ipairs(definitions) do
         local id = definition.id
         local width = math.max(definition.width or 112, self:MeasureText(self.Font.body, definition.title) + self.Space.md * 2)

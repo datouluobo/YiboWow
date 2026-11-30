@@ -95,8 +95,8 @@ function YAB.RefreshLockoutsPage(instance, context)
     else
         types[#types + 1] = { value = "dungeon", label = Text("LOCKOUT.COMPACT_DUNGEONS") }
     end
-    local gap = Theme.Space.xs
-    local width = context.surfaceAvailableWidth - gap * 3
+    local inset, rowGap, gap = Theme.Geometry.mainInset, Theme.Space.xs, Theme.Space.xxs
+    local width = context.surfaceAvailableWidth - inset * 2 - gap
     local kind = filters.kindID or "raid"
     if pandaria then kind = filters.pandariaKind or "raid" end
     local pandariaDungeon = pandaria and type(kind) == "number"
@@ -115,16 +115,17 @@ function YAB.RefreshLockoutsPage(instance, context)
     for _, option in ipairs(types) do kindWidth = math.max(kindWidth, Theme:MeasureText(Theme.Font.body, option.label)) end
     kindWidth = kindWidth + Theme.Space.md * 2
     expansionWidth = expansionWidth + Theme.Space.md * 2
-    local tabsWidth = gap
-    for _, tab in ipairs(YAB.BusinessTabs) do tabsWidth = tabsWidth + tab.width + 2 end
-    local inline = tabsWidth + expansionWidth + gap + kindWidth + gap * 2 <= context.surfaceAvailableWidth
+    local tabsWidth = 0
+    for _, tab in ipairs(YAB.BusinessTabs) do tabsWidth = tabsWidth + instance.businessTabs.buttons[tab.id]:GetWidth() end
+    local inline = tabsWidth + Theme.Space.sm + expansionWidth + gap + kindWidth <= width + gap
     local extraRow = not inline and #expansionOptions > 0
-    local top = inline and -(YAB.GetBusinessTabHeight() - Theme.Size.standard) / 2
-        or -YAB.GetBusinessTabHeight() - Theme.Space.xxs
+    local top = inline and -(inset + (Theme.Size.action - Theme.Size.standard) / 2) or -YAB.GetBusinessTabHeight()
     filters:SetShown(#expansionOptions > 0)
     filters:ClearAllPoints()
-    filters:SetPoint("TOPLEFT", instance, "TOPLEFT", inline and tabsWidth + gap or gap, top)
-    filters:SetPoint("TOPRIGHT", -gap, top)
+    filters:SetPoint("TOPLEFT", instance, "TOPLEFT", inline and inset + tabsWidth + Theme.Space.sm or inset, top)
+    filters:SetPoint("TOPRIGHT", -inset, top)
+    filters.kind:ClearAllPoints()
+    filters.kind:SetPoint("LEFT", filters.expansion, "RIGHT", gap, 0)
     filters.expansion:SetWidth(math.max(1, math.min(expansionWidth, width - kindWidth)))
     filters.kind:SetWidth(kindWidth)
     filters.expansion:SetOptions(expansionOptions)
@@ -134,7 +135,7 @@ function YAB.RefreshLockoutsPage(instance, context)
 
     return YAB.RefreshProgressPage(instance, context, view, {
         columns = selected,
-        filterRowHeight = extraRow and Theme.Size.standard + gap or 0,
+        filterRowHeight = extraRow and Theme.Size.standard + rowGap or 0,
         pageKey = tostring(filters.expansionID) .. ":" .. kind,
         title = function(column)
             if column.plannedCatalogID and not pandariaDungeon then return column.abbreviation or column.name end

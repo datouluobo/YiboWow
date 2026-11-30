@@ -278,6 +278,12 @@ assert(root.overview.mailRows[1]:GetWidth() <= host:GetWidth() - 30)
 Click(root.tabs.buttons.inbox)
 assert(root.list:GetHeight() > 0 and not root.previous:IsShown() and not root.next:IsShown())
 local filterY = root.source.points[1][3]
+assert(root.mail.points[1][3] == root.items.points[1][3]
+    and math.abs(root.items.points[1][2] - root.mail.points[1][2] - root.mail:GetWidth()) < 0.01,
+    "The segmented inbox switch wraps intact and its two segments touch")
+Click(root.mail)
+assert(root.list.points[1][3] == root.tableHeader.points[1][3] - root.tableHeader:GetHeight(),
+    "Wrapped filters keep the table header flush with the first row")
 for _, control in ipairs({ root.kind, root.risk, root.sort, root.mail, root.items }) do
     assert(control.points[1][3] <= filterY, "Whole filter controls wrap to additional rows")
     assert(control.points[1][2] + control:GetWidth() <= host:GetWidth() - 8)

@@ -710,16 +710,21 @@ end
 
 local function LayoutMainControls(parent, layout, showFilter, showHeader)
     local left, right = layout.left, -layout.inset.right
-    local gap, step = Theme.Space.xs, Theme.Size.standard + Theme.Space.xxs
-    local top = Theme.Space.xs
+    local gap, step = Theme.Space.xxs, Theme.Size.standard + Theme.Space.xs
+    local top = layout.inset.top
     local leading = parent.roster.picker
     local leadingWidth = leading:IsShown() and leading:GetWidth()
         or Theme:MeasureText(Theme.Font.section, parent.heading:GetText())
-    local controls = { parent.refresh, parent.buildModeButton, parent.talentsTab, parent.equipmentTab,
-        parent.collapseTalents, parent.saveNow }
+    local groups = { { parent.refresh, parent.buildModeButton }, { parent.talentsTab, parent.equipmentTab },
+        { parent.collapseTalents, parent.saveNow } }
     local buttonWidth = 0
-    for _, button in ipairs(controls) do
-        if button:IsShown() then buttonWidth = buttonWidth + button:GetWidth() + gap end
+    for _, group in ipairs(groups) do
+        local width, count = 0, 0
+        for _, button in ipairs(group) do
+            if button:IsShown() then width, count = width + button:GetWidth(), count + 1 end
+        end
+        group.width = width + (group[1] ~= parent.talentsTab and math.max(0, count - 1) * gap or 0)
+        if count > 0 then buttonWidth = buttonWidth + group.width + Theme.Space.sm end
     end
     local joined = leadingWidth + buttonWidth <= layout.width
 
@@ -733,14 +738,19 @@ local function LayoutMainControls(parent, layout, showFilter, showHeader)
     end
     if not joined then top = top + step end
     local x = right
-    for _, button in ipairs(controls) do
-        if button:IsShown() then
-            if x - button:GetWidth() < right - layout.width then
-                x, top = right, top + step
+    for _, group in ipairs(groups) do
+        if group.width > 0 then
+            if x < right and x - group.width < right - layout.width then x, top = right, top + step end
+            local inside = x
+            local spacing = group[1] == parent.talentsTab and 0 or gap
+            for _, button in ipairs(group) do
+                if button:IsShown() then
+                    button:ClearAllPoints()
+                    button:SetPoint("TOPRIGHT", inside, -top)
+                    inside = inside - button:GetWidth() - spacing
+                end
             end
-            button:ClearAllPoints()
-            button:SetPoint("TOPRIGHT", x, -top)
-            x = x - button:GetWidth() - gap
+            x = x - group.width - Theme.Space.sm
         end
     end
     top = top + step
@@ -770,7 +780,7 @@ local function LayoutMainControls(parent, layout, showFilter, showHeader)
     parent.header:SetPoint("TOPRIGHT", right, -top)
     parent.scroll:ClearAllPoints()
     parent.scroll:SetPoint("TOPLEFT", parent, "TOPLEFT", left, -(top + (showHeader and Theme.Size.standard or 0)))
-    parent.scroll:SetPoint("BOTTOMRIGHT", right, 10)
+    parent.scroll:SetPoint("BOTTOMRIGHT", right, layout.inset.bottom)
     return top
 end
 
@@ -874,7 +884,7 @@ function Page:Refresh(parent,context)
     parent.talentNext:Hide()
     parent.talentTreeHint:Hide()
     local contentTop = LayoutMainControls(parent, layout, showTalents, showHeader)
-    local viewportHeight = parent:GetHeight() - contentTop - 10
+    local viewportHeight = parent:GetHeight() - contentTop - layout.inset.bottom
     local dollHeight = EquipmentView.LayoutEquipmentPane(parent.doll, gearWidth, viewportHeight, parent.content, "TOPLEFT", 0)
     local detailTop = sideDetail and 0 or (showDoll and dollHeight or #rows * 30) + 8
     local detail = parent.slotDetail

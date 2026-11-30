@@ -75,7 +75,7 @@ function Page:Create(parent)
             Core.AccountView:NotifyPageChanged(PAGE_ID)
         end,
     })
-    parent.search:SetPoint("TOPRIGHT", -12, -10)
+    parent.search:SetPoint("TOPRIGHT", -Theme.Geometry.mainInset, -Theme.Geometry.mainInset)
     parent.tabs = {}
     for index, source in ipairs(sources) do
         local button = Theme:CreateButton(parent, 110, Page:SourceLabel(source), "view")
@@ -108,12 +108,12 @@ function Page:Create(parent)
     parent.scroll:SetPoint("TOPLEFT", 12, -144); parent.scroll:SetPoint("BOTTOMRIGHT", -12, 10)
     parent.content = CreateFrame("Frame", nil, parent.scroll); parent.scroll:SetScrollChild(parent.content)
     parent.rosterScroll = Theme:CreateScrollFrame(parent)
-    parent.rosterScroll:SetPoint("TOPLEFT", 12, -39)
-    parent.rosterScroll:SetPoint("BOTTOMLEFT", 12, 10)
+    parent.rosterScroll:SetPoint("BOTTOMLEFT", Theme.Geometry.mainInset, Theme.Geometry.mainInset)
     parent.rosterScroll:SetWidth(sidebarWidth)
     parent.showHidden = Theme:CreateCheckbox(parent, Addon:T("TEXT.SHOW_HIDDEN_GUILDS_4B158B"))
-    parent.showHidden:SetPoint("TOPLEFT", 12, -10)
+    parent.showHidden:SetPoint("TOPLEFT", Theme.Geometry.mainInset, -Theme.Geometry.mainInset)
     parent.showHidden:SetWidth(sidebarWidth)
+    parent.rosterScroll:SetPoint("TOPLEFT", parent.showHidden, "BOTTOMLEFT", 0, -Theme.Space.xs)
     parent.showHidden:SetScript("OnClick", function(control)
         control:SetChecked(not control:GetChecked())
         if not parent.searching then parent.explicitGuild = nil end
@@ -385,16 +385,17 @@ function Page:Refresh(parent, context)
         rosterWidth = math.max(rosterWidth, Theme:MeasureText(Theme.Font.body, name) + 32)
     end
     rosterWidth = math.max(124, math.min(204, math.floor(width * 0.32), math.ceil(rosterWidth)))
-    local left = rosterWidth + 24
+    local inset, rowGap = Theme.Geometry.mainInset, Theme.Space.xs
+    local left = rosterWidth + inset + Theme.Space.sm
     parent.rosterScroll:SetWidth(rosterWidth)
     parent.showHidden:SetWidth(rosterWidth)
     parent.heading:ClearAllPoints()
-    parent.heading:SetPoint("TOPLEFT",left,-10)
+    parent.heading:SetPoint("TOPLEFT",left,-inset)
     parent.heading:SetText(character and Core.Characters:FormatName(character, { realmMode = "full" })
         or Addon:T("TEXT.ITEM_OVERVIEW_70B215"))
     local searchWidth = math.min(320, math.floor((width-left) * 0.52))
     parent.search:SetWidth(math.max(1, searchWidth))
-    parent.heading:SetPoint("RIGHT", -(searchWidth + 24), 0)
+    parent.heading:SetPoint("RIGHT", -(searchWidth + inset + Theme.Space.sm), 0)
     browse.normal.source = Addon.db.settings.foreverSource
     local query, searching = browse:SetQuery(parent.search:GetText())
     parent.searching = searching
@@ -404,7 +405,8 @@ function Page:Refresh(parent, context)
     local source = Browse:ResolveSource(browse.normal.source, sourceTabs, offline and "guild-bank")
     local gap = Theme.Space.xxs
     local tabPitch = 28 + gap
-    local usable = math.max(1, width - left - 12)
+    local usable = math.max(1, width - left - inset)
+    local firstTab = inset + parent.search:GetHeight() + rowGap
     local visibleTabs = {}
     for _, tab in ipairs(sourceTabs) do
         local allowed = not searching and (not offline or tab.id ~= "guild-bank")
@@ -415,16 +417,17 @@ function Page:Refresh(parent, context)
     for index, tab in ipairs(visibleTabs) do
         local button = parent.tabs[tab.id]
         button:ClearAllPoints()
-        button:SetPoint("TOPLEFT", left + ((index - 1) % columns) * tabWidth, -45 - math.floor((index - 1) / columns) * tabPitch)
+        button:SetPoint("TOPLEFT", left + ((index - 1) % columns) * tabWidth, -firstTab - math.floor((index - 1) / columns) * tabPitch)
         button:SetWidth(tabWidth)
         button:SetState(tab.id == source and "selected" or "default")
     end
-    local tabOffset = (math.ceil(#visibleTabs / columns) - 1) * tabPitch
+    local tabRows = math.ceil(#visibleTabs / columns)
+    local actionTop = firstTab + (tabRows > 0 and (tabRows * tabPitch - gap + rowGap) or 0)
     parent.status:ClearAllPoints()
-    parent.status:SetPoint("TOPLEFT", left, -82 - tabOffset)
-    parent.status:SetPoint("TOPRIGHT", searching and -12 or -(12 + parent.refresh:GetWidth() + Theme.Space.sm), -82 - tabOffset)
+    parent.status:SetPoint("TOPLEFT", left, -actionTop)
+    parent.status:SetPoint("TOPRIGHT", searching and -inset or -(inset + parent.refresh:GetWidth() + Theme.Space.sm), -actionTop)
     parent.refresh:ClearAllPoints()
-    parent.refresh:SetPoint("TOPRIGHT", -12, -78 - tabOffset)
+    parent.refresh:SetPoint("TOPRIGHT", -inset, -actionTop)
     local options = { sources = not searching and { source } or nil }
     options.scope = { mode = "characters", characterIDs = searching and ids or id and { id } or {} }
     local copper = 0
@@ -433,7 +436,7 @@ function Page:Refresh(parent, context)
         for _, characterID in ipairs(options.scope.characterIDs) do copper = copper + (transitMoney[characterID] or 0) end
     end
     local moneyHeight = copper > 0 and 22 or 0
-    parent.transitMoney:SetPoint("TOPLEFT", left, -112 - tabOffset)
+    parent.transitMoney:SetPoint("TOPLEFT", left, -(actionTop + parent.refresh:GetHeight() + Theme.Space.xxs))
     parent.transitMoney:SetText(copper > 0 and Addon:T("MAIL.TRANSIT_MONEY", copper / 10000) or "")
     parent.transitMoney:SetShown(copper > 0)
     if not searching and source == "guild-bank" and parent.explicitGuild
@@ -476,21 +479,24 @@ function Page:Refresh(parent, context)
     local guildCoverage = result.coverage["guild-bank"]
     local guildKey, tabs
     if guildCoverage then guildKey, tabs = next(guildCoverage) end
+    local selectorTop = actionTop + (searching and parent.status:GetHeight() or parent.refresh:GetHeight()) + rowGap + moneyHeight
     parent.guildTabAnchor:ClearAllPoints()
-    parent.guildTabAnchor:SetPoint("TOPLEFT", left, -116 - tabOffset)
+    parent.guildTabAnchor:SetPoint("TOPLEFT", left, -selectorTop)
     local selected, selectorHeight
     parent.gridRecords, selected, selectorHeight = SelectContainer(parent, records, source, searching, id, tabs and tabs.locations, usable)
-    parent.container:SetPoint("TOPLEFT", left, -117 - tabOffset)
+    parent.container:SetPoint("TOPLEFT", left, -selectorTop)
     local area = not searching and Addon.Items:GetSourceCapacity(source, id, selected, guildKey)
     parent.freeGroups = Addon.BagCapacity:Group(area, source)
     parent.capacity:ClearAllPoints()
-    parent.capacity:SetPoint("TOPLEFT", left, -113 - selectorHeight - tabOffset)
+    parent.capacity:SetPoint("TOPLEFT", left, -(selectorTop + (selectorHeight > 0 and selectorHeight + rowGap or 0)))
     parent.capacity:SetText(Addon.BagCapacity:Format(area))
     parent.capacity:SetShown(area and area.totalSlots ~= nil or false)
-    local gridTop = parent.capacity:IsShown() and -141 - selectorHeight
-        or -116 - (selectorHeight > 0 and selectorHeight + 3 or 0)
+    local gridTop = selectorTop + (selectorHeight > 0 and selectorHeight + rowGap or 0)
+    if parent.capacity:IsShown() then gridTop = gridTop + parent.capacity:GetHeight() + Theme.Space.xxs end
     parent.gridWidth = usable
-    parent.scroll:SetPoint("TOPLEFT",left,gridTop - moneyHeight - tabOffset)
+    parent.scroll:ClearAllPoints()
+    parent.scroll:SetPoint("TOPLEFT", left, -gridTop)
+    parent.scroll:SetPoint("BOTTOMRIGHT", -inset, inset)
     self:PaintGrid(parent)
     parent.renderedRecords,parent.renderedStatus = parent.gridRecords,status
 end

@@ -8,7 +8,7 @@ local BOSS_WIDTH, ACTION_WIDTH, PHASE_WIDTH = 88, 88, 72
 -- pooled cells cannot cause header overlap when the matrix direction changes.
 local CHARACTER_MIN_WIDTH = Theme:GetCharacterMatrixColumnWidth()
 local HEADER_H, COMPACT_HEADER_H, ROW_H, CELL_H = Theme.Table.groupHeight, Theme.Table.headerHeight, Theme.Table.rowHeight, 24
-local GROUP_GAP = 2
+local GROUP_GAP = Theme.Space.xxs
 local FIXED_CELL = { 0.025, 0.145, 0.16, 0.98 }
 -- Ordinary status cells sit inside an already ruled row.  Their own frame
 -- would run parallel to the row rules, so only semantic states (killed,
@@ -634,10 +634,10 @@ local function RefreshAccountPageByCharacterColumns(instance, context)
     -- Keep only the compact visual gap before the matrix; the previous 44 px
     -- offset reserved a now-removed local title/control row.
     local inset = Theme:GetMatrixInsets(preview)
-    local matrixTop = -(inset.top + YAB.GetBusinessTabHeight())
+    local matrixTop = -(YAB.GetBusinessTabHeight())
     instance.header:SetPoint("TOPLEFT", inset.left, matrixTop)
     instance.header:SetPoint("TOPRIGHT", -inset.right, matrixTop)
-    instance.scroll:SetPoint("TOPLEFT", instance.header, "BOTTOMLEFT", 0, -Theme.Space.xs)
+    instance.scroll:SetPoint("TOPLEFT", instance.header, "BOTTOMLEFT", 0, 0)
     instance.scroll:SetPoint("BOTTOMRIGHT", -inset.right, inset.bottom)
     local fixedWidth = bossNameWidth + (showAction and ACTION_WIDTH or 0) + (showPhase and PHASE_WIDTH or 0) + (showKills and GROUP_GAP or 0)
     -- Core has already measured the complete roster and selected this pass's
@@ -648,7 +648,7 @@ local function RefreshAccountPageByCharacterColumns(instance, context)
     local availableWidth = math.max(
         1,
         _G.YiboCore.AccountView:GetScrollSurfaceWidth(context, instance, #bosses * ROW_H,
-            inset.top + YAB.GetBusinessTabHeight() + GetHeaderHeight(context) + Theme.Space.xs + inset.bottom) - inset.left - inset.right
+            YAB.GetBusinessTabHeight() + GetHeaderHeight(context) + inset.bottom) - inset.left - inset.right
     )
     instance.characterColumnWidth = characterWidth
     local keys, pageInfo = allKeys, nil
@@ -777,14 +777,14 @@ function YAB.RefreshAccountPage(instance, context)
     instance.title:Hide(); instance.summary:Hide(); Release(instance.scopeButtons, 1)
     instance.businessTabs:SetActive("boss")
     instance.header:ClearAllPoints(); instance.scroll:ClearAllPoints()
-    instance.header:SetPoint("TOPLEFT", inset.left, -inset.top - YAB.GetBusinessTabHeight())
-    instance.header:SetPoint("TOPRIGHT", -inset.right, -inset.top - YAB.GetBusinessTabHeight())
-    instance.scroll:SetPoint("TOPLEFT", instance.header, "BOTTOMLEFT", 0, -Theme.Space.xs)
+    instance.header:SetPoint("TOPLEFT", inset.left, -YAB.GetBusinessTabHeight())
+    instance.header:SetPoint("TOPRIGHT", -inset.right, -YAB.GetBusinessTabHeight())
+    instance.scroll:SetPoint("TOPLEFT", instance.header, "BOTTOMLEFT", 0, 0)
     instance.scroll:SetPoint("BOTTOMRIGHT", -inset.right, inset.bottom)
     local candidates = {}
     if showBossColumns then for _, boss in ipairs(bosses) do candidates[#candidates + 1] = { id = boss.key, boss = boss } end end
     local summaryRows = (showAction and 1 or 0) + (showPhase and 1 or 0)
-    local fixedHeight = inset.top + YAB.GetBusinessTabHeight() + Theme.Table.headerHeight + Theme.Space.xs + inset.bottom
+    local fixedHeight = YAB.GetBusinessTabHeight() + Theme.Table.headerHeight + inset.bottom
     local availableWidth = math.max(1, _G.YiboCore.AccountView:GetScrollSurfaceWidth(context, instance, (summaryRows + #keys) * ROW_H, fixedHeight) - inset.left - inset.right)
     local visible, pageInfo = _G.YiboCore.AccountView:GetColumnPage("alto-boss", "bosses", candidates, availableWidth, characterWidth, BOSS_WIDTH)
     bosses = {}; for _, column in ipairs(visible) do bosses[#bosses + 1] = column.boss end
@@ -901,9 +901,9 @@ function YAB.GetAccountSurfaceMetrics(context)
             minContentWidth = math.max(360, fixedWidth + characterWidth + inset.left + inset.right),
             naturalContentWidth = matrixWidth + inset.left + inset.right,
             scrollContentHeight = #bosses * ROW_H,
-            scrollFixedHeight = inset.top + YAB.GetBusinessTabHeight() + GetHeaderHeight(context) + Theme.Space.xs + inset.bottom,
-            minContentHeight = inset.top + YAB.GetBusinessTabHeight() + GetHeaderHeight(context) + Theme.Space.xs + ROW_H + inset.bottom,
-            naturalContentHeight = inset.top + YAB.GetBusinessTabHeight() + GetHeaderHeight(context) + Theme.Space.xs + math.max(1, #bosses) * ROW_H + inset.bottom,
+            scrollFixedHeight = YAB.GetBusinessTabHeight() + GetHeaderHeight(context) + inset.bottom,
+            minContentHeight = YAB.GetBusinessTabHeight() + GetHeaderHeight(context) + ROW_H + inset.bottom,
+            naturalContentHeight = YAB.GetBusinessTabHeight() + GetHeaderHeight(context) + math.max(1, #bosses) * ROW_H + inset.bottom,
             fixedLeftWidth = fixedWidth,
             fixedTopHeight = YAB.GetBusinessTabHeight() + GetHeaderHeight(context),
             horizontalOverflow = "paginate", verticalOverflow = "content",
@@ -920,9 +920,9 @@ function YAB.GetAccountSurfaceMetrics(context)
         minContentWidth = math.max(360, fixedWidth + (showBossColumns and BOSS_WIDTH or 0) + inset.left + inset.right),
         naturalContentWidth = fixedWidth + bossWidth + inset.left + inset.right,
         scrollContentHeight = (summaryRows + #keys) * ROW_H,
-        scrollFixedHeight = inset.top + YAB.GetBusinessTabHeight() + Theme.Table.headerHeight + Theme.Space.xs + inset.bottom,
-        minContentHeight = inset.top + YAB.GetBusinessTabHeight() + Theme.Table.headerHeight + Theme.Space.xs + ROW_H + inset.bottom,
-        naturalContentHeight = inset.top + YAB.GetBusinessTabHeight() + Theme.Table.headerHeight + Theme.Space.xs + math.max(1, summaryRows + #keys) * ROW_H + inset.bottom,
+        scrollFixedHeight = YAB.GetBusinessTabHeight() + Theme.Table.headerHeight + inset.bottom,
+        minContentHeight = YAB.GetBusinessTabHeight() + Theme.Table.headerHeight + ROW_H + inset.bottom,
+        naturalContentHeight = YAB.GetBusinessTabHeight() + Theme.Table.headerHeight + math.max(1, summaryRows + #keys) * ROW_H + inset.bottom,
         fixedLeftWidth = fixedWidth,
         fixedTopHeight = YAB.GetBusinessTabHeight() + Theme.Table.headerHeight,
         horizontalOverflow = "content", verticalOverflow = "content",

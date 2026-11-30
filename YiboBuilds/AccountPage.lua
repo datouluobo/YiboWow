@@ -2231,7 +2231,7 @@ local function LayoutMain(parent, characters)
     if compact then
         local toolbar = parent.buildsToolbar
         local toolbarWidth = mainWidth - Theme.Space.sm * 2
-        toolbar:SetHeight(Theme.Size.compact * 2 + Theme.Space.xxs)
+        toolbar:SetHeight(Theme.Size.compact * 2 + Theme.Space.xs)
         toolbar.primary:ClearAllPoints(); toolbar.primary:SetPoint("TOPLEFT")
         toolbar.secondary:ClearAllPoints(); toolbar.secondary:SetPoint("TOPLEFT", toolbar.primary, "TOPRIGHT", 0, 0)
         local specWidth = math.max(1, math.min(94, math.floor((toolbarWidth - 112) / 2)))
@@ -2250,18 +2250,18 @@ local function LayoutMain(parent, characters)
     end
     local footer = parent.buildsFooter
     footer.stacked = detailWidth < 440
-    local footerHeight = footer.stacked and (Theme.Size.standard * 2 + Theme.Space.xxs) or Theme.Size.standard
+    local footerHeight = footer.stacked and (Theme.Size.standard * 2 + Theme.Space.xs) or Theme.Size.standard
     footer:ClearAllPoints(); footer:SetPoint("BOTTOMLEFT", parent.buildsMain, "BOTTOMLEFT", Theme.Space.sm, Theme.Space.sm)
     footer:SetSize(detailWidth, footerHeight)
     parent.buildsEquipment:ClearAllPoints()
-    parent.buildsEquipment:SetPoint("TOPLEFT", parent.buildsToolbar, "BOTTOMLEFT", 0, -Theme.Space.sm)
+    parent.buildsEquipment:SetPoint("TOPLEFT", parent.buildsToolbar, "BOTTOMLEFT", 0, -Theme.Space.xs)
     parent.buildsEquipment:SetPoint("BOTTOMLEFT", footer, "TOPLEFT", 0, Theme.Space.xs)
     if compact then
         parent.buildsEquipment:SetWidth(equipmentWidth)
         parent.buildsBuild:ClearAllPoints(); parent.buildsBuild:SetAllPoints(parent.buildsEquipment)
         parent.buildsEquipment.layoutWidth, parent.buildsBuild.layoutWidth = equipmentWidth, equipmentWidth
         parent.buildsBuild.layoutHeight = math.max(1, availableHeight - inset.top - inset.bottom
-            - parent.buildsToolbar:GetHeight() - Theme.Space.sm * 3 - footerHeight - Theme.Space.xs)
+            - parent.buildsToolbar:GetHeight() - Theme.Space.sm * 2 - footerHeight - Theme.Space.xs * 2)
     else
         parent.buildsEquipment:SetWidth(equipmentWidth)
         parent.buildsEquipment.layoutWidth = equipmentWidth

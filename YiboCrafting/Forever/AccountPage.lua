@@ -133,7 +133,7 @@ function Page:Create(parent)
 end
 
 local function Layout(parent, ui, context, summary)
-    local inset, gap, step = Theme.Space.sm, Theme.Space.xs, Theme.Size.standard + Theme.Space.xs
+    local inset, gap, step = Theme.Geometry.mainInset, Theme.Space.xs, Theme.Size.standard + Theme.Space.xs
     local width = (context.surfaceAvailableWidth or parent:GetWidth()) - inset * 2
     local top = inset
     ui.refresh:SetShown(not context.preview)

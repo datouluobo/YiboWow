@@ -8,7 +8,8 @@ local Helpers = AccountView._internal
 local AddText = Helpers.AddText
 local Copy = Helpers.Copy
 local PageEnabled = Helpers.PageEnabled
-local SUMMARY_TOP, SUMMARY_PITCH, ACTION_PITCH = 40, 30, 32
+local INSET = Theme.Geometry.mainInset
+local SUMMARY_TOP, SUMMARY_PITCH, ACTION_PITCH = INSET + Theme.Size.compact + Theme.Space.xs, 30, 32
 
 local function CreateOverviewRow(parent, index, titleWidth)
     local row = CreateFrame("Button", nil, parent, "BackdropTemplate")
@@ -46,7 +47,7 @@ local function CreateOverview(parent)
     parent.scroll:HookScript("OnSizeChanged", function(_, width)
         content:SetWidth(math.max(1, width))
     end)
-    parent.heading = AddText(content, "GameFontNormalLarge", nil, COLORS.text); parent.heading:SetPoint("TOPLEFT", 12, -12); parent.heading:SetText(Core:Text("CORE.ADDON_SUMMARIES"))
+    parent.heading = AddText(content, "GameFontNormalLarge", nil, COLORS.text); parent.heading:SetPoint("TOPLEFT", INSET, -INSET); parent.heading:SetText(Core:Text("CORE.ADDON_SUMMARIES"))
     parent.characterSummary = AddText(content, "GameFontNormalSmall", nil, COLORS.muted); parent.characterSummary:Hide()
     parent.actionHeading = AddText(content, "GameFontNormalSmall", nil, COLORS.muted); parent.actionHeading:SetPoint("TOPLEFT", 20, -47); parent.actionHeading:SetText(Core:Text("CORE.NEXT_ACTIONS"))
     parent.lines = {}
@@ -98,15 +99,15 @@ local function RefreshOverview(parent, context)
             local y = -SUMMARY_TOP - ((index - 1) * SUMMARY_PITCH)
             button = CreateOverviewRow(parent.content, index, 125)
             button:SetHeight(SUMMARY_PITCH)
-            button:SetPoint("TOPLEFT", 12, y)
-            button:SetPoint("TOPRIGHT", -12, y)
+            button:SetPoint("TOPLEFT", INSET, y)
+            button:SetPoint("TOPRIGHT", -INSET, y)
             parent.lines[index] = button
         end
         button.title:SetText(line.title); button.text:SetText(line.text); button.pageID = line.pageID; button:Show()
     end
     for index = #lines + 1, #parent.lines do parent.lines[index]:Hide() end
-    local actionBase = SUMMARY_TOP + #lines * SUMMARY_PITCH + Theme.Space.xs
-    parent.actionHeading:ClearAllPoints(); parent.actionHeading:SetPoint("TOPLEFT", 12, -actionBase)
+    local actionBase = SUMMARY_TOP + #lines * SUMMARY_PITCH + (#lines > 0 and Theme.Space.md or 0)
+    parent.actionHeading:ClearAllPoints(); parent.actionHeading:SetPoint("TOPLEFT", INSET, -actionBase)
     local actionLimit = 8
     if context and context.preview then
         -- 悬停预览没有滚动区。按当前内容区高度收紧行动条数，确保每一条
@@ -133,7 +134,7 @@ local function RefreshOverview(parent, context)
         local y = -contentHeight
         button.title:SetWidth(math.max(1, math.min(320, math.floor((paneWidth - 48) * 0.42))))
         button.title:SetWordWrap(not context.preview)
-        button:ClearAllPoints(); button:SetPoint("TOPLEFT", parent.content, "TOPLEFT", 12, y); button:SetPoint("TOPRIGHT", parent.content, "TOPRIGHT", -12, y)
+        button:ClearAllPoints(); button:SetPoint("TOPLEFT", parent.content, "TOPLEFT", INSET, y); button:SetPoint("TOPRIGHT", parent.content, "TOPRIGHT", -INSET, y)
         button.title:SetText((action.pageTitle or Core:Text("CORE.ADDON")) .. " · " .. (action.title or Core:Text("CORE.CHARACTER"))); button.text:SetText(action.text or "")
         local height = context.preview and ACTION_PITCH or math.max(ACTION_PITCH, button.title:GetStringHeight() + 6)
         button:SetHeight(height)
@@ -141,7 +142,7 @@ local function RefreshOverview(parent, context)
         button.pageID = action.pageID; button:Show()
     end
     for index = visibleActionCount + 1, #parent.actions do parent.actions[index]:Hide() end
-    contentHeight = contentHeight + Theme.Space.xs
+    contentHeight = contentHeight + INSET
     parent.content:SetSize(math.max(1, parent.scroll:GetWidth() or 1), math.max(1, contentHeight))
     parent.scroll:SetContentHeight(parent.content:GetHeight())
     parent.scroll:RefreshScrollbar()

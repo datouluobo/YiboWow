@@ -393,20 +393,20 @@ function UI:Owners(root, characters, entries, state, x, top, width, height)
         if root.renderedTab ~= "history" or Addon.HistoryModel:HasHistory(character) then list[#list + 1] = character end
     end
     local current = Core.Characters:GetCurrent({ identityOnly = true })
-    local contentHeight = #list * 42
+    local contentHeight = #list * 40 + math.max(0, #list - 1) * Theme.Space.xxs
     local rowWidth = Core.AccountView:GetScrollSurfaceWidth({ surfaceAvailableWidth = width }, root.owners, contentHeight, 0)
     for index, character in ipairs(list) do
         local row = root.ownerRows[index]
         if not row then
             row = CreateFrame("Button", nil, root.ownersContent, "BackdropTemplate")
-            Theme:ApplyPixelBackdrop(row) -- 2-unit gap between owner cards: standalone border.
+            Theme:ApplyPixelBackdrop(row) -- compact gap between owner cards: standalone border.
             row.icon = row:CreateTexture(nil, "ARTWORK"); row.icon:SetSize(24, 24); row.icon:SetPoint("LEFT", 6, 0)
             row.name = Text(row); row.meta = Text(row, Theme.Font.meta, Theme.Colors.muted)
             row.risk = Text(row, Theme.Font.meta, Theme.Colors.warning)
             row.current = Text(row, Theme.Font.meta, Theme.Colors.accent); row.current:SetText("●"); row.current:SetPoint("RIGHT", -5, 0)
             root.ownerRows[index] = row
         end
-        Place(row, 0, (index - 1) * 42, rowWidth, 40)
+        Place(row, 0, (index - 1) * (40 + Theme.Space.xxs), rowWidth, 40)
         local searching = (state.search or ""):find("%S") ~= nil
         local selected = not searching and state.character == character.id
         row:SetBackdropColor(unpack(selected and Theme.Colors.selected or Theme:GetDataRowColor(index)))
@@ -616,7 +616,9 @@ function UI:Refresh(parent, context)
         root.renderedTab = workspace.tab
     end
     local state = workspace[workspace.tab]
-    local width = math.max(1, (context.surfaceAvailableWidth or parent:GetWidth()) - 16)
+    local inset, rowGap = Theme.Geometry.mainInset, Theme.Space.xs
+    local firstRow = inset + Theme.Size.action + rowGap
+    local width = math.max(1, (context.surfaceAvailableWidth or parent:GetWidth()) - inset * 2)
     local height = math.max(1, parent:GetHeight())
     -- Keep the shared input visible while typing: its OnHide releases focus.
     if workspace.tab == "overview" then root.search:Hide() end
@@ -630,8 +632,9 @@ function UI:Refresh(parent, context)
     -- composition text and the user's caret untouched.
     if changedTab or root.searchQuery ~= query then root.search:SetValue(query); root.searchQuery = query end
     root.summary:Show(); root.heading:Show(); root.note:Show()
-    local left, contentWidth, top = 8, width, 104
-    Place(root.heading, 8, 44, width, 24); Place(root.note, 8, 72, width, 22)
+    local left, contentWidth, top = inset, width, firstRow
+    Place(root.heading, inset, firstRow, width, 24)
+    Place(root.note, inset, firstRow + 24 + Theme.Space.xxs, width, 22)
     local data, fields, entries, characters, rowHeight = {}, {}, {}, Model:Characters(context), 46
     local rosterWidth = 136
     if workspace.tab ~= "overview" then
@@ -642,7 +645,7 @@ function UI:Refresh(parent, context)
     local detailLeft = math.min(238, rosterWidth + 24, math.floor(width * 0.35))
     if workspace.tab == "overview" then
         local summaryContext = setmetatable({ characters = characters, preview = false }, { __index = context })
-        Place(root.overview, 0, 38, width + 8, math.max(1, height - 80)); root.overview:Show()
+        Place(root.overview, 0, firstRow, width + inset * 2, math.max(1, height - firstRow - Theme.Size.standard - rowGap - inset)); root.overview:Show()
         root.overview.pageState = state
         Addon.AccountPage:RefreshSummary(root.overview, summaryContext)
         root.overview.alertExpired = false
@@ -653,7 +656,7 @@ function UI:Refresh(parent, context)
         Place(root.empty, 16, 110, width - 16, 48); root.empty:SetShown(#characters == 0 or root.overview.mailColumnsHidden)
     elseif workspace.tab == "inbox" then
         Addon.WorkspaceState:ValidateCharacters(characters)
-        left = detailLeft; contentWidth = width - left + 8
+        left = detailLeft; contentWidth = width - left + inset
         local global = (state.search or ""):find("%S") ~= nil
         entries = Model:GetMails(context, state)
         data = state.mode == "items" and Model:GetGroups(entries, state.sort, state.search) or entries
@@ -662,10 +665,11 @@ function UI:Refresh(parent, context)
         root.heading:SetText(global and (Addon:T("UI.TEXT_0128") .. #characters .. Addon:T("UI.TEXT_0509")) or (selected and Identity(selected) or (Addon:T("UI.TEXT_0137") .. #characters .. Addon:T("UI.TEXT_0509"))))
         root.note:SetText(global and Addon:T("UI.TEXT_0326")
             or (selected and Model:Coverage(selected) or Addon:T("UI.TEXT_0354")))
-        Place(root.heading, left, 44, contentWidth, 24); Place(root.note, left, 72, contentWidth, 22)
+        Place(root.heading, left, firstRow, contentWidth, 24)
+        Place(root.note, left, firstRow + 24 + Theme.Space.xxs, contentWidth, 22)
         root.note:SetWordWrap(true); root.note:SetHeight(0)
         local noteHeight = math.max(22, root.note:GetStringHeight()); root.note:SetHeight(noteHeight)
-        top = math.max(top, 72 + noteHeight + 10)
+        top = math.max(top, firstRow + 24 + Theme.Space.xxs + noteHeight + rowGap)
         local searchWidth = math.max(1, contentWidth - FlowWidth(root.clear, 100) - Theme.Space.xxs)
         top = Flow({ { root.search, searchWidth, root.clear, 100 } }, left, top, contentWidth)
         Enable(root.clear, query ~= "" or state.source ~= "all" or state.kind ~= "all" or state.risk ~= "all" or state.scope ~= "latest")
@@ -684,12 +688,12 @@ function UI:Refresh(parent, context)
         if state.mode == "items" then root.summary:SetText(root.summary:GetText() .. " · " .. #data .. Addon:T("UI.TEXT_0095")) end
         fields = self:Columns(root, "inbox", global or not state.character)
     else
-        left = detailLeft; contentWidth = width - left + 8
+        left = detailLeft; contentWidth = width - left + inset
         root.heading:SetText(Addon:T("UI.TEXT_0170"))
         root.note:SetText(Addon:T("HISTORY.RETENTION_NOTE", Addon.db.settings.historyDays))
         root.note:SetWordWrap(true); root.note:SetHeight(0)
         local noteHeight = math.max(22, root.note:GetStringHeight()); root.note:SetHeight(noteHeight)
-        top = math.max(top, 72 + noteHeight + 10)
+        top = math.max(top, firstRow + 24 + Theme.Space.xxs + noteHeight + rowGap)
         local options, valid = { { value = "auction", label = Addon:T("HISTORY.SOURCE_AUCTION") }, { value = "all", label = Addon:T("HISTORY.PARTICIPANT_ALL") } }, state.participant == nil or state.participant == "all"
         for _, character in ipairs(context.characters) do
             if Addon.HistoryModel:HasHistory(character) then
@@ -712,15 +716,16 @@ function UI:Refresh(parent, context)
             { root.direction, 110, newGroup = true }, { root.kind, 125 }, { root.content, 110 }, { root.result, 115 },
         }, left, top, contentWidth)
         data = Addon.HistoryModel:Query(context, state); fields = self:Columns(root, "history", true); rowHeight = 38
-        Place(root.heading, left, 44, contentWidth, 24); Place(root.note, left, 72, contentWidth, 22)
+        Place(root.heading, left, firstRow, contentWidth, 24)
+        Place(root.note, left, firstRow + 24 + Theme.Space.xxs, contentWidth, 22)
         root.summary:SetText(Addon:T("HISTORY.RESULT_COUNT", #data))
     end
     if workspace.tab ~= "overview" then
         Place(root.summary, left, top, contentWidth, 1); root.summary:SetWordWrap(true); root.summary:SetHeight(0)
         local summaryHeight = math.max(26, root.summary:GetStringHeight())
-        root.summary:SetHeight(summaryHeight); top = top + summaryHeight + 8
+        root.summary:SetHeight(summaryHeight); top = top + summaryHeight + Theme.Space.xxs
         root.data, root.capacity = data, math.max(1, math.floor((height - top - 76) / rowHeight))
-        if workspace.tab == "inbox" or workspace.tab == "history" then self:Owners(root, characters, workspace.tab == "history" and data or entries, state, 8, 44, left - 24, height - 94) end
+        if workspace.tab == "inbox" or workspace.tab == "history" then self:Owners(root, characters, workspace.tab == "history" and data or entries, state, inset, firstRow, left - inset - Theme.Space.sm, height - firstRow - inset) end
         root.total = #data
         if state.detail then
             self:Detail(root, state, data, left, top, contentWidth, math.max(1, height - top - 48))
@@ -728,8 +733,8 @@ function UI:Refresh(parent, context)
         else
             local items = workspace.tab == "inbox" and state.mode == "items"
             local pitch, columns = 46, 1
-            local viewportTop = top + (items and 0 or 30)
-            local viewportHeight = math.max(1, height - viewportTop - (workspace.returnTo and 48 or 12))
+            local viewportTop = top + (items and 0 or 28)
+            local viewportHeight = math.max(1, height - viewportTop - (workspace.returnTo and (Theme.Size.standard + rowGap + inset) or inset))
             local offsets, heights, contentHeight, fittedFields
             local function MeasureList(listWidth)
                 fittedFields = fields
@@ -772,11 +777,11 @@ function UI:Refresh(parent, context)
                 or (state.mode == "items" and Addon:T("UI.TEXT_0431") or Addon:T("UI.TEXT_0429")))))
         end
     end
-    Place(root.back, width - 64, height - 38, 72, 30)
+    Place(root.back, width + inset - 72, height - Theme.Size.standard - inset, 72, Theme.Size.standard)
     local overview = workspace.tab == "overview"
     root.previous:SetShown(overview); root.next:SetShown(overview); root.pages:SetShown(overview)
     if overview then
-        Place(root.previous, left, height - 38, 90, 30); Place(root.next, left + 98, height - 38, 90, 30)
+        Place(root.previous, left, height - Theme.Size.standard - inset, 90, Theme.Size.standard); Place(root.next, left + 90 + Theme.Space.xxs, height - Theme.Size.standard - inset, 90, Theme.Size.standard)
         Place(root.pages, left + 198, height - 36, contentWidth - 278, 26)
         root.pages:SetText(Addon:T("OVERVIEW.PAGE_STATUS", state.page, root.pageCount, root.total))
         Enable(root.previous, state.page > 1); Enable(root.next, state.page < root.pageCount)

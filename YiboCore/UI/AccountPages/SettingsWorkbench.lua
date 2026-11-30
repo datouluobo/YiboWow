@@ -16,15 +16,15 @@ local ArchiveFieldVisible = Helpers.ArchiveFieldVisible
 local GetPreviewFieldVisible = Helpers.GetPreviewFieldVisible
 local PROFILE_FILTER_LABELS = Core.Locale:Bind(function() return { all = Core:Text("CORE.ALL_CHARACTERS"), profiled = Core:Text("CORE.WITH_PROFILES"), missing = Core:Text("CORE.WITHOUT_PROFILES") } end)
 local function CreateSettings(parent)
-    parent.heading = AddText(parent, "GameFontNormalLarge", nil, COLORS.text); parent.heading:SetPoint("TOPLEFT", 12, -8)
+    parent.heading = AddText(parent, "GameFontNormalLarge", nil, COLORS.text); parent.heading:SetPoint("TOPLEFT", Theme.Geometry.mainInset, -Theme.Geometry.mainInset)
     parent.heading:SetHeight(Theme.Size.compact)
     local resetPosition = Core:Text("CORE.RESET_WINDOW_POSITION")
     parent.resetLayout = CreateChromeButton(parent, Theme:MeasureText(Theme.Font.body, resetPosition) + 24, 22, resetPosition)
-    parent.resetLayout:SetPoint("TOPRIGHT", -20, -12)
+    parent.resetLayout:SetPoint("TOPRIGHT", -Theme.Geometry.mainInset, -Theme.Geometry.mainInset)
     parent.resetLayout:SetScript("OnClick", function() AccountView:ResetWindowLayout() end)
     parent.scroll = Theme:CreateScrollFrame(parent)
-    parent.scroll:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, -42)
-    parent.scroll:SetPoint("BOTTOMRIGHT", -Theme.Space.xs, 14)
+    parent.scroll:SetPoint("TOPLEFT", parent, "TOPLEFT", Theme.Geometry.mainInset, -(Theme.Geometry.mainInset + Theme.Size.standard + Theme.Space.xs))
+    parent.scroll:SetPoint("BOTTOMRIGHT", -Theme.Geometry.mainInset, Theme.Geometry.mainInset)
     parent.content = CreateFrame("Frame", nil, parent.scroll); parent.content:SetWidth(620); parent.scroll:SetScrollChild(parent.content)
     parent.rows = {}
     parent.rowPools = {}
@@ -172,7 +172,7 @@ local function RefreshSettings(parent, context)
     -- may stay compact, but hosted plugin sections can use the spare width
     -- instead of leaving a narrow legacy panel stranded on the left.
     local availableWidth = context and context.surfaceAvailableWidth or parent:GetWidth()
-    parent.content:SetWidth(math.max(1, availableWidth - 12 - Theme.Space.xs - Theme.Geometry.scrollbarGutter - 4))
+    parent.content:SetWidth(math.max(1, availableWidth - Theme.Geometry.mainInset * 2 - Theme.Geometry.scrollbarGutter - Theme.Space.xxs))
     local targetID = AccountView.settingsTargetPageID or "display"
     local settingsOnlyID = type(targetID) == "string" and targetID:match("^addon%-settings:(.+)$")
     local selected = AccountView._pages[targetID]
@@ -190,7 +190,8 @@ local function RefreshSettings(parent, context)
     local titles = { bar = Core:Text("ENTRY.TAB_BAR"), general = Core:Text("CORE.CORE_SETTINGS"), display = Core:Text("CORE.DISPLAY_ENTRIES_385"), sorting = Core:Text("CORE.CHARACTERS_SORTING_386"), core = Core:Text("CORE.WINDOW_387") }
     parent.heading:SetText(titles[targetID] or ((selected and selected.title) or (settingsOnly and settingsOnly.title) or Core:Text("CORE.ADDON_388")) .. Core:Text("CORE.SETTINGS_389"))
     parent.resetLayout:SetShown(coreMode)
-    parent.heading:SetPoint("TOPRIGHT", coreMode and -(parent.resetLayout:GetWidth() + 28) or -20, -10)
+    local headingRight = Theme.Geometry.mainInset + (coreMode and (parent.resetLayout:GetWidth() + Theme.Space.sm) or 0)
+    parent.heading:SetPoint("TOPRIGHT", -headingRight, -Theme.Geometry.mainInset)
 
     local index, y, gridColumn = 0, 0, 0
     local function RefreshVisibleSettings()
@@ -199,14 +200,14 @@ local function RefreshSettings(parent, context)
         if parent:IsShown() and AccountView.activePageID == "settings"
             and (AccountView.settingsTargetPageID or "display") == targetID then AccountView:RefreshPage() end
     end
-    local gridGap, gridMinimum = 16, 230
+    local gridGap, gridMinimum = Theme.Space.md, 230
     local gridColumns = math.max(1, math.floor((parent.content:GetWidth() + gridGap) / (gridMinimum + gridGap)))
     local compactForm = displayMode or generalMode or barMode or sortingMode
     local gridWidth = math.floor((parent.content:GetWidth() - gridGap * (gridColumns - 1)) / gridColumns)
     local gridHeight = Theme.Size.standard
     local function FinishGridRow()
         if gridColumn ~= 0 then
-            y = y + gridHeight + 4
+            y = y + gridHeight + Theme.Space.xs
             gridColumn, gridHeight = 0, Theme.Size.standard
         end
     end
@@ -224,7 +225,7 @@ local function RefreshSettings(parent, context)
             FinishGridRow()
             local width = parent.content:GetWidth() - 4
             row:ClearAllPoints(); row:SetPoint("TOPLEFT", 2, -y); row:SetWidth(width)
-            y = y + height + 4
+            y = y + height + Theme.Space.xs
             return width
         end
         row:ClearAllPoints()
@@ -237,10 +238,11 @@ local function RefreshSettings(parent, context)
     end
     local function Heading(text)
         FinishGridRow()
+        if y > 0 then y = y + Theme.Space.xs end
         index = index + 1; local row = SettingsRow(parent, index, "heading"); PlaceSettingsRow(row, y)
         row:SetWidth(math.max(1, parent.content:GetWidth() - 4)); row:SetWordWrap(true)
         row:SetText(text); row:SetTextColor(unpack(COLORS.text)); row:Show()
-        y = y + math.max(28, row:GetStringHeight() + 10)
+        y = y + math.max(Theme.Size.compact, row:GetStringHeight()) + Theme.Space.xs
     end
     local function Note(text)
         FinishGridRow()
@@ -673,7 +675,7 @@ local function RefreshSettings(parent, context)
         local byID = {}
         for _, character in ipairs(Core.Characters:GetAllCached({ identityOnly = true })) do byID[character.id] = character end
         local order = AccountView:GetCustomCharacterOrder()
-        local orderGap, orderMinimum = 16, 520
+        local orderGap, orderMinimum = Theme.Space.md, 520
         local orderColumns = math.max(1, math.floor((parent.content:GetWidth() + orderGap) / (orderMinimum + orderGap)))
         local orderWidth = math.floor((parent.content:GetWidth() - orderGap * (orderColumns - 1)) / orderColumns)
         -- Keep the order editor inside the visible workbench whenever possible.

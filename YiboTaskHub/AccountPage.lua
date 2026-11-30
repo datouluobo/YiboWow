@@ -146,10 +146,12 @@ function Page:Stats(rows)
 end
 
 -- Spend the available row slots on the actual section bars on each page.
-function Page:Slice(rows, requestedPage, height)
+function Page:Slice(rows, requestedPage, height, extraToolbarHeight)
     if #rows == 0 then return 1, 0, 1, 1 end
     local h, ranges, first = Theme().Table.rowHeight, {}, 1
-    local slots = math.max(2, math.floor((height - 2 * h - Theme().Table.headerHeight - 16) / h))
+    local theme = Theme()
+    local spacing = theme.Geometry.mainInset + theme.Space.xs * 2
+    local slots = math.max(2, math.floor((height - 2 * h - theme.Table.headerHeight - spacing - (extraToolbarHeight or 0)) / h))
     while first <= #rows do
         local used = #ranges == 0 and rows[first].section == "others" and 1 or 0
         local last, section = first - 1, nil
@@ -249,7 +251,7 @@ function Page.Create(frame)
     local theme = Theme()
     frame.rows, frame.bars, frame.expanded = {}, {}, {}
     frame.source = theme:CreateDropdown(frame, 182, {})
-    frame.source:SetPoint("TOPLEFT", 4, -4); frame.source:SetHeight(theme.Table.rowHeight)
+    frame.source:SetPoint("TOPLEFT", theme.Geometry.mainInset, 0); frame.source:SetHeight(theme.Table.rowHeight)
     frame.source:SetMenuPageSize(8)
     frame.workFilter = theme:CreateDropdown(frame, 140, {
         { value = "all", label = Addon:T("TEXT.STATUS_ALL.3A6C62") }, { value = "ready", label = Addon:T("TEXT.ACTIONABLE_READY.D5698D") },
@@ -257,7 +259,7 @@ function Page.Create(frame)
     })
     frame.workFilter:SetPoint("LEFT", frame.source, "RIGHT", theme.Space.xxs, 0); frame.workFilter:SetHeight(theme.Table.rowHeight)
     frame.summary = theme:CreateText(frame, theme.Font.assist, theme.Colors.text)
-    frame.summary:SetPoint("LEFT", frame.workFilter, "RIGHT", theme.Space.sm, 0); frame.summary:SetPoint("RIGHT", frame, "RIGHT", -4, 0)
+    frame.summary:SetPoint("LEFT", frame.workFilter, "RIGHT", theme.Space.sm, 0); frame.summary:SetPoint("RIGHT", frame, "RIGHT", -theme.Geometry.mainInset, 0)
     frame.summary:SetJustifyH("RIGHT")
     frame.header = Band(frame)
     frame.header.fill:SetColorTexture(unpack(theme.Colors.toolbar))
@@ -266,9 +268,9 @@ function Page.Create(frame)
     frame.next = theme:CreateButton(frame, math.max(58, theme:MeasureText(theme.Font.body, nextLabel) + 16), nextLabel, "secondary")
     frame.previous:SetHeight(theme.Table.rowHeight); frame.next:SetHeight(theme.Table.rowHeight)
     frame.previous:SetPoint("BOTTOMRIGHT", frame.next, "BOTTOMLEFT", -4, 0)
-    frame.next:SetPoint("BOTTOMRIGHT", -4, 4)
+    frame.next:SetPoint("BOTTOMRIGHT", -theme.Geometry.mainInset, theme.Geometry.mainInset)
     frame.footer = theme:CreateText(frame, theme.Font.assist, theme.Colors.muted)
-    frame.footer:SetPoint("BOTTOMLEFT", 4, 4); frame.footer:SetPoint("RIGHT", frame.previous, "LEFT", -8, 0); frame.footer:SetHeight(theme.Table.rowHeight)
+    frame.footer:SetPoint("BOTTOMLEFT", theme.Geometry.mainInset, theme.Geometry.mainInset); frame.footer:SetPoint("RIGHT", frame.previous, "LEFT", -8, 0); frame.footer:SetHeight(theme.Table.rowHeight)
     frame.previous:SetScript("OnClick", function() frame.pageIndex = (frame.pageIndex or 1) - 1; Page.Refresh(frame, frame.context) end)
     frame.next:SetScript("OnClick", function() frame.pageIndex = (frame.pageIndex or 1) + 1; Page.Refresh(frame, frame.context) end)
     frame.source:SetOnValueChanged(function(id)
@@ -305,7 +307,7 @@ function Page.Refresh(frame, context)
     frame.taskPreview:Hide()
     frame.source:Show(); frame.workFilter:Show(); frame.summary:Show(); frame.header:Show(); frame.footer:Show()
     local theme, h = Theme(), Theme().Table.rowHeight
-    local width = math.max(1, (context.surfaceAvailableWidth or frame:GetWidth()) - 8)
+    local width = math.max(1, (context.surfaceAvailableWidth or frame:GetWidth()) - theme.Geometry.mainInset * 2)
     local value = SnapshotForSurface(context)
     context.taskHubSnapshot = nil
     frame.value = value
@@ -313,25 +315,39 @@ function Page.Refresh(frame, context)
     local rows = Page:Organize(rawRows, frame.expanded)
     if Page.resetPage then frame.pageIndex = 1; Page.resetPage = nil end
     frame.displayRows = rows
-    local first, last, page, pages = Page:Slice(rows, frame.pageIndex, frame:GetHeight())
-    local viewed = {}
-    for index = first, last do viewed[#viewed + 1] = rows[index] end
-    Addon.Reminders:Acknowledge(viewed)
-    frame.pageIndex = page
     local choices = { { value = "all", label = Addon:T("TEXT.SOURCE_ALL.32691E") } }
     for _, source in ipairs(value.sources) do choices[#choices + 1] = { value = source.id, label = Addon:T("TEXT.SOURCE.64B3B5") .. source.title } end
     frame.source:SetOptions(choices); frame.source:SetValue(Addon.db.settings.sourceFilter)
     frame.workFilter:SetValue(Addon.db.settings.workFilter)
     local countRows, sections = {}, { current = {}, others = {} }
     for _, pair in ipairs(rawRows) do countRows[#countRows + 1] = pair.row; sections[pair.section][#sections[pair.section] + 1] = pair.row end
-    frame.summary:SetText(Addon.Presentation:CountText(Addon.Presentation:Counts(countRows), Page:Stats(rawRows), true))
-    frame.header:ClearAllPoints(); frame.header:SetPoint("TOPLEFT", 4, -(h + 8)); frame.header:SetSize(width, theme.Table.headerHeight)
+    local summary = Addon.Presentation:CountText(Addon.Presentation:Counts(countRows), Page:Stats(rawRows), true)
+    frame.summary:SetText(summary)
+    local filterWidth = frame.source:GetWidth() + frame.workFilter:GetWidth() + theme.Space.xxs
+    local summaryWrap = theme:MeasureText(theme.Font.assist, summary) + filterWidth + theme.Space.sm > width
+    frame.summary:ClearAllPoints()
+    if summaryWrap then
+        frame.summary:SetPoint("TOPLEFT", frame.source, "BOTTOMLEFT", 0, -theme.Space.xs)
+        frame.summary:SetPoint("RIGHT", -theme.Geometry.mainInset, 0)
+    else
+        frame.summary:SetPoint("LEFT", frame.workFilter, "RIGHT", theme.Space.sm, 0)
+        frame.summary:SetPoint("RIGHT", -theme.Geometry.mainInset, 0)
+    end
+    frame.summary:SetHeight(h)
+    local extraToolbarHeight = summaryWrap and (h + theme.Space.xs) or 0
+    local first, last, page, pages = Page:Slice(rows, frame.pageIndex, frame:GetHeight(), extraToolbarHeight)
+    local viewed = {}
+    for index = first, last do viewed[#viewed + 1] = rows[index] end
+    Addon.Reminders:Acknowledge(viewed)
+    frame.pageIndex = page
+    local headerTop = h + extraToolbarHeight + theme.Space.xs
+    frame.header:ClearAllPoints(); frame.header:SetPoint("TOPLEFT", theme.Geometry.mainInset, -headerTop); frame.header:SetSize(width, theme.Table.headerHeight)
     local fields = Addon.Presentation:Columns(context)
     local widths = ColumnWidths(fields, width, rows, context)
     PlaceCells(frame.header, fields, widths)
     for i, field in ipairs(fields) do frame.header.cells[i]:SetText(field.title) end
     for _, bar in ipairs(frame.bars) do bar:Hide() end
-    local y, rowIndex, barIndex, section = h + 8 + theme.Table.headerHeight, 0, 0, nil
+    local y, rowIndex, barIndex, section = headerTop + theme.Table.headerHeight, 0, 0, nil
     local function Section(title, key, character)
         barIndex = barIndex + 1
         local bar = frame.bars[barIndex]
@@ -348,7 +364,7 @@ function Page.Refresh(frame, context)
         if key then bar.cells[6]:SetText(Addon.Presentation:CountText(Addon.Presentation:Counts(sections[key]), nil, true)) end
         bar.fill:SetColorTexture(unpack(theme.Colors.toolbar))
         if character then Addon.Presentation:IdentityCell(bar, 1, character, context, title) end
-        bar:ClearAllPoints(); bar:SetPoint("TOPLEFT", 4, -y); bar:SetSize(width, h); bar:Show(); y = y + h
+        bar:ClearAllPoints(); bar:SetPoint("TOPLEFT", theme.Geometry.mainInset, -y); bar:SetSize(width, h); bar:Show(); y = y + h
     end
     if page == 1 and rows[1] and rows[1].section == "others" then
         local current = Addon.Core.Characters:GetCurrent({ identityOnly = true })
@@ -394,7 +410,7 @@ function Page.Refresh(frame, context)
         end
         local task = row.task
         band.task, band.row, band.group = task, row, pair.members and pair or nil
-        band:ClearAllPoints(); band:SetPoint("TOPLEFT", 4, -y); band:SetSize(width, h)
+        band:ClearAllPoints(); band:SetPoint("TOPLEFT", theme.Geometry.mainInset, -y); band:SetSize(width, h)
         band.fill:SetColorTexture(unpack(theme:GetDataRowColor(rowIndex)))
         Addon.Presentation:ResetIdentities(band)
         local workCell
@@ -454,7 +470,7 @@ function Page.GetSurfaceMetrics(context)
         if pair.section ~= previous then bars, previous = bars + 1, pair.section end
     end
     local theme = Theme()
-    local height = theme.Table.headerHeight + (count + bars + 2) * theme.Table.rowHeight + 16
+    local height = theme.Table.headerHeight + (count + bars + 2) * theme.Table.rowHeight + theme.Geometry.mainInset + theme.Space.xs * 2
     return { minContentWidth = 476, naturalContentWidth = 1040, minContentHeight = 180,
         naturalContentHeight = height, horizontalOverflow = "content", verticalOverflow = "none" }
 end

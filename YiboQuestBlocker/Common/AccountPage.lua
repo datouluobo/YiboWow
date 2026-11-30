@@ -99,7 +99,7 @@ local function PreferredCharacterWidth(context)
 end
 
 local function MainControls(width)
-    local pad, gap, height = Theme.Space.xs, Theme.Space.sm, Theme.Size.standard
+    local pad, gap, height = Theme.Space.xs, Theme.Space.xxs, Theme.Size.standard
     local available = math.max(1, width - pad * 2)
     local controls = {}
     for index, key in ipairs({ "PAGE.DAILY", "PAGE.NORMAL", "PAGE.HIDE_COMPLETE" }) do
@@ -111,9 +111,9 @@ local function MainControls(width)
     local x, y, positions = 0, 0, {}
     for index, natural in ipairs(controls) do
         local size = math.min(natural, available)
-        if x > 0 and x + size > available then x, y = 0, y + height + Theme.Space.xxs end
+        if x > 0 and x + size > available then x, y = 0, y + height + Theme.Space.xs end
         positions[index] = { x = pad + x, y = y, width = size }
-        x = x + size + gap
+        x = x + size + (index == 3 and Theme.Space.sm or gap)
     end
     local labelWidth = Theme:MeasureText(Theme.Font.assist, YQB.T("PAGE.QUEST_ID"))
     local addWidths = {
@@ -128,7 +128,7 @@ local function MainControls(width)
     local inputWidth = math.min(108, math.max(48, available - labelWidth - addWidths[1] - addWidths[2] - pad * 3))
     local secondRow = labelWidth + inputWidth + addWidths[1] + addWidths[2] + abandonWidth + pad * 4 > available
     return positions, y + height, { inputWidth, addWidths[1], addWidths[2], abandonWidth },
-        (secondRow and 2 or 1) * height + (secondRow and Theme.Space.xxs or 0)
+        (secondRow and 2 or 1) * height + (secondRow and Theme.Space.xs or 0)
 end
 
 local function ClearRows(instance)
@@ -360,16 +360,16 @@ function Page.Create(instance)
     })
     instance.level:SetPoint("RIGHT", -7, 0)
     instance.levelLabel = Text(instance.toolbar, "GameFontNormalSmall", COLORS.muted); instance.levelLabel:SetPoint("RIGHT", instance.level, "LEFT", -6, 0); instance.levelLabel:SetText(YQB.T("PAGE.LEVEL"))
-    instance.header = CreateFrame("Frame", nil, instance); instance.header:SetPoint("TOPLEFT", instance.toolbar, "BOTTOMLEFT", 0, -Theme.Space.sm); instance.header:SetPoint("TOPRIGHT", instance.toolbar, "BOTTOMRIGHT", 0, -Theme.Space.sm); instance.header:SetHeight(GROUP_H)
+    instance.header = CreateFrame("Frame", nil, instance); instance.header:SetPoint("TOPLEFT", instance.toolbar, "BOTTOMLEFT", 0, -Theme.Space.xs); instance.header:SetPoint("TOPRIGHT", instance.toolbar, "BOTTOMRIGHT", 0, -Theme.Space.xs); instance.header:SetHeight(GROUP_H)
     instance.header.bg = instance.header:CreateTexture(nil, "BACKGROUND"); instance.header.bg:SetAllPoints(); instance.header.bg:SetColorTexture(COLORS.chrome[1], COLORS.chrome[2], COLORS.chrome[3], 0.98)
     instance.headerTask = Text(instance.header, "GameFontNormalSmall", COLORS.muted); instance.headerTask:SetPoint("LEFT", 8, 0); instance.headerTask:SetText(YQB.T("PAGE.QUEST"))
     instance.headerGlobal = Text(instance.header, "GameFontNormalSmall", COLORS.muted); instance.headerGlobal:SetWidth(GLOBAL_W); instance.headerGlobal:SetJustifyH("CENTER"); instance.headerGlobal:SetText(YQB.T("PAGE.GLOBAL"))
-    instance.scroll = Theme:CreateScrollFrame(instance); instance.scroll:BindScrollbarGutter(instance.header); instance.scroll:SetPoint("TOPLEFT", instance.header, "BOTTOMLEFT", 0, -Theme.Space.xs)
+    instance.scroll = Theme:CreateScrollFrame(instance); instance.scroll:BindScrollbarGutter(instance.header); instance.scroll:SetPoint("TOPLEFT", instance.header, "BOTTOMLEFT", 0, 0)
     instance.content = CreateFrame("Frame", nil, instance.scroll); instance.content:SetWidth(700); instance.scroll:SetScrollChild(instance.content)
     instance.rows, instance.headerCharacters, instance.rowCount = {}, {}, 0
     instance.scopeButtons = {}
     instance.addPanel = CreateFrame("Frame", nil, instance, "BackdropTemplate"); instance.addPanel:SetPoint("BOTTOMLEFT", mainInset.left, mainInset.bottom); instance.addPanel:SetPoint("BOTTOMRIGHT", -mainInset.right, mainInset.bottom); instance.addPanel:SetHeight(29)
-    instance.scroll:SetPoint("BOTTOMRIGHT", instance.addPanel, "TOPRIGHT", 0, Theme.Space.sm)
+    instance.scroll:SetPoint("BOTTOMRIGHT", instance.addPanel, "TOPRIGHT", 0, Theme.Space.xs)
     Theme:ApplyPixelBackdrop(instance.addPanel, { background = true, pixels = 1 }); instance.addPanel:SetBackdropColor(COLORS.toolbar[1], COLORS.toolbar[2], COLORS.toolbar[3], 0.9); instance.addPanel:SetBackdropBorderColor(COLORS.line[1], COLORS.line[2], COLORS.line[3], 0.52)
     instance.manualLabel = Text(instance.addPanel, "GameFontNormalSmall", COLORS.muted, Theme.Font.assist); instance.manualLabel:SetPoint("LEFT", 7, 0); instance.manualLabel:SetText(YQB.T("PAGE.QUEST_ID"))
     instance.manual = Theme:CreateInput(instance.addPanel, { width = 108, height = 20, maxLetters = 12, numeric = true })
@@ -420,7 +420,7 @@ function Page.Refresh(instance, context)
         instance.pauseButton:SetState(paused and "selected" or "default")
         context:SetTitleBarControl(instance.pauseButton)
         instance.header:SetPoint("TOPLEFT", instance, "TOPLEFT", inset.left, -inset.top); instance.header:SetPoint("TOPRIGHT", instance, "TOPRIGHT", -inset.right, -inset.top)
-        instance.scroll:SetPoint("TOPLEFT", instance.header, "BOTTOMLEFT", 0, -Theme.Space.xs); instance.scroll:SetPoint("BOTTOMRIGHT", -inset.right, inset.bottom)
+        instance.scroll:SetPoint("TOPLEFT", instance.header, "BOTTOMLEFT", 0, 0); instance.scroll:SetPoint("BOTTOMRIGHT", -inset.right, inset.bottom)
     else
         -- Main-page controls are explicit fixed regions.  The matrix follows
         -- the toolbar by the documented 12px gap and stops 12px above the
@@ -452,8 +452,8 @@ function Page.Refresh(instance, context)
         for index, control in ipairs({ instance.manual, instance.addChar, instance.addGlobal, instance.abandon }) do
             control:SetWidth(widths[index])
         end
-        instance.header:SetPoint("TOPLEFT", instance.toolbar, "BOTTOMLEFT", 0, -Theme.Space.sm); instance.header:SetPoint("TOPRIGHT", instance.toolbar, "BOTTOMRIGHT", 0, -Theme.Space.sm)
-        instance.scroll:SetPoint("TOPLEFT", instance.header, "BOTTOMLEFT", 0, -Theme.Space.xs); instance.scroll:SetPoint("BOTTOMRIGHT", instance.addPanel, "TOPRIGHT", 0, Theme.Space.sm)
+        instance.header:SetPoint("TOPLEFT", instance.toolbar, "BOTTOMLEFT", 0, -Theme.Space.xs); instance.header:SetPoint("TOPRIGHT", instance.toolbar, "BOTTOMRIGHT", 0, -Theme.Space.xs)
+        instance.scroll:SetPoint("TOPLEFT", instance.header, "BOTTOMLEFT", 0, 0); instance.scroll:SetPoint("BOTTOMRIGHT", instance.addPanel, "TOPRIGHT", 0, Theme.Space.xs)
     end
     instance.title:SetText(YQB.T("PAGE.TITLE"))
     instance.daily:SetChecked(filters.showDaily); instance.normal:SetChecked(filters.showNormal); instance.hideComplete:SetChecked(filters.hideComplete)
@@ -572,8 +572,8 @@ function Page.GetSurfaceMetrics(context)
     local headerHeight = Theme:GetCharacterHeaderHeight(context)
     local width = (context.surfaceAvailableWidth or Theme.Geometry.compactAccountWidth - Theme:GetNavigationWidth()) - mainInset.left - mainInset.right
     local _, toolbarHeight, _, actionHeight = MainControls(width)
-    local mainFixedHeight = mainInset.top + toolbarHeight + Theme.Space.sm + headerHeight + Theme.Space.xs + Theme.Space.sm + actionHeight + mainInset.bottom
-    local previewFixedHeight = previewInset.top + headerHeight + Theme.Space.xs + previewInset.bottom
+    local mainFixedHeight = mainInset.top + toolbarHeight + Theme.Space.xs + headerHeight + Theme.Space.xs + actionHeight + mainInset.bottom
+    local previewFixedHeight = previewInset.top + headerHeight + previewInset.bottom
     return {
         minContentWidth = fixedWidth + (context:GetFieldVisible("characters") and COMPACT_CHARACTER_COL_W or 0) + sideInset.left + sideInset.right,
         naturalContentWidth = fixedWidth + characterColumns + sideInset.left + sideInset.right,

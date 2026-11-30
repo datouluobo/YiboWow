@@ -12,6 +12,8 @@
 
 2026-11-29 YiboCrafting Forever 0.3.0 通过 CAP-003 的 `item-resolver:2` 读取和按需请求物品信息，复用 CAP-004 的矩阵与悬停以及 CAP-009 双语资源。配套 Core Forever 0.4.0 / API14，基础能力缺失时在写库前停止。离线回放通过，客户端悬停和覆盖更新待验。[验收记录](../../YiboCrafting/Docs/Forever-专业与配方最小适配与验收.md#配方悬停与名称目录)
 
+2026-11-30 CAP-004 前端候选沿用 Core UITheme 的布局度量、页签、下拉菜单、托管设置和滚动接口。MoP／Forever 页面采用共享首层边距及页内分组间距，现有 API、能力门槛与加载入口沿用。本轮只涉及布局，离线回归通过，实机视觉待验，记部分接入。[验证范围](../../_NonRelease/CoreEnglishLayout/README.md#双端间距)
+
 2026-11-30 CAP-004 前端候选统一 Core 的直接页签与紧凑互斥控件。AltoBoss、Builds、Crafting、Currency、Mail、Reputation、TaskHub、Vault 在涉及范围内沿用 CreateBusinessTabs 或 CreateButton 的既有契约及最低版本。CAP-009 的 Builds 更新操作沿用 owner 双语资源。离线验证与构建预检通过，客户端待验，记部分接入。[验证范围](../../_NonRelease/CoreEnglishLayout/README.md#分段页签与三页布局)
 
 2026-11-28 Currency（CAP-001／004／009，MoP 1.1.4／Forever 0.2.0 工作树）。Forever 主窗复用已有图文宽度、角色范围、表头、分页与单元格提示。继续使用 API13、既有能力门槛及 owner 双语资源。双端离线与包检查通过，新布局的实机范围待验。[双端验收](../../YiboCurrency/Docs/双端货币目标-第三批验收.md#无限服跨角色主窗与货币列宽)

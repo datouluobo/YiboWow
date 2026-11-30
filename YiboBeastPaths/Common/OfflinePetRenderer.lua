@@ -101,16 +101,18 @@ function ns.CreateOfflinePetRenderer(core, text)
             OnChanged = function(value, userInput)
                 if userInput then searchQuery = value or ""; refresh() end
             end })
-        parent.search:SetPoint("TOPLEFT", parent.characterSelect, "TOPRIGHT", 8, 0)
+        parent.search:SetPoint("TOPLEFT", parent.characterSelect, "TOPRIGHT", theme.Space.xxs, 0)
         parent.familySelect = theme:CreateDropdown(parent, 145, {})
-        parent.familySelect:SetPoint("TOPLEFT", parent.search, "TOPRIGHT", 8, 0)
+        parent.familySelect:SetPoint("TOPLEFT", parent.search, "TOPRIGHT", theme.Space.xxs, 0)
         parent.familySelect:SetMenuPageSize(8)
         parent.familySelect:SetOnValueChanged(function(value) familyFilter = value or ""; refresh() end)
         parent.detail = CreateFrame("Frame", nil, parent, "BackdropTemplate")
         theme:ApplyPixelBackdrop(parent.detail, { background = true, pixels = 1 })
         parent.detail:SetBackdropColor(unpack(theme.Colors.panel)); parent.detail:SetBackdropBorderColor(unpack(theme.Colors.lineSoft))
-        parent.detail:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -8, -42)
-        parent.detail:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -8, 8)
+        local inset = theme.Geometry.mainInset
+        local top = inset + parent.characterSelect:GetHeight() + theme.Space.xs
+        parent.detail:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -inset, -top)
+        parent.detail:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -theme.Geometry.mainInset, theme.Geometry.mainInset)
         parent.detail:SetWidth(210)
         parent.detail.model = makeModel(parent.detail, 1.3)
         if parent.detail.model then parent.detail.model:SetPoint("TOPLEFT", 8, -8); parent.detail.model:SetPoint("TOPRIGHT", -8, -8); parent.detail.model:SetHeight(160) end
@@ -123,8 +125,8 @@ function ns.CreateOfflinePetRenderer(core, text)
         parent.detail.info:SetPoint("TOPLEFT", 12, -180); parent.detail.info:SetPoint("TOPRIGHT", -12, -180)
         parent.detail.info:SetWordWrap(true); parent.detail.info:SetJustifyV("TOP")
         parent.cards, parent.headers = {}, {}
-        parent.scroll:ClearAllPoints(); parent.scroll:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, -42)
-        parent.scroll:SetPoint("BOTTOMRIGHT", parent.detail, "BOTTOMLEFT", -8, 0)
+        parent.scroll:ClearAllPoints(); parent.scroll:SetPoint("TOPLEFT", parent.characterSelect, "BOTTOMLEFT", 0, -theme.Space.xs)
+        parent.scroll:SetPoint("BOTTOMRIGHT", parent.detail, "BOTTOMLEFT", -theme.Space.sm, 0)
         parent.scroll:HookScript("OnVerticalScroll", function() if parent.renderVisible then parent.renderVisible() end end)
         parent.scroll:HookScript("OnSizeChanged", function(_, width)
             if not width or width < 1 or math.abs(width - (parent.lastStableWidth or 0)) < 1 then return end
@@ -140,7 +142,7 @@ function ns.CreateOfflinePetRenderer(core, text)
     end
     local function renderMain(parent, context, row, invalidStore)
         local width = math.max(240, (parent.scroll:GetWidth() or 0) - 16)
-        local controlsWidth = math.max(1, (context.surfaceAvailableWidth or parent:GetWidth()) - 32)
+        local controlsWidth = math.max(1, (context.surfaceAvailableWidth or parent:GetWidth()) - theme.Geometry.mainInset * 2 - theme.Space.xxs * 2)
         parent.characterSelect:SetWidth(math.min(220, math.floor(controlsWidth * 0.39)))
         parent.search:SetWidth(math.min(190, math.floor(controlsWidth * 0.33)))
         parent.familySelect:SetWidth(math.min(145, math.floor(controlsWidth * 0.28)))
@@ -171,6 +173,7 @@ function ns.CreateOfflinePetRenderer(core, text)
             if group and group.items then heading = heading .. " · " .. text("OFFLINE_PET_COUNT", tostring(#group.items)) end
             headers[#headers + 1] = { y = y, value = heading }; y = y + headerHeight
             local count = 0
+            y = y + theme.Space.xxs
             for _, pet in ipairs(group and group.items or {}) do
                 local family, name = petFamily(pet), petName(pet)
                 if (familyFilter == "" or family == familyFilter)
@@ -186,8 +189,7 @@ function ns.CreateOfflinePetRenderer(core, text)
                 headers[#headers + 1] = { y = y, value = empty and text("OFFLINE_EMPTY")
                     or group and text("STABLE_NO_MATCH") or text("OFFLINE_UNKNOWN", label) }
                 y = y + 28
-            else y = y + math.ceil(count / columns) * (cardHeight + 8) end
-            y = y + 8
+            else y = y + math.ceil(count / columns) * (cardHeight + theme.Space.xs) - theme.Space.xs end
         end
         if row then
             local attempt = row.lastAttempt
@@ -195,7 +197,9 @@ function ns.CreateOfflinePetRenderer(core, text)
                 local when = type(attempt.at) == "number" and date("%Y-%m-%d %H:%M", attempt.at) or "?"
                 headers[#headers + 1] = { y = y, value = text("OFFLINE_ATTEMPT_UNAVAILABLE", when) }; y = y + 28
             end
-            groupItems("active", row.active); groupItems("stable", row.stable)
+            groupItems("active", row.active)
+            y = y + theme.Space.md
+            groupItems("stable", row.stable)
         else headers[1] = { y = 0, value = text(invalidStore and "OFFLINE_STORE_INVALID" or "OFFLINE_NO_DATA") }; y = 35 end
         local selected
         for _, entry in ipairs(entries) do if entry.key == selectedPet then selected = entry; break end end
@@ -241,7 +245,7 @@ function ns.CreateOfflinePetRenderer(core, text)
     function renderer.Create(parent, context)
         if not (context and context.preview) then
             parent.characterSelect = theme:CreateDropdown(parent, 220, {})
-            parent.characterSelect:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, -4)
+            parent.characterSelect:SetPoint("TOPLEFT", parent, "TOPLEFT", theme.Geometry.mainInset, -theme.Geometry.mainInset)
             parent.characterSelect:SetMenuPageSize(8)
             parent.characterSelect:SetOnValueChanged(function(id)
                 selectedID = id
@@ -250,8 +254,8 @@ function ns.CreateOfflinePetRenderer(core, text)
             end)
         end
         parent.scroll = theme:CreateScrollFrame(parent)
-        parent.scroll:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, context and context.preview and -8 or -42)
-        parent.scroll:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -8, 8)
+        parent.scroll:SetPoint("TOPLEFT", parent, "TOPLEFT", theme.Geometry.previewInset, -theme.Geometry.previewInset)
+        parent.scroll:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -theme.Geometry.previewInset, theme.Geometry.previewInset)
         parent.content = CreateFrame("Frame", nil, parent.scroll)
         parent.content:SetSize(500, 1)
         parent.scroll:SetScrollChild(parent.content)

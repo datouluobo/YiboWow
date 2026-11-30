@@ -9,7 +9,7 @@ local AddText = Helpers.AddText
 local CreateChromeButton = Helpers.CreateChromeButton
 local Settings = Helpers.Settings
 
-local ARCHIVE_COLUMN_GAP = 10
+local ARCHIVE_COLUMN_GAP = 0
 
 local function HasCharacterProfile(character, fields)
     for _, field in ipairs(fields) do
@@ -84,7 +84,7 @@ local function CreateCharacters(parent)
     parent.listHeader.itemLevel = AddText(parent.listHeader, "GameFontNormalSmall", nil, COLORS.muted); parent.listHeader.itemLevel:SetPoint("LEFT", parent.listHeader.zone, "RIGHT", 6, 0); parent.listHeader.itemLevel:SetWidth(42); parent.listHeader.itemLevel:SetText(Core:Text("CORE.ITEM_LEVEL"))
     parent.listHeader.professions = AddText(parent.listHeader, "GameFontNormalSmall", nil, COLORS.muted); parent.listHeader.professions:SetPoint("LEFT", parent.listHeader.itemLevel, "RIGHT", 6, 0); parent.listHeader.professions:SetText(Core:Text("CORE.PROFESSIONS"))
     parent.pagerAnchor = CreateFrame("Frame", nil, parent)
-    parent.pagerAnchor:SetPoint("TOPRIGHT", -Theme.Space.xs, -Theme.Space.xs)
+    parent.pagerAnchor:SetPoint("TOPRIGHT", -Theme.Geometry.mainInset, -Theme.Geometry.mainInset)
     parent.scroll = Theme:CreateScrollFrame(parent)
     parent.scroll:SetPoint("TOPLEFT", 20, -106); parent.scroll:SetPoint("BOTTOMRIGHT", -Theme.Space.xs, 12)
     parent.listContent = CreateFrame("Frame", nil, parent.scroll)
@@ -211,7 +211,7 @@ end
 
 local function GetCompactArchiveColumns(parent, context, fields, characters, snapshot, inset)
     local budget = AccountView:GetScrollSurfaceWidth(context, parent, #characters * Theme.Table.rowHeight,
-        inset.top + Theme.Table.headerHeight + Theme.Space.xs + inset.bottom + Theme.Size.compact)
+        inset.top + Theme.Table.headerHeight + inset.bottom + Theme.Size.standard + Theme.Space.xs)
     budget = math.max(1, budget - inset.left - inset.right - 16)
     local widths = {}
     for _, field in ipairs(fields) do
@@ -276,7 +276,7 @@ local function RefreshCharacters(parent, context)
     parent.listHeader:Show()
     parent.scroll:Show()
     parent.listHeader:ClearAllPoints(); parent.listHeader:SetPoint("TOPLEFT", parent, "TOPLEFT", inset.left, -inset.top)
-    parent.scroll:ClearAllPoints(); parent.scroll:SetPoint("TOPLEFT", parent.listHeader, "BOTTOMLEFT", 0, -Theme.Space.xs); parent.scroll:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -inset.right, inset.bottom)
+    parent.scroll:ClearAllPoints(); parent.scroll:SetPoint("TOPLEFT", parent.listHeader, "BOTTOMLEFT", 0, 0); parent.scroll:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -inset.right, inset.bottom)
     local previousScroll = parent.resetScroll and 0 or parent.scroll:GetVerticalScroll()
     -- The scrollbar lives in the matrix inset, outside the data viewport.
     local contentWidth = parent.scroll:GetWidth() or 0
@@ -294,7 +294,7 @@ local function RefreshCharacters(parent, context)
         fields, widths, pageInfo = GetCompactArchiveColumns(parent, context, fields, characters, providerSnapshot, inset)
         if pageInfo.pages > 1 and not context.columnPagerInFooter then
             parent.listHeader:ClearAllPoints()
-            parent.listHeader:SetPoint("TOPLEFT", parent, "TOPLEFT", inset.left, -inset.top - Theme.Size.standard)
+            parent.listHeader:SetPoint("TOPLEFT", parent, "TOPLEFT", inset.left, -inset.top - Theme.Size.standard - Theme.Space.xs)
         end
     end
     AccountView:UpdateColumnPager(parent, "characters", "fields", pageInfo, parent.pagerAnchor, Core:Text("CORE.TABLE"))
@@ -393,7 +393,7 @@ local function GetCharacterSurfaceMetrics(context)
     local tableWidth = GetArchiveTableWidth(fields, GetArchiveColumnWidths(fields, characters))
     local inset = Theme:GetMatrixInsets(context and context.preview)
     local contentWidth = math.max(582, tableWidth + inset.left + inset.right)
-    return { minContentWidth = contentWidth, naturalContentWidth = contentWidth, minContentHeight = 150, naturalContentHeight = inset.top + Theme.Table.headerHeight + Theme.Space.xs + math.min(count, 20) * Theme.Table.rowHeight + inset.bottom, verticalOverflow = "content" }
+    return { minContentWidth = contentWidth, naturalContentWidth = contentWidth, minContentHeight = 150, naturalContentHeight = inset.top + Theme.Table.headerHeight + math.min(count, 20) * Theme.Table.rowHeight + inset.bottom, verticalOverflow = "content" }
 end
 
 local function GetCharacterHoverMetrics(context)
@@ -402,7 +402,7 @@ local function GetCharacterHoverMetrics(context)
     local fields = GetArchiveFields(true)
     local tableWidth = GetArchiveTableWidth(fields, GetArchiveColumnWidths(fields, characters))
     local inset = Theme:GetMatrixInsets(true)
-    local contentHeight = inset.top + Theme.Table.headerHeight + Theme.Space.xs + math.max(1, math.min(count, 20)) * Theme.Table.previewRowHeight + inset.bottom
+    local contentHeight = inset.top + Theme.Table.headerHeight + math.max(1, math.min(count, 20)) * Theme.Table.previewRowHeight + inset.bottom
     return {
         minWidth = 420,
         preferredWidth = math.max(520, tableWidth + 72),

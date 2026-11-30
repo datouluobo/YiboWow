@@ -143,8 +143,9 @@ local function Run(target, language)
         local filters = lockouts.lockoutFilters
         local _, _, _, _, filterY = filters:GetPoint(1)
         local tabHeight = env.YAB.GetBusinessTabHeight()
-        local expectedFilterY = language == "zhCN" and -(tabHeight - core.UITheme.Size.standard) / 2
-            or -tabHeight - core.UITheme.Space.xxs
+        local expectedFilterY = language == "zhCN"
+            and -(core.UITheme.Geometry.mainInset + (core.UITheme.Size.action - core.UITheme.Size.standard) / 2)
+            or -tabHeight
         assert(filters:IsShown() and filterY == expectedFilterY,
             "lockout filters share the tabs when they fit and move together to a second row otherwise")
         for index, count in ipairs({ 6, 9, 9 }) do
@@ -355,6 +356,28 @@ local function Run(target, language)
         expectedWidth, expectedHeight = size[1], size[2]
         assert(view:SetWindowDimension("width", expectedWidth) and view:SetWindowDimension("height", expectedHeight))
         for _, id in ipairs(pages) do VisitPage(id) end
+        local theme = core.UITheme
+        VisitPage("characters")
+        local archive = frame.instances.characters
+        local _, archiveParent, archiveAnchor, _, archiveGap = archive.scroll:GetPoint(1)
+        assert(archiveParent == archive.listHeader and archiveAnchor == "BOTTOMLEFT" and archiveGap == 0,
+            "Character Archive header touches the first row")
+        if target ~= "Retail" then
+            VisitPage(target == "Mists" and "alto-boss" or "alto-custom")
+            local boss = frame.instances[view.activePageID]
+            local _, tabLeft, tabTop = boss.businessTabs:GetPoint(1)
+            assert(tabLeft == 6 and tabTop == -6, "AltoBoss tabs follow the shared 6-unit inset")
+            local _, _, _, _, bossGap = boss.scroll:GetPoint(1)
+            assert(bossGap == 0, "AltoBoss header touches the first row")
+        end
+        if target == "Mists" then
+            VisitPage("yibo-beastpaths-offline-pets")
+            local pets = frame.instances[view.activePageID]
+            local _, _, _, left, top = pets.characterSelect:GetPoint(1)
+            local _, anchor, edge, _, gap = pets.scroll:GetPoint(1)
+            assert(left == 6 and top == -6 and anchor == pets.characterSelect
+                and edge == "BOTTOMLEFT" and gap == -theme.Space.xs, "BeastPaths toolbar anchors the body")
+        end
         for _, id in ipairs(settings) do
             local notices = #env.TEST_MESSAGES
             view:ShowSettings(id)
@@ -370,7 +393,7 @@ local function Run(target, language)
                     right = math.max(right, x + tab:GetWidth())
                 end
             end
-            local stripWidth = right - vault.rosterScroll:GetWidth() - 24
+            local stripWidth = right - vault.rosterScroll:GetWidth() - theme.Geometry.mainInset - theme.Space.sm
             assert(stripWidth > 0 and stripWidth < vault.gridWidth and vault.content:GetWidth() == vault.gridWidth,
                 "Forever Vault source strip hugs its tabs while the grid fills the detail width")
         end
@@ -389,6 +412,12 @@ local function Run(target, language)
                 and tableView.header:GetWidth() == tableView.rows[1]:GetWidth(), "Todo fills the hosted content width")
             local naturalName = core.UITheme:GetCharacterRowHeaderWidth(true, context, context.characters)
             assert(tableView.headers[1]:GetWidth() > naturalName, "Todo grows the character column first")
+            local _, _, _, _, todoGap = tableView.scroll:GetPoint(1)
+            assert(todoGap == 0, "Todo header or account summary touches the first row")
+            local _, _, _, firstX = tableView.headers[1]:GetPoint(1)
+            local _, _, _, secondX = tableView.headers[2]:GetPoint(1)
+            assert(secondX == firstX + tableView.headers[1]:GetWidth() + theme.Space.xxs,
+                "Todo project groups use the shared narrow matrix gap")
             local wideRow, checkedCooking = tableView.rows[1], false
             for index, header in ipairs(tableView.headers) do
                 if header:IsShown() and header.label:GetText() == env.YiboTodo:T("COLUMN.COOKING") then

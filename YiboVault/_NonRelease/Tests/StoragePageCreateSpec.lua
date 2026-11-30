@@ -18,6 +18,7 @@ local function Widget(frameType)
             end
         end
         if key == "SetWidth" then return function(self, value) self.width = value end end
+        if key == "SetHeight" then return function(self, value) self.height = value end end
         if key == "SetSize" then return function(self, width, height) self.width, self.height = width, height end end
         if key == "ClearAllPoints" then return function(self) self.points = {} end end
         if key == "SetTexCoord" then return function(self, ...) self.texCoord = { ... } end end
@@ -46,7 +47,7 @@ end
 _G.CreateFrame = function(frameType) return Widget(frameType) end
 _G.STANDARD_TEXT_FONT = "Fonts/FRIZQT__.TTF"
 local colors = setmetatable({}, { __index = function() return { 0.2, 0.3, 0.4, 1 } end })
-local theme = { Colors = colors, Font = { assist = 14, meta = 12, section = 16, body = 14 }, Geometry = { scrollbarGutter = 16, compactNavigationGap = 4 }, Size = { standard = 30 }, Space = { xxs = 4, xs = 6 } }
+local theme = { Colors = colors, Font = { assist = 14, meta = 12, section = 16, body = 14 }, Geometry = { scrollbarGutter = 16, compactNavigationGap = 4, mainInset = 6 }, Size = { standard = 30 }, Space = { xxs = 4, xs = 8, sm = 12 } }
 function theme:MeasureText(_, text) return #text * 4 end
 function theme:CreateText(_, _, color)
     local widget = Widget()
@@ -138,9 +139,11 @@ assert(page.area == priorArea, "disabled guild tab must not be clickable")
 assert(page.grid.scrollChild == page.itemsContent and page.pager == nil,
     "the item grid must use a vertical scroll child without a page footer")
 local searchPoint, ownersPoint = page.searchBox.points[1], page.owners.points[1]
-assert(searchPoint[1] == "TOPLEFT" and searchPoint[2] == page and searchPoint[4] == 217,
+assert(searchPoint[1] == "TOPLEFT" and searchPoint[2] == page and searchPoint[4] == page.owners:GetWidth() + theme.Geometry.mainInset + theme.Space.sm + theme.Geometry.scrollbarGutter
+    and searchPoint[5] == -theme.Geometry.mainInset,
     "the search field must start in the right content column")
-assert(ownersPoint[1] == "TOPLEFT" and ownersPoint[2] == page and ownersPoint[4] == 12,
+assert(ownersPoint[1] == "TOPLEFT" and ownersPoint[2] == page.showHidden and ownersPoint[3] == "BOTTOMLEFT"
+    and ownersPoint[4] == 0 and ownersPoint[5] == -theme.Space.xs,
     "the owner list must start at the top of the left column")
 assert(page.owners.width == 190 and page.ownersContent.width == 190,
     "the character list and its scroll child must use the compact width")
@@ -284,10 +287,10 @@ end
 page.search:SetValue("  GUILD MATERIALS  ", true)
 delayedRefresh()
 assert(page.selectedOwner == "guild-1" and page.area == "tab:2" and page.slots[1].itemID == 200
-    and page.owners.contentHeight == 44, "name search groups authorized guild items on their scanned tab")
+    and page.owners.contentHeight == page.ownerRows[1].height, "name search groups authorized guild items on their scanned tab")
 page.search:SetValue("", true)
 delayedRefresh()
-assert(page.selectedOwner == "two" and page.area == "bank" and page.owners.contentHeight == 132,
+assert(page.selectedOwner == "two" and page.area == "bank" and page.owners.contentHeight == page.ownerRows[1].height * 3 + theme.Space.xxs * 2,
     "clearing search restores the original MoP owner and source")
 YiboVault.Items.GetStorageSummary = function(_, scope)
     assert(#scope.characterIDs == 1 and scope.characterIDs[1] == "one",
@@ -305,6 +308,6 @@ YiboVault.StoragePage:Refresh(host, { scope = "realm:Realm", characters = {
     { id = "two", name = "Two", realm = "Other" },
 } })
 assert(page.selectedOwner == "one" and page.ownerRows[1].name.text == "One"
-    and page.owners.contentHeight == 44,
+    and page.owners.contentHeight == page.ownerRows[1].height,
     "changing realm drops out-of-scope guilds and characters from the owner list")
 print("YiboVault storage page create spec passed")

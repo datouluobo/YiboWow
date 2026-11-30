@@ -33,7 +33,7 @@ local function CreateHelp(parent)
     parent.content = CreateFrame("Frame", nil, parent.scroll)
     parent.scroll:SetScrollChild(parent.content)
     parent.title = AddText(parent.content, "GameFontNormalLarge", Theme.Font.title, COLORS.text)
-    parent.title:SetPoint("TOPLEFT", 12, -12)
+    parent.title:SetPoint("TOPLEFT", Theme.Geometry.mainInset, -Theme.Geometry.mainInset)
     parent.title:SetText(Core:Text("CORE.QUICK_CONTROLS"))
 
     parent.intro = AddText(parent.content, "GameFontNormalSmall", Theme.Font.assist, COLORS.muted)
@@ -50,12 +50,12 @@ local function CreateHelp(parent)
 
         card.addonName = operation.addonName
         card.title = AddText(card, "GameFontNormal", Theme.Font.body, COLORS.text)
-        card.title:SetPoint("TOPLEFT", 10, -8)
+        card.title:SetPoint("TOPLEFT", Theme.Space.xs, -Theme.Space.xs)
         card.title:SetWordWrap(true)
         card.title:SetText(operation[1])
         card.description = AddText(card, "GameFontNormalSmall", Theme.Font.assist, COLORS.muted)
         card.description:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -4)
-        card.description:SetPoint("RIGHT", card, "RIGHT", -10, 0)
+        card.description:SetPoint("RIGHT", card, "RIGHT", -Theme.Space.xs, 0)
         card.description:SetWordWrap(true)
         card.description:SetText(operation[2])
         parent.cards[index] = card
@@ -74,10 +74,10 @@ local function CreateHelp(parent)
     local function Layout(scroll)
         local width = math.max(1, scroll:GetWidth() or 1)
         parent.content:SetWidth(width)
-        local inset, gap = Theme.Space.sm, Theme.Space.xs
+        local inset, gap = Theme.Geometry.mainInset, Theme.Space.xs
         local columns = width >= 600 and 2 or 1
         local cardWidth = math.max(1, math.floor((width - 2 * inset - (columns - 1) * gap) / columns))
-        local contentHeight = 40
+        local contentHeight = inset + parent.title:GetStringHeight() + gap
         for first = 1, #parent.cards, columns do
             local last = math.min(first + columns - 1, #parent.cards)
             local height = 0
@@ -86,9 +86,9 @@ local function CreateHelp(parent)
                 card:ClearAllPoints()
                 card:SetPoint("TOPLEFT", parent.content, "TOPLEFT", inset + (index - first) * (cardWidth + gap), -contentHeight)
                 card:SetWidth(cardWidth)
-                card.title:SetWidth(math.max(1, cardWidth - 20))
-                card.description:SetWidth(math.max(1, cardWidth - 20))
-                height = math.max(height, 20 + card.title:GetStringHeight() + card.description:GetStringHeight())
+                card.title:SetWidth(math.max(1, cardWidth - Theme.Space.xs * 2))
+                card.description:SetWidth(math.max(1, cardWidth - Theme.Space.xs * 2))
+                height = math.max(height, Theme.Space.xs * 2 + Theme.Space.xxs + card.title:GetStringHeight() + card.description:GetStringHeight())
             end
             for index = first, last do parent.cards[index]:SetHeight(height) end
             contentHeight = contentHeight + height + gap
@@ -99,10 +99,10 @@ local function CreateHelp(parent)
         contentHeight = contentHeight + gap + parent.notesHeading:GetStringHeight()
         for _, line in ipairs(parent.notes) do
             line:ClearAllPoints()
-            line:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -6)
+            line:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -Theme.Space.xxs)
             line:SetWidth(math.max(1, width - 2 * inset))
             previous = line
-            contentHeight = contentHeight + math.max(18, line:GetStringHeight()) + 6
+            contentHeight = contentHeight + math.max(18, line:GetStringHeight()) + Theme.Space.xxs
         end
         parent.content:SetHeight(contentHeight)
         scroll:SetContentHeight(contentHeight)

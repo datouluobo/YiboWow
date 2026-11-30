@@ -305,7 +305,7 @@ end
 
 function UI:CreateMain(parent)
     local frame = CreateFrame("Frame", nil, parent); frame:SetAllPoints(parent)
-    frame.targets = CreateFrame("Frame", nil, frame); frame.targets:SetHeight(64); frame.targets:SetPoint("TOPLEFT", Theme.Space.sm, -Theme.Space.sm); frame.targets:SetPoint("TOPRIGHT", -Theme.Space.sm, -Theme.Space.sm)
+    frame.targets = CreateFrame("Frame", nil, frame); frame.targets:SetHeight(64); frame.targets:SetPoint("TOPLEFT", Theme.Geometry.mainInset, -Theme.Geometry.mainInset); frame.targets:SetPoint("TOPRIGHT", -Theme.Geometry.mainInset, -Theme.Geometry.mainInset)
     frame.targets.bg = frame.targets:CreateTexture(nil, "BACKGROUND"); frame.targets.bg:SetAllPoints(); frame.targets.bg:SetColorTexture(C.nav[1], C.nav[2], C.nav[3], 0.82)
     frame.targets.title = self:Text(frame.targets, Theme.Font.assist, C.muted); frame.targets.title:SetPoint("TOPLEFT", Theme.Space.xs, -Theme.Space.xs); frame.targets.title:SetText(Addon:T("TARGET.ACTIVE"))
     frame.targets.buttons = {}
@@ -315,7 +315,7 @@ function UI:CreateMain(parent)
     -- Core owns the divider's physical-pixel thickness; layout keeps its height.
     Theme:ApplyPixelRule(frame.targets.archiveDivider, "vertical", { color = { C.line[1], C.line[2], C.line[3], 0.9 }, pixels = 1 })
 
-    frame.detail = CreateFrame("Frame", nil, frame); frame.detail:SetPoint("TOPLEFT", frame.targets, "BOTTOMLEFT", 0, -Theme.Space.sm); frame.detail:SetPoint("BOTTOMRIGHT", -Theme.Space.sm, Theme.Space.sm)
+    frame.detail = CreateFrame("Frame", nil, frame); frame.detail:SetPoint("TOPLEFT", frame.targets, "BOTTOMLEFT", 0, -Theme.Space.xs); frame.detail:SetPoint("BOTTOMRIGHT", -Theme.Geometry.mainInset, Theme.Geometry.mainInset)
     frame.detail.title = self:Text(frame.detail, Theme.Font.section); frame.detail.title:SetPoint("TOPLEFT", 0, 0)
     frame.detail.badge = self:Text(frame.detail, Theme.Font.assist, C.accent, "RIGHT"); frame.detail.badge:SetPoint("TOPRIGHT", 0, 0)
     frame.detail.meta = self:Text(frame.detail, Theme.Font.assist, C.muted); frame.detail.meta:SetPoint("TOPLEFT", frame.detail.title, "BOTTOMLEFT", 0, -Theme.Space.xxs)
@@ -326,7 +326,7 @@ function UI:CreateMain(parent)
     for _, data in ipairs({ { "character", Addon:T("HEADER.CHARACTER") }, { "stage", Addon:T("HEADER.STAGE") }, { "progress", Addon:T("HEADER.PROGRESS") }, { "action", Addon:T("HEADER.ACTION") } }) do frame.detail.header.cells[data[1]] = self:Text(frame.detail.header, Theme.Font.assist, C.muted); frame.detail.header.cells[data[1]]:SetText(data[2]) end
     -- Preserve a real right inset for the shared scrollbar; it must not sit
     -- on the final “下一步” cell when this target has a long roster.
-    frame.detail.scroll = Theme:CreateScrollFrame(frame.detail); frame.detail.scroll:BindScrollbarGutter(frame.detail.header); frame.detail.scroll:SetPoint("TOPLEFT", frame.detail.header, "BOTTOMLEFT", 0, -Theme.Space.xxs); frame.detail.scroll:SetPoint("BOTTOMRIGHT", 0, 0)
+    frame.detail.scroll = Theme:CreateScrollFrame(frame.detail); frame.detail.scroll:BindScrollbarGutter(frame.detail.header); frame.detail.scroll:SetPoint("TOPLEFT", frame.detail.header, "BOTTOMLEFT", 0, 0); frame.detail.scroll:SetPoint("BOTTOMRIGHT", 0, 0)
     frame.detail.content = CreateFrame("Frame", nil, frame.detail.scroll); frame.detail.content:SetWidth(1); frame.detail.scroll:SetScrollChild(frame.detail.content); frame.detail.rows = {}
     return frame
 end
@@ -343,7 +343,7 @@ function UI:CreatePreview(parent)
         item:SetHeight(18); frame.legend.items[#frame.legend.items + 1] = item
     end
     frame.header = CreateFrame("Frame", nil, frame); frame.header:SetHeight(Theme.Table.headerHeight); frame.header:SetPoint("TOPLEFT", frame.legend, "BOTTOMLEFT", 0, -Theme.Space.xxs); frame.header:SetPoint("TOPRIGHT", frame.legend, "BOTTOMRIGHT", 0, -Theme.Space.xxs); frame.header.bg = frame.header:CreateTexture(nil, "BACKGROUND"); frame.header.bg:SetAllPoints(); frame.header.bg:SetColorTexture(C.toolbar[1], C.toolbar[2], C.toolbar[3], 0.96); frame.header.cells = {}
-    frame.scroll = Theme:CreateScrollFrame(frame); frame.scroll:BindScrollbarGutter(frame.header); frame.scroll:SetPoint("TOPLEFT", frame.header, "BOTTOMLEFT", 0, -Theme.Space.xxs); frame.scroll:SetPoint("BOTTOMRIGHT", -Theme.Space.xs, Theme.Space.xs)
+    frame.scroll = Theme:CreateScrollFrame(frame); frame.scroll:BindScrollbarGutter(frame.header); frame.scroll:SetPoint("TOPLEFT", frame.header, "BOTTOMLEFT", 0, 0); frame.scroll:SetPoint("BOTTOMRIGHT", -Theme.Space.xs, Theme.Space.xs)
     frame.content = CreateFrame("Frame", nil, frame.scroll); frame.content:SetWidth(1); frame.scroll:SetScrollChild(frame.content); frame.rows = {}
     return frame
 end
@@ -536,7 +536,7 @@ function UI:RefreshPreview(context)
     local width = math.max(1, (context.surfaceAvailableWidth or page:GetWidth()) - Theme.Space.xs * 2)
     for pass = 1, 2 do
         local legendHeight = self:LayoutPreviewLegend(width)
-        local fixedHeight = Theme.Space.xs * 2 + legendHeight + Theme.Space.xxs * 2 + Theme.Table.headerHeight
+        local fixedHeight = Theme.Space.xs * 2 + legendHeight + Theme.Space.xxs + Theme.Table.headerHeight
         width = math.max(1, Addon.Core.AccountView:GetScrollSurfaceWidth(context, page, #roster * Theme.Table.previewRowHeight, fixedHeight) - Theme.Space.xs * 2)
     end
     local fixedWidth = 0
@@ -616,7 +616,7 @@ function UI:GetSurfaceMetrics(context)
             legendWidth = legendWidth + itemWidth + Theme.Space.xxs
         end
         legendHeight = lineCount * 18
-        local fixedHeight = Theme.Space.xs * 2 + legendHeight + Theme.Space.xxs * 2 + Theme.Table.headerHeight
+        local fixedHeight = Theme.Space.xs * 2 + legendHeight + Theme.Space.xxs + Theme.Table.headerHeight
         return {minContentWidth=310,naturalContentWidth=width+Theme.Space.xs*2,minContentHeight=math.max(122, fixedHeight + Theme.Table.previewRowHeight),naturalContentHeight=fixedHeight+rows*Theme.Table.previewRowHeight,scrollContentHeight=rows*Theme.Table.previewRowHeight,scrollFixedHeight=fixedHeight,fixedLeftWidth=fixed[1] and fixed[1].previewMinWidth or 0,fixedTopHeight=legendHeight+Theme.Space.xxs+Theme.Table.headerHeight,horizontalOverflow="paginate",verticalOverflow="content"}
     end
     local targetBar = self:GetTargetBarLayout(context and context.surfaceAvailableWidth or 900)

@@ -175,7 +175,7 @@ local function Layout(parent, context, columns, rows, preview, projection)
     else parent.currencyToolbar:SetPoint("TOPLEFT", parent, "TOPLEFT", inset.left, -inset.top); parent.currencyToolbar:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -inset.right, -inset.top); parent.currencyToolbar:SetHeight(Theme.Size.compact); parent.currencyToolbar:Show() end
     parent.currencyHeader:ClearAllPoints()
     if preview then parent.currencyHeader:SetPoint("TOPLEFT", parent, "TOPLEFT", inset.left, -inset.top); parent.currencyHeader:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -inset.right, -inset.top)
-    else parent.currencyHeader:SetPoint("TOPLEFT", parent.currencyToolbar, "BOTTOMLEFT", 0, -Theme.Space.sm); parent.currencyHeader:SetPoint("TOPRIGHT", parent.currencyToolbar, "BOTTOMRIGHT", 0, -Theme.Space.sm) end
+    else parent.currencyHeader:SetPoint("TOPLEFT", parent.currencyToolbar, "BOTTOMLEFT", 0, -Theme.Space.xs); parent.currencyHeader:SetPoint("TOPRIGHT", parent.currencyToolbar, "BOTTOMRIGHT", 0, -Theme.Space.xs) end
     parent.currencyHeader:SetHeight(headerHeight); parent.currencyHeader:Show()
     parent.currencyScroll:ClearAllPoints(); parent.currencyScroll:SetPoint("TOPLEFT", parent.currencyHeader, "BOTTOMLEFT", 0, 0); parent.currencyScroll:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -inset.right, inset.bottom)
     local x, currentX, currentWidth, current = 0, nil, nil, Core.Characters:GetCurrent()
@@ -298,7 +298,7 @@ function Addon:RefreshCurrencyPage(parent, context)
     local transposed = preview and self:IsHoverTransposed()
     local rowCount = transposed and (#characters + 1) or #entries
     local fixedHeight = inset.top + inset.bottom + Theme:GetCharacterHeaderHeight(context)
-        + (preview and 0 or Theme.Size.compact + Theme.Space.sm)
+        + (preview and 0 or Theme.Size.compact + Theme.Space.xs)
     available = math.max(1, Core.AccountView:GetScrollSurfaceWidth(context, parent, rowCount * ROW_HEIGHT, fixedHeight) - inset.left - inset.right)
     local columns, shown, pageInfo
     if transposed then
@@ -372,7 +372,7 @@ function Addon:GetCurrencySurfaceMetrics(context)
     local currencyWidth, totalWidth = MainFixedWidths(entries, characters, projection, preview)
     local columnWidth = CharacterColumnWidth(characters, context, entries, projection)
     local fixedHeight = inset.top + Theme:GetCharacterHeaderHeight(context) + inset.bottom
-        + (preview and 0 or Theme.Size.compact + Theme.Space.sm)
+        + (preview and 0 or Theme.Size.compact + Theme.Space.xs)
     local minWidth = 420
     if preview then
         minWidth = currencyWidth + totalWidth + (#characters > 0 and columnWidth or 0) + inset.left + inset.right

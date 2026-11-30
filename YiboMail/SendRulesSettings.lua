@@ -91,13 +91,16 @@ function S:Host(parent, host, business, cache, width, businessHeight)
             { id = "cache", title = Addon:T("UI.TEXT_0353"), width = 132 },
         }, function(id) S:OpenTab(id) end)
     end
+    parent.mailSettingsTabs:ClearAllPoints()
+    parent.mailSettingsTabs:SetPoint("TOPLEFT")
+    parent.mailSettingsTabs:SetPoint("TOPRIGHT")
     parent.mailSettingsTabs:Show()
     local left = 0
     for _, id in ipairs({ "business", "rules", "cache" }) do
         local button = parent.mailSettingsTabs.buttons[id]
-        local tabWidth = math.min((width - 4) / 3, math.max(112, t:MeasureText(t.Font.body, button.label:GetText()) + 24))
+        local tabWidth = math.min(width / 3, math.max(112, t:MeasureText(t.Font.body, button.label:GetText()) + 24))
         button:ClearAllPoints(); button:SetPoint("TOPLEFT", left, 0); button:SetWidth(tabWidth)
-        left = left + tabWidth + 2
+        left = left + tabWidth
     end
     if self.requestedTab then
         local tab, id = self.requestedTab, self.requestedRule

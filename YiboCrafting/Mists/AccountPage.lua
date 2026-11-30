@@ -476,14 +476,14 @@ function Page:Layout(parent, context, mode)
         ui.character:ClearAllPoints(); ui.character:SetPoint("TOPLEFT", ui.toolbar, "TOPLEFT", 6, -38)
     end
     local contentTop = ui.toolbar
-    ui.footer:ClearAllPoints(); ui.footer:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", inset.left + 2, inset.bottom)
+    ui.footer:ClearAllPoints(); ui.footer:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", inset.left, inset.bottom)
     ui.footer:SetWidth(math.max(240, width - 4)); ui.footer:SetHeight(28); ui.footer:SetWordWrap(true)
     ui.rolePagerAnchor:ClearAllPoints()
     ui.rolePagerAnchor:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -inset.right, inset.bottom)
     if mode == "recipes" then
         ui.matrixWidth = width
         ui.professions:Hide(); ui.list:Hide(); ui.detail:Hide(); ui.matrix:Show()
-        ui.matrix:ClearAllPoints(); ui.matrix:SetPoint("TOPLEFT", contentTop, "BOTTOMLEFT", 0, -5)
+        ui.matrix:ClearAllPoints(); ui.matrix:SetPoint("TOPLEFT", contentTop, "BOTTOMLEFT", 0, -Theme.Space.xs)
         ui.matrix:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -inset.right, inset.bottom + 32)
     else
         ui.matrix:Hide(); ui.professions:Show(); ui.list:Show(); ui.detail:Show()
@@ -491,7 +491,7 @@ function Page:Layout(parent, context, mode)
         local right = math.min(325, math.max(300, math.floor(width * 0.36)))
         local middle = math.max(180, width - left - right - 10)
         ui.professionWidth, ui.listWidth, ui.detailWidth = left, middle, right
-        ui.professions:ClearAllPoints(); ui.professions:SetPoint("TOPLEFT", contentTop, "BOTTOMLEFT", 0, -5)
+        ui.professions:ClearAllPoints(); ui.professions:SetPoint("TOPLEFT", contentTop, "BOTTOMLEFT", 0, -Theme.Space.xs)
         ui.professions:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", inset.left, inset.bottom + 32)
         ui.professions:SetWidth(left)
         ui.list:ClearAllPoints(); ui.list:SetPoint("TOPLEFT", ui.professions, "TOPRIGHT", 5, 0)

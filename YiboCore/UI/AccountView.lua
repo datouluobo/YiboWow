@@ -1567,24 +1567,24 @@ local function NavigationLayout(pageID, windowHeight)
     local viewportHeight = windowHeight - Theme.Geometry.titleBar - toggleHeight - 2
     local columns = compact and #pages * NAV_CELL + Theme.Space.xs > viewportHeight and 2 or 1
     local height = compact and Theme.Size.standard or Theme.Size.compact
-    local step = height + Theme.Geometry.compactNavigationGap
-    local y = Theme.Space.xxs
+    local step = height + (compact and Theme.Geometry.compactNavigationGap or 0)
+    local y = Theme.Geometry.mainInset
     local rows, headings = {}, {}
     local lastGroup
     for index, page in ipairs(pages) do
         if not compact and not settings then
             local group = NavigationGroup(page)
             if group ~= lastGroup then
-                y = y + Theme.Space.xxs
+                if lastGroup then y = y + Theme.Space.sm end
                 headings[#headings + 1] = { title = Core:Text(NAVIGATION_GROUPS[group].title), y = y }
-                y = y + Theme.Font.assist + 2
+                y = y + Theme.Font.assist + Theme.Space.xxs
                 lastGroup = group
             end
         end
         rows[index] = { y = y, column = (index - 1) % columns }
         if index % columns == 0 or index == #pages then y = y + step end
     end
-    local contentHeight = y + Theme.Space.xxs
+    local contentHeight = y + Theme.Geometry.mainInset
     local gutter = contentHeight > viewportHeight and Theme.Geometry.scrollbarGutter or 0
     return {
         pages = pages, rows = rows, headings = headings, height = height,

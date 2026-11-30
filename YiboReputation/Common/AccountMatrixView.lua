@@ -247,13 +247,15 @@ function Addon:RefreshMatrixView(parent, context)
         end
         local x, y, rowHeight = 0, 0, Theme.Size.compact
         local toolbarWidth = math.max(1, (context.surfaceAvailableWidth or parent:GetWidth()) - inset.left - inset.right)
-        local function PlaceControl(control, width)
+        local function PlaceControl(control, width, newGroup)
             width = math.min(width, toolbarWidth)
-            if x > 0 and x + width > toolbarWidth then x, y = 0, y + rowHeight + Theme.Space.xxs end
+            local gap = x == 0 and 0 or (newGroup and Theme.Space.sm or Theme.Space.xxs)
+            if x + gap + width > toolbarWidth then x, y, gap = 0, y + rowHeight + Theme.Space.xs, 0 end
+            x = x + gap
             control:ClearAllPoints()
             control:SetPoint("TOPLEFT", toolbar, "TOPLEFT", x, -y)
             control:SetSize(width, rowHeight)
-            x = x + width + Theme.Space.xxs
+            x = x + width
         end
         PlaceControl(toolbar.search, 124)
         toolbar.search:SetValue(settings.matrixSearch or "")
@@ -261,7 +263,7 @@ function Addon:RefreshMatrixView(parent, context)
         local firstWidth = math.max(48, Theme:MeasureText(Theme.Font.body, choices[1][2]) + 14)
         local secondWidth = math.max(48, Theme:MeasureText(Theme.Font.body, choices[2][2]) + 14)
         toolbar.filterGroup = toolbar.filterGroup or CreateFrame("Frame", nil, toolbar)
-        PlaceControl(toolbar.filterGroup, firstWidth + secondWidth)
+        PlaceControl(toolbar.filterGroup, firstWidth + secondWidth, true)
         for index, choice in ipairs(choices) do
             local button = toolbar.filterButtons[index] or Theme:CreateButton(toolbar.filterGroup, 68, choice[2], "view")
             toolbar.filterButtons[index] = button
@@ -281,12 +283,12 @@ function Addon:RefreshMatrixView(parent, context)
             expanded.__all = value
             Addon:RefreshMatrixView(parent, context)
         end
-        PlaceControl(toolbar.rank, math.max(80, Theme:MeasureText(Theme.Font.body, toolbar.rank.label:GetText()) + 28))
+        PlaceControl(toolbar.rank, math.max(80, Theme:MeasureText(Theme.Font.body, toolbar.rank.label:GetText()) + 28), true)
         PlaceControl(toolbar.sort, math.max(100, Theme:MeasureText(Theme.Font.body, toolbar.sort.label:GetText()) + 28))
         if self.RefreshCurrentReputation then
             local label = self:T("MATRIX.REFRESH")
             toolbar.refresh = toolbar.refresh or Theme:CreateButton(toolbar, 60, label, "secondary")
-            PlaceControl(toolbar.refresh, math.max(46, Theme:MeasureText(Theme.Font.body, label) + 14))
+            PlaceControl(toolbar.refresh, math.max(46, Theme:MeasureText(Theme.Font.body, label) + 14), true)
             toolbar.refresh:SetScript("OnClick", function() self:RefreshCurrentReputation() end)
         end
         local hasGroups = false
@@ -298,7 +300,7 @@ function Addon:RefreshMatrixView(parent, context)
                 local label = self:T(action.open and "MATRIX.EXPAND" or "MATRIX.COLLAPSE")
                 local button = toolbar[action.key] or Theme:CreateButton(toolbar, 72, "", "secondary")
                 toolbar[action.key] = button
-                PlaceControl(button, math.max(60, Theme:MeasureText(Theme.Font.body, label) + 14))
+                PlaceControl(button, math.max(60, Theme:MeasureText(Theme.Font.body, label) + 14), action.open)
                 button:SetText(label)
                 button:SetScript("OnClick", function() SetAllExpanded(action.open) end)
                 button:Show()
