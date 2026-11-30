@@ -18,8 +18,8 @@ local function Text(parent, template, color, size)
     return font
 end
 
-local function Button(parent, label, width)
-    return Theme:CreateButton(parent, width or 84, label)
+local function Button(parent, label, width, kind)
+    return Theme:CreateButton(parent, width or 84, label, kind or "secondary")
 end
 
 local function Check(parent, label)
@@ -374,10 +374,10 @@ function Page.Create(instance)
     instance.manualLabel = Text(instance.addPanel, "GameFontNormalSmall", COLORS.muted, Theme.Font.assist); instance.manualLabel:SetPoint("LEFT", 7, 0); instance.manualLabel:SetText(YQB.T("PAGE.QUEST_ID"))
     instance.manual = Theme:CreateInput(instance.addPanel, { width = 108, height = 20, maxLetters = 12, numeric = true })
     instance.manual:SetPoint("LEFT", instance.manualLabel, "RIGHT", 6, 0)
-    instance.addChar = Button(instance.addPanel, YQB.T("PAGE.ADD_CURRENT"), 92); instance.addChar:SetPoint("LEFT", instance.manual, "RIGHT", 8, 0)
+    instance.addChar = Button(instance.addPanel, YQB.T("PAGE.ADD_CURRENT"), 92, "primary"); instance.addChar:SetPoint("LEFT", instance.manual, "RIGHT", 8, 0)
     instance.addGlobal = Button(instance.addPanel, YQB.T("PAGE.ADD_GLOBAL"), 68); instance.addGlobal:SetPoint("LEFT", instance.addChar, "RIGHT", 6, 0)
     if YQB.AbandonRejectedQuestsInLog then
-        instance.abandon = Button(instance.addPanel, YQB.T("PAGE.ABANDON"), 174)
+        instance.abandon = Button(instance.addPanel, YQB.T("PAGE.ABANDON"), 174, "danger")
         instance.abandon:SetScript("OnClick", function()
             if not YQB.IsProcessingPaused() then YQB.AbandonRejectedQuestsInLog() end
         end)

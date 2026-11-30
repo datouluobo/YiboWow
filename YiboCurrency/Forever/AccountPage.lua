@@ -196,7 +196,7 @@ function Page:Register()
         Create = function(parent)
             Addon:CreateCurrencyPage(parent)
             local toolbar = parent.currencyToolbar
-            toolbar.refresh = Theme:CreateButton(toolbar, 100, Addon:T("FOREVER.REFRESH"))
+            toolbar.refresh = Theme:CreateButton(toolbar, 100, Addon:T("FOREVER.REFRESH"), "secondary")
             toolbar.refresh:SetHeight(Theme.Size.compact)
             toolbar.refresh:SetPoint("RIGHT")
             toolbar.refresh:SetScript("OnClick", function() Addon.Scanner:Scan(true) end)

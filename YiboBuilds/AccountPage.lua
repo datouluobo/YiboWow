@@ -593,8 +593,8 @@ function Page.Create(parent)
     parent.buildsMain:SetBackdropColor(C.panel[1], C.panel[2], C.panel[3], 0.96); parent.buildsMain:SetBackdropBorderColor(C.lineSoft[1], C.lineSoft[2], C.lineSoft[3], C.lineSoft[4])
 
     parent.buildsToolbar = CreateFrame("Frame", nil, parent.buildsMain)
-    parent.buildsToolbar.primary = Theme:CreateButton(parent.buildsToolbar, 94, Addon:T("UI.PRIMARY_TALENTS"), "secondary")
-    parent.buildsToolbar.secondary = Theme:CreateButton(parent.buildsToolbar, 94, Addon:T("UI.SECONDARY_TALENTS"), "secondary")
+    parent.buildsToolbar.primary = Theme:CreateButton(parent.buildsToolbar, 94, Addon:T("UI.PRIMARY_TALENTS"), "view")
+    parent.buildsToolbar.secondary = Theme:CreateButton(parent.buildsToolbar, 94, Addon:T("UI.SECONDARY_TALENTS"), "view")
     parent.buildsToolbar.status = Text(parent.buildsToolbar, Theme.Font.assist, C.accent)
     parent.buildsToolbar.buildToggle = Theme:CreateButton(parent.buildsToolbar, 96, Addon:T("UI.COLLAPSE_BUILD"), "secondary")
     -- The toggle must sit above both content panes; keeping it under the
@@ -677,9 +677,9 @@ function Page.Create(parent)
     detail.scroll = Theme:CreateScrollFrame(detail)
     detail.scroll:SetPoint("TOPLEFT", 8, -44)
     detail.scroll:SetPoint("BOTTOMRIGHT", -8, 8)
-    detail.apply = Theme:CreateButton(detail, 116, Addon:T("UI.APPLY_GEM"))
+    detail.apply = Theme:CreateButton(detail, 116, Addon:T("UI.APPLY_GEM"), "primary")
     detail.apply:SetSize(116, 30)
-    detail.apply:SetState("selected")
+    detail.apply:SetState("default")
     detail.apply:SetPoint("BOTTOMRIGHT", -8, 8)
     detail.cancel = Theme:CreateButton(detail, 76, Addon:T("UI.CANCEL"), "secondary")
     detail.cancel:SetSize(76, 30)
@@ -702,8 +702,8 @@ function Page.Create(parent)
     parent.buildsBuild.glyphTitle = Text(parent.buildsBuild, Theme.Font.section, C.text); parent.buildsBuild.glyphTitle:SetText(Addon:T("UI.GLYPHS"))
     parent.buildsBuild.majorGlyphTitle = Text(parent.buildsBuild, Theme.Font.assist, C.muted); parent.buildsBuild.majorGlyphTitle:SetText(Addon:T("UI.MAJOR_GLYPHS"))
     parent.buildsBuild.minorGlyphTitle = Text(parent.buildsBuild, Theme.Font.assist, C.muted); parent.buildsBuild.minorGlyphTitle:SetText(Addon:T("UI.MINOR_GLYPHS"))
-    parent.buildsBuild.currentGlyphs = Theme:CreateButton(parent.buildsBuild, 52, Addon:T("UI.CURRENT"), "secondary")
-    parent.buildsBuild.allGlyphs = Theme:CreateButton(parent.buildsBuild, 52, Addon:T("UI.ALL"), "secondary")
+    parent.buildsBuild.currentGlyphs = Theme:CreateButton(parent.buildsBuild, 52, Addon:T("UI.CURRENT"), "view")
+    parent.buildsBuild.allGlyphs = Theme:CreateButton(parent.buildsBuild, 52, Addon:T("UI.ALL"), "view")
     parent.buildsBuild.currentGlyphs:SetHeight(28)
     parent.buildsBuild.allGlyphs:SetHeight(28)
     parent.buildsBuild.talents, parent.buildsBuild.glyphs = {}, {}
@@ -717,8 +717,8 @@ function Page.Create(parent)
     parent.buildsBuild.catalogRows = {}
     parent.buildsBuild.catalogEmpty = Text(parent.buildsBuild.catalogBody, Theme.Font.assist, C.muted, "CENTER")
     parent.buildsBuild.catalogEmpty:SetPoint("TOP", 0, -20)
-    parent.buildsBuild.catalogMajor = Theme:CreateButton(parent.buildsBuild, 1, Addon:T("UI.MAJOR_GLYPHS"), "secondary")
-    parent.buildsBuild.catalogMinor = Theme:CreateButton(parent.buildsBuild, 1, Addon:T("UI.MINOR_GLYPHS"), "secondary")
+    parent.buildsBuild.catalogMajor = Theme:CreateButton(parent.buildsBuild, 1, Addon:T("UI.MAJOR_GLYPHS"), "view")
+    parent.buildsBuild.catalogMinor = Theme:CreateButton(parent.buildsBuild, 1, Addon:T("UI.MINOR_GLYPHS"), "view")
     for _, control in ipairs({ parent.buildsBuild.catalogMajor, parent.buildsBuild.catalogMinor }) do
         control.typeIcon = control:CreateTexture(nil, "ARTWORK")
         control.typeIcon:SetSize(16, 16); control.typeIcon:SetPoint("LEFT", 10, 0)
@@ -728,7 +728,7 @@ function Page.Create(parent)
     parent.buildsBuild.catalog:Hide()
     parent.buildsBuild.catalogMajor:Hide(); parent.buildsBuild.catalogMinor:Hide()
 
-    parent.buildsConfirm = Theme:CreateButton(parent.buildsMain, 160, Addon:T("UI.CONFIRM_BUILD_EQUIPMENT"), "default")
+    parent.buildsConfirm = Theme:CreateButton(parent.buildsMain, 160, Addon:T("UI.CONFIRM_BUILD_EQUIPMENT"), "primary")
     parent.buildsEmpty = Text(parent, Theme.Font.body, C.muted, "CENTER")
     parent.buildsEmpty:SetAllPoints(); parent.buildsEmpty:SetText(Addon:T("UI.NO_BUILD_SNAPSHOTS_LOG_IN_TO_A_CHARACTER_AND_ALLOW_TIME_TO_SYNC"))
 end
@@ -2394,7 +2394,7 @@ function Page.Refresh(parent, context)
     parent.buildsBuild.allGlyphs:SetState(catalogOpen and "selected" or "default")
     parent.buildsBuild.currentGlyphs:SetShown(not detailOpen)
     parent.buildsBuild.allGlyphs:SetShown(not detailOpen)
-    parent.buildsConfirm:SetState(canSave and "selected" or "disabled")
+    parent.buildsConfirm:SetState(canSave and "default" or "disabled")
     parent.buildsConfirm:SetShown(not parent.buildsCompact or canSave == true)
     if parent.buildsCompact then
         if canSave then
@@ -2469,16 +2469,13 @@ function Page.RefreshPreview(parent, context)
         and (mode == "backup" and "backupEquipment" or "currentEquipment")
         or (mode == "backup" and "backupSpec" or "currentSpec")
     for index, definition in ipairs(buttonDefinitions) do
-        local button = buttons[index] or Theme:CreateButton(parent.buildsPreviewToggle, 82, "", "disclosure")
+        local button = buttons[index] or Theme:CreateButton(parent.buildsPreviewToggle, 82, "", "view")
         buttons[index] = button
-        button.kind = "disclosure"
         button:SetSize(82, Theme.Size.compact)
         button:ClearAllPoints()
         if index == 1 then button:SetPoint("LEFT") else button:SetPoint("LEFT", buttons[index - 1], "RIGHT", 4, 0) end
         button:SetText(definition.label)
         button:SetState(definition.id == selectedID and "selected" or "default")
-        local textColor = definition.id == selectedID and C.accent or C.text
-        button.label:SetTextColor(textColor[1], textColor[2], textColor[3])
         button:SetScript("OnClick", function()
             settings.previewMatrixMode = definition.matrix
             settings[definition.matrix == "equipment" and "previewEquipmentMode" or "previewSpecMode"] = definition.mode

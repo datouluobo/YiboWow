@@ -78,7 +78,7 @@ function Page:Create(parent)
     parent.search:SetPoint("TOPRIGHT", -12, -10)
     parent.tabs = {}
     for index, source in ipairs(sources) do
-        local button = Theme:CreateButton(parent, 110, Page:SourceLabel(source))
+        local button = Theme:CreateButton(parent, 110, Page:SourceLabel(source), "view")
         button:SetHeight(28)
         button:SetPoint("TOPLEFT", 12 + (index - 1) * 120, -45)
         button:SetScript("OnClick", function()
@@ -93,7 +93,7 @@ function Page:Create(parent)
         end)
         parent.tabs[source] = button
     end
-    parent.refresh = Theme:CreateButton(parent, 100, Addon:T("FOREVER.REFRESH"))
+    parent.refresh = Theme:CreateButton(parent, 100, Addon:T("FOREVER.REFRESH"), "secondary")
     parent.refresh:SetHeight(28)
     parent.refresh:SetPoint("TOPRIGHT", -12, -45)
     parent.refresh:SetScript("OnClick", function() if parent.refresh.state == "disabled" or not Page:CanRefresh(Addon.db.settings.foreverSource) then return end; Addon:ScanInitial("manual"); Core.AccountView:NotifyPageChanged(PAGE_ID) end)

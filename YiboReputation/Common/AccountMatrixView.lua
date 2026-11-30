@@ -258,7 +258,7 @@ function Addon:RefreshMatrixView(parent, context)
         PlaceControl(toolbar.search, 124)
         toolbar.search:SetValue(settings.matrixSearch or "")
         for index, choice in ipairs({ {"all", self:T("MATRIX.ALL")}, {"monitored", self:T("MATRIX.MONITORED")} }) do
-            local button = toolbar.filterButtons[index] or Theme:CreateButton(toolbar, 68, choice[2], "secondary")
+            local button = toolbar.filterButtons[index] or Theme:CreateButton(toolbar, 68, choice[2], "view")
             toolbar.filterButtons[index] = button
             PlaceControl(button, math.max(48, Theme:MeasureText(Theme.Font.body, choice[2]) + 14))
             button:SetText(choice[2])

@@ -273,7 +273,7 @@ function Page:Create(parent)
         end
     end)
     parent.saveNow:Hide()
-    parent.buildModeButton = Theme:CreateButton(parent, 112, "")
+    parent.buildModeButton = Theme:CreateButton(parent, 112, "", "secondary")
     parent.buildModeButton:SetPoint("RIGHT", parent.refresh, "LEFT", -6, 0)
     parent.buildModeButton:SetScript("OnClick", function()
         parent.buildMode = parent.buildMode == "backup" and "current" or "backup"
@@ -307,7 +307,7 @@ function Page:Create(parent)
         OnSubmit=function() JumpToTalent(parent) end,
     })
     parent.talentSearch:SetPoint("TOPLEFT",12,-95)
-    parent.talentNext=Theme:CreateButton(parent,105,Addon:T("FOREVER.TALENT_NEXT_MATCH"))
+    parent.talentNext=Theme:CreateButton(parent,105,Addon:T("FOREVER.TALENT_NEXT_MATCH"), "secondary")
     parent.talentNext:SetPoint("TOPRIGHT",-12,-128)
     parent.talentNext:SetScript("OnClick",function() JumpToTalent(parent) end)
     parent.talentSearchCount=Theme:CreateText(parent,Theme.Font.assist,Theme.Colors.muted)
@@ -361,7 +361,7 @@ function Page:Create(parent)
     detail.candidateStatus:SetWordWrap(true)
     detail.candidateRows = {}
     detail:Hide()
-    parent.collapseTalents = Theme:CreateButton(parent, 106, Addon:T("FOREVER.HIDE_TALENTS"))
+    parent.collapseTalents = Theme:CreateButton(parent, 106, Addon:T("FOREVER.HIDE_TALENTS"), "disclosure")
     parent.collapseTalents:SetPoint("RIGHT", parent.equipmentTab, "LEFT", -6, 0)
     parent.collapseTalents:SetScript("OnClick", function()
         parent.talentsCollapsed = not parent.talentsCollapsed

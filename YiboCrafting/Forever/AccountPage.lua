@@ -98,7 +98,7 @@ function Page:Create(parent)
         Addon:NotifyChanged()
     end
     ui.heading = Theme:CreateText(parent, Theme.Font.body, Theme.Colors.text)
-    ui.refresh = Theme:CreateButton(parent, 100, Addon:T("FOREVER.REFRESH"))
+    ui.refresh = Theme:CreateButton(parent, 100, Addon:T("FOREVER.REFRESH"), "secondary")
     ui.refresh:SetScript("OnClick", function() Addon.Scanner:Scan() end)
     ui.refresh:HookScript("OnEnter", function(button)
         Theme:ShowTooltip(button, button.label:GetText(), {ui.refreshStatus})

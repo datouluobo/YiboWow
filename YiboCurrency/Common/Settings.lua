@@ -118,7 +118,7 @@ local function CatalogList(panel, picker, context, y, reservedHeight)
     for _, id in ipairs({ "builtin", "custom" }) do
         local text = Addon:T(id == "builtin" and "UI.CATALOG_BUILTIN" or "UI.CATALOG_CUSTOM", #lists[id])
         local width = math.min(Theme:MeasureText(Theme.Font.body, text) + Theme.Space.xl, math.max(1, (picker.layoutContentWidth - Theme.Space.sm) / 2))
-        local tab = panel.catalogTabs[id] or Theme:CreateButton(panel, width, text, "secondary")
+        local tab = panel.catalogTabs[id] or Theme:CreateButton(panel, width, text, "view")
         panel.catalogTabs[id] = tab
         tab:ClearAllPoints(); tab:SetPoint("TOPLEFT", panel, "TOPLEFT", x, -y); tab:SetWidth(width); tab:SetText(text)
         tab:SetState(panel.catalogFilter == id and "selected" or "default"); tab:Show()

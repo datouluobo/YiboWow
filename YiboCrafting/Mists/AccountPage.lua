@@ -288,8 +288,8 @@ function Page:Create(parent, backToComparison)
     ui.category = Theme:CreateDropdown(ui.toolbar, 110)
     ui.character = Theme:CreateDropdown(ui.toolbar, 120)
     ui.status = Theme:CreateDropdown(ui.toolbar, 110)
-    ui.modeRecipe = Theme:CreateButton(ui.toolbar, 66, L("RECIPES"), "secondary")
-    ui.modeProfession = Theme:CreateButton(ui.toolbar, 66, L("PROFESSIONS"), "secondary")
+    ui.modeRecipe = Theme:CreateButton(ui.toolbar, 66, L("RECIPES"), "view")
+    ui.modeProfession = Theme:CreateButton(ui.toolbar, 66, L("PROFESSIONS"), "view")
     for mode, button in pairs({ recipes = ui.modeRecipe, professions = ui.modeProfession }) do
         button:SetScript("OnClick", function()
             if mode == "professions" and ui.state.professionFilter then
