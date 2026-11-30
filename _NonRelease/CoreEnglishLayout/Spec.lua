@@ -320,6 +320,17 @@ for _, target in ipairs({ 'Forever', 'Mists', 'Retail' }) do
         view:Toggle('overview')
         Check(SizeIs(960, 584) and SameAnchor(), 'close and reopen preserve the custom size')
 
+        settings.y = 0
+        view:RefreshWindowLayout()
+        local _, _, _, _, topEdge = frame:GetPoint(1)
+        Check(topEdge == 0 and SizeIs(960, 584), 'a saved top-edge anchor survives refresh')
+        view:Toggle()
+        view:Toggle('overview')
+        local _, _, _, _, reopenedTop = frame:GetPoint(1)
+        Check(reopenedTop == 0 and SizeIs(960, 584), 'reopening restores the top-edge anchor')
+        view:ResetWindowLayout()
+        Check(SameAnchor() and SizeIs(960, 584), 'reset uses the default position below the screen edge')
+
         env.UIParent:SetSize(700, 500)
         event('DISPLAY_SIZE_CHANGED'); flush()
         Check(frame:GetWidth() < 800 and frame:GetHeight() < 544, 'small screens cap the common outer dimensions')

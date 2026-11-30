@@ -118,7 +118,8 @@ Theme.Geometry = {
     compactNavigationGap = 2,
     compactColumnInset = 4,
     compactColumnTolerance = 2,
-    mainSafety = { left = 16, right = 16, top = 80, bottom = 32 },
+    mainSafety = { left = 16, right = 16, top = 0, bottom = 32 },
+    mainDefaultTop = 80,
     previewSafety = { left = 16, right = 16, top = 16, bottom = 16, anchorGap = 8 },
 }
 

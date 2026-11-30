@@ -46,7 +46,8 @@ Settings = function()
     settings.customCharacterOrder = Core.CharacterSort:NormalizeOrder(settings.customCharacterOrder)
     settings.windowSize = type(settings.windowSize) == "table" and settings.windowSize or {}
     if settings.anchorVersion ~= 2 then
-        settings.point, settings.relativePoint, settings.x, settings.y = "TOPLEFT", "TOPLEFT", 16, -80
+        settings.point, settings.relativePoint = "TOPLEFT", "TOPLEFT"
+        settings.x, settings.y = Theme.Geometry.mainSafety.left, -Theme.Geometry.mainDefaultTop
         settings.anchorVersion = 2
     end
     settings.entry = Core.EntryConfig:Normalize(settings.entry)
@@ -298,7 +299,7 @@ local function WindowBounds(frame)
     local screenTop = UIParent:GetHeight()
     local drag = frame and frame.windowDrag
     local left = drag and drag.left or tonumber(settings.x) or safe.left
-    local top = drag and drag.top or (tonumber(settings.y) or -Theme.Geometry.mainSafety.top)
+    local top = drag and drag.top or (tonumber(settings.y) or -Theme.Geometry.mainDefaultTop)
     if not drag and settings.relativePoint ~= "BOTTOMLEFT" then top = screenTop + top end
     local minWidth = math.min(Theme.Geometry.accountMinimumWidth, safe.width)
     local minHeight = math.min(Theme.Geometry.accountMinimumHeight, safe.height)
@@ -399,7 +400,7 @@ function AccountView:ResetWindowLayout()
     if Core.Client:IsInCombat() then return end
     local settings = Settings()
     settings.point, settings.relativePoint = "TOPLEFT", "TOPLEFT"
-    settings.x, settings.y = Theme.Geometry.mainSafety.left, -Theme.Geometry.mainSafety.top
+    settings.x, settings.y = Theme.Geometry.mainSafety.left, -Theme.Geometry.mainDefaultTop
     self:RefreshWindowLayout()
 end
 
