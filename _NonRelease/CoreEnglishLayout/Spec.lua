@@ -68,6 +68,33 @@ for _, target in ipairs({ 'Forever', 'Mists', 'Retail' }) do
         Check(frame.navScroll.contentHeight > frame:GetHeight() - theme.Geometry.titleBar, 'navigation can scroll past one screen')
         Check(frame.navButtons[count].pageID == 'about', 'about remains last navigation item')
 
+        frame.navToggle:Fire("OnClick")
+        Fixed('collapse keeps the outer shell size')
+        Check(frame.navMode == 'icons' and #frame.navHeadings > 0 and not frame.navHeadings[1]:IsShown(),
+            'compact mode removes labels and headings')
+        local firstIcon, secondIcon = frame.navButtons[1], frame.navButtons[2]
+        local _, firstX, firstY = firstIcon:GetPoint(1)
+        local _, secondX, secondY = secondIcon:GetPoint(1)
+        Check(firstX < secondX and firstY == secondY, 'too many icons for one column produce two columns')
+        Check(secondIcon.icon:IsShown() and not secondIcon.label:IsShown() and secondIcon.tooltipTitle,
+            'collapsed route retains icon and tooltip')
+        secondIcon:Fire("OnClick")
+        Check(view.activePageID == 'overview' and frame.navMode == 'icons', 'icon changes page without expanding sidebar')
+        view:ShowSettings('general')
+        Check(not frame.navToggle:IsShown() and frame.nav:GetWidth() == navWidth, 'settings keep their full navigation')
+        view:GoBack()
+        Check(frame.navMode == 'icons' and frame.nav:GetWidth() < navWidth, 'account view restores collapsed sidebar')
+        for n = 8, 16 do settings.pages['layout.' .. n] = false end
+        view:RefreshPage()
+        local _, compactX, compactY = secondIcon:GetPoint(1)
+        Check(firstX == compactX and firstY > compactY, 'a list that fits reflows to one column')
+        Check(frame.instances.overview:GetParent() == frame.content, 'collapsed navigation keeps the page in the normal content host')
+        for n = 8, 16 do settings.pages['layout.' .. n] = nil end
+        frame.navToggle:Fire("OnClick")
+        Fixed('expand keeps the outer shell size')
+        Check(frame.nav:GetWidth() == navWidth and frame.navHeadings[1]:IsShown()
+            and secondIcon.label:IsShown(), 'expand restores grouped navigation and labels')
+
         local setSize, writes = frame.SetSize, 0
         frame.SetSize = function(self, ...)
             writes = writes + 1

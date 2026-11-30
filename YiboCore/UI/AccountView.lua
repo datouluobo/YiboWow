@@ -1441,6 +1441,15 @@ function AccountView:CreateFrame()
     frame.navScroll = Theme:CreateScrollFrame(frame.nav)
     frame.navScroll:SetPoint("TOPLEFT", frame.nav, "TOPLEFT")
     frame.navScroll:SetPoint("BOTTOMRIGHT", frame.nav, "BOTTOMRIGHT")
+    frame.navToggle = Theme:CreateButton(frame.nav, Theme.Size.standard, "", "disclosure")
+    frame.navToggle:SetPoint("TOPLEFT", Theme.Space.xs, -Theme.Space.xxs)
+    frame.navToggle:SetPoint("TOPRIGHT", -Theme.Space.xs, -Theme.Space.xxs)
+    frame.navToggle:SetScript("OnClick", function()
+        if Core.Client:IsInCombat() then return end
+        local settings = Settings()
+        settings.navigationCollapsed = not settings.navigationCollapsed
+        AccountView:RefreshPage()
+    end)
     frame.navContent = CreateFrame("Frame", nil, frame.navScroll)
     frame.navContent:SetPoint("TOPLEFT", frame.navScroll, "TOPLEFT")
     frame.navScroll:SetScrollChild(frame.navContent)
@@ -1465,6 +1474,38 @@ function AccountView:CreateFrame()
     return frame
 end
 
+local NAVIGATION_GROUPS = {
+    { title = "NAV.ACCOUNT", pages = { overview = true, characters = true },
+        addons = { YiboBuilds = true, YiboBeastPaths = true } },
+    { title = "NAV.PROGRESS", addons = { YiboAltoBoss = true, YiboLegendary = true, YiboMounts = true,
+        YiboQuestBlocker = true, YiboReputation = true, YiboTaskHub = true, YiboTodo = true } },
+    { title = "NAV.RESOURCES", addons = { YiboCrafting = true, YiboCurrency = true, YiboMail = true, YiboVault = true } },
+    { title = "NAV.HELP", pages = { help = true, about = true }, addons = {} },
+}
+
+local NAVIGATION_ICONS = {
+    ["account-view-back"] = "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Up",
+    overview = "Interface\\AddOns\\YiboCore\\Media\\YiboCoreIcon",
+    characters = "Interface\\Icons\\INV_Misc_Book_11",
+    help = "Interface\\Icons\\INV_Misc_QuestionMark",
+    about = "Interface\\Icons\\INV_Misc_Note_01",
+}
+
+local function NavigationGroup(page)
+    for index, group in ipairs(NAVIGATION_GROUPS) do
+        if (group.pages and group.pages[page.id]) or group.addons[page.addonName] then return index end
+    end
+    return 3
+end
+
+local function NavigationIcon(page)
+    if page.icon then return page.icon end
+    for _, addon in ipairs(Core.AddonCatalog) do
+        if addon.name == page.addonName then return addon.icon end
+    end
+    return NAVIGATION_ICONS[page.id] or NAVIGATION_ICONS.overview
+end
+
 local function NavigationPages(activePageID)
     local pages = {}
     pages[#pages + 1] = { id = "account-view-back", title = Core:Text("CORE.BACK"), back = true }
@@ -1484,40 +1525,82 @@ local function NavigationPages(activePageID)
         table.sort(businessSettings, function(left, right) return left.addonName < right.addonName end)
         for _, item in ipairs(businessSettings) do pages[#pages + 1] = item end
     else
-        pages = { pages[1], AccountView._pages.overview }
-        -- The interval between overview (-20) and character archive (-10) is
-        -- reserved for a page explicitly promoted directly below overview.
-        -- All ordinary business pages retain their catalog's alphabetical order.
+        local groups = {
+            { AccountView._pages.overview, AccountView._pages.characters },
+            {},
+            {},
+            { AccountView._pages.help, AccountView._pages.about },
+        }
         for _, page in ipairs(AccountView._pageOrder) do
-            if not page.internal and PageEnabled(page) and (page.order or 100) < -10 then pages[#pages + 1] = page end
+            if not page.internal and PageEnabled(page) then
+                local group = groups[NavigationGroup(page)]
+                group[#group + 1] = page
+            end
         end
-        pages[#pages + 1] = AccountView._pages.characters
-        for _, page in ipairs(AccountView._pageOrder) do
-            if not page.internal and PageEnabled(page) and (page.order or 100) >= -10 then pages[#pages + 1] = page end
+        for _, group in ipairs(groups) do
+            for _, page in ipairs(group) do pages[#pages + 1] = page end
         end
-        pages[#pages + 1] = AccountView._pages.help
-        pages[#pages + 1] = AccountView._pages.about
     end
     return pages
 end
 
-local function MainNavigationWidth()
+local NAV_ICON_SIZE = 22
+local NAV_TOGGLE_HEIGHT = Theme.Size.standard + Theme.Space.xs
+local NAV_CELL = Theme.Size.standard + Theme.Geometry.compactNavigationGap
+
+local function NavigationLayout(pageID, windowHeight)
+    local pages = NavigationPages(pageID)
+    local settings = pageID == "settings"
+    local compact = not settings and Settings().navigationCollapsed == true
+    local toggleHeight = settings and 0 or NAV_TOGGLE_HEIGHT
+    local viewportHeight = windowHeight - Theme.Geometry.titleBar - toggleHeight - 2
+    local columns = compact and #pages * NAV_CELL + Theme.Space.xs > viewportHeight and 2 or 1
+    local height = compact and Theme.Size.standard or Theme.Size.compact
+    local step = height + Theme.Geometry.compactNavigationGap
+    local y = Theme.Space.xxs
+    local rows, headings = {}, {}
+    local lastGroup
+    for index, page in ipairs(pages) do
+        if not compact and not settings and not page.back then
+            local group = NavigationGroup(page)
+            if group ~= lastGroup then
+                y = y + Theme.Space.xxs
+                headings[#headings + 1] = { title = Core:Text(NAVIGATION_GROUPS[group].title), y = y }
+                y = y + Theme.Font.assist + 2
+                lastGroup = group
+            end
+        end
+        rows[index] = { y = y, column = (index - 1) % columns }
+        if index % columns == 0 or index == #pages then y = y + step end
+    end
+    local contentHeight = y + Theme.Space.xxs
+    local gutter = contentHeight > viewportHeight and Theme.Geometry.scrollbarGutter or 0
+    return {
+        pages = pages, rows = rows, headings = headings, height = height,
+        settings = settings, compact = compact, columns = columns,
+        toggleHeight = toggleHeight, contentHeight = contentHeight, gutter = gutter,
+    }
+end
+
+local function MainNavigationWidth(layout)
+    if layout.compact then return layout.columns * NAV_CELL + Theme.Space.xs + layout.gutter end
     local measured = Theme.Geometry.navigation
     for _, mode in ipairs({ "overview", "settings" }) do
         for _, item in ipairs(NavigationPages(mode)) do
-            local inset = item.settingsTargetID and 40 or 32
-            measured = math.max(measured, Theme:MeasureText(Theme.Font.assist, item.title) + inset)
+            local settings = mode == "settings"
+            local inset = settings and 40 or NAV_ICON_SIZE + 44
+            measured = math.max(measured, Theme:MeasureText(settings and Theme.Font.assist or Theme.Font.body, item.title) + inset)
         end
     end
     local safeWidth = ScreenBounds()
     return math.min(measured, Theme.Geometry.accountNavigationMax, math.max(1, math.floor(safeWidth / 3)))
 end
 
-function AccountView:ApplyPageSize(_, context)
+function AccountView:ApplyPageSize(page, context)
     local frame = self:CreateFrame()
     if frame.preview then return end
     local width, height, bounds = MainWindowSize(frame)
-    local navWidth = MainNavigationWidth()
+    local navWidth = MainNavigationWidth(NavigationLayout(page and page.id or self.activePageID, height))
     AnchorMainWindow(frame, bounds)
     if math.abs(frame.nav:GetWidth() - navWidth) > 0.01 then frame.nav:SetWidth(navWidth) end
     if math.abs(frame:GetWidth() - width) > 0.01 or math.abs(frame:GetHeight() - height) > 0.01 then
@@ -1635,19 +1718,46 @@ end
 function AccountView:RefreshNavigation()
     local frame = self:CreateFrame()
     if frame.preview then return end
-    local pages = NavigationPages(self.activePageID)
-    local height = Theme.Size.compact
-    local step = height + Theme.Geometry.compactNavigationGap
-    local contentHeight = Theme.Space.xs * 2 + #pages * step - Theme.Geometry.compactNavigationGap
-    local viewportHeight = frame:GetHeight() - Theme.Geometry.titleBar
-    local gutter = contentHeight > viewportHeight and Theme.Geometry.scrollbarGutter or 0
-    frame.navContent:SetSize(math.max(1, frame.nav:GetWidth() - gutter), contentHeight)
-    frame.navScroll:SetContentHeight(contentHeight)
-    local mode = self.activePageID == "settings" and "settings" or "pages"
+    local layout = NavigationLayout(self.activePageID, frame:GetHeight())
+    if layout.compact and math.abs(frame.nav:GetWidth() - MainNavigationWidth(layout)) > 0.01 then
+        -- Late page registration can change the number of icon columns.
+        self:RefreshPage()
+        return
+    end
+    local pages, height = layout.pages, layout.height
+    local contentWidth = math.max(1, frame.nav:GetWidth() - layout.gutter)
+    if frame.navToggleHeight ~= layout.toggleHeight then
+        frame.navScroll:ClearAllPoints()
+        frame.navScroll:SetPoint("TOPLEFT", frame.nav, "TOPLEFT", 0, -layout.toggleHeight)
+        frame.navScroll:SetPoint("BOTTOMRIGHT", frame.nav, "BOTTOMRIGHT")
+        frame.navToggleHeight = layout.toggleHeight
+    end
+    frame.navToggle:SetShown(not layout.settings)
+    if not layout.settings then
+        local label = Core:Text(layout.compact and "NAV.EXPAND" or "NAV.COLLAPSE")
+        frame.navToggle:SetText(layout.compact and "»" or ("«  " .. label))
+        if frame.navToggle.tooltipTitle ~= label then Theme:BindTooltip(frame.navToggle, label) end
+    end
+    frame.navContent:SetSize(contentWidth, layout.contentHeight)
+    frame.navScroll:SetContentHeight(layout.contentHeight)
+    local mode = layout.settings and "settings" or layout.compact and "icons" or "pages"
     if frame.navMode ~= mode then
         frame.navMode = mode
         frame.navScroll:SetVerticalScroll(0)
     end
+    frame.navHeadings = frame.navHeadings or {}
+    for index, heading in ipairs(layout.headings) do
+        local text = frame.navHeadings[index]
+        if not text then
+            text = Theme:CreateText(frame.navContent, Theme.Font.assist, COLORS.muted, "LEFT")
+            frame.navHeadings[index] = text
+        end
+        text:ClearAllPoints()
+        text:SetPoint("TOPLEFT", Theme.Space.sm, -heading.y)
+        text:SetText(heading.title)
+        text:Show()
+    end
+    for index = #layout.headings + 1, #frame.navHeadings do frame.navHeadings[index]:Hide() end
     for index, page in ipairs(pages) do
         local button = frame.navButtons[index]
         if not button then
@@ -1655,6 +1765,8 @@ function AccountView:RefreshNavigation()
             button:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
             button.label = AddText(button, "GameFontNormalSmall", nil, COLORS.text); button.label:SetPoint("LEFT", 9, 0); button.label:SetPoint("RIGHT", -6, 0)
             button.label:SetWordWrap(false)
+            button.icon = button:CreateTexture(nil, "ARTWORK")
+            button.icon:SetSize(NAV_ICON_SIZE, NAV_ICON_SIZE)
             button.marker = Theme:CreatePixelRule(button, "vertical", { color = COLORS.accent, pixels = 2 })
             button.marker:SetPoint("TOPLEFT", 0, -4)
             button.marker:SetPoint("BOTTOMLEFT", 0, 4)
@@ -1669,17 +1781,39 @@ function AccountView:RefreshNavigation()
             end)
             frame.navButtons[index] = button
         end
-        local coreChild=page.settingsTargetID=="core" or page.settingsTargetID=="sorting" or page.settingsTargetID=="display" or page.settingsTargetID=="bar"
-        local inset = coreChild and 16 or 8
-        if button.navigationInset ~= inset or button.navigationStep ~= step or button.navigationHeight ~= height then
-            button:ClearAllPoints();button:SetPoint("TOPLEFT",inset,-8-(index-1)*step);button:SetPoint("TOPRIGHT",-8,-8-(index-1)*step)
+        local coreChild = page.settingsTargetID == "core" or page.settingsTargetID == "sorting"
+            or page.settingsTargetID == "display" or page.settingsTargetID == "bar"
+        local inset = coreChild and 16 or Theme.Space.xs
+        local row = layout.rows[index]
+        local x = layout.compact and Theme.Space.xxs + row.column * NAV_CELL or inset
+        local font = layout.settings and Theme.Font.assist or Theme.Font.body
+        local labelInset = layout.settings and 9 or NAV_ICON_SIZE + Theme.Space.md
+        if button.navigationX ~= x or button.navigationY ~= row.y or button.navigationMode ~= mode then
+            button:ClearAllPoints()
+            button:SetPoint("TOPLEFT", x, -row.y)
+            if layout.compact then
+                button:SetWidth(Theme.Size.standard)
+            else
+                button:SetPoint("TOPRIGHT", -Theme.Space.xs, -row.y)
+            end
             button:SetHeight(height)
-            button.navigationInset, button.navigationStep, button.navigationHeight = inset, step, height
+            button.icon:ClearAllPoints()
+            button.icon:SetPoint(layout.compact and "CENTER" or "LEFT", layout.compact and 0 or Theme.Space.xs, 0)
+            button.label:ClearAllPoints()
+            button.label:SetPoint("LEFT", labelInset, 0)
+            button.label:SetPoint("RIGHT", -Theme.Space.xxs, 0)
+            Theme:ApplyTextStyle(button.label, font)
+            button.navigationX, button.navigationY, button.navigationMode = x, row.y, mode
         end
-        button.pageID = page.id; button.settingsTargetID = page.settingsTargetID; button.section = page.section
-        if button.label:GetText() ~= page.title then button.label:SetText(page.title) end
-        if Theme:MeasureText(Theme.Font.assist, page.title) + inset + 23 > frame.navContent:GetWidth() then
-            Theme:BindTooltip(button, page.title)
+        button.pageID, button.settingsTargetID = page.id, page.settingsTargetID
+        local title = page.title
+        if page.back and not layout.settings then title = Core:Text("NAV.BACK") end
+        if not layout.settings then button.icon:SetTexture(NavigationIcon(page)) end
+        button.icon:SetShown(not layout.settings)
+        button.label:SetShown(not layout.compact)
+        if button.label:GetText() ~= title then button.label:SetText(title) end
+        if layout.compact or Theme:MeasureText(font, title) + inset + labelInset + 12 > contentWidth then
+            if button.tooltipTitle ~= title then Theme:BindTooltip(button, title) end
         elseif button.tooltipTitle then
             Theme:ClearTooltip(button)
         end
