@@ -228,9 +228,21 @@ local function GetCompactArchiveColumns(parent, context, fields, characters, sna
     local shown, info = AccountView:GetColumnPageByWidth("characters", "fields", fields, budget, fixed,
         function(field) return math.min(widths[field], math.max(1, budget - fixed)) end)
     if identity then table.insert(shown, 1, identity) end
-    local visibleWidths = {}
+    local visibleWidths, spare = {}, budget
     for index, field in ipairs(shown) do
-        visibleWidths[index] = field == identity and fixed or math.min(widths[field], math.max(1, budget - fixed))
+        local width = field == identity and fixed or math.min(widths[field], math.max(1, budget - fixed))
+        visibleWidths[index] = width
+        spare = spare - width
+    end
+    -- Page selection uses compact widths. Extra space on the resulting page
+    -- goes to readable text without pushing numeric fields onto another page.
+    for index, field in ipairs(shown) do
+        if field == identity or field.id == "character.zone" then
+            local preferred = math.max(widths[field], field.width)
+            local extra = math.min(math.max(0, spare), preferred - visibleWidths[index])
+            visibleWidths[index] = visibleWidths[index] + extra
+            spare = spare - extra
+        end
     end
     return shown, visibleWidths, info
 end
@@ -260,8 +272,6 @@ local function RefreshCharacters(parent, context)
     parent.listHeader:ClearAllPoints(); parent.listHeader:SetPoint("TOPLEFT", parent, "TOPLEFT", inset.left, -inset.top)
     parent.scroll:ClearAllPoints(); parent.scroll:SetPoint("TOPLEFT", parent.listHeader, "BOTTOMLEFT", 0, -Theme.Space.xs); parent.scroll:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -inset.right, inset.bottom)
     local previousScroll = parent.resetScroll and 0 or parent.scroll:GetVerticalScroll()
-    -- The custom scrollbar overlays the scroll frame.  Only the full archive
-    -- reserves space for its hidden-state control; hover is deliberately
     -- The scrollbar lives in the matrix inset, outside the data viewport.
     local contentWidth = parent.scroll:GetWidth() or 0
     if contentWidth <= 0 then contentWidth = 832 end

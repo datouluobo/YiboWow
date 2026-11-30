@@ -62,6 +62,19 @@ for _, target in ipairs({ 'Forever', 'Mists', 'Retail' }) do
         local archive = frame.instances.characters
         local budget = frame:GetWidth() - frame.nav:GetWidth() - 3
         Check(not archive.listHeader:IsShown() or archive.listHeader:GetWidth() <= budget, 'archive fields fit their paginated viewport')
+        local fieldSettings = settings.characterArchive.fields
+        local definitions = core.Fields:GetByConsumer('character-archive')
+        for _, field in ipairs(definitions) do
+            fieldSettings[field.id] = field.id == 'character.identity' or field.id == 'character.level'
+        end
+        view:RefreshPage(); flush()
+        Check(archive.listHeader.dynamicCells[1]:GetWidth() >= definitions[1].width,
+            'archive gives spare room to its identity column')
+        Check(archive.listHeader.dynamicCells[2]:GetWidth()
+            == theme:GetCompactColumnWidth(core:Text('CORE.LEVEL'), { tostring(core.Characters:GetCurrent().level) }),
+            'archive keeps numeric fields at their measured widths')
+        env.wipe(fieldSettings)
+        view:RefreshPage(); flush()
         local navWidth = frame.nav:GetWidth()
         local count = 0
         for _, button in ipairs(frame.navButtons) do if button:IsShown() then count = count + 1 end end

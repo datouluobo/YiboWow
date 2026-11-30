@@ -791,15 +791,30 @@ local function LayoutGlyphCellText(row, name, requirement, rowWidth, requirement
     return false
 end
 
-local function BuildColumnLayout(buildWidth)
+local function BuildColumnLayout(buildWidth, slotData, iconSize)
     local contentWidth = buildWidth - 16
-    -- This is a reading separator, not a protected empty lane.  Keep it
-    -- narrow so the two text columns receive the usable horizontal space.
     local columnGap = math.max(10, math.floor(contentWidth * 0.015))
-    local columnsWidth = contentWidth - columnGap
-    local talentColumnWidth = math.floor(columnsWidth / 2)
-    local glyphColumnWidth = talentColumnWidth
-    return talentColumnWidth, glyphColumnWidth, 8 + talentColumnWidth + columnGap
+    local columnsWidth = math.max(2, contentWidth - columnGap)
+    local talentTextWidth, glyphTextWidth = 0, 0
+    for _, talent in pairs(slotData and slotData.talents or {}) do
+        talentTextWidth = math.max(talentTextWidth, Theme:MeasureText(Theme.Font.body, SnapshotName(talent, "talent")))
+    end
+    local glyphs = slotData and slotData.glyphs or {}
+    for _, group in ipairs({ glyphs.major or {}, glyphs.minor or {} }) do
+        for _, glyph in ipairs(group) do
+            glyphTextWidth = math.max(glyphTextWidth, Theme:MeasureText(Theme.Font.body, SnapshotName(glyph, "glyph")),
+                Theme:MeasureText(Theme.Font.meta, GlyphRequirementText(glyph)))
+        end
+    end
+    local talentWanted = talentTextWidth + iconSize + 25
+    local glyphWanted = glyphTextWidth + iconSize + 25
+    local ideal = (columnsWidth + talentWanted - glyphWanted) / 2
+    if talentWanted + glyphWanted <= columnsWidth then
+        ideal = math.max(talentWanted, math.min(columnsWidth / 2, columnsWidth - glyphWanted))
+    end
+    -- Reserve room for both columns even when one label is unusually long.
+    local talentWidth = math.floor(math.max(columnsWidth * 0.4, math.min(columnsWidth * 0.6, ideal)))
+    return talentWidth, columnsWidth - talentWidth, 8 + talentWidth + columnGap
 end
 
 local function EquipmentButton(parent, slotID)
@@ -1981,10 +1996,8 @@ local function RefreshModel(parent, character, equipment)
     model:Show()
 end
 
-local function RenderCatalog(parent, slotData, record)
+local function RenderCatalog(parent, slotData, record, glyphColumnWidth, glyphLeft)
     local build = parent.buildsBuild
-    local buildWidth = build.layoutWidth or build:GetWidth()
-    local talentColumnWidth, glyphColumnWidth, glyphLeft = BuildColumnLayout(buildWidth)
     local selectedType = parent.buildsCatalogType == "minor" and "minor" or "major"
     local glyphType = selectedType == "minor" and (GLYPH_TYPE_MINOR or 2) or (GLYPH_TYPE_MAJOR or 1)
     local glyphs, index = {}, 0
@@ -2068,14 +2081,14 @@ local function RenderBuildColumns(parent, slotData, record)
     local height = math.max(1, buildHeight - 50)
     local rowHeight = math.floor(height / 6)
     local glyphRowHeight = rowHeight
-    local talentColumnWidth, glyphColumnWidth, glyphLeft = BuildColumnLayout(buildWidth)
+    local iconSize = parent.buildsCompact and math.max(16, math.min(56, rowHeight - 8)) or 56
+    local talentColumnWidth, glyphColumnWidth, glyphLeft = BuildColumnLayout(buildWidth, slotData, iconSize)
     for index = 1, 6 do
         local talent = slotData and slotData.talents and slotData.talents[index] or { name = Addon:T("UI.NOT_RECORDED"), icon = "Interface\\Icons\\INV_Misc_QuestionMark" }
         local glyphs = slotData and slotData.glyphs
         local glyph = glyphs and (index <= 3 and glyphs.major and glyphs.major[index] or index > 3 and glyphs.minor and glyphs.minor[index - 3])
         glyph = glyph or { name = Addon:T("UI.NOT_SELECTED"), icon = "Interface\\Icons\\INV_Misc_QuestionMark" }
         local left = BuildCell(build, build.talents, index); left:ClearAllPoints(); left:SetPoint("TOPLEFT", build, "TOPLEFT", 8, -42 - (index - 1) * rowHeight); left:SetSize(talentColumnWidth, rowHeight - 3)
-        local iconSize = parent.buildsCompact and math.max(16, math.min(56, rowHeight - 8)) or 56
         left.icon:SetSize(iconSize, iconSize); left.iconBorder:SetSize(iconSize + 4, iconSize + 4)
         left.label:ClearAllPoints(); left.label:SetPoint("LEFT", left.icon, "RIGHT", 10, 0); left.label:SetPoint("RIGHT", left, "RIGHT", -8, 0)
         left.icon:SetTexture(talent.icon); left.label:SetText(SnapshotName(talent, "talent")); left.meta:Hide(); left.rule:Hide(); left:SetBackdropColor(C.chrome[1], C.chrome[2], C.chrome[3], 0.5); SetSpellTooltip(left, talent); left:Show()
@@ -2091,7 +2104,7 @@ local function RenderBuildColumns(parent, slotData, record)
     build.glyphTitle:ClearAllPoints(); build.glyphTitle:SetPoint("TOPLEFT", glyphLeft, -10)
     build.allGlyphs:ClearAllPoints(); build.allGlyphs:SetPoint("TOPRIGHT", -5, -3)
     build.currentGlyphs:ClearAllPoints(); build.currentGlyphs:SetPoint("RIGHT", build.allGlyphs, "LEFT", -4, 0)
-    RenderCatalog(parent, slotData, record)
+    RenderCatalog(parent, slotData, record, glyphColumnWidth, glyphLeft)
 end
 
 local function SetupMainButtons(parent)
@@ -2179,26 +2192,21 @@ local function LayoutMain(parent, characters)
     local collapsed = parent.buildsBuildCollapsed == true
     local compact = availableWidth < 800
     parent.buildsCompact = compact
-    -- Folding hides only the build pane.  The roster and equipment pane retain
-    -- their expanded widths, so the visual hierarchy does not jump.
-    local rosterWidth = (collapsed or availableWidth >= 1050) and 210 or (availableWidth >= 850 and 185 or 160)
-    if compact then
-        local roster = parent.buildsRoster
-        local nameWidth, levelWidth, realmWidth = 0, 0, 0
-        for _, character in ipairs(characters) do
-            nameWidth = math.max(nameWidth, Theme:MeasureText(Theme.Font.body, CharacterLabel(character)))
-            levelWidth = math.max(levelWidth, Theme:MeasureText(Theme.Font.assist, tostring(character.level or "")))
-            if context.scope == "all" then
-                realmWidth = math.max(realmWidth, Theme:MeasureText(Theme.Font.meta, character.realm or ""))
-            end
+    local nameWidth, levelWidth, realmWidth = 0, 0, 0
+    for _, character in ipairs(characters) do
+        nameWidth = math.max(nameWidth, Theme:MeasureText(Theme.Font.body, CharacterLabel(character)))
+        levelWidth = math.max(levelWidth, Theme:MeasureText(Theme.Font.assist, tostring(character.level or "")))
+        if context.scope == "all" then
+            realmWidth = math.max(realmWidth, Theme:MeasureText(Theme.Font.meta, character.realm or ""))
         end
-        local rowWidth = 45 + math.max(nameWidth + levelWidth + 12, realmWidth + 7)
-        local gutter = #characters * ROSTER_ROW_HEIGHT > availableHeight - 38 - Theme.Space.xs * 2 - 1
-            and Theme.Geometry.scrollbarGutter or 0
-        rosterWidth = math.max(125, rowWidth + 2 * Theme.Space.xs + gutter)
-        rosterWidth = math.ceil(math.min(rosterWidth, math.max(125, availableWidth - 345)))
-        roster.nameRightInset = levelWidth + 12
     end
+    local rowWidth = 45 + math.max(nameWidth + levelWidth + 12, realmWidth + 7)
+    local rosterHeight = availableHeight - inset.top - inset.bottom - 38 - Theme.Space.xs
+    local gutter = #characters * ROSTER_ROW_HEIGHT > rosterHeight and Theme.Geometry.scrollbarGutter or 0
+    local preferredWidth = rowWidth + 2 * Theme.Space.xs + gutter
+    local rosterLimit = math.max(125, math.min(math.floor(availableWidth * 0.28), availableWidth - 345))
+    local rosterWidth = math.ceil(math.max(125, math.min(preferredWidth, rosterLimit)))
+    parent.buildsRoster.nameRightInset = levelWidth + 12
     parent.buildsRoster:ClearAllPoints(); parent.buildsRoster:SetPoint("TOPLEFT", parent, "TOPLEFT", inset.left, -inset.top); parent.buildsRoster:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", inset.left, inset.bottom); parent.buildsRoster:SetWidth(rosterWidth)
     parent.buildsMain:ClearAllPoints(); parent.buildsMain:SetPoint("TOPLEFT", parent.buildsRoster, "TOPRIGHT", Theme.Space.sm, 0); parent.buildsMain:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -inset.right, inset.bottom)
     parent.buildsToolbar:ClearAllPoints(); parent.buildsToolbar:SetPoint("TOPLEFT", parent.buildsMain, "TOPLEFT", Theme.Space.sm, -Theme.Space.sm); parent.buildsToolbar:SetPoint("TOPRIGHT", parent.buildsMain, "TOPRIGHT", -Theme.Space.sm, -Theme.Space.sm); parent.buildsToolbar:SetHeight(Theme.Size.standard)
@@ -2299,11 +2307,11 @@ function Page.Refresh(parent, context)
         local row = RosterRow(parent, index); row:ClearAllPoints(); row:SetPoint("TOPLEFT", parent.buildsRoster.body, "TOPLEFT", 0, -((index - 1) * ROSTER_ROW_HEIGHT)); row:SetPoint("RIGHT", parent.buildsRoster.body, "RIGHT", 0, 0); row:SetHeight(ROSTER_ROW_HEIGHT - 2)
         local coords = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[character.class]
         if coords then row.classIcon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES"); row.classIcon:SetTexCoord(unpack(coords)); row.classIcon:Show() else row.classIcon:Hide() end
-        local compact, showRealm = parent.buildsCompact, parent.buildsCompact and context.scope == "all"
+        local showRealm = context.scope == "all"
         row.name:ClearAllPoints()
         row.name:SetPoint("LEFT", row, "LEFT", coords and 45 or 7, showRealm and 8 or 0)
-        row.name:SetPoint("RIGHT", row, "RIGHT", -(compact and parent.buildsRoster.nameRightInset or 30), showRealm and 8 or 0)
-        row.name:SetText(CharacterLabel(character, not compact and context or nil))
+        row.name:SetPoint("RIGHT", row, "RIGHT", -parent.buildsRoster.nameRightInset, showRealm and 8 or 0)
+        row.name:SetText(CharacterLabel(character))
         local color = ClassColor(character); row.name:SetTextColor(color.r, color.g, color.b)
         row.realm:ClearAllPoints()
         row.realm:SetPoint("LEFT", row, "LEFT", coords and 45 or 7, -9)

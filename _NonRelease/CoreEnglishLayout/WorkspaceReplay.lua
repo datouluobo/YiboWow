@@ -193,6 +193,18 @@ local function Run(target, language)
         VisitPage(builds.PAGE_ID)
         assert(not instance.buildsConfirm:IsShown() and equipment.layoutHeight == previousHeight,
             "equipment height stays stable when the save action is no longer needed")
+        local rosterRow = instance.buildsRoster.rows[1]
+        assert(rosterRow.realm:IsShown() and rosterRow.realm:GetText() == current.realm,
+            "cross-realm roster keeps the realm on its own line")
+        local originalTalents, originalGlyphs = slot.talents, slot.glyphs
+        slot.talents = { { name = "Talent" } }
+        slot.glyphs = { major = { { name = string.rep("Long glyph ", 8) } } }
+        VisitPage(builds.PAGE_ID)
+        local talent, glyph = instance.buildsBuild.talents[1], instance.buildsBuild.glyphs[1]
+        assert(glyph:GetWidth() > talent:GetWidth(), "long glyph receives width from the shorter talent column")
+        assert(talent:GetWidth() >= (talent:GetWidth() + glyph:GetWidth()) * 0.4 - 1, "talent width retains its floor")
+        slot.talents, slot.glyphs = originalTalents, originalGlyphs
+        VisitPage(builds.PAGE_ID)
         local toggle = instance.buildsToolbar.buildToggle
         for _, pane in ipairs({ "build", "equipment" }) do
             local notices = #env.TEST_MESSAGES
