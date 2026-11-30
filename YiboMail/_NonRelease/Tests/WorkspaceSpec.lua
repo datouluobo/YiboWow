@@ -200,6 +200,7 @@ Addon.AccountPage:Create(host); Addon.AccountPage:Refresh(host, context)
 local root = host.mailWorkspace
 local function Click(control) assert(control:IsShown() and control:IsEnabled()); control:Fire("OnClick") end
 assert(root.search.placeholder and root.search.SetValue, "Search must use Core's input control")
+assert(not root.clear:IsEnabled() and root.clear.state == "disabled", "Default inbox has no conditions to clear")
 assert(root.tabs.activeGap:IsShown() and root.tabs.activeGap.points[1][2] == root.tabs.buttons.inbox)
 assert(root.ownerRows[2]:GetHeight() == 40 and root.ownerRows[2].name.points[1][3] > root.ownerRows[2].meta.points[1][3])
 Click(root.tabs.buttons.history); assert(state.tab == "history" and root.total == 3)
@@ -231,6 +232,7 @@ root.search:SetFocus(); root.search:InputText("Friend"); assert(state.history.se
 assert(root.search.focused, "Filtering must retain keyboard focus in Core's input")
 Click(root.tabs.buttons.inbox); assert(root.search:GetText() == "" and inbox.character == "A")
 root.search:InputText("Ore"); assert(root.total == 2 and #root.ownerRows == 3)
+assert(root.clear:IsEnabled() and root.clear.state == "default", "Active inbox search enables clearing")
 assert(root.ownerRows[2].current:IsShown() and not root.ownerRows[3].current:IsShown())
 Click(root.ownerRows[3]); assert(inbox.character == "A" and root.total == 2 and inbox.search == "Ore")
 Click(root.items); assert(root.total == 2)
@@ -319,7 +321,10 @@ Click(root.tabs.buttons.overview)
 assert(not root.owners.ScrollBar:IsShown(), "Hidden role sidebar must hide its sibling scrollbar")
 root.owners:UpdateScrollbar(); assert(not root.owners.ScrollBar:IsShown(), "Delayed updates must not resurrect the track")
 Click(root.tabs.buttons.history)
-Click(root.clear); assert(root.list.ScrollBar:IsShown())
+state.history.days = 7; root.refresh()
+assert(root.clear:IsEnabled(), "A changed history time filter enables clearing")
+Click(root.clear)
+assert(state.history.days == 30 and not root.clear:IsEnabled() and root.list.ScrollBar:IsShown())
 local historyWidth = host:GetWidth()
 host:SetWidth(360); root.refresh()
 assert(root.panLeft == nil and root.panRight == nil and #root.listLayout.fields == 6)
@@ -598,13 +603,20 @@ for _, viewportWidth in ipairs({ 640, 1000, 1050 }) do
         assert(point[2] + control:GetWidth() <= viewportWidth - 8)
         assert(control:GetWidth() >= theme:MeasureText(theme.Font.body, control.label:GetText()) + (control.menu and 38 or 20))
         if previousControl and point[3] == previousControl.points[1][3] then
-            assert(point[2] >= previousControl.points[1][2] + previousControl:GetWidth() + 5)
+            assert(point[2] >= previousControl.points[1][2] + previousControl:GetWidth() + theme.Space.xxs)
         end
         previousControl = control
     end
     local mailPoint, itemsPoint = englishRoot.mail.points[1], englishRoot.items.points[1]
     assert(mailPoint[3] == itemsPoint[3], 'Inbox display controls remain on the same row')
-    assert(itemsPoint[2] - mailPoint[2] - englishRoot.mail:GetWidth() == 6, 'Display controls remain adjacent')
+    assert(math.abs(itemsPoint[2] - mailPoint[2] - englishRoot.mail:GetWidth() - theme.Space.xxs) < 0.01,
+        'Display controls remain adjacent')
+    local sortPoint = englishRoot.sort.points[1]
+    if mailPoint[3] == sortPoint[3] then
+        assert(math.abs(mailPoint[2] - sortPoint[2] - englishRoot.sort:GetWidth() - theme.Space.sm) < 0.01,
+            'Filters and the display group have extra separation')
+    end
+    assert(englishRoot.clear.points[1][3] == englishRoot.search.points[1][3], 'Search and clear stay together')
     assert(englishRoot.list:GetHeight() > 60, 'Wrapping leaves a usable results viewport')
     assert(englishRoot.tableHeader:GetWidth() == englishRoot.list:GetWidth()
         and englishRoot.listLayout.width == englishRoot.listContent:GetWidth(), 'Header and rows share the viewport width')

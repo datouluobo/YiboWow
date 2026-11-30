@@ -249,9 +249,9 @@ function Page.Create(frame)
         { value = "all", label = Addon:T("TEXT.STATUS_ALL.3A6C62") }, { value = "ready", label = Addon:T("TEXT.ACTIONABLE_READY.D5698D") },
         { value = "unknown", label = Addon:T("TEXT.UNVERIFIED_ONLY.63672A") }, { value = "waiting", label = Addon:T("TEXT.WAITING_ONLY.E0B107") },
     })
-    frame.workFilter:SetPoint("LEFT", frame.source, "RIGHT", 6, 0); frame.workFilter:SetHeight(theme.Table.rowHeight)
+    frame.workFilter:SetPoint("LEFT", frame.source, "RIGHT", theme.Space.xxs, 0); frame.workFilter:SetHeight(theme.Table.rowHeight)
     frame.summary = theme:CreateText(frame, theme.Font.assist, theme.Colors.text)
-    frame.summary:SetPoint("LEFT", frame.workFilter, "RIGHT", 12, 0); frame.summary:SetPoint("RIGHT", frame, "RIGHT", -4, 0)
+    frame.summary:SetPoint("LEFT", frame.workFilter, "RIGHT", theme.Space.sm, 0); frame.summary:SetPoint("RIGHT", frame, "RIGHT", -4, 0)
     frame.summary:SetJustifyH("RIGHT")
     frame.header = Band(frame)
     frame.header.fill:SetColorTexture(unpack(theme.Colors.toolbar))
@@ -432,6 +432,8 @@ function Page.Refresh(frame, context)
     if value.uncoveredCount > 0 then footer = footer .. Addon:T("TEXT.SOME_DATA_NEEDS_VERIFICATION.7D67BB") end
     frame.footer:SetText(footer)
     frame.previous:SetEnabled(page > 1); frame.next:SetEnabled(page < pages)
+    frame.previous:SetState(page > 1 and "default" or "disabled")
+    frame.next:SetState(page < pages and "default" or "disabled")
     frame.previous:SetShown(pages > 1); frame.next:SetShown(pages > 1)
     frame.refreshing = false
 end

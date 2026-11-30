@@ -263,9 +263,10 @@ local function SelectContainer(parent, records, source, searching, characterID, 
             end)
             parent.guildTabs[index] = button
         end
-        local columns = Layout:TabColumns(tabs, width, 6)
-        Layout:PlaceTabs(parent.guildTabs, tabs, selected, parent.guildTabAnchor, width, columns, 6, 28, 0)
-        selectorHeight = math.ceil(#tabs / columns) * 34
+        local gap, height = Theme.Space.xxs, 28
+        local columns = Layout:TabColumns(tabs, width, gap)
+        Layout:PlaceTabs(parent.guildTabs, tabs, selected, parent.guildTabAnchor, width, columns, gap, height, 0)
+        selectorHeight = math.ceil(#tabs / columns) * (height + gap)
     else
         Layout:HideTabs(parent.guildTabs)
         local options = { { value = "all", label = Addon:T("FOREVER.ALL_CONTAINERS") } }
@@ -401,7 +402,8 @@ function Page:Refresh(parent, context)
         PaintRoster(parent, characters, character)
     end
     local source = Browse:ResolveSource(browse.normal.source, sourceTabs, offline and "guild-bank")
-    local gap, tabPitch = 6, 36
+    local gap = Theme.Space.xxs
+    local tabPitch = 28 + gap
     local usable = math.max(1, width - left - 12)
     local visibleTabs = {}
     for _, tab in ipairs(sourceTabs) do
@@ -421,7 +423,7 @@ function Page:Refresh(parent, context)
     local tabOffset = (math.ceil(#visibleTabs / columns) - 1) * tabPitch
     parent.status:ClearAllPoints()
     parent.status:SetPoint("TOPLEFT", left, -82 - tabOffset)
-    parent.status:SetPoint("TOPRIGHT", searching and -12 or -124, -82 - tabOffset)
+    parent.status:SetPoint("TOPRIGHT", searching and -12 or -(12 + parent.refresh:GetWidth() + Theme.Space.sm), -82 - tabOffset)
     parent.refresh:ClearAllPoints()
     parent.refresh:SetPoint("TOPRIGHT", -12, -78 - tabOffset)
     local options = { sources = not searching and { source } or nil }
@@ -467,7 +469,9 @@ function Page:Refresh(parent, context)
     local color = status == "error" and Theme.Colors.danger or ((status == "stale" or status == "bank_waiting" or status == "mail_incomplete" or status == "auction_incomplete" or status == "guild_partial" or status == "guild_waiting") and Theme.Colors.warning or Theme.Colors.text)
     parent.status:SetTextColor(unpack(searching and Theme.Colors.text or color))
     parent.refresh:SetShown(not searching)
-    parent.refresh:SetState((offline or not self:CanRefresh(source)) and "disabled" or "default")
+    local canRefresh = not offline and self:CanRefresh(source)
+    parent.refresh:SetEnabled(canRefresh)
+    parent.refresh:SetState(canRefresh and "default" or "disabled")
     self.host = parent
     parent.searchOwners = searching and owners or nil
     local guildCoverage = result.coverage["guild-bank"]

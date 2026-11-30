@@ -33,6 +33,7 @@ local function Widget(frameType)
         end
         if key == "SetText" then return function(self, value) self.text = value end end
         if key == "SetShown" then return function(self, shown) self.shown = shown end end
+        if key == "SetEnabled" then return function(self, enabled) self.enabled = enabled end end
         if key == "SetScrollChild" then return function(self, child) self.scrollChild = child end end
         if key == "SetContentHeight" then return function(self, height) self.contentHeight = height end end
         if key == "GetWidth" then return function(self) return self.width or 800 end end
@@ -45,7 +46,7 @@ end
 _G.CreateFrame = function(frameType) return Widget(frameType) end
 _G.STANDARD_TEXT_FONT = "Fonts/FRIZQT__.TTF"
 local colors = setmetatable({}, { __index = function() return { 0.2, 0.3, 0.4, 1 } end })
-local theme = { Colors = colors, Font = { assist = 14, meta = 12, section = 16, body = 14 }, Geometry = { scrollbarGutter = 16, compactNavigationGap = 4 }, Size = { standard = 30 }, Space = { xs = 6 } }
+local theme = { Colors = colors, Font = { assist = 14, meta = 12, section = 16, body = 14 }, Geometry = { scrollbarGutter = 16, compactNavigationGap = 4 }, Size = { standard = 30 }, Space = { xxs = 4, xs = 6 } }
 function theme:MeasureText(_, text) return #text * 4 end
 function theme:CreateText(_, _, color)
     local widget = Widget()
@@ -121,7 +122,8 @@ for index = 1, 5 do
     assert(math.abs(page.areaButtons[index].width - fullWidth) < 0.01,
         "all visible source buttons must have equal width")
 end
-assert(page.areaButtons[2].state == "disabled" and not page.areaButtons[2].tabEnabled,
+assert(page.areaButtons[2].state == "disabled" and page.areaButtons[2].enabled == false
+    and not page.areaButtons[2].tabEnabled and page.areaButtons[1].enabled,
     "unscanned source must be visibly disabled")
 page:SetWidth(900)
 page.tabs = {}

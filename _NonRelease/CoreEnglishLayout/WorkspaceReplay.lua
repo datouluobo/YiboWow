@@ -270,6 +270,11 @@ local function Run(target, language)
         for _, tab in ipairs({ "goals", "targets", "overview" }) do
             taskHub.AccountPage.activeTab = tab
             VisitPage(taskHub.PAGE_ID)
+            if tab == "goals" then
+                local goals = frame.instances.taskhub.goals
+                assert(goals.add.kind == "primary" and goals.boss.kind == "secondary",
+                    "TaskHub gives the goal list one primary action")
+            end
         end
         for _, tab in ipairs({ "overview", "history", "inbox" }) do
             mail.WorkspaceState:Get().tab = tab

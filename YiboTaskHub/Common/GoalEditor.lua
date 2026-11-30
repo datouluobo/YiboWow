@@ -7,8 +7,8 @@ local function Text(parent, text, x, y)
     local t = Theme():CreateText(parent, Theme().Font.assist, Theme().Colors.text)
     t:SetPoint("TOPLEFT", x, y); t:SetText(text); return t
 end
-local function Button(parent, text, width, x, y, callback)
-    local b = Theme():CreateButton(parent, width, text)
+local function Button(parent, text, width, x, y, callback, kind)
+    local b = Theme():CreateButton(parent, width, text, kind or "secondary")
     b:SetPoint("TOPLEFT", x, y); b:SetScript("OnClick", callback); return b
 end
 function Editor:Locate(id)
@@ -50,7 +50,8 @@ function Editor.Create(frame)
     frame.previous = Button(frame, Addon:T("TEXT.PREVIOUS.B41561"), 70, 8, -330, function() Editor.page = math.max(1, Editor.page - 1); Refresh() end)
     frame.next = Button(frame, Addon:T("TEXT.NEXT.67A246"), 70, 86, -330, function() Editor.page = Editor.page + 1; Refresh() end)
     frame.footer = Text(frame, "", 170, -336)
-    frame.add = Button(frame, Addon:T("TEXT.ADD_GOAL.544420"), 100, 0, 0, function() Editor.adding, Editor.message = true, nil; Refresh() end)
+    frame.add = Button(frame, Addon:T("TEXT.ADD_GOAL.544420"), 100, 0, 0,
+        function() Editor.adding, Editor.message = true, nil; Refresh() end, "primary")
     frame.add:ClearAllPoints(); frame.add:SetPoint("TOPRIGHT", -8, -4)
     frame.boss = Button(frame, Addon:T("GOAL.BOSS_SOURCE"), 170, 0, 0, function()
         Addon.AccountPage.activeTab = "targets"; Refresh()
@@ -226,7 +227,7 @@ function Editor.Refresh(frame, context)
         local actionTop = fieldTop + math.ceil(#fields / 2) * 60 + 10
         row:Show()
         row:ClearAllPoints(); row:SetPoint("TOPLEFT", 8, -actionTop)
-        row.save = row.save or Button(row, Addon:T("TEXT.SAVE_GOAL.9E77AC"), 110, 0, 0, function() end)
+        row.save = row.save or Button(row, Addon:T("TEXT.SAVE_GOAL.9E77AC"), 110, 0, 0, function() end, "primary")
         row.save:SetScript("OnClick", function()
             local result, message
             if Editor.editingID then result, message = Addon.Goals:Update(Editor.editingID, Editor.editRevision, { intent = draft })
@@ -235,10 +236,16 @@ function Editor.Refresh(frame, context)
             else Editor.message = message or (result and result.reason) or Addon:T("TEXT.FILL_IN_THE_REQUIRED_OPTIONS.A7C138") end
             Refresh()
         end)
-        row.cancel = row.cancel or Button(row, Addon:T("TEXT.CANCEL.4D0B46"), 80, 120, 0, function() Editor.draft, Editor.editingID = nil, nil; Refresh() end)
+        if not row.cancel then
+            row.cancel = Button(row, Addon:T("TEXT.CANCEL.4D0B46"), 80, 0, 0,
+                function() Editor.draft, Editor.editingID = nil, nil; Refresh() end)
+            row.cancel:ClearAllPoints()
+            row.cancel:SetPoint("LEFT", row.save, "RIGHT", Theme().Space.xxs, 0)
+        end
         row.sourceActions = row.sourceActions or {}
         for _, button in ipairs(row.sourceActions) do button:Hide() end
-        local x, y, actionWidth = 210, 0, math.min(240, width)
+        local x = row.save:GetWidth() + Theme().Space.xxs + row.cancel:GetWidth() + Theme().Space.sm
+        local y, actionWidth = 0, math.min(240, width)
         for index, action in ipairs(normalized and normalized.actions or {}) do
             if x + actionWidth > width then x, y = 0, y + 38 end
             local button = row.sourceActions[index] or Button(row, "", actionWidth, 0, 0, function() end)
@@ -354,5 +361,7 @@ function Editor.Refresh(frame, context)
     frame.footer:SetText(Editor.page .. " / " .. pages .. Addon:T("TEXT.PAGES.9714DF") .. #list .. Addon:T("TEXT.GOALS.58DECC"))
     frame.previous:ClearAllPoints(); frame.previous:SetPoint("BOTTOMLEFT", 8, 8); frame.previous:SetEnabled(Editor.page > 1)
     frame.next:ClearAllPoints(); frame.next:SetPoint("LEFT", frame.previous, "RIGHT", 8, 0); frame.next:SetEnabled(Editor.page < pages)
-    frame.footer:ClearAllPoints(); frame.footer:SetPoint("LEFT", frame.next, "RIGHT", 14, 0)
+    frame.previous:SetState(Editor.page > 1 and "default" or "disabled")
+    frame.next:SetState(Editor.page < pages and "default" or "disabled")
+    frame.footer:ClearAllPoints(); frame.footer:SetPoint("LEFT", frame.next, "RIGHT", Theme().Space.sm, 0)
 end

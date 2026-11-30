@@ -326,9 +326,10 @@ function StoragePage:LayoutChrome(page)
     local composition = page.composition:GetText()
     page.header:SetHeight(composition and composition ~= "" and 70 or 54)
     local tabs = page.tabs or CHARACTER_AREAS
-    local columns = Layout:TabColumns(tabs, detailWidth, 4)
-    Layout:PlaceTabs(page.areaButtons, tabs, page.area, page.header, detailWidth, columns, 4, 28, 4)
-    local top = math.ceil(#tabs / columns) * 32 + 4
+    local gap, height = Theme.Space.xxs, 28
+    local columns = Layout:TabColumns(tabs, detailWidth, gap)
+    Layout:PlaceTabs(page.areaButtons, tabs, page.area, page.header, detailWidth, columns, gap, height, gap)
+    local top = math.ceil(#tabs / columns) * (height + gap) + gap
     page.transitMoney:ClearAllPoints()
     page.transitMoney:SetPoint("TOPLEFT", page.header, "BOTTOMLEFT", 8, -top)
     page.transitMoney:SetPoint("RIGHT", page.header, "RIGHT", -8, 0)

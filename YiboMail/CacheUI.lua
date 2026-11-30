@@ -171,23 +171,29 @@ end
 
 local function Flow(controls, x, y, width)
     local left = 0
+    local height = Theme.Size.standard
+    local pitch = height + Theme.Space.xs
     for _, entry in ipairs(controls) do
         local control, minimum, companion, companionMinimum = unpack(entry)
         local wanted = FlowWidth(control, minimum)
         local companionWidth = companion and FlowWidth(companion, companionMinimum) or 0
-        local gap = companion and math.min(6, width / 3) or 0
+        local gap = companion and math.min(Theme.Space.xxs, width / 3) or 0
         local actual = math.min(width, wanted + gap + companionWidth)
-        if left > 0 and left + actual > width then left, y = 0, y + 38 end
+        if left > 0 then
+            local spacing = entry.newGroup and Theme.Space.sm or Theme.Space.xxs
+            if left + spacing + actual > width then left, y = 0, y + pitch
+            else left = left + spacing end
+        end
         local controlWidth = (actual - gap) * wanted / (wanted + companionWidth)
-        Place(control, x + left, y, controlWidth, 30)
+        Place(control, x + left, y, controlWidth, height)
         control:Show()
         if companion then
-            Place(companion, x + left + controlWidth + gap, y, actual - controlWidth - gap, 30)
+            Place(companion, x + left + controlWidth + gap, y, actual - controlWidth - gap, height)
             companion:Show()
         end
-        left = left + actual + 6
+        left = left + actual
     end
-    return y + 38
+    return y + pitch
 end
 function UI:Columns(root, prefix, global)
     local columns = {}
@@ -660,14 +666,18 @@ function UI:Refresh(parent, context)
         root.note:SetWordWrap(true); root.note:SetHeight(0)
         local noteHeight = math.max(22, root.note:GetStringHeight()); root.note:SetHeight(noteHeight)
         top = math.max(top, 72 + noteHeight + 10)
-        local searchWidth = math.max(160, contentWidth - 108)
-        top = Flow({ { root.search, searchWidth }, { root.clear, 100 } }, left, top, contentWidth)
+        local searchWidth = math.max(1, contentWidth - FlowWidth(root.clear, 100) - Theme.Space.xxs)
+        top = Flow({ { root.search, searchWidth, root.clear, 100 } }, left, top, contentWidth)
+        Enable(root.clear, query ~= "" or state.source ~= "all" or state.kind ~= "all" or state.risk ~= "all" or state.scope ~= "latest")
         root.source:SetValue(state.source or "all"); root.sort:SetValue(state.sort); root.risk:SetValue(state.risk)
         local kindOptions = { { value = "all", label = Addon:T("HISTORY.CONTENT_ALL") }, { value = "items", label = Addon:T(Addon.FEATURES.currencyAttachments and "UI.TEXT_0205" or "UI.TEXT_0203") }, { value = "money", label = Addon:T("UI.TEXT_0204") },
             { value = "cod", label = Addon:T("UI.TEXT_0110") }, { value = "returned", label = Addon:T("UI.TEXT_0578") }, { value = "empty", label = Addon:T("UI.TEXT_0370") } }
         if Addon.FEATURES.currencyAttachments then table.insert(kindOptions, 3, { value = "currency", label = Addon:T("ATTACHMENT.CURRENCY_FILTER") }) end
         root.kind:SetOptions(kindOptions); root.kind:SetValue(state.kind)
-        top = Flow({ { root.source, 132 }, { root.kind, 128 }, { root.risk, 130 }, { root.sort, 114 }, { root.mail, 78, root.items, 96 } }, left, top, contentWidth)
+        top = Flow({
+            { root.source, 132 }, { root.kind, 128 }, { root.risk, 130 },
+            { root.sort, 114, newGroup = true }, { root.mail, 78, root.items, 96, newGroup = true },
+        }, left, top, contentWidth)
         root.mail:SetState(state.mode == "mail" and "selected" or "default"); root.items:SetState(state.mode == "items" and "selected" or "default")
         local totals = Model:Totals(entries)
         root.summary:SetText(Addon:T("INBOX.SUMMARY", totals.count, totals.attachmentMails, View:Money(totals.money), totals.cod, totals.urgent, totals.soon, totals.expired))
@@ -693,8 +703,14 @@ function UI:Refresh(parent, context)
         root.direction:SetValue(state.direction or "either")
         root.kind:SetOptions({ { value = "all", label = Addon:T("HISTORY.SOURCE_ALL") }, { value = "auction", label = Addon:T("HISTORY.SOURCE_AUCTION") },
             { value = "player", label = Addon:T("HISTORY.SOURCE_PLAYER") } }); root.kind:SetValue(state.kind)
-        top = Flow({ { root.search, math.max(200, contentWidth - 108) }, { root.clear, 100 } }, left, top, contentWidth)
-        top = Flow({ { root.days, 100 }, { root.historyCharacter, 140 }, { root.direction, 110 }, { root.kind, 125 }, { root.content, 110 }, { root.result, 115 } }, left, top, contentWidth)
+        local searchWidth = math.max(1, contentWidth - FlowWidth(root.clear, 100) - Theme.Space.xxs)
+        top = Flow({ { root.search, searchWidth, root.clear, 100 } }, left, top, contentWidth)
+        Enable(root.clear, query ~= "" or state.days ~= 30 or state.character ~= nil or state.participant ~= "all"
+            or state.direction ~= "either" or state.kind ~= "all" or state.content ~= "all" or state.result ~= "all")
+        top = Flow({
+            { root.days, 100 }, { root.historyCharacter, 140 },
+            { root.direction, 110, newGroup = true }, { root.kind, 125 }, { root.content, 110 }, { root.result, 115 },
+        }, left, top, contentWidth)
         data = Addon.HistoryModel:Query(context, state); fields = self:Columns(root, "history", true); rowHeight = 38
         Place(root.heading, left, 44, contentWidth, 24); Place(root.note, left, 72, contentWidth, 22)
         root.summary:SetText(Addon:T("HISTORY.RESULT_COUNT", #data))

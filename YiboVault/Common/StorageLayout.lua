@@ -102,9 +102,10 @@ function Layout:PlaceTabs(buttons, tabs, selected, anchor, width, columns, gap, 
     for index, tab in ipairs(tabs) do
         local button = buttons[index]
         button.tabKey, button.tabEnabled = tab.id, tab.enabled == true
+        button:SetEnabled(button.tabEnabled)
         button.label:SetText(tab.label)
         button:SetState(not button.tabEnabled and "disabled" or tab.id == selected and "selected" or "default")
-        button:SetWidth(buttonWidth)
+        button:SetSize(buttonWidth, height)
         button:ClearAllPoints()
         button:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT",
             ((index - 1) % columns) * (buttonWidth + gap), -top - math.floor((index - 1) / columns) * (height + gap))
