@@ -69,6 +69,10 @@ for _, target in ipairs({ 'Forever', 'Mists', 'Retail' }) do
         Check(frame.navScroll.contentHeight > frame:GetHeight() - theme.Geometry.titleBar, 'navigation can scroll past one screen')
         Check(frame.navButtons[count].pageID == 'about', 'about remains last navigation item')
 
+        local togglePoint = frame.navToggle:GetPoint(1)
+        local _, _, _, _, bottomInset = frame.navScroll:GetPoint(2)
+        Check(togglePoint == 'BOTTOMLEFT' and bottomInset == theme.Size.standard + theme.Space.xs,
+            'sidebar toggle is pinned below the scroll viewport')
         frame.navToggle:Fire("OnClick")
         Fixed('collapse keeps the outer shell size')
         Check(frame.navMode == 'icons' and #frame.navHeadings > 0 and not frame.navHeadings[1]:IsShown(),
@@ -83,6 +87,8 @@ for _, target in ipairs({ 'Forever', 'Mists', 'Retail' }) do
         Check(view.activePageID == 'overview' and frame.navMode == 'icons', 'icon changes page without expanding sidebar')
         view:ShowSettings('general')
         Check(not frame.navToggle:IsShown() and frame.nav:GetWidth() == navWidth, 'settings keep their full navigation')
+        local _, _, _, _, settingsInset = frame.navScroll:GetPoint(2)
+        Check(settingsInset == 0, 'settings recover the full height of the navigation scroll viewport')
         Check(frame.navButtons[1].settingsTargetID == 'general' and not frame.navButtons[1].icon:IsShown(),
             'settings navigation starts with Core and has no redundant back route')
         local standaloneIcon = 'Interface/Icons/INV_Misc_Note_01'

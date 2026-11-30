@@ -1457,8 +1457,8 @@ function AccountView:CreateFrame()
     frame.navScroll:SetPoint("TOPLEFT", frame.nav, "TOPLEFT")
     frame.navScroll:SetPoint("BOTTOMRIGHT", frame.nav, "BOTTOMRIGHT")
     frame.navToggle = Theme:CreateButton(frame.nav, Theme.Size.standard, "", "disclosure")
-    frame.navToggle:SetPoint("TOPLEFT", Theme.Space.xs, -Theme.Space.xxs)
-    frame.navToggle:SetPoint("TOPRIGHT", -Theme.Space.xs, -Theme.Space.xxs)
+    frame.navToggle:SetPoint("BOTTOMLEFT", Theme.Space.xs, Theme.Space.xxs)
+    frame.navToggle:SetPoint("BOTTOMRIGHT", -Theme.Space.xs, Theme.Space.xxs)
     frame.navToggle:SetScript("OnClick", function()
         if Core.Client:IsInCombat() then return end
         local settings = Settings()
@@ -1741,8 +1741,8 @@ function AccountView:RefreshNavigation()
     local contentWidth = math.max(1, frame.nav:GetWidth() - layout.gutter)
     if frame.navToggleHeight ~= layout.toggleHeight then
         frame.navScroll:ClearAllPoints()
-        frame.navScroll:SetPoint("TOPLEFT", frame.nav, "TOPLEFT", 0, -layout.toggleHeight)
-        frame.navScroll:SetPoint("BOTTOMRIGHT", frame.nav, "BOTTOMRIGHT")
+        frame.navScroll:SetPoint("TOPLEFT", frame.nav, "TOPLEFT")
+        frame.navScroll:SetPoint("BOTTOMRIGHT", frame.nav, "BOTTOMRIGHT", 0, layout.toggleHeight)
         frame.navToggleHeight = layout.toggleHeight
     end
     frame.navToggle:SetShown(not layout.settings)
