@@ -18,7 +18,7 @@ local methods = {
     { "AccountView", "GetScrollSurfaceWidth" }, { "Entry", "RegisterBusinessEntry" },
     { "Locale", "Register" }, { "Locale", "Get" },
     { "Events", "Register" }, { "Events", "Unregister" },
-    { "UITheme", "CreateText" }, { "UITheme", "CreateScrollFrame" },
+    { "UITheme", "CreateText" }, { "UITheme", "GetCharacterNameColor" }, { "UITheme", "CreateScrollFrame" },
     { "UITheme", "CreateInput" }, { "UITheme", "CreateButton" },
     { "UITheme", "CreateDropdown" }, { "UITheme", "ApplyPixelBackdrop" },
 }

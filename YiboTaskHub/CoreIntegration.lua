@@ -24,6 +24,7 @@ function Integration:CheckCore()
         and core.Characters and core.Characters.FormatName and core.UITheme and core.UITheme.ShowTooltip
         and type(core.UITheme.CreateMatrixHeader) == "function" and type(core.UITheme.SetCharacterHeader) == "function"
         and type(core.UITheme.GetDataRowColor) == "function"
+        and type(core.UITheme.GetCharacterNameColor) == "function"
         and core:HasCapability("pixel-line", 1)
         and type(core.UITheme.ApplyPixelBackdrop) == "function" and type(core.UITheme.ApplyPixelRule) == "function"
         and type(core.UITheme.GetPixelSize) == "function" and type(core.UITheme.SetPixelAnchor) == "function"

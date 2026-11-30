@@ -24,6 +24,7 @@ function Addon:Initialize()
         and Core.CharacterCleanup and Core.Events and Core.Entry and Core.BusinessItemActions
         and type(Core.ItemResolver.GetInfo) == "function"
         and type(Core.UITheme.CreateInput) == "function"
+        and type(Core.UITheme.GetCharacterNameColor) == "function"
         and type(Core.Characters.FormatName) == "function"
         and type(Core.UITheme.CreateMatrixHeader) == "function"
         and type(Core.UITheme.SetCharacterHeader) == "function"

@@ -22,7 +22,7 @@ local function CoreReady(core)
         and Methods(core.AccountView, {"RegisterPage", "NotifyPageChanged", "Toggle", "BuildContext",
             "GetVisibleCharacters", "GetEffectiveCharacterSort", "GetCustomCharacterOrder", "GetScrollSurfaceWidth"})
         and Methods(core.Entry, {"RegisterBusinessEntry"})
-        and Methods(core.UITheme, {"CreateInput", "CreateDropdown", "ApplyPixelBackdrop", "ApplyPixelRule", "GetPixelSize", "SetPixelAnchor"})
+        and Methods(core.UITheme, {"CreateInput", "CreateDropdown", "GetCharacterNameColor", "ApplyPixelBackdrop", "ApplyPixelRule", "GetPixelSize", "SetPixelAnchor"})
         and Methods(core.ItemResolver, {"GetInfo", "Request"})
         and (not (Addon.FEATURES.send or Addon.FEATURES.collect) or Methods(core.ItemConfirmation, {"Show"}))
         and (not Addon.FEATURES.send or Methods(core, {"CreateItemPicker"}))

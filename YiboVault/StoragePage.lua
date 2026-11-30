@@ -587,6 +587,7 @@ function StoragePage:Refresh(host, context)
         row.ownerKey = owner.key
         local selectedRow = owner.key == page.selectedOwner
         local currentRow = owner.character and current and owner.key == current.id
+        row.characterClass = owner.character and owner.character.class
         row:SetState(selectedRow and "selected" or "default")
         row.currentMarker:SetShown(currentRow and true or false)
         row.name:ClearAllPoints()
@@ -594,9 +595,6 @@ function StoragePage:Refresh(host, context)
         row.name:SetPoint("TOPRIGHT", row, "TOPRIGHT", currentRow and -23 or -6, -4)
         row.name:SetHeight(17)
         row.name:SetText(owner.label)
-        local classColor = owner.character and RAID_CLASS_COLORS and RAID_CLASS_COLORS[owner.character.class or ""]
-        row.name:SetTextColor(classColor and classColor.r or Colors.text[1],
-            classColor and classColor.g or Colors.text[2], classColor and classColor.b or Colors.text[3])
         row.meta:SetText((owner.hidden and Addon:T("TEXT.HIDDEN_EXCLUDED_FROM_TOTALS_9EDBA9") or tostring(owner.realm or ""))
             .. (searching and (Addon:T("TEXT.MATCH_6E5E57") .. tostring(groups[owner.key].quantity)) or ""))
         local coords = owner.character and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[owner.character.class]

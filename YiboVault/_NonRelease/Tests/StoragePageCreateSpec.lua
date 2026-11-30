@@ -260,10 +260,8 @@ YiboVault.StoragePage:Refresh(host, { characters = {
 assert(page.ownerRows[1].name.text == "Guild · Realm" and page.ownerRows[2].currentMarker.shown
     and not page.ownerRows[3].currentMarker.shown,
     "current character must retain its visual marker when another character is selected")
-assert(page.ownerRows[2].name.textColor[1] == 0.3
-    and page.ownerRows[2].name.textColor[2] == 0.8
-    and page.ownerRows[2].name.textColor[3] == 1,
-    "character names must use their class colors")
+assert(page.ownerRows[1].characterClass == nil and page.ownerRows[2].characterClass == "MAGE",
+    "guild names stay neutral and role rows supply their class to the Core style")
 assert(page.selectedOwner == "two", "current-character marker must not change selection")
 assert(page.ownerRows[2].kind == "character" and page.areaButtons[1].kind == "view",
     "owner selectors and warehouse tabs use distinct styles")

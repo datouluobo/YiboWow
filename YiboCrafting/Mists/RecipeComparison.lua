@@ -85,6 +85,7 @@ local function RenderRoles(view, entry)
         row:SetBackdropColor(tone[1], tone[2], tone[3], tone[4])
         row.name:SetWidth(math.max(1, identityWidth - inset * 2))
         row.name:SetText(names[index])
+        row.name:SetTextColor(Theme:GetCharacterNameColor(character.class))
         local state = states[index]
         row.status:SetPoint("LEFT", row, "LEFT", identityWidth + inset, 0)
         row.status:SetWidth(math.max(1, statusWidth - inset * 2))

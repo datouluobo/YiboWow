@@ -88,6 +88,7 @@ Core 已在构造 context 时依次应用：账号隐藏规则、业务角色准
 - `Core.UITheme:CreateDropdown(...)` 增加可选 `SetMenuPageSize(size)`，只对显式启用的菜单分页；`nil` 恢复完整菜单。关闭控件会关闭其弹出菜单，屏幕下缘空间不足时向上展开。
 - 联接当前 Core 时，下拉选项可提供可选的 `disabled = true`。禁用项可见且不可选，点击不修改当前值、不触发业务回调。接口签名沿用现有下拉控件。
 - Core 的 `CreateButton(parent, width, label, "character")` 和 `CreateDropdown(parent, width, options, "character")` 可用于角色选择。角色下拉继续通过 `SetValue` 和 `SetOnValueChanged` 接收角色 ID，列表行使用既有 `SetState`。省略样式参数时沿用各控件现行外观。旧 Core 上可按既有按钮和下拉交互使用。
+- 角色下拉选项的可选 `class`、角色按钮的 `characterClass` 接收 Core 角色记录的职业标识，控件使用既有 `SetValue`／`SetState` 刷新职业色。其它角色名可将 `UITheme:GetCharacterNameColor(class)` 返回的 RGB 传给 `SetTextColor`。自定义职业色优先，未知职业回到主题文字色。
 - API13 基线的共用 `CreateDropdown` / `CreateMultiSelectDropdown` 自动管理互斥：打开菜单关闭其它非祖先菜单，嵌套下拉保留父菜单；父菜单或源控件隐藏时关闭整条子菜单链。业务插件无需维护独立的展开状态或关闭其它控件。接口签名与能力版本不变。
 
 这些控件不保存业务浏览状态，不增加业务依赖，也不改变现有 API 版本。

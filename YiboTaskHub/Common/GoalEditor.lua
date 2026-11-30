@@ -121,7 +121,7 @@ function Editor.Refresh(frame, context)
         controls.select:SetPoint("TOPLEFT", 8, -100)
         local options = {}
         for _, character in ipairs(Addon.Core.Characters:GetAll({ identityOnly = true })) do
-            options[#options + 1] = { value = character.id, label = Addon.Core.Characters:FormatName(character, { realmMode = "full" }) }
+            options[#options + 1] = { value = character.id, label = Addon.Core.Characters:FormatName(character, { realmMode = "full" }), class = character.class }
         end
         controls.select:SetOptions(options); controls.select:SetValue(Editor.destination)
         controls.select:SetOnValueChanged(function(id) Editor.destination = id end)
@@ -154,7 +154,7 @@ function Editor.Refresh(frame, context)
             local options = normalized and normalized.characterOptions or {}
             if not (normalized and normalized.characterOptions) then
                 for _, c in ipairs(Addon.Core.Characters:GetAll({ identityOnly = true })) do
-                    options[#options + 1] = { value = c.id, label = Addon.Core.Characters:FormatName(c, { realmMode = "full" }) }
+                    options[#options + 1] = { value = c.id, label = Addon.Core.Characters:FormatName(c, { realmMode = "full" }), class = c.class }
                 end
             end
             local all = { { id = "characterID", label = Addon:T("TEXT.ACTING_CHARACTER.456AFC"), kind = "select", options = options, scope = true } }
@@ -294,7 +294,7 @@ function Editor.Refresh(frame, context)
     local current = Addon.Core.Characters:GetCurrent({ identityOnly = true })
     if Addon.db.settings.showOtherCharacters == false then Editor.roleID = nil end
     local roles = { { value = "all", label = Addon:T("TEXT.GOALS_FOR_ALL_CHARACTERS_AND_THE_ACC.F39936") } }
-    for _, c in ipairs(characters) do roles[#roles + 1] = { value = c.id, label = Addon.Core.Characters:FormatName(c, { realmMode = "full" }) } end
+    for _, c in ipairs(characters) do roles[#roles + 1] = { value = c.id, label = Addon.Core.Characters:FormatName(c, { realmMode = "full" }), class = c.class } end
     frame.role:SetOptions(roles); frame.role:SetValue(Editor.roleID or "all")
     local list, statuses = {}, {}
     for _, goal in ipairs(Addon.Goals:List()) do

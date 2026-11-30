@@ -408,6 +408,7 @@ function UI:Owners(root, characters, entries, state, x, top, width, height)
         Place(row, 0, (index - 1) * (40 + Theme.Space.xxs), rowWidth, 40)
         local searching = (state.search or ""):find("%S") ~= nil
         local selected = not searching and state.character == character.id
+        row.characterClass = character.class
         row:SetState(selected and "selected" or "default")
         local coords = character.class and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[character.class]
         row.icon:SetTexture(coords and "Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES" or "Interface\\Icons\\INV_Letter_15")
@@ -415,8 +416,6 @@ function UI:Owners(root, characters, entries, state, x, top, width, height)
         Place(row.name, 36, 1, rowWidth - 54, 20)
         local summary = character.id and root.renderedTab ~= "history" and Addon.AccountPage:GetSummary(character)
         row.name:SetText(character.id and Identity(character) or Addon:T("UI.TEXT_0136"))
-        local color = character.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[character.class]
-        if color then row.name:SetTextColor(color.r, color.g, color.b) else row.name:SetTextColor(unpack(Theme.Colors.text)) end
         row.current:SetShown(character.id and current and current.id == character.id or false)
         local rowCount = root.renderedTab == "history" and (character.id and (matches[character.id] or 0) or #entries) or nil
         row.meta:SetText(rowCount and (rowCount .. Addon:T("UI.TEXT_0239")) or (searching and tostring(matches[character.id] or (#entries * (not character.id and 1 or 0))) .. Addon:T("UI.TEXT_0239")
@@ -695,7 +694,7 @@ function UI:Refresh(parent, context)
         local options, valid = { { value = "auction", label = Addon:T("HISTORY.SOURCE_AUCTION") }, { value = "all", label = Addon:T("HISTORY.PARTICIPANT_ALL") } }, state.participant == nil or state.participant == "all"
         for _, character in ipairs(context.characters) do
             if Addon.HistoryModel:HasHistory(character) then
-                options[#options + 1] = { value = character.id, label = Identity(character) }
+                options[#options + 1] = { value = character.id, label = Identity(character), class = character.class }
                 if state.participant == character.id then valid = true end
             end
         end

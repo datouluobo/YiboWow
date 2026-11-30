@@ -65,7 +65,7 @@ function View.RenderCharacterSelector(roster, parent, layout, characters, select
     if not width then
         local entries = {}
         for index, character in ipairs(characters) do
-            entries[index] = {value=character.id, label=View.CharacterLabel(character, context)}
+            entries[index] = {value=character.id, label=View.CharacterLabel(character, context), class=character.class}
         end
         picker:ClearAllPoints()
         picker:SetPoint("TOPLEFT", parent, "TOPLEFT", inset.left, -inset.top)
@@ -121,10 +121,8 @@ function View.RenderCharacterSelector(roster, parent, layout, characters, select
             row.classIcon:SetTexCoord(unpack(coords))
         end
         row.classIcon:SetShown(coords ~= nil)
+        row.characterClass = character.class
         row:SetState(selected and character.id == selected.id and "selected" or "default")
-        local colors = CUSTOM_CLASS_COLORS or RAID_CLASS_COLORS
-        local classColor = colors and colors[character.class]
-        if classColor then row.label:SetTextColor(classColor.r, classColor.g, classColor.b) end
         row:Show()
     end
     for index = #characters + 1, #roster.rows do roster.rows[index]:Hide() end

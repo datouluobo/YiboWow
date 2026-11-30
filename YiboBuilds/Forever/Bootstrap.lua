@@ -25,7 +25,7 @@ function Addon:Initialize()
         { core and core.AccountView, "RegisterPage", "NotifyPageChanged", "Toggle" },
         { core and core.Entry, "RegisterBusinessEntry" }, { core and core.CharacterCleanup, "RegisterOwner" },
         { core and core.ItemResolver, "GetInfo", "Parse" }, { core and core.Defaults, "Copy" },
-        { core and core.UITheme, "CreateText", "CreateButton", "CreateScrollFrame", "CreateInput", "CreateDropdown", "ApplyPixelBackdrop",
+        { core and core.UITheme, "CreateText", "CreateButton", "CreateScrollFrame", "CreateInput", "CreateDropdown", "GetCharacterNameColor", "ApplyPixelBackdrop",
             "GetPixelSize", "SetPixelAnchor", "CreateMatrixHeader", "SetMatrixHeader", "GetDataRowColor" } }) do
         for index = 2, #group do if type(group[1]) ~= "table" or type(group[1][group[index]]) ~= "function" then valid = false end end
     end

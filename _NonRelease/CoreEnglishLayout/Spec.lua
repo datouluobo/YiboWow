@@ -21,8 +21,10 @@ for _, target in ipairs({ 'Forever', 'Mists', 'Retail' }) do
         event('ADDON_LOADED'); event('PLAYER_LOGIN'); flush()
         local view, theme = core.AccountView, core.UITheme
         local parent = env.CreateFrame("Frame", nil, env.UIParent)
+        local custom = env.CUSTOM_CLASS_COLORS
+        env.CUSTOM_CLASS_COLORS = { MAGE = {r = 0.2, g = 0.6, b = 0.9} }
         local role = theme:CreateDropdown(parent, 130, {
-            { value = "one", label = "One" }, { value = "two", label = "Two" },
+            { value = "one", label = "One", class = "MAGE" }, { value = "two", label = "All" },
         }, "character")
         local filter = theme:CreateDropdown(parent, 130)
         local tab = theme:CreateButton(parent, 130, "Tab", "view")
@@ -33,9 +35,16 @@ for _, target in ipairs({ 'Forever', 'Mists', 'Retail' }) do
         role:SetValue("one")
         Check(role.characterMarker:IsShown() and role.menu.buttons[1].characterMarker:IsShown()
             and not role.menu.buttons[2].characterMarker:IsShown(), "the shared character style identifies the selected option")
+        Check(role.label.textColor[1] == 0.2 and role.menu.buttons[1].label.textColor[2] == 0.6,
+            "custom class color reaches the selected value and its menu option")
         role:SetValue("two")
         Check(not role.menu.buttons[1].characterMarker:IsShown() and role.menu.buttons[2].characterMarker:IsShown(),
             "switching roles moves the selection marker")
+        Check(role.label.textColor[1] == theme.Colors.text[1],
+            "switching to an option without a class clears the previous color")
+        role:SetOptions({ { value = "two", label = "All" } })
+        Check(role.menu.buttons[1].label.textColor[1] == theme.Colors.text[1], "reused menu rows clear the previous class")
+        env.CUSTOM_CLASS_COLORS = custom
         role.menu:Hide()
         local function Paint(parent, context)
             parent.surfaceWidth, parent.surfaceHeight = context.surfaceAvailableWidth, context.surfaceAvailableHeight

@@ -10,7 +10,8 @@ function Addon:Initialize()
         or not self.Core:HasCapability("account-surface-realm-scope", 1)
         or type(self.Core.AccountView.GetVisibleCharacters) ~= "function"
         or type(self.Core.UITheme.CreateCheckbox) ~= "function"
-        or type(self.Core.UITheme.CreateDropdown) ~= "function" then
+        or type(self.Core.UITheme.CreateDropdown) ~= "function"
+        or type(self.Core.UITheme.GetCharacterNameColor) ~= "function" then
         self:PrintBootstrap(self:T("BOOT.CORE_REQUIRED")); return false
     end
     local ok, reason = self:InitializeDatabase()

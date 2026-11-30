@@ -203,6 +203,13 @@ local function Color(color)
     return color[1], color[2], color[3], color[4] or 1
 end
 
+function Theme:GetCharacterNameColor(class)
+    local color = class and ((CUSTOM_CLASS_COLORS and CUSTOM_CLASS_COLORS[class])
+        or (RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]))
+    if color then return color.r, color.g, color.b end
+    return Color(self.Colors.text)
+end
+
 -- Physical-pixel lines (API 14 / pixel-line:1).  Layout keeps UI units; only
 -- line thickness and line insets are converted, so a rule is exactly N screen
 -- pixels at every resolution and UI scale.  When the client cannot report its
@@ -591,7 +598,7 @@ function Theme:SetCharacterHeader(header, character, context, options)
     local name = options.name or Core.Characters:FormatName(identity, { nameMode = (options.nameMode == nil or options.nameMode == "short") and "short" or "original" })
     local realm = options.realm or (character and character.realm) or Core:Text("CORE.UNKNOWN_REALM")
     local class = options.class or (character and character.class)
-    local color = options.color or (class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]) or self.Colors.text
+    local color = options.color or { self:GetCharacterNameColor(class) }
     local showRealm = ShowCharacterRealm(context)
     options.height = self:GetCharacterHeaderHeight(context)
     options.color = color
@@ -796,7 +803,8 @@ function Theme:CreateButton(parent, width, label, kind)
             local surface = selected and Theme.Colors.selected or (disabled and Theme.Colors.bg or Theme.Colors.nav)
             control:SetBackdropColor(Color(surface))
             control:SetBackdropBorderColor(0, 0, 0, 0)
-            control.label:SetTextColor(Color(disabled and Theme.Colors.muted or Theme.Colors.text))
+            if disabled then control.label:SetTextColor(Color(Theme.Colors.muted))
+            else control.label:SetTextColor(Theme:GetCharacterNameColor(control.characterClass)) end
             return
         end
         local border, fill = Theme.Colors.line, Theme.Colors.chrome
@@ -929,6 +937,7 @@ function Theme:CreateDropdown(parent, width, options, kind)
             end
             button:SetFrameLevel((dropdown.menu:GetFrameLevel() or 0) + 1)
             button:ClearAllPoints(); button:SetPoint("TOPLEFT", inset, -inset - (index - 1) * rowHeight); button:SetPoint("RIGHT", -inset, 0)
+            button.characterClass = characterPicker and option.class or nil
             button:SetText(option.label or tostring(option.value or ""))
             button:SetEnabled(not option.disabled)
             button:SetState(option.disabled and "disabled" or (option.value == self.value and "selected" or "default"))
@@ -967,10 +976,14 @@ function Theme:CreateDropdown(parent, width, options, kind)
     end
     function dropdown:SetValue(value)
         self.value = value
-        local label = ""
+        local label, class = "", nil
         for _, option in ipairs(self.options) do
-            if option.value == value then label = option.label or tostring(value); break end
+            if option.value == value then
+                label, class = option.label or tostring(value), option.class
+                break
+            end
         end
+        self.characterClass = characterPicker and class or nil
         self:SetText(label)
         if characterPicker then self:SetState(label ~= "" and "selected" or "default") end
         for _, button in ipairs(self.menu.buttons) do

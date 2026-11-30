@@ -206,7 +206,7 @@ function Page:Refresh(parent, context)
     local options, admitted = {{value="all", label=Addon:T("UI.ALL_CHARACTERS")}}, {}
     for _, character in ipairs(context.characters) do
         admitted[character.id] = true
-        options[#options + 1] = {value=character.id, label=Core.Characters:FormatName(character, {realmMode="full"})}
+        options[#options + 1] = {value=character.id, label=Core.Characters:FormatName(character, {realmMode="full"}), class=character.class}
     end
     SetOptions(ui.character, options, admitted)
 

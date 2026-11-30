@@ -58,9 +58,12 @@ function View:CharacterLabel(character, full)
     local options = { nameMode = full and "original" or "short", realmMode = mode, referenceRealm = reference }
     local label = characters:FormatName(character, options) or Addon:T("UI.TEXT_0400")
     local name = characters:FormatName(character, { nameMode = options.nameMode }) or Addon:T("UI.TEXT_0400")
-    local color = character.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[character.class]
     local displayName = self:Escape(name)
-    if color then displayName = string.format("|cff%02x%02x%02x%s|r", math.floor(color.r * 255 + 0.5), math.floor(color.g * 255 + 0.5), math.floor(color.b * 255 + 0.5), displayName) end
+    if character.class then
+        local r, g, b = Addon.Core.UITheme:GetCharacterNameColor(character.class)
+        displayName = string.format("|cff%02x%02x%02x%s|r",
+            math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5), displayName)
+    end
     return displayName .. self:Escape(label:sub(#name + 1))
 end
 function View:CounterpartLabel(address, owner)

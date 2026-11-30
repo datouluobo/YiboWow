@@ -69,18 +69,6 @@ local function CharacterName(character, context)
     }, { nameMode = "original", realmMode = context.scope == "all" and "full" or "omit" })
 end
 
-local function ColoredCharacterName(character, context)
-    local name = CharacterName(character, context)
-    local class = character.class or ""
-    local color = (CUSTOM_CLASS_COLORS and CUSTOM_CLASS_COLORS[class])
-        or (RAID_CLASS_COLORS and RAID_CLASS_COLORS[class])
-    if not color then return name end
-    local function Channel(value)
-        return math.floor(math.max(0, math.min(1, value or 1)) * 255 + 0.5)
-    end
-    return string.format("|cff%02x%02x%02x%s|r", Channel(color.r), Channel(color.g), Channel(color.b), name)
-end
-
 local function ProfessionName(id, names)
     return (professions[id] and L(professions[id])) or names[id] or L("PROFESSION_ID", id)
 end
@@ -860,7 +848,7 @@ function Page:Refresh(parent, context)
         mode == "recipes" and ui.state.professionFilter or nil)
     for _, character in ipairs(selectableCharacters) do
         if character.id == ui.state.character then selectedCharacterPresent = true end
-        characterOptions[#characterOptions + 1] = { value = character.id, label = ColoredCharacterName(character, context) }
+        characterOptions[#characterOptions + 1] = { value = character.id, label = CharacterName(character, context), class = character.class }
     end
     if not selectedCharacterPresent then
         ui.state.character = nil

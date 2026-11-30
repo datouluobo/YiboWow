@@ -570,6 +570,7 @@ function Page:RefreshEquipmentPreview(parent, context)
         local level = mode == "current" and character.profile and character.profile.itemLevel
         local name = Core.Characters:FormatName(character, {realmMode = context.scope == "all" and "full" or "omit"})
         row.name:SetText(type(level) == "number" and level > 0 and string.format("%s [%.0f]", name, level) or name)
+        row.name:SetTextColor(Theme:GetCharacterNameColor(character.class))
         local store = Addon.Store
         local _, activeConfig = store:Configuration(character.id)
         local changes
@@ -842,6 +843,7 @@ function Page:Refresh(parent,context)
     local equipment={}
     for slot=1,19 do if snapshot then equipment[#equipment+1]={slot=slot,item=snapshot.slots[slot]} end end
     parent.heading:SetText(character and Core.Characters:FormatName(character,{realmMode="full"}) or Addon:T("FOREVER.CURRENT"))
+    parent.heading:SetTextColor(Theme:GetCharacterNameColor(character and character.class))
     for tab, button in pairs(parent.tabs) do
         button:SetShown(not context.preview)
         button:SetState(activeTab==tab and "selected" or "default")

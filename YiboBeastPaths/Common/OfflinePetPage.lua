@@ -31,7 +31,7 @@ function Page.Project(root, target, characters, formatName)
                 return { items = Snapshot.Copy(observed[name]), capturedAt = observed.capturedAt, completeness = "unverified" }
             end
         end
-        out[#out + 1] = { id = character.id, name = formatName(character),
+        out[#out + 1] = { id = character.id, name = formatName(character), class = character.class,
             active = group("active"), stable = group("stable"),
             lastAttempt = Snapshot.Copy(record.lastAttempt) }
     end

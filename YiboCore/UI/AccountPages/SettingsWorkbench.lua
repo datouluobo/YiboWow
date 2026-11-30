@@ -712,8 +712,7 @@ local function RefreshSettings(parent, context)
                 local orderRow = slot % rowsPerColumn
                 row:ClearAllPoints(); row:SetPoint("TOPLEFT", 2 + orderColumn * (orderWidth + orderGap), -(y + orderRow * 28)); row:SetWidth(orderWidth)
                 row.label:SetText(tostring(orderIndex) .. ". " .. Core.Characters:FormatName({ name = character.name or Core:Text("CORE.UNKNOWN_CHARACTER"), realm = character.realm or Core:Text("CORE.UNKNOWN_REALM") }, { realmMode = "full" }) .. " · " .. tostring(character.level or "?") .. Core:Text("CORE.LEVELS"))
-                local classColor = RAID_CLASS_COLORS and RAID_CLASS_COLORS[character.class or ""]
-                row.label:SetTextColor(classColor and classColor.r or COLORS.text[1], classColor and classColor.g or COLORS.text[2], classColor and classColor.b or COLORS.text[3])
+                row.label:SetTextColor(Theme:GetCharacterNameColor(character.class))
                 row.up:SetState(orderIndex == 1 and "disabled" or "default")
                 row.down:SetState(orderIndex == #order and "disabled" or "default")
                 row.up:EnableMouse(orderIndex > 1); row.down:EnableMouse(orderIndex < #order)
@@ -755,6 +754,7 @@ local function RefreshSettings(parent, context)
             local displayName = Core.Characters:FormatName(character, { nameMode = "short" })
             local warning = duplicates[displayName] and Core:Text("CORE.DUPLICATE_SHORT_NAME") or ""
             row.label:SetText(Core.Characters:FormatName({ name = character.name or Core:Text("CORE.UNKNOWN_CHARACTER"), realm = character.realm or Core:Text("CORE.UNKNOWN_REALM") }, { realmMode = "full" }) .. warning)
+            row.label:SetTextColor(Theme:GetCharacterNameColor(character.class))
             local savedValue = displayName == character.name and "" or displayName
             row.input:SetText(savedValue)
             local characterID = character.id

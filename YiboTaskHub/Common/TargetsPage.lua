@@ -123,7 +123,7 @@ function Page.Refresh(frame, context)
     frame.refreshing, frame.context = true, context
     local characters, options, allowed = context.characters or {}, {}, {}
     if Addon.Settings and Addon.db.settings.showOtherCharacters == false then characters = Addon.Settings:GetDisplayCharacters(characters) end
-    for _, c in ipairs(characters) do options[#options + 1] = { value = c.id, label = Addon.AccountPage:CharacterLabel(c, context, true) .. " · " .. #Addon.BossTargets:List(c.id) .. Addon:T("TEXT.ITEMS.12DE8E") }; allowed[c.id] = true end
+    for _, c in ipairs(characters) do options[#options + 1] = { value = c.id, label = Addon.AccountPage:CharacterLabel(c, context, true) .. " · " .. #Addon.BossTargets:List(c.id) .. Addon:T("TEXT.ITEMS.12DE8E"), class = c.class }; allowed[c.id] = true end
     if not allowed[frame.characterID] then
         local current = Addon.Core.Characters:GetCurrent({ identityOnly = true })
         frame.characterID = current and allowed[current.id] and current.id or (characters[1] and characters[1].id)
@@ -233,6 +233,7 @@ function Page.Refresh(frame, context)
         local entry, row = entries[i], Row(frame.right, frame.rightRows, i - first + 1, rightWidth, entryStep)
         row.remove:Hide(); row.main:ClearAllPoints(); row.main:SetPoint("TOPRIGHT", 0, 0)
         row.label:SetWidth(math.max(80, rightWidth - 80))
+        row.check.label:SetTextColor(Theme():GetCharacterNameColor((mode == "copy-to" or mode == "copy-from") and entry.class or nil))
         if mode == "catalog" then
             local matched = Addon.BossTargets:EncounterMatch(entry, frame.query)
             row.label:SetText(entry.name .. (matched and (" · " .. matched) or "") .. (entry.kind == "instance" and (entry.complete and "" or Addon:T("TEXT.CATALOG_NEEDS_VERIFICATION.4B0143")) or ""))

@@ -268,7 +268,7 @@ function ns.CreateOfflinePetRenderer(core, text)
         if not context.preview and parent.characterSelect then
             local options = {}
             for _, row in ipairs(rows) do
-                options[#options + 1] = { value = row.id, label = row.name }
+                options[#options + 1] = { value = row.id, label = row.name, class = row.class }
                 if row.id == selectedID then selected = row end
             end
             selected = selected or rows[1]
@@ -286,7 +286,7 @@ function ns.CreateOfflinePetRenderer(core, text)
             return
         end
         local lines = {}
-        local function add(value) lines[#lines + 1] = value end
+        local function add(value, class) lines[#lines + 1] = { text = value, class = class } end
         local function addGroup(label, group)
             if type(group) ~= "table" or type(group.items) ~= "table" then
                 add(text("OFFLINE_UNKNOWN", label)); return
@@ -319,7 +319,7 @@ function ns.CreateOfflinePetRenderer(core, text)
         elseif #rows == 0 then add(text("OFFLINE_NO_DATA")) end
         local displayed = not context.preview and parent.characterSelect and (selected and { selected } or {}) or rows
         for _, row in ipairs(displayed) do
-            add(row.name)
+            add(row.name, row.class)
             if showPets ~= false then
                 local attempt = row.lastAttempt
                 if type(attempt) == "table" and attempt.status == "unavailable" then
@@ -339,7 +339,8 @@ function ns.CreateOfflinePetRenderer(core, text)
                 parent.lines[i] = line
             end
             line:ClearAllPoints(); line:SetPoint("TOPLEFT", 8, -(i - 1) * 22)
-            line:SetWidth(math.max(1, width - 16)); line:SetText(value); line:Show()
+            line:SetWidth(math.max(1, width - 16)); line:SetText(value.text)
+            line:SetTextColor(theme:GetCharacterNameColor(value.class)); line:Show()
         end
         for i = #lines + 1, #parent.lines do parent.lines[i]:Hide() end
         local height = math.max(1, #lines * 22)

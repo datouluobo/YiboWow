@@ -182,6 +182,7 @@ local function PaintRoster(parent, owners, selected)
         button.ownerID = owner.id
         button:SetWidth(width)
         button:SetText(owner.label or Core.Characters:FormatName(owner, {realmMode="full"}))
+        button.characterClass = owner.class
         button:SetState(selected and selected.id == owner.id and "selected" or "default")
         button:Show()
     end
@@ -205,6 +206,7 @@ local function LabelSearchOwners(byID, groups, characters)
         local owner = byID[character.id]
         if owner then
             owner.label = Core.Characters:FormatName(character, {realmMode="full"})
+            owner.class = character.class
             ordered[#ordered + 1] = owner
         end
     end
@@ -413,6 +415,7 @@ function Page:Refresh(parent, context)
     parent.heading:SetPoint("TOPLEFT",left,-inset)
     parent.heading:SetText(character and Core.Characters:FormatName(character, { realmMode = "full" })
         or Addon:T("TEXT.ITEM_OVERVIEW_70B215"))
+    parent.heading:SetTextColor(Theme:GetCharacterNameColor(character and character.class))
     local searchWidth = math.min(320, math.floor((width-left) * 0.52))
     parent.search:SetWidth(math.max(1, searchWidth))
     parent.heading:SetPoint("RIGHT", -(searchWidth + inset + Theme.Space.sm), 0)
@@ -474,6 +477,7 @@ function Page:Refresh(parent, context)
         PaintRoster(parent, ordered, selected)
         records = selected and selected.records or {}
         parent.heading:SetText(selected and selected.label or Addon:T("TEXT.ITEM_OVERVIEW_70B215"))
+        parent.heading:SetTextColor(Theme:GetCharacterNameColor(selected and selected.class))
     else
         records = result.records
         for _, record in ipairs(result.transitRecords) do records[#records + 1] = record end
