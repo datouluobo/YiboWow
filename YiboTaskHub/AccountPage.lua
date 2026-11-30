@@ -336,7 +336,7 @@ function Page.Refresh(frame, context)
         local task = row.task
         band.task, band.row, band.group = task, row, pair.members and pair or nil
         band:ClearAllPoints(); band:SetPoint("TOPLEFT", 4, -y); band:SetSize(width, h)
-        band.fill:SetColorTexture(unpack(Addon.Presentation:RowColor(row, rowIndex)))
+        band.fill:SetColorTexture(unpack(theme:GetDataRowColor(rowIndex)))
         Addon.Presentation:ResetIdentities(band)
         local workCell
         for i, field in ipairs(PlaceCells(band, width, context)) do
@@ -357,7 +357,7 @@ function Page.Refresh(frame, context)
         band.action:SetWidth(math.max(30, (band.actionWidth or 0) - 8)); band.action:SetShown(band.actionWidth ~= nil and (pair.members ~= nil or task.nextAction ~= nil))
         band.action.kind = pair.members and "disclosure" or "secondary"
         band.action:SetState("default")
-        band.action.label:SetTextColor(unpack(task.readiness == "actionable" and not pair.members and theme.Colors.accent or theme.Colors.muted))
+        band.action.label:SetTextColor(unpack(theme.Colors.muted))
         if pair.members then band.action:SetText((frame.expanded[pair.groupKey] and Addon:T("TEXT.COLLAPSE.2A712E") or Addon:T("TEXT.EXPAND.E6B5F9")) .. #pair.members)
         elseif task.nextAction then band.action:SetText(task.nextAction.title or Addon:T("TEXT.VIEW.F7ACEF")) end
         band:Show(); y = y + h

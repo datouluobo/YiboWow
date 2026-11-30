@@ -143,8 +143,7 @@ function Preview:Refresh(frame, context)
         local current = Addon.Core.Characters:GetCurrent({ identityOnly = true })
         if current and token.group.character.id == current.id then name = name .. Addon:T("TEXT.CURRENT.97408D") end
         band.title, band.lines = name, Addon.Presentation:GroupDetails(token.group.rows, context)
-        band.fill:SetColorTexture(unpack(token.heading and theme.Colors.toolbar or
-            (token.row and Addon.Presentation:RowColor(token.row, index) or theme:GetDataRowColor(index))))
+        band.fill:SetColorTexture(unpack(token.heading and theme.Colors.toolbar or theme:GetDataRowColor(index)))
         if token.heading then
             for _, cell in ipairs(band.cells) do cell:Hide() end
             band.cells[1]:Show(); band.cells[1]:SetWidth(width * 0.52); band.cells[1]:SetText(name)

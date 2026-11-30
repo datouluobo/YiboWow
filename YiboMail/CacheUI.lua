@@ -164,16 +164,29 @@ function UI:Create(parent)
         if root.elapsed >= 30 then root.elapsed = 0; if root.context and root:IsShown() then Refresh() end end
     end)
 end
+local function FlowWidth(control, minimum)
+    if not control.label then return minimum end
+    local padding = control.menu and 38 or 20
+    return math.max(minimum, Theme:MeasureText(Theme.Font.body, control.label:GetText()) + padding)
+end
+
 local function Flow(controls, x, y, width)
     local left = 0
     for _, entry in ipairs(controls) do
-        local control, wanted = entry[1], entry[2]
-        if control.label then
-            wanted = math.max(wanted, Theme:MeasureText(Theme.Font.body, control.label:GetText()) + (control.menu and 38 or 20))
-        end
-        local actual = math.min(width, wanted)
+        local control, minimum, companion, companionMinimum = unpack(entry)
+        local wanted = FlowWidth(control, minimum)
+        local companionWidth = companion and FlowWidth(companion, companionMinimum) or 0
+        local gap = companion and math.min(6, width / 3) or 0
+        local actual = math.min(width, wanted + gap + companionWidth)
         if left > 0 and left + actual > width then left, y = 0, y + 38 end
-        Place(control, x + left, y, actual, 30); control:Show(); left = left + actual + 6
+        local controlWidth = (actual - gap) * wanted / (wanted + companionWidth)
+        Place(control, x + left, y, controlWidth, 30)
+        control:Show()
+        if companion then
+            Place(companion, x + left + controlWidth + gap, y, actual - controlWidth - gap, 30)
+            companion:Show()
+        end
+        left = left + actual + 6
     end
     return y + 38
 end
@@ -630,7 +643,7 @@ function UI:Refresh(parent, context)
             { value = "cod", label = Addon:T("UI.TEXT_0110") }, { value = "returned", label = Addon:T("UI.TEXT_0578") }, { value = "empty", label = Addon:T("UI.TEXT_0370") } }
         if Addon.FEATURES.currencyAttachments then table.insert(kindOptions, 3, { value = "currency", label = Addon:T("ATTACHMENT.CURRENCY_FILTER") }) end
         root.kind:SetOptions(kindOptions); root.kind:SetValue(state.kind)
-        top = Flow({ { root.source, 132 }, { root.kind, 128 }, { root.risk, 130 }, { root.sort, 114 }, { root.mail, 78 }, { root.items, 96 } }, left, top, contentWidth)
+        top = Flow({ { root.source, 132 }, { root.kind, 128 }, { root.risk, 130 }, { root.sort, 114 }, { root.mail, 78, root.items, 96 } }, left, top, contentWidth)
         root.mail:SetState(state.mode == "mail" and "selected" or "default"); root.items:SetState(state.mode == "items" and "selected" or "default")
         local totals = Model:Totals(entries)
         root.summary:SetText(Addon:T("INBOX.SUMMARY", totals.count, totals.attachmentMails, View:Money(totals.money), totals.cod, totals.urgent, totals.soon, totals.expired))

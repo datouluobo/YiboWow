@@ -572,7 +572,7 @@ Addon.WorkspaceState:Get().tab = 'inbox'
 Addon.AccountPage:Create(englishHost); Addon.AccountPage:Refresh(englishHost, context)
 local englishRoot, theme = englishHost.mailWorkspace, YiboCore.UITheme
 assert(englishRoot.tabs.buttons.overview.label:GetText() == 'Overview')
-for _, viewportWidth in ipairs({ 640, 1050 }) do
+for _, viewportWidth in ipairs({ 640, 1000, 1050 }) do
     englishHost:SetWidth(viewportWidth); Addon.AccountPage:Refresh(englishHost, context)
     local previousControl
     for _, control in ipairs({ englishRoot.source, englishRoot.kind, englishRoot.risk, englishRoot.sort, englishRoot.mail, englishRoot.items }) do
@@ -584,6 +584,9 @@ for _, viewportWidth in ipairs({ 640, 1050 }) do
         end
         previousControl = control
     end
+    local mailPoint, itemsPoint = englishRoot.mail.points[1], englishRoot.items.points[1]
+    assert(mailPoint[3] == itemsPoint[3], 'Inbox display controls remain on the same row')
+    assert(itemsPoint[2] - mailPoint[2] - englishRoot.mail:GetWidth() == 6, 'Display controls remain adjacent')
     assert(englishRoot.list:GetHeight() > 60, 'Wrapping leaves a usable results viewport')
 end
 local englishFields = Addon.CacheUI:Columns(englishRoot, 'history', true)

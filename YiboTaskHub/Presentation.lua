@@ -185,11 +185,6 @@ function View:Priority(row)
     return row.candidate and 2 or 1
 end
 
-function View:RowColor(row, index)
-    local theme = Addon.Core.UITheme
-    if not row.candidate and row.task.readiness == "actionable" then return theme.Colors.successSurface end
-    return theme:GetDataRowColor(index)
-end
 
 function View:Counts(rows)
     local result = { actionable = 0, preparation = 0, candidates = 0, unknown = 0, blocked = 0, completed = 0, rows = {} }
