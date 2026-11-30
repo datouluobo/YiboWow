@@ -66,6 +66,15 @@ function theme:CreateCheckbox()
     checkbox.GetChecked = function(self) return self.checked end
     return checkbox
 end
+function theme:CreateDropdown()
+    local dropdown = Widget()
+    function dropdown:SetOptions(options) self.options = options end
+    function dropdown:SetValue(value) self.value = value end
+    function dropdown:SetOnValueChanged(callback) self.onValueChanged = callback end
+    function dropdown:Show() self.shown = true end
+    function dropdown:Hide() self.shown = false end
+    return dropdown
+end
 function theme:CreateScrollFrame() return Widget() end
 function theme:CreateInput(_, options)
     local input = Widget('EditBox')
@@ -276,6 +285,16 @@ assert(page.areaButtons[1].state == "disabled" and page.areaButtons[2].state == 
     "unscanned guild pages stay disabled while scanned pages remain selectable")
 assert(page.slots[1] and page.slots[1].itemID == 200 and page.slots[1].quantity == 5,
     "guild records must appear beneath their guild tab after owner grouping")
+local wideContext = page.context
+local narrowContext = setmetatable({ surfaceAvailableWidth = 540 }, { __index = wideContext })
+YiboVault.StoragePage:Refresh(host, narrowContext)
+local guildMenu = page.guildTabDropdown
+assert(guildMenu.shown and guildMenu.value == "tab:2" and guildMenu.options[1].disabled and not guildMenu.options[2].disabled,
+    "narrow guild view shows one selector with the selected and unscanned tabs")
+guildMenu.onValueChanged(guildMenu.options[1].value, guildMenu.options[1])
+assert(page.area == "tab:2" and guildMenu.value == "tab:2", "unscanned tabs cannot replace the selected source")
+YiboVault.StoragePage:Refresh(host, wideContext)
+assert(not guildMenu.shown and page.areaButtons[2].state == "selected", "widening restores the selected tab")
 page.ownerRows[3].scripts.OnClick(page.ownerRows[3])
 page.areaButtons[3].scripts.OnClick()
 assert(page.selectedOwner == "two" and page.area == "bank", "bank is selected before searching")

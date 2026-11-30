@@ -32,6 +32,7 @@ function Addon:CheckCoreRequirements()
         and type(core.Characters.FormatName) == "function"
         and core.CharacterSort and type(core.CharacterSort.Sort) == "function"
         and core.UITheme and type(core.UITheme.CreateInput) == "function"
+        and type(core.UITheme.CreateDropdown) == "function"
         and type(core.UITheme.MeasureText) == "function"
         and type(core.UITheme.ApplyPixelBackdrop) == "function" and type(core.UITheme.GetPixelSize) == "function"
         and type(core.UITheme.SetPixelAnchor) == "function"

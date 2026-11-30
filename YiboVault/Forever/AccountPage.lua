@@ -214,6 +214,7 @@ end
 local function SelectContainer(parent, records, source, searching, characterID, guildCoverage, width)
     local byContainer = source == "bags" or source == "bank"
     local byTab = source == "guild-bank"
+    if parent.guildTabDropdown then parent.guildTabDropdown:Hide() end
     if searching or not (byContainer or byTab) then
         parent.container:Hide()
         Layout:HideTabs(parent.guildTabs)
@@ -248,25 +249,44 @@ local function SelectContainer(parent, records, source, searching, characterID, 
         for _, id in ipairs(ids) do
             local state = guildCoverage and guildCoverage[tostring(id)]
             tabs[#tabs + 1] = { id = id, enabled = true, label = state and state.location and state.location.tabName
-                or Addon:T("FOREVER.TAB_NUMBER", id) }
+                or Addon:T("FOREVER.TAB_NUMBER", id),
+                stale = state and state.status ~= "known" and state.status ~= "known-empty" }
         end
         selected = Browse:ResolveSource(parent.selectedGuildTab, tabs) or "all"
         parent.selectedGuildTab = selected
-        for index = #parent.guildTabs + 1, #tabs do
-            local button = Theme:CreateButton(parent, 105, "", "view")
-            button:SetHeight(28)
-            button:SetScript("OnClick", function(control)
-                if not control.tabEnabled or control.tabKey == parent.selectedGuildTab then return end
-                parent.selectedGuildTab = control.tabKey
-                parent.scroll:SetVerticalScroll(0)
-                Core.AccountView:NotifyPageChanged(PAGE_ID)
-            end)
-            parent.guildTabs[index] = button
-        end
         local gap, height = Theme.Space.xxs, 28
         local columns, buttonWidth = Layout:TabColumns(tabs, width)
-        Layout:PlaceTabs(parent.guildTabs, tabs, selected, parent.guildTabAnchor, buttonWidth, columns, gap, height, 0)
-        selectorHeight = math.ceil(#tabs / columns) * (height + gap)
+        if columns < #tabs then
+            local dropdown = parent.guildTabDropdown
+            if not dropdown then
+                dropdown = Theme:CreateDropdown(parent, 160)
+                parent.guildTabDropdown = dropdown
+                dropdown:SetHeight(height)
+                dropdown:SetPoint("TOPLEFT", parent.guildTabAnchor, "TOPLEFT")
+                dropdown:SetOnValueChanged(function(value)
+                    parent.selectedGuildTab = value
+                    parent.scroll:SetVerticalScroll(0)
+                    Core.AccountView:NotifyPageChanged(PAGE_ID)
+                end)
+            end
+            Layout:HideTabs(parent.guildTabs)
+            Layout:ShowGuildTabDropdown(dropdown, tabs, selected, width)
+            selectorHeight = height
+        else
+            for index = #parent.guildTabs + 1, #tabs do
+                local button = Theme:CreateButton(parent, 105, "", "view")
+                button:SetHeight(28)
+                button:SetScript("OnClick", function(control)
+                    if not control.tabEnabled or control.tabKey == parent.selectedGuildTab then return end
+                    parent.selectedGuildTab = control.tabKey
+                    parent.scroll:SetVerticalScroll(0)
+                    Core.AccountView:NotifyPageChanged(PAGE_ID)
+                end)
+                parent.guildTabs[index] = button
+            end
+            Layout:PlaceTabs(parent.guildTabs, tabs, selected, parent.guildTabAnchor, buttonWidth, columns, gap, height, 0)
+            selectorHeight = #tabs > 0 and height or 0
+        end
     else
         Layout:HideTabs(parent.guildTabs)
         local options = { { value = "all", label = Addon:T("FOREVER.ALL_CONTAINERS") } }

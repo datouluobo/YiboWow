@@ -90,6 +90,7 @@ if Core and Core.Locale and type(Core.Locale.Register) == "function" then
         ["TEXT.ACTING_CHARACTER.456AFC"] = "执行角色",
         ["TEXT.ACTING.C12CD8"] = "执行：",
         ["TEXT.DRAG_THE_PANEL_TITLE_TO_MOVE_IT_VIEW.AE7CD1"] = "拖动面板标题调整位置；超出容量的工作在主列表查看。",
+        ["GOAL.MORE_ACTIONS"] = "更多",
         ["TEXT.ACTIONS.F3EA6D"] = "操作",
         ["TEXT.COLLAPSE.2A712E"] = "收起 ",
         ["TEXT.NEW.D46996"] = "新增 ",

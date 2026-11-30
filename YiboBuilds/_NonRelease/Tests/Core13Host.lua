@@ -5,7 +5,7 @@ local function Setup(language)
     GetServerTime = function() return 1000 end
     YiboBuilds, YiboBuildsDB = nil, nil
     YiboCore = {
-        UITheme = { Colors = {}, Font = {},
+        UITheme = { Colors = {}, Font = {}, CreateDropdown = function() end,
             ApplyPixelBackdrop = function(_, frame) return frame end,
             ApplyPixelRule = function(_, texture) return texture end,
             CreatePixelBorder = function() return { SetColor = function() end, SetShown = function() end, SetSides = function() end } end,

@@ -393,7 +393,10 @@ end
 
 function Entry:IsMouseOverPreview()
     local preview = Core.AccountView and Core.AccountView.frame
-    return preview and preview.preview and self:IsMouseOverFrame(preview) or false
+    if not preview or not preview.preview then return false end
+    if self:IsMouseOverFrame(preview) then return true end
+    local control = preview.pageTitleControl
+    return control and control.menu and control.menu:IsShown() and self:IsMouseOverFrame(control.menu) or false
 end
 
 function Entry:IsMouseOverPreviewAnchor()

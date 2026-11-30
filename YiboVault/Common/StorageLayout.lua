@@ -99,6 +99,24 @@ function Layout:TabColumns(tabs, width)
     return columns, math.min(preferred, width / columns)
 end
 
+function Layout:ShowGuildTabDropdown(dropdown, tabs, selected, width)
+    local theme = _G.YiboCore.UITheme
+    local options, label, preferred = {}, Addon:T("GUILD.SELECT_TAB"), 160
+    for _, tab in ipairs(tabs) do
+        local caption = tab.label
+        if not tab.enabled then caption = Addon:T("GUILD.TAB_UNSCANNED", caption)
+        elseif tab.stale then caption = Addon:T("GUILD.TAB_STALE", caption) end
+        options[#options + 1] = { value = tab.id, label = caption, disabled = not tab.enabled }
+        if tab.id == selected then label = Addon:T("GUILD.TAB_SELECTION", caption) end
+    end
+    preferred = math.max(preferred, theme:MeasureText(theme.Font.body, label) + 30)
+    dropdown:SetWidth(math.min(width, preferred))
+    dropdown:SetOptions(options)
+    dropdown:SetValue(selected)
+    dropdown:SetText(label)
+    dropdown:Show()
+end
+
 function Layout:PlaceTabs(buttons, tabs, selected, anchor, buttonWidth, columns, gap, height, top)
     for index, tab in ipairs(tabs) do
         local button = buttons[index]

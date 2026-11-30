@@ -899,9 +899,12 @@ function Theme:CreateDropdown(parent, width, options)
             end
             button:SetFrameLevel((dropdown.menu:GetFrameLevel() or 0) + 1)
             button:ClearAllPoints(); button:SetPoint("TOPLEFT", inset, -inset - (index - 1) * rowHeight); button:SetPoint("RIGHT", -inset, 0)
-            button:SetText(option.label or tostring(option.value or "")); button:SetState(option.value == self.value and "selected" or "default")
+            button:SetText(option.label or tostring(option.value or ""))
+            button:SetEnabled(not option.disabled)
+            button:SetState(option.disabled and "disabled" or (option.value == self.value and "selected" or "default"))
             button.option = option
             button:SetScript("OnClick", function()
+                if option.disabled then return end
                 self:SetValue(option.value)
                 self.menu:Hide()
                 if type(self.onValueChanged) == "function" then self.onValueChanged(option.value, option) end
@@ -941,7 +944,7 @@ function Theme:CreateDropdown(parent, width, options)
         self:SetText(label)
         for _, button in ipairs(self.menu.buttons) do
             local option = button.option
-            if option then button:SetState(option.value == value and "selected" or "default") end
+            if option then button:SetState(option.disabled and "disabled" or (option.value == value and "selected" or "default")) end
         end
     end
     function dropdown:SetOnValueChanged(callback) self.onValueChanged = callback end

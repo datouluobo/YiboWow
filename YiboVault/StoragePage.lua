@@ -329,8 +329,30 @@ function StoragePage:LayoutChrome(page)
     local tabs = page.tabs or CHARACTER_AREAS
     local gap, height = Theme.Space.xxs, 28
     local columns, buttonWidth = Layout:TabColumns(tabs, detailWidth)
-    Layout:PlaceTabs(page.areaButtons, tabs, page.area, page.header, buttonWidth, columns, gap, height, rowGap)
     local rows = math.ceil(#tabs / columns)
+    if page.guildSelection and rows > 1 then
+        local dropdown = page.guildTabDropdown
+        if not dropdown then
+            dropdown = Theme:CreateDropdown(page, 160)
+            page.guildTabDropdown = dropdown
+            dropdown:SetHeight(height)
+            dropdown:SetPoint("TOPLEFT", page.header, "BOTTOMLEFT", 0, -rowGap)
+            dropdown:SetOnValueChanged(function(value, option)
+                if page.browse:SelectSource(value, not option.disabled) then
+                    page.grid:SetVerticalScroll(0)
+                    self:Refresh(page, page.context)
+                else
+                    Layout:ShowGuildTabDropdown(dropdown, page.tabs, page.area, page.detailWidth)
+                end
+            end)
+        end
+        Layout:HideTabs(page.areaButtons)
+        Layout:ShowGuildTabDropdown(dropdown, tabs, page.area, detailWidth)
+        rows = 1
+    else
+        if page.guildTabDropdown then page.guildTabDropdown:Hide() end
+        Layout:PlaceTabs(page.areaButtons, tabs, page.area, page.header, buttonWidth, columns, gap, height, rowGap)
+    end
     local top = rowGap + rows * height + math.max(0, rows - 1) * gap + rowGap
     page.transitMoney:ClearAllPoints()
     page.transitMoney:SetPoint("TOPLEFT", page.header, "BOTTOMLEFT", 8, -top)
@@ -513,7 +535,7 @@ function StoragePage:Refresh(host, context)
                     hasStale = tab.status ~= "known" and tab.status ~= "known-empty" }
                 owner.tabAreas[GuildTabKey(tabID)] = area
                 owner.tabs[tabID] = { id = GuildTabKey(tabID),
-                    label = tab.location.tabName or (Addon:T("TEXT.TAB_0C0C77") .. tabID), enabled = true }
+                    label = tab.location.tabName or (Addon:T("TEXT.TAB_0C0C77") .. tabID), enabled = true, stale = area.hasStale }
             end
         end
         for tabID = 1, GUILD_TAB_COUNT do
@@ -548,6 +570,7 @@ function StoragePage:Refresh(host, context)
     local selection = page.browse:Selection()
     local selected = Browse:ResolveOwner(selection, owners, ownerByKey)
     page.tabs = selected and selected.tabs or {}
+    page.guildSelection = selected and selected.guildKey ~= nil
     selection.owner = selected and selected.key
     selection.source = Browse:ResolveSource(selection.source, page.tabs)
     page.selectedOwner, page.area = selection.owner, selection.source

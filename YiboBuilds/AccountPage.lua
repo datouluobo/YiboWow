@@ -2189,6 +2189,7 @@ end
 local function LayoutMain(parent, characters)
     local inset = Theme:GetMatrixInsets(false)
     if parent.buildsPreviewToggle then parent.buildsPreviewToggle:Hide() end
+    if parent.buildsPreviewDropdown then parent.buildsPreviewDropdown:Hide() end
     if parent.buildsPreviewHeader then parent.buildsPreviewHeader:Hide() end
     if parent.buildsPreviewBody then parent.buildsPreviewBody:Hide() end
     local context = parent.buildsContext or {}
@@ -2456,38 +2457,73 @@ function Page.RefreshPreview(parent, context)
     settings[modeKey] = mode
     local characters = PreviewCharacters(context)
     local columns = PreviewColumns(context, characters, matrixMode, mode)
-    parent.buildsPreviewToggle = parent.buildsPreviewToggle or CreateFrame("Frame", nil, parent)
-    local buttons = parent.buildsPreviewToggle.buttons or {}
     local buttonDefinitions = {
         { id = "currentEquipment", label = Addon:T("UI.CURRENT_EQUIPMENT"), matrix = "equipment", mode = "current" },
         { id = "backupEquipment", label = Addon:T("UI.BACKUP_EQUIPMENT"), matrix = "equipment", mode = "backup" },
         { id = "currentSpec", label = Addon:T("UI.CURRENT_SPECIALIZATION"), matrix = "spec", mode = "current" },
         { id = "backupSpec", label = Addon:T("UI.BACKUP_SPECIALIZATION"), matrix = "spec", mode = "backup" },
     }
-    parent.buildsPreviewToggle:SetSize(340, Theme.Size.compact)
     local selectedID = matrixMode == "equipment"
         and (mode == "backup" and "backupEquipment" or "currentEquipment")
         or (mode == "backup" and "backupSpec" or "currentSpec")
-    for index, definition in ipairs(buttonDefinitions) do
-        local button = buttons[index] or Theme:CreateButton(parent.buildsPreviewToggle, 82, "", "view")
-        buttons[index] = button
-        button:SetSize(82, Theme.Size.compact)
-        button:ClearAllPoints()
-        if index == 1 then button:SetPoint("LEFT") else button:SetPoint("LEFT", buttons[index - 1], "RIGHT", 0, 0) end
-        button:SetText(definition.label)
-        button:SetState(definition.id == selectedID and "selected" or "default")
-        button:SetScript("OnClick", function()
-            settings.previewMatrixMode = definition.matrix
-            settings[definition.matrix == "equipment" and "previewEquipmentMode" or "previewSpecMode"] = definition.mode
-            Addon:NotifyChanged()
-            Page.RefreshPreview(parent, context)
-        end)
-        button:Show()
+    local function SelectPreview(definition)
+        settings.previewMatrixMode = definition.matrix
+        settings[definition.matrix == "equipment" and "previewEquipmentMode" or "previewSpecMode"] = definition.mode
+        Addon:NotifyChanged()
+        Page.RefreshPreview(parent, context)
     end
-    parent.buildsPreviewToggle.buttons = buttons
-    if parent.buildsPreviewToggle.specButton then parent.buildsPreviewToggle.specButton:Hide() end
-    if parent.buildsPreviewToggle.equipmentButton then parent.buildsPreviewToggle.equipmentButton:Hide() end
-    if context and context.SetTitleBarControl then context:SetTitleBarControl(parent.buildsPreviewToggle, 340) else parent.buildsPreviewToggle:Hide() end
+
+    if context.SetTitleBarControl then
+        local control, stripWidth = nil, 0
+        for _, definition in ipairs(buttonDefinitions) do
+            definition.width = math.max(82, Theme:MeasureText(Theme.Font.body, definition.label) + Theme.Space.md)
+            stripWidth = stripWidth + definition.width
+        end
+        local availableWidth = context.surfaceAvailableWidth or parent:GetWidth()
+        local titleReserve = 120
+        local scope = context.scopeDefinition
+        if scope and #scope.values > 2 then
+            local scopeWidth = 0
+            for _, value in ipairs(scope.values) do
+                scopeWidth = math.max(scopeWidth, Theme:MeasureText(Theme.Font.assist, value.title) + 24)
+            end
+            titleReserve = titleReserve + math.max(258, scopeWidth * 2 + 88)
+        end
+        if stripWidth + titleReserve <= availableWidth then
+            control = parent.buildsPreviewToggle
+            if not control then
+                control = CreateFrame("Frame", nil, parent)
+                control.buttons = {}
+                parent.buildsPreviewToggle = control
+            end
+            control:SetSize(stripWidth, Theme.Size.compact)
+            local left = 0
+            for index, definition in ipairs(buttonDefinitions) do
+                local button = control.buttons[index] or Theme:CreateButton(control, definition.width, definition.label, "view")
+                control.buttons[index] = button
+                button:SetSize(definition.width, Theme.Size.compact)
+                button:ClearAllPoints(); button:SetPoint("LEFT", left, 0)
+                button:SetState(definition.id == selectedID and "selected" or "default")
+                button:SetScript("OnClick", function() SelectPreview(definition) end)
+                left = left + definition.width
+            end
+        else
+            control = parent.buildsPreviewDropdown or Theme:CreateDropdown(parent, 200)
+            parent.buildsPreviewDropdown = control
+            local options, caption = {}, ""
+            for _, definition in ipairs(buttonDefinitions) do
+                options[#options + 1] = { value = definition.id, label = definition.label, definition = definition }
+                if definition.id == selectedID then caption = Addon:T("UI.PREVIEW_CONTENT_VALUE", definition.label) end
+            end
+            control:SetSize(math.min(availableWidth, math.max(150, math.min(255, Theme:MeasureText(Theme.Font.body, caption) + 30))), Theme.Size.compact)
+            control:SetOptions(options)
+            control:SetValue(selectedID)
+            control:SetText(caption)
+            Theme:BindTooltip(control, caption)
+            control:SetOnValueChanged(function(_, option) SelectPreview(option.definition) end)
+        end
+        context:SetTitleBarControl(control, control:GetWidth())
+    end
     parent.buildsPreviewHeader = parent.buildsPreviewHeader or CreateFrame("Frame", nil, parent)
     parent.buildsPreviewBody = parent.buildsPreviewBody or CreateFrame("Frame", nil, parent)
     local inset = Theme:GetMatrixInsets(true)

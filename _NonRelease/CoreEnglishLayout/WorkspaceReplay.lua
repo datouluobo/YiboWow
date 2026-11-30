@@ -100,6 +100,80 @@ local function Run(target, language)
         CheckVisit(id, id, notices)
     end
     for _, id in ipairs(pages) do VisitPage(id) end
+    local function Choose(dropdown, value)
+        dropdown:GetScript("OnClick")(dropdown)
+        for _, button in ipairs(dropdown.menu.buttons) do
+            if button:IsShown() and button.option.value == value then
+                button:GetScript("OnClick")(button)
+                return button
+            end
+        end
+        error("Missing dropdown option " .. value)
+    end
+    VisitPage("characters")
+    local originalSort = view:GetDefaultCharacterSort()
+    Choose(frame.sortButton, "name:desc")
+    assert(view:GetDefaultCharacterSort().mode == "name" and view:GetDefaultCharacterSort().direction == "desc",
+        "the archive chooses an explicit shared sort mode and direction")
+    view:SetDefaultCharacterSort(originalSort)
+    if target ~= "Retail" then
+        VisitPage("vault-items")
+        Choose(frame.sortButton, "level:asc")
+        assert(view:GetPageCharacterSort("vault-items").direction == "asc"
+            and view:GetPageCharacterSort("vault-items").mode == "level"
+            and view:GetDefaultCharacterSort().mode == originalSort.mode, "a business page sorts independently")
+        Choose(frame.sortButton, "inherit")
+        assert(view:GetPageCharacterSort("vault-items").mode == "inherit", "the menu restores shared sorting")
+    end
+
+    view:ShowSettings("sorting")
+    local archiveSettings = view._sessionArchiveFilters
+    local profileSelectors = {}
+    for _, row in ipairs(frame.instances.settings.rows) do
+        if row:IsShown() and row.dropdown and row.label then
+            profileSelectors[row.label:GetText()] = row.dropdown
+        end
+    end
+    local originalTableProfile, originalHoverProfile = archiveSettings.page.profile, archiveSettings.preview.profile
+    Choose(profileSelectors[core:Text("CORE.TABLE_FILTER")], "missing")
+    assert(archiveSettings.page.profile == "missing" and archiveSettings.preview.profile == originalHoverProfile,
+        "archive table filtering does not change hover filtering")
+    Choose(profileSelectors[core:Text("CORE.HOVER_FILTER")], "profiled")
+    assert(archiveSettings.page.profile == "missing" and archiveSettings.preview.profile == "profiled",
+        "archive hover selects its own filter directly")
+    archiveSettings.page.profile, archiveSettings.preview.profile = originalTableProfile, originalHoverProfile
+
+    if target == "Forever" then
+        VisitPage("vault-items")
+        local addon, vault = env.YiboVault, frame.instances["vault-items"]
+        local query, source = addon.Items.Query, addon.db.settings.foreverSource
+        local guildTabs = {}
+        for i = 1, 8 do guildTabs[tostring(i)] = {
+            completedScan = true, status = i == 8 and "stale" or "known",
+            location = { tabName = "Guild Material " .. i },
+        } end
+        addon.Items.Query = function() return { records = {}, transitRecords = {}, coverage = {
+            ["guild-bank"] = { fixture = { locations = guildTabs } },
+        } } end
+        addon.db.settings.foreverSource = "guild-bank"
+        local context = view:BuildContext(view._pages["vault-items"])
+        context.characters = { core.Characters:GetCurrent({ identityOnly = true }) }
+        vault.browse.normal.owner = core.Characters:GetCurrentID()
+        context.surfaceAvailableWidth = 470
+        addon.AccountPage:Refresh(vault, context)
+        local dropdown = vault.guildTabDropdown
+        assert(dropdown:IsShown() and dropdown.value == "all" and not vault.container:IsShown(),
+            "the Forever narrow guild view replaces its tabs with an all-tabs selector")
+        Choose(dropdown, 8)
+        addon.AccountPage:Refresh(vault, context)
+        assert(dropdown.value == 8 and dropdown.label:GetText():find(addon:T("GUILD.TAB_STALE", "Guild Material 8"), 1, true),
+            "the selected guild tab retains its cached status")
+        context.surfaceAvailableWidth = 1500
+        addon.AccountPage:Refresh(vault, context)
+        assert(not dropdown:IsShown() and vault.guildTabs[9].state == "selected", "widening preserves the guild selection")
+        addon.Items.Query, addon.db.settings.foreverSource = query, source
+        vault.selectedGuildTab = nil
+    end
 
     local settings = { "general", "core", "sorting", "bar", "display" }
     for _, page in ipairs(view:GetRegisteredPages()) do
@@ -262,6 +336,9 @@ local function Run(target, language)
         settings.previewMatrixMode, settings.previewEquipmentMode, settings.previewSpecMode = "equipment", false, "backup"
         frame:Hide()
         assert(view:ShowPreview(builds.PAGE_ID), "Builds hover opens")
+        local wide = view:BuildContext(view._pages[builds.PAGE_ID], { preview = true })
+        wide.surfaceAvailableWidth = 1100
+        builds.AccountPage.RefreshPreview(instance, wide)
         local modes = instance.buildsPreviewToggle.buttons
         assert(modes[1].state == "selected" and settings.previewSpecMode == "backup",
             "legacy equipment settings do not inherit the backup specialization")
@@ -270,7 +347,22 @@ local function Run(target, language)
         modes[4]:GetScript("OnClick")(modes[4])
         assert(modes[4].state == "selected" and settings.previewEquipmentMode == "backup",
             "specialization mode keeps the independent equipment preference")
+        local narrow = view:BuildContext(view._pages[builds.PAGE_ID], { preview = true })
+        narrow.surfaceAvailableWidth = 360
+        builds.AccountPage.RefreshPreview(instance, narrow)
+        local dropdown = instance.buildsPreviewDropdown
+        assert(frame.pageTitleControl == dropdown and dropdown:IsShown() and not instance.buildsPreviewToggle:IsShown(),
+            "a narrow preview replaces all four segments with its dropdown")
+        Choose(dropdown, "currentEquipment")
+        assert(dropdown.value == "currentEquipment" and settings.previewSpecMode == "backup",
+            "changing the compact selector preserves the other preview preference")
+        dropdown:GetScript("OnClick")(dropdown)
+        local mouseOver = core.Entry.IsMouseOverFrame
+        core.Entry.IsMouseOverFrame = function(_, owner) return owner == dropdown.menu end
+        assert(core.Entry:IsMouseOverPreview(), "the open title dropdown extends the preview hit area")
+        core.Entry.IsMouseOverFrame = mouseOver
         view:Toggle(builds.PAGE_ID)
+        assert(not dropdown.menu:IsShown(), "leaving the preview closes its dropdown")
         for _, tab in ipairs({ "goals", "targets", "overview" }) do
             taskHub.AccountPage.activeTab = tab
             VisitPage(taskHub.PAGE_ID)
@@ -278,6 +370,25 @@ local function Run(target, language)
                 local goals = frame.instances.taskhub.goals
                 assert(goals.add.kind == "primary" and goals.boss.kind == "secondary",
                     "TaskHub gives the goal list one primary action")
+                local savedGoal = assert(taskHub.Goals:Add({
+                    providerID = env.YiboVault.GoalTargets.PROVIDER, objectID = 1005,
+                    scope = { mode = "character", characterID = core.Characters:GetCurrentID() },
+                    conditions = { quantity = 1, storage = "bags", mode = "once", scopeMode = "character" },
+                }))
+                VisitPage(taskHub.PAGE_ID)
+                local row = goals.rows[1]
+                assert(row.goal.id == savedGoal.id and row.edit:IsShown() and row.more:IsShown(), "goal keeps edit visible")
+                Choose(row.more, "pause")
+                assert(taskHub.db.goals.byID[savedGoal.id].state == "paused", "the action menu pauses the goal")
+                VisitPage(taskHub.PAGE_ID)
+                local show, prompt = core.ItemConfirmation.Show, nil
+                core.ItemConfirmation.Show = function(_, options) prompt = options end
+                Choose(row.more, "remove")
+                assert(prompt and prompt.IsCurrent() and taskHub.db.goals.byID[savedGoal.id].state == "paused",
+                    "removal waits for the original confirmation")
+                prompt.OnAccept()
+                core.ItemConfirmation.Show = show
+                assert(taskHub.db.goals.byID[savedGoal.id].state == "removed", "confirmed removal uses the original goal action")
             end
         end
         for _, tab in ipairs({ "overview", "history", "inbox" }) do

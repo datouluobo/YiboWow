@@ -1066,17 +1066,47 @@ function AccountView:UpdateHeaderControls(pageID)
     local show = not frame.preview and page and not settings and pageID ~= "about"
     frame.sortButton:SetShown(show)
     if not show then
+        frame.sortButton.menu:Hide()
         frame.controls:SetWidth(frame.settingsButton:GetWidth() + frame.close:GetWidth() + 6)
         return
     end
     local sort = self:GetEffectiveCharacterSort(pageID)
+    local options = {}
+    if not page.internal then
+        options[1] = { value = "inherit", label = Core:Text("CORE.USE_SHARED_SETTINGS") }
+    end
+    for _, mode in ipairs(SORT_MODES) do
+        if mode == "custom" then
+            options[#options + 1] = { value = mode, label = SORT_LABELS[mode], mode = mode }
+        else
+            for _, direction in ipairs({ DefaultDirection(mode), DefaultDirection(mode) == "asc" and "desc" or "asc" }) do
+                local caption = SORT_LABELS[mode] .. " · " .. Core:Text(direction == "asc" and "CORE.ASCENDING" or "CORE.DESCENDING")
+                options[#options + 1] = { value = mode .. ":" .. direction, label = caption, mode = mode, direction = direction }
+            end
+        end
+    end
+    local current = sort.mode == "custom" and "custom" or sort.mode .. ":" .. sort.direction
+    local useShared = not page.internal and sort.inherited
+    local button = frame.sortButton
+    if button.pageID ~= pageID then button.menu:Hide(); button.pageID = pageID end
+    button:SetOptions(options)
+    button:SetValue(useShared and "inherit" or current)
     local arrow = sort.mode == "custom" and "" or (sort.direction == "asc" and " ↑" or " ↓")
-    frame.sortButton:SetText(Core:Text("CORE.SORT") .. (SORT_LABELS[sort.mode] or Core:Text("CORE.RECENT_LOGIN")) .. arrow)
-    frame.sortButton:SetWidth(math.max(150, Theme:MeasureText(Theme.Font.body, frame.sortButton.label:GetText()) + 18))
+    local caption = Core:Text("CORE.SORT") .. SORT_LABELS[sort.mode] .. arrow
+    button:SetText(caption)
+    button:SetWidth(math.max(150, Theme:MeasureText(Theme.Font.body, caption) + 28))
+    button:SetOnValueChanged(function(value, option)
+        if value == "inherit" then self:ResetPageCharacterSort(pageID); return end
+        local updated = Copy(sort)
+        updated.inherited, updated.mode = nil, option.mode
+        updated.direction = option.direction or DefaultDirection(option.mode)
+        if page.internal then self:SetDefaultCharacterSort(updated)
+        else self:SetPageCharacterSort(pageID, updated) end
+    end)
     if frame.controls and frame.settingsButton and frame.close then
         frame.controls:SetWidth(frame.sortButton:GetWidth() + frame.settingsButton:GetWidth() + frame.close:GetWidth() + 16)
     end
-    frame.sortButton.sortDescription = (sort.inherited and Core:Text("CORE.USES_SHARED_SETTINGS") or Core:Text("CORE.USES_PAGE_SPECIFIC_SETTINGS")) .. Core:Text("CORE.LEFT_CLICK_TO_CHANGE_SORT_SHIFT_CLICK")
+    frame.sortButton.sortDescription = (page.internal or useShared) and Core:Text("CORE.USES_SHARED_SETTINGS") or Core:Text("CORE.USES_PAGE_SPECIFIC_SETTINGS")
 end
 
 local function ReportSnapshotReadFailure(page, errorMessage)
@@ -1411,10 +1441,7 @@ function AccountView:CreateFrame()
     frame.controls = CreateFrame("Frame", nil, frame.titleBar)
     frame.controls:SetSize(256, Theme.Size.standard)
     frame.controls:SetPoint("RIGHT", frame.titleBar, "RIGHT", -Theme.Space.xs, 0)
-    frame.sortButton = Theme:CreateButton(frame.controls, 150, Core:Text("CORE.SORT_RECENT_LOGIN"), "secondary")
-    frame.sortButton:SetScript("OnClick", function()
-        AccountView:CycleCharacterSort(AccountView.activePageID or "overview", IsShiftKeyDown and IsShiftKeyDown())
-    end)
+    frame.sortButton = Theme:CreateDropdown(frame.controls, 150)
     frame.sortButton:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:AddLine(self.label:GetText() or Core:Text("CORE.CHARACTER_SORTING"), COLORS.text[1], COLORS.text[2], COLORS.text[3])
@@ -1853,12 +1880,19 @@ function AccountView:SetTitleBarControl(control, width)
     local frame = self:CreateFrame()
     if frame.pageTitleControl and frame.pageTitleControl ~= control then frame.pageTitleControl:Hide() end
     if not control then self:ClearTitleBarControl(); return end
-    frame.pageTitleControl, frame.pageTitleControlWidth = control, width or control:GetWidth()
+    width = width or control:GetWidth()
+    local scope = frame.scopeBar and frame.scopeBar:IsShown() and not frame.scopeOwnRow and frame.scopeBar
+    if frame.preview and control.menu then
+        local reserved = scope and (scope:GetWidth() + Theme.Space.sm) or 0
+        width = math.min(width, math.max(1, frame.titleBar:GetWidth() - reserved - Theme.Space.sm * 2))
+        control:SetWidth(width)
+    end
+    frame.pageTitleControl, frame.pageTitleControlWidth = control, width
     control:SetParent(frame.titleBar)
     control:SetFrameLevel((frame.titleBar:GetFrameLevel() or 0) + 2)
     control:ClearAllPoints()
-    if frame.scopeBar and frame.scopeBar:IsShown() and not frame.scopeOwnRow then
-        control:SetPoint("RIGHT", frame.scopeBar, "LEFT", -Theme.Space.sm, 0)
+    if scope then
+        control:SetPoint("RIGHT", scope, "LEFT", -Theme.Space.sm, 0)
     else
         control:SetPoint("RIGHT", frame.titleBar, "RIGHT", -Theme.Space.sm, 0)
     end

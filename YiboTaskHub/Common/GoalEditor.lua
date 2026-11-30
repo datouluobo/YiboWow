@@ -314,14 +314,19 @@ function Editor.Refresh(frame, context)
                 row = CreateFrame("Frame", nil, frame); frame.rows[i] = row
                 row.title = Text(row, "", 0, -2)
                 row.detail = Text(row, "", 0, -26)
-                row.copy = Button(row, Addon:T("TEXT.COPY.4EDD1D"), 60, 420, 0, function() Editor.copyID, Editor.destination, Editor.message = row.goal.id, nil, nil; Refresh() end)
-                row.edit = Button(row, Addon:T("TEXT.EDIT.A7F814"), 64, 490, 0, function() Editor:Configure(row.goal.intent, row.goal.id) end)
-                row.pause = Button(row, Addon:T("TEXT.PAUSE.130448"), 76, 562, 0, function()
+                local theme = Theme()
+                local more = Addon:T("GOAL.MORE_ACTIONS")
+                row.more = theme:CreateDropdown(row, math.max(64, theme:MeasureText(theme.Font.body, more) + 28))
+                row.edit = Button(row, Addon:T("TEXT.EDIT.A7F814"), 64, 0, 0,
+                    function() Editor:Configure(row.goal.intent, row.goal.id) end)
+                local actions = {}
+                actions.copy = function() Editor.copyID, Editor.destination, Editor.message = row.goal.id, nil, nil; Refresh() end
+                actions.pause = function()
                     local g = row.goal
                     local result, message = Addon.Goals:Update(g.id, g.revision, { state = g.state == "active" and "paused" or "active", reopen = g.state == "completed" })
                     Editor.message = result and Addon:T("TEXT.SAVED.CDFAB9") or message; Refresh()
-                end)
-                row.remove = Button(row, Addon:T("TEXT.REMOVE.2F752C"), 64, 646, 0, function()
+                end
+                actions.remove = function()
                     local g = row.goal
                     Addon.Core.ItemConfirmation:Show({ text = Addon:T("TEXT.REMOVE_GOAL.209A78") .. g.title .. Addon:T("TEXT.SOURCE_HISTORY_AND_BUSINESS_MONITORI.BA59C7"),
                         IsCurrent = function() local current = Addon.db.goals.byID[g.id]; return current and current.revision == g.revision end,
@@ -329,18 +334,22 @@ function Editor.Refresh(frame, context)
                             local result, message = Addon.Goals:Update(g.id, g.revision, { state = "removed" })
                             Editor.message = result and Addon:T("TEXT.REMOVED.4E5C49") or message; Refresh()
                         end })
+                end
+                row.more:SetOnValueChanged(function(value)
+                    row.more:SetValue(nil)
+                    row.more:SetText(more)
+                    actions[value]()
                 end)
             end
             row:SetSize(width, 52); row:ClearAllPoints(); row:SetPoint("TOPLEFT", 8, -listTop - (i - 1) * 56)
             local buttonOffset = 0
-            for _, button in ipairs({ row.remove, row.pause, row.edit, row.copy }) do
+            for _, button in ipairs({ row.more, row.edit }) do
                 button:ClearAllPoints(); button:SetPoint("TOPRIGHT", -buttonOffset, -8)
                 buttonOffset = buttonOffset + button:GetWidth() + Theme().Space.xxs
             end
             row.title:SetWidth(math.max(1, width - buttonOffset - fieldGap)); row.title:SetWordWrap(false)
             row.detail:SetWidth(math.max(1, width - buttonOffset - fieldGap)); row.detail:SetWordWrap(false)
             row.goal = goal
-            row.copy:SetEnabled(goal.intent.scope.mode == "character")
             local task = statuses[goal.id]
             local saved = Addon.db.goals.byID[goal.id] or goal
             local state = ({ active = Addon:T("TEXT.ACTIVE.6F1972"), paused = Addon:T("TEXT.PAUSED.FCBAE4"), completed = Addon:T("TEXT.COMPLETE.E99B48") })[saved.state] or saved.state
@@ -355,7 +364,17 @@ function Editor.Refresh(frame, context)
             local detail = name .. " · " .. state .. Addon:T("TEXT.HISTORY.75717E") .. #saved.history
             row.detail:SetText(detail)
             row:EnableMouse(true); Theme():BindTooltip(row, task and task.title or goal.title, { { kind = "text", text = detail }, { kind = "text", text = task and task.summary or Addon:T("TEXT.GOAL_SETTINGS_AND_COMPLETION_HISTORY.958089") } })
-            row.pause:SetText(saved.state == "active" and Addon:T("TEXT.PAUSE.130448") or (saved.state == "completed" and Addon:T("TEXT.RUN_AGAIN.AC1BA6") or Addon:T("TEXT.RESUME.79748C"))); row:Show()
+            local pauseLabel = saved.state == "active" and Addon:T("TEXT.PAUSE.130448")
+                or (saved.state == "completed" and Addon:T("TEXT.RUN_AGAIN.AC1BA6") or Addon:T("TEXT.RESUME.79748C"))
+            local actions = {}
+            if goal.intent.scope.mode == "character" then
+                actions[1] = { value = "copy", label = Addon:T("TEXT.COPY.4EDD1D") }
+            end
+            actions[#actions + 1] = { value = "pause", label = pauseLabel }
+            actions[#actions + 1] = { value = "remove", label = Addon:T("TEXT.REMOVE.2F752C") }
+            row.more:SetOptions(actions)
+            row.more:SetText(Addon:T("GOAL.MORE_ACTIONS"))
+            row:Show()
         end
     end
     frame.footer:SetText(Editor.page .. " / " .. pages .. Addon:T("TEXT.PAGES.9714DF") .. #list .. Addon:T("TEXT.GOALS.58DECC"))

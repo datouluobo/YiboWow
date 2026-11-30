@@ -90,6 +90,7 @@ if Core and Core.Locale and type(Core.Locale.Register) == "function" then
         ["TEXT.ACTING_CHARACTER.456AFC"] = "Acting Character",
         ["TEXT.ACTING.C12CD8"] = "Acting: ",
         ["TEXT.DRAG_THE_PANEL_TITLE_TO_MOVE_IT_VIEW.AE7CD1"] = "Drag the panel title to move it. View additional tasks in the main list.",
+        ["GOAL.MORE_ACTIONS"] = "More",
         ["TEXT.ACTIONS.F3EA6D"] = "Actions",
         ["TEXT.COLLAPSE.2A712E"] = "Collapse ",
         ["TEXT.NEW.D46996"] = "New ",

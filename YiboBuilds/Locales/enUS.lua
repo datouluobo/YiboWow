@@ -80,6 +80,7 @@ Core.Locale:Register("YiboBuilds", "en", {
     ["UI.CURRENT_CLOAK_ENHANCEMENT"] = "Current cloak enhancement: ",
     ["UI.CURRENT_ENCHANT"] = "Current enchant",
     ["UI.CURRENT_ENGINEERING_SCOPE"] = "Current engineering scope: ",
+    ["UI.PREVIEW_CONTENT_VALUE"] = "Preview: %s",
     ["UI.CURRENT_EQUIPMENT"] = "Current equipment",
     ["UI.CURRENT_EQUIPMENT_HAS_NOT_BEEN_CAPTURED_YET"] = "Current equipment has not been captured yet.",
     ["UI.CURRENT_EQUIPMENT_MATCHES_THE_SAVED_BUILD"] = "Current equipment matches the saved build.",

@@ -80,6 +80,7 @@ Core.Locale:Register("YiboBuilds", "zh", {
     ["UI.CURRENT_CLOAK_ENHANCEMENT"] = "当前披风工程强化：",
     ["UI.CURRENT_ENCHANT"] = "当前附魔",
     ["UI.CURRENT_ENGINEERING_SCOPE"] = "当前工程瞄准镜：",
+    ["UI.PREVIEW_CONTENT_VALUE"] = "预览内容：%s",
     ["UI.CURRENT_EQUIPMENT"] = "当前装备",
     ["UI.CURRENT_EQUIPMENT_HAS_NOT_BEEN_CAPTURED_YET"] = "尚未采集到当前穿戴。",
     ["UI.CURRENT_EQUIPMENT_MATCHES_THE_SAVED_BUILD"] = "当前穿戴与已保存的构筑装备一致。",

@@ -817,21 +817,17 @@ local function RefreshSettings(parent, context)
         end
         if count == 0 then Heading(Core:Text("CORE.NO_BUSINESS_PAGES_SUPPORT_CHARACTER_FILTERS")) end
         local archive = ArchiveSettings()
-        local function CycleArchiveProfile(mode)
-            local values = { "all", "profiled", "missing" }
-            local current = archive.filters[mode].profile
-            for position, value in ipairs(values) do
-                if value == current then archive.filters[mode].profile = values[(position % #values) + 1]; break end
-            end
-            AccountView:RefreshPage()
+        local profiles = {}
+        for _, value in ipairs({ "all", "profiled", "missing" }) do
+            profiles[#profiles + 1] = { value = value, label = PROFILE_FILTER_LABELS[value] }
         end
         SetGridMinimum(260,3)
         Heading(Core:Text("CORE.CHARACTER_ARCHIVE_FILTERS"))
-        Button(Core:Text("CORE.TABLE_FILTER") .. (PROFILE_FILTER_LABELS[archive.filters.page.profile] or PROFILE_FILTER_LABELS.all), function() CycleArchiveProfile("page") end, 300)
+        Dropdown(Core:Text("CORE.TABLE_FILTER"), archive.filters.page.profile, profiles, function(value) archive.filters.page.profile = value end)
         Check(Core:Text("CORE.INCLUDE_HIDDEN_CHARACTERS_IN_TABLE_FILTER"), archive.filters.page.includeHidden == true, function(checked) archive.filters.page.includeHidden = checked end)
         Input(Core:Text("CORE.TABLE_LEVEL_FILTER"), archive.filters.page.levelExpr, function(value) Helpers.SetArchiveLevelFilter("page", value) end)
         Heading(Core:Text("CORE.CHARACTER_ARCHIVE_HOVER_FILTERS"))
-        Button(Core:Text("CORE.HOVER_FILTER") .. (PROFILE_FILTER_LABELS[archive.filters.preview.profile] or PROFILE_FILTER_LABELS.all), function() CycleArchiveProfile("preview") end, 300)
+        Dropdown(Core:Text("CORE.HOVER_FILTER"), archive.filters.preview.profile, profiles, function(value) archive.filters.preview.profile = value end)
         Check(Core:Text("CORE.INCLUDE_HIDDEN_CHARACTERS_IN_HOVER_FILTER"), archive.filters.preview.includeHidden == true, function(checked) archive.filters.preview.includeHidden = checked end)
         Input(Core:Text("CORE.HOVER_LEVEL_FILTER"), archive.filters.preview.levelExpr, function(value) Helpers.SetArchiveLevelFilter("preview", value) end)
     elseif coreMode then
