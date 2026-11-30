@@ -27,7 +27,7 @@ local function Preview(language)
         frame.nav:SetWidth(Core.UITheme:GetNavigationWidth())
         frame.settingsButton:SetText(Core:Text("CORE.SETTINGS"))
         frame.settingsButton:SetWidth(Core.UITheme:MeasureText(Core.UITheme.Font.body, Core:Text("CORE.SETTINGS")) + 18)
-        view:UpdateSortButton()
+        view:UpdateHeaderControls()
     end
     Core.iconPicker = iconPickers[locale:GetLanguage()]
     if Core.Entry then Core.Entry:Refresh() end

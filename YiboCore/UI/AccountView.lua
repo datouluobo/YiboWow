@@ -1052,12 +1052,20 @@ function AccountView:CycleCharacterSort(pageID, reverseDirection)
     return self:SetDefaultCharacterSort(updated)
 end
 
-function AccountView:UpdateSortButton(pageID)
+function AccountView:UpdateHeaderControls(pageID)
     local frame = self.frame
     if not (frame and frame.sortButton) then return end
     pageID = pageID or self.activePageID or "overview"
     local page = self._pages[pageID]
-    local show = not frame.preview and page and pageID ~= "settings" and pageID ~= "about"
+    local settings = pageID == "settings"
+    local label = Core:Text(settings and "NAV.RETURN_TO_MAIN" or "CORE.SETTINGS")
+    if frame.settingsButton.label:GetText() ~= label or frame.settingsButton.kind == "default" then
+        frame.settingsButton:SetText(label)
+        frame.settingsButton:SetWidth(math.max(62, Theme:MeasureText(Theme.Font.body, label) + 18))
+        frame.settingsButton.kind = settings and "primary" or "secondary"
+        frame.settingsButton:SetState("default")
+    end
+    local show = not frame.preview and page and not settings and pageID ~= "about"
     frame.sortButton:SetShown(show)
     if not show then
         frame.controls:SetWidth(frame.settingsButton:GetWidth() + frame.close:GetWidth() + 6)
@@ -1361,6 +1369,7 @@ function AccountView:CreateFrame()
             AccountView.settingsTargetPageID = nil
             AccountView.activePageOptions = nil
             AccountView._activeNavigationState = nil
+            AccountView._settingsReturnPageID = nil
         end
         if not (Core.Client:IsInCombat()) then
             self:SetAttribute("isHoverPreview", nil)
@@ -1404,7 +1413,7 @@ function AccountView:CreateFrame()
     frame.controls = CreateFrame("Frame", nil, frame.titleBar)
     frame.controls:SetSize(256, Theme.Size.standard)
     frame.controls:SetPoint("RIGHT", frame.titleBar, "RIGHT", -Theme.Space.xs, 0)
-    frame.sortButton = CreateChromeButton(frame.controls, 150, Theme.Size.standard, Core:Text("CORE.SORT_RECENT_LOGIN"))
+    frame.sortButton = Theme:CreateButton(frame.controls, 150, Core:Text("CORE.SORT_RECENT_LOGIN"), "secondary")
     frame.sortButton:SetScript("OnClick", function()
         AccountView:CycleCharacterSort(AccountView.activePageID or "overview", IsShiftKeyDown and IsShiftKeyDown())
     end)
@@ -1417,7 +1426,13 @@ function AccountView:CreateFrame()
     frame.sortButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
     frame.settingsButton = CreateChromeButton(frame.controls, 62, Theme.Size.standard, Core:Text("CORE.SETTINGS"))
     frame.sortButton:SetPoint("RIGHT", frame.settingsButton, "LEFT", -10, 0)
-    frame.settingsButton:SetScript("OnClick", function() AccountView:ShowSettings() end)
+    frame.settingsButton:SetScript("OnClick", function()
+        if AccountView.activePageID == "settings" then
+            AccountView:ReturnToMain()
+        else
+            AccountView:ShowSettings()
+        end
+    end)
     frame.close = CreateChromeButton(frame.controls, 28, Theme.Size.standard, "×", false)
     frame.close:SetPoint("RIGHT", frame.controls, "RIGHT")
     frame.settingsButton:SetPoint("RIGHT", frame.close, "LEFT", -6, 0)
@@ -1498,17 +1513,16 @@ local function NavigationGroup(page)
     return 3
 end
 
-local function NavigationIcon(page)
+local function NavigationIcon(page, settings)
     if page.icon then return page.icon end
     for _, addon in ipairs(Core.AddonCatalog) do
         if addon.name == page.addonName then return addon.icon end
     end
-    return NAVIGATION_ICONS[page.id] or NAVIGATION_ICONS.overview
+    if not settings then return NAVIGATION_ICONS[page.id] or NAVIGATION_ICONS.overview end
 end
 
 local function NavigationPages(activePageID)
     local pages = {}
-    pages[#pages + 1] = { id = "account-view-back", title = Core:Text("CORE.BACK"), back = true }
     if activePageID == "settings" then
         pages[#pages + 1] = { id = "settings-core-heading", title = Core:Text("CORE.CORE_SETTINGS"), settingsTargetID = "general", coreHeading = true }
         pages[#pages + 1] = { id = "settings-core", title = Core:Text("CORE.WINDOW"), settingsTargetID = "core" }
@@ -1517,14 +1531,15 @@ local function NavigationPages(activePageID)
         pages[#pages + 1] = { id = "settings-display", title = Core:Text("CORE.DISPLAY_ENTRIES"), settingsTargetID = "display" }
         local businessSettings = {}
         for _, page in ipairs(AccountView._pageOrder) do
-            if not page.internal and not page.hideFromSettings then businessSettings[#businessSettings + 1] = { id = "settings-" .. page.id, title = page.title, settingsTargetID = page.id, addonName = page.addonName or page.id } end
+            if not page.internal and not page.hideFromSettings then businessSettings[#businessSettings + 1] = { id = "settings-" .. page.id, title = page.title, settingsTargetID = page.id, addonName = page.addonName or page.id, icon = page.icon } end
         end
         for _, panel in ipairs(Core:GetRegisteredSettingsPanels()) do
-            businessSettings[#businessSettings + 1] = { id = "addon-settings:" .. panel.id, title = panel.title, settingsTargetID = "addon-settings:" .. panel.id, addonName = panel.addonName }
+            businessSettings[#businessSettings + 1] = { id = "addon-settings:" .. panel.id, title = panel.title, settingsTargetID = "addon-settings:" .. panel.id, addonName = panel.addonName, icon = panel.icon }
         end
         table.sort(businessSettings, function(left, right) return left.addonName < right.addonName end)
         for _, item in ipairs(businessSettings) do pages[#pages + 1] = item end
     else
+        pages[1] = { id = "account-view-back", title = Core:Text("NAV.PREVIOUS_PAGE"), back = true }
         local groups = {
             { AccountView._pages.overview, AccountView._pages.characters },
             {},
@@ -1588,7 +1603,7 @@ local function MainNavigationWidth(layout)
     for _, mode in ipairs({ "overview", "settings" }) do
         for _, item in ipairs(NavigationPages(mode)) do
             local settings = mode == "settings"
-            local inset = settings and 40 or NAV_ICON_SIZE + 44
+            local inset = settings and not item.addonName and 40 or NAV_ICON_SIZE + 44
             measured = math.max(measured, Theme:MeasureText(settings and Theme.Font.assist or Theme.Font.body, item.title) + inset)
         end
     end
@@ -1787,8 +1802,9 @@ function AccountView:RefreshNavigation()
         local row = layout.rows[index]
         local x = layout.compact and Theme.Space.xxs + row.column * NAV_CELL or inset
         local font = layout.settings and Theme.Font.assist or Theme.Font.body
-        local labelInset = layout.settings and 9 or NAV_ICON_SIZE + Theme.Space.md
-        if button.navigationX ~= x or button.navigationY ~= row.y or button.navigationMode ~= mode then
+        local icon = NavigationIcon(page, layout.settings)
+        local labelInset = icon and NAV_ICON_SIZE + Theme.Space.md or 9
+        if button.navigationX ~= x or button.navigationY ~= row.y or button.navigationMode ~= mode or button.navigationLabelInset ~= labelInset then
             button:ClearAllPoints()
             button:SetPoint("TOPLEFT", x, -row.y)
             if layout.compact then
@@ -1804,12 +1820,12 @@ function AccountView:RefreshNavigation()
             button.label:SetPoint("RIGHT", -Theme.Space.xxs, 0)
             Theme:ApplyTextStyle(button.label, font)
             button.navigationX, button.navigationY, button.navigationMode = x, row.y, mode
+            button.navigationLabelInset = labelInset
         end
         button.pageID, button.settingsTargetID = page.id, page.settingsTargetID
         local title = page.title
-        if page.back and not layout.settings then title = Core:Text("NAV.BACK") end
-        if not layout.settings then button.icon:SetTexture(NavigationIcon(page)) end
-        button.icon:SetShown(not layout.settings)
+        button.icon:SetTexture(icon)
+        button.icon:SetShown(icon ~= nil)
         button.label:SetShown(not layout.compact)
         if button.label:GetText() ~= title then button.label:SetText(title) end
         if layout.compact or Theme:MeasureText(font, title) + inset + labelInset + 12 > contentWidth then
@@ -1953,10 +1969,9 @@ local function CopyStringMap(source)
     return result
 end
 
-local function NavigationState(view, pageID, settingsTargetID)
+local function NavigationState(view, pageID)
     return {
         pageID = pageID,
-        settingsTargetID = pageID == "settings" and settingsTargetID or nil,
         pageCharacterFilters = CopyStringMap(view._sessionPageCharacterFilters),
         pageScopes = CopyStringMap(view._sessionPageScopes),
         archiveFilters = Copy(view._sessionArchiveFilters),
@@ -1964,32 +1979,23 @@ local function NavigationState(view, pageID, settingsTargetID)
     }
 end
 
-local function SameNavigationState(left, right)
-    return left and right and left.pageID == right.pageID and left.settingsTargetID == right.settingsTargetID
-end
-
-local function ValidNavigationState(view, state)
-    if type(state) ~= "table" or type(state.pageID) ~= "string" then return false end
-    if state.pageID == "settings" then
-        local target = state.settingsTargetID
-        if type(target) ~= "string" then return false end
-        if target:match("^addon%-settings:(.+)$") then return Core.SettingsRegistry and Core.SettingsRegistry._panels[target:match("^addon%-settings:(.+)$")] ~= nil end
-        return target == "bar" or target == "general" or target == "display" or target == "sorting" or target == "core" or target == "filters" or (view._pages[target] and not view._pages[target].internal)
-    end
-    local page = view._pages[state.pageID]
-    return page ~= nil and (page.internal or PageEnabled(page))
+function AccountView:ReturnToMain()
+    if self.activePageID ~= "settings" or Core.Client:IsInCombat() then return false end
+    self:ShowPage(self._settingsReturnPageID or "overview", { noHistory = true })
+    return true
 end
 
 function AccountView:GoBack()
     if Core.Client:IsInCombat() then return false end
+    if self.activePageID == "settings" then return self:ReturnToMain() end
     while #self._navigationHistory > 0 do
         local state = table.remove(self._navigationHistory)
-        if ValidNavigationState(self, state) then
+        local page = self._pages[state.pageID]
+        if page and PageEnabled(page) then
             self._sessionPageCharacterFilters = CopyStringMap(state.pageCharacterFilters)
             self._sessionPageScopes = CopyStringMap(state.pageScopes)
             self._sessionArchiveFilters = Copy(state.archiveFilters or {})
             self._sessionRealmScope = state.realmScope or "all"
-            if state.pageID == "settings" then self.settingsTargetPageID = state.settingsTargetID end
             self:ShowPage(state.pageID, { noHistory = true })
             return true
         end
@@ -2019,10 +2025,14 @@ function AccountView:ShowPage(pageID, options)
     local page = self._pages[pageID] or self._pages.overview
     if not page or (not page.internal and not PageEnabled(page)) then page = self._pages.overview end
     if not options.preview then
-        local nextState = NavigationState(self, page.id, self.settingsTargetPageID)
-        local previousState = self._activeNavigationState or (self.activePageID and NavigationState(self, self.activePageID, self.settingsTargetPageID))
-        if not options.noHistory and previousState and not SameNavigationState(previousState, nextState) then
-            self._navigationHistory[#self._navigationHistory + 1] = previousState
+        local previousID = self.activePageID
+        if page.id == "settings" and previousID ~= "settings" then
+            self._settingsReturnPageID = previousID
+        elseif page.id ~= "settings" then
+            self._settingsReturnPageID = nil
+            if not options.noHistory and previousID and previousID ~= "settings" and previousID ~= page.id then
+                self._navigationHistory[#self._navigationHistory + 1] = self._activeNavigationState or NavigationState(self, previousID)
+            end
         end
         options.noHistory = nil
     end
@@ -2044,7 +2054,7 @@ function AccountView:ShowPage(pageID, options)
         instance = CreateFrame("Frame", nil, self.frame.content)
         self.frame.instances[page.id] = instance
     end
-    self:UpdateSortButton(page.id)
+    self:UpdateHeaderControls(page.id)
     local scopeRow = RefreshScopeBar(self.frame, context)
     PlacePage(self.frame, instance, page, context, scopeRow)
     if creating then CallPage(instance, page, Core:Text("CORE.CREATE"), context) end
@@ -2058,7 +2068,7 @@ function AccountView:ShowPage(pageID, options)
         self.activePageID = page.id
         options.autoFit = nil
         self.activePageOptions = options
-        self._activeNavigationState = NavigationState(self, page.id, self.settingsTargetPageID)
+        self._activeNavigationState = page.id ~= "settings" and NavigationState(self, page.id) or nil
     end
     -- The refreshing page may opt back in through context.SetTitleBarControl.
     -- Hide the previous page's control first so page switches never leave
@@ -2142,7 +2152,7 @@ function AccountView:ApplyNormalLayout()
     SetResizeBounds(frame, 1, 1, ScreenBounds())
     self:ApplyPageSize(nil, {})
     frame.resizeGrip:Show()
-    frame.nav:Show(); frame.settingsButton:Show(); frame.close:Show(); self:UpdateSortButton()
+    frame.nav:Show(); frame.settingsButton:Show(); frame.close:Show(); self:UpdateHeaderControls()
     SetHeaderIdentity(frame, self._pages.overview, Core:Text("CORE.ACCOUNT_OVERVIEW_CHARACTER_STATUS"))
     frame.content:ClearAllPoints()
     frame.content:SetPoint("TOPLEFT", frame.nav, "TOPRIGHT", 1, 0)

@@ -769,6 +769,7 @@ function Theme:CreateButton(parent, width, label, kind)
     button.SetState = function(control, state)
         control.state = state or "default"
         local border, fill = Theme.Colors.line, Theme.Colors.chrome
+        if control.kind == "primary" then border, fill = Theme.Colors.accent, Theme.Colors.selected end
         if control.kind == "secondary" then border, fill = Theme.Colors.lineSoft, Theme.Colors.panel end
         if control.kind == "disclosure" then border, fill = Theme.Colors.lineSoft, Theme.Colors.bg end
         if control.kind == "danger" then border, fill = Theme.Colors.danger, Theme.Colors.dangerSurface end
@@ -782,10 +783,13 @@ function Theme:CreateButton(parent, width, label, kind)
     button:SetScript("OnEnter", function(control)
         -- Hover may clarify the hit target, but must not overwrite semantic
         -- text colours (class, success, warning, and per-cell status colours).
-        if control.state ~= "disabled" then control:SetBackdropBorderColor(Color(Theme.Colors.accent)) end
+        if control.state ~= "disabled" then
+            control:SetBackdropBorderColor(Color(control.kind == "primary" and Theme.Colors.text or Theme.Colors.accent))
+        end
     end)
     button:SetScript("OnLeave", function(control)
         local border = Theme.Colors.line
+        if control.kind == "primary" then border = Theme.Colors.accent end
         if control.kind == "secondary" or control.kind == "disclosure" then border = Theme.Colors.lineSoft end
         if control.kind == "danger" then border = Theme.Colors.danger end
         if control.state == "selected" then border = Theme.Colors.accent end
@@ -1089,7 +1093,7 @@ function Theme:CreateBusinessTabs(parent, definitions, onSelect)
             button.active = key == id
             if button.active then self.activeID = key end
             button:SetBackdropColor(unpack(button.active and Theme.Colors.chrome or Theme.Colors.bg))
-            button:SetBackdropBorderColor(unpack(button.active and Theme.Colors.line or Theme.Colors.matrixLine))
+            button:SetBackdropBorderColor(0, 0, 0, 0)
             button.label:SetTextColor(unpack(button.active and Theme.Colors.text or Theme.Colors.muted))
         end
         LayoutActive()

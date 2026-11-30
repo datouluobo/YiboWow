@@ -29,6 +29,7 @@ for _, target in ipairs({ 'Forever', 'Mists', 'Retail' }) do
             Check(core:RegisterAddon(owner, { requiredAPI = 13 }), 'fixture owner')
             Check(view:RegisterPage(owner, {
                 id = 'layout.' .. n, title = 'Layout ' .. n,
+                icon = 'Interface/Icons/INV_Misc_Book_11',
                 columnPager = n == 2,
                 Create = function() end, Refresh = n == 2 and function(parent, context)
                     Paint(parent, context)
@@ -82,8 +83,31 @@ for _, target in ipairs({ 'Forever', 'Mists', 'Retail' }) do
         Check(view.activePageID == 'overview' and frame.navMode == 'icons', 'icon changes page without expanding sidebar')
         view:ShowSettings('general')
         Check(not frame.navToggle:IsShown() and frame.nav:GetWidth() == navWidth, 'settings keep their full navigation')
-        view:GoBack()
-        Check(frame.navMode == 'icons' and frame.nav:GetWidth() < navWidth, 'account view restores collapsed sidebar')
+        Check(frame.navButtons[1].settingsTargetID == 'general' and not frame.navButtons[1].icon:IsShown(),
+            'settings navigation starts with Core and has no redundant back route')
+        local standaloneIcon = 'Interface/Icons/INV_Misc_Note_01'
+        Check(core:RegisterSettingsPanel('LayoutFixture1', { id = 'layout.settings-only', title = 'Standalone',
+            icon = standaloneIcon, CreateSettingsPanel = function() return 20 end }), 'standalone settings fixture')
+        view:SelectSettingsTarget('sorting')
+        local hostedIcon, standalone
+        for _, button in ipairs(frame.navButtons) do
+            if button.settingsTargetID == 'layout.1' then hostedIcon = button.icon end
+            if button.settingsTargetID == 'addon-settings:layout.settings-only' then standalone = button.icon end
+        end
+        Check(hostedIcon and hostedIcon:IsShown() and hostedIcon:GetTexture() == 'Interface/Icons/INV_Misc_Book_11',
+            'hosted settings show the source page icon')
+        Check(standalone and standalone:IsShown() and standalone:GetTexture() == standaloneIcon,
+            'standalone settings show the registered icon')
+        Check(frame.settingsButton.label:GetText() == core:Text('NAV.RETURN_TO_MAIN')
+            and frame.settingsButton.kind == 'primary', 'settings header shows the primary return action')
+        frame.settingsButton:Fire('OnClick')
+        Check(view.activePageID == 'overview' and frame.navMode == 'icons' and frame.nav:GetWidth() < navWidth,
+            'header returns to the originating page and restores the collapsed sidebar')
+        Check(frame.settingsButton.label:GetText() == core:Text('CORE.SETTINGS')
+            and frame.settingsButton.kind == 'secondary', 'main window restores its settings action')
+        firstIcon:Fire('OnClick')
+        Check(view.activePageID == 'characters', 'main back skips settings history')
+        secondIcon:Fire('OnClick')
         for n = 8, 16 do settings.pages['layout.' .. n] = false end
         view:RefreshPage()
         local _, compactX, compactY = secondIcon:GetPoint(1)

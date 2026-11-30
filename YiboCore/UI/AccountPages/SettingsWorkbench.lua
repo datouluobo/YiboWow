@@ -268,7 +268,7 @@ local function RefreshSettings(parent, context)
         row:SetEnabled(true);row:SetAlpha(1)
         local available=PlaceFormControl(row, Theme:MeasureText(Theme.Font.body, label) + 24)
         if compactForm then row:SetWidth(math.min(available,math.max(100,Theme:MeasureText(Theme.Font.body,label)+24)));row:SetHeight(Theme.Size.standard) end
-        row.kind = kind or "default"; row:SetText(label); row:SetState(selected and "selected" or "default"); row:SetScript("OnClick", callback); row:Show()
+        row.kind = kind or "secondary"; row:SetText(label); row:SetState(selected and "selected" or "default"); row:SetScript("OnClick", callback); row:Show()
         return row
     end
     local function Input(label, value, callback, inputWidth)
@@ -894,7 +894,7 @@ local function RefreshSettings(parent, context)
                 {value="en",label=Core:Text("LANGUAGE.ENGLISH")},
             },function(value) Core.Locale:SetPreference(value) end)
             if Core.Locale:IsReloadPending() then
-                Button(Core:Text("LANGUAGE.RELOAD"),function() ReloadUI() end)
+                Button(Core:Text("LANGUAGE.RELOAD"),function() ReloadUI() end,nil,"primary")
                 Note(Core:Text("LANGUAGE.PENDING"))
             elseif Core.Locale:GetPreference()=="auto" then Note(Core:Text("LANGUAGE.ACTIVE",Core:Text(Core.Locale:GetLanguage()=="zh" and "LANGUAGE.CHINESE" or "LANGUAGE.ENGLISH"))) end
             Note(Core:Text("LANGUAGE.DESCRIPTION"))
