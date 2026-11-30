@@ -255,6 +255,7 @@ function Page:Create(parent)
     end)
     parent.heading=Theme:CreateText(parent,Theme.Font.section,Theme.Colors.text)
     parent.heading:SetPoint("TOPLEFT",12,-10); parent.heading:SetPoint("RIGHT",-130,0); parent.heading:SetHeight(26)
+    parent.heading:SetText(Addon:T("FOREVER.CURRENT"))
     parent.refresh=Theme:CreateButton(parent,100,Addon:T("FOREVER.REFRESH"),"secondary"); parent.refresh:SetPoint("TOPRIGHT",-12,-10)
     parent.refresh:SetScript("OnClick",function()
         if parent.buildMode == "backup" or parent.selectedCharacterID ~= Core.Characters:GetCurrentID() then return end
@@ -716,7 +717,7 @@ local function LayoutMainControls(parent, layout, showFilter, showHeader)
     local top = layout.inset.top
     local leading = parent.roster.picker
     local leadingWidth = leading:IsShown() and leading:GetWidth()
-        or Theme:MeasureText(Theme.Font.section, parent.heading:GetText())
+        or (parent.heading:IsShown() and Theme:MeasureText(Theme.Font.section, parent.heading:GetText()) or 0)
     local groups = { { parent.refresh, parent.buildModeButton }, { parent.talentsTab, parent.equipmentTab },
         { parent.collapseTalents, parent.saveNow } }
     local buttonWidth = 0
@@ -738,7 +739,7 @@ local function LayoutMainControls(parent, layout, showFilter, showHeader)
         leading:ClearAllPoints()
         leading:SetPoint("TOPLEFT", left, -top)
     end
-    if not joined then top = top + step end
+    if leadingWidth > 0 and not joined then top = top + step end
     local x = right
     for _, group in ipairs(groups) do
         if group.width > 0 then
@@ -803,7 +804,6 @@ function Page:Refresh(parent,context)
         parent.previewModeStrip:Hide()
         for _, row in ipairs(parent.previewRows) do row:Hide() end
     end
-    parent.heading:Show()
     parent.status:Show()
     local requested = self.requestedBuild
     local characters = context.characters or {}
@@ -831,7 +831,7 @@ function Page:Refresh(parent,context)
     local scrollInset = Theme.Geometry.scrollbarGutter + Theme.Space.xxs
     local layout = EquipmentView.GetMainLayout(surfaceWidth, minEquipmentWidth + scrollInset)
     EquipmentView.RenderCharacterSelector(parent.roster, parent, layout, characters, character, context)
-    parent.heading:SetShown(not parent.roster.picker:IsShown())
+    parent.heading:SetShown(not character)
     local activeTab=not context.preview and parent.selectedTab or "equipment"
     local showTalents=activeTab=="talents"
     local saveState, saveConfig
@@ -844,8 +844,6 @@ function Page:Refresh(parent,context)
     if character and not showTalents then snapshot,state=Addon.Store:Get(id, mode) end
     local equipment={}
     for slot=1,19 do if snapshot then equipment[#equipment+1]={slot=slot,item=snapshot.slots[slot]} end end
-    parent.heading:SetText(character and Core.Characters:FormatName(character,{realmMode="full"}) or Addon:T("FOREVER.CURRENT"))
-    parent.heading:SetTextColor(Theme:GetCharacterNameColor(character and character.class))
     for tab, button in pairs(parent.tabs) do
         button:SetShown(not context.preview)
         button:SetState(activeTab==tab and "selected" or "default")

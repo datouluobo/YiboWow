@@ -259,13 +259,12 @@ function StoragePage:Create(parent)
     page.header:SetHeight(78)
     page.identityIcon = page.header:CreateTexture(nil, "ARTWORK")
     page.identityIcon:SetSize(46, 46); page.identityIcon:SetPoint("TOPLEFT", 2, -2)
-    page.heading = Text(page.header, Theme.Font.section, Colors.accent)
-    page.heading:SetPoint("TOPLEFT", page.identityIcon, "TOPRIGHT", 9, -2)
-    page.heading:SetPoint("RIGHT", page.header, "CENTER", 0, 0)
-    page.heading:SetHeight(22)
+    page.storageStatus = Text(page.header, Theme.Font.section, Colors.accent)
+    page.storageStatus:SetPoint("TOPLEFT", page.identityIcon, "TOPRIGHT", 9, -2)
+    page.storageStatus:SetPoint("RIGHT", page.header, "CENTER", 0, 0)
+    page.storageStatus:SetHeight(22)
     page.identityMeta = Text(page.header, Theme.Font.assist, Colors.muted)
-    page.identityMeta:SetPoint("TOPLEFT", page.heading, "BOTTOMLEFT", 0, -2)
-    page.identityMeta:SetPoint("RIGHT", page.heading, "RIGHT", 0, 0)
+    page.identityMeta:SetPoint("RIGHT", page.header, "CENTER", 0, 0)
     page.identityMeta:SetHeight(20)
     page.bagCapacity = Text(page.header, Theme.Font.assist, Colors.text)
     page.bagCapacity:SetPoint("TOPLEFT", page.header, "TOP", 0, -2)
@@ -654,9 +653,17 @@ function StoragePage:Refresh(host, context)
     local mailCoverage = selected and page.area == "mail" and selected.character
         and Addon:GetCharacterCoverage(selected.key, "mail").inbox
     local partialMail = mailCoverage and (mailCoverage.unscannedCount or 0) > 0
-    page.heading:SetText(selected and (selected.label .. (selected.hidden and Addon:T("TEXT.HIDDEN_EXCLUDED_FROM_TOTAL_EA8796") or "")
-        .. (partialMail and (showStale and Addon:T("TEXT.MAIL_WAS_ONLY_PARTLY_VISIBLE_LAST_SCAN_CE80CD") or Addon:T("TEXT.MAIL_IS_ONLY_PARTLY_VISIBLE_760FD7"))
-        or showStale and Addon:T("TEXT.LAST_CACHED_E8E0E4") or "")) or Addon:T("TEXT.ITEM_OVERVIEW_70B215"))
+    local statuses = {}
+    if selected and selected.hidden then statuses[#statuses + 1] = Addon:T("TEXT.HIDDEN_EXCLUDED_FROM_TOTALS_9EDBA9") end
+    if partialMail then
+        statuses[#statuses + 1] = Addon:T(showStale and "TEXT.MAIL_WAS_ONLY_PARTLY_VISIBLE_LAST_SCAN_CE80CD" or "TEXT.MAIL_IS_ONLY_PARTLY_VISIBLE_760FD7")
+    elseif showStale then
+        statuses[#statuses + 1] = Addon:T("TEXT.LAST_CACHED_E8E0E4")
+    end
+    local hasStatus = #statuses > 0
+    page.storageStatus:SetText(table.concat(statuses, " · "))
+    page.storageStatus:SetShown(hasStatus)
+    page.identityMeta:SetPoint("TOPLEFT", page.storageStatus, hasStatus and "BOTTOMLEFT" or "TOPLEFT", 0, hasStatus and -2 or 0)
     page.identityMeta:SetText(selected and (selected.character and
         (Addon:T("TEXT.LEVEL_347FBE") .. tostring(selected.character.level or "?") .. " · " .. tostring(selected.realm or "") .. " · " .. tostring(selected.character.class or ""))
         or tostring(selected.realm or "")) or "")

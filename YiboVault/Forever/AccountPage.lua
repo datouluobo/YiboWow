@@ -64,8 +64,6 @@ local function ItemInfo(record)
 end
 function Page:Create(parent)
     parent.browse = Browse:New(Addon.db.settings.foreverSource)
-    parent.heading = Theme:CreateText(parent, Theme.Font.section, Theme.Colors.text)
-    parent.heading:SetPoint("TOPLEFT", 12, -10); parent.heading:SetHeight(26)
     parent.search = Theme:CreateInput(parent, {
         width = 320, height = 28, maxLetters = 100, clearable = true,
         placeholder = Addon:T("FOREVER.SEARCH_ITEMS"),
@@ -446,15 +444,9 @@ function Page:Refresh(parent, context)
         if parent.ownerPicker then parent.ownerPicker:Hide() end
         parent.showHidden:SetPoint("TOPLEFT", inset, -inset)
     end
-    parent.search:ClearAllPoints(); parent.search:SetPoint("TOPRIGHT", -inset, -headerTop)
-    parent.heading:ClearAllPoints()
-    parent.heading:SetPoint("TOPLEFT", left, -headerTop)
-    parent.heading:SetText(character and Core.Characters:FormatName(character, { realmMode = "full" })
-        or Addon:T("TEXT.ITEM_OVERVIEW_70B215"))
-    parent.heading:SetTextColor(Theme:GetCharacterNameColor(character and character.class))
-    local searchWidth = math.min(320, math.floor((width-left) * 0.52))
-    parent.search:SetWidth(math.max(1, searchWidth))
-    parent.heading:SetPoint("RIGHT", -(searchWidth + inset + Theme.Space.sm), 0)
+    local usable = math.max(1, width - left - inset)
+    parent.search:ClearAllPoints(); parent.search:SetPoint("TOPLEFT", left, -headerTop)
+    parent.search:SetWidth(usable)
     browse.normal.source = Addon.db.settings.foreverSource
     local query, searching = browse:SetQuery(parent.search:GetText())
     parent.searching = searching
@@ -464,7 +456,6 @@ function Page:Refresh(parent, context)
     local source = Browse:ResolveSource(browse.normal.source, sourceTabs, offline and "guild-bank")
     local gap = Theme.Space.xxs
     local tabPitch = 28 + gap
-    local usable = math.max(1, width - left - inset)
     local firstTab = headerTop + parent.search:GetHeight() + rowGap
     local visibleTabs = {}
     for _, tab in ipairs(sourceTabs) do
@@ -512,8 +503,6 @@ function Page:Refresh(parent, context)
         browse:SelectOwner(selected and selected.id)
         PaintRoster(parent, ordered, selected)
         records = selected and selected.records or {}
-        parent.heading:SetText(selected and selected.label or Addon:T("TEXT.ITEM_OVERVIEW_70B215"))
-        parent.heading:SetTextColor(Theme:GetCharacterNameColor(selected and selected.class))
     else
         records = result.records
         for _, record in ipairs(result.transitRecords) do records[#records + 1] = record end

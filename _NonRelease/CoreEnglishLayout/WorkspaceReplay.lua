@@ -156,13 +156,14 @@ local function Run(target, language)
         buildsContext.characters = { current }
         buildsContext.surfaceAvailableWidth = 860
         buildsPage:Refresh(builds, buildsContext)
-        assert(builds.roster:IsShown() and not builds.roster.picker:IsShown() and builds.doll:IsShown(),
-            "Forever Builds keeps the roster at the reported viewport width with room for equipment")
+        assert(builds.roster:IsShown() and not builds.roster.picker:IsShown() and builds.doll:IsShown()
+            and not builds.heading:IsShown(),
+            "Forever Builds keeps the roster and equipment without repeating the selected name")
         buildsContext.surfaceAvailableWidth = 550
         buildsPage:Refresh(builds, buildsContext)
         assert(not builds.roster:IsShown() and builds.roster.picker:IsShown()
-            and builds.roster.picker.value == current.id,
-            "Forever Builds uses the picker when roster and equipment no longer fit")
+            and builds.roster.picker.value == current.id and not builds.heading:IsShown(),
+            "Forever Builds uses only the picker when roster and equipment no longer fit")
         buildsContext.surfaceAvailableWidth = 860
         buildsPage:Refresh(builds, buildsContext)
         assert(builds.roster:IsShown() and builds.selectedCharacterID == current.id,
@@ -185,7 +186,10 @@ local function Run(target, language)
         context.surfaceAvailableWidth = 470
         addon.AccountPage:Refresh(vault, context)
         local dropdown = vault.guildTabDropdown
-        assert(vault.ownerPicker:IsShown() and not vault.rosterScroll:IsShown(), "compact Forever Vault uses an owner dropdown")
+        assert(vault.ownerPicker:IsShown() and not vault.rosterScroll:IsShown()
+            and vault.ownerPicker.value == context.characters[1].id and vault.heading == nil
+            and vault.search:GetWidth() == vault.gridWidth,
+            "Compact Forever Vault keeps the owner in the picker and uses the full detail width for search")
         assert(dropdown:IsShown() and dropdown.value == "all" and not vault.container:IsShown(),
             "the Forever narrow guild view replaces its tabs with an all-tabs selector")
         Choose(dropdown, 8)
@@ -195,7 +199,10 @@ local function Run(target, language)
         context.surfaceAvailableWidth = 1500
         addon.AccountPage:Refresh(vault, context)
         assert(not dropdown:IsShown() and vault.guildTabs[9].state == "selected", "widening preserves the guild selection")
-        assert(not vault.ownerPicker:IsShown() and vault.rosterScroll:IsShown(), "wide Forever Vault restores its role roster")
+        assert(not vault.ownerPicker:IsShown() and vault.rosterScroll:IsShown()
+            and vault.rosterButtons[1].state == "selected" and vault.heading == nil
+            and vault.search:GetWidth() == vault.gridWidth,
+            "Wide Forever Vault labels the selected owner in the roster and aligns search with the detail grid")
         addon.Items.Query, addon.db.settings.foreverSource = query, source
         vault.selectedGuildTab = nil
     end

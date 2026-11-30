@@ -251,7 +251,7 @@ YiboVault.Items.GetStorageSummary = function()
         { characterID = "one", bags = { locations = {} } },
         { characterID = "two", bags = { locations = {} }, bank = { locations = {} } },
     }, guilds = { { guildKey = "guild-1", guildName = "Guild", realm = "Realm",
-        tabs = { locations = { { location = { tabID = 2, tabName = "Materials" }, status = "known" } } } } } }
+        tabs = { locations = { { location = { tabID = 2, tabName = "Materials" }, status = "stale" } } } } } }
 end
 page.browse:SelectOwner("two")
 YiboVault.StoragePage:Refresh(host, { characters = {
@@ -264,6 +264,8 @@ assert(page.ownerRows[1].name.text == "Guild · Realm" and page.ownerRows[2].cur
 assert(page.ownerRows[1].characterClass == nil and page.ownerRows[2].characterClass == "MAGE",
     "guild names stay neutral and role rows supply their class to the Core style")
 assert(page.selectedOwner == "two", "current-character marker must not change selection")
+assert(page.heading == nil and not page.storageStatus.shown and page.ownerRows[3].state == "selected",
+    "the selected character is named only in the owner roster")
 assert(page.ownerRows[2].kind == "character" and page.areaButtons[1].kind == "view",
     "owner selectors and warehouse tabs use distinct styles")
 assert(page.ownerRows[2].pixelBackdrop and page.itemCells[1].pixelBackdrop,
@@ -294,6 +296,8 @@ local narrowContext = setmetatable({ surfaceAvailableWidth = 540 }, { __index = 
 YiboVault.StoragePage:Refresh(host, narrowContext)
 assert(page.ownerPicker.shown and not page.owners.shown and page.ownerPicker.value == "guild-1",
     "compact warehouse retains the selected owner in its dropdown")
+assert(page.storageStatus.shown and page.storageStatus.text == YiboVault:T("TEXT.LAST_CACHED_E8E0E4"),
+    "the storage header identifies the cached state independently of the owner name")
 local guildMenu = page.guildTabDropdown
 assert(guildMenu.shown and guildMenu.value == "tab:2" and guildMenu.options[1].disabled and not guildMenu.options[2].disabled,
     "narrow guild view shows one selector with the selected and unscanned tabs")
