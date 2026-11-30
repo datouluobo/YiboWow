@@ -203,6 +203,13 @@ assert(root.search.placeholder and root.search.SetValue, "Search must use Core's
 assert(not root.clear:IsEnabled() and root.clear.state == "disabled", "Default inbox has no conditions to clear")
 assert(root.tabs.activeGap:IsShown() and root.tabs.activeGap.points[1][2] == root.tabs.buttons.inbox)
 assert(root.ownerRows[2]:GetHeight() == 40 and root.ownerRows[2].name.points[1][3] > root.ownerRows[2].meta.points[1][3])
+assert(root.owners:IsShown() and not root.heading:IsShown() and root.note:IsShown()
+    and root.note.points[1][3] == root.owners.points[1][3], "Wide inbox starts with scan status beside the roster")
+host:SetSize(850, 620); Addon.AccountPage:Refresh(host, context)
+assert(root.ownerPicker:IsShown() and root.ownerPicker.value == a.id and not root.heading:IsShown() and root.note:IsShown()
+    and root.note.points[1][3] == root.ownerPicker.points[1][3] - root.ownerPicker:GetHeight() - YiboCore.UITheme.Space.xs,
+    "Compact inbox shows the selected character once and puts scan status directly below")
+host:SetSize(1000, 620); Addon.AccountPage:Refresh(host, context)
 Click(root.tabs.buttons.history); assert(state.tab == "history" and root.total == 3)
 assert(root.tabs.activeGap.points[1][2] == root.tabs.buttons.history)
 local characterOption
@@ -232,6 +239,8 @@ root.search:SetFocus(); root.search:InputText("Friend"); assert(state.history.se
 assert(root.search.focused, "Filtering must retain keyboard focus in Core's input")
 Click(root.tabs.buttons.inbox); assert(root.search:GetText() == "" and inbox.character == "A")
 root.search:InputText("Ore"); assert(root.total == 2 and #root.ownerRows == 3)
+assert(root.heading:IsShown() and root.heading:GetText():find(Addon:T("UI.TEXT_0128"), 1, true),
+    "Global search keeps its distinct scope heading")
 assert(root.clear:IsEnabled() and root.clear.state == "default", "Active inbox search enables clearing")
 assert(root.ownerRows[2].current:IsShown() and not root.ownerRows[3].current:IsShown())
 Click(root.ownerRows[3]); assert(inbox.character == "A" and root.total == 2 and inbox.search == "Ore")

@@ -667,14 +667,20 @@ function UI:Refresh(parent, context)
         data = state.mode == "items" and Model:GetGroups(entries, state.sort, state.search) or entries
         local selected
         for _, character in ipairs(characters) do if character.id == state.character then selected = character end end
-        root.heading:SetText(global and (Addon:T("UI.TEXT_0128") .. #characters .. Addon:T("UI.TEXT_0509")) or (selected and Identity(selected) or (Addon:T("UI.TEXT_0137") .. #characters .. Addon:T("UI.TEXT_0509"))))
+        local showScopeHeading = global or not selected
+        local noteTop = firstRow
+        root.heading:SetShown(showScopeHeading)
+        if showScopeHeading then
+            root.heading:SetText(Addon:T(global and "UI.TEXT_0128" or "UI.TEXT_0137") .. #characters .. Addon:T("UI.TEXT_0509"))
+            Place(root.heading, left, firstRow, contentWidth, 24)
+            noteTop = firstRow + 24 + Theme.Space.xxs
+        end
         root.note:SetText(global and Addon:T("UI.TEXT_0326")
             or (selected and Model:Coverage(selected) or Addon:T("UI.TEXT_0354")))
-        Place(root.heading, left, firstRow, contentWidth, 24)
-        Place(root.note, left, firstRow + 24 + Theme.Space.xxs, contentWidth, 22)
+        Place(root.note, left, noteTop, contentWidth, 22)
         root.note:SetWordWrap(true); root.note:SetHeight(0)
         local noteHeight = math.max(22, root.note:GetStringHeight()); root.note:SetHeight(noteHeight)
-        top = math.max(top, firstRow + 24 + Theme.Space.xxs + noteHeight + rowGap)
+        top = noteTop + noteHeight + rowGap
         local searchWidth = math.max(1, contentWidth - FlowWidth(root.clear, 100) - Theme.Space.xxs)
         top = Flow({ { root.search, searchWidth, root.clear, 100 } }, left, top, contentWidth)
         Enable(root.clear, query ~= "" or state.source ~= "all" or state.kind ~= "all" or state.risk ~= "all" or state.scope ~= "latest")
