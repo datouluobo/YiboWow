@@ -599,6 +599,8 @@ local function AddText(parent, template, size, color)
     return text
 end
 
+local CORE_ICON = "Interface\\AddOns\\YiboCore\\Media\\YiboCoreIcon"
+
 local function GetHeaderIdentity(page)
     local addonName = page and page.addonName or Core.NAME or "YiboCore"
     local registered = Core.Registry and Core.Registry:Get(addonName)
@@ -612,14 +614,9 @@ end
 local function SetHeaderIdentity(frame, page, subtitle)
     local addonName, version = GetHeaderIdentity(page)
     local pageTitle = subtitle or (page and page.title) or ""
-    if page and page.icon then
-        frame.pageIcon:SetTexture(page.icon)
-        frame.pageIcon:Show()
-        frame.title:ClearAllPoints(); frame.title:SetPoint("LEFT", frame.titleBar, "LEFT", 44, 0)
-    else
-        frame.pageIcon:Hide()
-        frame.title:ClearAllPoints(); frame.title:SetPoint("LEFT", frame.titleBar, "LEFT", 16, 0)
-    end
+    local icon = page and page.icon
+    if page and (page.id == "overview" or page.id == "characters") then icon = CORE_ICON end
+    if icon then frame.pageIcon:SetTexture(icon) end
     -- Use complete identity levels instead of a clipped title or the old
     -- redundant “账号角色预览” suffix.
     local scopeWidth = frame.scopeBar and frame.scopeBar:IsShown() and not frame.scopeOwnRow
@@ -644,16 +641,17 @@ local function SetHeaderIdentity(frame, page, subtitle)
     }
     local selected, selectedAvailable = candidates[#candidates], 1
     for _, candidate in ipairs(candidates) do
-        local leftInset = candidate.icon and page and page.icon and 44 or 16
+        local leftInset = candidate.icon and icon and 44 or 16
         local rightInset = frame.preview and Theme.Space.xxs or (14 + Theme.Space.sm)
         local available = math.max(0, (frame:GetWidth() or 0) - controlsWidth - scopeWidth - pageControlWidth - pagerWidth - leftInset - rightInset)
         if Theme:MeasureText(Theme.Font.title, candidate.text) <= available then selected, selectedAvailable = candidate, available; break end
     end
     frame.title:SetText(selected.text); frame.title:SetWidth(math.max(1, selectedAvailable)); frame.title:SetShown(selected.text ~= "")
     frame.version:Hide(); frame.subtitle:Hide()
-    frame.pageIcon:SetShown(selected.icon and page and page.icon ~= nil)
+    local showIcon = selected.icon and icon ~= nil
+    frame.pageIcon:SetShown(showIcon)
     frame.title:ClearAllPoints()
-    frame.title:SetPoint("LEFT", frame.titleBar, "LEFT", (selected.icon and page and page.icon) and 44 or 16, 0)
+    frame.title:SetPoint("LEFT", frame.titleBar, "LEFT", showIcon and 44 or 16, 0)
     if frame.identityHit then
         local identityWidth = math.max(1, (frame:GetWidth() or 0) - controlsWidth - scopeWidth - pageControlWidth - pagerWidth - Theme.Space.sm)
         frame.identityHit:SetWidth(identityWidth)
@@ -1499,7 +1497,7 @@ local NAVIGATION_GROUPS = {
 }
 
 local NAVIGATION_ICONS = {
-    overview = "Interface\\AddOns\\YiboCore\\Media\\YiboCoreIcon",
+    overview = CORE_ICON,
     characters = "Interface\\Icons\\INV_Misc_Book_11",
     help = "Interface\\Icons\\INV_Misc_QuestionMark",
     about = "Interface\\Icons\\INV_Misc_Note_01",

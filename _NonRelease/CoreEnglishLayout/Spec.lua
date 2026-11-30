@@ -59,6 +59,16 @@ for _, target in ipairs({ 'Forever', 'Mists', 'Retail' }) do
             Check(frame:GetWidth() == 800 and frame:GetHeight() == 544, label)
         end
         Fixed('archive uses the common shell')
+        Check(view:SetWindowDimension('width', '1100'), 'title test has room for the full identity')
+        local coreIcon = 'Interface\\AddOns\\YiboCore\\Media\\YiboCoreIcon'
+        for _, pageID in ipairs({ 'characters', 'overview', 'characters' }) do
+            view:ShowPage(pageID); flush()
+            local _, _, _, titleInset = frame.title:GetPoint(1)
+            Check(frame.pageIcon:IsShown() and frame.pageIcon:GetTexture() == coreIcon and titleInset == 44,
+                pageID .. ' uses the Core title icon and the standard icon inset')
+        end
+        Check(view:SetWindowDimension('width', '800'), 'restore the standard shell width')
+        flush()
         local archive = frame.instances.characters
         local budget = frame:GetWidth() - frame.nav:GetWidth() - 3
         Check(not archive.listHeader:IsShown() or archive.listHeader:GetWidth() <= budget, 'archive fields fit their paginated viewport')
