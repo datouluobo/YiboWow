@@ -116,16 +116,15 @@ function StoragePage:GetItemLevel(record)
 end
 
 local function CreateOwnerRow(page, index)
-    local row = CreateFrame("Button", nil, page.ownersContent, "BackdropTemplate")
-    -- Owner rows are separated by the compact list gap and never share a boundary,
-    -- so each keeps its own one-pixel frame (selected state = accent border).
-    Theme:ApplyPixelBackdrop(row)
+    local row = Theme:CreateButton(page.ownersContent, 1, "", "character")
     row:SetHeight(OWNER_HEIGHT)
     row:SetPoint("TOPLEFT", 0, -((index - 1) * (OWNER_HEIGHT + Theme.Space.xxs)))
     row:SetPoint("TOPRIGHT", 0, -((index - 1) * (OWNER_HEIGHT + Theme.Space.xxs)))
     row.icon = row:CreateTexture(nil, "ARTWORK")
     row.icon:SetSize(26, 26); row.icon:SetPoint("LEFT", 6, 0)
-    row.name = Text(row, Theme.Font.assist, Colors.text)
+    row.name = row.label
+    Theme:ApplyTextStyle(row.name, Theme.Font.assist)
+    row.name:ClearAllPoints()
     row.name:SetPoint("TOPLEFT", row, "TOPLEFT", 38, -3)
     row.name:SetPoint("TOPRIGHT", row, "TOPRIGHT", -6, -4); row.name:SetHeight(17)
     row.currentMarker = row:CreateTexture(nil, "OVERLAY")
@@ -588,8 +587,7 @@ function StoragePage:Refresh(host, context)
         row.ownerKey = owner.key
         local selectedRow = owner.key == page.selectedOwner
         local currentRow = owner.character and current and owner.key == current.id
-        row:SetBackdropColor(unpack(selectedRow and Colors.selected or Theme:GetDataRowColor(index)))
-        row:SetBackdropBorderColor(unpack(selectedRow and Colors.accent or Colors.lineSoft))
+        row:SetState(selectedRow and "selected" or "default")
         row.currentMarker:SetShown(currentRow and true or false)
         row.name:ClearAllPoints()
         row.name:SetPoint("TOPLEFT", row, "TOPLEFT", 38, -3)

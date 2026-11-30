@@ -13,7 +13,7 @@ local function Frame(parent)
 end
 for _, name in ipairs({ "SetJustifyV", "SetWordWrap", "SetVertexColor", "SetTextInsets", "SetBackdrop", "EnableMouse", "SetJustifyH",
     "SetAutoFocus", "SetMaxLetters", "SetNumeric", "SetAlpha", "SetClipsChildren", "EnableMouseWheel", "SetOrientation", "SetValueStep", "SetObeyStepOnDrag", "RegisterForClicks", "SetTexture", "SetDesaturated", "SetOwner", "SetHyperlink", "AddLine",
-    "Raise", "ClearFocus", "SetColorTexture", "SetToplevel", "SetBackdropColor", "SetBackdropBorderColor", "SetTexCoord" }) do methods[name] = function() end end
+    "Raise", "ClearFocus", "SetColorTexture", "SetToplevel", "SetBackdropColor", "SetBackdropBorderColor", "SetTexCoord", "SetHighlightTexture" }) do methods[name] = function() end end
 function methods:SetAllPoints(target) self.allPoints = target or self.parent end
 function methods:SetFont(_, size) self.fontSize = size end
 function methods:GetStringWidth() return #(self.text or ""):gsub("[\128-\191]", "") * (self.fontSize or 16) * 0.75 end
@@ -277,6 +277,8 @@ host:SetSize(640, 480); Addon.AccountPage:Refresh(host, context)
 assert(root.overview.mailRows[1]:GetWidth() <= host:GetWidth() - 30)
 Click(root.tabs.buttons.inbox)
 assert(root.list:GetHeight() > 0 and not root.previous:IsShown() and not root.next:IsShown())
+assert(root.ownerRows[1].kind == "character" and root.historyCharacter.kind == "character"
+    and root.source.kind == "secondary", "mail role selectors use their dedicated style")
 local filterY = root.source.points[1][3]
 assert(root.mail.points[1][3] == root.items.points[1][3]
     and math.abs(root.items.points[1][2] - root.mail.points[1][2] - root.mail:GetWidth()) < 0.01,

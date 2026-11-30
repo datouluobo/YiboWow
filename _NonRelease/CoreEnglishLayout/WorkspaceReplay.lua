@@ -368,6 +368,7 @@ local function Run(target, language)
             VisitPage(taskHub.PAGE_ID)
             if tab == "goals" then
                 local goals = frame.instances.taskhub.goals
+                assert(goals.role.kind == "character", "the goal role picker uses the shared character style")
                 assert(goals.add.kind == "primary" and goals.boss.kind == "secondary",
                     "TaskHub gives the goal list one primary action")
                 local savedGoal = assert(taskHub.Goals:Add({
@@ -484,6 +485,8 @@ local function Run(target, language)
         if target == "Mists" then
             VisitPage("yibo-beastpaths-offline-pets")
             local pets = frame.instances[view.activePageID]
+            assert(pets.characterSelect.kind == "character" and pets.familySelect.kind == "secondary",
+                "BeastPaths visually distinguishes the role from the family filter")
             local _, _, _, left, top = pets.characterSelect:GetPoint(1)
             local _, anchor, edge, _, gap = pets.scroll:GetPoint(1)
             assert(left == 6 and top == -6 and anchor == pets.characterSelect

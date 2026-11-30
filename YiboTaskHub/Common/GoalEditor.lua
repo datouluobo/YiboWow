@@ -57,7 +57,7 @@ function Editor.Create(frame)
         Addon.AccountPage.activeTab = "targets"; Refresh()
     end)
     frame.boss:ClearAllPoints(); frame.boss:SetPoint("RIGHT", frame.add, "LEFT", -Theme().Space.sm, 0)
-    frame.role = Theme():CreateDropdown(frame, 300, {})
+    frame.role = Theme():CreateDropdown(frame, 300, {}, "character")
     frame.role:SetMenuPageSize(8)
     frame.role:SetPoint("TOPLEFT", 8, -38)
     frame.role:SetOnValueChanged(function(id) Editor.roleID, Editor.page = id ~= "all" and id or nil, 1; Refresh() end)
@@ -116,7 +116,7 @@ function Editor.Refresh(frame, context)
         frame.copyControls = frame.copyControls or CreateFrame("Frame", nil, frame)
         local controls = frame.copyControls; controls:SetAllPoints(frame); controls:Show()
         controls.label = controls.label or Text(controls, Addon:T("TEXT.DESTINATION_CHARACTER.86A095"), 8, -72)
-        controls.select = controls.select or Theme():CreateDropdown(controls, 360, {})
+        controls.select = controls.select or Theme():CreateDropdown(controls, 360, {}, "character")
         controls.select:SetMenuPageSize(8)
         controls.select:SetPoint("TOPLEFT", 8, -100)
         local options = {}
@@ -170,6 +170,7 @@ function Editor.Refresh(frame, context)
             field.label = field.label or Text(field, "", 0, 0); field.label:SetText(definition.label)
             field.label:SetWidth(fieldWidth); field.label:SetWordWrap(false)
             if field.select then field.select:Hide() end
+            if field.characterSelect then field.characterSelect:Hide() end
             if field.input then field.input:Hide() end
             if field.multi then field.multi:Hide() end
             local container = definition.scope and draft.scope or draft.conditions
@@ -182,8 +183,10 @@ function Editor.Refresh(frame, context)
                 Editor.message = nil
             end
             if definition.kind == "select" then
-                local d = field.select or Theme():CreateDropdown(field, 360, {})
-                field.select = d
+                local character = definition.scope and key == "characterID"
+                local slot = character and "characterSelect" or "select"
+                local d = field[slot] or Theme():CreateDropdown(field, 360, {}, character and "character" or nil)
+                field[slot] = d
                 d:SetMenuPageSize(8)
                 d:SetWidth(fieldWidth)
                 d:SetPoint("TOPLEFT", 0, -22); d:SetOptions(definition.options or {}); d:SetValue(container[key])

@@ -286,7 +286,7 @@ function Page:Create(parent, backToComparison)
     ui.searchHint = ui.search.placeholder
     ui.profession = Theme:CreateDropdown(ui.toolbar, 130)
     ui.category = Theme:CreateDropdown(ui.toolbar, 110)
-    ui.character = Theme:CreateDropdown(ui.toolbar, 120)
+    ui.character = Theme:CreateDropdown(ui.toolbar, 120, nil, "character")
     ui.status = Theme:CreateDropdown(ui.toolbar, 110)
     ui.modeRecipe = Theme:CreateButton(ui.toolbar, 66, L("RECIPES"), "view")
     ui.modeProfession = Theme:CreateButton(ui.toolbar, 66, L("PROFESSIONS"), "view")

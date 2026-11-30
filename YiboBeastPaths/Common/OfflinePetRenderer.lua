@@ -244,7 +244,7 @@ function ns.CreateOfflinePetRenderer(core, text)
     end
     function renderer.Create(parent, context)
         if not (context and context.preview) then
-            parent.characterSelect = theme:CreateDropdown(parent, 220, {})
+            parent.characterSelect = theme:CreateDropdown(parent, 220, {}, "character")
             parent.characterSelect:SetPoint("TOPLEFT", parent, "TOPLEFT", theme.Geometry.mainInset, -theme.Geometry.mainInset)
             parent.characterSelect:SetMenuPageSize(8)
             parent.characterSelect:SetOnValueChanged(function(id)

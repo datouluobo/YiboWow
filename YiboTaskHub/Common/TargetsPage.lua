@@ -10,8 +10,8 @@ local function Button(parent, label, x, y, width, callback, kind)
     local b = Theme():CreateButton(parent, width, label, kind or "secondary")
     b:SetPoint("TOPLEFT", x, y); b:SetScript("OnClick", callback); return b
 end
-local function Select(parent, options, x, y, width, callback)
-    local d = Theme():CreateDropdown(parent, width, options)
+local function Select(parent, options, x, y, width, callback, kind)
+    local d = Theme():CreateDropdown(parent, width, options, kind)
     d:SetPoint("TOPLEFT", x, y); d:SetMenuPageSize(8); d:SetOnValueChanged(callback); return d
 end
 local function Update(frame) Page.Refresh(frame, frame.context) end
@@ -25,7 +25,7 @@ function Page.Create(frame)
     frame.role = Select(frame, {}, 4, -4, 260, function(id)
         frame.characterID, frame.leftPage, frame.rightPage = id, 1, 1
         frame.mode, frame.draft, frame.pending, frame.message, frame.worldSelection = "catalog", nil, nil, nil, {}; Update(frame)
-    end)
+    end, "character")
     frame.copyTo = Button(frame, Addon:T("TEXT.COPY_TO.C3D084"), 276, -4, 100, function()
         frame.mode, frame.selectedRoles, frame.rightPage, frame.pending = "copy-to", {}, 1, nil; Update(frame)
     end)

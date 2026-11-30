@@ -78,8 +78,8 @@ function UI:Create(parent)
     end)
     root.mail = Button(Addon:T("UI.TEXT_0322"), function() local s = Addon.WorkspaceState:Get().inbox; s.mode, s.scroll, s.detail, s.detailReturn, s.anchor = "mail", 0, nil, nil, nil; Refresh() end, 84, "view")
     root.items = Button(Addon:T("UI.TEXT_0634"), function() local s = Addon.WorkspaceState:Get().inbox; s.mode, s.scroll, s.detail, s.detailReturn, s.anchor = "items", 0, nil, nil, nil; Refresh() end, 96, "view")
-    local function Dropdown(choices, key, width)
-        local control = Theme:CreateDropdown(root, width or 140, choices)
+    local function Dropdown(choices, key, width, kind)
+        local control = Theme:CreateDropdown(root, width or 140, choices, kind)
         control:SetOnValueChanged(function(value)
             local workspace = Addon.WorkspaceState:Get(); local state = workspace[workspace.tab]
             if key == "character" then state[key] = value ~= "all" and value or nil
@@ -98,7 +98,7 @@ function UI:Create(parent)
         { value = "expired", label = Addon:T("UI.TEXT_0159") }, { value = "unknown", label = Addon:T("UI.TEXT_0398") } }, "risk", 150)
     root.sort = Dropdown({ { value = "expiry", label = Addon:T("UI.TEXT_0098") }, { value = "character", label = Addon:T("UI.TEXT_0508") } }, "sort", 154)
     root.days = Dropdown({ { value = 7, label = Addon:T("UI.TEXT_0573") }, { value = 30, label = Addon:T("UI.TEXT_0572") }, { value = 90, label = Addon:T("UI.TEXT_0574") }, { value = 0, label = Addon:T("UI.TEXT_0124") } }, "days", 100)
-    root.historyCharacter = Dropdown({}, "participant", 140)
+    root.historyCharacter = Dropdown({}, "participant", 140, "character")
     root.historyCharacter:SetMenuPageSize(8)
     local contentOptions = { { value = "all", label = Addon:T("HISTORY.CONTENT_ALL") }, { value = "text", label = Addon:T("HISTORY.CONTENT_TEXT") },
         { value = "items", label = Addon:T("HISTORY.CONTENT_ITEMS") }, { value = "money", label = Addon:T("HISTORY.CONTENT_MONEY") } }
@@ -398,10 +398,9 @@ function UI:Owners(root, characters, entries, state, x, top, width, height)
     for index, character in ipairs(list) do
         local row = root.ownerRows[index]
         if not row then
-            row = CreateFrame("Button", nil, root.ownersContent, "BackdropTemplate")
-            Theme:ApplyPixelBackdrop(row) -- compact gap between owner cards: standalone border.
+            row = Theme:CreateButton(root.ownersContent, 1, "", "character")
             row.icon = row:CreateTexture(nil, "ARTWORK"); row.icon:SetSize(24, 24); row.icon:SetPoint("LEFT", 6, 0)
-            row.name = Text(row); row.meta = Text(row, Theme.Font.meta, Theme.Colors.muted)
+            row.name = row.label; row.meta = Text(row, Theme.Font.meta, Theme.Colors.muted)
             row.risk = Text(row, Theme.Font.meta, Theme.Colors.warning)
             row.current = Text(row, Theme.Font.meta, Theme.Colors.accent); row.current:SetText("●"); row.current:SetPoint("RIGHT", -5, 0)
             root.ownerRows[index] = row
@@ -409,8 +408,7 @@ function UI:Owners(root, characters, entries, state, x, top, width, height)
         Place(row, 0, (index - 1) * (40 + Theme.Space.xxs), rowWidth, 40)
         local searching = (state.search or ""):find("%S") ~= nil
         local selected = not searching and state.character == character.id
-        row:SetBackdropColor(unpack(selected and Theme.Colors.selected or Theme:GetDataRowColor(index)))
-        row:SetBackdropBorderColor(unpack(selected and Theme.Colors.accent or Theme.Colors.lineSoft))
+        row:SetState(selected and "selected" or "default")
         local coords = character.class and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[character.class]
         row.icon:SetTexture(coords and "Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES" or "Interface\\Icons\\INV_Letter_15")
         if coords then row.icon:SetTexCoord(unpack(coords)) else row.icon:SetTexCoord(0, 1, 0, 1) end

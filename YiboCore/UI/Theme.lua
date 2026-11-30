@@ -768,12 +768,37 @@ function Theme:CreateButton(parent, width, label, kind)
         marker:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT")
         marker:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT")
         button.viewMarker = marker
+    elseif button.kind == "character" then
+        local marker = self:CreatePixelRule(button, "vertical", { color = self.Colors.accent, pixels = 2 })
+        marker:SetPoint("TOPLEFT", 0, -self.Space.xxs)
+        marker:SetPoint("BOTTOMLEFT", 0, self.Space.xxs)
+        button.characterMarker = marker
+        local highlight = button:CreateTexture(nil, "HIGHLIGHT")
+        highlight:SetAllPoints()
+        highlight:SetColorTexture(1, 1, 1, 0.075)
+        button:SetHighlightTexture(highlight)
     end
-    button.label = self:CreateText(button, self.Font.body, self.Colors.text, "CENTER")
-    button.label:SetAllPoints()
+    button.label = self:CreateText(button, self.Font.body, self.Colors.text, button.characterMarker and "LEFT" or "CENTER")
+    if button.characterMarker then
+        button.label:SetPoint("LEFT", self.Space.sm, 0)
+        button.label:SetPoint("RIGHT", -self.Space.xs, 0)
+        button.label:SetWordWrap(false)
+    else
+        button.label:SetAllPoints()
+    end
     button.SetText = function(control, text) control.label:SetText(text or "") end
     button.SetState = function(control, state)
         control.state = state or "default"
+        if control.characterMarker then
+            local selected = control.state == "selected"
+            local disabled = control.state == "disabled"
+            control.characterMarker:SetShown(selected)
+            local surface = selected and Theme.Colors.selected or (disabled and Theme.Colors.bg or Theme.Colors.nav)
+            control:SetBackdropColor(Color(surface))
+            control:SetBackdropBorderColor(0, 0, 0, 0)
+            control.label:SetTextColor(Color(disabled and Theme.Colors.muted or Theme.Colors.text))
+            return
+        end
         local border, fill = Theme.Colors.line, Theme.Colors.chrome
         if control.kind == "primary" then border, fill = Theme.Colors.accent, Theme.Colors.selected end
         if control.kind == "secondary" then border, fill = Theme.Colors.lineSoft, Theme.Colors.panel end
@@ -799,6 +824,7 @@ function Theme:CreateButton(parent, width, label, kind)
     button:SetScript("OnEnter", function(control)
         -- Hover may clarify the hit target, but must not overwrite semantic
         -- text colours (class, success, warning, and per-cell status colours).
+        if control.characterMarker then return end
         if control.viewMarker then
             if control.state == "default" then control:SetBackdropColor(Color(Theme.Colors.toolbar)) end
         elseif control.state ~= "disabled" then
@@ -806,6 +832,7 @@ function Theme:CreateButton(parent, width, label, kind)
         end
     end)
     button:SetScript("OnLeave", function(control)
+        if control.characterMarker then return end
         if control.viewMarker then
             if control.state == "default" then control:SetBackdropColor(Color(Theme.Colors.panel)) end
             return
@@ -854,13 +881,16 @@ local function TrackDropdown(dropdown)
     end)
 end
 
-function Theme:CreateDropdown(parent, width, options)
-    local dropdown = self:CreateButton(parent, width or 220, "", "secondary")
+function Theme:CreateDropdown(parent, width, options, kind)
+    local characterPicker = kind == "character"
+    local dropdown = self:CreateButton(parent, width or 220, "", characterPicker and "character" or "secondary")
     dropdown.arrow = self:CreateText(dropdown, self.Font.assist, self.Colors.muted, "RIGHT")
     -- ASCII is guaranteed by every supported WoW font; several CJK client
     -- fonts render the otherwise preferred triangle as an empty square.
     dropdown.arrow:SetPoint("RIGHT", -8, 0); dropdown.arrow:SetText("v")
-    dropdown.label:SetPoint("LEFT", 10, 0); dropdown.label:SetPoint("RIGHT", dropdown.arrow, "LEFT", -6, 0)
+    if characterPicker then dropdown.label:ClearAllPoints() end
+    dropdown.label:SetPoint("LEFT", characterPicker and Theme.Space.sm or 10, 0)
+    dropdown.label:SetPoint("RIGHT", dropdown.arrow, "LEFT", -6, 0)
     dropdown.options = {}
     dropdown.value = nil
     -- Keep popups inside the owning top-level shell.  A UIParent popup sits
@@ -894,7 +924,7 @@ function Theme:CreateDropdown(parent, width, options)
             local index, option = used, self.options[optionIndex]
             local button = self.menu.buttons[index]
             if not button then
-                button = Theme:CreateButton(self.menu, 1, "", "secondary")
+                button = Theme:CreateButton(self.menu, 1, "", characterPicker and "character" or "secondary")
                 self.menu.buttons[index] = button
             end
             button:SetFrameLevel((dropdown.menu:GetFrameLevel() or 0) + 1)
@@ -942,6 +972,7 @@ function Theme:CreateDropdown(parent, width, options)
             if option.value == value then label = option.label or tostring(value); break end
         end
         self:SetText(label)
+        if characterPicker then self:SetState(label ~= "" and "selected" or "default") end
         for _, button in ipairs(self.menu.buttons) do
             local option = button.option
             if option then button:SetState(option.disabled and "disabled" or (option.value == value and "selected" or "default")) end

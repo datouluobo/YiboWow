@@ -54,8 +54,10 @@ function theme:CreateText(_, _, color)
     widget.initialColor = color
     return widget
 end
-function theme:CreateButton()
+function theme:CreateButton(_, _, _, kind)
     local button = Widget()
+    button.kind = kind
+    self:ApplyPixelBackdrop(button)
     button.label = Widget()
     button.SetState = function(self, state) self.state = state end
     return button
@@ -87,6 +89,7 @@ function theme:CreateInput(_, options)
     return input
 end
 function theme:GetDataRowColor() return { 0.2, 0.3, 0.4, 1 } end
+function theme:ApplyTextStyle() end
 function theme:ApplyPixelBackdrop(frame) frame.pixelBackdrop = true; return frame end
 function theme:GetPixelSize(_, pixels) return pixels or 1 end
 function theme:SetPixelAnchor(_, fn) if fn then fn() end end
@@ -262,6 +265,8 @@ assert(page.ownerRows[2].name.textColor[1] == 0.3
     and page.ownerRows[2].name.textColor[3] == 1,
     "character names must use their class colors")
 assert(page.selectedOwner == "two", "current-character marker must not change selection")
+assert(page.ownerRows[2].kind == "character" and page.areaButtons[1].kind == "view",
+    "owner selectors and warehouse tabs use distinct styles")
 assert(page.ownerRows[2].pixelBackdrop and page.itemCells[1].pixelBackdrop,
     "owner rows and grid tiles must use Core's pixel backdrop")
 assert(#page.ownerRows == 3 and page.ownerRows[1].name.text == "Guild · Realm",

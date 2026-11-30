@@ -739,7 +739,7 @@ end
 local function RosterRow(parent, index)
     local row = parent.buildsRoster.rows[index]
     if row then return row end
-    row = Theme:CreateButton(parent.buildsRoster.body, 1, "", "secondary")
+    row = Theme:CreateButton(parent.buildsRoster.body, 1, "", "character")
     row.classIcon = row:CreateTexture(nil, "ARTWORK")
     row.classIcon:SetSize(30, 30); row.classIcon:SetPoint("LEFT", 7, 0)
     row.name = Text(row, Theme.Font.body, C.text)

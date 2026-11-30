@@ -119,7 +119,7 @@ function Page:Create(parent)
     ui.search = Theme:CreateInput(ui.toolbar, {maxLetters=80, height=28, placeholder=Addon:T("FOREVER.SEARCH"),
         OnChanged=Changed})
     Theme:AttachClearButton(ui.search)
-    ui.character = Theme:CreateDropdown(ui.toolbar, 136)
+    ui.character = Theme:CreateDropdown(ui.toolbar, 136, nil, "character")
     ui.profession = Theme:CreateDropdown(ui.toolbar, 128)
     ui.learning = Theme:CreateDropdown(ui.toolbar, 126, {
         {value="all", label=Addon:T("UI.ALL_STATES")},

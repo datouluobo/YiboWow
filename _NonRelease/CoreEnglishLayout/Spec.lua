@@ -20,6 +20,23 @@ for _, target in ipairs({ 'Forever', 'Mists', 'Retail' }) do
             target == 'Forever' and arg and arg[1] and 'YiboCore.toc' or nil)
         event('ADDON_LOADED'); event('PLAYER_LOGIN'); flush()
         local view, theme = core.AccountView, core.UITheme
+        local parent = env.CreateFrame("Frame", nil, env.UIParent)
+        local role = theme:CreateDropdown(parent, 130, {
+            { value = "one", label = "One" }, { value = "two", label = "Two" },
+        }, "character")
+        local filter = theme:CreateDropdown(parent, 130)
+        local tab = theme:CreateButton(parent, 130, "Tab", "view")
+        Check(role.characterMarker and not role.characterMarker:IsShown(), "blank character picker has no active marker")
+        Check(not filter.characterMarker and tab.viewMarker and not tab.characterMarker,
+            "regular filters and tabs retain their original styles")
+        role.menu:Show()
+        role:SetValue("one")
+        Check(role.characterMarker:IsShown() and role.menu.buttons[1].characterMarker:IsShown()
+            and not role.menu.buttons[2].characterMarker:IsShown(), "the shared character style identifies the selected option")
+        role:SetValue("two")
+        Check(not role.menu.buttons[1].characterMarker:IsShown() and role.menu.buttons[2].characterMarker:IsShown(),
+            "switching roles moves the selection marker")
+        role.menu:Hide()
         local function Paint(parent, context)
             parent.surfaceWidth, parent.surfaceHeight = context.surfaceAvailableWidth, context.surfaceAvailableHeight
         end

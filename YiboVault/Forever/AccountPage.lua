@@ -164,7 +164,7 @@ local function PaintRoster(parent, owners, selected)
     for index, owner in ipairs(owners) do
         local button = parent.rosterButtons[index]
         if not button then
-            button = Theme:CreateButton(parent.rosterContent, sidebarWidth-16, "")
+            button = Theme:CreateButton(parent.rosterContent, sidebarWidth-16, "", "character")
             button:SetPoint("TOPLEFT", 0, -(index-1)*36)
             button:SetHeight(32)
             button:SetScript("OnClick", function(self)

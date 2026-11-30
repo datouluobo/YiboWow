@@ -39,7 +39,7 @@ function View.CreateCharacterSelector(parent, title, onSelect)
     local body = CreateFrame("Frame", nil, scroll)
     scroll:SetScrollChild(body)
     scroll:HookScript("OnSizeChanged", function() body:SetWidth(math.max(1, scroll:GetWidth())) end)
-    local picker = theme:CreateDropdown(parent, 178, {})
+    local picker = theme:CreateDropdown(parent, 178, {}, "character")
     picker:SetMenuPageSize(8)
     picker:SetOnValueChanged(onSelect)
     roster.scroll, roster.body, roster.picker, roster.rows, roster.onSelect = scroll, body, picker, {}, onSelect
@@ -83,7 +83,7 @@ function View.RenderCharacterSelector(roster, parent, layout, characters, select
     for index, character in ipairs(characters) do
         local row = roster.rows[index]
         if not row then
-            row = theme:CreateButton(roster.body, 1, "", "secondary")
+            row = theme:CreateButton(roster.body, 1, "", "character")
             row.classIcon = row:CreateTexture(nil, "ARTWORK")
             row.classIcon:SetSize(30, 30)
             row.classIcon:SetPoint("LEFT", 7, 0)
