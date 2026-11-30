@@ -40,11 +40,17 @@ function Layout:HideGridCells(cells, first)
     end
 end
 
-function Layout:RenderGrid(scroll, content, cells, count, geometry, create, update)
-    local width = math.max(1, (scroll:GetWidth() or 0) - (geometry.widthInset or 0))
+function Layout:RenderGrid(scroll, content, cells, count, geometry, create, update, availableWidth)
     local size, gap, inset, rowHeight = geometry.size, geometry.gap, geometry.inset, geometry.rowHeight
-    local columns = self:GridColumns(width, size, gap, inset)
+    local columns = self:GridColumns(availableWidth, size, gap, inset)
     local contentHeight = self:GridHeight(count, columns, rowHeight, inset)
+    local width = _G.YiboCore.AccountView:GetScrollSurfaceWidth(
+        { surfaceAvailableWidth = availableWidth }, scroll, contentHeight, 0)
+    if width < availableWidth then
+        columns = self:GridColumns(width, size, gap, inset)
+        contentHeight = self:GridHeight(count, columns, rowHeight, inset)
+    end
+    local spread = count >= columns
     local viewportHeight = scroll:GetHeight() or 0
     -- A shrinking result can still have the old scroll offset until Core's scrollbar refresh.
     local scrollTop = math.max(0, math.min(scroll:GetVerticalScroll() or 0, contentHeight - viewportHeight))
@@ -62,7 +68,7 @@ function Layout:RenderGrid(scroll, content, cells, count, geometry, create, upda
             update(cell, slot)
             cell:ClearAllPoints()
             cell:SetPoint("TOPLEFT", content, "TOPLEFT",
-                self:GridOffset(width, columns, column, size, gap, inset, geometry.spread),
+                self:GridOffset(width, columns, column, size, gap, inset, spread),
                 -inset - (row - 1) * rowHeight)
             cell:Show()
         end
@@ -78,6 +84,17 @@ function Layout:HideTabs(buttons, first)
         button.tabKey, button.tabEnabled = nil, false
         button:Hide()
     end
+end
+
+function Layout:TabColumns(tabs, width, gap)
+    local theme = _G.YiboCore.UITheme
+    local preferred = 68
+    for _, tab in ipairs(tabs) do
+        preferred = math.max(preferred, theme:MeasureText(theme.Font.body, tab.label) + 16)
+    end
+    local capacity = math.max(1, math.floor((width + gap) / (math.min(118, preferred) + gap)))
+    local rows = math.max(1, math.ceil(#tabs / capacity))
+    return math.max(1, math.ceil(#tabs / rows))
 end
 
 function Layout:PlaceTabs(buttons, tabs, selected, anchor, width, columns, gap, height, top)

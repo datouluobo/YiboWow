@@ -18,6 +18,8 @@ local function Widget(frameType)
             end
         end
         if key == "SetWidth" then return function(self, value) self.width = value end end
+        if key == "SetSize" then return function(self, width, height) self.width, self.height = width, height end end
+        if key == "ClearAllPoints" then return function(self) self.points = {} end end
         if key == "SetTexCoord" then return function(self, ...) self.texCoord = { ... } end end
         if key == "SetBackdropBorderColor" then
             return function(self, ...) self.borderColor = { ... } end
@@ -33,7 +35,7 @@ local function Widget(frameType)
         if key == "SetShown" then return function(self, shown) self.shown = shown end end
         if key == "SetScrollChild" then return function(self, child) self.scrollChild = child end end
         if key == "SetContentHeight" then return function(self, height) self.contentHeight = height end end
-        if key == "GetWidth" then return function() return 800 end end
+        if key == "GetWidth" then return function(self) return self.width or 800 end end
         if key == "GetHeight" then return function() return 600 end end
         if key == "GetText" then return function() return "" end end
         return function() end
@@ -43,7 +45,8 @@ end
 _G.CreateFrame = function(frameType) return Widget(frameType) end
 _G.STANDARD_TEXT_FONT = "Fonts/FRIZQT__.TTF"
 local colors = setmetatable({}, { __index = function() return { 0.2, 0.3, 0.4, 1 } end })
-local theme = { Colors = colors, Font = { assist = 14, meta = 12, section = 16 } }
+local theme = { Colors = colors, Font = { assist = 14, meta = 12, section = 16, body = 14 }, Geometry = { scrollbarGutter = 16, compactNavigationGap = 4 }, Size = { standard = 30 }, Space = { xs = 6 } }
+function theme:MeasureText(_, text) return #text * 4 end
 function theme:CreateText(_, _, color)
     local widget = Widget()
     widget.initialColor = color
@@ -90,6 +93,8 @@ _G.YiboVault = { Items = {
 }, IsGuildHidden = function() return false end }
 YiboVault.Core = YiboCore
 dofile("YiboVault/_NonRelease/Tests/Fixture.lua").Install()
+YiboCore.Events = { Register = function() end }
+dofile("YiboCore/UI/AccountView.lua")
 dofile("YiboVault/Common/BagCapacity.lua")
 dofile("YiboVault/Mists/BagCapacity.lua")
 dofile("YiboVault/Common/StorageLayout.lua")
@@ -118,6 +123,7 @@ for index = 1, 5 do
 end
 assert(page.areaButtons[2].state == "disabled" and not page.areaButtons[2].tabEnabled,
     "unscanned source must be visibly disabled")
+page:SetWidth(900)
 page.tabs = {}
 for index = 1, 8 do page.tabs[index] = { id = "tab:" .. index, label = "页签 " .. index, enabled = index == 2 } end
 YiboVault.StoragePage:LayoutChrome(page)
@@ -135,12 +141,21 @@ assert(ownersPoint[1] == "TOPLEFT" and ownersPoint[2] == page and ownersPoint[4]
     "the owner list must start at the top of the left column")
 assert(page.owners.width == 190 and page.ownersContent.width == 190,
     "the character list and its scroll child must use the compact width")
-YiboVault.StoragePage:Refresh(host, { characters = {} })
+YiboVault.StoragePage:Refresh(host, { characters = {}, surfaceAvailableWidth = 580 })
+assert(page.owners:GetWidth() < 190 and page.search:GetWidth() == page.header:GetWidth(),
+    "short owner labels leave more of the viewport to the detail and search")
+page.tabs = {}
+for index = 1, 8 do page.tabs[index] = { id = "tab:" .. index, label = "Guild tab " .. index, enabled = true } end
+YiboVault.StoragePage:LayoutChrome(page)
+assert(page.areaButtons[8].points[1][5] < page.areaButtons[1].points[1][5]
+    and page.grid.points[1][5] < page.areaButtons[8].points[1][5] - 28,
+    "narrow guild tabs wrap above the grid")
 page.slots = { { emptySlots = 4 } }
 YiboVault.StoragePage:LayoutCells(page)
 assert(page.itemCells[1].emptyLabel.shown and page.itemCells[1].emptyCount.text == "4",
     "one empty cell must show the known free-slot count at its bottom")
 assert(page.grid.contentHeight == 51, "one grid row must set the scrollable content height")
+assert(page.itemsContent:GetWidth() == page.search:GetWidth(), "a short grid uses all the detail width without a gutter")
 
 _G.GetItemInfo = function()
     return "Sword", nil, 4, 400, nil, nil, nil, nil, "INVTYPE_WEAPON"

@@ -8,7 +8,7 @@ local StoragePage = {}
 Addon.StoragePage = StoragePage
 local CELL_SIZE, CELL_GAP, CELL_MIN_COLUMN_GAP = 42, 5, 3
 local ITEM_ROW_HEIGHT = CELL_SIZE + CELL_GAP
-local gridGeometry = { size = CELL_SIZE, gap = CELL_MIN_COLUMN_GAP, inset = 2, rowHeight = ITEM_ROW_HEIGHT, spread = true }
+local gridGeometry = { size = CELL_SIZE, gap = CELL_MIN_COLUMN_GAP, inset = 2, rowHeight = ITEM_ROW_HEIGHT }
 local OWNER_HEIGHT = 42
 local OWNER_WIDTH, CONTENT_LEFT = 190, 217
 
@@ -316,11 +316,25 @@ function StoragePage:Create(parent)
 end
 
 function StoragePage:LayoutChrome(page)
-    local width = math.max(1, page.header:GetWidth() or 1)
-    local visible = page.tabs or CHARACTER_AREAS
-    Layout:PlaceTabs(page.areaButtons, visible, page.area, page.header, width, math.max(1, #visible), 4, 28, 4)
+    local width = page.context and page.context.surfaceAvailableWidth or page:GetWidth()
+    local left = (page.ownerWidth or OWNER_WIDTH) + 27
+    local detailWidth = math.max(1, width - left - 12)
+    page.detailWidth = detailWidth
+    page.search:ClearAllPoints(); page.search:SetPoint("TOPLEFT", page, "TOPLEFT", left, -10); page.search:SetWidth(detailWidth)
+    page.header:ClearAllPoints(); page.header:SetPoint("TOPLEFT", left, -46)
+    page.header:SetWidth(detailWidth)
+    local composition = page.composition:GetText()
+    page.header:SetHeight(composition and composition ~= "" and 70 or 54)
+    local tabs = page.tabs or CHARACTER_AREAS
+    local columns = Layout:TabColumns(tabs, detailWidth, 4)
+    Layout:PlaceTabs(page.areaButtons, tabs, page.area, page.header, detailWidth, columns, 4, 28, 4)
+    local top = math.ceil(#tabs / columns) * 32 + 4
+    page.transitMoney:ClearAllPoints()
+    page.transitMoney:SetPoint("TOPLEFT", page.header, "BOTTOMLEFT", 8, -top)
+    page.transitMoney:SetPoint("RIGHT", page.header, "RIGHT", -8, 0)
+    if page.transitMoney:IsShown() then top = top + 24 end
     page.grid:ClearAllPoints()
-    page.grid:SetPoint("TOPLEFT", page.header, "BOTTOMLEFT", 0, -42)
+    page.grid:SetPoint("TOPLEFT", page.header, "BOTTOMLEFT", 0, -top)
     page.grid:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -12, 12)
 end
 
@@ -399,10 +413,10 @@ function StoragePage:UpdateItemCell(page, cell, record, index)
 end
 
 function StoragePage:LayoutCells(page)
-    if not page.grid or not page.itemsContent then return end
+    if not page.detailWidth then return end
     local slots = page.slots or {}
     Layout:RenderGrid(page.grid, page.itemsContent, page.itemCells, #slots, gridGeometry, CreateItemCell,
-        function(cell, slot) self:UpdateItemCell(page, cell, slots[slot], slot) end)
+        function(cell, slot) self:UpdateItemCell(page, cell, slots[slot], slot) end, page.detailWidth)
 end
 
 local function SearchItemName(record)
@@ -508,6 +522,14 @@ function StoragePage:Refresh(host, context)
         ownerByKey[owner.key] = owner
     end
 
+    local ownerWidth = Theme:MeasureText(Theme.Font.body, Addon:T("TEXT.SHOW_HIDDEN_GUILDS_4B158B")) + 26
+    for _, owner in ipairs(owners) do
+        ownerWidth = math.max(ownerWidth, Theme:MeasureText(Theme.Font.assist, owner.label) + 61)
+    end
+    local width = page.context.surfaceAvailableWidth or page:GetWidth()
+    page.ownerWidth = math.max(124, math.min(214, math.floor(width * 0.30), math.ceil(ownerWidth)))
+    page.showHidden:SetWidth(page.ownerWidth)
+    page.owners:SetWidth(page.ownerWidth)
     local groups = Browse:GroupRecords(query.records, query.transitRecords, needle, SearchItemName, RecordArea, ownerByKey)
     if searching then
         local matched, matchedByKey = {}, {}
@@ -534,8 +556,6 @@ function StoragePage:Refresh(host, context)
     local copper = page.area == "mail" and selected and transitMoney[selected.key]
     page.transitMoney:SetText(copper and Addon:T("MAIL.TRANSIT_MONEY", copper / 10000) or "")
     page.transitMoney:SetShown(not not copper)
-    self:LayoutChrome(page)
-
     local current = Core.Characters:GetCurrent()
     for index, owner in ipairs(owners) do
         local row = page.ownerRows[index] or CreateOwnerRow(page, index)
@@ -566,8 +586,11 @@ function StoragePage:Refresh(host, context)
         row:Show()
     end
     for index = #owners + 1, #page.ownerRows do page.ownerRows[index]:Hide() end
-    page.ownersContent:SetHeight(math.max(1, #owners * (OWNER_HEIGHT + 2)))
-    page.owners:SetContentHeight(#owners * (OWNER_HEIGHT + 2))
+    local rosterHeight = #owners * (OWNER_HEIGHT + 2)
+    local rosterWidth = Core.AccountView:GetScrollSurfaceWidth(
+        { surfaceAvailableWidth = page.ownerWidth }, page.owners, rosterHeight, 0)
+    page.ownersContent:SetSize(rosterWidth, math.max(1, rosterHeight))
+    page.owners:SetContentHeight(rosterHeight)
 
     local area = selected and ((selected.tabAreas and selected.tabAreas[page.area])
         or (selected.entry and selected.entry[page.area])
@@ -597,6 +620,7 @@ function StoragePage:Refresh(host, context)
     page.bankCapacity:SetText(bankArea and (Addon:T("TEXT.PERSONAL_BANK_32E155") .. CapacityText(bankArea)) or "")
     page.composition:SetText(bagArea and CompositionText(bagArea) or
         (selected and selected.guildKey and CapacityText(area) or ""))
+    self:LayoutChrome(page)
 
     local group = selected and groups[selected.key]
     local records = group and group.bySource[page.area] or {}

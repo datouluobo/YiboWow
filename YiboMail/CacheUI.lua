@@ -9,7 +9,6 @@ local function Place(control, x, y, width, height)
     control:ClearAllPoints(); control:SetPoint("TOPLEFT", x, -y); control:SetSize(math.max(1, width), math.max(1, height))
 end
 local function Escape(value) return View:Escape(value or "") end
-local function Name(character) return Core.Characters:FormatName(character, { nameMode = "short" }) or Addon:T("UI.TEXT_0400") end
 local function Identity(character, full) return View:CharacterLabel(character, full) end
 local function Counterpart(address, owner) return View:CounterpartLabel(address, owner) end
 local function Stamp(time) return time and date("%m-%d %H:%M", time) or Addon:T("UI.TEXT_0373") end
@@ -198,13 +197,30 @@ function UI:Columns(root, prefix, global)
     end
     return columns
 end
-function UI:FitColumns(fields, width, prefix)
-    local result = {}; for _, field in ipairs(fields) do result[#result + 1] = field end
-    local priorities = prefix == "inbox" and { "coverage", "sender" } or { "counterpart", "result" }
-    local function Total() local total = 0; for _, field in ipairs(result) do total = total + field.width end; return total end
-    for _, key in ipairs(priorities) do
-        if Total() <= width then break end
-        for index, field in ipairs(result) do if field.key == key then table.remove(result, index); break end end
+local inboxWidths = { character = 112, sender = 92, subject = 108, items = 120, amount = 82, expiry = 60, coverage = 134 }
+function UI:FitInboxColumns(fields, width, availableWidth)
+    local result, total, attachments = {}, 0, nil
+    for _, field in ipairs(fields) do
+        local column = Addon.Copy(field)
+        column.fittedWidth = math.max(inboxWidths[field.key], Theme:MeasureText(Theme.Font.body, field.title) + 12)
+        total = total + column.fittedWidth
+        result[#result + 1] = column
+        if field.key == "items" then attachments = column end
+    end
+    for _, key in ipairs({ "coverage", "sender" }) do
+        if total <= availableWidth or #result == 1 then break end
+        for index, field in ipairs(result) do
+            if field.key == key then
+                total = total - field.fittedWidth
+                table.remove(result, index)
+                break
+            end
+        end
+    end
+    if attachments and total < width then
+        attachments.fittedWidth = attachments.fittedWidth + width - total
+    else
+        for _, field in ipairs(result) do field.fittedWidth = field.fittedWidth * width / total end
     end
     return result
 end
@@ -315,10 +331,12 @@ function UI:HistoryLayout(root, fields, width, data, characters)
             end
         end
     elseif weight < width then
-        local flexible = 0
-        for _, field in ipairs(fields) do if not field.maxWidth then flexible = flexible + 1 end end
-        if flexible > 0 then
-            for _, field in ipairs(fields) do if not field.maxWidth then field.width = field.width + (width - weight) / flexible end end
+        local content
+        for _, field in ipairs(fields) do if field.key == "content" then content = field; break end end
+        if content then
+            content.width = content.width + width - weight
+        else
+            for _, field in ipairs(fields) do field.width = field.width + (width - weight) / #fields end
         end
     end
     for _, field in ipairs(fields) do field.fittedWidth = field.width end
@@ -336,7 +354,7 @@ function UI:RecordHeights(fields, data, history)
         -- Layout needs only attachments and money, never character-directory
         -- queries or complete display strings for thousands of hidden rows.
         local values = history and { itemList = entry.items, extraContent = Addon.HistoryModel:Content(entry, true) }
-            or self:MailValues(entry, true)
+            or { itemList = entry.mail.attachments }
         local height = 38
         for _, field in ipairs(fields) do
             if (field.key == "content" or field.key == "items") and #(values.itemList or {}) > 0 then
@@ -369,6 +387,8 @@ function UI:Owners(root, characters, entries, state, x, top, width, height)
         if root.renderedTab ~= "history" or Addon.HistoryModel:HasHistory(character) then list[#list + 1] = character end
     end
     local current = Core.Characters:GetCurrent({ identityOnly = true })
+    local contentHeight = #list * 42
+    local rowWidth = Core.AccountView:GetScrollSurfaceWidth({ surfaceAvailableWidth = width }, root.owners, contentHeight, 0)
     for index, character in ipairs(list) do
         local row = root.ownerRows[index]
         if not row then
@@ -380,7 +400,6 @@ function UI:Owners(root, characters, entries, state, x, top, width, height)
             row.current = Text(row, Theme.Font.meta, Theme.Colors.accent); row.current:SetText("●"); row.current:SetPoint("RIGHT", -5, 0)
             root.ownerRows[index] = row
         end
-        local rowWidth = width - (#list * 42 > height and Theme.Geometry.scrollbarGutter or 0)
         Place(row, 0, (index - 1) * 42, rowWidth, 40)
         local searching = (state.search or ""):find("%S") ~= nil
         local selected = not searching and state.character == character.id
@@ -390,7 +409,6 @@ function UI:Owners(root, characters, entries, state, x, top, width, height)
         row.icon:SetTexture(coords and "Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES" or "Interface\\Icons\\INV_Letter_15")
         if coords then row.icon:SetTexCoord(unpack(coords)) else row.icon:SetTexCoord(0, 1, 0, 1) end
         Place(row.name, 36, 1, rowWidth - 54, 20)
-        Place(row.meta, 36, 22, 70, 14); Place(row.risk, 112, 22, rowWidth - 132, 14)
         local summary = character.id and root.renderedTab ~= "history" and Addon.AccountPage:GetSummary(character)
         row.name:SetText(character.id and Identity(character) or Addon:T("UI.TEXT_0136"))
         local color = character.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[character.class]
@@ -399,6 +417,9 @@ function UI:Owners(root, characters, entries, state, x, top, width, height)
         local rowCount = root.renderedTab == "history" and (character.id and (matches[character.id] or 0) or #entries) or nil
         row.meta:SetText(rowCount and (rowCount .. Addon:T("UI.TEXT_0239")) or (searching and tostring(matches[character.id] or (#entries * (not character.id and 1 or 0))) .. Addon:T("UI.TEXT_0239")
             or (character.id and summary.count .. Addon:T("UI.TEXT_0239") or #entries .. Addon:T("UI.TEXT_0239"))))
+        local metaWidth = math.min(rowWidth - 42, Theme:MeasureText(Theme.Font.meta, row.meta:GetText()) + 2)
+        Place(row.meta, 36, 22, metaWidth, 14)
+        Place(row.risk, 42 + metaWidth, 22, rowWidth - 48 - metaWidth, 14)
         local counts = summary and summary._counts
         row.risk:SetText(counts and (counts.expired > 0 and Addon:T("UI.TEXT_0418") or (counts.urgent > 0 and Addon:T("UI.TEXT_0301") or (counts.soon > 0 and Addon:T("UI.TEXT_0096") or ""))) or "")
         row.risk:SetTextColor(unpack(counts and (counts.expired + counts.urgent) > 0 and Theme.Colors.limitReached or Theme.Colors.warning))
@@ -414,7 +435,7 @@ function UI:Owners(root, characters, entries, state, x, top, width, height)
         Tooltip(row, lines); row:Show()
     end
     for index = #list + 1, #root.ownerRows do root.ownerRows[index]:Hide() end
-    root.ownersContent:SetSize(width, #list * 42); root.owners:SetContentHeight(#list * 42)
+    root.ownersContent:SetSize(rowWidth, contentHeight); root.owners:SetContentHeight(contentHeight)
 end
 local function ItemsText(items)
     local parts = {}
@@ -589,7 +610,8 @@ function UI:Refresh(parent, context)
         root.renderedTab = workspace.tab
     end
     local state = workspace[workspace.tab]
-    local width, height = math.max(1, parent:GetWidth() - 16), math.max(1, parent:GetHeight())
+    local width = math.max(1, (context.surfaceAvailableWidth or parent:GetWidth()) - 16)
+    local height = math.max(1, parent:GetHeight())
     -- Keep the shared input visible while typing: its OnHide releases focus.
     if workspace.tab == "overview" then root.search:Hide() end
     for _, control in ipairs({ root.clear, root.mail, root.items, root.scope, root.source, root.kind, root.risk, root.sort, root.days,
@@ -605,6 +627,13 @@ function UI:Refresh(parent, context)
     local left, contentWidth, top = 8, width, 104
     Place(root.heading, 8, 44, width, 24); Place(root.note, 8, 72, width, 22)
     local data, fields, entries, characters, rowHeight = {}, {}, {}, Model:Characters(context), 46
+    local rosterWidth = 136
+    if workspace.tab ~= "overview" then
+        for _, character in ipairs(characters) do
+            rosterWidth = math.max(rosterWidth, Theme:MeasureText(Theme.Font.body, Identity(character)) + 70)
+        end
+    end
+    local detailLeft = math.min(238, rosterWidth + 24, math.floor(width * 0.35))
     if workspace.tab == "overview" then
         local summaryContext = setmetatable({ characters = characters, preview = false }, { __index = context })
         Place(root.overview, 0, 38, width + 8, math.max(1, height - 80)); root.overview:Show()
@@ -618,12 +647,7 @@ function UI:Refresh(parent, context)
         Place(root.empty, 16, 110, width - 16, 48); root.empty:SetShown(#characters == 0 or root.overview.mailColumnsHidden)
     elseif workspace.tab == "inbox" then
         Addon.WorkspaceState:ValidateCharacters(characters)
-        local identityWidth = 230
-        for _, character in ipairs(characters) do
-            identityWidth = math.max(identityWidth, Theme:MeasureText(Theme.Font.body, Name(character)) + 132,
-                Theme:MeasureText(Theme.Font.meta, character.realm) + 42)
-        end
-        left = math.min(284, identityWidth + 24, math.floor(width * 0.38)); contentWidth = width - left + 8
+        left = detailLeft; contentWidth = width - left + 8
         local global = (state.search or ""):find("%S") ~= nil
         entries = Model:GetMails(context, state)
         data = state.mode == "items" and Model:GetGroups(entries, state.sort, state.search) or entries
@@ -649,11 +673,8 @@ function UI:Refresh(parent, context)
         root.summary:SetText(Addon:T("INBOX.SUMMARY", totals.count, totals.attachmentMails, View:Money(totals.money), totals.cod, totals.urgent, totals.soon, totals.expired))
         if state.mode == "items" then root.summary:SetText(root.summary:GetText() .. " · " .. #data .. Addon:T("UI.TEXT_0095")) end
         fields = self:Columns(root, "inbox", global or not state.character)
-        if state.mode == "mail" then fields = self:FitColumns(fields, contentWidth, "inbox") end
     else
-        local identityWidth = 230
-        for _, character in ipairs(characters) do identityWidth = math.max(identityWidth, Theme:MeasureText(Theme.Font.body, Name(character)) + 132) end
-        left = math.min(284, identityWidth + 24, math.floor(width * 0.38)); contentWidth = width - left + 8
+        left = detailLeft; contentWidth = width - left + 8
         root.heading:SetText(Addon:T("UI.TEXT_0170"))
         root.note:SetText(Addon:T("HISTORY.RETENTION_NOTE", Addon.db.settings.historyDays))
         root.note:SetWordWrap(true); root.note:SetHeight(0)
@@ -690,26 +711,32 @@ function UI:Refresh(parent, context)
             root.back:Show()
         else
             local items = workspace.tab == "inbox" and state.mode == "items"
-            local pitch, columns = items and 46 or rowHeight, 1
+            local pitch, columns = 46, 1
             local viewportTop = top + (items and 0 or 30)
             local viewportHeight = math.max(1, height - viewportTop - (workspace.returnTo and 48 or 12))
-            local contentHeight = items and math.ceil(#data / math.max(1, math.floor((contentWidth - 24) / 46))) * pitch + 8 or #data * pitch
-            local offsets, heights, tableWidth
-            local listWidth = contentWidth - (contentHeight > viewportHeight and Theme.Geometry.scrollbarGutter or 0)
-            if workspace.tab == "history" then
-                offsets, heights, contentHeight, tableWidth = self:HistoryLayout(root, fields, listWidth, data, context.characters)
-            elseif not items then
-                local weight = 0; for _, field in ipairs(fields) do weight = weight + field.width end
-                for _, field in ipairs(fields) do field.fittedWidth = listWidth * field.width / math.max(1, weight) end
-                offsets, heights, contentHeight = self:RecordHeights(fields, data, false)
+            local offsets, heights, contentHeight, fittedFields
+            local function MeasureList(listWidth)
+                fittedFields = fields
+                if items then
+                    columns = math.max(1, math.floor((listWidth - 8) / pitch))
+                    contentHeight = math.ceil(#data / columns) * pitch + 8
+                elseif workspace.tab == "history" then
+                    offsets, heights, contentHeight = self:HistoryLayout(root, fields, listWidth, data, context.characters)
+                else
+                    fittedFields = self:FitInboxColumns(fields, listWidth, contentWidth)
+                    offsets, heights, contentHeight = self:RecordHeights(fittedFields, data, false)
+                end
             end
-            if items then columns = math.max(1, math.floor((listWidth - 8) / pitch)); contentHeight = math.ceil(#data / columns) * pitch + 8 end
+            MeasureList(contentWidth)
+            root.list:SetHeight(viewportHeight)
+            local listWidth = Core.AccountView:GetScrollSurfaceWidth({ surfaceAvailableWidth = contentWidth }, root.list, contentHeight, 0)
+            if listWidth < contentWidth then MeasureList(listWidth) end
             Place(root.list, left, viewportTop, listWidth, viewportHeight); root.list:Show()
-            root.listLayout = { fields = fields, width = tableWidth or listWidth, pitch = pitch, columns = columns, items = items, offsets = offsets, heights = heights }
-            root.listContent:SetSize(tableWidth or listWidth, math.max(1, contentHeight)); root.list:SetContentHeight(contentHeight)
+            root.listLayout = { fields = fittedFields, width = listWidth, pitch = pitch, columns = columns, items = items, offsets = offsets, heights = heights }
+            root.listContent:SetSize(listWidth, math.max(1, contentHeight)); root.list:SetContentHeight(contentHeight)
             if not items then
                 Place(root.tableHeader, left, top, listWidth, 28); root.tableHeader:Show()
-                self:TableRow(root, root.tableHeader, fields, {}, tableWidth or listWidth, 28, true)
+                self:TableRow(root, root.tableHeader, fittedFields, {}, listWidth, 28, true)
             end
             local offset = state.scroll or 0
             if state.anchor then

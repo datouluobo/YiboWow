@@ -90,10 +90,12 @@ function Editor.Refresh(frame, context)
         controls:SetAllPoints(frame); controls:Show(); controls.buttons = controls.buttons or {}
         for _, b in ipairs(controls.buttons) do b:Hide() end
         local entries = Editor:Entries()
+        local columns = #entries == 1 and 1 or 2
+        local buttonWidth = columns == 1 and width or fieldWidth
         for i, entry in ipairs(entries) do
             local b = controls.buttons[i] or Button(controls, "", 300, 0, 0, function() end); controls.buttons[i] = b
-            b:ClearAllPoints(); b:SetPoint("TOPLEFT", 8 + ((i - 1) % 2) * (fieldWidth + fieldGap), -78 - math.floor((i - 1) / 2) * 44)
-            b:SetWidth(math.min(300, fieldWidth))
+            b:ClearAllPoints(); b:SetPoint("TOPLEFT", 8 + ((i - 1) % columns) * (buttonWidth + fieldGap), -78 - math.floor((i - 1) / columns) * 44)
+            b:SetWidth(buttonWidth)
             b:SetText(entry.title); b:SetScript("OnClick", function()
                 Editor.adding = nil
                 if entry.targetType == "boss" then

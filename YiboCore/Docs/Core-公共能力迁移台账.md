@@ -1,5 +1,7 @@
 2026-11-18 YiboMail Forever发件扩展：CAP-003接入既有item-picker:2/CreateItemPicker，CAP-007接入character-identity:2与account-identity-context:1用于联系人/规则；API13及对应能力/方法在写库前检查，不保留并行回退。CAP-004/009继续复用托管页面/设置和owner资源。Vault Forever经Core.Contracts消费mail.items v1.1离线角色在途；未新增Core公共API。真实Mail/Vault清单发送/失败/在途与隔离、双目标规则专项及缺依赖回归通过；金币发送继续客户端原生确认。实机与覆盖恢复待验，部分接入。见[Mail整体记录](../../YiboMail/Docs/Forever-整体适配方案-2026-11-17.md)。
 
+2026-11-30 CAP-004 前端候选：Mail（Mists 1.5.0-api1／Forever 0.4.0-api1）与 Vault（Mists 1.5.0-api1／Forever 0.9.0-api1）以 GetScrollSurfaceWidth 核算本次实际内容所需的滚动槽。两者要求 API14 和 account-surface-budget:2，并在写库前检查方法。Vault 页签与 TaskHub Mists 0.7.0 列宽复用 Theme 字宽测量和托管视口。CAP-009 沿用现有文本。此范围离线回放和构建预检通过，客户端待验，记部分接入。[验证范围](../../_NonRelease/CoreEnglishLayout/README.md#行动中心邮件与物品总览的空间分配)
+
 2026-11-30 CAP-004 前端候选沿用 Core 页内尺寸预算及分页契约。Core 档案先按紧凑尺寸分页再将余量用于身份和地点。Builds MoP 角色列表、天赋和雕文继续通过原有 Core 视口预算与 Theme 字宽计算实现按内容分配；CAP-001 沿用 FormatName 和既有角色身份，跨服列表将角色与服务器分行显示。原 API 与能力门槛保持，实机待核对。[规则](Core-0.3-窗口尺寸与溢出契约.md#67-主窗口空间分配)
 
 2026-11-30 CAP-004 前端候选：Builds、Crafting、Currency、Mail、QuestBlocker、Reputation、TaskHub、Vault 在触及的业务工具栏沿用现有 Core Theme:CreateButton 契约与原有 Core 版本门槛，按用途采用 view／primary／secondary 等共享样式。部署至本机测试的 Forever 联接已核对；新增样式实机待验，记部分接入。CAP-009 无新增玩家文本。[验证范围](../../_NonRelease/CoreEnglishLayout/README.md#业务工具栏样式接入)

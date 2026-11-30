@@ -138,7 +138,8 @@ function Page.Refresh(frame, context)
     local compact = width < 690
     local top = compact and 64 or 44
     local height = math.max(150, frame:GetHeight() - top - 36)
-    local leftWidth = math.floor(width * 0.46); local rightWidth = width - leftWidth - 20
+    local leftWidth = math.min(356, math.floor(width * 0.46))
+    local rightWidth = width - leftWidth - 20
     frame.role:SetWidth(math.max(1, math.min(260, width - 258)))
     frame.copyTo:ClearAllPoints(); frame.copyTo:SetPoint("LEFT", frame.role, "RIGHT", 8, 0)
     frame.copyFrom:ClearAllPoints(); frame.copyFrom:SetPoint("LEFT", frame.copyTo, "RIGHT", 8, 0)

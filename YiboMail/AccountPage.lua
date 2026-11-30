@@ -22,7 +22,7 @@ for _, group in ipairs({
     { Addon:T("UI.TEXT_0344"), "inbox", { { "character", Addon:T("UI.TEXT_0504"), 130 }, { "sender", Addon:T("UI.TEXT_0176"), 110 }, { "subject", Addon:T("UI.TEXT_0100"), 160 },
         { "items", Addon:T("UI.TEXT_0624"), 160 }, { "amount", Addon:T("UI.TEXT_0618"), 100 }, { "expiry", Addon:T("UI.TEXT_0397"), 100 }, { "coverage", Addon:T("UI.TEXT_0386"), 180 } } },
     { Addon:T("UI.TEXT_0170"), "history", { { "time", Addon:T("UI.TEXT_0371"), 120 }, { "character", Addon:T("UI.TEXT_0504"), 180 },
-        { "counterpart", Addon:T("UI.TEXT_0232"), 180 }, { "subject", Addon:T("UI.TEXT_0100"), 240, 240 }, { "content", Addon:T("UI.TEXT_0625"), 280, 280 }, { "result", Addon:T("UI.TEXT_0103"), 160 } } },
+        { "counterpart", Addon:T("UI.TEXT_0232"), 180 }, { "subject", Addon:T("UI.TEXT_0100"), 240, 240 }, { "content", Addon:T("UI.TEXT_0625"), 280 }, { "result", Addon:T("UI.TEXT_0103"), 160 } } },
 }) do
     for _, definition in ipairs(group[3]) do
         pageFields[#pageFields + 1] = { id = group[2] .. "." .. definition[1], key = definition[1], title = definition[2],
@@ -341,6 +341,10 @@ function Page:RefreshSummary(parent, context)
         -- main table to that viewport; full values remain available on hover.
         if tableWidth > width then
             for _, field in ipairs(columns) do columnWidths[field.id] = columnWidths[field.id] * width / tableWidth end
+            tableWidth = width
+        elseif tableWidth > 0 then
+            local extra = (width - tableWidth) / #columns
+            for _, field in ipairs(columns) do columnWidths[field.id] = columnWidths[field.id] + extra end
             tableWidth = width
         end
         local capacity = math.max(1, math.floor((parent:GetHeight() - (alert and 36 or 10) - 38) / 25))

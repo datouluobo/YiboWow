@@ -20,7 +20,7 @@ local function CoreReady(core)
         and Methods(core.Characters, {"GetCurrent", "GetCurrentID", "FormatName", "GetAll", "GetAllCached", "Get"})
         and Methods(core.CharacterCleanup, {"RegisterOwner"})
         and Methods(core.AccountView, {"RegisterPage", "NotifyPageChanged", "Toggle", "BuildContext",
-            "GetVisibleCharacters", "GetEffectiveCharacterSort", "GetCustomCharacterOrder"})
+            "GetVisibleCharacters", "GetEffectiveCharacterSort", "GetCustomCharacterOrder", "GetScrollSurfaceWidth"})
         and Methods(core.Entry, {"RegisterBusinessEntry"})
         and Methods(core.UITheme, {"CreateInput", "CreateDropdown", "ApplyPixelBackdrop", "ApplyPixelRule", "GetPixelSize", "SetPixelAnchor"})
         and Methods(core.ItemResolver, {"GetInfo", "Request"})

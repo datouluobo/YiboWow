@@ -122,7 +122,10 @@ local characterAPI = YiboCore.Characters
 dofile("YiboCore/Data/Characters.lua")
 characterAPI.FormatName = YiboCore.Characters.FormatName; YiboCore.Characters = characterAPI
 local definition
-YiboCore.AccountView = { NotifyPageChanged = function() end, RegisterPage = function(_, _, page) definition = page; return true end }
+YiboCore.Events = { Register = function() end }
+dofile("YiboCore/UI/AccountView.lua")
+YiboCore.AccountView.NotifyPageChanged = function() end
+YiboCore.AccountView.RegisterPage = function(_, _, page) definition = page; return true end
 YiboCore.Entry = { RegisterBusinessEntry = function() return true end }
 for _, file in ipairs({ "Store", "Recipients", "Common/RecipientRuntime", "ViewModel", "WorkspaceState", "MailUI", "CacheModel", "HistoryModel", "AccountPage", "Common/AccountSettings", "CacheUI" }) do dofile("YiboMail/" .. file .. ".lua") end
 Addon.Items = {
@@ -424,13 +427,28 @@ for _, width in ipairs({ 320, 1000, 1200, 1800 }) do
     for _, field in ipairs(columns) do
         totalWidth = totalWidth + field.fittedWidth
         if field.key == 'subject' then assert(field.fittedWidth <= 240) end
-        if field.key == 'content' then assert(field.fittedWidth <= 280) end
+        if field.key == 'content' and width == 1800 then assert(field.fittedWidth > 280) end
     end
     assert(#columns == 6 and math.abs(totalWidth - width) < 0.01)
 end
 local cappedOnly = { Addon.Copy(historyFields[4]), Addon.Copy(historyFields[5]) }
 Addon.CacheUI:HistoryLayout(historyRoot, cappedOnly, 1800, { longHistory })
-assert(cappedOnly[1].fittedWidth <= 240 and cappedOnly[2].fittedWidth <= 280)
+assert(cappedOnly[1].fittedWidth <= 240 and cappedOnly[1].fittedWidth + cappedOnly[2].fittedWidth == 1800,
+    "A sparse history table fills the viewport with its content column")
+local inboxFields, stackMail = {}, { mail = { attachments = {} } }
+for _, field in ipairs(Addon.AccountPage.Fields) do
+    if field.groupID == "inbox" and field.key ~= "character" then inboxFields[#inboxFields + 1] = field end
+end
+for index = 1, 12 do stackMail.mail.attachments[index] = Item(100, 20) end
+local function MeasureInbox(width)
+    local fitted = Addon.CacheUI:FitInboxColumns(inboxFields, width, width)
+    local used = 0
+    for _, field in ipairs(fitted) do used = used + field.fittedWidth end
+    assert(#fitted == #inboxFields and math.abs(used - width) < 0.01, "Inbox columns fill the viewport")
+    local _, heights = Addon.CacheUI:RecordHeights(fitted, { stackMail }, false)
+    return heights[1]
+end
+assert(MeasureInbox(960) < MeasureInbox(650), "A wider attachment column reduces the height of a 12-stack mail")
 local recordIndex, recordTop = Addon.CacheUI:ListIndex({ offsets = offsets, heights = heights }, offsets[2] + 10)
 assert(recordIndex == 2 and recordTop == offsets[2])
 local historyValues = Addon.CacheUI:HistoryValues(shortHistory)
@@ -588,6 +606,8 @@ for _, viewportWidth in ipairs({ 640, 1000, 1050 }) do
     assert(mailPoint[3] == itemsPoint[3], 'Inbox display controls remain on the same row')
     assert(itemsPoint[2] - mailPoint[2] - englishRoot.mail:GetWidth() == 6, 'Display controls remain adjacent')
     assert(englishRoot.list:GetHeight() > 60, 'Wrapping leaves a usable results viewport')
+    assert(englishRoot.tableHeader:GetWidth() == englishRoot.list:GetWidth()
+        and englishRoot.listLayout.width == englishRoot.listContent:GetWidth(), 'Header and rows share the viewport width')
 end
 local englishFields = Addon.CacheUI:Columns(englishRoot, 'history', true)
 Addon.CacheUI:HistoryLayout({}, englishFields, 960, bulk)

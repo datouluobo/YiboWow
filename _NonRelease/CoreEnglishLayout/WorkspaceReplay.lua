@@ -83,6 +83,9 @@ local function Run(target, language)
     local function CheckVisit(route, id, notices)
         local label = string.format("%s %s %d×%d %s", target, language, expectedWidth, expectedHeight, route)
         assert(view.activePageID == id, label .. " route")
+        if id == "mail-inbox" or id == "taskhub" or id == "vault-items" then
+            assert(not view._pages[id].lastError, label .. " " .. tostring(view._pages[id].lastError))
+        end
         assert(frame:GetWidth() == expectedWidth and frame:GetHeight() == expectedHeight, label .. " window size")
         local host = frame.pageViewport
         if host and host:IsShown() then
@@ -111,6 +114,7 @@ local function Run(target, language)
         CheckVisit("settings/" .. id, "settings", notices)
     end
 
+    local taskWorkWidth, taskSourceWidth
     if target == "Mists" then
         local builds, taskHub, mail = env.YiboBuilds, env.YiboTaskHub, env.YiboMail
         local snapshot, calls = taskHub.Snapshot.Build, 0
@@ -301,7 +305,31 @@ local function Run(target, language)
             view:ShowSettings(id)
             CheckVisit("settings/" .. id, "settings", notices)
         end
+        if target == "Forever" and expectedWidth == 1100 then
+            VisitPage("vault-items")
+            local vault = frame.instances["vault-items"]
+            local right = 0
+            for _, tab in pairs(vault.tabs) do
+                if tab:IsShown() then
+                    local _, x = tab:GetPoint(1)
+                    right = math.max(right, x + tab:GetWidth())
+                end
+            end
+            assert(math.abs(right - vault.rosterScroll:GetWidth() - 24 - vault.gridWidth) < 0.01
+                and vault.content:GetWidth() == vault.gridWidth,
+                "Forever Vault source tabs and sparse grid contents fill the detail width")
+        end
+        if target == "Mists" and expectedWidth == 960 and expectedHeight == 600 then
+            VisitPage("taskhub")
+            local header = frame.instances.taskhub.overview.header
+            taskWorkWidth, taskSourceWidth = header.cells[2]:GetWidth(), header.cells[4]:GetWidth()
+        end
         if target == "Mists" and expectedWidth == 1100 then
+            VisitPage("taskhub")
+            local hub = frame.instances.taskhub.overview
+            assert(hub.header.cells[2]:GetWidth() > taskWorkWidth
+                and hub.header.cells[4]:GetWidth() == taskSourceWidth,
+                "TaskHub gives extra width to work instead of stretching the source column")
             VisitPage("builds")
             local instance = frame.instances.builds
             assert(not instance.buildsCompact, "wide layouts show both Builds panes")

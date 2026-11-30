@@ -11,6 +11,7 @@ function Addon:CheckCoreRequirements()
         and core.AccountView and type(core.AccountView.RegisterPage) == "function"
         and type(core.AccountView.GetRegisteredPages) == "function"
         and type(core.AccountView.BuildContext) == "function"
+        and type(core.AccountView.GetScrollSurfaceWidth) == "function"
         and type(core.AccountView.GetEffectiveCharacterSort) == "function"
         and type(core.AccountView.GetCustomCharacterOrder) == "function"
         and type(core.AccountView.NotifyPageChanged) == "function"
@@ -22,6 +23,7 @@ function Addon:CheckCoreRequirements()
         and core:HasCapability("item-resolver", 1)
         and core:HasCapability("character-identity", 1)
         and core:HasCapability("account-entry", 2)
+        and core:HasCapability("account-surface-budget", 2)
         and core:HasCapability("pixel-line", 1)
         and core.Characters and type(core.Characters.GetCurrent) == "function"
         and type(core.Characters.GetCurrentID) == "function"
@@ -30,6 +32,7 @@ function Addon:CheckCoreRequirements()
         and type(core.Characters.FormatName) == "function"
         and core.CharacterSort and type(core.CharacterSort.Sort) == "function"
         and core.UITheme and type(core.UITheme.CreateInput) == "function"
+        and type(core.UITheme.MeasureText) == "function"
         and type(core.UITheme.ApplyPixelBackdrop) == "function" and type(core.UITheme.GetPixelSize) == "function"
         and type(core.UITheme.SetPixelAnchor) == "function"
         and core.ItemResolver and type(core.ItemResolver.Parse) == "function"

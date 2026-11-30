@@ -170,13 +170,63 @@ local function Band(parent)
     return Addon.Presentation:Band(parent, 6)
 end
 
-local function PlaceCells(band, width, context)
-    local fields, total = Addon.Presentation:Columns(context)
+local function ColumnWidths(fields, width, rows, context)
+    local theme, view = Theme(), Addon.Presentation
+    local limits = { character = 156, beneficiary = 118, source = 128, action = 142 }
+    local flexible = { work = 3, status = 2 }
+    local widths, total, flexWeight = {}, 0, 0
+    local padding = theme.Table.cellInset * 2
+    local measured = {}
+    local function Measure(text)
+        if not measured[text] then measured[text] = theme:MeasureText(theme.Font.body, text) end
+        return measured[text]
+    end
+    for i, field in ipairs(fields) do
+        local id = field.id
+        local size = Measure(field.title) + padding
+        if limits[id] then
+            for _, pair in ipairs(rows) do
+                local row = pair.row
+                if id == "action" then
+                    local action = row.task.nextAction
+                    if pair.members then
+                        local count = #pair.members
+                        size = math.max(size, Measure(Addon:T("TEXT.EXPAND.E6B5F9") .. count) + 24,
+                            Measure(Addon:T("TEXT.COLLAPSE.2A712E") .. count) + 24)
+                    elseif action then
+                        size = math.max(size, Measure(action.title or Addon:T("TEXT.VIEW.F7ACEF")) + 24)
+                    end
+                else
+                    local text = view:Cell(row, field, context)
+                    size = math.max(size, Measure(text) + padding)
+                end
+                if size >= limits[id] then break end
+            end
+            size = math.min(limits[id], size)
+        else
+            size = math.max(size, id == "work" and 110 or 92)
+            flexWeight = flexWeight + flexible[id]
+        end
+        widths[i], total = size, total + size
+    end
+    for i, field in ipairs(fields) do
+        if width < total then
+            widths[i] = widths[i] * width / total
+        elseif flexWeight > 0 then
+            widths[i] = widths[i] + (width - total) * (flexible[field.id] or 0) / flexWeight
+        else
+            widths[i] = widths[i] + (width - total) / #fields
+        end
+    end
+    return widths
+end
+
+local function PlaceCells(band, fields, widths)
     band.actionWidth = nil
     band.workOffset = nil
     local x = 0
     for i, field in ipairs(fields) do
-        local size = width * field.weight / total
+        local size = widths[i]
         local text = band.cells[i]
         local inset = Theme().Table.cellInset
         text:ClearAllPoints(); text:SetPoint("LEFT", x + inset, 0); text:SetWidth(math.max(1, size - inset * 2)); text:SetHeight(Theme().Table.rowHeight)
@@ -186,7 +236,6 @@ local function PlaceCells(band, width, context)
         x = x + size
     end
     for i = #fields + 1, #band.cells do band.cells[i]:Hide() end
-    return fields
 end
 
 function Page.Create(frame)
@@ -271,7 +320,10 @@ function Page.Refresh(frame, context)
     for _, pair in ipairs(rawRows) do countRows[#countRows + 1] = pair.row; sections[pair.section][#sections[pair.section] + 1] = pair.row end
     frame.summary:SetText(Addon.Presentation:CountText(Addon.Presentation:Counts(countRows), Page:Stats(rawRows), true))
     frame.header:ClearAllPoints(); frame.header:SetPoint("TOPLEFT", 4, -(h + 8)); frame.header:SetSize(width, theme.Table.headerHeight)
-    for i, field in ipairs(PlaceCells(frame.header, width, context)) do frame.header.cells[i]:SetText(field.title) end
+    local fields = Addon.Presentation:Columns(context)
+    local widths = ColumnWidths(fields, width, rows, context)
+    PlaceCells(frame.header, fields, widths)
+    for i, field in ipairs(fields) do frame.header.cells[i]:SetText(field.title) end
     for _, bar in ipairs(frame.bars) do bar:Hide() end
     local y, rowIndex, barIndex, section = h + 8 + theme.Table.headerHeight, 0, 0, nil
     local function Section(title, key, character)
@@ -280,8 +332,9 @@ function Page.Refresh(frame, context)
         if not bar then bar = Band(frame); frame.bars[barIndex] = bar end
         Addon.Presentation:ResetIdentities(bar)
         bar.cells[1]:Show()
-        for i = 2, 6 do bar.cells[i]:SetText("") end
-        bar.cells[1]:SetText(title); bar.cells[1]:SetWidth(width * 0.52)
+        for i = 2, 5 do bar.cells[i]:Hide() end
+        bar.cells[6]:SetShown(key ~= nil)
+        bar.cells[1]:SetText(title); bar.cells[1]:SetWidth(key and width * 0.52 or width - 12)
         bar.cells[1]:ClearAllPoints(); bar.cells[1]:SetPoint("LEFT", 6, 0); bar.cells[1]:SetHeight(h)
         bar.cells[6]:ClearAllPoints(); bar.cells[6]:SetPoint("RIGHT", -6, 0); bar.cells[6]:SetSize(width * 0.45, h)
         bar.cells[6]:SetJustifyH("RIGHT"); bar.cells[6]:SetTextColor(unpack(theme.Colors.muted))
@@ -339,7 +392,8 @@ function Page.Refresh(frame, context)
         band.fill:SetColorTexture(unpack(theme:GetDataRowColor(rowIndex)))
         Addon.Presentation:ResetIdentities(band)
         local workCell
-        for i, field in ipairs(PlaceCells(band, width, context)) do
+        PlaceCells(band, fields, widths)
+        for i, field in ipairs(fields) do
             if field.id == "work" then workCell = band.cells[i] end
             local text, color = Addon.Presentation:Cell(row, field, context)
             if pair.members then
@@ -354,7 +408,7 @@ function Page.Refresh(frame, context)
         end
         if not pair.members then Addon.Presentation:BindWork(band, workCell, task) end
         if Addon.TaskActions then Addon.TaskActions:Bind(band, not pair.members and workCell and band.workOffset or nil, not pair.members and task or nil) end
-        band.action:SetWidth(math.max(30, (band.actionWidth or 0) - 8)); band.action:SetShown(band.actionWidth ~= nil and (pair.members ~= nil or task.nextAction ~= nil))
+        band.action:SetWidth(math.max(1, math.min(134, (band.actionWidth or 0) - 8))); band.action:SetShown(band.actionWidth ~= nil and (pair.members ~= nil or task.nextAction ~= nil))
         band.action.kind = pair.members and "disclosure" or "secondary"
         band.action:SetState("default")
         band.action.label:SetTextColor(unpack(theme.Colors.muted))

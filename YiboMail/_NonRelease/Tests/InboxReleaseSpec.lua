@@ -67,6 +67,7 @@ YiboCore = {
         ShowSettings = function() end,
         BuildContext = Forbidden, GetVisibleCharacters = function() return { current } end,
         GetEffectiveCharacterSort = function() return "default" end, GetCustomCharacterOrder = function() return {} end,
+        GetScrollSurfaceWidth = Forbidden,
     },
     Entry = { RegisterBusinessEntry = function(_, addonName, definition)
         assert(addonName == "YiboMail" and definition.id == "yma" and definition.pageID == "mail-inbox")
@@ -194,7 +195,8 @@ local requiredMethods = {
     { YiboCore.AccountView, 'RegisterPage' }, { YiboCore.AccountView, 'NotifyPageChanged' },
     { YiboCore.AccountView, 'Toggle' }, { YiboCore.AccountView, 'BuildContext' },
     { YiboCore.AccountView, 'GetVisibleCharacters' }, { YiboCore.AccountView, 'GetEffectiveCharacterSort' },
-    { YiboCore.AccountView, 'GetCustomCharacterOrder' }, { YiboCore.Entry, 'RegisterBusinessEntry' },
+    { YiboCore.AccountView, 'GetCustomCharacterOrder' }, { YiboCore.AccountView, 'GetScrollSurfaceWidth' },
+    { YiboCore.Entry, 'RegisterBusinessEntry' },
     { YiboCore.ItemConfirmation, 'Show' }, { YiboCore.UITheme, 'CreateInput' }, { YiboCore.UITheme, 'ApplyPixelBackdrop' },
     { YiboCore.UITheme, 'ApplyPixelRule' }, { YiboCore.UITheme, 'GetPixelSize' }, { YiboCore.UITheme, 'SetPixelAnchor' }, { YiboCore, 'CreateItemPicker' }, { YiboCore.ItemResolver, 'Request' }, { YiboCore.ItemResolver, 'GetInfo' },
 }
