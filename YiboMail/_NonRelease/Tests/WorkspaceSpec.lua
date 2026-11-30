@@ -603,13 +603,14 @@ for _, viewportWidth in ipairs({ 640, 1000, 1050 }) do
         assert(point[2] + control:GetWidth() <= viewportWidth - 8)
         assert(control:GetWidth() >= theme:MeasureText(theme.Font.body, control.label:GetText()) + (control.menu and 38 or 20))
         if previousControl and point[3] == previousControl.points[1][3] then
-            assert(point[2] >= previousControl.points[1][2] + previousControl:GetWidth() + theme.Space.xxs)
+            local gap = control == englishRoot.items and 0 or theme.Space.xxs
+            assert(point[2] + 0.01 >= previousControl.points[1][2] + previousControl:GetWidth() + gap)
         end
         previousControl = control
     end
     local mailPoint, itemsPoint = englishRoot.mail.points[1], englishRoot.items.points[1]
     assert(mailPoint[3] == itemsPoint[3], 'Inbox display controls remain on the same row')
-    assert(math.abs(itemsPoint[2] - mailPoint[2] - englishRoot.mail:GetWidth() - theme.Space.xxs) < 0.01,
+    assert(math.abs(itemsPoint[2] - mailPoint[2] - englishRoot.mail:GetWidth()) < 0.01,
         'Display controls remain adjacent')
     local sortPoint = englishRoot.sort.points[1]
     if mailPoint[3] == sortPoint[3] then

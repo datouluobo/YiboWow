@@ -327,8 +327,8 @@ function StoragePage:LayoutChrome(page)
     page.header:SetHeight(composition and composition ~= "" and 70 or 54)
     local tabs = page.tabs or CHARACTER_AREAS
     local gap, height = Theme.Space.xxs, 28
-    local columns = Layout:TabColumns(tabs, detailWidth, gap)
-    Layout:PlaceTabs(page.areaButtons, tabs, page.area, page.header, detailWidth, columns, gap, height, gap)
+    local columns, buttonWidth = Layout:TabColumns(tabs, detailWidth)
+    Layout:PlaceTabs(page.areaButtons, tabs, page.area, page.header, buttonWidth, columns, gap, height, gap)
     local top = math.ceil(#tabs / columns) * (height + gap) + gap
     page.transitMoney:ClearAllPoints()
     page.transitMoney:SetPoint("TOPLEFT", page.header, "BOTTOMLEFT", 8, -top)

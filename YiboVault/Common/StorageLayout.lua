@@ -86,19 +86,20 @@ function Layout:HideTabs(buttons, first)
     end
 end
 
-function Layout:TabColumns(tabs, width, gap)
+function Layout:TabColumns(tabs, width)
     local theme = _G.YiboCore.UITheme
     local preferred = 68
     for _, tab in ipairs(tabs) do
         preferred = math.max(preferred, theme:MeasureText(theme.Font.body, tab.label) + 16)
     end
-    local capacity = math.max(1, math.floor((width + gap) / (math.min(118, preferred) + gap)))
+    preferred = math.min(118, preferred)
+    local capacity = math.max(1, math.floor(width / preferred))
     local rows = math.max(1, math.ceil(#tabs / capacity))
-    return math.max(1, math.ceil(#tabs / rows))
+    local columns = math.max(1, math.ceil(#tabs / rows))
+    return columns, math.min(preferred, width / columns)
 end
 
-function Layout:PlaceTabs(buttons, tabs, selected, anchor, width, columns, gap, height, top)
-    local buttonWidth = math.max(1, (width - (columns - 1) * gap) / columns)
+function Layout:PlaceTabs(buttons, tabs, selected, anchor, buttonWidth, columns, gap, height, top)
     for index, tab in ipairs(tabs) do
         local button = buttons[index]
         button.tabKey, button.tabEnabled = tab.id, tab.enabled == true
@@ -108,7 +109,7 @@ function Layout:PlaceTabs(buttons, tabs, selected, anchor, width, columns, gap, 
         button:SetSize(buttonWidth, height)
         button:ClearAllPoints()
         button:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT",
-            ((index - 1) % columns) * (buttonWidth + gap), -top - math.floor((index - 1) / columns) * (height + gap))
+            ((index - 1) % columns) * buttonWidth, -top - math.floor((index - 1) / columns) * (height + gap))
         button:Show()
     end
     self:HideTabs(buttons, #tabs + 1)

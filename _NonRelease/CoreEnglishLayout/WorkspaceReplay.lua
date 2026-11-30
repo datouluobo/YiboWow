@@ -189,9 +189,12 @@ local function Run(target, language)
         assert(head.gems[1]:IsShown() and head.enchant:IsShown()
             and head.gems[1]:GetHeight() + head.enchant:GetHeight() < head:GetHeight(),
             "the socket and enhancement tracks fit the equipment slot height")
-        local _, saveAnchor = instance.buildsConfirm:GetPoint(1)
-        assert(instance.buildsConfirm:IsShown() and saveAnchor == instance.buildsToolbar,
-            "pending equipment exposes a toolbar action")
+        local savePoint = instance.buildsConfirm:GetPoint(1)
+        assert(instance.buildsConfirm:IsShown() and savePoint == "BOTTOMRIGHT"
+            and instance.buildsConfirm:GetParent() == instance.buildsFooter
+            and instance.buildsConfirm:GetWidth() < instance.buildsFooter:GetWidth()
+            and instance.buildsFooter.status:GetText():find(builds:T("UI.EQUIPMENT_AWAITING_AUTOMATIC_SAVE"), 1, true),
+            "pending equipment exposes a compact footer action and full status")
         slot.confirmedEquipment = slot.observedEquipment
         local previousHeight = equipment.layoutHeight
         VisitPage(builds.PAGE_ID)
@@ -367,9 +370,9 @@ local function Run(target, language)
                     right = math.max(right, x + tab:GetWidth())
                 end
             end
-            assert(math.abs(right - vault.rosterScroll:GetWidth() - 24 - vault.gridWidth) < 0.01
-                and vault.content:GetWidth() == vault.gridWidth,
-                "Forever Vault source tabs and sparse grid contents fill the detail width")
+            local stripWidth = right - vault.rosterScroll:GetWidth() - 24
+            assert(stripWidth > 0 and stripWidth < vault.gridWidth and vault.content:GetWidth() == vault.gridWidth,
+                "Forever Vault source strip hugs its tabs while the grid fills the detail width")
         end
         if target == "Mists" and expectedWidth == 960 and expectedHeight == 600 then
             VisitPage("taskhub")
@@ -398,9 +401,10 @@ local function Run(target, language)
             assert(checkedCooking, "wide Todo fixture includes the dense cooking column")
             VisitPage("taskhub")
             local hub = frame.instances.taskhub.overview
-            assert(hub.header.cells[2]:GetWidth() > taskWorkWidth
-                and hub.header.cells[4]:GetWidth() == taskSourceWidth,
-                "TaskHub gives extra width to work instead of stretching the source column")
+            assert(hub.header.cells[2]:GetWidth() >= taskWorkWidth
+                and hub.header.cells[2]:GetWidth() <= hub.header:GetWidth() * 0.36
+                and hub.header.cells[4]:GetWidth() > taskSourceWidth,
+                "TaskHub caps the work column and gives extra space to supporting columns")
             VisitPage("builds")
             local instance = frame.instances.builds
             assert(not instance.buildsCompact, "wide layouts show both Builds panes")

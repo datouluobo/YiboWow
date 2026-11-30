@@ -284,7 +284,7 @@ function Page:Create(parent)
     parent.talentsTab=Theme:CreateButton(parent,76,Addon:T("FOREVER.TALENTS"),"view")
     parent.talentsTab:SetPoint("TOPRIGHT",-12,-48)
     parent.equipmentTab=Theme:CreateButton(parent,76,Addon:T("FOREVER.EQUIPMENT"),"view")
-    parent.equipmentTab:SetPoint("RIGHT",parent.talentsTab,"LEFT",-6,0)
+    parent.equipmentTab:SetPoint("RIGHT",parent.talentsTab,"LEFT",0,0)
     parent.tabs={equipment=parent.equipmentTab, talents=parent.talentsTab}
     for tab, button in pairs(parent.tabs) do
         button:SetScript("OnClick",function()

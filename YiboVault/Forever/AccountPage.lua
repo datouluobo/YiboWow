@@ -264,8 +264,8 @@ local function SelectContainer(parent, records, source, searching, characterID, 
             parent.guildTabs[index] = button
         end
         local gap, height = Theme.Space.xxs, 28
-        local columns = Layout:TabColumns(tabs, width, gap)
-        Layout:PlaceTabs(parent.guildTabs, tabs, selected, parent.guildTabAnchor, width, columns, gap, height, 0)
+        local columns, buttonWidth = Layout:TabColumns(tabs, width)
+        Layout:PlaceTabs(parent.guildTabs, tabs, selected, parent.guildTabAnchor, buttonWidth, columns, gap, height, 0)
         selectorHeight = math.ceil(#tabs / columns) * (height + gap)
     else
         Layout:HideTabs(parent.guildTabs)
@@ -411,12 +411,11 @@ function Page:Refresh(parent, context)
         if allowed then visibleTabs[#visibleTabs + 1] = { id = tab.id, label = self:SourceLabel(tab.id) } end
         parent.tabs[tab.id]:SetShown(allowed)
     end
-    local columns = Layout:TabColumns(visibleTabs, usable, gap)
-    local tabWidth = (usable + gap) / columns - gap
+    local columns, tabWidth = Layout:TabColumns(visibleTabs, usable)
     for index, tab in ipairs(visibleTabs) do
         local button = parent.tabs[tab.id]
         button:ClearAllPoints()
-        button:SetPoint("TOPLEFT", left + ((index - 1) % columns) * (tabWidth + gap), -45 - math.floor((index - 1) / columns) * tabPitch)
+        button:SetPoint("TOPLEFT", left + ((index - 1) % columns) * tabWidth, -45 - math.floor((index - 1) / columns) * tabPitch)
         button:SetWidth(tabWidth)
         button:SetState(tab.id == source and "selected" or "default")
     end

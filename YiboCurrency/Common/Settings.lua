@@ -124,7 +124,7 @@ local function CatalogList(panel, picker, context, y, reservedHeight)
         tab:SetState(panel.catalogFilter == id and "selected" or "default"); tab:Show()
         Theme:BindTooltip(tab, text, {})
         tab:SetScript("OnClick", function() panel.catalogFilter, panel.catalogPage, panel.pendingCatalogID = id, 1, nil; RefreshSettings(context) end)
-        x = x + width + Theme.Space.sm
+        x = x + width
     end
     y = y + Theme.Size.standard + Theme.Space.sm
     local entries = lists[panel.catalogFilter]

@@ -595,7 +595,6 @@ function Page.Create(parent)
     parent.buildsToolbar = CreateFrame("Frame", nil, parent.buildsMain)
     parent.buildsToolbar.primary = Theme:CreateButton(parent.buildsToolbar, 94, Addon:T("UI.PRIMARY_TALENTS"), "view")
     parent.buildsToolbar.secondary = Theme:CreateButton(parent.buildsToolbar, 94, Addon:T("UI.SECONDARY_TALENTS"), "view")
-    parent.buildsToolbar.status = Text(parent.buildsToolbar, Theme.Font.assist, C.accent)
     parent.buildsToolbar.buildToggle = Theme:CreateButton(parent.buildsToolbar, 96, Addon:T("UI.COLLAPSE_BUILD"), "disclosure")
     -- The toggle must sit above both content panes; keeping it under the
     -- toolbar allowed a pane backdrop to cover its hit target.
@@ -728,7 +727,11 @@ function Page.Create(parent)
     parent.buildsBuild.catalog:Hide()
     parent.buildsBuild.catalogMajor:Hide(); parent.buildsBuild.catalogMinor:Hide()
 
-    parent.buildsConfirm = Theme:CreateButton(parent.buildsMain, 160, Addon:T("UI.CONFIRM_BUILD_EQUIPMENT"), "primary")
+    parent.buildsFooter = CreateFrame("Frame", nil, parent.buildsMain)
+    parent.buildsFooter.status = Text(parent.buildsFooter, Theme.Font.assist, C.text)
+    parent.buildsFooter.status:SetWordWrap(true)
+    parent.buildsConfirm = Theme:CreateButton(parent.buildsFooter, 160, Addon:T("UI.CONFIRM_BUILD_EQUIPMENT"), "primary")
+    parent.buildsConfirm:SetPoint("BOTTOMRIGHT")
     parent.buildsEmpty = Text(parent, Theme.Font.body, C.muted, "CENTER")
     parent.buildsEmpty:SetAllPoints(); parent.buildsEmpty:SetText(Addon:T("UI.NO_BUILD_SNAPSHOTS_LOG_IN_TO_A_CHARACTER_AND_ALLOW_TIME_TO_SYNC"))
 end
@@ -2021,7 +2024,7 @@ local function RenderCatalog(parent, slotData, record, glyphColumnWidth, glyphLe
     end
     local categoryWidth = math.floor((glyphColumnWidth - 4) / 2)
     build.catalogMajor:ClearAllPoints(); build.catalogMajor:SetPoint("TOPLEFT", build, "TOPLEFT", glyphLeft, -42); build.catalogMajor:SetSize(categoryWidth, 28)
-    build.catalogMinor:ClearAllPoints(); build.catalogMinor:SetPoint("TOPLEFT", build.catalogMajor, "TOPRIGHT", 4, 0); build.catalogMinor:SetSize(categoryWidth, 28)
+    build.catalogMinor:ClearAllPoints(); build.catalogMinor:SetPoint("TOPLEFT", build.catalogMajor, "TOPRIGHT", 0, 0); build.catalogMinor:SetSize(categoryWidth, 28)
     build.catalogMajor:SetState(selectedType == "major" and "selected" or "default")
     build.catalogMinor:SetState(selectedType == "minor" and "selected" or "default")
     if not build.catalogMajor.buildsTooltipBound then
@@ -2107,7 +2110,7 @@ local function RenderBuildColumns(parent, slotData, record)
     build.talentTitle:ClearAllPoints(); build.talentTitle:SetPoint("TOPLEFT", 12, -10)
     build.glyphTitle:ClearAllPoints(); build.glyphTitle:SetPoint("TOPLEFT", glyphLeft, -10)
     build.allGlyphs:ClearAllPoints(); build.allGlyphs:SetPoint("TOPRIGHT", -5, -3)
-    build.currentGlyphs:ClearAllPoints(); build.currentGlyphs:SetPoint("RIGHT", build.allGlyphs, "LEFT", -4, 0)
+    build.currentGlyphs:ClearAllPoints(); build.currentGlyphs:SetPoint("RIGHT", build.allGlyphs, "LEFT", 0, 0)
     RenderCatalog(parent, slotData, record, glyphColumnWidth, glyphLeft)
 end
 
@@ -2215,19 +2218,14 @@ local function LayoutMain(parent, characters)
     parent.buildsMain:ClearAllPoints(); parent.buildsMain:SetPoint("TOPLEFT", parent.buildsRoster, "TOPRIGHT", Theme.Space.sm, 0); parent.buildsMain:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -inset.right, inset.bottom)
     parent.buildsToolbar:ClearAllPoints(); parent.buildsToolbar:SetPoint("TOPLEFT", parent.buildsMain, "TOPLEFT", Theme.Space.sm, -Theme.Space.sm); parent.buildsToolbar:SetPoint("TOPRIGHT", parent.buildsMain, "TOPRIGHT", -Theme.Space.sm, -Theme.Space.sm); parent.buildsToolbar:SetHeight(Theme.Size.standard)
     parent.buildsToolbar.primary:ClearAllPoints(); parent.buildsToolbar.secondary:ClearAllPoints()
-    parent.buildsToolbar.specIcon:ClearAllPoints(); parent.buildsToolbar.status:ClearAllPoints()
+    parent.buildsToolbar.specIcon:ClearAllPoints()
     parent.buildsToolbar.primary:SetPoint("LEFT")
-    parent.buildsToolbar.secondary:SetPoint("LEFT", parent.buildsToolbar.primary, "RIGHT", Theme.Space.xxs, 0)
+    parent.buildsToolbar.secondary:SetPoint("LEFT", parent.buildsToolbar.primary, "RIGHT", 0, 0)
     parent.buildsToolbar.specIcon:SetPoint("LEFT", parent.buildsToolbar.secondary, "RIGHT", Theme.Space.sm, 0)
     parent.buildsToolbar.specName:SetPoint("LEFT", parent.buildsToolbar.specIcon, "RIGHT", 6, 0)
-    parent.buildsToolbar.status:SetPoint("RIGHT")
     local mainWidth = availableWidth - inset.left - inset.right - rosterWidth - Theme.Space.sm
     Addon.buildsBuildCollapsed = collapsed
-    -- The folded layout still needs a usable action strip. Keep the status and
-    -- toggle in a fixed right-side group, and give the specialization label a
-    -- smaller slot so it cannot cover the toggle when the window is narrow.
     parent.buildsToolbar.specName:SetWidth(collapsed and 72 or 96)
-    parent.buildsToolbar.status:SetWidth(collapsed and 132 or 180)
     parent.buildsToolbar.buildToggle:SetSize(44, Theme.Size.compact)
     parent.buildsToolbar.primary:SetWidth(94); parent.buildsToolbar.secondary:SetWidth(94)
     if compact then
@@ -2235,45 +2233,42 @@ local function LayoutMain(parent, characters)
         local toolbarWidth = mainWidth - Theme.Space.sm * 2
         toolbar:SetHeight(Theme.Size.compact * 2 + Theme.Space.xxs)
         toolbar.primary:ClearAllPoints(); toolbar.primary:SetPoint("TOPLEFT")
-        toolbar.secondary:ClearAllPoints(); toolbar.secondary:SetPoint("TOPLEFT", toolbar.primary, "TOPRIGHT", Theme.Space.xxs, 0)
+        toolbar.secondary:ClearAllPoints(); toolbar.secondary:SetPoint("TOPLEFT", toolbar.primary, "TOPRIGHT", 0, 0)
         local specWidth = math.max(1, math.min(94, math.floor((toolbarWidth - 112) / 2)))
         toolbar.primary:SetWidth(specWidth); toolbar.secondary:SetWidth(specWidth)
         toolbar.specIcon:ClearAllPoints(); toolbar.specIcon:SetPoint("BOTTOMLEFT")
         toolbar.specIcon:SetSize(24, 24)
         toolbar.specName:SetWidth(math.max(1, math.floor(toolbarWidth * 0.45) - 24))
-        toolbar.status:ClearAllPoints(); toolbar.status:SetPoint("BOTTOMRIGHT")
-        toolbar.status:SetWidth(math.floor(toolbarWidth * 0.48))
         toolbar.buildToggle:SetSize(100, Theme.Size.compact)
     else
         parent.buildsToolbar.specIcon:SetSize(28, 28)
     end
-    local equipmentWidth = math.max(1, mainWidth - Theme.Space.sm * 2)
+    local detailWidth = math.max(1, mainWidth - Theme.Space.sm * 2)
+    local equipmentWidth = detailWidth
     if not compact and not collapsed then
         equipmentWidth = math.floor((mainWidth - Theme.Space.sm * 3) * 0.55)
     end
-    parent.buildsConfirm:ClearAllPoints()
+    local footer = parent.buildsFooter
+    footer.stacked = detailWidth < 440
+    local footerHeight = footer.stacked and (Theme.Size.standard * 2 + Theme.Space.xxs) or Theme.Size.standard
+    footer:ClearAllPoints(); footer:SetPoint("BOTTOMLEFT", parent.buildsMain, "BOTTOMLEFT", Theme.Space.sm, Theme.Space.sm)
+    footer:SetSize(detailWidth, footerHeight)
     parent.buildsEquipment:ClearAllPoints()
     parent.buildsEquipment:SetPoint("TOPLEFT", parent.buildsToolbar, "BOTTOMLEFT", 0, -Theme.Space.sm)
+    parent.buildsEquipment:SetPoint("BOTTOMLEFT", footer, "TOPLEFT", 0, Theme.Space.xs)
     if compact then
-        parent.buildsConfirm:SetPoint("BOTTOMRIGHT", parent.buildsToolbar, "BOTTOMRIGHT")
-        parent.buildsConfirm:SetHeight(Theme.Size.compact)
-        parent.buildsEquipment:SetPoint("BOTTOMLEFT", parent.buildsMain, "BOTTOMLEFT", Theme.Space.sm, Theme.Space.sm)
         parent.buildsEquipment:SetWidth(equipmentWidth)
         parent.buildsBuild:ClearAllPoints(); parent.buildsBuild:SetAllPoints(parent.buildsEquipment)
         parent.buildsEquipment.layoutWidth, parent.buildsBuild.layoutWidth = equipmentWidth, equipmentWidth
         parent.buildsBuild.layoutHeight = math.max(1, availableHeight - inset.top - inset.bottom
-            - parent.buildsToolbar:GetHeight() - Theme.Space.sm * 3)
+            - parent.buildsToolbar:GetHeight() - Theme.Space.sm * 3 - footerHeight - Theme.Space.xs)
     else
-        parent.buildsConfirm:SetPoint("BOTTOMLEFT", parent.buildsMain, "BOTTOMLEFT", Theme.Space.sm, Theme.Space.sm)
-        parent.buildsConfirm:SetPoint("BOTTOMRIGHT", parent.buildsMain, "BOTTOMRIGHT", -Theme.Space.sm, Theme.Space.sm)
-        parent.buildsConfirm:SetHeight(48)
-        parent.buildsEquipment:SetPoint("BOTTOMLEFT", parent.buildsConfirm, "TOPLEFT", 0, Theme.Space.sm)
         parent.buildsEquipment:SetWidth(equipmentWidth)
         parent.buildsEquipment.layoutWidth = equipmentWidth
         if collapsed then
             parent.buildsBuild:Hide()
         else
-            parent.buildsBuild:ClearAllPoints(); parent.buildsBuild:SetPoint("TOPLEFT", parent.buildsEquipment, "TOPRIGHT", Theme.Space.sm, 0); parent.buildsBuild:SetPoint("BOTTOMRIGHT", parent.buildsConfirm, "TOPRIGHT", 0, Theme.Space.sm); parent.buildsBuild:Show()
+            parent.buildsBuild:ClearAllPoints(); parent.buildsBuild:SetPoint("TOPLEFT", parent.buildsEquipment, "TOPRIGHT", Theme.Space.sm, 0); parent.buildsBuild:SetPoint("BOTTOMRIGHT", footer, "TOPRIGHT", 0, Theme.Space.xs); parent.buildsBuild:Show()
             parent.buildsBuild.layoutWidth = mainWidth - Theme.Space.sm * 3 - equipmentWidth
             parent.buildsBuild.layoutHeight = parent.buildsBuild:GetHeight()
         end
@@ -2380,7 +2375,6 @@ function Page.Refresh(parent, context)
     })[equipmentStatus] or Addon:T("UI.NO_EQUIPMENT_SNAPSHOT")
     local slotStatus = Addon:T(record.lastActiveSlot == slot and "UI.ACTIVE" or "UI.BACKUP_BUILD")
     local canSave = IsCurrent(selected) and record.lastActiveSlot == slot and (equipmentStatus == "unsaved" or equipmentStatus == "changed")
-    parent.buildsToolbar.status:SetText(parent.buildsCompact and canSave and slotStatus or (slotStatus .. " · " .. equipmentStatusText))
     PlaceEquipment(parent, equipment)
     parent.buildsEquipmentSnapshot = equipment
     RenderEquipmentDetail(parent, equipment)
@@ -2409,26 +2403,17 @@ function Page.Refresh(parent, context)
     parent.buildsBuild.allGlyphs:SetState(catalogOpen and "selected" or "default")
     parent.buildsBuild.currentGlyphs:SetShown(not detailOpen)
     parent.buildsBuild.allGlyphs:SetShown(not detailOpen)
-    parent.buildsConfirm:SetState(canSave and "default" or "disabled")
-    parent.buildsConfirm:SetShown(not parent.buildsCompact or canSave == true)
-    if parent.buildsCompact then
-        if canSave then
-            local toolbar, label = parent.buildsToolbar, Addon:T("UI.SAVE_EQUIPMENT")
-            local width = math.ceil(Theme:MeasureText(Theme.Font.body, label) + Theme.Space.sm * 2)
-            parent.buildsConfirm:SetWidth(width)
-            parent.buildsConfirm:SetText(label)
-            toolbar.status:ClearAllPoints()
-            toolbar.status:SetPoint("BOTTOMRIGHT", parent.buildsConfirm, "BOTTOMLEFT", -Theme.Space.xs, 0)
-            toolbar.status:SetWidth(math.max(1, toolbar.status:GetWidth() - width - Theme.Space.xs))
-        end
-    else
-        parent.buildsConfirm:SetText(({
-            missing = Addon:T("UI.NO_EQUIPMENT_SNAPSHOT"),
-            unsaved = Addon:T("UI.SAVE_BUILD_EQUIPMENT_NOW"),
-            changed = Addon:T("UI.UPDATE_BUILD_EQUIPMENT_NOW"),
-            saved = Addon:T("UI.BUILD_EQUIPMENT_SAVED"),
-        })[equipmentStatus] or Addon:T("UI.NO_EQUIPMENT_SNAPSHOT"))
-    end
+    local footer = parent.buildsFooter
+    local label = Addon:T(equipmentStatus == "changed" and "UI.UPDATE_EQUIPMENT" or "UI.SAVE_EQUIPMENT")
+    local actionWidth = Theme:MeasureText(Theme.Font.body, label) + Theme.Space.sm * 2
+    parent.buildsConfirm:SetSize(actionWidth, Theme.Size.standard)
+    parent.buildsConfirm:SetText(label)
+    parent.buildsConfirm:SetShown(canSave == true)
+    footer.status:ClearAllPoints()
+    footer.status:SetPoint("TOPLEFT")
+    local statusWidth = footer:GetWidth() - (canSave and not footer.stacked and actionWidth + Theme.Space.sm or 0)
+    footer.status:SetSize(math.max(1, statusWidth), Theme.Size.standard)
+    footer.status:SetText(slotStatus .. " · " .. equipmentStatusText)
     parent.buildsConfirm:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         local title = ({
@@ -2488,7 +2473,7 @@ function Page.RefreshPreview(parent, context)
         buttons[index] = button
         button:SetSize(82, Theme.Size.compact)
         button:ClearAllPoints()
-        if index == 1 then button:SetPoint("LEFT") else button:SetPoint("LEFT", buttons[index - 1], "RIGHT", 4, 0) end
+        if index == 1 then button:SetPoint("LEFT") else button:SetPoint("LEFT", buttons[index - 1], "RIGHT", 0, 0) end
         button:SetText(definition.label)
         button:SetState(definition.id == selectedID and "selected" or "default")
         button:SetScript("OnClick", function()

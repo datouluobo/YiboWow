@@ -257,10 +257,17 @@ function Addon:RefreshMatrixView(parent, context)
         end
         PlaceControl(toolbar.search, 124)
         toolbar.search:SetValue(settings.matrixSearch or "")
-        for index, choice in ipairs({ {"all", self:T("MATRIX.ALL")}, {"monitored", self:T("MATRIX.MONITORED")} }) do
-            local button = toolbar.filterButtons[index] or Theme:CreateButton(toolbar, 68, choice[2], "view")
+        local choices = { {"all", self:T("MATRIX.ALL")}, {"monitored", self:T("MATRIX.MONITORED")} }
+        local firstWidth = math.max(48, Theme:MeasureText(Theme.Font.body, choices[1][2]) + 14)
+        local secondWidth = math.max(48, Theme:MeasureText(Theme.Font.body, choices[2][2]) + 14)
+        toolbar.filterGroup = toolbar.filterGroup or CreateFrame("Frame", nil, toolbar)
+        PlaceControl(toolbar.filterGroup, firstWidth + secondWidth)
+        for index, choice in ipairs(choices) do
+            local button = toolbar.filterButtons[index] or Theme:CreateButton(toolbar.filterGroup, 68, choice[2], "view")
             toolbar.filterButtons[index] = button
-            PlaceControl(button, math.max(48, Theme:MeasureText(Theme.Font.body, choice[2]) + 14))
+            button:ClearAllPoints()
+            button:SetPoint("TOPLEFT", toolbar.filterGroup, "TOPLEFT", index == 1 and 0 or firstWidth, 0)
+            button:SetSize(index == 1 and firstWidth or secondWidth, rowHeight)
             button:SetText(choice[2])
             button:SetState(filter == choice[1] and "selected" or "default")
             button:SetScript("OnClick", function() settings.matrixFilter = choice[1]; parent.matrixScroll:SetVerticalScroll(0); Addon:RefreshMatrixView(parent, context) end)

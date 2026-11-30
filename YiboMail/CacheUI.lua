@@ -177,7 +177,7 @@ local function Flow(controls, x, y, width)
         local control, minimum, companion, companionMinimum = unpack(entry)
         local wanted = FlowWidth(control, minimum)
         local companionWidth = companion and FlowWidth(companion, companionMinimum) or 0
-        local gap = companion and math.min(Theme.Space.xxs, width / 3) or 0
+        local gap = companion and not entry.segmented and math.min(Theme.Space.xxs, width / 3) or 0
         local actual = math.min(width, wanted + gap + companionWidth)
         if left > 0 then
             local spacing = entry.newGroup and Theme.Space.sm or Theme.Space.xxs
@@ -676,7 +676,7 @@ function UI:Refresh(parent, context)
         root.kind:SetOptions(kindOptions); root.kind:SetValue(state.kind)
         top = Flow({
             { root.source, 132 }, { root.kind, 128 }, { root.risk, 130 },
-            { root.sort, 114, newGroup = true }, { root.mail, 78, root.items, 96, newGroup = true },
+            { root.sort, 114, newGroup = true }, { root.mail, 78, root.items, 96, newGroup = true, segmented = true },
         }, left, top, contentWidth)
         root.mail:SetState(state.mode == "mail" and "selected" or "default"); root.items:SetState(state.mode == "items" and "selected" or "default")
         local totals = Model:Totals(entries)

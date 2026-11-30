@@ -173,8 +173,9 @@ end
 local function ColumnWidths(fields, width, rows, context)
     local theme, view = Theme(), Addon.Presentation
     local limits = { character = 156, beneficiary = 118, source = 128, action = 142 }
-    local flexible = { work = 3, status = 2 }
-    local widths, total, flexWeight = {}, 0, 0
+    local minimums = { work = 110, status = 122, beneficiary = 62, source = 82 }
+    local grow = { work = 3, status = 3, beneficiary = 1, source = 1 }
+    local widths, total, otherWeight, workIndex = {}, 0, 0, nil
     local padding = theme.Table.cellInset * 2
     local measured = {}
     local function Measure(text)
@@ -183,7 +184,7 @@ local function ColumnWidths(fields, width, rows, context)
     end
     for i, field in ipairs(fields) do
         local id = field.id
-        local size = Measure(field.title) + padding
+        local size = math.max(minimums[id] or 0, Measure(field.title) + padding)
         if limits[id] then
             for _, pair in ipairs(rows) do
                 local row = pair.row
@@ -203,19 +204,24 @@ local function ColumnWidths(fields, width, rows, context)
                 if size >= limits[id] then break end
             end
             size = math.min(limits[id], size)
-        else
-            size = math.max(size, id == "work" and 110 or 92)
-            flexWeight = flexWeight + flexible[id]
         end
+        if id == "work" then workIndex = i
+        else otherWeight = otherWeight + (grow[id] or 0) end
         widths[i], total = size, total + size
+    end
+    local spare = width - total
+    if spare > 0 and workIndex and otherWeight > 0 then
+        local workExtra = math.min(spare * grow.work / (grow.work + otherWeight),
+            math.max(0, width * 0.36 - widths[workIndex]))
+        widths[workIndex], spare = widths[workIndex] + workExtra, spare - workExtra
     end
     for i, field in ipairs(fields) do
         if width < total then
             widths[i] = widths[i] * width / total
-        elseif flexWeight > 0 then
-            widths[i] = widths[i] + (width - total) * (flexible[field.id] or 0) / flexWeight
-        else
-            widths[i] = widths[i] + (width - total) / #fields
+        elseif otherWeight == 0 then
+            widths[i] = widths[i] + spare / #fields
+        elseif i ~= workIndex then
+            widths[i] = widths[i] + spare * (grow[field.id] or 0) / otherWeight
         end
     end
     return widths

@@ -784,8 +784,10 @@ function Theme:CreateButton(parent, width, label, kind)
         if control.viewMarker then
             local selected = control.state == "selected"
             control.viewMarker:SetShown(selected)
-            control:SetBackdropColor(Color(selected and Theme.Colors.chrome or Theme.Colors.bg))
-            control:SetBackdropBorderColor(0, 0, 0, 0)
+            local surface = selected and Theme.Colors.selected
+                or (control.state == "disabled" and Theme.Colors.bg or Theme.Colors.panel)
+            control:SetBackdropColor(Color(surface))
+            control:SetBackdropBorderColor(Color(Theme.Colors.line))
             control.label:SetTextColor(Color(selected and Theme.Colors.text or Theme.Colors.muted))
         else
             control:SetBackdropColor(Color(fill)); control:SetBackdropBorderColor(Color(border))
@@ -805,7 +807,7 @@ function Theme:CreateButton(parent, width, label, kind)
     end)
     button:SetScript("OnLeave", function(control)
         if control.viewMarker then
-            if control.state == "default" then control:SetBackdropColor(Color(Theme.Colors.bg)) end
+            if control.state == "default" then control:SetBackdropColor(Color(Theme.Colors.panel)) end
             return
         end
         local border = Theme.Colors.line
@@ -1068,7 +1070,7 @@ function Theme:CreateMultiSelectDropdown(parent, width, options)
     return dropdown
 end
 
--- Neutral business tabs: callers own page state and supply activation callbacks.
+-- Business tabs share the segmented view style and keep a separate row for the content below.
 function Theme:CreateBusinessTabs(parent, definitions, onSelect)
     local tabs = CreateFrame("Frame", nil, parent)
     local height = self.Size.action
@@ -1080,30 +1082,16 @@ function Theme:CreateBusinessTabs(parent, definitions, onSelect)
     for _, definition in ipairs(definitions) do
         local id = definition.id
         local width = math.max(definition.width or 112, self:MeasureText(self.Font.body, definition.title) + self.Space.md * 2)
-        local button = CreateFrame("Button", nil, tabs, "BackdropTemplate")
+        local button = self:CreateButton(tabs, width, definition.title, "view")
         button:SetSize(width, height)
         button:SetPoint("TOPLEFT", left, 0)
-        button:SetBackdrop({ bgFile = WHITE })
-        button:SetBackdropColor(0, 0, 0, 0)
-        button.label = self:CreateText(button, self.Font.body, self.Colors.muted, "CENTER")
-        button.label:SetPoint("CENTER")
-        button.label:SetText(definition.title)
         button:SetScript("OnClick", function() if onSelect then onSelect(id) end end)
-        button:SetScript("OnEnter", function(control)
-            if not control.active then control:SetBackdropColor(unpack(Theme.Colors.toolbar)) end
-        end)
-        button:SetScript("OnLeave", function(control)
-            if not control.active then control:SetBackdropColor(0, 0, 0, 0) end
-        end)
         tabs.buttons[id] = button
-        left = left + width + self.Space.xxs
+        left = left + width
     end
     local overlay = CreateFrame("Frame", nil, tabs)
     overlay:SetAllPoints()
     overlay:SetFrameLevel(tabs:GetFrameLevel() + 5)
-    local baseline = self:CreatePixelRule(overlay, "horizontal", { color = self.Colors.lineSoft })
-    baseline:SetPoint("BOTTOMLEFT", tabs, "BOTTOMLEFT")
-    baseline:SetPoint("BOTTOMRIGHT", tabs, "BOTTOMRIGHT")
     tabs.activeGap = self:CreatePixelRule(overlay, "horizontal", { color = self.Colors.accent, pixels = 2 })
     tabs.activeGap:Hide()
 
@@ -1112,9 +1100,8 @@ function Theme:CreateBusinessTabs(parent, definitions, onSelect)
         self.activeID = active and id or nil
         for _, button in pairs(self.buttons) do
             button.active = button == active
-            if button.active then button:SetBackdropColor(unpack(Theme.Colors.chrome))
-            else button:SetBackdropColor(0, 0, 0, 0) end
-            button.label:SetTextColor(unpack(button.active and Theme.Colors.text or Theme.Colors.muted))
+            button:SetState(button.active and "selected" or "default")
+            button.viewMarker:Hide()
         end
         self.activeGap:SetShown(active ~= nil)
         if active then

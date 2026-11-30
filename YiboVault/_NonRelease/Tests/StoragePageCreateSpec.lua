@@ -116,8 +116,8 @@ page.tabs = {
 }
 YiboVault.StoragePage:LayoutChrome(page)
 local fullWidth = page.areaButtons[1].width
-assert(math.abs(fullWidth * 5 + 4 * 4 - page.header:GetWidth()) < 0.01,
-    "five character source buttons must fill the whole row")
+assert(fullWidth * 5 < page.header:GetWidth() and page.areaButtons[2].points[1][4] == fullWidth,
+    "five character sources touch inside a short strip")
 for index = 1, 5 do
     assert(math.abs(page.areaButtons[index].width - fullWidth) < 0.01,
         "all visible source buttons must have equal width")
@@ -129,8 +129,9 @@ page:SetWidth(900)
 page.tabs = {}
 for index = 1, 8 do page.tabs[index] = { id = "tab:" .. index, label = "页签 " .. index, enabled = index == 2 } end
 YiboVault.StoragePage:LayoutChrome(page)
-assert(math.abs(page.areaButtons[1].width * 8 + 4 * 7 - page.header:GetWidth()) < 0.01,
-    "eight guild tabs must redistribute the same row width")
+assert(page.areaButtons[1].width * 8 < page.header:GetWidth()
+    and page.areaButtons[8].points[1][4] == 7 * page.areaButtons[1].width,
+    "eight guild tabs form a continuous strip at their measured width")
 local priorArea = page.area
 page.areaButtons[1].scripts.OnClick()
 assert(page.area == priorArea, "disabled guild tab must not be clickable")
