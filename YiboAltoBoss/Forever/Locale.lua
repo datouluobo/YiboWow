@@ -1,7 +1,7 @@
 if not _G.YAB.CoreReady then return end
 local Core = _G.YiboCore
 Core.Locale:Register("YiboAltoBoss", "zh", {
-    ["FOREVER.TITLE"] = "目标与副本进度",
+    ["FOREVER.TITLE"] = "首领进度",
     ["FOREVER.NPC_HINT"] = "输入 NPC ID。击杀标记由玩家手动添加和撤销。",
     ["FOREVER.CUSTOM_EMPTY"] = "输入 NPC ID 添加。点击列表中的目标可填入 ID。",
     ["FOREVER.ADD_TARGETS"] = "在设置中按 NPC ID 添加自定义目标。",
@@ -20,7 +20,7 @@ Core.Locale:Register("YiboAltoBoss", "zh", {
     ["FOREVER.START_FAILED"] = "目标与副本进度加载失败：%s",
 })
 Core.Locale:Register("YiboAltoBoss", "en", {
-    ["FOREVER.TITLE"] = "Targets and Instance Progress",
+    ["FOREVER.TITLE"] = "AltoBoss",
     ["FOREVER.NPC_HINT"] = "Enter an NPC ID. Kill marks are added and cleared manually.",
     ["FOREVER.CUSTOM_EMPTY"] = "Enter an NPC ID to add a target. Select a listed target to fill its ID.",
     ["FOREVER.ADD_TARGETS"] = "Add custom targets by NPC ID in Settings.",
