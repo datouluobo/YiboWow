@@ -14,6 +14,7 @@ end
 local sidebarWidth = 168
 local slotSize, slotStep = 37, 43
 local gridGeometry = { size = slotSize, gap = slotStep - slotSize, inset = 2, rowHeight = slotStep }
+local rosterMinimumGridColumns = 8
 function Page:SourceLabel(source)
     if source == "guild-bank" then return Addon:T("FOREVER.guild_bank") end
     if source == "bank" then return Addon:T("FOREVER.bank") end
@@ -421,9 +422,11 @@ function Page:Refresh(parent, context)
     end
     rosterWidth = math.max(124, math.min(204, math.floor(width * 0.32), math.ceil(rosterWidth)))
     local inset, rowGap = Theme.Geometry.mainInset, Theme.Space.xs
-    local compact = width < Theme.Geometry.characterRosterMinWidth
+    local rosterDetailLeft = rosterWidth + inset + Theme.Space.sm
+    local gridWidthWithRoster = width - rosterDetailLeft - inset - Theme.Geometry.scrollbarGutter
+    local compact = Layout:GridColumns(gridWidthWithRoster, slotSize, gridGeometry.gap, gridGeometry.inset) < rosterMinimumGridColumns
     parent.compactRoster = compact
-    local left = compact and inset or rosterWidth + inset + Theme.Space.sm
+    local left = compact and inset or rosterDetailLeft
     local headerTop = compact and (inset + Theme.Size.standard + rowGap) or inset
     parent.rosterScroll:SetWidth(rosterWidth)
     parent.rosterScroll:SetShown(not compact)

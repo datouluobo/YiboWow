@@ -196,6 +196,11 @@ local function Run(target, language)
         addon.AccountPage:Refresh(vault, context)
         assert(dropdown.value == 8 and dropdown.label:GetText():find(addon:T("GUILD.TAB_STALE", "Guild Material 8"), 1, true),
             "the selected guild tab retains its cached status")
+        context.surfaceAvailableWidth = 640
+        addon.AccountPage:Refresh(vault, context)
+        assert(not vault.ownerPicker:IsShown() and vault.rosterScroll:IsShown()
+            and vault.rosterButtons[1].state == "selected" and dropdown.value == 8,
+            "Forever Vault restores the roster at an ordinary width and retains both selections")
         context.surfaceAvailableWidth = 1500
         addon.AccountPage:Refresh(vault, context)
         assert(not dropdown:IsShown() and vault.guildTabs[9].state == "selected", "widening preserves the guild selection")
