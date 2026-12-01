@@ -379,7 +379,7 @@ Core.Locale:Register("YiboCore", "zh", {
     ["CORE.YIBOQUESTBLOCKER_QUEST_BLOCKER"] = "YiboQuestBlocker · 任务屏蔽",
     ["CORE.CLICK_A_QUEST_ROW_S_EXPAND_ICON"] = "点击任务行的展开图标可展开或折叠任务组。点击全局或角色状态格，可切换该任务的屏蔽状态。修改等级条件后按 Enter 应用。",
     ["CORE.YIBOTODO_DAILY_ACTIONS"] = "YiboTodo · 每日行动",
-    ["CORE.CLICK_AN_AVAILABLE_ACTION_ICON_FOR_THE"] = "点击当前角色可执行的图标可使用物品、打开专业或执行其它行动。角色持有且可以使用布林顿 4000 时，点击可用图标可召唤布林顿。右键可执行图标提示中列出的第二操作。",
+    ["CORE.CLICK_AN_AVAILABLE_ACTION_ICON_FOR_THE"] = "点击当前角色可执行的图标可使用物品、打开专业或执行其它行动。右键可执行图标提示中列出的第二操作。",
     ["CORE.YIBOMAIL_MAIL"] = "YiboMail · 邮件",
     ["CORE.RULE_BASED_MAIL_DROP_A_BAG_ITEM"] = "规则寄页：把背包物品拖到快捷联系人图标，确认后建立或更新该物品的寄送规则。发件箱页：把背包物品拖到快捷联系人图标，会填入联系人与主题并尝试直接寄出；若客户端未确认发送，会保留已填邮件供你检查并手动发送。按住 Ctrl 点击背包物品，可把背包中同种物品一并加入附件。快捷联系人图标：右键编辑；左键拖到其它格可移动／交换，拖出联系人栏可移除。收件箱信件：左键展开／收起附件，右键打开／关闭原生信件，中键直接收取本封邮件附件；附件分组 Alt+左键只收最早到期邮件中的一个附件。",
     ["CORE.YIBOCURRENCY_CURRENCY_OVERVIEW"] = "YiboCurrency · 货币总览",
