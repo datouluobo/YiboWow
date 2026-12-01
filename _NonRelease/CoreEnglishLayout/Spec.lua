@@ -328,6 +328,14 @@ for _, target in ipairs({ 'Forever', 'Mists', 'Retail' }) do
         view:Toggle('overview')
         local _, _, _, _, reopenedTop = frame:GetPoint(1)
         Check(reopenedTop == 0 and SizeIs(960, 584), 'reopening restores the top-edge anchor')
+
+        settings.x, settings.y = 320, -136
+        view:RefreshWindowLayout()
+        view:Toggle()
+        view:Toggle('overview')
+        local _, _, _, rightEdge, bottomEdge = frame:GetPoint(1)
+        Check(rightEdge == 320 and bottomEdge == -136 and SizeIs(960, 584),
+            'reopening preserves the bottom-right corner and window size')
         view:ResetWindowLayout()
         Check(SameAnchor() and SizeIs(960, 584), 'reset uses the default position below the screen edge')
 
