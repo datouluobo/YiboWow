@@ -5,6 +5,18 @@ if target.addons then return end
 
 -- Display and cleanup policy only; it does not register or initialize business plugins.
 target.addons = {
+    YiboAltoBoss = {
+        titleKey = "CORE.ABOUT_FOREVER_ALTOBOSS",
+        descriptionKey = "CORE.HELP_FOREVER_ALTOBOSS",
+        operation = { "CORE.YIBOALTOBOSS_BOSSES_LOCKOUTS", "CORE.HELP_FOREVER_ALTOBOSS" },
+    },
+    YiboAutoOpen = {
+        relation = "core-child",
+        operation = { "CORE.YIBOAUTOOPEN_AUTO_OPEN", "CORE.IN_SETTINGS_DROP_A_BAG_ITEM_INTO" },
+    },
+    YiboQuestBlocker = {
+        operation = { "CORE.YIBOQUESTBLOCKER_QUEST_BLOCKER", "CORE.HELP_FOREVER_QUEST_BLOCKER" },
+    },
     YiboBuilds = {
         cleanupKey = "CORE.BUILDS_CHARACTER_SNAPSHOTS",
         descriptionKey = "CORE.BUILDS_CURRENT_EQUIPMENT",
@@ -23,7 +35,7 @@ target.addons = {
     YiboMail = {
         cleanupKey = "CORE.MAIL_SNAPSHOTS_AND_BACKLOG_CACHE",
         descriptionKey = "CORE.MAIL_CURRENT_INBOX",
-        operation = { "CORE.YIBOMAIL_MAIL", "CORE.MAIL_CURRENT_INBOX" },
+        operation = { "CORE.YIBOMAIL_MAIL", "CORE.HELP_MAIL_CACHED_INBOX" },
     },
     YiboReputation = {
         cleanupKey = "CORE.REPUTATION_CHARACTER_SNAPSHOTS",
@@ -33,6 +45,6 @@ target.addons = {
     YiboVault = {
         cleanupKey = "CORE.ACCOUNT_INVENTORY_SNAPSHOTS",
         descriptionKey = "CORE.VAULT_CURRENT_BAGS_EQUIPMENT",
-        operation = { "CORE.YIBOVAULT_ACCOUNT_STORAGE", "CORE.VAULT_CURRENT_BAGS_EQUIPMENT" },
+        operation = { "CORE.YIBOVAULT_ACCOUNT_STORAGE", "CORE.SELECT_A_CHARACTER_OR_GUILD_ON_THE" },
     },
 }

@@ -14,6 +14,7 @@ target.addons = {
     },
     YiboBeastPaths = {
         operation = { "CORE.YIBOBEASTPATHS_BEAST_PATHS", "CORE.CLICK_THE_ADDON_BUTTON_ON_THE_WORLD" },
+        note = { "CORE.YIBOBEASTPATHS_BEAST_PATHS", "CORE.HELP_BEAST_PATHS_STABLE" },
     },
     YiboBuilds = {
         cleanupKey = "CORE.BUILDS_CHARACTER_SNAPSHOTS",
@@ -35,6 +36,7 @@ target.addons = {
     YiboMail = {
         cleanupKey = "CORE.MAIL_SNAPSHOTS_AND_BACKLOG_CACHE",
         operation = { "CORE.YIBOMAIL_MAIL", "CORE.RULE_BASED_MAIL_DROP_A_BAG_ITEM" },
+        note = { "CORE.YIBOMAIL_MAIL", "CORE.HELP_MAIL_CACHED_INBOX" },
     },
     YiboMounts = {
         operation = { "CORE.YIBOMOUNTS_MOUNT_JOURNAL", "CORE.USE_THE_COLLECTED_AND_NOT_COLLECTED_CHECKBOXES" },

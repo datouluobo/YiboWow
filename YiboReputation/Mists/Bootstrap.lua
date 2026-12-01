@@ -1,7 +1,7 @@
 local ADDON_NAME = ...
 local Addon = _G.YiboReputation or {}
 _G.YiboReputation = Addon
-Addon.NAME, Addon.VERSION = "YiboReputation", "1.9.1"
+Addon.NAME, Addon.VERSION = "YiboReputation", "1.9.2"
 Addon.CLIENT_SUPPORTED = type(WOW_PROJECT_MISTS_CLASSIC) == "number" and WOW_PROJECT_ID == WOW_PROJECT_MISTS_CLASSIC
 -- YiboReputationDB is created or normalized only by EnsureDB, which CoreIntegration:Initialize
 -- calls after the client, Core readiness, API and capability checks.

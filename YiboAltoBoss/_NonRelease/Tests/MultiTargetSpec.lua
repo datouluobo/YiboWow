@@ -37,7 +37,7 @@ local e, core, fire, flush = Boot(true, "YiboAltoBoss_Forever", function(env)
     env.CombatLogGetCurrentEventInfo = function() error("unexpected combat acquisition") end
 end)
 local addon = e.YAB
-Check(addon.initialized and addon.Version == "0.3.0", "Forever initializes through its actual TOC")
+Check(addon.initialized and addon.Version == "0.3.1", "Forever initializes through its actual TOC")
 Check(e.YiboAltoBossDB.sentinel == "mists" and not e.YiboAltoBossDB.settings, "old Mists store is untouched")
 Check(core.AccountView._pages["alto-custom"] and core.AccountView._pages["alto-lockouts"]
     and not core.AccountView._pages["alto-boss"], "only enabled business pages are registered")

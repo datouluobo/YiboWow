@@ -6,7 +6,7 @@ Core.AddonCatalog = Core.Locale:Bind(function()
     local addons = {
     {
         name = "YiboAltoBoss",
-        supportedTargets = { Mists = true },
+        supportedTargets = { Mists = true, Forever = true },
         title = Core:Text("CORE.BOSS_TRACKER"),
         relation = "core-child",
         icon = "Interface\\AddOns\\YiboAltoBoss\\Media\\YiboAltoBossIcon",
@@ -51,7 +51,7 @@ Core.AddonCatalog = Core.Locale:Bind(function()
     },
     {
         name = "YiboQuestBlocker",
-        supportedTargets = { Mists = true },
+        supportedTargets = { Mists = true, Forever = true },
         title = Core:Text("CORE.QUEST_BLOCKER"),
         relation = "core-child",
         icon = "Interface\\AddOns\\YiboQuestBlocker\\Media\\YiboQuestBlockerIcon",
@@ -96,7 +96,7 @@ Core.AddonCatalog = Core.Locale:Bind(function()
     },
     {
         name = "YiboAutoOpen",
-        supportedTargets = { Mists = true },
+        supportedTargets = { Mists = true, Forever = true },
         title = Core:Text("CORE.AUTO_OPEN"),
         relation = "optional-core",
         icon = "Interface\\AddOns\\YiboAutoOpen\\Media\\YiboAutoOpenIcon",
@@ -105,7 +105,6 @@ Core.AddonCatalog = Core.Locale:Bind(function()
     },
     {
         name = "YiboBeastPaths",
-        -- Existing route support; this is not a Core Retail target or offline-stable capability.
         supportedTargets = { Mists = true, Retail = true },
         title = Core:Text("CORE.BEAST_PATHS"),
         relation = "optional-core",
@@ -128,6 +127,7 @@ Core.AddonCatalog = Core.Locale:Bind(function()
         title = Core:Text("CORE.ACTION_HUB"), relation = "core-child",
         icon = "Interface\\AddOns\\YiboTaskHub\\Media\\YiboTaskHubIcon-128",
         description = Core:Text("CORE.TASK_HUB_SOURCE_TARGETS"),
+        projectURL = "https://www.curseforge.com/wow/addons/yibotaskhub-action-hub",
     }
     local target = Core._private and Core._private.target
     local policies = target and target.addons
@@ -137,7 +137,9 @@ Core.AddonCatalog = Core.Locale:Bind(function()
         -- Installed files and an enabled checkbox do not establish target support.
         local policy = policies[addon.name]
         if policy and addon.supportedTargets and addon.supportedTargets[target.id] then
+            if policy.titleKey then addon.title = Core:Text(policy.titleKey) end
             if policy.descriptionKey then addon.description = Core:Text(policy.descriptionKey) end
+            addon.relation = policy.relation or addon.relation
             if not Core.Client:ReadAddon(addon.name).installed then
                 addon.icon = "Interface\\AddOns\\YiboCore\\Media\\YiboCoreIcon"
             end

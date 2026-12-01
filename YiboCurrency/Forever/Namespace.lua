@@ -1,4 +1,4 @@
-local Addon = { NAME = "YiboCurrency", VERSION = "0.2.1", PAGE_ID = "currency" }
+local Addon = { NAME = "YiboCurrency", VERSION = "0.2.2", PAGE_ID = "currency" }
 _G.YiboCurrency = Addon
 Addon.Frame = CreateFrame("Frame")
 function Addon:T(key, ...) return _G.YiboCore.Locale:Get(self.NAME, key, ...) end

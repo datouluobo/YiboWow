@@ -231,7 +231,26 @@ for _, target in ipairs({ 'Forever', 'Mists', 'Retail' }) do
             Check(frame.nav:GetWidth() == navWidth, 'switching navigation groups keeps the left divider fixed')
         end
         view:ShowPage('about'); flush()
+        local about = frame.instances.about
+        local expectedCount = ({ Mists = 14, Forever = 9, Retail = 1 })[target]
+        Check(#about.addonRows == expectedCount, 'About lists every supported project for the current target')
+        Check(about.hero.title:GetText():find(core:GetVersion(), 1, true)
+            and about.hero.metadata:GetText():find(core:Text('CORE.ABOUT_TARGET_' .. target:upper()), 1, true),
+            'About shows the running version and localized client target')
+        if target == 'Forever' then
+            local rows = about.addonRowsByName
+            Check(rows.YiboAltoBoss.name:GetText() == core:Text('CORE.ABOUT_FOREVER_ALTOBOSS')
+                and rows.YiboQuestBlocker and rows.YiboAutoOpen.relation == 'core-child',
+                'Forever includes the three missing projects and the target-specific dependency')
+        elseif target == 'Mists' then
+            Check(about.addonRowsByName.YiboTaskHub.linkButton and about.addonRowsByName.YiboAutoOpen.isOptionalCore,
+                'Mists exposes the TaskHub project link and preserves optional Core integration for AutoOpen')
+        end
         view:ShowPage('help'); flush()
+        local help = frame.instances.help
+        Check(#help.cards == expectedCount + 1, 'Help covers the current target and includes Core controls')
+        Check(help.notes[1]:GetText():find(core:Text('CORE.CHOOSE_A_BUSINESS_PAGE_ON_THE_LEFT'), 1, true),
+            'Help describes the current account window controls')
         view:ShowPage('overview'); flush()
         Fixed('built-in pages share the same shell')
         Check(writes == 0, 'normal page, settings and refresh routes never resize the shell')

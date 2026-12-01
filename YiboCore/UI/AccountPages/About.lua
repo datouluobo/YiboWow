@@ -35,6 +35,11 @@ local function SetAboutLinkOpen(parent, target)
 end
 
 local CORE_PROJECT_URL = "https://www.curseforge.com/wow/addons/yibocore"
+local TARGET_LABELS = {
+    Mists = "CORE.ABOUT_TARGET_MISTS",
+    Forever = "CORE.ABOUT_TARGET_FOREVER",
+    Retail = "CORE.ABOUT_TARGET_RETAIL",
+}
 
 local function FormatVersion(version)
     if version == nil then return "" end
@@ -173,12 +178,10 @@ local function CreateAbout(parent)
     parent.hero.status:SetJustifyH("RIGHT")
     parent.hero.status:SetPoint("TOPRIGHT", -18, -22)
     parent.hero.metadata = AddText(parent.hero, "GameFontNormalSmall", Theme.Font.meta, COLORS.muted)
-    parent.hero.metadata:SetJustifyH("RIGHT")
-    parent.hero.metadata:SetPoint("TOPRIGHT", parent.hero.status, "BOTTOMRIGHT", 0, -7)
-    parent.hero.metadata:ClearAllPoints()
     parent.hero.metadata:SetPoint("TOPLEFT", parent.hero.description, "BOTTOMLEFT", 0, -8)
     parent.hero.metadata:SetPoint("RIGHT", -154, 0)
     parent.hero.metadata:SetJustifyH("LEFT")
+    parent.hero.metadata:SetWordWrap(true)
     parent.hero.linkButton = CreateChromeButton(parent.hero, 112, 26, Core:Text("CORE.GET_LINK"))
     parent.hero.linkButton:SetPoint("TOPRIGHT", -18, -74)
     parent.hero.linkBox = CreateFrame("EditBox", nil, parent.hero, "BackdropTemplate")
@@ -222,7 +225,9 @@ local function CreateAbout(parent)
         for _, row in ipairs(container.addonRows) do
             row:SetHeight(math.max(64, 21 + row.name:GetStringHeight() + row.version:GetStringHeight() + row.description:GetStringHeight(), row.badge and 47 + row.badge:GetStringHeight() or 0) + (row.linkBox and row.linkBox:IsShown() and 34 or 0))
         end
-        container.hero:SetHeight(math.max(112, container.hero.description:GetStringHeight() + 82) + (container.hero.linkOpen and 34 or 0))
+        local hero = container.hero
+        local textHeight = hero.title:GetStringHeight() + hero.description:GetStringHeight() + hero.metadata:GetStringHeight()
+        hero:SetHeight(math.max(112, 53 + textHeight) + (hero.linkOpen and 34 or 0))
         local y = container.hero:GetHeight() + Theme.Space.sm
         local groups = {
             { heading = container.childHeading, Matches = function(row) return not row.isIndependent and not row.isOptionalCore end },
@@ -295,7 +300,10 @@ local function RefreshAbout(parent)
         end
     end
     parent.hero.status:SetText(Core:Text("CORE.CONNECTED_302") .. connected .. Core:Text("CORE.ADDONS"))
-    parent.hero.metadata:SetText("Public API v" .. tostring(Core.API_VERSION or "?") .. Core:Text("CORE.DATABASE_SCHEMA_V") .. tostring(Core.Migrations and Core.Migrations.CURRENT_SCHEMA or "?"))
+    local target = Core._private and Core._private.target
+    local label = target and TARGET_LABELS[target.id]
+    parent.hero.metadata:SetText(Core:Text("CORE.ABOUT_BUILD_METADATA", label and Core:Text(label) or Core:Text("CORE.UNKNOWN_STATUS"),
+        tostring(Core.API_VERSION or "?"), tostring(Core.Migrations and Core.Migrations.CURRENT_SCHEMA or "?")))
     parent:LayoutAboutContent()
 end
 

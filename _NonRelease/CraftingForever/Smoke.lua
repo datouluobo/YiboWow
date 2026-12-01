@@ -44,7 +44,7 @@ local function Boot(saved,configure,defaultManifest,language)
     return e,c,e.YiboCrafting,fire,Flush,d
 end
 local e,c,a,fire,flush,d=Boot()
-Check(a.initialized and a.VERSION=="0.3.0" and c:IsInitialized() and c:CheckAPIVersion(14),"Crafting and compatible Core target manifests start")
+Check(a.initialized and a.VERSION=="0.3.1" and c:IsInitialized() and c:CheckAPIVersion(14),"Crafting and compatible Core target manifests start")
 Check(e.YiboCraftingDB.sentinel=="mists" and not e.YiboCraftingDB.characters,"Mists store untouched")
 Check(a.RecipeCatalog[165][1294289] and not a.RecipeCatalog.catalogVersion
     and not a.GoalTargets and not a.RecipeStateScanner,"only the Forever reference catalog is loaded")

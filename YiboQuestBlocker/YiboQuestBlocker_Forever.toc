@@ -6,7 +6,7 @@
 ## Notes-zhCN: 管理账号和角色任务规则，在接取前提示命中任务。
 ## Notes-zhTW: 管理帳號和角色任務規則，在接取前提示命中任務。
 ## Author: Reasonix
-## Version: 0.2.0
+## Version: 0.2.1
 ## IconTexture: Interface\AddOns\YiboQuestBlocker\Media\YiboQuestBlockerIcon-128
 ## SavedVariables: YiboQuestBlockerForeverDB
 ## RequiredDeps: YiboCore

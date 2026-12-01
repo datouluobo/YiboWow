@@ -2,7 +2,7 @@ local ADDON_NAME, Addon = ...
 
 _G.YiboTaskHub = Addon
 Addon.NAME = ADDON_NAME
-Addon.VERSION = "0.7.0"
+Addon.VERSION = "0.7.1"
 -- This package is Mists-only. The actual client identity is checked before
 -- YiboTaskHubDB is touched or anything is registered with Core.
 Addon.MatchesTarget = type(WOW_PROJECT_MISTS_CLASSIC) == "number" and WOW_PROJECT_ID == WOW_PROJECT_MISTS_CLASSIC
