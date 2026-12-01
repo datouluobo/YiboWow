@@ -183,6 +183,13 @@ local function Run(target, language)
         local context = view:BuildContext(view._pages["vault-items"])
         context.characters = { core.Characters:GetCurrent({ identityOnly = true }) }
         vault.browse.normal.owner = core.Characters:GetCurrentID()
+        local normalMinimum = core.UITheme.Geometry.accountMinimumWidth
+        assert(view:SetWindowDimension("width", normalMinimum))
+        assert(frame:GetWidth() == normalMinimum and vault.rosterScroll:IsShown(),
+            "Forever Vault retains its roster at the real outer-window minimum")
+        view:ResetWindowSize()
+        local screenWidth = env.UIParent:GetWidth()
+        env.UIParent:SetWidth(620)
         context.surfaceAvailableWidth = 470
         addon.AccountPage:Refresh(vault, context)
         local dropdown = vault.guildTabDropdown
@@ -196,6 +203,7 @@ local function Run(target, language)
         addon.AccountPage:Refresh(vault, context)
         assert(dropdown.value == 8 and dropdown.label:GetText():find(addon:T("GUILD.TAB_STALE", "Guild Material 8"), 1, true),
             "the selected guild tab retains its cached status")
+        env.UIParent:SetWidth(screenWidth)
         context.surfaceAvailableWidth = 640
         addon.AccountPage:Refresh(vault, context)
         assert(not vault.ownerPicker:IsShown() and vault.rosterScroll:IsShown()

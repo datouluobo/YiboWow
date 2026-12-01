@@ -9,6 +9,7 @@ function Addon:Initialize()
     if not self.Core:HasCapability("account-surface-budget", 2) or not self.Core:HasCapability("account-character-admission", 1)
         or not self.Core:HasCapability("account-surface-realm-scope", 1)
         or type(self.Core.AccountView.GetVisibleCharacters) ~= "function"
+        or type(self.Core.AccountView.GetWindowSizeSettings) ~= "function"
         or type(self.Core.UITheme.CreateCheckbox) ~= "function"
         or type(self.Core.UITheme.CreateDropdown) ~= "function"
         or type(self.Core.UITheme.GetCharacterNameColor) ~= "function" then

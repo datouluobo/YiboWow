@@ -425,6 +425,7 @@ function Page:Refresh(parent, context)
     local rosterDetailLeft = rosterWidth + inset + Theme.Space.sm
     local gridWidthWithRoster = width - rosterDetailLeft - inset - Theme.Geometry.scrollbarGutter
     local compact = Layout:GridColumns(gridWidthWithRoster, slotSize, gridGeometry.gap, gridGeometry.inset) < rosterMinimumGridColumns
+        and Core.AccountView:GetWindowSizeSettings().width < Theme.Geometry.accountMinimumWidth
     parent.compactRoster = compact
     local left = compact and inset or rosterDetailLeft
     local headerTop = compact and (inset + Theme.Size.standard + rowGap) or inset
