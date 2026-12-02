@@ -174,6 +174,7 @@ function U:Entries()
                     local entry = { address = candidate.address, label = candidate.label, sources = {}, key = key }
                     seen[key] = entry; entries[#entries + 1] = entry
                 end
+                if candidate.friendSource then seen[key].friendSource = candidate.friendSource end
                 seen[key].sources[#seen[key].sources + 1] = source.label
             end
             end
@@ -312,6 +313,16 @@ function U:Refresh()
                 if not entry.address then return end
                 GameTooltip:SetOwner(control, "ANCHOR_RIGHT"); GameTooltip:SetText((R:Escape(Addon.Compose:NativeRecipient(entry.address))))
                 if entry.sources then GameTooltip:AddLine(table.concat(entry.sources, Addon:T("UI.TEXT_0078")), 0.8, 0.85, 0.83, true) end
+                if entry.friendSource then
+                    GameTooltip:AddLine(Addon:T("RECIPIENT.WOW_FRIEND"), 0.8, 0.85, 0.83, true)
+                end
+                if Addon.Target and Addon.Target.id == "Forever" then
+                    local faction = R:GetFaction(entry.address)
+                    if faction then
+                        local label = Addon:T(faction == "Alliance" and "RECIPIENT.ALLIANCE" or "RECIPIENT.HORDE")
+                        GameTooltip:AddLine(Addon:T("RECIPIENT.FACTION", label), 0.8, 0.85, 0.83, true)
+                    end
+                end
                 if U.source == "accountFriends" then
                     for _, owner in ipairs(R:FriendOwners(entry.address)) do GameTooltip:AddLine(R:Escape(owner), 0.8, 0.85, 0.83, true) end
                     GameTooltip:AddLine(Addon:T("UI.TEXT_0144"), 0.55, 0.78, 0.78, true)
@@ -322,7 +333,9 @@ function U:Refresh()
         end
         local entry = entries[first + index - 1] or { label = Addon:T("UI.TEXT_0380"), disabled = true }
         row.entry = entry; row:ClearAllPoints(); row:SetPoint("TOPLEFT", GAP, -(header + (index - 1) * ROW))
-        row:SetWidth(width - GAP * 2); row:SetText(entry.address and R:Label(entry) or R:Escape(entry.label) .. (entry.source and " ›" or ""))
+        local text = entry.address and R:Label(entry) or R:Escape(entry.label) .. (entry.source and " ›" or "")
+        if entry.friendSource then text = Addon:T("RECIPIENT.ROW_WOW_FRIEND", text) end
+        row:SetWidth(width - GAP * 2); row:SetText(text)
         row:SetEnabled(not entry.disabled); row:SetState(entry.disabled and "disabled" or "default"); row:Show()
     end
     for index = visible + 1, #p.rows do p.rows[index].entry = nil; p.rows[index]:Hide() end

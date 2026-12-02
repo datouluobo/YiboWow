@@ -20,3 +20,16 @@ function Addon.Compose:PrepareSendAction()
     -- Retain the client's button handler and native transfer confirmation.
     return function() button:Click("LeftButton") end
 end
+
+function Addon.Compose:InstallRuleSendConfirmation()
+    -- The secure dialog enables the native send button again when it closes.
+    local frame = Addon.Frame
+    for _, event in ipairs({ "SECURE_TRANSFER_CONFIRM_SEND_MAIL", "SECURE_TRANSFER_CANCEL" }) do
+        pcall(frame.RegisterEvent, frame, event)
+    end
+    if hooksecurefunc and SendMailFrame_EnableSendMailButton then
+        hooksecurefunc("SendMailFrame_EnableSendMailButton", function()
+            Addon.RuleSendController:NativeConfirmationClosed()
+        end)
+    end
+end

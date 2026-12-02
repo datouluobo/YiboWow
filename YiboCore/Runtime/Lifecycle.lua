@@ -30,6 +30,9 @@ end
 frame:SetScript("OnEvent", function(_, event, arg1)
     if event == "ADDON_LOADED" then
         if arg1 == Core:GetAddonName() and not Core:IsInitialized() then Core:Initialize() end
+        if Core:IsInitialized() and (arg1 == "Blizzard_SocialUI" or arg1 == "Blizzard_FriendsFrame" or arg1 == "Blizzard_UIPanels_Game") then
+            Core._private.friendPresenceUI:Install()
+        end
         return
     end
     if not Core:IsInitialized() then return end

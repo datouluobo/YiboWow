@@ -5,7 +5,7 @@
 ## Notes: Shared runtime and account data foundation for Yibo WoW addons.
 ## Notes-zhCN: Yibo 系列插件的运行时与账号数据基础框架。
 ## Author: YiboSoft
-## Version: 1.16.0
+## Version: 1.16.3
 ## IconTexture: Interface\AddOns\YiboCore\Media\YiboCoreIcon-128
 ## SavedVariables: YiboCoreDB
 ## OptionalDeps: LibDataBroker-1.1
@@ -25,6 +25,7 @@ Locales\enUS.lua
 Runtime\Registry.lua
 Runtime\SettingsRegistry.lua
 Runtime\Events.lua
+Runtime\FriendPresence.lua
 Runtime\Client.lua
 Common\ClientReaders.lua
 Mists\Client.lua
@@ -59,6 +60,7 @@ Data\Profile.lua
 Util\LevelFilter.lua
 Util\CharacterSort.lua
 UI\Theme.lua
+UI\FriendPresence.lua
 UI\Input.lua
 UI\ItemConfirmation.lua
 UI\ItemPicker.lua

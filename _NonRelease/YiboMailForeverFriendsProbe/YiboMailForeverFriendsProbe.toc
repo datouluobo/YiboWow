@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: |cff20e070[Yibo]|r Forever Mail Friends Probe
+## Notes: Non-release, read-only friend API samples.
+## Version: 0.1.4
+## SavedVariables: YiboMailForeverFriendsProbeDB
+
+Forever/Probe.lua

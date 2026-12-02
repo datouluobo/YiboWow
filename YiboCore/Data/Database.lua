@@ -14,6 +14,7 @@ local DEFAULTS = {
     settings = {
         debug = false,
         language = "auto",
+        showFriendPresence = true,
         accountView = {
             point = "CENTER",
             relativePoint = "CENTER",

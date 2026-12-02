@@ -101,6 +101,34 @@ MailFrame.shown = true
 MailFrame.numTabs, MailFrame.selectedTab = 2, 1
 U:Install(); U:Open(); assert(U.active and U.root:IsShown() and not SendMailMailButton:IsShown())
 assert(MailFrame.numTabs == 2 and MailFrame.selectedTab == 1 and secureCalls == 1)
+local savedTarget, savedNativeRecipient, savedMatch, savedState = A.Target, A.Compose.NativeRecipient, C.match, C.state
+A.Target = { id = "Forever" }
+dofile("YiboMail/Forever/Compose.lua")
+local pendingAddress = "Double Name-CN1 Realm 8 PvE"
+C.match = { byRule = {}, groups = {}, conflicts = {}, items = {}, pending = 0,
+    factionIssues = { { rule = { id = "pending", recipient = pendingAddress }, reason = A:T("UI.TEXT_0339") } } }
+C.state = "idle"
+U:Refresh()
+assert(U.root.rows[1].main.label:GetText():match("^Double Name\n"))
+assert(not U.action:IsEnabled() and U.action.label:GetText() == A:T("RULE.FACTION_PENDING"))
+assert(U.status:GetText() == A:T("RULE.FACTION_NEXT") and C.match.factionIssues[1].rule.recipient == pendingAddress)
+A.Target = savedTarget; U:SetActive(false)
+A.Target = { id = "Forever" }; U:SetActive(true)
+local contacts, picker = A.NativeUI.send.contacts, A.RecipientUI
+assert(contacts:IsShown(), "Forever must show the address book in Rule Send")
+local savedScope, draft = C.scope, A.Compose:ReadDraftFields()
+A.Compose:WriteDraftFields({ recipient = "", subject = "", body = "", copper = 0, cod = false })
+contacts:GetScript("OnClick")(contacts)
+assert(picker.popup:IsShown() and picker.onSelect)
+picker.popup.search:SetText("First")
+local selected = assert(picker:Entries()[1])
+picker:Select(selected)
+assert(C.scope.address == "First-Realm" and SendMailNameEditBox:GetText() == "" and C.state == "idle")
+assert(not C.packet and not picker.popup:IsShown(), "Picking a rule recipient must not stage or send")
+C.scope = savedScope
+A.Compose:WriteDraftFields(draft)
+U:SetActive(false)
+A.Target, A.Compose.NativeRecipient, C.match, C.state = savedTarget, savedNativeRecipient, savedMatch, savedState
 U:SetActive(false); assert(not U.root:IsShown() and SendMailMailButton:IsShown())
 -- Exercise every directed transition, including native page 2's early return.
 local N, oldRefreshInbox = A.NativeUI, A.NativeUI.RefreshInbox

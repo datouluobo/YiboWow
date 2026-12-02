@@ -1076,3 +1076,8 @@ Core 在 API14 下提供 `account-compact-layout:2`，包含试点的 v1 测宽�
 2026-11-28 YiboCrafting Forever 的教学物品 Tooltip 使用 CAP-003 ItemResolver:GetInfo 的品质字段，最低 `item-resolver:2`，API14 沿用。旧能力在写库前停止，双端构建预检及 Forever 148 项回放通过，用户确认重载后书名号与品质颜色显示正常。[Crafting 验收](../../YiboCrafting/Docs/Forever-专业与配方最小适配与验收.md#配方来源交叉核对)
 
 2026-12-02 CAP-004 新增 `account-title-control:1`（Core 1.16.0／0.6.0／0.5.0 工作树，API15 不变）：页面经 `context:SetTitleBarControl` 放置的紧凑控件也进入主窗口标题栏，位于窗口按钮组左侧，标题层级按控件宽度避让，切页自动清除；悬停预览行为不变。首个使用方 YiboNPCInteract 把暂停按钮从工具栏移到主窗口与悬停共用的标题栏按钮，自动拒绝/自动放弃移入设置工作台。TitleBarControlSpec 三端 48 项、YNI ForeverSpec 180 项（含 736 宽中英文宽度检查）、CoreEnglishLayout 952 项通过，实机待验。[API 说明](API-v15-附着面板.md#同批能力主窗口标题栏控件account-title-control12026-12-02) · [YNI 规划](../../Docs/YiboNPCInteract-产品规划.md#3-首版范围)
+
+## CAP-015 好友所在信息
+
+- Core 已实现 `friend-presence:1`，最低 API15，Core Mists `1.16.2`、Forever `0.6.2`、Retail `0.5.2`，尚未发布。[接口文档](API-v15-好友所在信息.md)
+- YiboMail Forever `0.4.11-api1` 部分接入。已改由 Core 获取在线好友快照，在写库前检查能力，Mail 保有通讯录和阵营确认。MoP 未消费该能力。2026-12-02 模拟新版与经典好友列表、显示开关及缺能力停止通过。三端实际好友数据和旧包覆盖待验。

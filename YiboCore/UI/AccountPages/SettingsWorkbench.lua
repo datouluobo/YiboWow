@@ -896,6 +896,8 @@ local function RefreshSettings(parent, context)
                 Note(Core:Text("LANGUAGE.PENDING"))
             elseif Core.Locale:GetPreference()=="auto" then Note(Core:Text("LANGUAGE.ACTIVE",Core:Text(Core.Locale:GetLanguage()=="zh" and "LANGUAGE.CHINESE" or "LANGUAGE.ENGLISH"))) end
             Note(Core:Text("LANGUAGE.DESCRIPTION"))
+            local friends = Core._private.friendPresenceUI
+            Check(Core:Text("FRIENDS.SHOW_PRESENCE"), friends:IsEnabled(), function(value) friends:SetEnabled(value) end)
             Heading(Core:Text("ENTRY.HOVER_OPTIONS"))
             Check(Core:Text("ENTRY.HOVER_MAIN"),settings.entry.showPreviewWhileMainWindowOpen,function(value) settings.entry.showPreviewWhileMainWindowOpen=value end)
         elseif section == "bar" then

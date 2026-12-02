@@ -354,6 +354,7 @@ function Native:CreateBasicSend()
     panel.contacts:SetScript("OnClick", function(control)
         local picker = Addon.RecipientUI
         if picker.popup and picker.popup:IsShown() and picker.anchor == control then picker:Hide()
+        elseif Addon.RuleSendUI and Addon.RuleSendUI.active then Addon.RuleSendUI:PickRecipient(control)
         else picker:Open(control) end
     end)
     Tooltip(panel.contacts, Addon:T("UI.TEXT_0338"), Addon:T("UI.TEXT_0325"))

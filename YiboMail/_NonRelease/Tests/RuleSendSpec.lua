@@ -117,7 +117,9 @@ local detach = ClickSendMailItemButton
 ClickSendMailItemButton = function() end
 assert(not C:Select({ kind = 'rule', value = category }) and #A.Compose:GetAttachments() == 1 and sends == 0)
 ClickSendMailItemButton = detach
-assert(C:Select({ kind = 'rule', value = category }) and SendMailNameEditBox:GetText() == 'Warehouse-Realm')
+local warehouseAddress = target == 'Forever' and 'Warehouse' or 'Warehouse-Realm'
+local smithAddress = target == 'Forever' and 'Smith' or 'Smith-Realm'
+assert(C:Select({ kind = 'rule', value = category }) and SendMailNameEditBox:GetText() == warehouseAddress)
 for _, attachment in ipairs(A.Compose:GetAttachments()) do assert(attachment.itemID ~= 2) end
 assert(C:Select({ kind = 'rule', value = item }) and C.state == 'ready' and sends == 0)
 SendMailSubjectEditBox:SetText('manually changed staged draft')
@@ -131,7 +133,7 @@ sends, histories = 0, {}
 bags = beforeRuleClicks
 C:OnEvent('MAIL_CLOSED')
 assert(C:Contact('Warehouse-Realm')); assert(C.state == 'ready' and #A.Compose:GetAttachments() == 2 and sends == 0)
-assert(SendMailNameEditBox:GetText() == 'Warehouse-Realm')
+assert(SendMailNameEditBox:GetText() == warehouseAddress)
 assert(C:Contact('Warehouse-Realm')); assert(C.state == 'sending' and sends == 1)
 assert(not C:Primary() and not C:Contact('Smith-Realm') and sends == 1)
 attached = {}; SendMailSubjectEditBox:SetText('')
@@ -139,7 +141,7 @@ A.Compose:OnEvent('MAIL_SEND_SUCCESS'); C:OnEvent('MAIL_SEND_SUCCESS')
 assert(#histories == 1 and histories[1].state == 'in-transit' and #histories[1].ruleIDs > 0)
 assert(C:Primary() and C.state == 'ready' and #A.Compose:GetAttachments() == 1 and sends == 1)
 -- Switching target stages that target, without sending the previous packet.
-assert(C:Contact('Smith-Realm')); assert(sends == 1 and SendMailNameEditBox:GetText() == 'Smith-Realm')
+assert(C:Contact('Smith-Realm')); assert(sends == 1 and SendMailNameEditBox:GetText() == smithAddress)
 local originalSubject = SendMailSubjectEditBox:GetText()
 SendMailSubjectEditBox:SetText('edited'); assert(not C:Send() and sends == 1)
 assert(C:Undo() and SendMailSubjectEditBox:GetText() == 'edited' and #A.Compose:GetAttachments() == 0)
@@ -350,3 +352,41 @@ assert(C.state == 'invalid' and not C.match.byRule[deletedID] and #C.match.items
 assert(not C:Send() and sends == deletionSends and #A.Compose:GetAttachments() == 1)
 assert(C:Undo() and #A.Compose:GetAttachments() == 0 and not C.owned and sends == deletionSends)
 print('PASS: deleting a staged rule refreshes matching, prevents stale sending and preserves attachment recovery without sending')
+
+if target == 'Forever' then
+    local registered, timers = {}, {}
+    A.Frame = { RegisterEvent = function(_, event) registered[event] = true end }
+    function SendMailFrame_EnableSendMailButton() end
+    C_Timer = { After = function(delay, callback) timers[delay] = callback end }
+    A.Compose:InstallRuleSendConfirmation()
+    assert(registered.SECURE_TRANSFER_CONFIRM_SEND_MAIL and registered.SECURE_TRANSFER_CANCEL)
+    local nativeClick = SendMailMailButton.Click
+    function SendMailMailButton:Click(mouse)
+        nativeClick(self, mouse)
+        C:OnEvent('SECURE_TRANSFER_CONFIRM_SEND_MAIL')
+    end
+    assert(R:Save({ kind = 'item', itemID = 30, recipient = 'Local-Realm' }))
+    assert(C:Contact('Local-Realm') and C.state == 'ready')
+    local firstAttempt = sends + 1
+    assert(C:Send() and sends == firstAttempt and C.waitingNativeConfirmation)
+    local _, enabled = C:ButtonState()
+    assert(not enabled and not C:Send())
+    clock = clock + 30
+    timers[15.01]()
+    C:Tick()
+    assert(C.state == 'sending' and C.notice == A:T('RULE.NATIVE_CONFIRMATION'))
+
+    hooks.SendMailFrame_EnableSendMailButton()
+    C:OnEvent('SECURE_TRANSFER_CANCEL')
+    timers[0]()
+    assert(C.state == 'ready' and not A.Compose.pendingSend and #A.Compose:GetAttachments() == 1)
+
+    assert(C:Send() and sends == firstAttempt + 1 and C.waitingNativeConfirmation)
+    hooks.SendMailFrame_EnableSendMailButton()
+    timers[0]()
+    assert(C.state == 'sending' and not C.waitingNativeConfirmation and C.startedAt == clock)
+    A.Compose:OnEvent('MAIL_SEND_SUCCESS')
+    C:OnEvent('MAIL_SEND_SUCCESS')
+    assert(C.state == 'idle' and not C.sendTicket and not A.Compose.pendingSend and sends == firstAttempt + 1)
+    print('PASS: Forever native confirmation suspends the timeout, preserves a cancelled draft and resumes once without retrying')
+end

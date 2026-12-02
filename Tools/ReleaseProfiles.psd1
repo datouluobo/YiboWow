@@ -272,7 +272,7 @@
                     Interfaces = @(16001)
                     VersionFile = 'Forever/Target.lua'
                     VersionPattern = '^Addon\.VERSION\s*=\s*"([^"]+)"'
-                    RequiredCoreFile = 'Namespace.lua'
+                    RequiredCoreFile = 'Forever/Target.lua'
                     CurseForgeFlavor = 'forever'
                     CurseForgeVersionNames = @('1.60.1')
                     LuaVersion = '5.1'

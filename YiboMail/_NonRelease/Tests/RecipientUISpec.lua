@@ -188,7 +188,7 @@ Click(U.dismiss); assert(not U.home:IsShown())
 panel.contacts.left, panel.contacts.right = nil, nil
 -- Search covers every source even while an unrelated category is expanded.
 R:RecordRecent('First-Realm')
-R:CommitFriends(current, { 'LocalBuddy' }, true)
+R:CommitFriends(current, { 'LocalBuddy' }, true, { LocalBuddy = 'title' })
 R:CommitFriends(other, { 'AccountBuddy' }, true)
 R.guild = { { address = 'GuildOnly-Other' }, { address = 'First-Realm' } }; R:Changed()
 Click(panel.contacts); U:Select({ source = 'characters' })
@@ -199,6 +199,7 @@ Click(panel.contacts); U:Select({ source = 'characters' }); U.popup.search:SetTe
 assert(#U:Entries() == 1 and #U:Entries()[1].sources == 3, 'Global search must merge contacts, recent and guild by address')
 Click(U.home.rows[6]); assert(U.source == 'guild' and U.popup.search:GetText() == 'First' and #U:Entries() == 1)
 U.popup.search:SetText('LocalBuddy'); assert(#U:Entries() == 1 and U:Entries()[1].sources[1] == '角色好友')
+assert(U:Entries()[1].friendSource == 'title' and U.popup.rows[1].label:GetText():find('游戏好友', 1, true))
 U.popup.search:SetText('AccountBuddy'); assert(#U:Entries() == 1 and U:Entries()[1].sources[1] == '账号好友')
 Click(U.popup.filter)
 local globalRealm

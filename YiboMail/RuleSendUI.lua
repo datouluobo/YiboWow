@@ -9,6 +9,9 @@ function U:OpenSettings(id)
     Addon.SendRulesSettings.requestedTab, Addon.SendRulesSettings.requestedRule = "rules", id
     Addon.Core.AccountView:ShowSettings("mail-inbox")
 end
+function U:PickRecipient(control)
+    Addon.RecipientUI:Open(control, nil, function(address) Run(Addon.RuleSendController.ChooseRecipient, address) end)
+end
 function U:Install()
     if self.root or not Addon.NativeUI.send then return end
     local theme, native = Addon.Core.UITheme, Addon.NativeUI
@@ -77,6 +80,7 @@ function U:Layout()
     self.action:SetHeight(theme.Size.compact); self.undo:SetHeight(theme.Size.compact)
     self:LayoutFooter()
     native.send.close:SetFrameLevel(self.root:GetFrameLevel() + 2)
+    if Addon.Target and Addon.Target.id == "Forever" then native.send.contacts:SetFrameLevel(self.root:GetFrameLevel() + 2) end
     native.send.favoriteToggle:SetFrameLevel(self.root:GetFrameLevel() + 2)
 end
 function U:Open()
@@ -84,14 +88,17 @@ function U:Open()
     Addon.NativeUI:SelectMailboxTab("rules")
 end
 function U:SetActive(active)
+    local changed = self.active ~= active
     self.active = active
     if not self.root then return end
+    if changed and Addon.RecipientUI.anchor == Addon.NativeUI.send.contacts then Addon.RecipientUI:Hide() end
     if active then Addon.RuleSendController:ReconcileDraft() end
     Addon.NativeUI:RefreshMailboxTabs()
     self.root:SetShown(active); self.root.manage:SetShown(active); self.action:SetShown(active); self.undo:SetShown(active); self.status:SetShown(active); self.recipient:SetShown(active)
     local send = _G.SendMailMailButton or _G.SendMailSendButton
     if send then send:SetShown(not active) end
-    local controls = { Addon.NativeUI.send.subjectField, Addon.NativeUI.send.contacts }
+    local controls = { Addon.NativeUI.send.subjectField }
+    if not (Addon.Target and Addon.Target.id == "Forever") then controls[#controls + 1] = Addon.NativeUI.send.contacts end
     local body = Addon.Compose:GetBodyEditBox()
     if body then controls[#controls + 1] = body end
     for _, name in ipairs({ "SendMailNameEditBox", "SendMailSubjectEditBox", "MailEditBox", "MailEditBoxScrollBar", "SendMailScrollFrame", "SendMailScrollFrameScrollBar", "SendMailMoneyButton", "SendMailMoney", "SendMailMoneyText", "SendMailSendMoneyButton", "SendMailSendMoneyButtonText", "SendMailCODButton", "SendMailCODButtonText", "SendMailCostMoneyFrame", "SendMailErrorText" }) do
@@ -137,6 +144,7 @@ function U:Refresh()
     self.refreshing = true
     local current = Addon.Recipients:Current()
     local match = c.match or { byRule = {}, conflicts = {}, items = {} }
+    local forever = Addon.Target and Addon.Target.id == "Forever"
     local entries, groups = {}, {}
     for _, rule in ipairs(Addon.SendRules:List()) do
         local staged = false
@@ -221,7 +229,8 @@ function U:Refresh()
             row.main.label:SetHeight(20); row.main.label:SetWordWrap(false)
         elseif entry.factionIssue then
             local issue = entry.factionIssue
-            row.main:SetText(issue.rule.recipient .. "\n" .. issue.reason .. Addon:T("UI.TEXT_0017"))
+            local recipient = forever and Addon.ViewModel:Escape(Addon.Compose:NativeRecipient(issue.rule.recipient)) or issue.rule.recipient
+            row.main:SetText(recipient .. "\n" .. issue.reason .. Addon:T("UI.TEXT_0017"))
             row.main:SetEnabled(true); row.skip:Hide()
             row.main:SetScript("OnClick", function() U:OpenSettings(issue.rule.id) end)
         elseif conflict then
@@ -248,21 +257,31 @@ function U:Refresh()
     self:ReleaseRows(#entries + 1)
     root.content:SetHeight(top); root.scroll:SetContentHeight(top)
     local label, enabled = c:ButtonState()
+    local awaitingFaction
+    if forever and label == Addon:T("UI.TEXT_0248") then
+        local selected = c.scope and c.scope.address and c.scope.value
+        for _, issue in ipairs(match.factionIssues or {}) do
+            if not selected or Addon.Recipients:Key(issue.rule.recipient) == selected then awaitingFaction = true; break end
+        end
+    end
+    if awaitingFaction then label = Addon:T("RULE.FACTION_PENDING") end
     self.action:SetText(label == Addon:T("UI.TEXT_0209") and Addon:T("UI.TEXT_0496") or label == Addon:T("UI.TEXT_0208") and Addon:T("UI.TEXT_0089")
         or label == Addon:T("UI.TEXT_0614") and Addon:T("RULE.MATCH") or label); self.action:SetEnabled(enabled)
     self.action:SetState(enabled and "default" or "disabled")
     self.undo:SetEnabled((c.owned ~= nil or #Addon.Compose:GetAttachments() > 0) and c.state ~= "sending" and c.state ~= "filling")
     self.undo:SetState(self.undo:IsEnabled() and "default" or "disabled")
     local recipient = SendMailNameEditBox and SendMailNameEditBox:GetText() or ""
+    if recipient == "" and c.scope and c.scope.address then recipient = Addon.Compose:NativeRecipient(c.scope.address) end
     self.recipient.value:SetText(recipient ~= "" and Addon.ViewModel:CounterpartLabel(recipient, current) or Addon:T("UI.TEXT_0292"))
     self:Layout()
-    local remaining, packets, last, stacks = #match.items, 0, nil, 0
-    for _, item in ipairs(c:ScopeItems()) do
+    local scopedItems = c:ScopeItems()
+    local remaining, packets, last, stacks = c.scope and c.scope.address and #scopedItems or #match.items, 0, nil, 0
+    for _, item in ipairs(scopedItems) do
         if item.recipient ~= last or stacks >= (ATTACHMENTS_MAX_SEND or 12) then packets = packets + 1; last, stacks = item.recipient, 0 end
         stacks = stacks + 1
     end
     local summary = Addon:T("RULE.STATUS", #Addon.Compose:GetAttachments(), remaining, packets)
-    self.status:SetText(c.notice or summary)
+    self.status:SetText(awaitingFaction and Addon:T("RULE.FACTION_NEXT") or c.notice or summary)
     Addon.Core.UITheme:BindTooltip(self.recipient, Addon:T("UI.TEXT_0402"), { recipient ~= "" and Addon.ViewModel:Escape(recipient) or Addon:T("UI.TEXT_0292"), c.notice or summary })
     Addon.Core.UITheme:BindTooltip(self.action, label, { summary, recipient ~= "" and (Addon:T("UI.TEXT_0340") .. recipient) or Addon:T("UI.TEXT_0582") })
     Addon.NativeUI:RefreshFavoriteButtons()

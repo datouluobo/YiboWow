@@ -4,8 +4,11 @@ Addon.Recipients = R
 Addon.RECIPIENT_SOURCES = {
     { id = "contacts", label = Addon:T("UI.TEXT_0260") }, { id = "characters", label = Addon:T("UI.TEXT_0566") },
     { id = "recent", label = Addon:T("UI.TEXT_0394") }, { id = "friends", label = Addon:T("UI.TEXT_0507") },
-    { id = "accountFriends", label = Addon:T("UI.TEXT_0563") }, { id = "guild", label = Addon:T("UI.TEXT_0139") },
 }
+if not (Addon.Target and Addon.Target.hideAccountFriendSource) then
+    Addon.RECIPIENT_SOURCES[#Addon.RECIPIENT_SOURCES + 1] = { id = "accountFriends", label = Addon:T("UI.TEXT_0563") }
+end
+Addon.RECIPIENT_SOURCES[#Addon.RECIPIENT_SOURCES + 1] = { id = "guild", label = Addon:T("UI.TEXT_0139") }
 R.sources = Addon.RECIPIENT_SOURCES
 local function Trim(value) return type(value) == "string" and value:match("^%s*(.-)%s*$") or "" end
 function R:Current()
@@ -27,6 +30,9 @@ function R:GetFaction(address)
     end
     local fact = (Addon.db.recipientFactions or {})[key]
     if fact and (fact.faction == "Alliance" or fact.faction == "Horde") then return fact.faction, fact.source end
+    local runtime = Addon.RecipientRuntime
+    local faction = runtime and runtime.GetFriendFaction and runtime:GetFriendFaction(normalized)
+    if faction then return faction, "friend" end
 end
 function R:SetFaction(address, faction)
     local normalized, err = self:Normalize(address)
@@ -62,7 +68,9 @@ end
 function R:ObserveSuccessfulMail(address, senderFaction, ordinary)
     if not ordinary or (senderFaction ~= "Alliance" and senderFaction ~= "Horde") then return end
     local normalized = self:Normalize(address)
-    if not normalized or self:GetFaction(normalized) then return end
+    if not normalized then return end
+    local faction, source = self:GetFaction(normalized)
+    if faction and source ~= "friend" then return end
     Addon.db.recipientFactions = Addon.db.recipientFactions or {}
     Addon.db.recipientFactions[self:Key(normalized)] = { faction = senderFaction, source = "mail-success", updatedAt = Addon:Now() }
     self:Changed()
@@ -189,23 +197,29 @@ function R:RecordRecent(value)
     while #entries > 20 do table.remove(entries) end
     self:Changed()
 end
-local function SameSet(a, b)
-    for key in pairs(a) do if not b[key] then return false end end
+local function SameSet(a, b, compareValues)
+    for key, value in pairs(a) do if not b[key] or (compareValues and b[key] ~= value) then return false end end
     for key in pairs(b) do if not a[key] then return false end end
     return true
 end
-function R:CommitFriends(character, entries, ready)
+function R:CommitFriends(character, entries, ready, sources)
     if not character then return false end
     if not ready then self:SetFriendStatus(Addon:T("UI.TEXT_0215")); return false end
     local addresses = {}
+    local friendSources = sources and {}
     for _, value in ipairs(entries) do
         local address = self:Normalize(value, character.realm)
         if not address then self:SetFriendStatus(Addon:T("UI.TEXT_0216")); return false end
-        addresses[self:Key(address)] = address
+        local key = self:Key(address)
+        addresses[key] = address
+        if friendSources then friendSources[key] = sources[value] end
     end
     local prior = Addon.db.friendsByCharacter[character.id]
     local changed = not prior or not SameSet(prior.addresses or {}, addresses)
-    Addon.db.friendsByCharacter[character.id] = { addresses = addresses, updatedAt = Addon:Now(), realm = character.realm, status = "ready" }
+        or (prior.friendSources == nil) ~= (friendSources == nil)
+        or not SameSet(prior.friendSources or {}, friendSources or {}, true)
+    Addon.db.friendsByCharacter[character.id] = { addresses = addresses, friendSources = friendSources,
+        updatedAt = Addon:Now(), realm = character.realm, status = "ready" }
     self.friendStatus = nil
     if changed then self:Changed(true) elseif Addon.RecipientUI then Addon.RecipientUI:Refresh() end
     return true
@@ -217,9 +231,13 @@ function R:SetFriendStatus(status)
     if Addon.RecipientUI then Addon.RecipientUI:Refresh() end
 end
 function R:ReadFriends(readyEvent)
-    local entries, status = Addon.RecipientRuntime:ReadFriends(readyEvent)
-    if not entries then self:SetFriendStatus(Addon:T(status)); return end
-    self:CommitFriends(self:Current(), entries, true)
+    local runtime, current = Addon.RecipientRuntime, self:Current()
+    local entries, status, sources, factions = runtime:ReadFriends(readyEvent, current)
+    if entries then self:CommitFriends(current, entries, true, sources) else self:SetFriendStatus(Addon:T(status)) end
+    if runtime.UpdateFriendFactions and runtime:UpdateFriendFactions(factions) then
+        if Addon.RuleSendController and Addon.Scanner:IsOpen() then Addon.RuleSendController:QueueScan() end
+        if Addon.SendRulesSettings then Addon.SendRulesSettings:Refresh() end
+    end
 end
 function R:RequestFriends(request)
     if request then
@@ -234,7 +252,8 @@ function R:RequestFriends(request)
     if _G.C_Timer and C_Timer.After then C_Timer.After(0.15, Read) else Read() end
 end
 function R:OnEvent(event)
-    if event == "FRIENDLIST_UPDATE" then self.friendReady = true; self:RequestFriends()
+    local targetEvents = Addon.Target and Addon.Target.friendUpdateEvents
+    if event == "FRIENDLIST_UPDATE" or (targetEvents and targetEvents[event]) then self.friendReady = true; self:RequestFriends()
     elseif event == "PLAYER_ENTERING_WORLD" or event == "MAIL_SHOW" then self:RequestFriends(true)
         if event == "MAIL_SHOW" then self:RequestGuild() end
     elseif event == "GUILD_ROSTER_UPDATE" then self:ReadGuild(); self:Changed() end
@@ -270,6 +289,8 @@ function R:AccountAddresses()
     return keys
 end
 function R:AccountFriends()
+    local runtime = Addon.RecipientRuntime
+    if runtime.UsesTitleFriends and runtime:UsesTitleFriends() then return {} end
     local currentID = (self:Current() or {}).id
     local accounts = self:AccountAddresses()
     local currentFriends = Addon.db.friendsByCharacter[currentID]
@@ -304,9 +325,9 @@ function R:Candidates(source)
     local cached = self.candidateCache[source]
     if source ~= "characters" and cached and cached.currentID == currentID and cached.accounts == accounts then return cached.entries end
     local entries, seen = {}, {}
-    local function Add(value, label, class)
+    local function Add(value, label, class, friendSource)
         local address = self:Normalize(value)
-        if address and not seen[self:Key(address)] then seen[self:Key(address)] = true; entries[#entries + 1] = { address = address, label = label, class = class, key = self:Key(address) } end
+        if address and not seen[self:Key(address)] then seen[self:Key(address)] = true; entries[#entries + 1] = { address = address, label = label, class = class, key = self:Key(address), friendSource = friendSource } end
     end
     if source == "contacts" or source == "recent" then
         if source == "contacts" then self.invalidContacts = 0 end
@@ -324,7 +345,14 @@ function R:Candidates(source)
         for _, character in ipairs(characters) do if not current or character.id ~= current.id then Add(character.name .. "-" .. character.realm, nil, character.class) end end
     elseif source == "friends" then
         local snapshot = Addon.db.friendsByCharacter[(self:Current() or {}).id]
-        if snapshot then for key, address in pairs(snapshot.addresses) do if not accounts[key] then Add(address) end end end
+        local runtime = Addon.RecipientRuntime
+        local modern = runtime.UsesTitleFriends and runtime:UsesTitleFriends()
+        if snapshot and (not modern or snapshot.friendSources) then
+            for key, address in pairs(snapshot.addresses) do
+                local friendSource = snapshot.friendSources and snapshot.friendSources[key]
+                if not accounts[key] and (not modern or friendSource == "title") then Add(address, nil, nil, friendSource) end
+            end
+        end
         table.sort(entries, function(a, b) return self:Key(a.address) < self:Key(b.address) end)
     elseif source == "guild" then entries = self.guild or {} end
     self.candidateCache[source] = { currentID = currentID, accounts = accounts, entries = entries }

@@ -13,6 +13,10 @@ local function CoreReady(core)
         ["account-character-admission"]=1, ["account-surface-budget"]=2, ["account-entry"]=2,
         ["account-surface-realm-scope"]=1, ["pixel-line"]=1}
     if Addon.FEATURES.contacts then capabilities["character-identity"], capabilities["account-identity-context"] = 2, 1 end
+    if Addon.Target and Addon.Target.id == "Forever" then
+        capabilities["friend-presence"] = 1
+        if not Methods(core.FriendPresence, {"UsesTitleFriends", "ReadFriends"}) then return false end
+    end
     if Addon.FEATURES.send then capabilities["item-picker"] = 2 end
     for name, minimum in pairs(capabilities) do if not core:HasCapability(name, minimum) then return false end end
     return Methods(core.Locale, {"Get", "Register"})
@@ -89,7 +93,10 @@ local function Initialize(core)
     end
     if not state.hooks then
         if Addon.FEATURES.collect then Addon.Scanner:InstallHooks(); Addon.Queue:Install() end
-        if Addon.FEATURES.send then Addon.Compose:Install() end
+        if Addon.FEATURES.send then
+            Addon.Compose:Install()
+            if Addon.FEATURES.rules and Addon.Compose.InstallRuleSendConfirmation then Addon.Compose:InstallRuleSendConfirmation() end
+        end
         if Addon.FEATURES.collect or Addon.FEATURES.send then Addon.NativeUI:Install() end
         state.hooks=true
     end
@@ -102,8 +109,8 @@ function Addon:Initialize()
     local core = _G.YiboCore
     if not CoreReady(core) then
         if core and core.Print and not (core.Locale and core.Locale.Get) then
-            core:Print("YiboMail requires a matching YiboCore with API 14 and the required mail capabilities.")
-        else self:Print(self:T("BOOTSTRAP.UPGRADE_CORE")) end
+            core:Print(string.format("YiboMail requires a matching YiboCore with API %d and the required mail capabilities.", self.REQUIRED_CORE_API))
+        else self:Print(self:T(self.Target and self.Target.id == "Forever" and "BOOTSTRAP.UPGRADE_CORE_FOREVER" or "BOOTSTRAP.UPGRADE_CORE")) end
         return false
     end
     self.Core, self._initializing = core, true
