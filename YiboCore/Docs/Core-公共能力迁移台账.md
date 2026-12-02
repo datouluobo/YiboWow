@@ -1,3 +1,9 @@
+2026-12-01 CAP-004／附着面板：YiboNPCInteract（MoP 4.0.0／无限 1.0.0 工作树）成为 `attached-panel:1` 的首个使用者，状态为部分接入。启动门槛为 API15 + `attached-panel:1` + `Core.AttachedPanel.Register`，注册 `YiboNPCInteract.npc`（宿主 GossipFrame、QuestFrame，关闭宿主后保留），任务行只用 Core 文本、复选框、行色和像素线。Core 未改动。离线 NPCPanelSpec MoP 48 项、无限 51 项和两端构建预检通过，实机待验。[规划第 3 步](../../Docs/YiboNPCInteract-产品规划.md#5-开发顺序)
+
+2026-12-01 CAP-009／关于页：`AddonCatalog` 条目新增可选 `installName`，`AddonStatus:Get(name, installName)` 向后兼容，关于页按安装目录读取状态与打包版本。首个使用者为 YiboNPCInteract（Core 内部 owner 仍为 `YiboQuestBlocker`）。Core 回归通过，实机待验。
+
+2026-12-01 CAP-004 新增 Core 能力 `attached-panel:1`（API15）：业务插件在暴雪原生窗口旁放置入口按钮与展开面板，外框、标题栏、滚动、空态、定位、跟随宿主和生命周期均由 Core 提供，业务只渲染内容。首个使用方 YiboNPCInteract（待接入）。离线 AttachedPanelSpec 63 项与三端构建预检通过，实机待验。[接口](API-v15-附着面板.md)
+
 2026-11-18 YiboMail Forever发件扩展：CAP-003接入既有item-picker:2/CreateItemPicker，CAP-007接入character-identity:2与account-identity-context:1用于联系人/规则；API13及对应能力/方法在写库前检查，不保留并行回退。CAP-004/009继续复用托管页面/设置和owner资源。Vault Forever经Core.Contracts消费mail.items v1.1离线角色在途；未新增Core公共API。真实Mail/Vault清单发送/失败/在途与隔离、双目标规则专项及缺依赖回归通过；金币发送继续客户端原生确认。实机与覆盖恢复待验，部分接入。见[Mail整体记录](../../YiboMail/Docs/Forever-整体适配方案-2026-11-17.md)。
 
 2026-11-30 CAP-004 前端候选 YiboTodo Mists 1.3.1 沿用 API14、Core 实际滚动视口与按宽分页，根据当前页角色列与图标列的实际需求分配余量。布林顿仅通过插件原有安全按钮响应当前角色，悬停采用已有本地化字典，CAP-009 增加同键中英文提示。MoP 构建与双语布局离线回放通过，实机待验。[验证范围](../../_NonRelease/CoreEnglishLayout/README.md#mop-账号待办的页宽和布林顿-4000)
@@ -1068,3 +1074,5 @@ Core 在 API14 下提供 `account-compact-layout:2`，包含试点的 v1 测宽�
 2026-11-28 YiboCrafting 双端成品交互共用后继续通过 CAP-003 ItemResolver:GetInfo 取原生链接，MoP 补方法检查，现有 API14／`item-resolver:1` 沿用。CAP-005／008 的 MoP 目标适配包在共用按钮外层，既有手势优先。双端离线通过，实机待验。[Crafting 验收](../../YiboCrafting/Docs/Forever-专业与配方最小适配与验收.md#双端共用成品图标和链接)
 
 2026-11-28 YiboCrafting Forever 的教学物品 Tooltip 使用 CAP-003 ItemResolver:GetInfo 的品质字段，最低 `item-resolver:2`，API14 沿用。旧能力在写库前停止，双端构建预检及 Forever 148 项回放通过，用户确认重载后书名号与品质颜色显示正常。[Crafting 验收](../../YiboCrafting/Docs/Forever-专业与配方最小适配与验收.md#配方来源交叉核对)
+
+2026-12-02 CAP-004 新增 `account-title-control:1`（Core 1.16.0／0.6.0／0.5.0 工作树，API15 不变）：页面经 `context:SetTitleBarControl` 放置的紧凑控件也进入主窗口标题栏，位于窗口按钮组左侧，标题层级按控件宽度避让，切页自动清除；悬停预览行为不变。首个使用方 YiboNPCInteract 把暂停按钮从工具栏移到主窗口与悬停共用的标题栏按钮，自动拒绝/自动放弃移入设置工作台。TitleBarControlSpec 三端 48 项、YNI ForeverSpec 180 项（含 736 宽中英文宽度检查）、CoreEnglishLayout 952 项通过，实机待验。[API 说明](API-v15-附着面板.md#同批能力主窗口标题栏控件account-title-control12026-12-02) · [YNI 规划](../../Docs/YiboNPCInteract-产品规划.md#3-首版范围)

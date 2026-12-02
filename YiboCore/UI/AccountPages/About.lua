@@ -276,7 +276,7 @@ local function RefreshAbout(parent)
         unavailable = Core:Text("CORE.ADDON_STATUS_UNAVAILABLE"),
     }
     for _, addon in ipairs(ABOUT_ADDONS) do
-        local status = Core.AddonStatus and Core.AddonStatus:Get(addon.name) or {}
+        local status = Core.AddonStatus and Core.AddonStatus:Get(addon.name, addon.installName) or {}
         local row = parent.addonRowsByName[addon.name]
         if row then
             local installedVersion = FormatVersion(status.installedVersion)

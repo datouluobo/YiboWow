@@ -1,0 +1,138 @@
+{
+  "source": "Docs/Design/YiboNPCInteract-Logo/redesign7/YNI-L1-1024.png",
+  "files": [
+    "YiboNPCInteractIcon-16.png",
+    "YiboNPCInteractIcon-16.tga",
+    "YiboNPCInteractIcon-24.png",
+    "YiboNPCInteractIcon-32.png",
+    "YiboNPCInteractIcon-32.tga",
+    "YiboNPCInteractIcon-64.png",
+    "YiboNPCInteractIcon-64.tga",
+    "YiboNPCInteractIcon-128.png",
+    "YiboNPCInteractIcon-128.tga",
+    "YiboNPCInteractIcon-512.png",
+    "YiboNPCInteractIcon-512.tga",
+    "YiboNPCInteractIcon-1024.png",
+    "YiboNPCInteractIcon-1024.tga",
+    "YiboNPCInteractIcon-master.png",
+    "YiboNPCInteractIcon.png",
+    "YiboNPCInteractIcon.tga",
+    "YiboNPCInteractLogo.png",
+    "YiboNPCInteractLogo.tga"
+  ],
+  "checks": [
+    {
+      "size": 16,
+      "w": 16,
+      "h": 16,
+      "channels": 4,
+      "edgeAlphaMax": 0,
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "size": 24,
+      "w": 24,
+      "h": 24,
+      "channels": 4,
+      "edgeAlphaMax": 0,
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "size": 32,
+      "w": 32,
+      "h": 32,
+      "channels": 4,
+      "edgeAlphaMax": 0,
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "size": 64,
+      "w": 64,
+      "h": 64,
+      "channels": 4,
+      "edgeAlphaMax": 0,
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "size": 128,
+      "w": 128,
+      "h": 128,
+      "channels": 4,
+      "edgeAlphaMax": 0,
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "size": 512,
+      "w": 512,
+      "h": 512,
+      "channels": 4,
+      "edgeAlphaMax": 0,
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "size": 1024,
+      "w": 1024,
+      "h": 1024,
+      "channels": 4,
+      "edgeAlphaMax": 0,
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "tga": 16,
+      "bytes": 1068,
+      "expected": 1068,
+      "ok": true
+    },
+    {
+      "tga": 32,
+      "bytes": 4140,
+      "expected": 4140,
+      "ok": true
+    },
+    {
+      "tga": 64,
+      "bytes": 16428,
+      "expected": 16428,
+      "ok": true
+    },
+    {
+      "tga": 128,
+      "bytes": 65580,
+      "expected": 65580,
+      "ok": true
+    },
+    {
+      "tga": 512,
+      "bytes": 1048620,
+      "expected": 1048620,
+      "ok": true
+    },
+    {
+      "tga": 1024,
+      "bytes": 4194348,
+      "expected": 4194348,
+      "ok": true
+    }
+  ]
+}

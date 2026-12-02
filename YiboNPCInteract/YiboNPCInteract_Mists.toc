@@ -1,0 +1,33 @@
+## Interface: 50504
+## Title: |cff20e070[Yibo]|r YiboNPCInteract - NPC Interact
+## Title-zhCN: |cff20e070[Yibo]|r YiboNPCInteract NPC交互
+## Title-zhTW: |cff20e070[Yibo]|r YiboNPCInteract NPC互動
+## Notes: NPC interaction helper with quest blocking and automatic rejection for selected quests.
+## Notes-zhCN: NPC交互助手 - 任务屏蔽与自动拒绝指定任务
+## Notes-zhTW: NPC互動助手 - 任務封鎖與自動拒絕指定任務
+## Author: Reasonix
+## Version: 4.0.0
+## IconTexture: Interface\AddOns\YiboNPCInteract\Media\YiboNPCInteractIcon-128
+## SavedVariables: YiboNPCInteractDB
+## RequiredDeps: YiboCore
+## Group: YiboCore
+## LoadOnDemand: 0
+
+Mists\Target.lua
+Common\Transition.lua
+Common\Locale.lua
+Mists\Migrations.lua
+Common\Store.lua
+Common\Rules.lua
+Common\QuestView.lua
+Mists\QuestLog.lua
+Common\NPCCatalog.lua
+Common\NPCChoices.lua
+Common\NPCInteraction.lua
+Common\AutoQuest.lua
+Mists\QuestHandling.lua
+Common\AccountPage.lua
+Common\Settings.lua
+Common\NPCPanel.lua
+Common\CoreIntegration.lua
+Common\Bootstrap.lua

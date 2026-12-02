@@ -609,6 +609,9 @@ local function GetHeaderIdentity(page)
     if not version and addonName == (Core.NAME or "YiboCore") and Core.GetVersion then
         version = Core:GetVersion()
     end
+    -- A renamed addon keeps its Core owner key; the title shows its install name.
+    local displayName = registered and registered.metadata and registered.metadata.displayName
+    if type(displayName) == "string" and displayName ~= "" then addonName = displayName end
     return addonName, tostring(version or "?")
 end
 
@@ -1894,6 +1897,11 @@ function AccountView:SetTitleBarControl(control, width)
     control:ClearAllPoints()
     if scope then
         control:SetPoint("RIGHT", scope, "LEFT", -Theme.Space.sm, 0)
+    elseif not frame.preview and frame.controls then
+        -- Main window (account-title-control:1): the page control sits left
+        -- of the window's own sort/settings/close group, never on top of it.
+        -- SetHeaderIdentity already reserves its width for the identity.
+        control:SetPoint("RIGHT", frame.controls, "LEFT", -Theme.Space.sm, 0)
     else
         control:SetPoint("RIGHT", frame.titleBar, "RIGHT", -Theme.Space.sm, 0)
     end
@@ -2584,3 +2592,6 @@ Core.Capabilities:Register("account-surface-budget", 2)
 Core.Capabilities:Register("account-compact-layout", 2)
 
 Core.Capabilities:Register("account-identity-context", 1)
+-- context:SetTitleBarControl also places one compact page control in the
+-- main window title bar, left of the window's own controls (2026-12-02).
+Core.Capabilities:Register("account-title-control", 1)

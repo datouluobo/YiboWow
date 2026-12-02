@@ -1,0 +1,802 @@
+local YQB = _G.YNI
+local Core = _G.YiboCore
+
+-- Automatic quest accept and turn-in (product plan §3, §4 rules 1-5, C7, C8,
+-- C11, C12).
+--
+-- Two account-wide switches, both off by default.  Only menus that hold
+-- nothing but quests are handled: completable quests are turned in first,
+-- then available quests that are not blocked are accepted, one quest at a
+-- time through its own detail page.  A quest page opened directly (no menu
+-- in this interaction) is handled the same way.  Mixed menus (quests with
+-- gossip options or services) are left alone in this step.
+--
+-- Reward choices, money costs and QUEST_ACCEPT_CONFIRM always stop at the
+-- native UI.  Holding Shift when the interaction starts makes it manual.  A
+-- loaded automatic accept/turn-in addon makes YNI yield.  Blocking always
+-- wins: blocked quests are never selected, accepted or turned in here, and
+-- the existing reject/abandon handling is not touched.
+local Auto = {}
+YQB.AutoQuest = Auto
+
+local MAX_ACTIONS = 24
+-- After our own accept or turn-in the client may close the dialog and show
+-- the NPC's list again a moment later; the same interaction continues then.
+-- The same window bounds how long one selection stays outstanding while its
+-- quest page has not arrived yet.
+local CONTINUE_WINDOW = 5
+
+local session
+local frame
+local trace = false
+
+-- ---------------------------------------------------------------------------
+-- Guarded client access
+-- ---------------------------------------------------------------------------
+
+local function Native(name)
+    local api = YQB.NativeQuestAPI
+    return type(api) == "table" and type(api[name]) == "function" and api[name] or nil
+end
+
+local function Global(name)
+    local fn = _G[name]
+    return type(fn) == "function" and fn or nil
+end
+
+local function Invoke(fn, ...)
+    if not fn then return false end
+    local ok, a, b = pcall(fn, ...)
+    if ok then return true, a, b end
+    return false
+end
+
+local function Read(fn, ...)
+    local ok, a, b = Invoke(fn, ...)
+    if ok then return a, b end
+end
+
+local function Now()
+    local value = Read(Global("GetTime"))
+    return tonumber(value) or 0
+end
+
+local function After(callback)
+    if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+        C_Timer.After(0, callback)
+    else
+        callback()
+    end
+end
+
+local function UnitGuid(unit)
+    local guid = Read(Global("UnitGUID"), unit)
+    if type(guid) == "string" and guid ~= "" then return guid end
+end
+
+-- Quest pages name their giver "questnpc" (Blizzard QuestFrame, Questie and
+-- Leatrix all read that unit there); after the native GossipFrame closed,
+-- "npc" may already be gone when the page arrives.  Shared and escort quests
+-- report another player: never automated.
+local function NPCGuid()
+    local guid = UnitGuid("npc") or UnitGuid("questnpc")
+    if guid and not guid:match("^Player%-") then return guid end
+end
+
+local function ShiftDown()
+    return Read(Global("IsShiftKeyDown")) and true or false
+end
+
+-- A dialog, or a service window (merchant, bank, trainer, flight map) opened
+-- from the same NPC: both keep the interaction open (2026-12-02).  Frame
+-- lists are owned by the shared collector (Common/NPCInteraction.lua).
+local function DialogOpen()
+    local Interaction = YQB.NPCInteraction
+    return Interaction.DialogShown() or Interaction.ServiceShown()
+end
+
+local function CurrentQuestID()
+    local id = tonumber(Read(Native("GetQuestID") or Global("GetQuestID")))
+    return id and id > 0 and id or nil
+end
+
+local function NotifyPanel()
+    if YQB.NPCPanel and YQB.NPCPanel.Refresh then pcall(YQB.NPCPanel.Refresh) end
+end
+
+-- ---------------------------------------------------------------------------
+-- Debug trace (/yni debug, session only)
+-- ---------------------------------------------------------------------------
+
+-- One compact chat line per decision.  Keys are fixed localized texts under
+-- DEBUG.*; arguments are quest IDs, counts and short state codes only.  A
+-- reason argument given as { key, detail } is resolved to its DEBUG.* text
+-- here, so nothing is formatted while the trace is off.
+local function Trace(key, ...)
+    if not trace then return end
+    local args = { ... }
+    for index = 1, select("#", ...) do
+        local value = args[index]
+        if type(value) == "table" then
+            local ok, text = pcall(YQB.T, "DEBUG." .. tostring(value[1]), value[2])
+            args[index] = ok and text or tostring(value[1])
+        end
+    end
+    local ok, line = pcall(YQB.T, "DEBUG." .. key, unpack(args, 1, select("#", ...)))
+    if not ok or type(line) ~= "string" then return end
+    local prefix = YQB.T("DEBUG.PREFIX")
+    if Core and Core.Print then
+        Core:Print(prefix .. line)
+    elseif DEFAULT_CHAT_FRAME then
+        DEFAULT_CHAT_FRAME:AddMessage(prefix .. line)
+    end
+end
+
+function Auto.SetTrace(enabled)
+    trace = enabled == true
+    return trace
+end
+
+function Auto.IsTracing()
+    return trace
+end
+
+-- ---------------------------------------------------------------------------
+-- Third-party automation (plan §3.3, C7)
+-- ---------------------------------------------------------------------------
+
+-- Known automatic accept/turn-in addons.  A loaded addon is treated as
+-- active unless a read-only probe of its live options says its automation is
+-- off.  Nothing of the other addon is changed.
+local function OptionFlag(value)
+    if value == true or value == "On" or value == 1 then return true end
+    if value == false or value == "Off" or value == 0 then return false end
+end
+
+local THIRD_PARTY = {
+    -- !Pig ships auto accept/turn-in off (Config/Default.lua) and stores the
+    -- live switches in PIGA.Interaction.AutoJierenwu / AutoJiaorenwu.
+    { addon = "!Pig", label = "!Pig", active = function()
+        local db = _G.PIGA
+        local interaction = type(db) == "table" and db.Interaction
+        if type(interaction) ~= "table" then return nil end
+        local accept, turnIn = OptionFlag(interaction.AutoJierenwu), OptionFlag(interaction.AutoJiaorenwu)
+        if accept == nil and turnIn == nil then return nil end
+        return accept == true or turnIn == true
+    end },
+    -- NDui QuickQuest: C.db.Misc.AutoQuest (Plugins/QuickQuest.lua:22-24);
+    -- C = ns[2] exported as _G.NDui (Init.lua:140); C.db is NDuiDB or the
+    -- active NDuiPDB profile (Core/GUI.lua:666/672).
+    { addon = "NDui", label = "NDui QuickQuest", active = function()
+        local ns = _G.NDui
+        local config = type(ns) == "table" and ns[2]
+        local db = type(config) == "table" and config.db
+        local misc = type(db) == "table" and db.Misc
+        if type(misc) == "table" then return OptionFlag(misc.AutoQuest) end
+    end },
+    -- Questie: profile.autoAccept.enabled / profile.autocomplete
+    -- (Modules/Auto/AutoQuesting.lua:16,61).
+    { addon = "Questie", label = "Questie", active = function()
+        local questie = _G.Questie
+        local profile = type(questie) == "table" and type(questie.db) == "table" and questie.db.profile
+        if type(profile) ~= "table" then return nil end
+        local acceptTable = type(profile.autoAccept) == "table" and profile.autoAccept or nil
+        local accept = acceptTable and OptionFlag(acceptTable.enabled) or nil
+        local complete = OptionFlag(profile.autocomplete)
+        if accept == nil and complete == nil then return nil end
+        return accept == true or complete == true
+    end },
+    { addon = "Leatrix_Plus", label = "Leatrix Plus", active = function()
+        local db = _G.LeaPlusDB
+        if type(db) == "table" then return OptionFlag(db.AutomateQuests) end
+    end },
+    { addon = "Blitz", label = "Blitz" },
+}
+
+local function IsLoaded(addonName)
+    if type(C_AddOns) == "table" and type(C_AddOns.IsAddOnLoaded) == "function" then
+        return Read(C_AddOns.IsAddOnLoaded, addonName) == true
+    end
+    return Read(Global("IsAddOnLoaded"), addonName) == true
+end
+-- Shared with the Mists compatibility list (Mists/QuestHandling.lua).
+Auto.IsAddOnLoaded = IsLoaded
+
+local function FirstActive(list)
+    for _, entry in ipairs(list) do
+        if IsLoaded(entry.addon) then
+            local active
+            if entry.active then
+                local ok, result = pcall(entry.active)
+                if ok then active = result end
+            end
+            if active ~= false then return entry.label end
+        end
+    end
+end
+
+-- Label of the first loaded and active automatic accept/turn-in addon, or nil.
+function Auto.GetYield()
+    return FirstActive(THIRD_PARTY)
+end
+
+-- Automatic gossip selection of other addons (plan §3.4, §7.1).  Judged
+-- separately from the quest yield: it only stops YNI's gossip options and
+-- services (saved option choices and 服务直达), never its quest handling.
+local function NDuiQuickQuest()
+    local ns = _G.NDui
+    local config = type(ns) == "table" and ns[2]
+    local db = type(config) == "table" and config.db
+    local misc = type(db) == "table" and db.Misc
+    if type(misc) == "table" then return OptionFlag(misc.AutoQuest) end
+end
+
+local DIALOGUE_THIRD_PARTY = {
+    -- !Pig: PIGA.Interaction.AutoDialogue (Config/Default.lua:50, default
+    -- true) selects the only option of a quest-less menu, or the configured
+    -- AutoDialogueIndex (General/Interaction/AutoDialogue.lua:81-95).
+    { addon = "!Pig", label = "!Pig", active = function()
+        local db = _G.PIGA
+        local interaction = type(db) == "table" and db.Interaction
+        if type(interaction) ~= "table" then return nil end
+        return OptionFlag(interaction.AutoDialogue)
+    end },
+    -- NDui QuickQuest selects the only option of a quest-less menu while
+    -- C.db.Misc.AutoQuest is on (Plugins/QuickQuest.lua:50-53, 241-256).
+    { addon = "NDui", label = "NDui QuickQuest", active = NDuiQuickQuest },
+    -- Leatrix Plus "Automate gossip": LeaPlusDB.AutomateGossip
+    -- (Leatrix_Plus.lua:16445/16808); selects the only option with Alt, and
+    -- without Alt for its vendor/banker NPC list (Leatrix_Plus.lua:6969-6974,
+    -- 7036-7063).
+    { addon = "Leatrix_Plus", label = "Leatrix Plus", active = function()
+        local db = _G.LeaPlusDB
+        if type(db) == "table" then return OptionFlag(db.AutomateGossip) end
+    end },
+}
+
+-- Label of the first loaded addon whose automatic gossip is on, or nil.
+function Auto.GetDialogueYield()
+    return FirstActive(DIALOGUE_THIRD_PARTY)
+end
+
+-- ---------------------------------------------------------------------------
+-- Interaction session
+-- ---------------------------------------------------------------------------
+
+local function NewSession(guid)
+    return {
+        guid = guid, manual = ShiftDown(), actions = 0,
+        processed = { turnIn = {}, accept = {} }, done = {},
+    }
+end
+
+local function NPCLabel(guid)
+    local Interaction = YQB.NPCInteraction
+    local id = Interaction and Interaction.ParseNPCID and Interaction.ParseNPCID(guid)
+    return tostring(id or "-")
+end
+
+-- One selected quest whose page has not arrived yet.  It stays outstanding
+-- across repeated list events and a closing dialog for CONTINUE_WINDOW
+-- seconds; after that it no longer blocks the interaction.
+local function Outstanding(current)
+    local expected = current.expected
+    if not expected then return nil end
+    if expected.at and Now() - expected.at > CONTINUE_WINDOW then return nil, expected end
+    return expected
+end
+
+-- The first dialog frame of an interaction decides whether it is manual.
+local function Begin(guid)
+    if session and session.guid == guid then
+        if not session.ended then
+            session.closeTicket = nil
+            return session
+        end
+        -- The NPC's list returning shortly after an accept or turn-in, or the
+        -- page of an outstanding selection arriving late, continues the same
+        -- interaction.  A manual interaction stays manual; an automatic one
+        -- becomes manual if Shift is held now.
+        if session.continueUntil and Now() <= session.continueUntil then
+            session.ended, session.continueUntil, session.closeTicket, session.questChanged = nil, nil, nil, nil
+            -- With one quest left the NPC skips its list and opens that
+            -- quest's page directly (user trace 2026-12-02: 6th of 6 quests
+            -- reported "page not ours").  Until a list shows again, a page
+            -- in the resumed interaction counts as a direct page.
+            session.resumedDirect = true
+            Trace("SESSION_RESUME")
+            if ShiftDown() and not session.manual then
+                session.manual = true
+                Trace("SESSION_MANUAL")
+                NotifyPanel()
+            end
+            return session
+        end
+    end
+    local manual = session and not session.ended and session.manual
+    session = NewSession(guid)
+    Trace("SESSION_NEW", NPCLabel(guid))
+    if session.manual then Trace("SESSION_MANUAL") end
+    if session.manual or manual then NotifyPanel() end
+    return session
+end
+
+-- Gossip -> quest frame switches close one dialog and open the other in the
+-- same frame; the interaction ends only when no dialog is open next frame.
+local function Closed()
+    local current = session
+    if not current or current.ended then return end
+    local ticket = {}
+    current.closeTicket = ticket
+    After(function()
+        if current.closeTicket ~= ticket then return end
+        current.closeTicket = nil
+        if DialogOpen() then return end
+        current.ended = true
+        if not current.halted and not current.manual and (current.awaiting or Outstanding(current)) then
+            -- After our accept/turn-in the list may come back; after our
+            -- selection the quest page may arrive once the gossip closed
+            -- (user test 2026-12-01).  Both continue this interaction.
+            current.continueUntil = Now() + CONTINUE_WINDOW
+        end
+        -- A manual interaction stays manual when the same NPC's list comes
+        -- back right after the player's own accept or turn-in (user test,
+        -- 2026-12-01): releasing Shift must not resume automation mid-visit.
+        -- A plain close (Esc / goodbye) ends it; the next visit is automatic.
+        if current.manual and current.questChanged then current.continueUntil = Now() + CONTINUE_WINDOW end
+        if current.continueUntil then
+            Trace("CLOSED_CONTINUE", CONTINUE_WINDOW)
+        else
+            Trace("CLOSED")
+        end
+        if current.manual and session == current then NotifyPanel() end
+    end)
+end
+
+function Auto.Clear()
+    local manual = session and session.manual
+    session = nil
+    if manual then NotifyPanel() end
+end
+
+-- Why automation does not run for this step, or nil when it may.
+local function Blocked(current, step)
+    if not current then return "SKIP_NONE" end
+    if current.manual then return "SKIP_MANUAL" end
+    if current.halted then return "SKIP_HALTED" end
+    if current.actions >= MAX_ACTIONS then return "SKIP_LIMIT" end
+    local yield = Auto.GetYield()
+    if yield then return "SKIP_YIELD", yield end
+    if YQB.IsProcessingPaused and YQB.IsProcessingPaused() then return "SKIP_PAUSED" end
+    if step == "accept" then
+        if not YQB.IsAutoAcceptEnabled() then return "SKIP_OFF_ACCEPT" end
+    elseif not YQB.IsAutoTurnInEnabled() then
+        return "SKIP_OFF_TURN_IN"
+    end
+end
+
+local function Interacting()
+    local guid = NPCGuid()
+    -- Shared and escort quests report another player as "npc"; only the
+    -- player's own NPC and object interactions are automated.
+    if not guid or guid:match("^Player%-") then return nil end
+    return Begin(guid)
+end
+
+-- ---------------------------------------------------------------------------
+-- Menus
+-- ---------------------------------------------------------------------------
+
+local function GossipOptionCount()
+    local getOptions = Native("GetGossipOptions")
+    if getOptions then
+        local options = Read(getOptions)
+        if type(options) == "table" then return #options end
+        return nil
+    end
+    local count = tonumber(Read(Native("GetNumGossipOptions") or Global("GetNumGossipOptions")))
+    return count
+end
+
+local function Select(current, kind, step, quest)
+    current.processed[step][quest.id] = true
+    -- A quest was handled in this interaction: the service shortcut stays
+    -- off for the rest of it (plan §4 example: quest A + shop).
+    current.questHandled = true
+    current.actions = current.actions + 1
+    current.expected = { id = quest.id, step = step, at = Now() }
+    local name
+    if kind == "gossip" then
+        name = step == "turnIn" and "SelectGossipActiveQuest" or "SelectGossipAvailableQuest"
+    else
+        name = step == "turnIn" and "SelectActiveQuest" or "SelectAvailableQuest"
+    end
+    local argument = kind == "gossip" and quest.id or quest.index
+    if argument == nil or not Invoke(Native(name), argument) then
+        current.expected = nil
+        Trace("SELECT_FAILED", quest.id)
+        return
+    end
+    Trace(step == "turnIn" and "SELECT_TURN_IN" or "SELECT_ACCEPT", quest.id)
+end
+
+-- ---------------------------------------------------------------------------
+-- Gossip options, services and the per-NPC priority list (plan §3.4, §4)
+-- ---------------------------------------------------------------------------
+
+-- Why no gossip option or service may be chosen now, or nil.  `shortcut`:
+-- the option is a service picked by 服务直达 (not by a priority entry), so
+-- that switch must be on.  The quest yield does not apply here; the
+-- dialogue yield does not apply to quests.
+local function DialogueBlocked(current, shortcut)
+    if current.actions >= MAX_ACTIONS then return "SKIP_LIMIT" end
+    local yield = Auto.GetDialogueYield()
+    if yield then return "SKIP_DIALOGUE_YIELD", yield end
+    if YQB.IsProcessingPaused and YQB.IsProcessingPaused() then return "SKIP_PAUSED" end
+    if shortcut and not YQB.IsServiceShortcutEnabled() then return "SKIP_OFF_SERVICE" end
+end
+
+-- One automatic option per interaction (rule 5).  A new gossip layer
+-- arrives as another GOSSIP_SHOW of the same open interaction and is left
+-- alone.  A service window it opens keeps the interaction open until that
+-- window closes too (2026-12-02); nothing is chosen while it is shown.
+local TRACE_TYPES = {
+    gossip = "TYPE_GOSSIP", vendor = "TYPE_VENDOR", banker = "TYPE_BANKER", trainer = "TYPE_TRAINER",
+    taxi = "TYPE_TAXI", binder = "TYPE_BINDER", other = "TYPE_OTHER",
+}
+-- Only selects the option, which opens the window (shop, bank, trainer,
+-- flight map, innkeeper).  Learning, resetting, flight paths, binding and
+-- every confirmation stay with the player.
+local function ChooseOption(current, option, traceKey, rank)
+    current.actions, current.choiceDone = current.actions + 1, true
+    if not YQB.NPCChoices.SelectOption(option) then
+        Trace("OPTION_FAILED", tostring(option.id or option.index or "-"))
+        return
+    end
+    local typeText = { TRACE_TYPES[option.type] or "TYPE_OTHER" }
+    if rank then
+        Trace(traceKey, rank, tostring(option.id or option.index or "-"), typeText)
+    else
+        Trace(traceKey, tostring(option.id or option.index or "-"), typeText)
+    end
+end
+
+local function FindQuest(list, id)
+    local found, count = nil, 0
+    for _, quest in ipairs(list) do
+        if quest.id == id then found, count = quest, count + 1 end
+    end
+    if count == 1 then return found end
+    return nil, count
+end
+
+-- Rule 2 (选项优先级): one priority entry, judged on this menu.  Returns
+-- a runner when the entry matches exactly one item and passes its own
+-- conditions; otherwise nil after tracing why it was skipped.
+local function PriorityRunner(current, kind, rank, entry, available, active, options)
+    if entry.kind == "option" then
+        local matches = YQB.NPCChoices.MatchOptions(entry, options)
+        if #matches == 0 then return Trace("PRIORITY_MISSING", rank) end
+        if #matches > 1 then return Trace("PRIORITY_AMBIGUOUS", rank, #matches) end
+        local reason, detail = DialogueBlocked(current, false)
+        if reason then return Trace("PRIORITY_SKIP", rank, { reason, detail }) end
+        return function() ChooseOption(current, matches[1], "PRIORITY_OPTION", rank) end
+    end
+    local id = tonumber(entry.questID)
+    local step = entry.kind
+    local quest, count = FindQuest(step == "turnIn" and active or available, id)
+    if not quest then
+        if (count or 0) > 1 then return Trace("PRIORITY_AMBIGUOUS", rank, count) end
+        return Trace("PRIORITY_MISSING", rank)
+    end
+    if step == "turnIn" and not quest.isComplete then return Trace("PRIORITY_NOT_READY", rank, id) end
+    if YQB.IsQuestBlocked(id) then return Trace("PRIORITY_BLOCKED", rank, id) end
+    local reason, detail = Blocked(current, step)
+    if reason then return Trace("PRIORITY_SKIP", rank, { reason, detail }) end
+    return function()
+        Trace("PRIORITY_MATCH", rank)
+        current.choiceDone = true
+        Select(current, kind, step, quest)
+    end
+end
+
+-- Takes the first entry, in rank order, that can run; true when one ran.
+local function HandlePriority(current, kind, list, available, active, options)
+    for rank, entry in ipairs(list) do
+        local run = PriorityRunner(current, kind, rank, entry, available, active, options)
+        if run then
+            run()
+            return true
+        end
+    end
+    Trace("PRIORITY_NONE", #list)
+    return false
+end
+
+-- /yni debug: one line per gossip option with the raw client fields, so
+-- unrecognised services (e.g. the weapon master) can be reported and added
+-- to NPCChoices.ICON_TYPES.  Runs before any skip, Shift included.
+local function TraceOptions(kind)
+    if not trace or kind ~= "gossip" then return end
+    for position, option in ipairs(YQB.NPCChoices.ReadOptions() or {}) do
+        local raw = option.raw or {}
+        Trace("OPTION_RAW", position, option.text, tostring(raw.id), tostring(raw.icon), tostring(raw.type),
+            tostring(raw.flags), tostring(raw.status), tostring(raw.overrideIconID),
+            { TRACE_TYPES[option.type] or "TYPE_OTHER" })
+    end
+end
+
+local function HandleList(kind)
+    local current = Interacting()
+    if not current then return end
+    TraceOptions(kind)
+    current.listSeen, current.resumedDirect = true, nil
+    -- A repeated list for the same interaction (the client may send
+    -- GOSSIP_SHOW again before or after our selection) keeps the selection
+    -- outstanding: its page is still coming, and a second quest must not be
+    -- selected meanwhile (user test 2026-12-01).
+    local outstanding, stale = Outstanding(current)
+    if outstanding then
+        Trace("LIST_WAIT", outstanding.id)
+        return
+    end
+    if stale then Trace("WAIT_EXPIRED", stale.id) end
+    current.expected, current.afterTurnIn, current.awaiting = nil, nil, nil
+    if current.manual or current.halted then
+        Trace("LIST_SKIP", { current.manual and "SKIP_MANUAL" or "SKIP_HALTED" })
+        return
+    end
+    -- Plan §4 rule 5: after the one automatic choice of this interaction
+    -- (a gossip option, a service or the saved quest action) the next layer
+    -- is left to the player.
+    if current.choiceDone then
+        Trace("CHOICE_LAYER")
+        return
+    end
+    local Interaction = YQB.NPCInteraction
+    local available, active, options, questOnly
+    if kind == "gossip" then
+        available, active = Interaction.ReadGossipQuests()
+        options = YQB.NPCChoices.ReadOptions()
+        -- Clients without readable options: only a count of zero is a
+        -- quest-only menu; anything else cannot be judged.
+        if options == nil and GossipOptionCount() == 0 then options = {} end
+        questOnly = options ~= nil and #options == 0
+    else
+        available, active = Interaction.ReadGreetingQuests()
+        options = {}
+        -- Every greeting row must be tied to a quest ID, otherwise the menu
+        -- cannot be judged.
+        questOnly = (tonumber(Read(Native("GetNumActiveQuests"))) or 0) == #active
+            and (tonumber(Read(Native("GetNumAvailableQuests"))) or 0) == #available
+    end
+    Trace("LIST", { kind == "gossip" and "KIND_GOSSIP" or "KIND_GREETING" }, #available, #active,
+        { questOnly and "QUEST_ONLY" or "MIXED" })
+    -- Rule 2: the NPC's priority list; the first entry that can run decides
+    -- alone.  When none can, only the single-service rule may still apply.
+    local key = YQB.NPCCatalog.KeyForGUID(current.guid)
+    local list = key and YQB.NPCChoices.GetList(key) or {}
+    if #list > 0 and HandlePriority(current, kind, list, available, active, options) then return end
+    -- Rule 3 (2026-12-02): no quests, exactly one recognised service and
+    -- every other option plain 对话 -> 服务直达 (weapon master: one
+    -- dialogue + one training option).  Two services or any 其它服务 leave
+    -- the menu.
+    local quests = #available + #active
+    if options and quests == 0 and #options > 0 then
+        local service, services, others = nil, 0, 0
+        for _, option in ipairs(options) do
+            if YQB.NPCChoices.SERVICES[option.type] then
+                service, services = option, services + 1
+            elseif option.type ~= "gossip" then
+                others = others + 1
+            end
+        end
+        if services == 1 and others == 0 then
+            if current.questHandled then return Trace("SERVICE_AFTER_QUEST") end
+            local reason, detail = DialogueBlocked(current, true)
+            if reason then return Trace("SERVICE_SKIP", { reason, detail }) end
+            return ChooseOption(current, service, "SERVICE_OPEN")
+        end
+        if #options == 1 and services == 0 then return Trace("OPTION_PLAIN") end
+        if services > 0 then Trace("SERVICE_NOT_SINGLE", services, others) end
+    end
+    -- Rule 4 (2026-12-02, user decision): quests first.  When the priority
+    -- list had nothing to run, or there is none, quests in the menu are
+    -- turned in / accepted like a quest-only menu (C11), also when the menu
+    -- has gossip or service options too (a one-off quest NPC usually has a
+    -- chat line as well).  Options are never touched by this path.
+    if quests == 0 then
+        if options and #options > 0 and not questOnly then Trace("NEEDS_CHOICE", #options) end
+        return
+    end
+    if not questOnly then Trace("QUESTS_FIRST", #options) end
+    if not Blocked(current, "turnIn") then
+        for _, quest in ipairs(active) do
+            if quest.isComplete and not current.processed.turnIn[quest.id] and not YQB.IsQuestBlocked(quest.id) then
+                return Select(current, kind, "turnIn", quest)
+            end
+        end
+    end
+    local reason, detail = Blocked(current, "accept")
+    if reason then return Trace("LIST_SKIP", { reason, detail }) end
+    for _, quest in ipairs(available) do
+        if not current.processed.accept[quest.id] and not YQB.IsQuestBlocked(quest.id) then
+            return Select(current, kind, "accept", quest)
+        end
+    end
+    Trace("LIST_DONE")
+end
+
+-- ---------------------------------------------------------------------------
+-- Quest pages
+-- ---------------------------------------------------------------------------
+
+-- Our own selection, or a quest page the client opened directly (no menu in
+-- this interaction, or the NPC offering a follow-up after our turn-in).  A
+-- page for another quest than the one we selected stops the interaction.
+local function Owns(current, id, step)
+    local expected = Outstanding(current)
+    if expected then
+        if expected.id == id and expected.step == step then return true end
+        current.halted = true
+        Trace("PAGE_OTHER", id, expected.id)
+        return false
+    end
+    -- After the one automatic choice of this interaction only the chosen
+    -- quest's own pages are handled (plan §4 rule 5): no follow-up offer,
+    -- and no quest page behind a chosen gossip option.
+    if current.choiceDone then
+        Trace("PAGE_NOT_OURS", id)
+        return false
+    end
+    if step == "accept" and (not current.listSeen or current.afterTurnIn == true or current.resumedDirect) then return true end
+    if step == "turnIn" and (not current.listSeen or current.resumedDirect) then return true end
+    Trace("PAGE_NOT_OURS", id)
+    return false
+end
+
+-- Common gate of the three quest pages; returns the session and quest ID.
+local function PageGate(step, event)
+    local current = Interacting()
+    if not current then
+        Trace("PAGE_NO_NPC", event)
+        return
+    end
+    if current.manual or current.halted then
+        Trace("PAGE_SKIP", event, { current.manual and "SKIP_MANUAL" or "SKIP_HALTED" })
+        return
+    end
+    local id = CurrentQuestID()
+    if not id then
+        Trace("PAGE_NO_ID", event)
+        return
+    end
+    if not Owns(current, id, step) then return end
+    local reason, detail = Blocked(current, step)
+    if reason then
+        Trace("PAGE_SKIP", event, { reason, detail })
+        return
+    end
+    if YQB.IsQuestBlocked(id) then
+        Trace("PAGE_BLOCKED", id)
+        return
+    end
+    return current, id
+end
+
+local function Detail()
+    local current, id = PageGate("accept", "QUEST_DETAIL")
+    if not current or current.done["accept:" .. id] then return end
+    -- Quests the client already accepted on its own only need the frame closed.
+    if Read(Global("QuestGetAutoAccept")) then
+        Trace("ACCEPT_AUTO", id)
+        return
+    end
+    current.done["accept:" .. id], current.processed.accept[id] = true, true
+    current.questHandled = true
+    current.actions, current.awaiting, current.expected = current.actions + 1, true, nil
+    Trace("ACCEPT", id)
+    Invoke(Global("AcceptQuest"))
+end
+
+local function Progress()
+    local current, id = PageGate("turnIn", "QUEST_PROGRESS")
+    if not current or current.done["complete:" .. id] then return end
+    if not Read(Global("IsQuestCompletable")) then
+        current.halted = true
+        Trace("HALT_INCOMPLETE", id)
+        return
+    end
+    current.done["complete:" .. id], current.processed.turnIn[id] = true, true
+    current.actions = current.actions + 1
+    current.expected = { id = id, step = "turnIn", at = Now() }
+    Trace("COMPLETE", id)
+    Invoke(Global("CompleteQuest"))
+end
+
+local function Reward()
+    local current, id = PageGate("turnIn", "QUEST_COMPLETE")
+    if not current or current.done["reward:" .. id] then return end
+    local choices = tonumber(Read(Global("GetNumQuestChoices")))
+    local money = Global("GetQuestMoneyToGet") and tonumber(Read(Global("GetQuestMoneyToGet"))) or 0
+    -- Reward choice, money cost or an unreadable page: the player decides.
+    if not choices or choices > 1 or not money or money > 0 or not Global("GetQuestReward") then
+        current.halted = true
+        Trace("HALT_REWARD", id, tostring(choices or "?"), tostring(money or "?"))
+        return
+    end
+    current.done["reward:" .. id], current.processed.turnIn[id] = true, true
+    current.questHandled = true
+    current.actions, current.awaiting, current.expected, current.afterTurnIn = current.actions + 1, true, nil, true
+    Trace("REWARD", id)
+    Invoke(Global("GetQuestReward"), 1)
+end
+
+-- ---------------------------------------------------------------------------
+-- Events and state
+-- ---------------------------------------------------------------------------
+
+local SERVICE_CLOSE = {}
+for _, event in ipairs(YQB.NPCInteraction.SERVICE_CLOSE_EVENTS) do SERVICE_CLOSE[event] = true end
+
+function Auto.OnEvent(event)
+    if event == "GOSSIP_SHOW" then
+        HandleList("gossip")
+    elseif event == "QUEST_GREETING" then
+        HandleList("greeting")
+    elseif event == "QUEST_DETAIL" then
+        Detail()
+    elseif event == "QUEST_PROGRESS" then
+        Progress()
+    elseif event == "QUEST_COMPLETE" then
+        Reward()
+    elseif event == "GOSSIP_CLOSED" or event == "QUEST_FINISHED" or SERVICE_CLOSE[event] then
+        -- Service windows only end the interaction (next-frame check, no
+        -- dialog or service window shown); nothing is selected or accepted.
+        Closed()
+    elseif event == "QUEST_ACCEPTED" or event == "QUEST_TURNED_IN" then
+        if session and not session.ended then
+            session.questChanged = true
+        elseif session and session.manual and session.ended then
+            -- Accept/turn-in reported after the close was settled.
+            session.questChanged = true
+            session.continueUntil = Now() + CONTINUE_WINDOW
+        end
+    elseif event == "PLAYER_ENTERING_WORLD" then
+        Auto.Clear()
+    end
+    -- QUEST_ACCEPT_CONFIRM is never confirmed automatically.
+end
+
+function Auto.Start()
+    if frame then return end
+    frame = CreateFrame("Frame")
+    for _, event in ipairs({ "GOSSIP_SHOW", "QUEST_GREETING", "QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_COMPLETE",
+        "GOSSIP_CLOSED", "QUEST_FINISHED", "QUEST_ACCEPTED", "QUEST_TURNED_IN", "PLAYER_ENTERING_WORLD" }) do
+        frame:RegisterEvent(event)
+    end
+    for event in pairs(SERVICE_CLOSE) do YQB.NPCInteraction.RegisterOptional(frame, event) end
+    frame:SetScript("OnEvent", function(_, event) Auto.OnEvent(event) end)
+    Core.Events:Register("CHARACTER_ID_CHANGED", Auto, Auto.Clear)
+end
+
+function Auto.IsManual()
+    return session ~= nil and not session.ended and session.manual == true
+end
+
+-- One muted line for the NPC panel (plan §3.4 item 1): the three switches,
+-- or manual / paused / yielded.  The dialogue yield is reported after the
+-- quest part because it is judged separately.
+function Auto.GetStateText()
+    if Auto.IsManual() then return YQB.T("NPC.AUTO_MANUAL") end
+    if YQB.IsProcessingPaused() then return YQB.T("NPC.AUTO_PAUSED") end
+    local runtime = YQB.GetRuntimeSettings()
+    local function State(value) return YQB.T(value == true and "NPC.AUTO_ON" or "NPC.AUTO_OFF") end
+    local yield = Auto.GetYield()
+    local text = yield and YQB.T("NPC.AUTO_YIELDED", yield)
+        or YQB.T("NPC.AUTO_STATE", State(runtime.autoAccept), State(runtime.autoTurnIn))
+    local dialogue = Auto.GetDialogueYield()
+    local service = dialogue and YQB.T("NPC.DIALOGUE_YIELDED", dialogue)
+        or YQB.T("NPC.SERVICE_STATE", State(runtime.serviceShortcut))
+    return text .. YQB.T("NPC.STATE_SEPARATOR") .. service
+end

@@ -3,8 +3,18 @@ local Core = _G.YiboCore
 local AddonStatus = {}
 Core.AddonStatus = AddonStatus
 
-function AddonStatus:Get(name)
-    local native = Core.Client:ReadAddon(name)
+local function FindInstallName(name)
+    for _, addon in ipairs(Core.AddonCatalog or {}) do
+        if addon.name == name then return addon.installName or name end
+    end
+    return name
+end
+
+-- name is the Core registry name. installName (optional) is the client folder
+-- when an addon was renamed; it defaults to the catalog entry, then to name.
+function AddonStatus:Get(name, installName)
+    installName = installName or FindInstallName(name)
+    local native = Core.Client:ReadAddon(installName)
     local installed = native and native.installed or false
     local connected = Core.Registry and Core.Registry:Get(name) ~= nil or false
     local enabled = installed and native.enabled or false
@@ -26,7 +36,7 @@ function AddonStatus:Get(name)
         enabled = enabled,
         connected = connected,
         installedVersion = native and native.installedVersion or nil,
-        packagedVersion = Core.PackagedAddonVersions and Core.PackagedAddonVersions[name] or nil,
+        packagedVersion = Core.PackagedAddonVersions and Core.PackagedAddonVersions[installName] or nil,
         state = state,
     }
 end
@@ -36,7 +46,7 @@ function AddonStatus:GetAll()
     for _, addon in ipairs(Core.AddonCatalog or {}) do
         local item = {}
         for key, value in pairs(addon) do item[key] = value end
-        item.status = self:Get(addon.name)
+        item.status = self:Get(addon.name, addon.installName)
         result[#result + 1] = item
     end
     table.sort(result, function(left, right)

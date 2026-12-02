@@ -1,0 +1,4 @@
+## Interface: 50504, 16001
+## Title: |cff20e070[Yibo]|r YiboNPCInteract
+
+Common\TocHint.lua

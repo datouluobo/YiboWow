@@ -62,6 +62,17 @@ foreach ($directory in $profile.Definition.ResourceDirectories) {
     }
 }
 Test-YiboLuaEntries $runtimeEntries $profile.Client.LuaVersion
+$transitionRoots = @(Get-YiboTransitionRoots $profile)
+$transitionEntries = @()
+foreach ($transition in $transitionRoots) {
+    foreach ($entry in $runtimeEntries) {
+        if ($entry.Relative.StartsWith($transition.SourceDirectory + '/', [StringComparison]::OrdinalIgnoreCase)) {
+            throw "Business package loads transition-only content: $($entry.Relative)"
+        }
+    }
+    Test-YiboLuaEntries $transition.Entries $profile.Client.LuaVersion
+    $transitionEntries += $transition.Entries
+}
 
 $targetStates = foreach ($id in ($profile.Definition.Targets.Keys | Sort-Object)) {
     $otherProfile = Get-YiboReleaseProfile $workspacePath $profile.Addon $id
@@ -86,6 +97,15 @@ $cfManifest.curseForge = [ordered]@{
     flavor = $profile.Client.CurseForgeFlavor; gameVersionNames = @($profile.Client.CurseForgeVersionNames)
     uploadState = 'requires-current-game-version-id-resolution'
 }
+if ($transitionRoots.Count) {
+    $cfManifest.transitionRoots = @(foreach ($transition in $transitionRoots) {
+        [ordered]@{
+            root = $transition.Root; sourceToc = $transition.SourceToc; loadToc = $transition.LoadToc
+            version = $transition.Version; interface = @($transition.Interfaces)
+            files = @($transition.Entries | ForEach-Object { "$($transition.Root)/$($_.Relative)" })
+        }
+    })
+}
 $cfManifest.files = @($runtimeEntries.Relative)
 $ghManifest = [ordered]@{} + $baseManifest
 $ghManifest.channel = 'GitHub'
@@ -95,6 +115,7 @@ $ghManifest.files = @($publicEntries.Relative)
 $manifestName = 'YiboReleaseManifest.json'
 if ($manifestName -in $publicEntries.Relative -or $manifestName -in $runtimeEntries.Relative) { throw 'Generated release manifest already exists in source.' }
 $cfEntries = $runtimeEntries + [pscustomobject]@{ Relative = $manifestName; Source = $null; Content = ($cfManifest | ConvertTo-Json -Depth 12) }
+$cfEntries += $transitionEntries
 $ghEntries = $publicEntries + [pscustomobject]@{ Relative = $manifestName; Source = $null; Content = ($ghManifest | ConvertTo-Json -Depth 12) }
 $names = Get-YiboPackageNames -Addon $profile.Addon -Slug $profile.Slug -Version $profile.Version -SourceVersion $profile.SourceVersion -PublicAPI $profile.APIVersion -VersionIncludesAPI $profile.Definition.VersionIncludesAPI -SourceHash $sourceHash -SourceTargets @($targetStates)
 $cfName, $ghName = $names.CurseForge, $names.GitHub
@@ -109,6 +130,11 @@ $plan = [pscustomobject]@{
     GitHub = $(if ($Channel -in @('Both', 'GitHub')) { Join-Path $outputPath $ghName } else { $null })
     Archived = 0
 }
+if ($transitionRoots.Count) {
+    $plan | Add-Member -NotePropertyName TransitionRoots -NotePropertyValue @($transitionRoots | ForEach-Object {
+        [pscustomobject]@{ Root = $_.Root; SourceToc = $_.SourceToc; LoadToc = $_.LoadToc; Files = @($_.Entries.Relative) }
+    })
+}
 if ($ValidateOnly) { return $plan }
 foreach ($artifact in $artifacts) {
     if (Test-Path -LiteralPath $artifact.Final) { throw "Package already exists: $($artifact.Final)" }
@@ -117,7 +143,7 @@ if ($profile.Addon -eq 'YiboCore') {
     $checker = Resolve-YiboSourceFile $workspacePath 'Tools/Check-Localization.py'
     $report = Join-Path $workspacePath "_NonRelease/Localization/Build/YiboCore-$($profile.Target)-LocalizationReport.md"
     try {
-        & python $checker --addon YiboCore --output $report 2>$null
+        & python $checker --addon YiboCore --output $report 2>$null | Out-Host
         if ($LASTEXITCODE -eq 0) {
             Write-Host "Review localization candidates and client acceptance before distribution: $report"
         } else {

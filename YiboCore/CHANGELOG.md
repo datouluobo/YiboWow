@@ -1,5 +1,14 @@
 # YiboCore 更新日志
 
+## 1.16.0（MoP）/ 0.6.0（无限服）/ 0.5.0（正式服）· API15 — 2026-12-01（开发中，未发布）
+
+- 新增附着面板 `attached-panel:1`：业务插件可在暴雪原生窗口旁放置入口按钮和展开面板，跟随宿主移动和关闭，可在宿主关闭后保留。首个使用方为 YiboNPCInteract 的 NPC 对话面板。
+- 包含此前未发布的 1.15.0 / 0.5.0 / 0.4.0 候选内容。API14 业务插件不受影响。
+- 2026-12-02：附着面板入口按钮改到宿主窗口右上角（关闭键）正上方，多个按钮向左排列，宿主被换皮插件向左右加宽时不再被挤出屏幕；宿主上方放不下时仍放在侧边。展开面板直接贴在宿主旁。
+- 2026-12-02：新增 `account-title-control:1`：业务页面通过 `context:SetTitleBarControl` 放置的紧凑控件，现在也显示在主窗口标题栏（窗口自身的排序/设置/关闭按钮左侧），不再只限悬停预览；标题按控件宽度降低层级，不会重叠；切换页面时自动清除。API 版本不变。首个使用方为 YiboNPCInteract 的暂停按钮。
+
+English: Adds attached panels (`attached-panel:1`, API15): an entry button and expandable panel beside a native Blizzard window that follow the host and can outlive it. First consumer: YiboNPCInteract. The entry buttons sit above the host's top-right corner (stacking leftwards) and fall back to the side when there is no room above; the panel opens directly beside the host. Adds `account-title-control:1`: a page's compact title-bar control (`context:SetTitleBarControl`) now also appears in the main window, left of the window controls, with the title shortened instead of overlapped. Includes the unreleased 1.15.0 / 0.5.0 / 0.4.0 candidates; API14 addons are unaffected.
+
 ## 开发中 — 2026-11-19（未发布）
 
 - 角色档案金币列按完整金额调整宽度，修复碎银铜币及历史标记被截断；主表和悬停预览复用相同宽度规则。Forever 实机确认，中英及其它目标离线回归通过。

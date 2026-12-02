@@ -298,7 +298,7 @@
                 }
             }
         }
-        YiboQuestBlocker = @{
+        YiboNPCInteract = @{
             VersionFile = 'Mists/Target.lua'
             VersionPattern = '^\s*version\s*=\s*"([^"]+)"'
             RequiredCoreFile = 'Common/Bootstrap.lua'
@@ -306,10 +306,21 @@
             VersionIncludesAPI = $false
             ResourceDirectories = @('Media')
             ExtraFiles = @()
+            # Rename transition (YiboQuestBlocker -> YiboNPCInteract, C1/C2). Each target package
+            # also emits the old folder holding only that target's load-on-demand bridge.
+            # Remove when the transition period ends (YiboNPCInteract product plan, C9).
+            TransitionRoots = @{
+                YiboQuestBlocker = @{
+                    Targets = @{
+                        Mists = @{ SourceToc = 'Transition/YiboQuestBlocker_Mists.toc'; LoadToc = 'YiboQuestBlocker.toc' }
+                        Forever = @{ SourceToc = 'Transition/YiboQuestBlocker_Forever.toc'; LoadToc = 'YiboQuestBlocker.toc' }
+                    }
+                }
+            }
             Targets = @{
                 Forever = @{
-                    SourceToc = 'YiboQuestBlocker_Forever.toc'
-                    LoadToc = 'YiboQuestBlocker.toc'
+                    SourceToc = 'YiboNPCInteract_Forever.toc'
+                    LoadToc = 'YiboNPCInteract.toc'
                     VersionFile = 'Forever/Target.lua'
                     Interfaces = @(16001)
                     CurseForgeFlavor = 'forever'
@@ -318,8 +329,8 @@
                     ValidationState = 'offline-client-pending'
                 }
                 Mists = @{
-                    SourceToc = 'YiboQuestBlocker_Mists.toc'
-                    LoadToc = 'YiboQuestBlocker.toc'
+                    SourceToc = 'YiboNPCInteract_Mists.toc'
+                    LoadToc = 'YiboNPCInteract.toc'
                     VersionFile = 'Mists/Target.lua'
                     VersionPattern = '(?m)^\s*version\s*=\s*"([^"]+)"'
                     Interfaces = @(50504)

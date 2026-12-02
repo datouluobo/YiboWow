@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>YNI B 方向矢量骨架草案</title>
+  <path fill="#929c9f" fill-rule="evenodd" d="M16 1.7 L29.8 8.2 L29.8 23.8 L16 30.3 L2.2 23.8 L2.2 8.2 Z M16 4.1 L4.5 9.6 L4.5 22.4 L16 27.9 L27.5 22.4 L27.5 9.6 Z"/>
+  <rect x="7" y="7" width="18" height="4.5" rx="2.25" fill="#e3e7e5"/>
+  <path d="M13 16 L13 12 A1.2 1.2 0 0 1 15.4 12 L15.4 17 L16.8 15.8 L18 16 L19 17 L20 17 L21.4 18 L21.8 20 L21.3 23 L20 25 L15 25 L13.5 23 L11 20 L11 18 L12 17 Z" fill="#bcc5c4" stroke="#141a1c" stroke-width="1.6" stroke-linejoin="round"/>
+</svg>
+

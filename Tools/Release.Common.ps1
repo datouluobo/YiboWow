@@ -173,6 +173,48 @@ function Get-YiboTocEntries {
     }
 }
 
+function Get-YiboTransitionRoots {
+    # Registered rename-transition roots (technical-name rename procedure in Docs). Each root is
+    # emitted as a second top-level folder of the current target package and holds only the
+    # entries listed by its source TOC. Profiles without TransitionRoots return nothing.
+    param($Profile)
+    if (-not $Profile.Definition.ContainsKey('TransitionRoots')) { return }
+    foreach ($rootName in ($Profile.Definition.TransitionRoots.Keys | Sort-Object)) {
+        $definition = $Profile.Definition.TransitionRoots[$rootName]
+        if (-not $definition.Targets.ContainsKey($Profile.Target)) { continue }
+        $targetDefinition = $definition.Targets[$Profile.Target]
+        if ($rootName -cnotmatch '^Yibo[A-Za-z]+$' -or $rootName -ieq $Profile.Addon) { throw "Invalid transition root: $rootName" }
+        if ($targetDefinition.LoadToc -cne "$rootName.toc") { throw "Transition root must load its default TOC: $rootName" }
+        $tocPath = Resolve-YiboSourceFile $Profile.Root $targetDefinition.SourceToc
+        $tocRelative = Get-YiboRelativePath $Profile.Root $tocPath
+        $tocDirectory = [IO.Path]::GetDirectoryName($tocRelative.Replace('/', [IO.Path]::DirectorySeparatorChar))
+        if (-not $tocDirectory) { throw "Transition source TOC must live in its own source directory: $rootName" }
+        $tocText = [IO.File]::ReadAllText($tocPath)
+        $interfaceText = Read-YiboRequiredValue $tocText '^## Interface:\s*([^\r\n]+)' 'transition TOC Interface'
+        $interfaces = @($interfaceText.Split(',') | ForEach-Object { [int]$_.Trim() } | Sort-Object -Unique)
+        if (($interfaces -join ',') -ne ($Profile.Interfaces -join ',')) { throw "Transition TOC Interface does not match target: $rootName / $($Profile.Target)" }
+        $version = Read-YiboRequiredValue $tocText '^## Version:\s*([^\r\n]+)' 'transition TOC version'
+        if ($version -ne $Profile.Version) { throw "Transition TOC version '$version' does not match package version '$($Profile.Version)': $rootName" }
+        $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+        $entries = @([pscustomobject]@{ Relative = $targetDefinition.LoadToc; Source = $tocPath; Content = $null; ArchiveRoot = $rootName })
+        foreach ($line in ($tocText -split '\r?\n')) {
+            $relative = $line.Trim().Replace('\', '/')
+            if (-not $relative -or $relative.StartsWith('#')) { continue }
+            if ($relative -match '[\[\]]' -or $relative -notmatch '\.lua$' -or $relative.Contains('/')) {
+                throw "Transition roots accept static top-level Lua TOC entries only: $rootName/$relative"
+            }
+            if (-not $seen.Add($relative)) { throw "Duplicate transition TOC entry: $rootName/$relative" }
+            $source = Resolve-YiboSourceFile $Profile.Root (Join-Path $tocDirectory $relative)
+            $entries += [pscustomobject]@{ Relative = $relative; Source = $source; Content = $null; ArchiveRoot = $rootName }
+        }
+        if ($entries.Count -lt 2) { throw "Transition TOC loads nothing: $rootName" }
+        [pscustomobject]@{
+            Root = $rootName; SourceToc = $tocRelative; SourceDirectory = $tocDirectory.Replace('\', '/')
+            LoadToc = $targetDefinition.LoadToc; Version = $version; Interfaces = $interfaces; Entries = $entries
+        }
+    }
+}
+
 function Get-YiboPublicEntries {
     param([string]$Root)
     foreach ($file in (Get-ChildItem -LiteralPath $Root -Recurse -File | Sort-Object FullName)) {
@@ -282,7 +324,17 @@ function New-YiboPackage {
         $zip = [IO.Compression.ZipArchive]::new($stream, [IO.Compression.ZipArchiveMode]::Create, $false)
         try {
             foreach ($entry in $Entries) {
-                $name = "$Addon/$($entry.Relative)"
+                # Entries default to the addon root; registered transition entries carry their own root.
+                $root = $Addon
+                $explicitRoot = $entry.PSObject.Properties['ArchiveRoot']
+                if ($explicitRoot -and $explicitRoot.Value) {
+                    $root = [string]$explicitRoot.Value
+                    if ($root -cnotmatch '^Yibo[A-Za-z]+$') { throw "Invalid archive root: $root" }
+                }
+                $relative = [string]$entry.Relative
+                if (-not $relative -or [IO.Path]::IsPathRooted($relative) -or $relative.StartsWith('/') -or
+                    $relative.Replace('\', '/') -match '(^|/)\.\.?(/|$)') { throw "Archive entry escapes its root: $root/$relative" }
+                $name = "$root/$relative"
                 if (-not $names.Add($name)) { throw "Duplicate archive entry: $name" }
                 if ($null -eq $entry.Content) {
                     [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $entry.Source, $name, [IO.Compression.CompressionLevel]::Optimal)

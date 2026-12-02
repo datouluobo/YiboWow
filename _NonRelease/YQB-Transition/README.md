@@ -46,3 +46,7 @@ App 隔离根目录及测试旧档 SHA256 记录于本地 CFAppTest/Manifest.jso
 - **Mists 3.3.1-alpha.1 / 9887908**。Forever 完全退出后，已备份原 Junction 和 8 份 YQB／Core 存档，哈希已复核，已临时安装 Alpha。新档落盘，核对 8 条全局规则、角色规则、设置及筛选字段一致，新档共含 33 个角色记录。实机首次登录 `YQB Alpha true true true`，旧桥加载并绑定新库；完整退出重登和后续 `/reload` 均为 `YQB Alpha true false true`，直接读取新库。已归档测试目录与新档并恢复原 Junction。
 
 两端恢复后复核原 Junction 指向仓库 YiboQuestBlocker，原 YQB 存档（Forever 2 份、Mists 4 份，含 .bak）SHA256 与测试前一致。实际 Alpha 的两个目录和迁移后的存档分别保留在客户端根目录的 _YiboNPCInteractAlphaTest/AfterTest。测试通过，待发布检查。本轮只测试 Alpha。
+
+2026-12-01 用户确认已在原 CurseForge 项目 1570489 手动归档 Forever Alpha 9887869 和 MoP Alpha 9887908。本地过渡 ZIP 与验收证据保留。改名方案验证已完成，后续开发及正式发布暂缓，YQB 沿用原正式版本。
+
+同日（2026-12-01）用户决定恢复改名开发：新功能完成后以新名发布，过渡版本由统一构建器正式支持双根目录。本目录的脚本和验收项作为正式实施的起点，见 [YiboNPCInteract 产品规划](../../Docs/YiboNPCInteract-产品规划.md#21-迁移进入正式源码的工作)。

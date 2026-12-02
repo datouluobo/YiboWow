@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>YNI B 方向正六边形与居中骨架草案</title>
+  <path fill="#929c9f" fill-rule="evenodd" d="M16 1.7 L28.3842 8.85 L28.3842 23.15 L16 30.3 L3.6158 23.15 L3.6158 8.85 Z M16 4.3 L5.8675 10.15 L5.8675 21.85 L16 27.7 L26.1325 21.85 L26.1325 10.15 Z"/>
+  <g transform="translate(2.56 2.56) scale(0.84) translate(0 -0.4)">
+    <rect x="7.5" y="7" width="17" height="4.5" rx="2.25" fill="#e3e7e5"/>
+    <path transform="translate(-0.4 0)" d="M13 16 L13 12 A1.2 1.2 0 0 1 15.4 12 L15.4 17 L16.8 15.8 L18 16 L19 17 L20 17 L21.4 18 L21.8 20 L21.3 23 L20 25 L15 25 L13.5 23 L11 20 L11 18 L12 17 Z" fill="#bcc5c4" stroke="#141a1c" stroke-width="1.6" stroke-linejoin="round"/>
+  </g>
+</svg>
+

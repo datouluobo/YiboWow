@@ -50,12 +50,14 @@ Core.AddonCatalog = Core.Locale:Bind(function()
         projectURL = "https://www.curseforge.com/wow/addons/yibolegendary",
     },
     {
+        -- Registry key keeps the pre-rename Core owner; files install as YiboNPCInteract.
         name = "YiboQuestBlocker",
+        installName = "YiboNPCInteract",
         supportedTargets = { Mists = true, Forever = true },
-        title = Core:Text("CORE.QUEST_BLOCKER"),
+        title = Core:Text("CORE.NPC_INTERACT"),
         relation = "core-child",
-        icon = "Interface\\AddOns\\YiboQuestBlocker\\Media\\YiboQuestBlockerIcon",
-        description = Core:Text("CORE.QUEST_PREREQUISITES_AND_BLOCKING_CONDITIONS"),
+        icon = "Interface\\AddOns\\YiboNPCInteract\\Media\\YiboNPCInteractIcon",
+        description = Core:Text("CORE.NPC_INTERACT_DESCRIPTION"),
         projectURL = "https://www.curseforge.com/wow/addons/yiboquestblocker",
     },
     {
@@ -140,7 +142,7 @@ Core.AddonCatalog = Core.Locale:Bind(function()
             if policy.titleKey then addon.title = Core:Text(policy.titleKey) end
             if policy.descriptionKey then addon.description = Core:Text(policy.descriptionKey) end
             addon.relation = policy.relation or addon.relation
-            if not Core.Client:ReadAddon(addon.name).installed then
+            if not Core.Client:ReadAddon(addon.installName or addon.name).installed then
                 addon.icon = "Interface\\AddOns\\YiboCore\\Media\\YiboCoreIcon"
             end
             applicable[#applicable + 1] = addon

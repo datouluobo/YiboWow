@@ -1,0 +1,14 @@
+## Interface: 16001
+## Title: |cff20e070[Yibo]|r YiboQuestBlocker Migration
+## Title-zhCN: |cff20e070[Yibo]|r YiboQuestBlocker 设置迁移
+## Title-zhTW: |cff20e070[Yibo]|r YiboQuestBlocker 設定遷移
+## Notes: Hands old settings over to YiboNPCInteract once. Delete this folder after the migration.
+## Notes-zhCN: 一次性把旧设置交给 YiboNPCInteract。迁移完成后可删除本目录。
+## Notes-zhTW: 一次性把舊設定交給 YiboNPCInteract。遷移完成後可刪除本目錄。
+## Version: 1.0.0
+## SavedVariables: YiboQuestBlockerForeverDB
+## LoadOnDemand: 1
+## X-Yibo-Transition-Target: Forever
+## X-Yibo-Transition-For: YiboNPCInteract
+
+Bridge.lua

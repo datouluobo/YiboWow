@@ -1,0 +1,98 @@
+{
+    "archived_on":  "2026-12-02",
+    "addon":  "YiboNPCInteract",
+    "archive":  "v2",
+    "note":  "YiboQuestBlocker 系列图标，YiboNPCInteract 改用新图标前的实际使用版本",
+    "files":  [
+                  {
+                      "file":  "YiboQuestBlockerIcon-v1-1024.png",
+                      "original_version":  "1",
+                      "original_path":  "YiboNPCInteract/Media/YiboQuestBlockerIcon-1024.png"
+                  },
+                  {
+                      "file":  "YiboQuestBlockerIcon-v1-1024.tga",
+                      "original_version":  "1",
+                      "original_path":  "YiboNPCInteract/Media/YiboQuestBlockerIcon-1024.tga"
+                  },
+                  {
+                      "file":  "YiboQuestBlockerIcon-v1-128.png",
+                      "original_version":  "1",
+                      "original_path":  "YiboNPCInteract/Media/YiboQuestBlockerIcon-128.png"
+                  },
+                  {
+                      "file":  "YiboQuestBlockerIcon-v1-128.tga",
+                      "original_version":  "1",
+                      "original_path":  "YiboNPCInteract/Media/YiboQuestBlockerIcon-128.tga"
+                  },
+                  {
+                      "file":  "YiboQuestBlockerIcon-v1-16.png",
+                      "original_version":  "1",
+                      "original_path":  "YiboNPCInteract/Media/YiboQuestBlockerIcon-16.png"
+                  },
+                  {
+                      "file":  "YiboQuestBlockerIcon-v1-16.tga",
+                      "original_version":  "1",
+                      "original_path":  "YiboNPCInteract/Media/YiboQuestBlockerIcon-16.tga"
+                  },
+                  {
+                      "file":  "YiboQuestBlockerIcon-v1-24.png",
+                      "original_version":  "1",
+                      "original_path":  "YiboNPCInteract/Media/YiboQuestBlockerIcon-24.png"
+                  },
+                  {
+                      "file":  "YiboQuestBlockerIcon-v1-32.png",
+                      "original_version":  "1",
+                      "original_path":  "YiboNPCInteract/Media/YiboQuestBlockerIcon-32.png"
+                  },
+                  {
+                      "file":  "YiboQuestBlockerIcon-v1-32.tga",
+                      "original_version":  "1",
+                      "original_path":  "YiboNPCInteract/Media/YiboQuestBlockerIcon-32.tga"
+                  },
+                  {
+                      "file":  "YiboQuestBlockerIcon-v1-512.png",
+                      "original_version":  "1",
+                      "original_path":  "YiboNPCInteract/Media/YiboQuestBlockerIcon-512.png"
+                  },
+                  {
+                      "file":  "YiboQuestBlockerIcon-v1-512.tga",
+                      "original_version":  "1",
+                      "original_path":  "YiboNPCInteract/Media/YiboQuestBlockerIcon-512.tga"
+                  },
+                  {
+                      "file":  "YiboQuestBlockerIcon-v1-64.png",
+                      "original_version":  "1",
+                      "original_path":  "YiboNPCInteract/Media/YiboQuestBlockerIcon-64.png"
+                  },
+                  {
+                      "file":  "YiboQuestBlockerIcon-v1-64.tga",
+                      "original_version":  "1",
+                      "original_path":  "YiboNPCInteract/Media/YiboQuestBlockerIcon-64.tga"
+                  },
+                  {
+                      "file":  "YiboQuestBlockerIcon-v1-master.png",
+                      "original_version":  "1",
+                      "original_path":  "YiboNPCInteract/Media/YiboQuestBlockerIcon-master.png"
+                  },
+                  {
+                      "file":  "YiboQuestBlockerIcon-v1.png",
+                      "original_version":  "1",
+                      "original_path":  "YiboNPCInteract/Media/YiboQuestBlockerIcon.png"
+                  },
+                  {
+                      "file":  "YiboQuestBlockerIcon-v1.tga",
+                      "original_version":  "1",
+                      "original_path":  "YiboNPCInteract/Media/YiboQuestBlockerIcon.tga"
+                  },
+                  {
+                      "file":  "YiboQuestBlockerLogo-v1.png",
+                      "original_version":  "1",
+                      "original_path":  "YiboNPCInteract/Media/YiboQuestBlockerLogo.png"
+                  },
+                  {
+                      "file":  "YiboQuestBlockerLogo-v1.tga",
+                      "original_version":  "1",
+                      "original_path":  "YiboNPCInteract/Media/YiboQuestBlockerLogo.tga"
+                  }
+              ]
+}

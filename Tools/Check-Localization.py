@@ -24,6 +24,7 @@ REGISTER = re.compile(r'Core\.Locale:Register\(\s*"([^"\n]+)"\s*,\s*"(zh|en)"\s*
 FORMAT = re.compile(r'%(?:[-+ #0]*\d*(?:\.\d+)?[cdiouxXeEfgGqs]|%)')
 EXCEPTIONS = {
     'YiboQuestBlocker/Common/TocHint.lua': 'Missing-target hint uses client language before Core can initialize.',
+    'YiboNPCInteract/Common/TocHint.lua': 'Missing-target hint uses client language before Core can initialize.',
     'YiboCore/Data/Domains/Professions.lua': 'Client-native profession aliases; stable skill-line IDs own identity.',
     'YiboMail/SendRules.lua': 'Native item-category markers used only to recognize obsolete client categories; never displayed.',
     'YiboReputation/Bootstrap.lua': 'Bilingual upgrade prompt used only when Core.Locale is unavailable; the normal startup path uses owner resources.',
@@ -45,6 +46,8 @@ PERSISTED_TOKENS = {
         '"至"': 'Legacy levelOp value read only while migrating saved settings; preserve the stored token.',
     },
 }
+# The renamed addon migrates the same stored tokens.
+PERSISTED_TOKENS['YiboNPCInteract/Mists/Migrations.lua'] = PERSISTED_TOKENS['YiboQuestBlocker/Mists/Migrations.lua']
 
 
 def shipped(addon: Path) -> list[Path]:

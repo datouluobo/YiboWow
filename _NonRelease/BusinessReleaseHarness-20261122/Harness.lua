@@ -56,6 +56,9 @@ local function InstallClientStubs(env)
     local noop = function() end
     -- Frame methods missing from FrameFixture (fixture gaps, not addon behaviour).
     local methods = getmetatable(env.UIParent).__index
+    if not methods.UnregisterAllEvents then
+        function methods:UnregisterAllEvents() self.events = {} end
+    end
     if not methods.SetParent then
         function methods:SetParent(parent)
             if self.parent then
@@ -230,13 +233,15 @@ function H.Boot(opts)
     local Core = env.YiboCore
 
     -- Count business registrations made by this addon (successful only).
+    -- registrationOwner covers renamed addons whose Core owner kept the old name.
     local counts = { RegisterAddon = 0, RegisterPage = 0, RegisterBusinessEntry = 0, CleanupOwner = 0 }
+    local registrationOwner = opts.registrationOwner or opts.addon
     local function Wrap(owner, method, key)
         if not (owner and type(owner[method]) == "function") then return end
         local original = owner[method]
         owner[method] = function(self, name, ...)
             local a, b, c = original(self, name, ...)
-            if name == opts.addon and a then counts[key] = counts[key] + 1 end
+            if name == registrationOwner and a then counts[key] = counts[key] + 1 end
             return a, b, c
         end
     end
@@ -246,6 +251,8 @@ function H.Boot(opts)
         Wrap(Core.Entry, "RegisterBusinessEntry", "RegisterBusinessEntry")
         Wrap(Core.CharacterCleanup, "RegisterOwner", "CleanupOwner")
     end
+    -- Optional: adjust the loaded Core (e.g. simulate an older API) before the addon loads.
+    if opts.afterCore then opts.afterCore(env, Core, counts) end
     local files, meta
     if opts.addon then files, meta = LoadAddon(opts.addonRoot, opts.addon, opts.saved, opts.addonManifest) end
     for _, entry in ipairs(opts.addons or {}) do

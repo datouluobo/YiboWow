@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<defs>
+  <radialGradient id="plate" cx="0.42" cy="0.36" r="0.75">
+    <stop offset="0" stop-color="#2c8f90"/><stop offset=".55" stop-color="#11505a"/><stop offset="1" stop-color="#072b31"/>
+  </radialGradient>
+  <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0.35">
+    <stop offset="0" stop-color="#f6fcff"/><stop offset=".45" stop-color="#b6c6d0"/><stop offset="1" stop-color="#5d707d"/>
+  </linearGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="0.4" y2="1">
+    <stop offset="0" stop-color="#fff5c8"/><stop offset=".45" stop-color="#f3c04b"/><stop offset="1" stop-color="#9a5b12"/>
+  </linearGradient>
+  <linearGradient id="goldH" x1="0" y1="0" x2="1" y2="0.5">
+    <stop offset="0" stop-color="#fff3c0"/><stop offset=".5" stop-color="#f0b93e"/><stop offset="1" stop-color="#93540f"/>
+  </linearGradient>
+  <linearGradient id="parch" x1="0" y1="0" x2="0.5" y2="1">
+    <stop offset="0" stop-color="#fff8e2"/><stop offset=".6" stop-color="#ecd4a0"/><stop offset="1" stop-color="#bf9150"/>
+  </linearGradient>
+  <linearGradient id="roll" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#f6dca2"/><stop offset=".5" stop-color="#c9954c"/><stop offset="1" stop-color="#7a4c1c"/>
+  </linearGradient>
+  <linearGradient id="teal" x1="0" y1="0" x2="0.3" y2="1">
+    <stop offset="0" stop-color="#d4fffb"/><stop offset=".5" stop-color="#3fe3d8"/><stop offset="1" stop-color="#0b8c8c"/>
+  </linearGradient>
+  <radialGradient id="glow"><stop offset="0" stop-color="#9ffff6" stop-opacity=".95"/><stop offset=".45" stop-color="#3fe3d8" stop-opacity=".55"/><stop offset="1" stop-color="#3fe3d8" stop-opacity="0"/></radialGradient>
+</defs>
+  <polygon points="128.00,4.00 235.39,66.00 235.39,190.00 128.00,252.00 20.61,190.00 20.61,66.00" fill="#041417"/>
+  <polygon points="128.00,10.00 230.19,69.00 218.07,76.00 128.00,24.00" fill="#65eee6"/><polygon points="230.19,69.00 230.19,187.00 218.07,180.00 218.07,76.00" fill="#15b3b1"/><polygon points="230.19,187.00 128.00,246.00 128.00,232.00 218.07,180.00" fill="#0a9093"/><polygon points="128.00,246.00 25.81,187.00 37.93,180.00 128.00,232.00" fill="#17bcb8"/><polygon points="25.81,187.00 25.81,69.00 37.93,76.00 37.93,180.00" fill="#74f1ea"/><polygon points="25.81,69.00 128.00,10.00 128.00,24.00 37.93,76.00" fill="#b7fffa"/>
+  <polygon points="128.00,10.00 230.19,69.00 230.19,187.00 128.00,246.00 25.81,187.00 25.81,69.00" fill="none" stroke="#041417" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="128.00,24.00 218.07,76.00 218.07,180.00 128.00,232.00 37.93,180.00 37.93,76.00" fill="#041a1e"/>
+  <polygon points="128.00,28.00 214.60,78.00 214.60,178.00 128.00,228.00 41.40,178.00 41.40,78.00" fill="url(#plate)"/>
+  <polygon points="25.81,69.00 128.00,10.00 128.00,16.00 31.01,72.00" fill="#ffffff" opacity=".35"/>
+  <g stroke="#3a2208" stroke-width="10" stroke-linejoin="round" fill="#3a2208">
+    <rect x="80" y="74" width="96" height="112" rx="4"/>
+    <rect x="72" y="64" width="112" height="22" rx="11"/><rect x="72" y="174" width="112" height="22" rx="11"/>
+  </g>
+  <rect x="80" y="74" width="96" height="112" fill="url(#parch)"/>
+  <rect x="72" y="64" width="112" height="22" rx="11" fill="url(#roll)"/>
+  <rect x="72" y="174" width="112" height="22" rx="11" fill="url(#roll)"/>
+  <rect x="80" y="68" width="80" height="5" rx="2.5" fill="#fff" opacity=".55"/>
+  <rect x="80" y="178" width="80" height="5" rx="2.5" fill="#fff" opacity=".45"/>
+  <rect x="104" y="96" width="58" height="10" rx="5" fill="#8a5a2b"/>
+  <circle cx="94" cy="101" r="5" fill="#8a5a2b"/>
+  <rect x="104" y="157" width="50" height="9" rx="4.5" fill="#8a5a2b" opacity=".75"/>
+  <circle cx="94" cy="161.5" r="4.5" fill="#8a5a2b" opacity=".75"/>
+  <rect x="58" y="116" width="140" height="32" rx="10" fill="url(#glow)"/>
+  <rect x="86" y="120" width="96" height="24" rx="12" fill="#2b1503"/>
+  <rect x="89" y="123" width="90" height="18" rx="9" fill="url(#gold)"/>
+  <rect x="96" y="125" width="70" height="5" rx="2.5" fill="#fff" opacity=".6"/>
+  <path d="M56 112 L88 132 L56 152 Z" fill="#041a1e" stroke="#041a1e" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M56 112 L88 132 L56 152 Z" fill="url(#teal)"/>
+  <path d="M60 119 L76 129" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>
