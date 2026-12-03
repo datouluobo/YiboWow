@@ -531,6 +531,11 @@ local function HandleList(kind)
     if not current then return end
     TraceOptions(kind)
     current.listSeen, current.resumedDirect = true, nil
+    if current.rewardPending then
+        current.rewardList = kind
+        return
+    end
+    current.rewardList = nil
     -- A repeated list for the same interaction (the client may send
     -- GOSSIP_SHOW again before or after our selection) keeps the selection
     -- outstanding: its page is still coming, and a second quest must not be
@@ -663,6 +668,8 @@ local function PageGate(step, event)
         Trace("PAGE_NO_NPC", event)
         return
     end
+    current.rewardList = nil
+    if current.rewardPending then return end
     if current.manual or current.halted then
         Trace("PAGE_SKIP", event, { current.manual and "SKIP_MANUAL" or "SKIP_HALTED" })
         return
@@ -722,7 +729,8 @@ local function Reward()
     local money = Global("GetQuestMoneyToGet") and tonumber(Read(Global("GetQuestMoneyToGet"))) or 0
     -- Reward choice, money cost or an unreadable page: the player decides.
     if not choices or choices > 1 or not money or money > 0 or not Global("GetQuestReward") then
-        current.halted = true
+        current.rewardPending, current.expected, current.awaiting = id, nil, nil
+        current.questHandled = true
         Trace("HALT_REWARD", id, tostring(choices or "?"), tostring(money or "?"))
         return
     end
@@ -741,7 +749,23 @@ end
 local SERVICE_CLOSE = {}
 for _, event in ipairs(YQB.NPCInteraction.SERVICE_CLOSE_EVENTS) do SERVICE_CLOSE[event] = true end
 
-function Auto.OnEvent(event)
+local function ResumeAfterReward(current, id)
+    current.rewardPending = nil
+    current.done["reward:" .. id], current.processed.turnIn[id] = true, true
+    current.awaiting, current.afterTurnIn = true, true
+    local kind = current.rewardList
+    if not kind then return end
+    -- The refreshed list can arrive before the turn-in confirmation. Read it
+    -- again unless a newer list or quest page has already handled the visit.
+    After(function()
+        if session == current and not current.ended and current.rewardList == kind
+            and NPCGuid() == current.guid and YQB.NPCInteraction.DialogShown() then
+            HandleList(kind)
+        end
+    end)
+end
+
+function Auto.OnEvent(event, id)
     if event == "GOSSIP_SHOW" then
         HandleList("gossip")
     elseif event == "QUEST_GREETING" then
@@ -759,6 +783,9 @@ function Auto.OnEvent(event)
     elseif event == "QUEST_ACCEPTED" or event == "QUEST_TURNED_IN" then
         if session and not session.ended then
             session.questChanged = true
+            if event == "QUEST_TURNED_IN" and id and session.rewardPending == id then
+                ResumeAfterReward(session, id)
+            end
         elseif session and session.manual and session.ended then
             -- Accept/turn-in reported after the close was settled.
             session.questChanged = true
@@ -778,7 +805,7 @@ function Auto.Start()
         frame:RegisterEvent(event)
     end
     for event in pairs(SERVICE_CLOSE) do YQB.NPCInteraction.RegisterOptional(frame, event) end
-    frame:SetScript("OnEvent", function(_, event) Auto.OnEvent(event) end)
+    frame:SetScript("OnEvent", function(_, event, ...) Auto.OnEvent(event, ...) end)
     Core.Events:Register("CHARACTER_ID_CHANGED", Auto, Auto.Clear)
 end
 

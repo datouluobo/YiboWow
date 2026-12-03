@@ -5,7 +5,7 @@
 ## Notes: Hands old settings over to YiboNPCInteract once. Delete this folder after the migration.
 ## Notes-zhCN: 一次性把旧设置交给 YiboNPCInteract。迁移完成后可删除本目录。
 ## Notes-zhTW: 一次性把舊設定交給 YiboNPCInteract。遷移完成後可刪除本目錄。
-## Version: 4.0.2
+## Version: 4.0.3
 ## SavedVariables: YiboQuestBlockerDB
 ## LoadOnDemand: 1
 ## X-Yibo-Transition-Target: Mists

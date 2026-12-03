@@ -4,14 +4,14 @@
 
 `YiboNPCInteract` 延续原 YiboQuestBlocker 的任务屏蔽能力，并在玩家主动与 NPC 交互后，按规则自动选择对话、打开服务面板、接取任务或交付已达成目标的任务。
 
-**过渡状态（2026-12-03）**。MoP 当前源码为 4.0.2，双根本地候选为 MoP 4.0.2／无限服 1.0.0。两个目标均要求 Core API15 及所需能力。旧名 Release 到 MoP 4.0.0／无限服 1.0.0 候选的离线覆盖已通过，候选实机与 CurseForge App 正式更新仍待验。此前 Alpha 的实机证据按受测版本保留。迁移桥和 `/yqb` 别名仍用于过渡，退出条件见 C9。[最新候选证据](无限服适配与发布验收台账.md)
+**过渡状态（2026-12-03）**。当前源码为 MoP 4.0.3／无限服 1.0.1，此前双根本地候选为 MoP 4.0.2／无限服 1.0.0。两个目标均要求 Core API15 及所需能力。旧名 Release 到 MoP 4.0.0／无限服 1.0.0 候选的离线覆盖已通过，候选实机与 CurseForge App 正式更新仍待验。此前 Alpha 的实机证据按受测版本保留。迁移桥和 `/yqb` 别名仍用于过渡，退出条件见 C9。[最新候选证据](无限服适配与发布验收台账.md)
 
 ## 1. 发布口径
 
 | 项 | 口径 |
 | --- | --- |
 | 技术名 | `YiboNPCInteract`。下一版起以新名发布，沿用原 CurseForge 项目 `1570489`。 |
-| 首个版本 | 新功能开发完成后发布。无限服 **1.0.0**，MoP **4.0.2**。之后两端按各自目标独立递增。 |
+| 首个版本 | 新功能开发完成后发布。无限服 **1.0.1**，MoP **4.0.3**。之后两端按各自目标独立递增。 |
 | 过渡版本 | 新名发布后的若干版本均为过渡版本。ZIP 同时包含 `YiboNPCInteract/`（业务）和 `YiboQuestBlocker/`（仅迁移入口），协助老用户迁移存档。统一构建器正式支持双根目录，作为规范中唯一已批准的改名和双根例外（C1、C2）。稳定后只使用新名。 |
 | 存档 | 新档 `YiboNPCInteractDB`（MoP）、`YiboNPCInteractForeverDB`（无限）。首次运行时从 `YiboQuestBlockerDB` / `YiboQuestBlockerForeverDB` 导入，之后新档优先，旧档不修改。 |
 | 客户端 | MoP Interface 50504 / 5.5.4，无限 Interface 16001 / 1.60.1。各目标单独打包，单目标包的默认加载名为 `YiboNPCInteract.toc`。 |
@@ -231,7 +231,9 @@ Core 现有的控件都放在 Core 自己的账号窗口和设置工作台里，
    - 共享的奖励领取步骤没有新增目标适配或 Core 能力调用。MoP 4.0.1 与 Forever 1.0.0 分别使用 `YiboNPCInteract_Mists.toc`／`YiboNPCInteract_Forever.toc`，包内均为 `YiboNPCInteract.toc`，旧名迁移桥仍由 `YiboQuestBlocker.toc` 加载。MoP TOC 只改版本元数据，源码 TransitionSpec 双端各 28 项覆核了误目标写库前拦截、Core 就绪与 API15／所需能力检查、单次初始化及双端独立存档（`YiboNPCInteractDB`／`YiboNPCInteractForeverDB`）。MoP 4.0.1 已通过统一构建器的目标、Interface、引用、迁移桥版本及包内容校验，生成本地 CurseForge 候选。4.0.1 安装包实机与 CurseForge App 更新待验。
    - 2026-12-02 用户实测（无限服）：「任务 + 闲聊」已按任务优先正常交付。附着面板任务区列标题「本角色」「全局」看不出是屏蔽，改为「本角色屏蔽」「全局屏蔽」（英文 Block (char) / Block (all)），并为两个勾选框加悬停说明。**第 4、5 步至今的实测均在无限服完成，MoP 尚未实测。**
    - 2026-12-02 用户报告（旅店老板直开商人后按钮消失，3.1 节第 6、7 项）：Core 按钮改到宿主右上角上方、上沿不足时回退侧边；YNI 增加商人 / 银行 / 训练师 / 飞行地图宿主并在服务窗口期间保留上下文。离线：Core AttachedPanelSpec 75（原 65，有意修改 9 项位置断言，新增 10 项）、ContractsSpec 90、EnglishLayout 952；NPCPanelSpec MoP 116 / 无限 119（原 95 / 98，新增 21 项服务窗口用例，按钮锚点断言按意图调整 1 项）；DialogueSpec 115×2、AutomationSpec 84×2、ForeverSpec 110、TransitionSpec 28×2 不变；本地化 YNI 0 问题；YNI 两端、Core 三端构建预检通过。实机待验。
-6. **首版验收与发布。** 按 7 节完成后，以无限 1.0.0 / MoP 4.0.2 与新版 Core 同批发布。
+   - **手动领奖后续接任务（2026-12-03）。** 用户截图中，维里副队长在「潜行者兄弟会」交付后新增两个可接任务。离线复现了需手动选奖励时，刷新列表若先于 `QUEST_TURNED_IN` 到达，YNI 会停在整次对话。共享自动接交现在等待同一任务的交付确认，再处理客户端刷新的列表。奖励仍由玩家选择，Shift 本次手动、任务屏蔽和 NPC 优先级仍生效。双端 AutomationSpec 各 90 项通过，覆盖确认先到、列表先到及无关交付事件，截图中的实机事件顺序与修复结果待复验。
+   - **加载与兼容核对。** MoP 4.0.3／Forever 1.0.1 修改了共享自动接交事件处理，并同步更新目标元数据、目标 TOC 和迁移桥 TOC 的版本。两端复用原任务接口适配。无新增 Core 公共能力调用或迁移项。源码使用 `YiboNPCInteract_Mists.toc`／`YiboNPCInteract_Forever.toc`，玩家包加载名均为 `YiboNPCInteract.toc`，旧名目录继续加载迁移桥。源码 TransitionSpec 双端各 28 项复核了写库前的误目标与 Core 未就绪／API15／所需能力拦截、单次初始化及独立存档身份 `YiboNPCInteractDB`／`YiboNPCInteractForeverDB`。加载链和构建引用沿用现有配置，统一构建预检通过。此前覆盖回放见上文，本次未生成新包，覆盖安装和客户端验收待验证。
+6. **首版验收与发布。** 按 7 节完成后，以无限 1.0.1 / MoP 4.0.3 与新版 Core 同批发布。
 
 ## 6. 后续规划
 

@@ -444,6 +444,33 @@ local function Run(client)
         and quest:IsShown(), "multiple reward choices stop at the native reward page")
     check(not Has(env.TEST_CALLS, "SelectAvailable:102"), "stopped interaction does not continue with other quests")
     Close()
+
+    -- A reward chosen by the player can unlock two quests that weren't in the original list.
+    for _, listFirst in ipairs({ false, true }) do
+        Define(107, "Offer D")
+        Setup({ { id = 104, title = "Ready Choice", complete = true } }, {},
+            { { id = 104, title = "Ready Choice", complete = true } })
+        OpenGossip()
+        quest:Hide(); result.Event("QUEST_FINISHED")
+        env.TEST_LOG, env.TEST_ACTIVE = {}, {}
+        env.TEST_AVAILABLE = { { id = 102, title = "Offer B" }, { id = 107, title = "Offer D" } }
+        if listFirst then
+            gossip:Show(); result.Event("GOSSIP_SHOW")
+            result.Event("QUEST_TURNED_IN", 101)
+            result.Flush()
+            check(Calls() == "SelectActive:104,CompleteQuest:104", "an unrelated turn-in does not resume the reward page")
+        else
+            result.Flush()
+        end
+        result.Event("QUEST_TURNED_IN", 104)
+        if not listFirst then gossip:Show(); result.Event("GOSSIP_SHOW") end
+        result.Flush()
+        Pump()
+        check(Calls() == "SelectActive:104,CompleteQuest:104,SelectAvailable:102,AcceptQuest:102,SelectAvailable:107,AcceptQuest:107",
+            "manual reward then refreshed list: both newly unlocked quests accepted (" .. Calls() .. ")")
+        Close()
+    end
+
     Setup({ { id = 105, title = "Ready Paid", complete = true } }, {}, { { id = 105, title = "Ready Paid", complete = true } })
     OpenGossip()
     check(not Calls():find("GetQuestReward:", 1, true), "money cost stops at the native reward page")
