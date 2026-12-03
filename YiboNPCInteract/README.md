@@ -1,6 +1,6 @@
 # YiboNPCInteract（NPC交互，原 YiboQuestBlocker）
 
-**改名过渡候选。** MoP 当前源码为 4.0.1，布林顿4000自动领取已在源码联接环境实机通过。本地候选为 MoP 4.0.1／无限服 1.0.0，需要 Core API15 及对应能力。主命令为 `/yni`，过渡期保留 `/yqb`。候选包附带旧名迁移入口，首次成功导入后继续使用新档 `YiboNPCInteractDB`／`YiboNPCInteractForeverDB`。正式候选实机及 CurseForge App 更新仍待验。发布现状、用户升级和过渡退出条件见[产品规划](../Docs/YiboNPCInteract-产品规划.md)，下文的旧名版本说明属于[原插件历史](../YiboQuestBlocker/README.md)。
+**改名过渡候选。** MoP 当前源码为 4.0.2，布林顿4000自动领取已在源码联接环境实机通过。本地候选为 MoP 4.0.2／无限服 1.0.0，需要 Core API15 及对应能力。主命令为 `/yni`，过渡期保留 `/yqb`。候选包附带旧名迁移入口，首次成功导入后继续使用新档 `YiboNPCInteractDB`／`YiboNPCInteractForeverDB`。正式候选实机及 CurseForge App 更新仍待验。发布现状、用户升级和过渡退出条件见[产品规划](../Docs/YiboNPCInteract-产品规划.md)，下文的旧名版本说明属于[原插件历史](../YiboQuestBlocker/README.md)。
 
 **共用任务处理开关。** MoP 3.3.0 与无限 0.2.0 候选在 `/yqb` 和 Core 设置工作台提供同一组开关。自动拒绝与自动放弃已接任务可以各自启用，也可以同时启用。悬停标题栏的暂停／恢复按钮会暂时停用两项并保留勾选。
 

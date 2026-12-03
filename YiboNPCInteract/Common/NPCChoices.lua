@@ -66,6 +66,8 @@ local ICON_TYPES = {
     -- Flight master: Forever client 1.60.1, user /yni debug capture 2026-12-02
     -- (NPC 352, 「我需要空运服务。」 gossipOptionID=96455 icon=132057 type=nil).
     [132057] = "taxi",
+    -- MoP Auctioneer Fitch (NPC 8719, gossip option 113771) reported this icon without a type.
+    [528409] = "auction",
     ["interface\\gossipframe\\vendorgossipicon"] = "vendor",
     ["interface\\gossipframe\\bankergossipicon"] = "banker",
     ["interface\\gossipframe\\gossipgossipicon"] = "gossip",
@@ -75,7 +77,7 @@ local TYPE_STRINGS = { vendor = "vendor", banker = "banker", gossip = "gossip", 
 Choices.ICON_TYPES, Choices.TYPE_STRINGS = ICON_TYPES, TYPE_STRINGS
 -- 服务直达 opens these (plan §3.4): only the window, never learn / reset /
 -- flight path / bind calls or their confirmations.
-Choices.SERVICES = { vendor = true, banker = true, trainer = true, taxi = true, binder = true }
+Choices.SERVICES = { vendor = true, banker = true, auction = true, trainer = true, taxi = true, binder = true }
 
 local function IconType(icon)
     if type(icon) == "number" then return ICON_TYPES[icon] end
@@ -93,7 +95,7 @@ local function Plain(option)
     return true
 end
 
--- "vendor", "banker", "trainer", "taxi", "binder", "gossip" or "other".
+-- Returns a service kind, "gossip" or "other".
 function Choices.Classify(option)
     if type(option) ~= "table" then return "other" end
     local kind = TYPE_STRINGS[type(option.type) == "string" and option.type:lower() or ""]

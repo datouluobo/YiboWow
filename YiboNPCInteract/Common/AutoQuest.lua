@@ -442,7 +442,7 @@ end
 -- window closes too (2026-12-02); nothing is chosen while it is shown.
 local TRACE_TYPES = {
     gossip = "TYPE_GOSSIP", vendor = "TYPE_VENDOR", banker = "TYPE_BANKER", trainer = "TYPE_TRAINER",
-    taxi = "TYPE_TAXI", binder = "TYPE_BINDER", other = "TYPE_OTHER",
+    auction = "TYPE_AUCTION", taxi = "TYPE_TAXI", binder = "TYPE_BINDER", other = "TYPE_OTHER",
 }
 -- Only selects the option, which opens the window (shop, bank, trainer,
 -- flight map, innkeeper).  Learning, resetting, flight paths, binding and
@@ -597,8 +597,8 @@ local function HandleList(kind)
             if reason then return Trace("SERVICE_SKIP", { reason, detail }) end
             return ChooseOption(current, service, "SERVICE_OPEN")
         end
-        if #options == 1 and services == 0 then return Trace("OPTION_PLAIN") end
-        if services > 0 then Trace("SERVICE_NOT_SINGLE", services, others) end
+        if #options == 1 and services == 0 and others == 0 then return Trace("OPTION_PLAIN") end
+        if services + others > 0 then Trace("SERVICE_NOT_SINGLE", services, others) end
     end
     -- Rule 4 (2026-12-02, user decision): quests first.  When the priority
     -- list had nothing to run, or there is none, quests in the menu are

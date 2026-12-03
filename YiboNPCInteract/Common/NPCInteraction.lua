@@ -142,7 +142,9 @@ end
 -- part of the interaction too.  Load-on-demand frames may not exist yet;
 -- FlightMapFrame only exists on clients that ship it.
 Interaction.DIALOG_FRAMES = { "GossipFrame", "QuestFrame", "DUIQuestFrame" }
-Interaction.SERVICE_FRAMES = { "MerchantFrame", "BankFrame", "ClassTrainerFrame", "TaxiFrame", "FlightMapFrame" }
+Interaction.SERVICE_FRAMES = {
+    "MerchantFrame", "BankFrame", "ClassTrainerFrame", "TaxiFrame", "FlightMapFrame", "AuctionHouseFrame", "AuctionFrame",
+}
 
 local function AnyShown(names)
     for _, name in ipairs(names) do
@@ -161,9 +163,13 @@ end
 
 -- Service windows: open events start or keep the NPC context; close events
 -- take the same next-frame close path as the dialogs.
-local SERVICE_OPEN = { MERCHANT_SHOW = "vendor", BANKFRAME_OPENED = "banker", TRAINER_SHOW = "trainer", TAXIMAP_OPENED = "taxi" }
-local SERVICE_CLOSE = { MERCHANT_CLOSED = true, BANKFRAME_CLOSED = true, TRAINER_CLOSED = true, TAXIMAP_CLOSED = true }
-Interaction.SERVICE_CLOSE_EVENTS = { "MERCHANT_CLOSED", "BANKFRAME_CLOSED", "TRAINER_CLOSED", "TAXIMAP_CLOSED" }
+local SERVICE_OPEN = {
+    MERCHANT_SHOW = "vendor", BANKFRAME_OPENED = "banker", TRAINER_SHOW = "trainer", TAXIMAP_OPENED = "taxi",
+    AUCTION_HOUSE_SHOW = "auction",
+}
+local SERVICE_CLOSE = {}
+Interaction.SERVICE_CLOSE_EVENTS = { "MERCHANT_CLOSED", "BANKFRAME_CLOSED", "TRAINER_CLOSED", "TAXIMAP_CLOSED", "AUCTION_HOUSE_CLOSED" }
+for _, event in ipairs(Interaction.SERVICE_CLOSE_EVENTS) do SERVICE_CLOSE[event] = true end
 
 -- Service events are registered guarded: a client that does not know one
 -- of them raises on RegisterEvent, which must not stop the others.
@@ -461,7 +467,7 @@ function Interaction.GetOptions()
     return context and context.options or {}
 end
 
--- Service window kind ("vendor", "banker", "trainer", "taxi") while the
+-- Service window kind while the
 -- interaction shows one instead of a gossip menu, or nil.
 function Interaction.GetService()
     return context and not context.ended and context.service or nil

@@ -107,7 +107,7 @@ local function Configure(client, extra)
         end
         -- Service windows (2026-12-02).  FlightMapFrame is left out: it does
         -- not exist on every client and Core resolves it late.
-        for _, name in ipairs({ "MerchantFrame", "BankFrame", "ClassTrainerFrame", "TaxiFrame" }) do
+        for _, name in ipairs({ "MerchantFrame", "BankFrame", "ClassTrainerFrame", "TaxiFrame", "AuctionHouseFrame", "AuctionFrame" }) do
             local frame = env.CreateFrame("Frame", name, env.UIParent)
             frame:SetSize(name == "MerchantFrame" and 680 or 384, 512)
             frame:Hide()
@@ -434,7 +434,8 @@ local function RunServices(client, check)
     end
     check(handle.spec.hosts[4] == "MerchantFrame" and handle.spec.hosts[5] == "BankFrame"
         and handle.spec.hosts[6] == "ClassTrainerFrame" and handle.spec.hosts[7] == "TaxiFrame"
-        and handle.spec.hosts[8] == "FlightMapFrame", "services: merchant, bank, trainer, taxi and flight map are hosts")
+        and handle.spec.hosts[8] == "FlightMapFrame" and handle.spec.hosts[9] == "AuctionHouseFrame"
+        and handle.spec.hosts[10] == "AuctionFrame", "services: native service windows are hosts")
 
     -- First visit: quest + shop + innkeeper; save 「商店」 as priority 1.
     s.Menu({ { id = 811, title = "Inn Errand" } })
@@ -501,6 +502,8 @@ local function RunServices(client, check)
         { "BankFrame", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "banker", "before" },
         { "ClassTrainerFrame", "TRAINER_SHOW", "TRAINER_CLOSED", "trainer", "after" },
         { "TaxiFrame", "TAXIMAP_OPENED", "TAXIMAP_CLOSED", "taxi" },
+        { "AuctionHouseFrame", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "auction", "after" },
+        { "AuctionFrame", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "auction" },
     }
     for _, case in ipairs(cases) do
         local frameName, openEvent, closeEvent, kind, order = case[1], case[2], case[3], case[4], case[5]
@@ -537,6 +540,27 @@ local function RunServices(client, check)
         check(not handle.button:IsShown() and not handle:GetPanel():IsShown(), closeEvent .. " closes the panel")
         result.Event("PLAYER_ENTERING_WORLD", false, false)
     end
+    -- The service shortcut consumes the only live option on an otherwise empty banker.
+    local banker = "Creature-0-4800-0-12-43819-0000EEEE02"
+    local bank = env.BankFrame
+    env.TEST_OPTIONS = { { id = 87822, name = "我想要查看一下我的储物箱。", icon = 132050 } }
+    env.TEST_SELECTED = {}
+    s.Open(banker, "柯尔斯蒂·韦斯特米尔")
+    check(env.TEST_SELECTED[1] == 87822 and handle:IsExpanded(), "bank option is selected while its gossip panel is available")
+    bank:Show()
+    result.Event("BANKFRAME_OPENED")
+    gossip:Hide()
+    result.Event("GOSSIP_CLOSED")
+    result.Flush()
+    check(bank:IsShown() and yni.NPCInteraction.GetService() == "banker"
+        and not handle.button:IsShown() and not handle:GetPanel():IsShown(),
+        "empty NPC panel and button hide after the bank shortcut")
+    bank:Hide()
+    result.Event("BANKFRAME_CLOSED")
+    s.Close()
+    s.Open(banker, "柯尔斯蒂·韦斯特米尔")
+    check(handle:IsExpanded() and handle:GetPanel():IsShown(), "the next gossip still uses the saved expansion default")
+    s.Close()
     check(not handle.errorReported and #env.TEST_ERRORS == 0, "services: no Lua errors")
 end
 

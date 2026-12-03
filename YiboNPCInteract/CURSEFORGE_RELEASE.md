@@ -2,7 +2,7 @@
 
 | Client / 客户端 | YiboNPCInteract | Minimum YiboCore / 最低版本 |
 | --- | --- | --- |
-| Mists of Pandaria Classic (5.5.4) / 熊猫人之谜怀旧服 | 4.0.1 | 1.16.0 |
+| Mists of Pandaria Classic (5.5.4) / 熊猫人之谜怀旧服 | 4.0.2 | 1.16.0 |
 | WoW Forever (1.60.1) / 魔兽世界无限服 | 1.0.0 | 0.6.0 |
 
 ## What's new

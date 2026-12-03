@@ -309,8 +309,9 @@ local function Run(client)
         "Forever flight master icon 132057 classifies as taxi")
     check(Classify({ icon = VENDOR, type = "banker" }) == "other" and Classify({ icon = VENDOR, flags = 1 }) == "other"
         and Classify({}) == "other" and Classify(nil) == "other", "unknown, conflicting or flagged options are other")
-    check(Choices.SERVICES.trainer and Choices.SERVICES.taxi and Choices.SERVICES.binder and not Choices.SERVICES.gossip
-        and not Choices.SERVICES.other, "服务直达 covers the five service types only")
+    check(Choices.SERVICES.trainer and Choices.SERVICES.taxi and Choices.SERVICES.binder
+        and Choices.SERVICES.auction and not Choices.SERVICES.gossip and not Choices.SERVICES.other,
+        "服务直达 includes auction houses and excludes dialogue and unknown options")
 
     -- §4 row 1: only "看看你的商品", no quests -> shop opens with 服务直达 on.
     local SHOP = { Opt(501, "看看你的商品", VENDOR) }
@@ -321,6 +322,17 @@ local function Run(client)
     s.Menu({ Opt(502, "我想存点东西", BANKER) })
     s.Open()
     check(s.Calls() == "SelectOption:502", "single personal bank option opened (" .. s.Calls() .. ")")
+    s.Close()
+    local fitch = "Creature-0-4800-0-12-8719-0000AAAA01"
+    local auction = Opt(113771, "我要查看拍卖的物品。", 528409)
+    s.Menu({ auction })
+    s.Open(fitch)
+    check(Choices.Classify(auction) == "auction" and s.Calls() == "SelectOption:113771",
+        "Fitch's verified option opens the auction house (" .. s.Calls() .. ")")
+    s.Close()
+    s.Menu({ Opt(113771, auction.name, auction.icon, { flags = 1 }) })
+    s.Open(fitch)
+    check(#env.TEST_CALLS == 0, "a flagged auction option does not open automatically")
     s.Close()
     -- New services: trainer and innkeeper by icon (flight by type string in
     -- the legacy client below).  Only the window is opened.
@@ -448,7 +460,7 @@ local function Run(client)
             T("DEBUG.TYPE_GOSSIP")), 1, true) ~= nil
         and wmTrace:find(T("DEBUG.OPTION_RAW", 2, WM_TRAIN, "520", tostring(WM_UNKNOWN_ICON), "nil", "0", "0", "0",
             T("DEBUG.TYPE_OTHER")), 1, true) ~= nil
-        and wmTrace:find(T("DEBUG.SERVICE_NOT_SINGLE", 0, 1), 1, true) == nil
+        and wmTrace:find(T("DEBUG.SERVICE_NOT_SINGLE", 0, 1), 1, true) ~= nil
         and wmTrace:find(T("DEBUG.NEEDS_CHOICE", 2), 1, true) ~= nil,
         "/yni debug lists gossipOptionID, icon, type, flags, status, overrideIconID per option")
     s.Close()
@@ -789,8 +801,9 @@ local function Run(client)
         if row.yqbSettings and row.yqbSettings:IsShown() then settings = row.yqbSettings end
     end
     local checks = settings and settings.automationSection.checks
-    check(checks and checks[3].label:GetText() == "服务直达（商店、银行、训练师、飞行、旅店）" and checks[3]:GetChecked(),
-        "settings show 服务直达 (five services) checked")
+    check(checks and checks[3].label:GetText() == "服务直达" and checks[3]:GetChecked()
+        and T("SETTINGS.SERVICE_SHORTCUT_HELP"):find("拍卖行", 1, true),
+        "settings show the enabled shortcut and its help includes auction houses")
     if checks then
         local nextRuntime = nextSession.yni.GetRuntimeSettings()
         local accept, turnIn = nextRuntime.autoAccept, nextRuntime.autoTurnIn

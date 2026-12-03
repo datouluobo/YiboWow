@@ -25,12 +25,11 @@ local STATUS = {
     done = { key = "NPC.STATUS_DONE", color = "success" },
 }
 local STATUS_ORDER = { "complete", "notTaken", "active", "otherDone", "done" }
--- Option type labels (plan §3.4): 对话 / 商店 / 银行 / 训练师 / 飞行 /
--- 旅店 / 其它服务.
-local OPTION_TYPES = { "gossip", "vendor", "banker", "trainer", "taxi", "binder", "other" }
+local OPTION_TYPES = { "gossip", "vendor", "banker", "auction", "trainer", "taxi", "binder", "other" }
 local OPTION_TYPE_KEYS = {
     gossip = "NPC.OPTION_TYPE_GOSSIP", vendor = "NPC.OPTION_TYPE_VENDOR",
     banker = "NPC.OPTION_TYPE_BANKER", trainer = "NPC.OPTION_TYPE_TRAINER",
+    auction = "NPC.OPTION_TYPE_AUCTION",
     taxi = "NPC.OPTION_TYPE_TAXI", binder = "NPC.OPTION_TYPE_BINDER", other = "NPC.OPTION_TYPE_OTHER",
 }
 -- Priority cell: a compact Core secondary button carrying the rank.
@@ -630,6 +629,14 @@ end
 
 function Panel.GetHandle() return handle end
 
+local function IsAvailable()
+    local interaction = YQB.NPCInteraction
+    if not interaction.IsAvailable() then return false end
+    if not interaction.GetService() then return true end
+    local key = NPCKey()
+    return (key and #YQB.NPCChoices.GetList(key) > 0) or #interaction.GetRows() > 0
+end
+
 function Panel.Initialize()
     if handle then return handle end
     handle = Core.AttachedPanel:Register(PANEL_ID, {
@@ -642,7 +649,7 @@ function Panel.Initialize()
         tooltipText = function() return YQB.T("NPC.TOOLTIP") end,
         emptyText = function() return YQB.T("NPC.EMPTY") end,
         width = PanelWidth,
-        isAvailable = function() return YQB.NPCInteraction.IsAvailable() end,
+        isAvailable = IsAvailable,
     })
     -- Only the player's own toggles record the last state: the entry button
     -- (Handle:Toggle) and × (the panel's close button).  Core's host-hide
