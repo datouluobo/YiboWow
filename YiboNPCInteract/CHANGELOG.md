@@ -1,6 +1,8 @@
 # YiboNPCInteract 更新日志（原 YiboQuestBlocker）
 
-## MoP 4.0.0／无限 1.0.0（开发中，未发布）
+## MoP 4.0.1／无限 1.0.0（开发中，未发布）
+
+- 修复选中可接任务后直接进入同一任务奖励页时自动交付停止的问题，固定奖励按正确索引领取。MoP 布林顿4000已实机确认自动领取礼包。
 
 - 插件由 YiboQuestBlocker 更名为 YiboNPCInteract（NPC交互），沿用原 CurseForge 项目。新命令 `/yni`，`/yqb` 在过渡期内保留。
 - 过渡版本同时安装 `YiboNPCInteract` 和仅含迁移入口的 `YiboQuestBlocker` 文件夹。首次登录时自动导入原有规则、设置和筛选，原存档保持不变；迁移后弹出一次改名提示，之后可删除旧文件夹。

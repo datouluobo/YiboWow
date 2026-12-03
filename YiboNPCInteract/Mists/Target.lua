@@ -2,7 +2,7 @@ local _, addon = ...
 _G.YNI = addon or {}
 _G.YNI.Target = {
     id = "Mists",
-    version = "4.0.0",
+    version = "4.0.1",
     supported = type(WOW_PROJECT_MISTS_CLASSIC) == "number" and WOW_PROJECT_ID == WOW_PROJECT_MISTS_CLASSIC,
     savedVariable = "YiboNPCInteractDB",
     legacySavedVariable = "YiboQuestBlockerDB",

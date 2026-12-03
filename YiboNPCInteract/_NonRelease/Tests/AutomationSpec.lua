@@ -188,7 +188,7 @@ local function Run(client)
                 else ShowPage(call.value, "QUEST_PROGRESS") end
             elseif call.name == "CompleteQuest" then
                 ShowPage(call.value, "QUEST_COMPLETE")
-            elseif call.name == "GetQuestReward" then
+            elseif call.name == "GetQuestReward" and call.value == env.TEST_DETAIL.id .. "/" .. env.GetNumQuestChoices() then
                 local id = env.TEST_DETAIL.id
                 local _, index = env.TEST_FIND(id)
                 if index then table.remove(env.TEST_LOG, index) end
@@ -248,6 +248,7 @@ local function Run(client)
     Define(104, "Ready Choice", { choices = 3 })
     Define(105, "Ready Paid", { money = 500 })
     Define(106, "Ready One Reward", { choices = 1 })
+    Define(31752, "Blingtron 4000")
 
     local function StandardMenu()
         Setup({ { id = 101, title = "Ready A", complete = true } },
@@ -270,7 +271,7 @@ local function Run(client)
     Set("autoTurnIn", true)
     StandardMenu()
     local steps = OpenGossip()
-    check(Calls() == "SelectActive:101,CompleteQuest:101,GetQuestReward:101/1,SelectAvailable:102,AcceptQuest:102",
+    check(Calls() == "SelectActive:101,CompleteQuest:101,GetQuestReward:101/0,SelectAvailable:102,AcceptQuest:102",
         "quest-only gossip: A turned in, then B accepted (" .. Calls() .. ")")
     check(not Has(env.TEST_CALLS, "SelectAvailable:103") and not env.TEST_FIND(103) and steps < 60,
         "blocked C untouched and no loop")
@@ -408,9 +409,28 @@ local function Run(client)
     -- Same flow through QUEST_GREETING (native list indexes).
     StandardMenu()
     OpenGreeting()
-    check(Calls() == "SelectActive:101,CompleteQuest:101,GetQuestReward:101/1,SelectAvailable:102,AcceptQuest:102",
+    check(Calls() == "SelectActive:101,CompleteQuest:101,GetQuestReward:101/0,SelectAvailable:102,AcceptQuest:102",
         "quest-only greeting: A then B (" .. Calls() .. ")")
     Close()
+
+    -- Live Blingtron trace: selecting the available quest opens its reward page directly.
+    for _, autoTurnIn in ipairs({ true, false }) do
+        Set("autoTurnIn", autoTurnIn)
+        Setup({}, { { id = 31752, title = "Blingtron 4000" } }, {}, { "Let's get started!" })
+        Talk(NPC_B, "Blingtron 4000")
+        gossip:Show()
+        result.Event("GOSSIP_SHOW")
+        env.TEST_QUEUE = {}
+        gossip:Hide(); result.Event("GOSSIP_CLOSED")
+        env.TEST_AVAILABLE = {}
+        ShowPage(31752, "QUEST_COMPLETE")
+        Pump()
+        local expected = autoTurnIn and "SelectAvailable:31752,GetQuestReward:31752/0" or "SelectAvailable:31752"
+        check(Calls() == expected and quest:IsShown() == not autoTurnIn,
+            "Blingtron's reward page follows the auto turn-in switch (" .. Calls() .. ")")
+        Close()
+    end
+    Set("autoTurnIn", true)
 
     -- Reward rules: one reward choice completes; several choices or money stop.
     Setup({ { id = 106, title = "Ready One Reward", complete = true } }, {}, { { id = 106, title = "Ready One Reward", complete = true } })
@@ -420,20 +440,20 @@ local function Run(client)
     Setup({ { id = 104, title = "Ready Choice", complete = true } }, { { id = 102, title = "Offer B" } },
         { { id = 104, title = "Ready Choice", complete = true } })
     OpenGossip()
-    check(Has(env.TEST_CALLS, "CompleteQuest:104") and not Has(env.TEST_CALLS, "GetQuestReward:104/1")
+    check(Has(env.TEST_CALLS, "CompleteQuest:104") and not Calls():find("GetQuestReward:", 1, true)
         and quest:IsShown(), "multiple reward choices stop at the native reward page")
     check(not Has(env.TEST_CALLS, "SelectAvailable:102"), "stopped interaction does not continue with other quests")
     Close()
     Setup({ { id = 105, title = "Ready Paid", complete = true } }, {}, { { id = 105, title = "Ready Paid", complete = true } })
     OpenGossip()
-    check(not Has(env.TEST_CALLS, "GetQuestReward:105/1"), "money cost stops at the native reward page")
+    check(not Calls():find("GetQuestReward:", 1, true), "money cost stops at the native reward page")
     Close()
 
     -- Single switch: only the matching step runs.
     Set("autoAccept", false)
     StandardMenu()
     OpenGossip()
-    check(Calls() == "SelectActive:101,CompleteQuest:101,GetQuestReward:101/1", "auto turn-in only (" .. Calls() .. ")")
+    check(Calls() == "SelectActive:101,CompleteQuest:101,GetQuestReward:101/0", "auto turn-in only (" .. Calls() .. ")")
     Close()
     Set("autoAccept", true)
     Set("autoTurnIn", false)
@@ -447,7 +467,7 @@ local function Run(client)
     StandardMenu()
     env.TEST_OPTIONS = { "Let me browse your goods." }
     OpenGossip()
-    check(Calls() == "SelectActive:101,CompleteQuest:101,GetQuestReward:101/1,SelectAvailable:102,AcceptQuest:102", "mixed menu: quests first, option untouched (" .. Calls() .. ")")
+    check(Calls() == "SelectActive:101,CompleteQuest:101,GetQuestReward:101/0,SelectAvailable:102,AcceptQuest:102", "mixed menu: quests first, option untouched (" .. Calls() .. ")")
     Close()
     -- User report 2026-12-02 (历史学家): one offered quest + one chat line,
     -- no priority list -> the quest is accepted, the chat line untouched.
@@ -474,7 +494,7 @@ local function Run(client)
     Talk(NPC_B, "Courier")
     ShowPage(101, "QUEST_PROGRESS")
     Pump()
-    check(Calls() == "CompleteQuest:101,GetQuestReward:101/1", "direct progress page turned in (" .. Calls() .. ")")
+    check(Calls() == "CompleteQuest:101,GetQuestReward:101/0", "direct progress page turned in (" .. Calls() .. ")")
     Close()
     -- QUEST_ACCEPT_CONFIRM (shared quest) is never confirmed.
     Setup({}, {}, {})
@@ -537,7 +557,7 @@ local function Run(client)
     check(not yni.AutoQuest.IsManual(), "manual state ends when the dialog closes")
     StandardMenu()
     OpenGossip()
-    check(Calls() == "SelectActive:101,CompleteQuest:101,GetQuestReward:101/1,SelectAvailable:102,AcceptQuest:102",
+    check(Calls() == "SelectActive:101,CompleteQuest:101,GetQuestReward:101/0,SelectAvailable:102,AcceptQuest:102",
         "next interaction is automatic again")
     Close()
 

@@ -637,7 +637,8 @@ end
 local function Owns(current, id, step)
     local expected = Outstanding(current)
     if expected then
-        if expected.id == id and expected.step == step then return true end
+        -- Selecting an available quest can open its turn-in page directly.
+        if expected.id == id and (expected.step == step or step == "turnIn") then return true end
         current.halted = true
         Trace("PAGE_OTHER", id, expected.id)
         return false
@@ -729,7 +730,8 @@ local function Reward()
     current.questHandled = true
     current.actions, current.awaiting, current.expected, current.afterTurnIn = current.actions + 1, true, nil, true
     Trace("REWARD", id)
-    Invoke(Global("GetQuestReward"), 1)
+    -- A guaranteed reward has no choice index (0); 1 selects the sole optional reward.
+    Invoke(Global("GetQuestReward"), choices)
 end
 
 -- ---------------------------------------------------------------------------

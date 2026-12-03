@@ -24,7 +24,7 @@ Install and enable **YiboCore** separately. Choose the files for your game clien
 
 | Game client | YiboNPCInteract | Minimum YiboCore |
 | --- | --- | --- |
-| Mists of Pandaria Classic (5.5.4) | 4.0.0 | 1.16.0 |
+| Mists of Pandaria Classic (5.5.4) | 4.0.1 | 1.16.0 |
 | WoW Forever (1.60.1) | 1.0.0 | 0.6.0 |
 
 [Download YiboCore](https://www.curseforge.com/wow/addons/yibocore)
@@ -57,7 +57,7 @@ Install and enable **YiboCore** separately. Choose the files for your game clien
 
 | 游戏客户端 | YiboNPCInteract | 最低 YiboCore 版本 |
 | --- | --- | --- |
-| 熊猫人之谜怀旧服（5.5.4） | 4.0.0 | 1.16.0 |
+| 熊猫人之谜怀旧服（5.5.4） | 4.0.1 | 1.16.0 |
 | 魔兽世界无限服（1.60.1） | 1.0.0 | 0.6.0 |
 
 [下载 YiboCore](https://www.curseforge.com/wow/addons/yibocore)

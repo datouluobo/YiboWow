@@ -547,7 +547,7 @@ local function Run(client)
     s.Set("autoTurnIn", true)
     s.Menu({}, {}, { { id = 801, title = "Ready", complete = true } }, { { id = 801, title = "Ready", complete = true } })
     s.Open(NPC_C)
-    check(s.Calls() == "SelectActive:801,CompleteQuest:801,GetQuestReward:801/1", "single ready quest turned in (" .. s.Calls() .. ")")
+    check(s.Calls() == "SelectActive:801,CompleteQuest:801,GetQuestReward:801/0", "single ready quest turned in (" .. s.Calls() .. ")")
     s.Close()
 
     -- §4 row 5: blocked quest A + shop, no list: mixed, nothing.
@@ -588,7 +588,7 @@ local function Run(client)
     end
     RowSix(true, true)
     s.Open(NPC_C)
-    check(s.Calls() == "SelectActive:821,CompleteQuest:821,GetQuestReward:821/1",
+    check(s.Calls() == "SelectActive:821,CompleteQuest:821,GetQuestReward:821/0",
         "rank 1 turn-in A: only A, list returning untouched (" .. s.Calls() .. ")")
     s.Close()
     RowSix(false, true)
@@ -618,7 +618,7 @@ local function Run(client)
             { { id = 821, title = "Ready A", complete = aComplete } }, { { id = 821, title = "Ready A", complete = aComplete } })
     end
     Mixed(true); s.Open(NPC_C)
-    check(s.Calls() == "SelectActive:821,CompleteQuest:821,GetQuestReward:821/1",
+    check(s.Calls() == "SelectActive:821,CompleteQuest:821,GetQuestReward:821/0",
         "mixed 1 交付 A / 2 商店, A ready: only A turned in, shop not opened after (" .. s.Calls() .. ")")
     s.Close()
     Mixed(false); s.Open(NPC_C)
