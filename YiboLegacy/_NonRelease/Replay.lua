@@ -1,0 +1,655 @@
+-- Run from the workspace root with Lua 5.1.
+TEST_MESSAGES, TEST_TIMERS = {}, {}
+dofile("_NonRelease/CoreForever/FrameFixture.lua")
+dofile("_NonRelease/YiboLegacyForeverProbe/Samples/SavedVariables-L2-20261203.lua")
+
+local samples = {}
+for _, sample in ipairs(YiboLegacyForeverProbeDB.samples) do samples[sample.id] = sample end
+local function value(result, index)
+    return result and result.values and result.values[index or 1]
+end
+local function values(result)
+    if result and result.values then return unpack(result.values, 1, result.n or 16) end
+end
+
+local current, definitions, staged, mode
+local C = {}
+local function UseSample(id, characterID)
+    current, C.id = samples[id], characterID
+    Constants.LegacyConsts = current.legacyConsts
+    definitions = {}
+    for _, row in ipairs(current.challenges) do definitions[row.achievementID] = row end
+end
+
+function GetCategoryList() return current.categories.order end
+function GetCategoryInfo(id) return values(current.categories.rows[id].info) end
+function GetCategoryNumAchievements(id, all)
+    local category = current.categories.rows[id]
+    return values(all and category.countsIncludeAll or category.counts)
+end
+function GetAchievementInfo(category, index)
+    local id = current.categories.rows[category].achievementIDs[index]
+    return values(definitions[id] and definitions[id].info)
+end
+function GetAchievementNumCriteria(id) return value(definitions[id].numCriteria) end
+function GetAchievementCriteriaInfo(id, index) return values(definitions[id].criteria[index]) end
+function UnitClass() return values(current.class) end
+function UnitLevel() return value(current.level) end
+function GetServerTime() return value(current.capturedAt) end
+
+local treeNames = { [1187] = "professions", [1188] = "adventure", [1189] = "progression" }
+local function Tree(id) return current.trees[treeNames[id]] end
+C_GameRules = { GetActiveGameMode = function() return mode or value(current.gameMode) end }
+C_Traits = {
+    GetTraitCurrencyForAchievement = function(_, id) return values(definitions[id].legacyPoints) end,
+    GetConfigIDByTreeID = function(id) return value(Tree(id).configID) end,
+    ConfigHasStagedChanges = function() return staged == true end,
+    GetMaxAvailableTraitCurrency = function(_, limited)
+        return value(Tree(1188)[limited and "maxAvailableLimited" or "maxAvailableUnlimited"])
+    end,
+    GetTreeCurrencyInfo = function(_, id, excludeStaged)
+        assert(excludeStaged == true)
+        return value(Tree(id).currencyCommittedOnly)
+    end,
+    GetTreeNodes = function(id)
+        local ids = {}
+        for _, info in ipairs(Tree(id).nodes) do ids[#ids + 1] = value(info).ID end
+        return ids
+    end,
+    GetNodeInfo = function(_, id)
+        for treeID in pairs(treeNames) do
+            for _, info in ipairs(Tree(treeID).nodes) do
+                local node = value(info)
+                if node.ID == id then return node end
+            end
+        end
+    end,
+}
+C_MajorFactions = {
+    GetCurrentRenownLevel = function() return value(current.renown.level) end,
+    GetRenownLevels = function() return value(current.renown.levels) end,
+    GetRenownRewardsForLevel = function(_, level)
+        for index, row in ipairs(value(current.renown.levels)) do
+            if row.level == level then return value(current.renown.rewards[index]) end
+        end
+    end,
+}
+
+local registrations = 0
+local profs = {}
+local locale, accountPage, entry, cleanup = {}, nil, nil, nil
+local missingCapability, language, coreAPI = nil, "zh", 15
+local core = {
+    CheckAPIVersion = function(_, api) return api <= coreAPI end,
+    IsInitialized = function() return true end,
+    HasCapability = function(_, capability) return capability ~= missingCapability end,
+    Capabilities = { Register = function() end },
+    Client = { ReadPhysicalScreenSize = function() return 1920, 1080 end },
+    Locale = {
+        Register = function(_, _, language, messages) locale[language] = messages end,
+        Get = function(_, _, key, ...) return string.format(assert(locale[language][key], key), ...) end,
+        Bind = function(_, factory) return setmetatable({}, { __index = function(_, key) return factory()[key] end }) end,
+    },
+    Text = function(_, key) return key end,
+    Characters = {
+        GetCurrentID = function() return C.id end,
+        FormatName = function(_, character) return character.name end,
+        DisplayName = function(_, character) return character and character.name or "?" end,
+    },
+    DataDomains = { Get = function(_, id) return profs[id] end },
+    CharacterCleanup = { RegisterOwner = function(_, _, definition) cleanup = definition; return true end },
+    AccountView = {
+        RegisterPage = function(_, _, definition) accountPage = definition; return true end,
+        NotifyPageChanged = function() end,
+        Toggle = function(_, id) assert(id == "legacy") end,
+        -- Width helpers follow the Core contracts (API v5 / API v13 surface budget).
+        GetScrollSurfaceWidth = function(_, context, parent) return context.surfaceAvailableWidth or parent:GetWidth() end,
+        FitRepeatedColumnWidth = function(_, available, fixed, count, preferred, minimum)
+            if count == 0 then return preferred end
+            return math.max(minimum, math.min(preferred, (available - fixed) / count))
+        end,
+        GetColumnPage = function(_, _, _, columns, available, fixed, width)
+            local capacity = math.max(1, math.floor((available - fixed) / width + 0.0001))
+            local visible = {}
+            for index = 1, math.min(#columns, capacity) do visible[index] = columns[index] end
+            return visible, { page = 1, pages = math.max(1, math.ceil(#columns / capacity)), first = 1, last = #visible, total = #columns }
+        end,
+        UpdateColumnPager = function(_, _, _, _, info) pagerInfo = info end,
+    },
+    Entry = { RegisterBusinessEntry = function(_, _, definition) entry = definition; return true end },
+    Events = { Register = function() end },
+    RegisterAddon = function() registrations = registrations + 1; return true end,
+}
+YiboCore = core
+-- Native class-icon atlas coordinates (FrameXML global) for the classes in the fixture roster.
+CLASS_ICON_TCOORDS = { DRUID = { 0.75, 1, 0, 0.25 }, PALADIN = { 0, 0.25, 0.5, 0.75 }, ROGUE = { 0.5, 0.75, 0, 0.25 },
+    WARRIOR = { 0, 0.25, 0, 0.25 } }
+dofile("YiboCore/UI/Theme.lua")
+dofile("YiboCore/UI/Input.lua")
+
+local function Load(project)
+    WOW_PROJECT_CAMELOT, WOW_PROJECT_ID = 18, project
+    local addon = {}
+    for path in io.lines("YiboLegacy/YiboLegacy_Forever.toc") do
+        if path:match("%.lua$") then assert(loadfile("YiboLegacy/" .. path))("YiboLegacy", addon) end
+    end
+    return addon
+end
+
+local wrong = Load(19)
+assert(not wrong.startup and not YiboLegacyForeverDB)
+-- character-header-icon:1 also marks Core 0.8.0, whose Forever directory
+-- registers new characters on a realmless client; older Core is refused.
+for _, capability in ipairs({"profession-profile", "basic-input", "account-surface-budget", "adaptive-choice", "character-header-icon", "character-display-name"}) do
+    missingCapability = capability
+    local old = Load(18)
+    old.startup:Fire("OnEvent", "PLAYER_LOGIN")
+    assert(not YiboLegacyForeverDB and registrations == 0)
+end
+missingCapability = nil
+-- An API14 Core (before adaptive-choice) stops before any save write.
+coreAPI = 14
+local old = Load(18)
+old.startup:Fire("OnEvent", "PLAYER_LOGIN")
+assert(not YiboLegacyForeverDB and registrations == 0)
+coreAPI = 15
+local addon = Load(18)
+UseSample(9, "paladin")
+addon.startup:Fire("OnEvent", "PLAYER_LOGIN")
+assert(YiboLegacyForeverDB and SLASH_YIBOLEGACY1 == "/ylc" and entry.pageID == "legacy")
+addon.startup:Fire("OnEvent", "PLAYER_ENTERING_WORLD")
+local original = YiboLegacyForeverDB
+assert(addon.CharacterSnapshot("paladin").traits.available == 1)
+UseSample(10, "druid")
+SlashCmdList.YIBOLEGACY()
+assert(addon.Capture())
+assert(addon.account.earned == 1 and #addon.account.challenges == 65 and #addon.account.rewards == 4)
+assert(addon.CharacterSnapshot("druid").traits.spent == 1)
+assert(addon.CharacterSnapshot("druid").traits.trees[2].nodes[1].id == 110301)
+local byID = {}
+for _, challenge in ipairs(addon.account.challenges) do byID[challenge.id] = challenge end
+assert(addon.CharacterProgress(byID[61502], "druid") == 25)
+assert(addon.CharacterProgress(byID[61502], "paladin") == nil)
+local paladin, goal = addon.CharacterProgress(byID[62382], "paladin")
+local druid, druidGoal = addon.CharacterProgress(byID[62382], "druid")
+assert(paladin and druid and druid > paladin and goal == druidGoal)
+local elwynn
+for _, region in ipairs(byID[62382].regions) do if region.id == 776 then elwynn = region; break end end
+assert(elwynn and #elwynn.areas == 12)
+local function CheckElwynn(id, expectedCount, crystalLakeMissing)
+    local done, total, missing = addon.CharacterProgress(byID[62382], id, elwynn)
+    assert(done == expectedCount and total == 12 and #missing == total - done)
+    local hasLake = false
+    for _, area in ipairs(missing) do if area.id == 131 then hasLake = true end end
+    assert(hasLake == crystalLakeMissing)
+end
+CheckElwynn("druid", 7, true)
+CheckElwynn("paladin", 3, false)
+assert(addon.CharacterSnapshot("paladin").exploration[776][131] == true)
+assert(addon.CharacterSnapshot("druid").exploration[776][131] == false)
+assert(addon.CharacterProgress(byID[62024], "paladin") == nil)
+profs.druid = { state = "known", data = { skillLineIDsAuthoritative = true, observedAt = 100, primaryProfessions = {
+    [2] = { id = 165, skillLevel = 42 },
+} } }
+local skill, threshold = addon.CharacterProgress(byID[62024], "druid")
+assert(skill == 42 and threshold == 150)
+assert(addon.CharacterProgress(byID[62031], "druid") == nil)
+
+staged = true
+local committed = addon.CharacterSnapshot("druid").traits
+assert(addon.Capture() and addon.CharacterSnapshot("druid").traits == committed)
+staged = false
+mode = 2
+assert(addon.Capture() and addon.CharacterSnapshot("paladin") == nil)
+mode = nil
+assert(addon.Capture() and addon.CharacterSnapshot("paladin") ~= nil)
+
+local characters = {{ id = "druid", class = "DRUID", name = "Druid" },
+    { id = "paladin", class = "PALADIN", name = "Paladin" },
+    { id = "rogue", class = "ROGUE", name = "Rogue" }}
+local View, T = addon.View, addon.Text
+local function S(key) return T("state_" .. key) end
+
+-- Character rows (配点 / hover) and the page summary line.
+local roster = View.CharacterRows(addon.account, characters)
+assert(roster.earned == 1 and roster.total == 65 and roster.cap == 16)
+assert(roster.rows[1].current and roster.rows[1].traits.spent == 1)
+assert(roster.rows[2].scanned and roster.rows[2].traits.spent == 0)
+assert(not roster.rows[3].scanned and not roster.rows[3].traits)
+assert(View.Summary(addon.account) == T("pageSummary", 1, 65, 16, T("nextReward", 14)))
+
+-- Category counts and sub-tabs (earned/total points).
+local counts = View.CategoryCounts(addon.account)
+assert(counts.all.total == 65 and counts.all.earned == 1 and counts.class.total == 27 and counts.class.earned == 1)
+assert(counts.profession.total == 18 and counts.raid.total == 3 and counts.pvp.total == 12 and counts.adventure.total == 2)
+assert(#View.SubTabList(addon.account) == 7)
+
+local state = { showAll = false, query = "" }
+local function FindRow(model, label)
+    for _, row in ipairs(model.rows) do
+        if (row.label and row.label:find(label, 1, true)) or (row.text and row.text:find(label, 1, true)) then return row end
+    end
+end
+
+-- 全部: grouped bands, at most OVERVIEW_LIMIT rows per category followed by a
+-- "另有 N 项" row that opens the category; raids folded while closed. No
+-- account-state column: pending is the default, earned rows carry a suffix.
+local overview = View.Overview(addon.account, characters, state)
+local perBand, more, band = {}, {}, nil
+for _, row in ipairs(overview.rows) do
+    if row.kind == "band" then band = row.link; perBand[band] = 0
+    elseif row.kind == "more" then assert(row.link == band); more[band] = row
+    else perBand[band] = perBand[band] + 1; assert(not row.fixed) end
+end
+assert(View.OVERVIEW_LIMIT == 5 and overview.columns == nil)
+assert(perBand.class == 5 and perBand.profession == 5 and perBand.raid == 0 and overview.hidden > 0)
+assert(more.class and more.class.text == T("moreInCategory", counts.class.pending - 5, T("class")))
+assert(more.profession and not more.raid)
+-- Another class's milestone is blank, not a dash.
+for _, row in ipairs(overview.rows) do
+    if row.cells and addon.ClassRule(row.challenge.id) then
+        for id, cell in pairs(row.cells) do
+            if cell.state == "na" then assert(cell.text == "", id) end
+        end
+    end
+end
+local raidBand = FindRow(overview, T("raid"))
+assert(raidBand.muted and raidBand.text:find("12", 1, true))
+local leather = assert(FindRow(overview, "中级制皮"))
+assert(leather.cells.druid.text == "42 / 150" and leather.cells.druid.nearest and leather.cells.paladin.state == "unscanned")
+-- Real Core profile from the 0.1.0 client check: the paladin knows only mining.
+profs.paladin = { state = "known", data = { skillLineIDsAuthoritative = true, observedAt = 101, primaryProfessions = {
+    [1] = { id = 186, skillLevel = 3 },
+} } }
+overview = View.Overview(addon.account, characters, state)
+leather = assert(FindRow(overview, "中级制皮"))
+assert(leather.cells.paladin.state == "unlearned")
+assert(leather.cells.rogue.state == "unscanned")
+assert(not FindRow(overview, byID[61502].title))
+local all = View.Overview(addon.account, characters, { showAll = true, query = View.Query(byID[61502].title) })
+local earnedRow = FindRow(all, byID[61502].title)
+assert(earnedRow.earned and earnedRow.label == T("earnedSuffix", byID[61502].title))
+
+-- 职业: class × milestone grid, classes without characters stay visible.
+local classes = View.Classes(addon.account, characters, { showAll = true, query = "" })
+assert(#classes.rows == 9 and classes.columns[2] == T("milestone", 25))
+local druidRow = FindRow(classes, View.ClassName("DRUID"))
+assert(druidRow.fixed[2].state == "earned" and druidRow.fixed[3].text == "25 / 45")
+local paladinRow = FindRow(classes, View.ClassName("PALADIN"))
+assert(paladinRow.fixed[2].text == "6 / 25")
+local rogueRow = FindRow(classes, View.ClassName("ROGUE"))
+assert(rogueRow.fixed[1].state == "unscanned" and rogueRow.fixed[2].state == "unscanned")
+local warriorRow = FindRow(classes, View.ClassName("WARRIOR"))
+assert(warriorRow.fixed[1].state == "noCharacter" and warriorRow.fixed[2].state == "pending")
+
+-- 专业: one row per profession, account pips + each character's skill.
+local professions = View.Professions(addon.account, characters, state)
+assert(#professions.rows == 6)
+local leatherRow = FindRow(professions, T("prof2945"))
+assert(#leatherRow.fixed[1].pips == 3 and leatherRow.fixed[1].pips[1] == "next")
+assert(leatherRow.cells.druid.text == "42 / 150" and leatherRow.cells.paladin.state == "unlearned")
+assert(leatherRow.cells.rogue.state == "unscanned")
+assert(FindRow(professions, T("prof2937")).cells.druid.state == "unlearned")
+
+-- 冒险: region comparison and inline missing locations for one character.
+local adventure = View.Adventure(addon.account, characters, { showAll = false, query = "艾尔文森林" })
+local elwynnRow = assert(FindRow(adventure, "艾尔文森林"))
+assert(elwynnRow.cells.druid.text == T("placesLeft", 5) and elwynnRow.cells.paladin.text == T("placesLeft", 9))
+assert(elwynnRow.cells.druid.nearest and not elwynnRow.cells.paladin.nearest)
+assert(elwynnRow.cells.rogue.state == "unscanned" and not FindRow(adventure, "赤脊山"))
+local expanded = View.Adventure(addon.account, characters, { showAll = false, query = "艾尔文森林",
+    expanded = { region = 776, character = "druid" } })
+local detail
+for _, row in ipairs(expanded.rows) do if row.kind == "detail" then detail = row end end
+assert(detail and detail.text:find("水晶湖", 1, true) and detail.text:find("Druid", 1, true))
+local paladinDetail = View.Adventure(addon.account, characters, { showAll = false, query = "艾尔文森林",
+    expanded = { region = 776, character = "paladin" } })
+for _, row in ipairs(paladinDetail.rows) do if row.kind == "detail" then assert(not row.text:find("水晶湖", 1, true)) end end
+local lord = FindRow(View.Adventure(addon.account, characters, state), byID[62054].title)
+-- No per-character data: a single merged cell instead of one per character.
+assert(lord and lord.merged and not lord.cells)
+
+-- 地下城 / 团本 / PvP: account readings only, never fabricated per character,
+-- and no character columns repeating "进度待确认".
+local dungeons = View.Dungeons(addon.account, characters, state)
+local wailing = assert(FindRow(dungeons, "哀嚎洞穴"))
+assert(wailing.fixed[1].state == "conditionOpen" and not wailing.merged and not wailing.cells and #dungeons.characters == 0)
+local raids = View.Raids(addon.account, characters, state)
+assert(raids.rows[1].kind == "notice" and #raids.characters == 0)
+for _, row in ipairs(raids.rows) do
+    if row.kind == "row" then assert(not row.merged and row.fixed[1].state == "notOpen") end
+end
+local saved = View.RAID_OPEN_AT
+View.RAID_OPEN_AT = 0
+assert(View.Raids(addon.account, characters, state).rows[1].kind ~= "notice")
+assert(View.ChallengeCell(byID[62034], characters[1]).state == "unconfirmed")
+View.RAID_OPEN_AT = saved
+local pvp = View.PvP(addon.account, characters, state)
+local valley = assert(FindRow(pvp, byID[62046].title))
+assert(#pvp.columns == 1 and #pvp.characters == 0)
+assert(valley.fixed[1].text == "0 / 42000" and not valley.merged)
+assert(FindRow(pvp, byID[62041].title).fixed[1].state == "na")
+
+-- 配点: unscanned characters are greyed and carry no nodes.
+local traits = addon.Panels.TraitsModel(addon.account, characters)
+assert(traits.dimColumns.rogue and not traits.dimColumns.druid)
+assert(traits.rows[1].cells.druid.text == T("usedAvailable", 1, 0) and traits.rows[1].cells.paladin.nearest)
+local adventureTree = FindRow(traits, T("adventure"))
+-- Spent nodes are structured (icon + name + rank pips), not text lines.
+local druidNodes = adventureTree.cells.druid.nodes
+assert(druidNodes and #druidNodes == 1 and druidNodes[1].text:find("1/5", 1, true))
+assert(druidNodes[1].rank == 1 and druidNodes[1].maxRanks == 5)
+-- The L2 sample has no entry/definition reads: no spell, so no icon is drawn
+-- (never a placeholder). The spell path is covered with synthetic reads below.
+assert(druidNodes[1].icon == nil and druidNodes[1].spell == nil)
+-- A scanned character with an empty tree says so; unscanned stays a dash.
+assert(adventureTree.cells.paladin.state == "na" and adventureTree.cells.paladin.text == T("treeEmpty"))
+assert(adventureTree.cells.rogue.state == "na" and adventureTree.cells.rogue.text == S("na"))
+assert(adventureTree.height >= addon.Panels.NODE_HEIGHT + 8)
+assert(traits.rows[#traits.rows].cells.rogue.text == T("loginToScan"))
+-- Synthetic entry → definition → spell reads (values marked synthetic) feed
+-- the node icon and name; nothing is invented when a read is missing.
+C_Traits.GetEntryInfo = function(_, entryID) return { definitionID = entryID + 900000 } end
+C_Traits.GetDefinitionInfo = function(definitionID) return { spellID = definitionID - 900000 + 1 } end
+C_Spell = { GetSpellName = function(id) return "SyntheticTrait" .. id end, GetSpellTexture = function(id) return 7000000 + id end }
+assert(addon.Capture())
+local spellNode = FindRow(addon.Panels.TraitsModel(addon.account, characters), T("adventure")).cells.druid.nodes[1]
+assert(spellNode.spell and spellNode.icon == 7000000 + spellNode.spell and spellNode.text:find("SyntheticTrait", 1, true))
+C_Traits.GetEntryInfo, C_Traits.GetDefinitionInfo, C_Spell = nil, nil, nil
+assert(addon.Capture())
+
+-- 奖励: thresholds 15/25/40/55 from the native track, cap stated separately.
+local rewards = View.Rewards(addon.account)
+assert(#rewards.marks == 4 and rewards.marks[1].level == 15 and rewards.nextRemaining == 14)
+assert(rewards.table.rows[1].fixed[2].text == T("pointsLeft", 14) and rewards.table.footer:find("16", 1, true))
+
+-- Hover: per-character traits, closest comparable challenge, pending counts.
+local hover = View.Hover(addon.account, { characters[1], characters[2] })
+assert(hover.title:find("14", 1, true) and hover.rows[1].traitsText == T("hoverTraits", 1, 16, 0))
+assert(hover.rows[1].closest ~= S("na") and hover.rows[2].closest ~= S("na"))
+assert(hover.pending:find(T("raid") .. " 3", 1, true))
+
+-- Search covers titles, criteria and region names.
+assert(View.MatchChallenge(byID[62031], View.Query(" 哀嚎洞穴 ")))
+assert(View.MatchChallenge(byID[62382], "艾尔文森林") and not View.MatchChallenge(byID[62024], "艾尔文森林"))
+
+-- Rendered Core page: sibling layout (header line, category choice, toolbar,
+-- one table); no custom character column anywhere.
+local view = CreateFrame("Frame", nil, UIParent)
+view:SetSize(1100, 620)
+accountPage.Create(view)
+local function Render(preview, list)
+    accountPage.Refresh(view, { characters = list or characters, preview = preview,
+        surfaceAvailableWidth = 1100, surfaceAvailableHeight = 620 })
+end
+local function Rows(grid)
+    local found = {}
+    for _, row in ipairs(grid.rows) do if row.shown then found[#found + 1] = row end end
+    return found
+end
+local function FindRendered(grid, text)
+    for _, row in ipairs(Rows(grid)) do
+        if (row.label.shown and (row.label:GetText() or ""):find(text, 1, true))
+            or (row.text.shown and (row.text:GetText() or ""):find(text, 1, true)) then return row end
+    end
+end
+local function Top(frame) return -select(5, frame:GetPoint(1)) end
+local function Choose(group)
+    for _, button in ipairs(view.category.buttons) do
+        if button.option and button.option.value == group then button:Fire("OnClick"); return end
+    end
+    error("category tab missing: " .. group)
+end
+local function ShownHeaders()
+    local count = 0
+    for _, header in ipairs(view.grid.headerCells) do if header.shown then count = count + 1 end end
+    return count
+end
+Render(false)
+assert(view.main:IsShown() and not view.hover:IsShown())
+assert(view.roster == nil and addon.Roster == nil, "custom roster column removed")
+-- Header line: three business tabs, summary inline, refresh at the right.
+local tabCount = 0
+for _ in pairs(view.tabs.buttons) do tabCount = tabCount + 1 end
+assert(tabCount == 3 and view.tabs.buttons.challenges and view.tabs.buttons.points and view.tabs.buttons.rewards)
+assert(view.summaryInline and view.summary:GetText() == T("pageSummary", 1, 65, 16, T("nextReward", 14)))
+assert(Top(view.tabs) == Top(view.summary) and view.refresh:GetPoint(1) == "TOPRIGHT")
+-- Category row below the header (Core adaptive choice in tab mode), then the
+-- toolbar (search, 待获点/全部, 仅看当前角色), then the table.
+assert(view.category:GetMode() == "tabs" and view.category.tabs:IsShown() and not view.category.dropdown:IsShown())
+assert(view.category.buttons[3].label:GetText() == T("subTab", T("profession"), 0, 18))
+assert(Top(view.category) > Top(view.tabs) and Top(view.toolbar) > Top(view.category) and Top(view.grid) > Top(view.toolbar))
+assert(view.search:IsShown() and view.filterButtons[1]:IsShown() and view.onlyCurrentBox:IsShown())
+assert(view.filterButtons[1].state == "selected" and view.filterButtons[2].state == "default")
+-- 挑战·全部: challenge label + one Core column per character, no account column.
+assert(FindRendered(view.grid, "中级制皮"))
+-- Native challenge icon before the label; category bands carry an icon too.
+local leatherRendered = FindRendered(view.grid, "中级制皮")
+assert(leatherRendered.icon.shown and leatherRendered.icon:GetTexture() == byID[62024].icon and byID[62024].icon ~= nil)
+assert(FindRendered(view.grid, T("bandPending", T("profession"), 18)).icon.shown)
+-- Class-coloured character headers carry Core's class icon (character-header-icon:1).
+local classHeaders = 0
+for _, header in ipairs(view.grid.headerCells) do
+    if header.shown and header.classIcon and header.classIcon.shown then classHeaders = classHeaders + 1 end
+end
+assert(classHeaders == #characters, "every character header has its class icon")
+-- Progress cells: accent bar, amber on the closest character.
+local leatherCell
+for _, cell in ipairs(leatherRendered.cells) do if cell.shown and cell.text:GetText() == "42 / 150" then leatherCell = cell end end
+assert(leatherCell and leatherCell.bar.shown and leatherCell.marker.shown)
+assert(#view.grid.layout.fixed == 0 and #view.grid.layout.characters == #characters)
+assert(ShownHeaders() == 1 + #characters)
+-- Category headers are Core section rows: whole row opens the category, no button.
+local professionBand = assert(FindRendered(view.grid, T("bandPending", T("profession"), 18)))
+assert(professionBand.link == nil and professionBand.chevron.shown and professionBand.action)
+local moreRow = assert(FindRendered(view.grid, T("moreInCategory", counts.profession.pending - 5, T("profession"))))
+assert(moreRow.action)
+professionBand:Fire("OnClick")
+Render(false)
+assert(view.sub == "profession" and view.category:GetValue() == "profession" and FindRendered(view.grid, T("prof2945")))
+-- Native challenge detail opens from a challenge row once Legacy is unlocked.
+local opened
+ShowLegacyChallenge = function(id, close) assert(close == false); opened = id end
+Choose("all")
+Render(false)
+FindRendered(view.grid, "中级制皮"):Fire("OnClick")
+assert(opened == 62024)
+-- Adventure: search, then expand one character's missing locations inline.
+Choose("adventure")
+view.search:SetValue("艾尔文森林")
+Render(false)
+local elwynnRendered = assert(FindRendered(view.grid, "艾尔文森林"))
+local druidCell
+for _, cell in ipairs(elwynnRendered.cells) do
+    if cell.shown and cell.text:GetText() == T("placesLeft", 5) then druidCell = cell end
+end
+assert(druidCell and druidCell.marker.shown)
+druidCell:Fire("OnClick")
+Render(false)
+assert(FindRendered(view.grid, "水晶湖"))
+druidCell:Fire("OnClick")
+Render(false)
+assert(not FindRendered(view.grid, "水晶湖"))
+view.search:SetValue("")
+-- Pending/all toggle persists inside the challenge tab.
+Choose("class")
+Render(false)
+assert(not view.showAll and FindRendered(view.grid, View.ClassName("WARRIOR")))
+view.filterButtons[2]:Fire("OnClick")
+Render(false)
+assert(view.showAll and view.filterButtons[2].state == "selected" and FindRendered(view.grid, View.ClassName("WARRIOR")))
+-- 职业 compares by class rows, so it has no character columns or scope box.
+assert(#view.grid.layout.characters == 0 and not view.onlyCurrentBox:IsShown())
+view.filterButtons[1]:Fire("OnClick")
+Render(false)
+assert(not view.showAll)
+-- 地下城 / PvP: account pages without character columns.
+Choose("dungeon")
+Render(false)
+assert(#view.grid.layout.characters == 0 and ShownHeaders() == 2 and not view.onlyCurrentBox:IsShown())
+-- Header frames are pooled: the fixed columns now occupy frames that drew a
+-- character (with its class icon) on the previous tab. No stale icon remains.
+for _, header in ipairs(view.grid.headerCells) do
+    assert(not (header.shown and header.classIcon and header.classIcon.shown), "plain header keeps no class icon")
+end
+Choose("raid")
+Render(false)
+assert(FindRendered(view.grid, T("raidNotice")) and #view.grid.layout.characters == 0)
+-- Repeated refreshes keep a bounded anchor list on the Core gutter-bound scroll.
+assert(#view.grid.scroll._yiboGutterPoints == 2)
+-- 配点: the 已用/可用 row is the only place spent points appear (no duplicate panel).
+view.tabs.buttons.points:Fire("OnClick")
+Render(false)
+assert(not view.category:IsShown() and view.toolbar:IsShown() and not view.search:IsShown())
+assert(view.onlyCurrentBox:IsShown() and #view.grid.layout.characters == #characters)
+assert(FindRendered(view.grid, T("adventure")))
+local spentRows = 0
+for _, row in ipairs(Rows(view.grid)) do
+    for _, cell in ipairs(row.cells) do
+        if cell.shown and (cell.text:GetText() or ""):find(T("usedAvailable", 1, 0), 1, true) then spentRows = spentRows + 1 end
+    end
+end
+assert(spentRows == 1)
+local dimmed = 0
+for _, row in ipairs(Rows(view.grid)) do for _, dim in ipairs(row.dims) do if dim.shown then dimmed = dimmed + 1 end end end
+assert(dimmed == #traits.rows)
+-- 奖励: account level, no character columns and no toolbar; summary stays in the header.
+view.tabs.buttons.rewards:Fire("OnClick")
+Render(false)
+assert(view.track:IsShown() and #Rows(view.grid) == 4 and #view.grid.layout.characters == 0)
+assert(not view.toolbar:IsShown() and not view.category:IsShown() and view.summary:IsShown())
+-- Milestone track with native reward icons; reached / next / collected states.
+local icons = view.track.icons
+assert(#icons == 4 and icons[1].shown and icons[1].icon:GetTexture() == 135614, "milestone shows the native reward icon")
+assert(icons[1].mark.next and not icons[1].mark.reached, "first unreached reward is next")
+assert(icons[3].mark.state == "collected" and icons[3].check.shown, "collected reward marked")
+assert(icons[1].tooltipTitle == "铁炉堡气枪复刻版")
+-- Reward strip: one tile per native reward, laid out across the width.
+local strip = view.rewardStrip
+assert(strip:IsShown() and #strip.tiles == 4 and strip.tiles[2].item.itemID == 277714)
+assert(strip.tiles[2].icon:GetTexture() == 294471 and strip.tiles[2].name:GetText() == "鬼灵熊崽")
+assert(strip.tiles[1].meta:GetText() == T("rewardMeta", 15, T("pointsLeft", 14)))
+assert(strip.tiles[3].meta:GetText() == T("rewardMeta", 40, S("collected")) and strip.tiles[3].collected.shown)
+assert(strip.columns == 4 and Top(view.grid) > Top(strip), "1100 wide: one row of tiles above the table")
+-- Reward tile and table row use the game's item tooltip.
+GameTooltip.SetItemByID = function(self, itemID) self.itemShown = itemID; self.lines = { { text = "item" } } end
+strip.tiles[4]:Fire("OnEnter")
+assert(GameTooltip.itemShown == 277718)
+local rewardRow = FindRendered(view.grid, "鬼灵熊崽")
+assert(rewardRow and rewardRow.icon.shown and rewardRow.icon:GetTexture() == 294471)
+rewardRow:Fire("OnEnter")
+assert(GameTooltip.itemShown == 277714)
+GameTooltip.SetItemByID = nil
+-- Narrow: two rows of two tiles.
+accountPage.Refresh(view, { characters = characters, preview = false, surfaceAvailableWidth = 700, surfaceAvailableHeight = 544 })
+assert(strip.columns == 2 and strip.rowsUsed == 2)
+Render(false)
+-- Only current character (toolbar checkbox, like sibling pages).
+view.tabs.buttons.points:Fire("OnClick")
+Render(false)
+view.onlyCurrentBox:Fire("OnClick")
+Render(false)
+assert(view.onlyCurrent and #view.grid.layout.characters == 1 and view.grid.layout.characters[1].id == "druid")
+view.tabs.buttons.challenges:Fire("OnClick")
+Choose("profession")
+Render(false)
+assert(#view.grid.layout.characters == 1 and view.grid.layout.characters[1].id == "druid")
+view.onlyCurrentBox:Fire("OnClick")
+Render(false)
+assert(not view.onlyCurrent and #view.grid.layout.characters == #characters)
+Choose("all")
+-- Narrow surfaces: the Core adaptive choice becomes a dropdown, the summary
+-- falls back full sentence → short form on the tab line → its own line, and
+-- character columns page through Core.
+accountPage.Refresh(view, { characters = characters, preview = false, surfaceAvailableWidth = 520, surfaceAvailableHeight = 520 })
+assert(view.category:GetMode() == "dropdown" and view.category.dropdown:IsShown() and not view.category.tabs:IsShown())
+assert(view.summaryInline and view.summary:GetText() == T("pageSummaryShort", 1, 65, 14) and Top(view.summary) == Top(view.tabs),
+    "short summary stays on the tab line")
+accountPage.Refresh(view, { characters = characters, preview = false, surfaceAvailableWidth = 380, surfaceAvailableHeight = 520 })
+assert(not view.summaryInline and Top(view.summary) > Top(view.tabs), "too narrow even for the short form: own line")
+accountPage.Refresh(view, { characters = characters, preview = false, surfaceAvailableWidth = 520, surfaceAvailableHeight = 520 })
+view.category.dropdown.onValueChanged("pvp", { value = "pvp" })
+assert(view.sub == "pvp" and view.category:GetValue() == "pvp")
+Choose("all")
+Render(false)
+assert(view.category:GetMode() == "tabs" and view.sub == "all")
+-- Hover preview: Core admission keeps only characters with a snapshot.
+local eligible = accountPage.GetEligibleCharacters(characters, { preview = true })
+assert(#eligible == 2)
+-- 0.1.4 roster fix. Main page: characters with a Legacy snapshot plus the
+-- logged-in character (admitted before its first capture, so a brand-new
+-- character appears at once). A Core character that was never captured --
+-- e.g. deleted in game before Legacy existed -- is not a 未采集 column.
+local newcomer = { id = "warrior-new", class = "WARRIOR", name = "Newcomer" }
+local roster4 = { characters[1], characters[2], characters[3], newcomer }
+C.id = "warrior-new"
+local mainEligible = accountPage.GetEligibleCharacters(roster4, { preview = false })
+local admitted = {}
+for _, character in ipairs(mainEligible) do admitted[character.id] = true end
+assert(admitted.druid and admitted.paladin and admitted["warrior-new"], "current new character admitted before capture")
+assert(not admitted.rogue, "never-captured (deleted) character is not a column")
+assert(#accountPage.GetEligibleCharacters(roster4, { preview = true }) == 2, "hover still snapshot-only")
+-- The first capture of the new character gives it its own data immediately.
+assert(addon.Capture() and addon.CharacterSnapshot("warrior-new") ~= nil)
+assert(#accountPage.GetEligibleCharacters(roster4, { preview = true }) == 3, "captured newcomer joins the hover")
+-- Removing a character through Core cleanup drops its Legacy snapshot, so it
+-- leaves both the main page and the hover once it is not logged in.
+C.id = "druid"
+cleanup.Delete(newcomer)
+admitted = {}
+for _, character in ipairs(accountPage.GetEligibleCharacters(roster4, { preview = false })) do admitted[character.id] = true end
+assert(not admitted["warrior-new"] and addon.CharacterSnapshot("warrior-new") == nil, "deleted character gone")
+assert(addon.Capture())
+-- Core sizes the hover window from GetHoverMetrics (shell included) and the
+-- page receives the window minus title bar and borders.
+local function HoverFits(list)
+    local metrics = accountPage.GetHoverMetrics({ characters = list })
+    local theme = YiboCore.UITheme
+    local shell = theme.Geometry.titleBar + theme.Geometry.shellBorder * 2
+    view:SetSize(metrics.preferredWidth - theme.Geometry.shellBorder * 2, metrics.preferredHeight - shell)
+    Render(true, list)
+    local grid, layout = view.hover.grid, addon.Panels.HoverLayout(#list)
+    local rowsHeight = 0
+    for _, row in ipairs(Rows(grid)) do rowsHeight = rowsHeight + row.height end
+    -- Hover height = title + track + table (header, rows, footer) + hint.
+    assert(metrics.preferredHeight == layout.total + shell, "hover height derives from its rows")
+    assert(grid.height == grid.header.height + rowsHeight + grid.footer.height, "grid gets exactly its content height")
+    assert(view:GetHeight() >= layout.gridTop + grid.height + layout.hintHeight + layout.bottomInset, "hover content fits")
+    -- No vertical scrollbar: the scroll viewport holds every row.
+    local viewport = grid.height - grid.header.height - grid.footer.height
+    assert(grid.scroll.contentHeight <= viewport, "hover must not scroll")
+    grid.scroll:UpdateScrollbar()
+    assert(not grid.scroll.ScrollBar.shown and grid.scroll.scrollRange == 0, "hover scrollbar hidden")
+    return metrics
+end
+local metrics = HoverFits(eligible)
+assert(view.hover:IsShown() and not view.main:IsShown())
+assert(view.hover.title:GetText():find(T("hoverTitleNext", 1, 65, 14), 1, true))
+assert(#Rows(view.hover.grid) == 2 and view.hover.grid.footer:GetText():find(T("raid"), 1, true))
+assert(view.hover.hint:GetText() == T("hoverHint"))
+-- One more admitted character adds exactly one row height; 0.1.2 reserved a
+-- fixed height and showed a scrollbar.
+local grown = accountPage.GetHoverMetrics({ characters = characters })
+assert(grown.preferredHeight - metrics.preferredHeight == YiboCore.UITheme.Table.rowHeight)
+HoverFits({ eligible[1] })
+HoverFits(characters)
+view:SetSize(metrics.preferredWidth, metrics.preferredHeight)
+language = "en"
+Render(true, eligible)
+assert(view.hover.title:GetText() == "Account 1 / 65 points · next reward in 14")
+view:SetSize(1100, 620)
+Render(false)
+assert(view.summary:GetText() == "Account 1 / 65 points · 16 per character · next reward in 14")
+language = "zh"
+for key, text in pairs(locale.zh) do
+    local english = assert(locale.en[key], key)
+    assert(text:gsub("[^%%]", "") == english:gsub("[^%%]", ""), key)
+end
+for key in pairs(locale.en) do assert(locale.zh[key], key) end
+
+
+assert(cleanup.Inspect(characters[1]).hasData)
+cleanup.Delete(characters[1])
+assert(not cleanup.Inspect(characters[1]).hasData and YiboLegacyForeverDB == original)
+assert(registrations == 1)
+print("PASS: Forever startup gates, snapshots, sibling layout (header summary, adaptive categories, toolbar), challenge categories (all/class/profession/adventure/dungeon/raid/pvp), traits, rewards, hover height without scrolling, search and regional missing locations")

@@ -27,6 +27,26 @@
         }
     }
     Addons = @{
+        YiboLegacy = @{
+            VersionFile = 'Forever/Bootstrap.lua'
+            VersionPattern = '^Addon\.VERSION\s*=\s*"([^"]+)"'
+            RequiredCoreFile = 'Forever/Bootstrap.lua'
+            RequiredCorePattern = '^Addon\.REQUIRED_CORE_API\s*=\s*(\d+)'
+            VersionIncludesAPI = $false
+            ResourceDirectories = @('Media')
+            ExtraFiles = @()
+            Targets = @{
+                Forever = @{
+                    SourceToc = 'YiboLegacy_Forever.toc'
+                    LoadToc = 'YiboLegacy.toc'
+                    Interfaces = @(16001)
+                    CurseForgeFlavor = 'forever'
+                    CurseForgeVersionNames = @('1.60.1')
+                    LuaVersion = '5.1'
+                    ValidationState = 'forever-0.1.5-client-pending'
+                }
+            }
+        }
         YiboAltoBoss = @{
             VersionFile = 'Mists/Target.lua'
             VersionPattern = '^YAB\.Version\s*=\s*"([^"]+)"'
