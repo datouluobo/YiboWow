@@ -1,7 +1,7 @@
 ## Interface: 50504
 ## Title: |cff20e070[Yibo]|r YiboCore - Account UI Framework
-## Title-zhCN: |cff20e070[Yibo]|r YiboCore
-## Title-zhTW: |cff20e070[Yibo]|r YiboCore
+## Title-zhCN: |cff20e070[Yibo]|r 多角色总管
+## Title-zhTW: |cff20e070[Yibo]|r 多角色總管
 ## Notes: Shared runtime and account data foundation for Yibo WoW addons.
 ## Notes-zhCN: Yibo 系列插件的运行时与账号数据基础框架。
 ## Author: YiboSoft

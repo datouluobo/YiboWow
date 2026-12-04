@@ -1,7 +1,7 @@
 ## Interface: 50504
 ## Title: |cff20e070[Yibo]|r YiboAltoBoss - Boss & Weekly Tracker
 ## Title-zhCN: |cff20e070[Yibo]|r YiboAltoBoss - 首领追踪
-## Title-zhTW: |cff20e070[Yibo]|r YiboAltoBoss - 首领追踪
+## Title-zhTW: |cff20e070[Yibo]|r YiboAltoBoss - 首領追蹤
 ## Notes: Cross-character boss progress and phase observations.
 ## Notes-zhCN: 跨角色首领进度与位面观察总览
 ## Author: YiboSoft

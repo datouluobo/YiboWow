@@ -1,7 +1,7 @@
 ## Interface: 16001
-## Title: |cff20e070[Yibo]|r Legacy
-## Title-zhCN: |cff20e070[Yibo]|r 传承助手
-## Title-zhTW: |cff20e070[Yibo]|r 傳承助手
+## Title: |cff20e070[Yibo]|r YiboLegacy - Legacy
+## Title-zhCN: |cff20e070[Yibo]|r YiboLegacy - 传承助手
+## Title-zhTW: |cff20e070[Yibo]|r YiboLegacy - 傳承助手
 ## X-Yibo-Target: Hint
 
 Common/TocHint.lua

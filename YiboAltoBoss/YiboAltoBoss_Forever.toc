@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: |cff20e070[Yibo]|r YiboAltoBoss - Targets & Instance Progress
-## Title-zhCN: |cff20e070[Yibo]|r YiboAltoBoss - 目标与副本进度
-## Title-zhTW: |cff20e070[Yibo]|r YiboAltoBoss - 目標與副本進度
+## Title-zhCN: |cff20e070[Yibo]|r YiboAltoBoss - 首领追踪
+## Title-zhTW: |cff20e070[Yibo]|r YiboAltoBoss - 首領追蹤
 ## Notes: Custom NPC targets and instance progress.
 ## Notes-zhCN: 自定义 NPC 目标与副本进度。
 ## Author: YiboSoft

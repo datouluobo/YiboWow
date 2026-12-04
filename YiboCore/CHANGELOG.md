@@ -1,5 +1,12 @@
 # YiboCore 更新日志
 
+## 0.12.2（无限服）· API15 — 2026-12-05（未发布）
+
+- 中文显示名统一为「多角色总管」。
+- 「关于」页加入传承助手的 CurseForge 链接，NPC交互采用业务页面的显示名。首领追踪在「关于」和「帮助」页采用同一中文名。
+
+English: Adds the CurseForge link for Legacy to About and uses the same NPC Interact title as the addon page. The Chinese Core and Boss Tracker display names are consistent across the affected surfaces.
+
 ## 0.12.1（无限服）· API15 — 2026-12-05（未发布）
 
 - 配套 YiboLegacy 0.1.5。在无限服识别传承助手，业务插件连接后在 Core 帮助页显示入口说明。

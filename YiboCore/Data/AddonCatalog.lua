@@ -47,6 +47,7 @@ Core.AddonCatalog = Core.Locale:Bind(function()
         relation = "core-child",
         icon = "Interface\\AddOns\\YiboLegacy\\Media\\YiboLegacyIcon",
         description = Core:Text("CORE.TRACK_LEGACY_PROGRESS"),
+        projectURL = "https://www.curseforge.com/wow/addons/yibolegacy-legacy-progress-tracker",
     },
     {
         name = "YiboLegendary",
@@ -62,7 +63,7 @@ Core.AddonCatalog = Core.Locale:Bind(function()
         name = "YiboQuestBlocker",
         installName = "YiboNPCInteract",
         supportedTargets = { Mists = true, Forever = true },
-        title = Core:Text("CORE.YIBONPCINTERACT_TITLE"),
+        title = Core:Text("CORE.NPC_INTERACT"),
         relation = "core-child",
         icon = "Interface\\AddOns\\YiboNPCInteract\\Media\\YiboNPCInteractIcon",
         description = Core:Text("CORE.NPC_INTERACT_DESCRIPTION"),

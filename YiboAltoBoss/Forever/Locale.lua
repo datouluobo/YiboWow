@@ -1,7 +1,7 @@
 if not _G.YAB.CoreReady then return end
 local Core = _G.YiboCore
 Core.Locale:Register("YiboAltoBoss", "zh", {
-    ["FOREVER.TITLE"] = "首领进度",
+    ["FOREVER.TITLE"] = "首领追踪",
     ["FOREVER.NPC_HINT"] = "输入 NPC ID。击杀标记由玩家手动添加和撤销。",
     ["FOREVER.CUSTOM_EMPTY"] = "输入 NPC ID 添加。点击列表中的目标可填入 ID。",
     ["FOREVER.ADD_TARGETS"] = "在设置中按 NPC ID 添加自定义目标。",
@@ -17,7 +17,7 @@ Core.Locale:Register("YiboAltoBoss", "zh", {
     ["FOREVER.DUNGEON_ID"] = "副本 %d",
     ["FOREVER.ENCOUNTER_ID"] = "遭遇 %d",
     ["FOREVER.STORE_MISMATCH"] = "无限服存档格式不兼容，加载已停止。",
-    ["FOREVER.START_FAILED"] = "目标与副本进度加载失败：%s",
+    ["FOREVER.START_FAILED"] = "首领追踪加载失败：%s",
 })
 Core.Locale:Register("YiboAltoBoss", "en", {
     ["FOREVER.TITLE"] = "AltoBoss",

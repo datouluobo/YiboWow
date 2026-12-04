@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: |cff20e070[Yibo]|r YiboNPCInteract - NPC Interact
-## Title-zhCN: |cff20e070[Yibo]|r YiboNPCInteract NPC交互
-## Title-zhTW: |cff20e070[Yibo]|r YiboNPCInteract NPC互動
+## Title-zhCN: |cff20e070[Yibo]|r YiboNPCInteract - NPC交互
+## Title-zhTW: |cff20e070[Yibo]|r YiboNPCInteract - NPC互動
 ## Notes: NPC interaction helper. Manage account and character quest rules and see matching offers.
 ## Notes-zhCN: NPC交互助手。管理账号和角色任务规则，在接取前提示命中任务。
 ## Notes-zhTW: NPC互動助手。管理帳號和角色任務規則，在接取前提示命中任務。

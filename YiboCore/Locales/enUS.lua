@@ -379,6 +379,7 @@ Core.Locale:Register("YiboCore", "en", {
     ["CORE.YIBOLEGENDARY_LEGENDARY_PATHS"] = "YiboLegendary · Legendary Paths",
     ["CORE.CLICK_A_TARGET_COLUMN_OR_CHARACTER_PROGRESS"] = "Click a target column or character progress cell to open its route. For progress that supports manual confirmation, left-click to mark it obtained; right-click a manual record to undo.",
     ["CORE.YIBONPCINTERACT_TITLE"] = "YiboNPCInteract · NPC Interaction",
+    ["CORE.NPC_INTERACT"] = "NPC Interact",
     ["CORE.HELP_NPC_INTERACT"] = "Use /yni to manage quest blocks. Open the panel beside an NPC's dialogue to see saved quests, block them for this character or your account, and set priorities for quests, dialogue and services.",
     ["CORE.HELP_NPC_INTERACT_SHIFT"] = "Hold Shift when opening NPC dialogue to skip automation for that interaction. Quest blocking still applies.",
     ["CORE.YIBOTODO_DAILY_ACTIONS"] = "YiboTodo · Daily Actions",
