@@ -5,7 +5,7 @@
 ## Notes: Retail development build: GUID directory, isolated saves and shared account UI. Client acceptance pending.
 ## Notes-zhCN: 正式服开发版：GUID角色目录、独立存档与公共账号界面，待客户端验收。
 ## Author: YiboSoft
-## Version: 0.5.3
+## Version: 0.11.0
 ## IconTexture: Interface\AddOns\YiboCore\Media\YiboCoreIcon-128
 ## SavedVariables: YiboCoreRetailDB
 ## OptionalDeps: LibDataBroker-1.1
@@ -19,6 +19,7 @@ Retail\Target.lua
 Retail\Metadata.lua
 Util\Defaults.lua
 Runtime\Capabilities.lua
+Runtime\Target.lua
 Runtime\Locale.lua
 Locales\zhCN.lua
 Locales\enUS.lua
@@ -32,6 +33,7 @@ Retail\Client.lua
 Common\ClientSurface.lua
 Retail\Surface.lua
 Runtime\Contracts.lua
+Runtime\Addons.lua
 Runtime\DataDomains.lua
 Runtime\Resources.lua
 Runtime\ItemResolver.lua
@@ -46,6 +48,7 @@ Data\Characters.lua
 Data\CharacterCleanup.lua
 Data\DomainStore.lua
 Data\Domains\Identity.lua
+Data\Domains\Rested.lua
 Retail\Fields.lua
 Data\Fields\CharacterArchive.lua
 Data\AddonCatalog.lua
@@ -53,6 +56,7 @@ Runtime\AddonStatus.lua
 Data\Profile.lua
 Util\LevelFilter.lua
 Util\CharacterSort.lua
+Util\CharacterOrder.lua
 UI\Theme.lua
 UI\FriendPresence.lua
 UI\Input.lua
@@ -64,6 +68,13 @@ UI\AttachedPanel.lua
 UI\AccountView.lua
 UI\AccountPages\Overview.lua
 UI\AccountPages\CharacterArchive.lua
+Locales\SettingsLocale.lua
+UI\AccountPages\SettingsKit.lua
+UI\AccountPages\SettingsGeneral.lua
+UI\AccountPages\SettingsRoster.lua
+UI\AccountPages\SettingsOrdering.lua
+UI\AccountPages\SettingsEntries.lua
+UI\AccountPages\SettingsFields.lua
 UI\AccountPages\SettingsWorkbench.lua
 UI\AccountPages\Help.lua
 UI\AccountPages\About.lua

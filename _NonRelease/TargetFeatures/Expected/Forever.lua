@@ -1,0 +1,14 @@
+-- Expected Core baseline for the Forever target (real YiboCore_Forever.toc).
+-- Update together with YiboCore/Docs/各客户端版本功能清单.md and Forever/Target.lua.
+return {
+    archiveFields = {
+        "character.identity", "character.level", "character.item-level", "character.zone", "character.rested-xp",
+        "character.profession-primary", "character.profession-secondary",
+        "character.fishing", "character.cooking", "character.first-aid",
+    },
+    domains = { "equipment", "identity", "location", "professions", "rested" },
+    professionSlots = { primary = 2, secondary = 5 },
+    absentFields = { "character.archaeology" },
+    -- Secondary profession columns from captured data (extra native slots).
+    dynamicSecondaryProfessions = true,
+}

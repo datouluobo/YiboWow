@@ -80,8 +80,19 @@ function Characters:GetDisplayName(character, mode)
     return type(shortName) == "string" and shortName ~= "" and shortName or name
 end
 
+local function NonEmpty(value)
+    return type(value) == "string" and value:find("%S") ~= nil
+end
+
 -- Display policy only: never resolve an address, import a contact, or mutate
 -- the supplied identity / display preferences. The reference realm is explicit.
+--
+-- `character-name-format:2`: a display call never fails because of missing
+-- data. Only programmer errors (wrong argument types / unknown modes) return
+-- `nil, code`. A missing name yields the localized "unknown character"
+-- placeholder; a missing or empty realm (Forever reports "" for every
+-- character created since build 71139) or a missing reference realm only
+-- drops the realm suffix -- Core never fabricates a realm.
 function Characters:FormatName(identity, options)
     if type(identity) ~= "table" then return nil, "invalid-identity" end
     if options ~= nil and type(options) ~= "table" then return nil, "invalid-options" end
@@ -91,15 +102,12 @@ function Characters:FormatName(identity, options)
     if realmMode == nil then realmMode = "omit" end
     if nameMode ~= "original" and nameMode ~= "short" then return nil, "invalid-name-mode" end
     if realmMode ~= "omit" and realmMode ~= "sameRealm" and realmMode ~= "full" then return nil, "invalid-realm-mode" end
-    if type(identity.name) ~= "string" or identity.name == "" then return nil, "missing-name" end
-    if identity.realm ~= nil and type(identity.realm) ~= "string" then return nil, "invalid-realm" end
-    local name, realm = identity.name, identity.realm
-    if realm == "" then realm = nil end
-    if realmMode == "full" and not realm then return nil, "missing-realm" end
-    local referenceRealm = options.referenceRealm
-    if realmMode == "sameRealm" and (type(referenceRealm) ~= "string" or not referenceRealm:find("%S")) then
-        return nil, "missing-reference-realm"
-    end
+    local name = NonEmpty(identity.name) and identity.name or Core:Text("CORE.UNKNOWN_CHARACTER")
+    local realm = NonEmpty(identity.realm) and identity.realm or nil
+    local referenceRealm = NonEmpty(options.referenceRealm) and options.referenceRealm or nil
+    -- Without a reference there is nothing to compare against: show the
+    -- complete identity rather than guessing that it is the same realm.
+    if realmMode == "sameRealm" and not referenceRealm then realmMode = "full" end
     if nameMode == "short" and type(identity.id) == "string" then
         -- The caller supplies the Core character ID. Never infer it from a
         -- contact's name/realm; preferences keep the legacy ID lookup semantics.
@@ -109,7 +117,7 @@ function Characters:FormatName(identity, options)
         local shortName = type(preference) == "table" and preference.shortName
         if type(shortName) == "string" and shortName ~= "" then name = shortName end
     end
-    local showRealm = realmMode == "full"
+    local showRealm = realm ~= nil and realmMode == "full"
     if realmMode == "sameRealm" and realm then
         -- API realm tokens may omit spaces. Compare tokens without rewriting
         -- the realm spelling used in the resulting display text.
@@ -117,6 +125,30 @@ function Characters:FormatName(identity, options)
     end
     if Core._private and Core._private.target and Core._private.target.displayRealm == false then showRealm = false end
     return showRealm and (name .. "-" .. realm) or name
+end
+
+-- `character-display-name:1`: the one call business addons use to label a
+-- character. Same options as FormatName, but it always returns a non-empty
+-- string (even for a nil or malformed identity), so a label can never be blank
+-- and a concatenation can never fail. The result is display text only: never
+-- use it as an address, a saved key, or to find a character.
+function Characters:DisplayName(identity, options)
+    if type(options) ~= "table" then options = nil end
+    if type(identity) ~= "table" then identity = {} end
+    local text = self:FormatName(identity, options)
+    if not text then text = self:FormatName(identity) end
+    return text or Core:Text("CORE.UNKNOWN_CHARACTER")
+end
+
+-- Class colour for the same identity (character record, snapshot or contact).
+-- Unknown classes use the theme's normal text colour.
+function Characters:GetDisplayColor(identity)
+    local class = type(identity) == "table" and identity.class or nil
+    local theme = Core.UITheme
+    if theme and theme.GetCharacterNameColor then return theme:GetCharacterNameColor(class) end
+    local color = class and ((CUSTOM_CLASS_COLORS and CUSTOM_CLASS_COLORS[class]) or (RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]))
+    if color then return color.r, color.g, color.b end
+    return 1, 1, 1
 end
 
 function Characters:SetShortName(characterID, value)
@@ -222,7 +254,10 @@ function Characters:RefreshCurrent()
 
     record.id = characterID
     record.name = name
-    record.realm = realm
+    -- A realmless target (Forever) reports no realm. Keep the last observed
+    -- realm metadata (like any unavailable read); a new record gets "" so the
+    -- record keeps its string contract for consumers that compare realms.
+    record.realm = realm or record.realm or ""
     record.class = identity.class
     record.level = identity.level
     record.lastSeenAt = identity.observedAt
@@ -397,6 +432,8 @@ end
 
 Core.Capabilities:Register("characters", 1)
 Core.Capabilities:Register("character-identity", 2)
-Core.Capabilities:Register("character-name-format", 1)
+-- v2: FormatName never fails on missing data (see FormatName); v1 callers keep working.
+Core.Capabilities:Register("character-name-format", 2)
+Core.Capabilities:Register("character-display-name", 1)
 
 Core.Capabilities:Register("character-identity-cache", 1)

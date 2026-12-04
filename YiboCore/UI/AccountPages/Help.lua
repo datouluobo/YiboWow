@@ -68,6 +68,7 @@ local function CreateHelp(parent)
         local line = AddText(parent.content, "GameFontNormalSmall", Theme.Font.assist, COLORS.muted)
         line:SetWordWrap(true)
         line:SetText(note[1] .. Core:Text("FORMAT.COLON") .. note[2])
+        line.addonName = note.addonName
         parent.notes[index] = line
     end
 
@@ -78,11 +79,19 @@ local function CreateHelp(parent)
         local columns = width >= 600 and 2 or 1
         local cardWidth = math.max(1, math.floor((width - 2 * inset - (columns - 1) * gap) / columns))
         local contentHeight = inset + parent.title:GetStringHeight() + gap
-        for first = 1, #parent.cards, columns do
-            local last = math.min(first + columns - 1, #parent.cards)
+        -- Cards for a business addon appear only while it is available on
+        -- this target (`addon-availability:1`); Core's own card always shows.
+        local visible = {}
+        for _, card in ipairs(parent.cards) do
+            local shown = card.addonName == Core.NAME or Core.Addons:IsAvailable(card.addonName)
+            card:SetShown(shown)
+            if shown then visible[#visible + 1] = card end
+        end
+        for first = 1, #visible, columns do
+            local last = math.min(first + columns - 1, #visible)
             local height = 0
             for index = first, last do
-                local card = parent.cards[index]
+                local card = visible[index]
                 card:ClearAllPoints()
                 card:SetPoint("TOPLEFT", parent.content, "TOPLEFT", inset + (index - first) * (cardWidth + gap), -contentHeight)
                 card:SetWidth(cardWidth)
@@ -90,7 +99,7 @@ local function CreateHelp(parent)
                 card.description:SetWidth(math.max(1, cardWidth - Theme.Space.xs * 2))
                 height = math.max(height, Theme.Space.xs * 2 + Theme.Space.xxs + card.title:GetStringHeight() + card.description:GetStringHeight())
             end
-            for index = first, last do parent.cards[index]:SetHeight(height) end
+            for index = first, last do visible[index]:SetHeight(height) end
             contentHeight = contentHeight + height + gap
         end
         parent.notesHeading:ClearAllPoints()
@@ -98,21 +107,27 @@ local function CreateHelp(parent)
         local previous = parent.notesHeading
         contentHeight = contentHeight + gap + parent.notesHeading:GetStringHeight()
         for _, line in ipairs(parent.notes) do
-            line:ClearAllPoints()
-            line:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -Theme.Space.xxs)
-            line:SetWidth(math.max(1, width - 2 * inset))
-            previous = line
-            contentHeight = contentHeight + math.max(18, line:GetStringHeight()) + Theme.Space.xxs
+            local shown = line.addonName == Core.NAME or Core.Addons:IsAvailable(line.addonName)
+            line:SetShown(shown)
+            if shown then
+                line:ClearAllPoints()
+                line:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -Theme.Space.xxs)
+                line:SetWidth(math.max(1, width - 2 * inset))
+                previous = line
+                contentHeight = contentHeight + math.max(18, line:GetStringHeight()) + Theme.Space.xxs
+            end
         end
         parent.content:SetHeight(contentHeight)
         scroll:SetContentHeight(contentHeight)
         scroll:RefreshScrollbar()
     end
+    parent.Layout = Layout
     Layout(parent.scroll)
     parent.scroll:SetScript("OnSizeChanged", Layout)
 end
 
 local function RefreshHelp(parent)
+    if parent.Layout and parent.scroll then parent.Layout(parent.scroll) end
     if parent.scroll then parent.scroll:RefreshScrollbar() end
 end
 

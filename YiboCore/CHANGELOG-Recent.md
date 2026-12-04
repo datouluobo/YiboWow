@@ -1,4 +1,6 @@
-# YiboCore Changelog / 近期更新
+# YiboCore Changelog / 历史版本摘录
+
+本页保留当时的双语分发文案。当前版本与完整更新记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 1.14.0（MoP）/ 0.4.0（无限服）/ 0.3.0（正式服）· API14 — 2026-11-25
 

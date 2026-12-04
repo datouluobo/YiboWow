@@ -32,7 +32,9 @@ Equal(Core:CheckAPIVersion(10), true, "API v10 remains compatible")
 Equal(Core:CheckAPIVersion(Core.API_VERSION), true, "current API available")
 Equal(Core:CheckAPIVersion(Core.API_VERSION + 1), false, "future API rejected")
 Equal(Core:HasCapability("character-name-format", 1), true, "format capability")
-Equal(Core:HasCapability("character-name-format", 2), false, "future contract rejected")
+Equal(Core:HasCapability("character-name-format", 2), true, "v2: missing data never fails")
+Equal(Core:HasCapability("character-name-format", 3), false, "future contract rejected")
+Equal(Core:HasCapability("character-display-name", 1), true, "display-name capability")
 Equal(Names:FormatName(character, { nameMode = "short" }), character.name, "before DB initialization")
 Equal(db, nil, "no DB created")
 db = { characters = { byID = { [character.id] = character } } }
@@ -66,18 +68,36 @@ local invalid = {
     { character, { nameMode = false }, "invalid-name-mode" },
     { character, { realmMode = "other" }, "invalid-realm-mode" },
     { character, { realmMode = false }, "invalid-realm-mode" },
-    { { name = "" }, nil, "missing-name" },
-    { { name = 123 }, nil, "missing-name" },
-    { { name = "Contact", realm = false }, nil, "invalid-realm" },
-    { { name = "Contact" }, { realmMode = "full" }, "missing-realm" },
-    { character, { realmMode = "sameRealm" }, "missing-reference-realm" },
-    { character, { realmMode = "sameRealm", referenceRealm = " " }, "missing-reference-realm" },
 }
 for index, case in ipairs(invalid) do
     local value, reason = Names:FormatName(case[1], case[2])
     Equal(value, nil, "invalid result " .. index)
     Equal(reason, case[3], "invalid reason " .. index)
 end
+-- character-name-format:2: missing data degrades, it never fails. Forever
+-- reports realm "" for every character created since build 71139; v1 returned
+-- nil for those and callers rendered "—" or crashed concatenating nil.
+local degraded = {
+    { { name = "" }, nil, "未知角色" },
+    { { name = 123 }, nil, "未知角色" },
+    { { name = "  " }, { realmMode = "full" }, "未知角色" },
+    { { name = "Contact", realm = false }, nil, "Contact" },
+    { { name = "Contact" }, { realmMode = "full" }, "Contact" },
+    { { name = "Contact", realm = "" }, { realmMode = "full" }, "Contact" },
+    { { name = "Contact", realm = "" }, { realmMode = "sameRealm", referenceRealm = "X" }, "Contact" },
+    { character, { realmMode = "sameRealm" }, "天堂猎手-Silver Moon" },
+    { character, { realmMode = "sameRealm", referenceRealm = " " }, "天堂猎手-Silver Moon" },
+}
+for index, case in ipairs(degraded) do
+    local value, reason = Names:FormatName(case[1], case[2])
+    Equal(value, case[3], "degraded result " .. index)
+    Equal(reason, nil, "degraded reason " .. index)
+end
+-- character-display-name:1 always returns a non-empty label.
+Equal(Names:DisplayName(character, { realmMode = "full" }), "天堂猎手-Silver Moon", "DisplayName matches FormatName")
+Equal(Names:DisplayName(nil), "未知角色", "DisplayName nil identity")
+Equal(Names:DisplayName({ name = "Contact" }, { nameMode = "full" }), "Contact", "DisplayName ignores invalid options")
+Equal(Names:DisplayName({ name = "Contact" }, false), "Contact", "DisplayName ignores non-table options")
 local options = { nameMode = "short", realmMode = "sameRealm", referenceRealm = "Other" }
 Names:FormatName(character, options)
 Equal(character.name, "天堂猎手", "original name preserved")
@@ -129,6 +149,12 @@ dofile("YiboCore/Mists/Fields.lua")
 dofile("YiboCore/Data/Fields/CharacterArchive.lua")
 Equal(fields["character.identity"].Format(character), "天堂猎手-Silver Moon", "archive identity remains original/full")
 Equal(fields["character.identity"].Format(nil), "—", "empty archive value")
-Equal(fields["character.identity"].Format({}), "未知角色-未知服务器", "archive placeholder preserved")
+Equal(fields["character.identity"].Format({}), "未知角色", "archive placeholder never invents a realm")
+Equal(fields["character.identity"].Format({ id = "Player-2", name = "天堂暴雨 枕雨声", realm = "" }), "天堂暴雨 枕雨声", "Forever realmless record keeps its name")
+
+-- Realmless header (Forever since build 71139): name shown, tooltip titled.
+Theme:SetCharacterHeader({}, { id = "Player-2", name = "天堂暴雨 枕雨声", realm = "", class = "MAGE" }, { scope = "realm:x" })
+Equal(capture.name, "天堂暴雨 枕雨声", "realmless header name")
+Equal(capture.title, "天堂暴雨 枕雨声", "realmless header tooltip title")
 
 print("CharacterNamesSpec passed: " .. checked .. " checks")

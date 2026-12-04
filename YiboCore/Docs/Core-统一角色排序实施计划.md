@@ -648,3 +648,61 @@ Core 初始化时注册内部监听：
 - 隐藏、服务器范围和业务准入优先级正确；
 - 全部验收测试完成并记录结果；
 - README 与 CHANGELOG 已更新。
+
+## 16. 2026-12-03 统一解析器 `character-order:1`
+
+> 状态：代码完成、离线通过，实机待验，未发布。Core Mists 1.21.0 / Forever 0.11.0 / Retail 0.10.0（API15 不变，schema 12）；YiboMail 1.5.3-api1 / 0.4.14-api1。接口细节以 [API-v15-统一角色排序](API-v15-统一角色排序.md) 为准。本节取代 §4.1「页面没有有效覆盖值时自动回退到通用设置」和 §5.1「切换回独立模式时可重新使用此前保存值」的旧描述。
+
+### 16.1 起因（批次 B 分析，已对照代码）
+
+| 编号 | 问题 | 原代码位置 |
+|---|---|---|
+| R1 | 概览／角色档案的标题栏下拉直接写系统排序，用户不知情 | `AccountView:UpdateHeaderControls`（`page.internal` 时调用 `SetDefaultCharacterSort`） |
+| R2 | 从跟随切到独立时把系统 `pinCurrent` 复制进页面，之后冻结、不可见、不可改 | `UpdateHeaderControls` 的 `Copy(sort)`；`NormalizeSettings(value, system, true)` |
+| R3 | 选择与系统相同的值也会生成不可见的冻结独立记录 | 同上 |
+| R4 | 标题栏不区分跟随与独立 | `CORE.SORT` + 模式名 |
+| R5 | 页面记录读取时用系统值补齐，残缺／无效记录被误标为独立 | `GetPageCharacterSort` → `NormalizeSettings(saved, system, true)` |
+| R6 | 邮件收件人与邮件页面使用不同来源，未写明 | `YiboMail/Recipients.lua`（`GetDefaultCharacterSort`） |
+| R7 | 排序变化没有通知，依赖顺序的缓存无法失效 | 无事件 |
+
+另有死代码 `AccountView:CycleCharacterSort`（无调用方）、设置工作台 `SortControls(pageID)` 中不可达的页面分支，以及角色档案对 `context.characters` 的二次排序（`CharacterArchive.lua` 用系统排序重排）。
+
+### 16.2 用户决定
+
+1. 实施提议的设计。
+2. `pinCurrent` 仅属于系统：页面不能设置，始终跟随系统。
+3. YiboMail 收件人使用**系统**排序，并在代码和文档中写明。
+4. 旧存档：与系统值相同的页面记录自动改回跟随。
+
+### 16.3 实现
+
+- `Util/CharacterOrder.lua`（三个目标清单，`CharacterSort.lua` 之后、`AccountView.lua` 之前）：`Resolve`／`Apply`／`ApplySystem`／`GetSystem`／`SetSystem`／`SetPage`／`FollowSystem`／`ResetAllPages`／`ListOverrides`／`IsInternalPage`／`FormatValue`／`NotifyChanged`。页面记录 `nil` 是唯一的跟随表示；独立记录只存 `{ mode, direction }`，自定义只存 `{ mode = "custom" }`；读取不跨层回退，无效记录视为跟随并清理。
+- `AccountView`：兼容接口改为委托解析器；`BuildContext` 用 `Apply`，`context.characterSort` 增加 `source`；删除 `CycleCharacterSort`；标题栏按跟随／独立显示，三级文案按 30% 窗口宽度预算测量后选择；Core 页面下拉只有「跟随系统」和「在设置中修改系统排序…」；订阅 `CHARACTER_ORDER_CHANGED` 合并为下一帧一次刷新。自定义顺序编辑也通过事件通知。
+- 设置工作台：系统排序三控件直接写 `SetSystem`；删除不可达的页面分支；新增「页面独立排序」列表与「全部恢复跟随系统」（最小实现，批次 C 重做）。
+- 角色档案：传入 `context.characters` 时保持其顺序，不再二次排序。
+- 迁移 schema 12：`Migrations.CleanPageCharacterSorts`，规则见 API 文档 §7；`Validation` 不再因页面排序记录不是表而拒绝整份存档。
+- YiboMail：收件人角色列表用 `CharacterOrder:ApplySystem`；只在 `CHARACTER_ORDER_CHANGED("*")` 时失效候选缓存；`Lifecycle` 检查 `character-order:1`。
+- YiboVault：未改代码。提示范围继续用兼容接口按 `vault-items` 页面解析，结果与解析器一致；查询缓存键由有序角色 ID 组成，顺序变化即为新键。
+
+### 16.4 验证（2026-12-04，离线）
+
+- `YiboCore/_NonRelease/Tests/CharacterOrderSpec.lua`：三个目标共 2154 项。矩阵：页面状态 {nil、有效、部分、自定义带方向、inherit、非法模式、非表、只有置顶} × 系统变化 {模式、方向、置顶} × 页面类型 {Core、业务}；另覆盖跟随同步、独立隔离、置顶只来自系统、Core 页面标题栏不改系统、自定义忽略方向、选择系统值即跟随、兼容接口形状、事件恰好一次、悬停与主窗口顺序相同、设置列表逐个／全部恢复、邮件收件人等于系统排序且不受邮件页影响、Vault 提示范围、迁移样本、二次迁移不变、重启保持、窄窗短文案。
+- `SortSettingsSpec`：更新为新语义（设置控件只写系统、不写页面记录、空列表提示），三个目标 87 项。
+- 全量 `*Spec.lua`：246 个，失败 67 个，与改动前基线的 67 个失败完全相同（新增 `CharacterOrderSpec` 通过；中途发现 3 个独立加载 `AccountView.lua` 的 spec 因加载期依赖新模块而失败，已改为加载期不依赖后恢复通过）。
+- `Test-LuaSyntax`：YiboCore 82 个文件、YiboMail 50 个文件通过；统一构建器 `-ValidateOnly`：Core 三个目标、Mail 两个目标通过；`Check-TargetFeatures` 0 项；本地化检查没有新增硬编码候选。
+
+### 16.5 多版本记录
+
+- 适用：YiboCore Mists／Forever／Retail，YiboMail Mists／Forever。清单 `YiboCore_<Target>.toc`、`YiboMail_<Target>.toc`，玩家包仍输出默认清单名。
+- Core 只新增 `Util/CharacterOrder.lua` 并加入三个目标清单，没有删除或改名文件，旧包覆盖不会留下会重复执行的路径。写库前目标校验、单次初始化、SavedVariables 身份不变；schema 11 → 12 为单向清理，旧版 Core 打开 schema 12 存档会按既有规则提示数据较新。
+- Mail 未增删文件；Core 不满足 `character-order:1` 时沿用既有的升级提示并停止初始化。
+
+### 16.6 待实机
+
+1. 三端：业务页面标题栏显示「跟随系统（…）」；选择具体排序后显示「… · 本页」，在设置中改系统排序后该页不变、跟随页随之变化。
+2. 概览／角色档案的排序菜单只有两项，选「在设置中修改系统排序…」打开「设置 › 角色与排序」，系统排序不变。
+3. 设置中切换「当前角色置顶」，独立排序页面也随之置顶／取消。
+4. 「页面独立排序」列表逐个恢复与全部恢复；重载后保持。
+5. 旧存档升级：已有页面独立排序与系统相同的页面变为跟随，不同的保留。
+6. 最小窗口宽度下标题栏排序按钮不挤压标题与其他按钮。
+7. 邮件寄信界面的角色收件人按系统排序，改邮件页面排序不影响它。

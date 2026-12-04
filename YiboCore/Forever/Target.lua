@@ -1,7 +1,7 @@
 local Core = _G.YiboCore
 
 -- Loaded only by the Forever manifest. Shared code consumes policy, not product IDs.
-Core.VERSION = "0.6.3"
+Core.VERSION = "0.12.1"
 Core._private.target = {
     id = "Forever",
     savedVariable = "YiboCoreForeverDB",
@@ -14,4 +14,43 @@ Core._private.target = {
     events = { "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_LEVEL_UP", "PLAYER_GUILD_UPDATE",
         "BAG_UPDATE_DELAYED", "SKILL_LINES_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "ZONE_CHANGED_NEW_AREA",
         "PLAYER_REGEN_ENABLED", "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED" },
+    -- Game features of this client (`target-features:1`). true = present,
+    -- false = absent, "unverified" = not yet confirmed (treated as absent).
+    -- Must match YiboCore/Docs/各客户端版本功能清单.md (checked by test).
+    professionSlots = { primary = 2, secondary = 5 },
+    features = {
+        ["profession.archaeology"] = false,
+        ["profession.first-aid"] = true,
+        ["profession.fishing"] = true,
+        ["profession.cooking"] = true,
+        ["profession.jewelcrafting"] = false,
+        ["profession.inscription"] = "unverified",
+        ["profession.extra-secondary-slots"] = true,
+        ["guild-bank"] = true,
+        ["warband-bank"] = "unverified",
+        ["void-storage"] = "unverified",
+        ["reagent-bank"] = "unverified",
+        ["transmog"] = true,
+        ["mount-journal"] = "unverified",
+        ["pet-battles"] = "unverified",
+        ["specializations"] = "unverified",
+        ["talents.tiered"] = false,
+        ["talents.tree"] = true,
+        ["legacy-traits"] = true,
+        ["glyphs.major-minor"] = "unverified",
+        ["rested-xp"] = true,
+        ["item-level"] = true,
+        ["realm-name"] = false,
+        ["currencies"] = true,
+        ["reputation"] = true,
+        ["renown"] = "unverified",
+        ["dungeon.challenge-mode"] = "unverified",
+        ["dungeon.mythic-plus"] = "unverified",
+        ["dungeon.lfr"] = "unverified",
+        ["pvp.honor"] = "unverified",
+        ["pvp.arena"] = "unverified",
+        ["mail"] = true,
+        ["auction-house"] = true,
+        ["calendar"] = "unverified",
+    },
 }

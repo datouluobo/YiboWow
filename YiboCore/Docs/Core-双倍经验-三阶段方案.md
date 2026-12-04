@@ -1,0 +1,125 @@
+# Core 双倍经验（Rested XP）三阶段方案与 `rested-xp:1` 契约
+
+状态：**阶段 1 代码完成（Core Mists 1.19.0 / Forever 0.9.0 / Retail 0.8.0，API15 不变，未发布）**；阶段 2 只做被动数据收集；阶段 3 未开始。实机待验。
+
+## 1. 背景与边界
+
+- Core 原先完全不读双倍经验（无 `GetXPExhaustion`、`IsResting`、`UPDATE_EXHAUSTION`、`PLAYER_UPDATE_RESTING`）。
+- `character.lastSeenAt` 是档案观测时间，不是下线时间；下线时间单独存在 `rested` 域的 `logoutAt`。
+- 无限服传承天赋「精神抖擞」会提高双倍经验的积累速度和上限（[YiboLegacy 取证](../../YiboLegacy/Docs/客户端取证与接手说明.md) L3：冒险树节点 `110301`，法术 `1225478`）。具体倍率未验证，所以离线积累速度和上限都必须用实测样本校准，不能抄经典服公式。
+- 双倍经验是角色的原生事实，不属于任何业务插件，所以由 Core 采集。Core 不依赖 YiboLegacy：天赋等级只在无限服原生天赋树可读时顺带记下，读不到就留空。
+
+## 2. 三阶段计划
+
+| 阶段 | 内容 | 状态 |
+|---|---|---|
+| 1 | 当前角色快照（事件、定时、下线）；角色档案「双倍经验」列：当前角色显示实时百分比，离线角色显示「上次 N%」并在提示中给出记录时间；**不做离线估算** | 代码完成，待实机 |
+| 2 | 校准：每次正式登录记录一条「下线前／上线后」样本（已随阶段 1 被动收集）。积累足够样本后离线拟合：休息／非休息的每小时积累速度、上限（经典服为 1.5 级经验条）、精神抖擞各等级的影响、各目标的差异 | 只收数据，未分析 |
+| 3 | 用阶段 2 验证过的规则显示离线估算值（例如「约 85%」「已满」），悬停预览默认显示该列，并调整悬停宽度 | 未开始 |
+
+阶段 3 上线前，「已满」和任何估算值都不显示，因为上限和速度都还没验证。
+
+## 3. 数据结构
+
+存储在 Core 各目标自己的存档（`YiboCoreDB`／`YiboCoreForeverDB`／`YiboCoreRetailDB`）里，按角色 GUID 存放。所有字段可选，旧存档无需迁移，schema 仍为 11。
+
+### 3.1 快照：`characters.byID[GUID].domains.rested`
+
+标准数据域包装（`schemaVersion = 1, state, updatedAt, revision, data`）。`data`：
+
+| 字段 | 含义 |
+|---|---|
+| `restedXP` | `GetXPExhaustion()`，返回 nil 时记为 0 |
+| `xp`／`xpMax` | `UnitXP("player")`／`UnitXPMax("player")`，即当前等级的经验条 |
+| `level` | `UnitLevel("player")` |
+| `isResting` | `IsResting()` |
+| `xpDisabled` | `IsXPUserDisabled()`；客户端没有此函数时为 nil |
+| `maxLevel`／`maxLevelSource` | 按目标依次取 `GetMaxLevelForPlayerExpansion` → `GetMaxPlayerLevel` → `MAX_PLAYER_LEVEL`；`maxLevelSource` 记下实际用到的来源。都读不到时为 nil，**从不硬编码等级** |
+| `zone` | `GetZoneText()`，只用于显示 |
+| `snapshotAt` | `GetServerTime()`（服务器时间） |
+| `source` | 触发原因：原生事件名或 `periodic` |
+| `logoutAt` | 只在 `PLAYER_LOGOUT`／`PLAYER_LEAVING_WORLD` 写入（服务器时间）；新会话的第一份快照会去掉它 |
+| `traitRank`／`traitMaxRanks` | 仅无限服：精神抖擞节点的已投等级。天赋树不可读或有未提交改动时为 nil |
+
+读取失败时保留上一份有效值，域状态记为 `error`；下线事件仍会给上一份有效快照写上 `logoutAt`。
+
+### 3.2 校准日志：`characters.byID[GUID].restedCalibration`
+
+```lua
+restedCalibration = { version = 1, samples = {
+  { at, offlineSeconds, logoutEstimated,
+    prevRestedXP, prevXPMax, prevLevel, prevIsResting,
+    newRestedXP, newXPMax, newLevel,
+    traitRank, traitRankAtLogin, target },
+  ... } }  -- 最多 20 条，超出时丢弃最早的
+```
+
+- 只在**正式登录**时记录：`PLAYER_ENTERING_WORLD(isInitialLogin=true)`，且上一份快照来自更早的会话。`/reload`（`isReloadingUi`）和过场加载不记录。
+- `offlineSeconds` = 本次登录服务器时间 − 上次 `logoutAt`。没有记录到正常下线（崩溃、断线、强退）时改用上次 `snapshotAt`，并标记 `logoutEstimated = true`。
+- 离线不足 60 秒、上一份快照已满级或已关闭经验时不记录。
+- `traitRank` 是下线时的等级，`traitRankAtLogin` 是上线后读到的等级（中途重新配点时两者不同）。
+
+## 4. 事件与采集
+
+`rested` 数据域（Core 所有，版本 1）监听 `PLAYER_ENTERING_WORLD`、`PLAYER_XP_UPDATE`、`UPDATE_EXHAUSTION`、`PLAYER_UPDATE_RESTING`、`PLAYER_LEVEL_UP`、`ZONE_CHANGED_NEW_AREA`、`PLAYER_LOGOUT`、`PLAYER_LEAVING_WORLD`。事件经 Core 生命周期框架注册，三端共用；每个目标的读取器绑定本目标的原生函数（`Forever/Client.lua`、`Mists/Client.lua`、`Retail/Client.lua`）。
+
+另有一个定时器，每 300 秒保存一次（`C_Timer.After` 循环，每个会话一个）。注意：WoW 只在下线、`/reload` 或正常退出时把存档写盘。客户端硬崩溃时，留下的是最后一次写盘时的快照；定时保存保证正常下线前内存里的快照足够新，同时把 `logoutEstimated` 的误差压在几分钟以内。
+
+`Lifecycle.lua` 记下当前派发事件的前两个参数（`Core._private.currentEvent`），用来区分登录、重载和过场加载。
+
+## 5. 显示（角色档案字段 `character.rested-xp`）
+
+| 状态 | 单元格 | 提示 |
+|---|---|---|
+| 当前角色，已采集 | `42%`（双倍经验 ÷ 本级经验条，不封顶，可超过 100%） | 数值、是否在休息 |
+| 离线角色，已采集 | `上次 42%`／`Last 42%` | 数值、「记录于 今天 17:40」（下线时间，没有则用快照时间）、记录时是否在休息、未正常下线时注明「时间按最后一次快照计」、「下线后积累的双倍经验未计入」 |
+| 已采集，双倍经验为 0 | `0%`／`上次 0%` | 同上 |
+| 从未采集 | 空白（不显示 0%） | 无 |
+| 满级（快照等级 ≥ 上限；未采集的角色用当前角色读到的上限判断） | 空白 | 无 |
+| 已关闭经验获取 | 空白 | 无 |
+
+- 当前视图里所有角色都是满级、关闭经验或满级未采集时，整列隐藏（字段新增可选回调 `IsApplicable`）。从未采集但未满级的角色仍保留该列。
+- 主表默认显示；**悬停预览默认关闭**。字段系统支持按字段设置 `defaultPreviewVisible`，不需要特殊处理。用户可在「显示与入口」逐列打开。悬停预览不可交互，所以提示只在主窗口中显示（字段新增可选回调 `GetTooltip`）。
+- 悬停宽度：模拟测量 `GetHoverMetrics().preferredWidth`，打开该列后中文 874→950（+76），英文 1396→1528（+132），Mists 与 Forever 相同；Retail 只有两列，窄于 520 的下限，宽度不变。英文悬停本来就超宽，阶段 3 若默认打开，需要先评估悬停宽度预算（例如缩短英文列标题或单元格写法）。
+- 窗口打开时，`rested` 域每次更新都会合并刷新角色档案页；窗口隐藏时不做任何事。
+
+## 6. 公开接口 `rested-xp:1`（API15，只读）
+
+消费方先检查 `Core:HasCapability("rested-xp", 1)`。
+
+| 方法 | 返回 |
+|---|---|
+| `Core.Rested:GetSnapshot(characterID)` | §3.1 `data` 的副本；从未采集时返回 nil |
+| `Core.Rested:GetCalibrationSamples(characterID)` | §3.2 样本数组的副本（可能为空） |
+| `Core.Rested:Describe(character, data?, currentID?, maxLevelHint?)` | `{ state = "live"/"last"/"none"/"max"/"disabled", percent?, data?, logoutEstimated? }` |
+| `Core.Rested:IsApplicable(descriptor)` | 状态为 live／last／none 时为 true |
+| `Core.Rested:GetMaxLevelHint()` | 当前角色快照里的等级上限，或 nil |
+
+不提供估算值。阶段 3 会以 `rested-xp:2` 新增估算方法，v1 行为保持不变。目前没有业务插件接入（台账 CAP-018）。
+
+## 7. 查看校准数据
+
+所有方式都是只读：
+
+1. **存档文件（推荐）**：完全退出游戏后打开 `WTF/Account/<账号>/SavedVariables/YiboCoreForeverDB.lua`（MoP 为 `YiboCoreDB.lua`，正式服为 `YiboCoreRetailDB.lua`），搜索 `restedCalibration`；同一角色记录下的 `domains.rested.data` 就是最近一次快照。
+2. **游戏内**：`/dump YiboCore.Rested:GetCalibrationSamples(UnitGUID("player"))`，或 `/dump YiboCore.Rested:GetSnapshot(UnitGUID("player"))`。
+3. 阶段 2 分析时，按 `target`、`prevIsResting`、`traitRank` 分组，计算 `(newRestedXP − prevRestedXP) / offlineSeconds`，并用接近上限的样本求上限。`prevXPMax ≠ newXPMax` 或 `prevLevel ≠ newLevel` 的样本需要单独处理。
+
+## 8. 验证
+
+- `lua YiboCore/_NonRelease/Tests/RestedXPSpec.lua`：66 项，使用真实的 Forever／Mists／Retail 清单。覆盖：各事件快照、nil 双倍经验记为 0、服务器时间（故意把本地 `time()` 设错）、300 秒定时器及重新挂起、正常下线、崩溃时估算下线时间并标记、校准样本内容、`/reload`／过场／60 秒内重登不记录、最多 20 条且先丢最早的、返回副本、六种显示状态、今天／昨天／日期提示、全部满级时隐藏列、悬停默认不显示、页面渲染、中英文资源、MoP 用 `MAX_PLAYER_LEVEL` 兜底、无上限 API 时为 nil、正式服采集、读取失败保留旧值且下线仍写入时间。
+- 实机待验：三端原生函数是否存在及返回值（尤其无限服 `IsXPUserDisabled`、等级上限的实际来源、`PLAYER_ENTERING_WORLD` 的参数）、精神抖擞节点读取、提示文字、存档写盘、旧包覆盖。
+
+### 8.1 2026-12-04 修复：离线角色为空（Core 1.20.0 / 0.10.0 / 0.9.0）
+
+- 现象：只有当前在线角色显示数值，其他登录过的角色格子为空。
+- 根因（来自用户 Forever 存档的只读证据）：两个在旅店下线的角色，`rested` 快照来源都是 `PLAYER_LOGOUT`，内容为 `xp = 0, xpMax = 0, restedXP = 0, isResting = false`。也就是说，无限服在下线过程中返回空经验条，这份读数把下线前的正确快照覆盖了，`Describe` 因 `xpMax <= 0` 判为 `none`，格子留空。在线角色每次事件都会重新采集，所以看起来正常。数据读取路径本身没有问题：离线记录由 `GetAllCached` 完整读出，字段 `Read` 拿到的也是存档数据。
+- 修复：未满级且 `xpMax <= 0`，或等级低于上一份快照的读数视为不可能，不写入，保留上一份快照；下线事件只写 `logoutAt` 和 `source`。上一份快照本身就不合理时，不生成校准样本。
+- 已被旧版写坏的角色，下次登录后自动修复；在那之前仍为空白，不会显示假的 0%。
+- 回归：`RestedXPSpec` 第 15 节，多个角色存档后换一个当前角色，并模拟下线时读到空经验条，共 80 项。
+
+## 9. 多版本与加载记录
+
+- 适用：YiboCore 三个目标。新文件 `Data/Domains/Rested.lua` 已加入 `YiboCore_Mists.toc`、`YiboCore_Forever.toc`、`YiboCore_Mainline.toc`；三个目标的读取器绑定在各自的 `Client.lua`；字段准入写在各目标的 `Fields.lua`。玩家包仍输出为 `YiboCore.toc`。
+- 写库前的目标身份校验、单次初始化（数据域注册在加载时执行一次；定时器每个会话一个，用 `_ticking` 防止重复）、SavedVariables 身份和 schema 都不变。
+- 旧文件覆盖：只新增文件，没有删除或改名；旧包里不存在会被重复执行的路径。统一构建器 `-ValidateOnly` 三个目标均通过；实机覆盖待验。

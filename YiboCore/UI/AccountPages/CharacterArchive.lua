@@ -63,18 +63,119 @@ local function ArchiveFieldVisible(field, preview)
     return values[field.id] == true
 end
 
-local function GetArchiveFields(preview)
+-- Hover is a projection of the main table (UI guideline §12): a hover
+-- choice only shows while the same field is on in the main table.
+local function ArchivePreviewFieldEffective(field)
+    return ArchiveFieldVisible(field, true) and ArchiveFieldVisible(field, false)
+end
+
+-- A field that declares IsApplicable is dropped from a view in which no listed
+-- character can use it (e.g. rested XP when every row is at the level cap).
+local function FieldApplies(field, characters)
+    if not field.IsApplicable or not characters then return true end
+    for _, character in ipairs(characters) do
+        if field.IsApplicable(character) then return true end
+    end
+    return false
+end
+
+local function GetArchiveFields(preview, characters)
     local fields = {}
     for _, field in ipairs(Core.Fields:GetByConsumer("character-archive")) do
-        if ArchiveFieldVisible(field, preview) then fields[#fields + 1] = field end
+        local visible = preview and ArchivePreviewFieldEffective(field) or (not preview and ArchiveFieldVisible(field, false))
+        if visible and FieldApplies(field, characters) then fields[#fields + 1] = field end
     end
     if #fields == 0 then fields[1] = Core.Fields:GetByConsumer("character-archive")[1] end
     return fields
 end
+
+local function ShowCellTooltip(self)
+    local lines = self.field and self.field.GetTooltip and self.field.GetTooltip(self.value, self.character)
+    if type(lines) ~= "table" or #lines == 0 then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    if GameTooltip.ClearLines then GameTooltip:ClearLines() end
+    for index, line in ipairs(lines) do
+        local color = index == 1 and COLORS.text or COLORS.muted
+        GameTooltip:AddLine(line, color[1], color[2], color[3], true)
+    end
+    GameTooltip:Show()
+end
+
+local function UpdateCellTooltip(row, fieldIndex, field, character, value, x, width, height)
+    row.tipFrames = row.tipFrames or {}
+    local tip = row.tipFrames[fieldIndex]
+    if not (field.GetTooltip and value ~= nil) then
+        if tip then tip:Hide() end
+        return
+    end
+    if not tip then
+        tip = CreateFrame("Frame", nil, row)
+        tip:EnableMouse(true)
+        tip:SetScript("OnEnter", ShowCellTooltip)
+        tip:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        row.tipFrames[fieldIndex] = tip
+    end
+    tip.field, tip.character, tip.value = field, character, value
+    tip:ClearAllPoints(); tip:SetPoint("LEFT", row, "LEFT", x, 0); tip:SetSize(width, height)
+    tip:Show()
+end
+local PROFILE_VALUES = { "all", "profiled", "missing" }
+local PROFILE_KEYS = { all = "CORE.ALL_CHARACTERS", profiled = "CORE.WITH_PROFILES", missing = "CORE.WITHOUT_PROFILES" }
+
+-- Session filters (profile / include hidden) belong to this page's toolbar
+-- (settings-workbench:2): they reset when the window closes, so they are not
+-- presented as saved settings.  Level filters stay account preferences on
+-- 设置 › 排序与过滤.
+local function CreateToolbar(parent)
+    local toolbar = CreateFrame("Frame", nil, parent)
+    toolbar:SetHeight(Theme.Size.standard)
+    toolbar.profile = Theme:CreateAdaptiveChoice(toolbar, { dropdownMinWidth = 120, dropdownMaxWidth = 200,
+        onSelect = function(value)
+            ArchiveSettings().filters.page.profile = value
+            parent.resetScroll = true
+            AccountView:RefreshPage()
+        end })
+    toolbar.profile:SetPoint("LEFT", 0, 0)
+    toolbar.hidden = Theme:CreateCheckbox(toolbar, "")
+    toolbar.hidden:SetScript("OnClick", function(control)
+        local filter = ArchiveSettings().filters.page
+        filter.includeHidden = not filter.includeHidden
+        control:SetChecked(filter.includeHidden)
+        parent.resetScroll = true
+        AccountView:RefreshPage()
+    end)
+    toolbar:EnableMouse(false)
+    parent.toolbar = toolbar
+end
+
+-- Lays the toolbar out in `width`; returns its height (0 in hover previews).
+local function LayoutToolbar(parent, preview, inset, width)
+    local toolbar = parent.toolbar
+    if preview then toolbar:Hide(); return 0 end
+    local filter = ArchiveSettings().filters.page
+    local options = {}
+    for _, value in ipairs(PROFILE_VALUES) do options[#options + 1] = { value = value, label = Core:Text(PROFILE_KEYS[value]) } end
+    toolbar.profile:SetOptions(options)
+    toolbar.profile:SetValue(filter.profile)
+    local hiddenLabel = Core:Text("SETTINGS.ARCHIVE_FILTER_HIDDEN")
+    local hiddenWidth = 24 + Theme:MeasureText(Theme.Font.body, hiddenLabel) + 4
+    toolbar.hidden.label:SetText(hiddenLabel)
+    toolbar.hidden:SetChecked(filter.includeHidden == true)
+    toolbar.hidden:SetSize(hiddenWidth, Theme.Size.standard)
+    local _, used = toolbar.profile:Layout(math.max(1, width - hiddenWidth - Theme.Space.md))
+    toolbar.hidden:ClearAllPoints(); toolbar.hidden:SetPoint("LEFT", toolbar.profile, "RIGHT", Theme.Space.md, 0)
+    Theme:BindTooltip(toolbar.hidden, hiddenLabel, { Core:Text("SETTINGS.ARCHIVE_FILTER_SESSION") })
+    toolbar:ClearAllPoints(); toolbar:SetPoint("TOPLEFT", parent, "TOPLEFT", inset.left, -inset.top)
+    toolbar:SetSize(math.max(1, used + Theme.Space.md + hiddenWidth), Theme.Size.standard)
+    toolbar:Show()
+    return Theme.Size.standard + Theme.Space.xs
+end
+
 local function CreateCharacters(parent)
     parent.emptyMessage = AddText(parent, "GameFontNormalSmall", Theme.Font.body, COLORS.text)
     parent.emptyMessage:SetWordWrap(true)
     parent.emptyMessage:Hide()
+    CreateToolbar(parent)
     parent.listHeader = CreateFrame("Frame", nil, parent)
     parent.listHeader:SetPoint("TOPLEFT", 20, -82); parent.listHeader:SetWidth(850); parent.listHeader:SetHeight(Theme.Table.headerHeight)
     parent.listHeader.bg = parent.listHeader:CreateTexture(nil, "BACKGROUND"); parent.listHeader.bg:SetAllPoints(); parent.listHeader.bg:SetColorTexture(COLORS.chrome[1], COLORS.chrome[2], COLORS.chrome[3], 0.95)
@@ -126,7 +227,7 @@ local function ShowCharacterDeleteConfirmation(characterID)
     if not impact then Core:Print(impactError); return end
     local character = impact.character
     local lines = {
-        Core:Text("FORMAT.CACHE_CONFIRM", Core.Characters:FormatName({ name = tostring(character.name or Core:Text("CORE.UNKNOWN_CHARACTER")), realm = tostring(character.realm or Core:Text("CORE.UNKNOWN_REALM")) }, { realmMode = "full" })),
+        Core:Text("FORMAT.CACHE_CONFIRM", Core.Characters:DisplayName(character, { realmMode = "full" })),
         "",
         Core:Text("CORE.WILL_DELETE"),
         Core:Text("CORE.CORE_CHARACTER_PROFILE"),
@@ -172,13 +273,19 @@ local function ArchiveCharacters(context)
     if #roster == 0 then return characters, Core:Text("CORE.ARCHIVE_EMPTY_NO_DATA") end
     if not anyLevelMatches and filter.levelExpr ~= "" then
         local label = Core:Text(preview and "CORE.HOVER_LEVEL_FILTER" or "CORE.TABLE_LEVEL_FILTER")
-        return characters, Core:Text("CORE.ARCHIVE_EMPTY_LEVEL", label, filter.levelExpr, Core:Text("CORE.CHARACTERS_SORTING"))
+        return characters, Core:Text("CORE.ARCHIVE_EMPTY_LEVEL", label, filter.levelExpr, Core:Text("SETTINGS.NAV_ORDERING"))
     end
     if #characters == 0 then
-        return characters, Core:Text("CORE.ARCHIVE_EMPTY_FILTERED", Core:Text("CORE.CHARACTERS_SORTING"))
+        -- Profile / hidden filters live on this page's toolbar; hover has no
+        -- toolbar, so its message names the hover level filter location.
+        if preview then return characters, Core:Text("CORE.ARCHIVE_EMPTY_FILTERED", Core:Text("SETTINGS.NAV_ORDERING")) end
+        return characters, Core:Text("CORE.ARCHIVE_EMPTY_TOOLBAR")
     end
-    local sorted = Core.CharacterSort:Sort(characters, AccountView:GetDefaultCharacterSort(), Core.Characters:GetCurrentID(), AccountView:GetCustomCharacterOrder())
-    return sorted
+    -- context.characters is already in the archive page's resolved order
+    -- (Core.CharacterOrder, which for Core pages is the system order). The
+    -- filters above keep that order, so the archive never sorts twice.
+    if context and context.characters then return characters end
+    return (Core.CharacterOrder:Apply(characters, "characters"))
 end
 
 local function GetArchiveColumnWidths(fields, characters, snapshot)
@@ -258,6 +365,10 @@ local function RefreshCharacters(parent, context)
     local preview = context and context.preview == true
     local inset = Theme:GetMatrixInsets(preview)
     local characters, emptyMessage = ArchiveCharacters(context)
+    local toolbarWidth = math.max(1, (context and context.surfaceAvailableWidth or parent:GetWidth() or 800) - inset.left - inset.right)
+    local toolbarHeight = LayoutToolbar(parent, preview, inset, toolbarWidth)
+    -- Offset everything below the toolbar by its height.
+    inset = { left = inset.left, right = inset.right, bottom = inset.bottom, top = inset.top + toolbarHeight }
     if emptyMessage then
         parent.emptyMessage:ClearAllPoints()
         parent.emptyMessage:SetPoint("TOPLEFT", parent, "TOPLEFT", inset.left, -inset.top)
@@ -282,7 +393,7 @@ local function RefreshCharacters(parent, context)
     local contentWidth = parent.scroll:GetWidth() or 0
     if contentWidth <= 0 then contentWidth = 832 end
     parent.listContent:SetWidth(contentWidth)
-    local fields = GetArchiveFields(preview)
+    local fields = GetArchiveFields(preview, characters)
     local providerSnapshot = Core.ArchiveFields and Core.ArchiveFields:Read(characters, fields)
     local widths, pageInfo
     local function ColumnGap(index)
@@ -363,9 +474,12 @@ local function RefreshCharacters(parent, context)
             local color = field.GetColor and field.GetColor(value, character)
             local r, g, b = color and color[1] or COLORS.muted[1], color and color[2] or COLORS.muted[2], color and color[3] or COLORS.muted[3]
             cell:SetTextColor(r, g, b)
+            -- Hover previews are not interactive; detail tooltips live in the window.
+            UpdateCellTooltip(row, fieldIndex, field, character, not preview and value or nil, x, width, rowHeight)
             cell:Show(); x = x + width + ColumnGap(fieldIndex)
         end
         for fieldIndex = #fields + 1, #row.dynamicCells do row.dynamicCells[fieldIndex]:Hide() end
+        for fieldIndex = #fields + 1, #(row.tipFrames or {}) do row.tipFrames[fieldIndex]:Hide() end
         local isCurrent = currentID == character.id
         local rowTone = Theme:GetDataRowColor(index)
         row:SetBackdropColor(rowTone[1], rowTone[2], rowTone[3], rowTone[4] or 0.88)
@@ -389,17 +503,18 @@ end
 local function GetCharacterSurfaceMetrics(context)
     local characters = ArchiveCharacters(context)
     local count = #characters
-    local fields = GetArchiveFields(false)
+    local fields = GetArchiveFields(false, characters)
     local tableWidth = GetArchiveTableWidth(fields, GetArchiveColumnWidths(fields, characters))
     local inset = Theme:GetMatrixInsets(context and context.preview)
     local contentWidth = math.max(582, tableWidth + inset.left + inset.right)
-    return { minContentWidth = contentWidth, naturalContentWidth = contentWidth, minContentHeight = 150, naturalContentHeight = inset.top + Theme.Table.headerHeight + math.min(count, 20) * Theme.Table.rowHeight + inset.bottom, verticalOverflow = "content" }
+    local toolbar = (context and context.preview) and 0 or (Theme.Size.standard + Theme.Space.xs)
+    return { minContentWidth = contentWidth, naturalContentWidth = contentWidth, minContentHeight = 150, naturalContentHeight = toolbar + inset.top + Theme.Table.headerHeight + math.min(count, 20) * Theme.Table.rowHeight + inset.bottom, verticalOverflow = "content" }
 end
 
 local function GetCharacterHoverMetrics(context)
     local characters = ArchiveCharacters(context)
     local count = #characters
-    local fields = GetArchiveFields(true)
+    local fields = GetArchiveFields(true, characters)
     local tableWidth = GetArchiveTableWidth(fields, GetArchiveColumnWidths(fields, characters))
     local inset = Theme:GetMatrixInsets(true)
     local contentHeight = inset.top + Theme.Table.headerHeight + math.max(1, math.min(count, 20)) * Theme.Table.previewRowHeight + inset.bottom
@@ -419,7 +534,14 @@ AccountView._pages.characters = Core.Locale:Bind(function() return {
     GetHoverMetrics = GetCharacterHoverMetrics,
 } end)
 
+-- Live rested percent: refresh the open archive (coalesced, no-op when hidden).
+Core.Events:Register("DATA_DOMAIN_UPDATED", AccountView._pages, function(_, payload)
+    if payload and payload.domainID == "rested" then AccountView:NotifyPageChanged("characters") end
+end)
+
 Helpers.ArchiveSettings = ArchiveSettings
 Helpers.SetArchiveLevelFilter = SetArchiveLevelFilter
 Helpers.ArchiveFieldVisible = ArchiveFieldVisible
 Helpers.GetArchiveFields = GetArchiveFields
+-- 角色与排序 (SettingsWorkbench) shares the one confirmed delete flow.
+Helpers.ShowCharacterDeleteConfirmation = ShowCharacterDeleteConfirmation

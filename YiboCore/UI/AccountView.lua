@@ -58,6 +58,35 @@ function AccountView:GetSettings()
     return Settings()
 end
 
+-- Core settings pages (settings-workbench:2), in navigation order.  The
+-- group title "Core 常规设置" is only a header that opens 常规.
+AccountView.CORE_SETTINGS_PAGES = {
+    { id = "general", titleKey = "SETTINGS.NAV_GENERAL" },
+    { id = "window", titleKey = "SETTINGS.NAV_WINDOW" },
+    { id = "roster", titleKey = "SETTINGS.NAV_ROSTER" },
+    { id = "ordering", titleKey = "SETTINGS.NAV_ORDERING" },
+    { id = "entries", titleKey = "SETTINGS.NAV_ENTRIES" },
+    { id = "fields", titleKey = "SETTINGS.NAV_FIELDS" },
+    { id = "bar", titleKey = "SETTINGS.NAV_BAR" },
+}
+-- Target IDs used before settings-workbench:2.  Deep links from business
+-- addons and saved navigation keep working through this table.
+AccountView.SETTINGS_TARGET_ALIASES = {
+    core = "general", sorting = "ordering", filters = "ordering", display = "entries",
+}
+
+function AccountView:NormalizeSettingsTarget(targetID)
+    return self.SETTINGS_TARGET_ALIASES[targetID] or targetID
+end
+
+function AccountView:IsCoreSettingsTarget(targetID)
+    targetID = self:NormalizeSettingsTarget(targetID)
+    for _, item in ipairs(self.CORE_SETTINGS_PAGES) do
+        if item.id == targetID then return true end
+    end
+    return false
+end
+
 -- One owner for scroll-track geometry in both window sizing and table rendering.
 local function ScrollSurfaceGutter(bodyHeight, height, fixedHeight)
     return math.max(0, tonumber(bodyHeight) or 0) > math.max(1, (tonumber(height) or 0) - (tonumber(fixedHeight) or 0)) + 0.0001
@@ -704,7 +733,9 @@ function AccountView:RegisterPage(addonName, definition)
     if definition.GetEligibleCharacters ~= nil and type(definition.GetEligibleCharacters) ~= "function" then
         return nil, Core:Text("CORE.PAGE_GETELIGIBLECHARACTERS_MUST_BE_A_FUNCTION")
     end
-    if definition.characterFilter ~= nil then
+    -- `characterFilter = false` (settings-workbench:2) opts a page out of the
+    -- shared level filter; a table supplies the page's own storage.
+    if definition.characterFilter ~= nil and definition.characterFilter ~= false then
         local filter = definition.characterFilter
         if type(filter) ~= "table" or type(filter.GetExpression) ~= "function" or type(filter.SetExpression) ~= "function" then
             return nil, Core:Text("CORE.PAGE_CHARACTERFILTER_REQUIRES_GETEXPRESSION_AND_SETEXPRESSION")
@@ -791,7 +822,10 @@ function AccountView:RegisterPage(addonName, definition)
     -- disappear from the shared role-filter workbench merely because it has
     -- no special filtering needs.  Core owns this neutral fallback so every
     -- account page has one consistent filter control.
-    if not page.internal and not page.characterFilter then
+    if page.characterFilter == false then
+        page.characterFilter = nil
+        page.characterFilterOptOut = true
+    elseif not page.internal and not page.characterFilter then
         page.characterFilter = {
             defaultExpression = "",
             GetExpression = function()
@@ -878,7 +912,18 @@ function AccountView:GetFieldDefinitions(pageID)
     for key in pairs(fields) do
         if type(key) ~= "number" or key % 1 ~= 0 or key < 1 or key > #fields then return {}, "invalid-field-definitions" end
     end
-    return Copy(fields)
+    -- Optional `IsAvailable()` (settings-workbench:2): a field that is not
+    -- available right now is absent from the main table, hover and settings.
+    local available = {}
+    for _, field in ipairs(fields) do
+        local keep = true
+        if type(field.IsAvailable) == "function" then
+            local ok, result = pcall(field.IsAvailable)
+            keep = ok and result ~= false
+        end
+        if keep then available[#available + 1] = field end
+    end
+    return Copy(available)
 end
 
 function AccountView:GetFieldVisible(pageID, field, overrides)
@@ -926,6 +971,20 @@ local function GetPreviewFieldVisible(page, field)
     return type(fields) == "table" and fields[field.id] == true
 end
 
+-- Hover is a projection of the main table: a hover choice for a field that
+-- is hidden in the main table is kept in storage but never shown (UI
+-- guideline §12).  Fields the page only offers in hover are unaffected.
+function AccountView:GetEffectivePreviewFields(page)
+    local fields = type(page.GetPreviewFields) == "function" and page.GetPreviewFields() or page.previewFields
+    if type(fields) ~= "table" then return fields end
+    local effective = {}
+    for key, value in pairs(fields) do effective[key] = value end
+    for _, field in ipairs(self:GetFieldDefinitions(page.id)) do
+        if effective[field.id] == true and not self:GetFieldVisible(page.id, field) then effective[field.id] = false end
+    end
+    return effective
+end
+
 function AccountView:GetVisibleFields(pageID, overrides)
     local visible = {}
     local saved = Settings().fields[pageID] or {}
@@ -950,44 +1009,43 @@ function AccountView:GetVisibleCharacters(options)
     return visible
 end
 
+-- Compatibility APIs.  All resolution lives in Core.CharacterOrder
+-- (character-order:1); these keep their historical shapes.
 function AccountView:GetDefaultCharacterSort()
-    return Copy(Settings().characterSort)
+    return Core.CharacterOrder:GetSystem()
 end
 
+-- Follow → { mode = "inherit" }.  Override → { mode, direction, pinCurrent }
+-- where pinCurrent is the system value (pages never own it).
 function AccountView:GetPageCharacterSort(pageID)
-    local saved = Settings().pageCharacterSorts[pageID]
-    return Core.CharacterSort:NormalizeSettings(saved or { mode = "inherit" }, Settings().characterSort, true)
+    local resolved = Core.CharacterOrder:Resolve(pageID)
+    if resolved.source ~= "page" then return { mode = "inherit" } end
+    return { mode = resolved.mode, direction = resolved.direction, pinCurrent = resolved.pinCurrent }
 end
 
 function AccountView:GetEffectiveCharacterSort(pageID)
-    local pageSort = self:GetPageCharacterSort(pageID)
-    if pageSort.mode == "inherit" then
-        local inherited = self:GetDefaultCharacterSort()
-        inherited.inherited = true
-        return inherited
-    end
-    pageSort.inherited = false
-    return pageSort
+    local resolved = Core.CharacterOrder:Resolve(pageID)
+    return {
+        mode = resolved.mode, direction = resolved.direction, pinCurrent = resolved.pinCurrent,
+        inherited = resolved.source == "system", source = resolved.source,
+    }
 end
 
 function AccountView:SetDefaultCharacterSort(value)
-    Settings().characterSort = Core.CharacterSort:NormalizeSettings(value, Settings().characterSort)
-    self:RefreshPage()
-    return self:GetDefaultCharacterSort()
+    return Core.CharacterOrder:SetSystem(value)
 end
 
+-- pinCurrent is ignored; mode "inherit" (or a value equal to the system
+-- order) stores "follow".  Core pages always follow and return nil.
 function AccountView:SetPageCharacterSort(pageID, value)
-    if not self._pages[pageID] or self._pages[pageID].internal then return nil end
-    local normalized = Core.CharacterSort:NormalizeSettings(value, Settings().characterSort, true)
-    Settings().pageCharacterSorts[pageID] = normalized
-    self:RefreshPage()
+    if not self._pages[pageID] or Core.CharacterOrder:IsInternalPage(pageID) then return nil end
+    Core.CharacterOrder:SetPage(pageID, value)
     return self:GetPageCharacterSort(pageID)
 end
 
 function AccountView:ResetPageCharacterSort(pageID)
-    if not self._pages[pageID] or self._pages[pageID].internal then return false end
-    Settings().pageCharacterSorts[pageID] = { mode = "inherit" }
-    self:RefreshPage()
+    if not self._pages[pageID] or Core.CharacterOrder:IsInternalPage(pageID) then return false end
+    Core.CharacterOrder:FollowSystem(pageID)
     return true
 end
 
@@ -1010,7 +1068,7 @@ function AccountView:MoveCustomCharacter(characterID, delta)
     local order, moved = Core.CharacterSort:MoveCharacter(self:GetCustomCharacterOrder(), characterID, delta)
     if not moved then return false end
     Settings().customCharacterOrder = order
-    self:RefreshPage()
+    Core.CharacterOrder:NotifyChanged("*", "custom-order")
     return true
 end
 
@@ -1024,34 +1082,33 @@ function AccountView:RebuildCustomCharacterOrder(mode)
     else
         Settings().customCharacterOrder = Core.CharacterSort:BuildCustomOrder(characters)
     end
-    self:RefreshPage()
-end
-
-local function NextSortMode(mode)
-    for index, candidate in ipairs(SORT_MODES) do
-        if candidate == mode then return SORT_MODES[(index % #SORT_MODES) + 1] end
-    end
-    return SORT_MODES[1]
+    Core.CharacterOrder:NotifyChanged("*", "custom-order")
 end
 
 local function DefaultDirection(mode)
     return mode == "name" and "asc" or "desc"
 end
 
-function AccountView:CycleCharacterSort(pageID, reverseDirection)
-    local page = self._pages[pageID]
-    local current = self:GetEffectiveCharacterSort(pageID)
-    local updated = Copy(current)
-    updated.inherited = nil
-    if reverseDirection then
-        if updated.mode == "custom" then return current end
-        updated.direction = updated.direction == "asc" and "desc" or "asc"
-    else
-        updated.mode = NextSortMode(updated.mode)
-        updated.direction = DefaultDirection(updated.mode)
+-- Header caption candidates from widest to narrowest.  The widest one that
+-- fits the width budget is used; the tooltip always carries the full text.
+local function SortCaptions(resolved)
+    local value = Core.CharacterOrder:FormatValue(resolved)
+    if resolved.source == "page" then
+        return { Core:Text("CORE.ORDER_HEADER_PAGE", value), Core:Text("CORE.ORDER_HEADER_PAGE_SHORT", value), value }
     end
-    if page and not page.internal then return self:SetPageCharacterSort(pageID, updated) end
-    return self:SetDefaultCharacterSort(updated)
+    return { Core:Text("CORE.ORDER_HEADER_FOLLOW", value), Core:Text("CORE.ORDER_HEADER_FOLLOW_SHORT", value), value }
+end
+
+local SORT_BUTTON_MIN, SORT_BUTTON_PADDING = 110, 28
+function AccountView:FitSortCaption(resolved, frameWidth)
+    local budget = math.max(SORT_BUTTON_MIN, math.floor((tonumber(frameWidth) or 0) * 0.3))
+    local captions = SortCaptions(resolved)
+    for _, caption in ipairs(captions) do
+        local width = Theme:MeasureText(Theme.Font.body, caption) + SORT_BUTTON_PADDING
+        if width <= budget then return caption, math.max(SORT_BUTTON_MIN, width), captions[1] end
+    end
+    local last = captions[#captions]
+    return last, math.max(SORT_BUTTON_MIN, math.min(budget, Theme:MeasureText(Theme.Font.body, last) + SORT_BUTTON_PADDING)), captions[1]
 end
 
 function AccountView:UpdateHeaderControls(pageID)
@@ -1074,43 +1131,51 @@ function AccountView:UpdateHeaderControls(pageID)
         frame.controls:SetWidth(frame.settingsButton:GetWidth() + frame.close:GetWidth() + 6)
         return
     end
-    local sort = self:GetEffectiveCharacterSort(pageID)
-    local options = {}
-    if not page.internal then
-        options[1] = { value = "inherit", label = Core:Text("CORE.USE_SHARED_SETTINGS") }
-    end
-    for _, mode in ipairs(SORT_MODES) do
-        if mode == "custom" then
-            options[#options + 1] = { value = mode, label = SORT_LABELS[mode], mode = mode }
-        else
-            for _, direction in ipairs({ DefaultDirection(mode), DefaultDirection(mode) == "asc" and "desc" or "asc" }) do
-                local caption = SORT_LABELS[mode] .. " · " .. Core:Text(direction == "asc" and "CORE.ASCENDING" or "CORE.DESCENDING")
-                options[#options + 1] = { value = mode .. ":" .. direction, label = caption, mode = mode, direction = direction }
+    local internal = Core.CharacterOrder:IsInternalPage(pageID)
+    local resolved = Core.CharacterOrder:Resolve(pageID)
+    local systemValue = Core.CharacterOrder:FormatValue(resolved.system)
+    local options = { { value = "inherit", label = Core:Text("CORE.ORDER_FOLLOW_OPTION", systemValue) } }
+    if internal then
+        -- Core pages always use the system order.  Changing it is a global
+        -- decision, so it happens in Settings rather than silently here.
+        options[2] = { value = "open-settings", label = Core:Text("CORE.ORDER_OPEN_SETTINGS") }
+    else
+        for _, mode in ipairs(SORT_MODES) do
+            if mode == "custom" then
+                options[#options + 1] = { value = mode, label = SORT_LABELS[mode], mode = mode }
+            else
+                for _, direction in ipairs({ DefaultDirection(mode), DefaultDirection(mode) == "asc" and "desc" or "asc" }) do
+                    local caption = SORT_LABELS[mode] .. " · " .. Core:Text(direction == "asc" and "CORE.ASCENDING" or "CORE.DESCENDING")
+                    options[#options + 1] = { value = mode .. ":" .. direction, label = caption, mode = mode, direction = direction }
+                end
             end
         end
     end
-    local current = sort.mode == "custom" and "custom" or sort.mode .. ":" .. sort.direction
-    local useShared = not page.internal and sort.inherited
+    local current = "inherit"
+    if resolved.source == "page" then current = resolved.mode == "custom" and "custom" or (resolved.mode .. ":" .. resolved.direction) end
     local button = frame.sortButton
     if button.pageID ~= pageID then button.menu:Hide(); button.pageID = pageID end
     button:SetOptions(options)
-    button:SetValue(useShared and "inherit" or current)
-    local arrow = sort.mode == "custom" and "" or (sort.direction == "asc" and " ↑" or " ↓")
-    local caption = Core:Text("CORE.SORT") .. SORT_LABELS[sort.mode] .. arrow
+    button:SetValue(current)
+    local caption, width, fullCaption = self:FitSortCaption(resolved, frame:GetWidth())
     button:SetText(caption)
-    button:SetWidth(math.max(150, Theme:MeasureText(Theme.Font.body, caption) + 28))
+    button:SetWidth(width)
+    button.sortCaption, button.sortSource = fullCaption, resolved.source
     button:SetOnValueChanged(function(value, option)
-        if value == "inherit" then self:ResetPageCharacterSort(pageID); return end
-        local updated = Copy(sort)
-        updated.inherited, updated.mode = nil, option.mode
-        updated.direction = option.direction or DefaultDirection(option.mode)
-        if page.internal then self:SetDefaultCharacterSort(updated)
-        else self:SetPageCharacterSort(pageID, updated) end
+        if value == "open-settings" then
+            button:SetValue("inherit")
+            self:ShowSettings("ordering")
+            return
+        end
+        if internal then return end
+        if value == "inherit" then Core.CharacterOrder:FollowSystem(pageID); return end
+        Core.CharacterOrder:SetPage(pageID, { mode = option.mode, direction = option.direction })
     end)
     if frame.controls and frame.settingsButton and frame.close then
         frame.controls:SetWidth(frame.sortButton:GetWidth() + frame.settingsButton:GetWidth() + frame.close:GetWidth() + 16)
     end
-    frame.sortButton.sortDescription = (page.internal or useShared) and Core:Text("CORE.USES_SHARED_SETTINGS") or Core:Text("CORE.USES_PAGE_SPECIFIC_SETTINGS")
+    frame.sortButton.sortDescription = Core:Text(internal and "CORE.ORDER_TIP_INTERNAL"
+        or (resolved.source == "page" and "CORE.ORDER_TIP_PAGE" or "CORE.ORDER_TIP_FOLLOW"))
 end
 
 local function ReportSnapshotReadFailure(page, errorMessage)
@@ -1125,6 +1190,14 @@ local function GetScopeDefinition(page, characters, preview)
         local current = Core.Characters:GetCurrent({ identityOnly = true })
         local native = not current and Core.Client and Core.Client:ReadNameRealm()
         local currentRealm = (current and current.realm) or (native and native.realm) or "Unknown"
+        -- A realmless client (Forever reads GetRealmName as "") has no realm
+        -- to scope by: characters observed before and after that change must
+        -- share one roster, so only the account-wide value is offered.
+        local live = Core.Client and Core.Client:ReadNameRealm()
+        if live and live.realm == nil then
+            local allTitle = page.scope.allTitle or Core:Text("CORE.ALL_REALMS")
+            return { default = "all", values = { { id = "all", title = allTitle } }, mode = "realms" }
+        end
         local realms = {}
         characters = characters or Core.Characters:GetAllCached()
         local readBatch = page.scope.GetSnapshotCharacters
@@ -1448,7 +1521,7 @@ function AccountView:CreateFrame()
     frame.sortButton = Theme:CreateDropdown(frame.controls, 150)
     frame.sortButton:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-        GameTooltip:AddLine(self.label:GetText() or Core:Text("CORE.CHARACTER_SORTING"), COLORS.text[1], COLORS.text[2], COLORS.text[3])
+        GameTooltip:AddLine(self.sortCaption or self.label:GetText() or Core:Text("CORE.CHARACTER_SORTING"), COLORS.text[1], COLORS.text[2], COLORS.text[3])
         GameTooltip:AddLine(self.sortDescription or "", COLORS.muted[1], COLORS.muted[2], COLORS.muted[3], true)
         GameTooltip:Show()
     end)
@@ -1552,11 +1625,12 @@ end
 local function NavigationPages(activePageID)
     local pages = {}
     if activePageID == "settings" then
-        pages[#pages + 1] = { id = "settings-core-heading", title = Core:Text("CORE.CORE_SETTINGS"), settingsTargetID = "general", coreHeading = true }
-        pages[#pages + 1] = { id = "settings-core", title = Core:Text("CORE.WINDOW"), settingsTargetID = "core" }
-        pages[#pages + 1] = { id = "settings-sorting", title = Core:Text("CORE.CHARACTERS_SORTING"), settingsTargetID = "sorting" }
-        pages[#pages + 1] = { id = "settings-bar", title = Core:Text("ENTRY.TAB_BAR"), settingsTargetID = "bar" }
-        pages[#pages + 1] = { id = "settings-display", title = Core:Text("CORE.DISPLAY_ENTRIES"), settingsTargetID = "display" }
+        -- The group title is only a header; it opens 常规 but is never shown
+        -- as the selected page (settings-workbench:2).
+        pages[#pages + 1] = { id = "settings-core-heading", title = Core:Text("SETTINGS.NAV_CORE_GROUP"), settingsTargetID = "general", coreHeading = true }
+        for _, item in ipairs(AccountView.CORE_SETTINGS_PAGES) do
+            pages[#pages + 1] = { id = "settings-" .. item.id, title = Core:Text(item.titleKey), settingsTargetID = item.id, coreChild = true }
+        end
         local businessSettings = {}
         for _, page in ipairs(AccountView._pageOrder) do
             if not page.internal and not page.hideFromSettings then businessSettings[#businessSettings + 1] = { id = "settings-" .. page.id, title = page.title, settingsTargetID = page.id, addonName = page.addonName or page.id, icon = page.icon } end
@@ -1822,8 +1896,7 @@ function AccountView:RefreshNavigation()
             end)
             frame.navButtons[index] = button
         end
-        local coreChild = page.settingsTargetID == "core" or page.settingsTargetID == "sorting"
-            or page.settingsTargetID == "display" or page.settingsTargetID == "bar"
+        local coreChild = page.coreChild == true
         local inset = coreChild and 16 or Theme.Space.xs
         local row = layout.rows[index]
         local x = layout.compact and Theme.Space.xxs + row.column * NAV_CELL or inset
@@ -1859,10 +1932,10 @@ function AccountView:RefreshNavigation()
         elseif button.tooltipTitle then
             Theme:ClearTooltip(button)
         end
-        local selected = page.settingsTargetID and self.settingsTargetPageID == page.settingsTargetID
-            or self.activePageID == page.id
+        local selected = not page.coreHeading and (page.settingsTargetID and self:NormalizeSettingsTarget(self.settingsTargetPageID) == page.settingsTargetID
+            or self.activePageID == page.id)
         button.marker:SetShown(selected)
-        button.label:SetTextColor(unpack(selected and COLORS.accent or COLORS.text))
+        button.label:SetTextColor(unpack(selected and COLORS.accent or (page.coreHeading and COLORS.muted or COLORS.text)))
         if selected then button:SetBackdropColor(unpack(COLORS.selected))
         else button:SetBackdropColor(0, 0, 0, 0) end
         button:Show()
@@ -1962,13 +2035,12 @@ function AccountView:BuildContext(page, options)
         end
         characters = filtered
     end
-    local characterSort = self:GetEffectiveCharacterSort(page.id)
-    characters = Core.CharacterSort:Sort(
-        characters,
-        characterSort,
-        Core.Characters:GetCurrentID(),
-        self:GetCustomCharacterOrder()
-    )
+    local sortedCharacters, resolvedOrder = Core.CharacterOrder:Apply(characters, page.id)
+    characters = sortedCharacters
+    local characterSort = {
+        mode = resolvedOrder.mode, direction = resolvedOrder.direction, pinCurrent = resolvedOrder.pinCurrent,
+        inherited = resolvedOrder.source == "system", source = resolvedOrder.source,
+    }
     -- Keep the legacy 20-character default. Pages that support a full account
     -- table can explicitly retain every admitted character and scroll only
     -- when their measured content reaches the safe screen boundary.
@@ -2316,7 +2388,7 @@ function AccountView:ShowPreview(pageID, anchor, forceRefresh)
     frame:SetAttribute("isHoverPreview", "1")
     frame:SetAttribute("restoreMainAfterPreview", self.restoreNormalWindowAfterPreview and "1" or nil)
 
-    local fields = type(page.GetPreviewFields) == "function" and page.GetPreviewFields() or page.previewFields
+    local fields = self:GetEffectivePreviewFields(page)
     if not forceRefresh and frame:IsShown() and frame.preview and self.previewPageID == page.id and self.previewAnchor == anchorFrame then
         return true
     end
@@ -2462,19 +2534,27 @@ function AccountView:Toggle(pageID)
     frame:Show(); self:ShowPage(pageID or self.activePageID or "overview", { autoFit = opening })
 end
 
-local function SetSettingsTarget(view, targetID)
+-- Accepts current page IDs, legacy aliases (core/sorting/filters/display),
+-- business page IDs and addon-settings:<id>.  Stores the current page ID.
+-- options.section asks the page to scroll a named section into view once.
+local function SetSettingsTarget(view, targetID, options)
     local settingsOnlyID = type(targetID) == "string" and targetID:match("^addon%-settings:(.+)$")
     if settingsOnlyID then
         if not (Core.SettingsRegistry and Core.SettingsRegistry._panels[settingsOnlyID]) then return false end
-    elseif targetID ~= "bar" and targetID ~= "general" and targetID ~= "display" and targetID ~= "sorting" and targetID ~= "core" and targetID ~= "filters" then
+    elseif view:IsCoreSettingsTarget(targetID) then
+        -- Legacy "core" was only deep-linked for 添加到行动中心 (TaskHub).
+        if targetID == "core" and not (type(options) == "table" and options.section) then options = { section = "itemActions" } end
+        targetID = view:NormalizeSettingsTarget(targetID)
+    else
         local page = view._pages[targetID]
         if not page or page.internal then return false end
     end
     view.settingsTargetPageID = targetID
+    view.settingsSection = type(options) == "table" and type(options.section) == "string" and options.section or nil
     return true
 end
 
-function AccountView:ShowSettings(targetID)
+function AccountView:ShowSettings(targetID, options)
     if Core.Client:IsInCombat() then
         Core:Print(Core:Text("CORE.CANNOT_OPEN_SETTINGS_IN_COMBAT_TRY_AGAIN"))
         return false
@@ -2487,11 +2567,11 @@ function AccountView:ShowSettings(targetID)
         -- the normal settings landing page instead of rendering a blank host.
         -- Toggle below renders the selected target. Do not render it once
         -- through SelectSettingsTarget and then immediately a second time.
-        if SetSettingsTarget(self, targetID) == false then targetID = nil end
+        if SetSettingsTarget(self, targetID, options) == false then targetID = nil end
     end
     if not targetID and self.activePageID and self.activePageID ~= "settings" then
         local active = self._pages[self.activePageID]
-        self.settingsTargetPageID = active and not active.internal and active.id or "display"
+        self.settingsTargetPageID = active and not active.internal and active.id or "general"
     end
     self:Toggle("settings")
     return true
@@ -2525,8 +2605,8 @@ Core.Events:Register("PLAYER_REGEN_ENABLED", AccountView, function(view)
     end
 end)
 
-function AccountView:SelectSettingsTarget(targetID)
-    if not SetSettingsTarget(self, targetID) then return false end
+function AccountView:SelectSettingsTarget(targetID, options)
+    if not SetSettingsTarget(self, targetID, options) then return false end
     if self.activePageID == "settings" then self:RefreshPage() end
     return true
 end
@@ -2556,6 +2636,7 @@ AccountView._internal = {
     CreateChromeButton = CreateChromeButton,
     Settings = Settings,
     Copy = Copy,
+    DefaultDirection = DefaultDirection,
     PageEnabled = PageEnabled,
     SORT_MODES = SORT_MODES,
     SORT_LABELS = SORT_LABELS,
@@ -2576,6 +2657,17 @@ Core.Events:Register("CHARACTER_ID_CHANGED", AccountView, function(self, oldID, 
 end)
 Core.Events:Register("CHARACTER_CACHE_DELETED", AccountView, function(self)
     self:RefreshPage()
+end)
+-- One refresh per frame for any order write (system, page, custom order).
+-- The visible page re-resolves its order, header and hover projection.
+Core.Events:Register("CHARACTER_ORDER_CHANGED", AccountView, function(self)
+    if self._orderRefreshQueued then return end
+    self._orderRefreshQueued = true
+    local function Flush()
+        self._orderRefreshQueued = nil
+        self:RefreshPage()
+    end
+    if C_Timer and C_Timer.After then C_Timer.After(0, Flush) else Flush() end
 end)
 local function RefreshWindowGeometry(view)
     if view.frame then FinishWindowResize(view.frame, false) end

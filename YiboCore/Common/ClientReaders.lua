@@ -32,7 +32,15 @@ function Core._private.CreateClientReader(resolve, options)
         if not name then return nil, state end
         local realm, other = Read("Realm")
         if not realm then return nil, other end
-        if not Text(name[2]) or not Text(realm[2]) then return nil, "not-yet-scanned" end
+        if not Text(name[2]) then return nil, "not-yet-scanned" end
+        -- Forever (build 71139+) returns "" from GetRealmName: characters are
+        -- region-unique and keyed by GUID. A realmless target reports the
+        -- realm as nil instead of blocking the whole identity; other targets
+        -- still wait for a realm.
+        if not Text(realm[2]) then
+            if not (options and options.realmOptional and realm[2] == "") then return nil, "not-yet-scanned" end
+            return { name = name[2] }, "known"
+        end
         return { name = name[2], realm = realm[2] }, "known"
     end
     function reader.ReadCharacter()
@@ -93,5 +101,61 @@ function Core._private.CreateClientReader(resolve, options)
         end
         return { zone = zone[2], subZone = subZone[2], mapID = map[2] }, "known"
     end
+    -- Raw rested-XP facts for the current character. Optional facts (XP
+    -- disabled, max level, zone, rested trait) are nil when the client lacks
+    -- them; required facts fail the read instead of inventing values.
+    function reader.ReadRested()
+        local level, levelState = Read("Level", "player")
+        local xp, xpState = Read("XP", "player")
+        local xpMax, maxState = Read("XPMax", "player")
+        local exhaustion, exhaustionState = Read("XPExhaustion")
+        local resting, restingState = Read("IsResting")
+        if not level then return nil, levelState end
+        if not xp then return nil, xpState end
+        if not xpMax then return nil, maxState end
+        if not exhaustion then return nil, exhaustionState end
+        if not resting then return nil, restingState end
+        if not Number(level[2]) or level[2] < 1 or not Number(xp[2]) or xp[2] < 0
+            or not Number(xpMax[2]) or xpMax[2] < 0 then return nil, "not-yet-scanned" end
+        -- GetXPExhaustion() returns nil when the character has no rested XP.
+        local rested = exhaustion[2]
+        if rested == nil then rested = 0 end
+        if not Number(rested) or rested < 0 then return nil, "error" end
+        local row = { level = level[2], xp = xp[2], xpMax = xpMax[2], restedXP = rested,
+            isResting = resting[2] and true or false }
+        local disabled = Read("XPDisabled")
+        if disabled then row.xpDisabled = disabled[2] and true or false end
+        local maxLevel = Read("MaxLevel")
+        if maxLevel and Number(maxLevel[2]) and maxLevel[2] >= 1 then
+            row.maxLevel = maxLevel[2]
+            if Text(maxLevel[3]) then row.maxLevelSource = maxLevel[3] end
+        end
+        local zone = Read("Zone")
+        if zone and Text(zone[2]) then row.zone = zone[2] end
+        local trait = Read("RestedTrait")
+        if trait and Number(trait[2]) and trait[2] >= 0 then
+            row.traitRank = trait[2]
+            if Number(trait[3]) then row.traitMaxRanks = trait[3] end
+        end
+        return row, "known"
+    end
     return reader
+end
+
+-- Level cap from the first native source the target lists (function names, or
+-- the MAX_PLAYER_LEVEL constant as the last resort). Never a hard-coded level.
+-- Returns the cap and the source name, kept for client verification.
+function Core._private.CreateMaxLevelReader(order)
+    return function()
+        for _, name in ipairs(order) do
+            local value = _G[name]
+            if type(value) == "function" then
+                local ok, level = pcall(value)
+                if ok and type(level) == "number" and level >= 1 then return level, name end
+            elseif type(value) == "number" and value >= 1 then
+                return value, name
+            end
+        end
+        return nil
+    end
 end

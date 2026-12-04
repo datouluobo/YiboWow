@@ -64,7 +64,8 @@ core.DataDomains = { Dispatch = function() return true end }
 dofile('YiboCore/Data/Profile.lua')
 assert(core.Profile:RefreshCurrent('BAG_UPDATE_DELAYED') and currentReads == 0)
 
-core.UITheme = { Colors = {} }
+-- AccountView reads navigation metrics from the theme at load time.
+core.UITheme = { Colors = {}, Size = { standard = 24 }, Space = { xs = 4 }, Geometry = { compactNavigationGap = 4 } }
 dofile('YiboCore/UI/AccountView.lua')
 -- StateDriver converts numeric conditional results to numbers. Exercise the
 -- actual secure snippet with both preview and ordinary window lifecycles.

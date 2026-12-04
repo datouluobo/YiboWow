@@ -171,7 +171,10 @@ function CharacterCleanup:GetImpact(characterID)
         end
     end
     for addonName in pairs(KnownOwners()) do
-        if not impact.owners[addonName] then
+        -- An owner that is not loaded is listed only when it could hold data:
+        -- it registered before (characterDataOwners) or is installed now.
+        -- Never-installed target addons are not mentioned (`addon-availability:1`).
+        if not impact.owners[addonName] and (not Core.Addons or Core.Addons:MayHoldData(addonName)) then
             impact.owners[addonName] = { hasData = nil, label = self.EXPECTED_OWNERS[addonName] or addonName, detail = Core:Text("CORE.ADDON_NOT_LOADED_CLEAN_UP_WHEN_IT") }
         end
     end

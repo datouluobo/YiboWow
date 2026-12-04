@@ -15,7 +15,8 @@ target.addons = {
         operation = { "CORE.YIBOAUTOOPEN_AUTO_OPEN", "CORE.IN_SETTINGS_DROP_A_BAG_ITEM_INTO" },
     },
     YiboQuestBlocker = {
-        operation = { "CORE.YIBOQUESTBLOCKER_QUEST_BLOCKER", "CORE.HELP_FOREVER_QUEST_BLOCKER" },
+        operation = { "CORE.YIBONPCINTERACT_TITLE", "CORE.HELP_NPC_INTERACT" },
+        note = { "CORE.YIBONPCINTERACT_TITLE", "CORE.HELP_NPC_INTERACT_SHIFT" },
     },
     YiboBuilds = {
         cleanupKey = "CORE.BUILDS_CHARACTER_SNAPSHOTS",
@@ -31,6 +32,9 @@ target.addons = {
         cleanupKey = "CORE.CURRENCY_CHARACTER_SNAPSHOTS",
         descriptionKey = "CORE.CURRENCY_CURRENT_MONEY",
         operation = { "CORE.YIBOCURRENCY_CURRENCY_OVERVIEW", "CORE.CURRENCY_CURRENT_MONEY" },
+    },
+    YiboLegacy = {
+        operation = { "CORE.LEGACY_PROGRESS", "CORE.TRACK_LEGACY_PROGRESS" },
     },
     YiboMail = {
         cleanupKey = "CORE.MAIL_SNAPSHOTS_AND_BACKLOG_CACHE",

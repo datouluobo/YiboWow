@@ -3,7 +3,7 @@ local Core = _G.YiboCore
 local Migrations = {}
 Core.Migrations = Migrations
 
-Migrations.CURRENT_SCHEMA = 11
+Migrations.CURRENT_SCHEMA = 12
 Migrations._steps = Migrations._steps or {}
 
 function Migrations:Register(version, callback)
@@ -176,4 +176,57 @@ Core.Capabilities:Register("migrations", 1)
 Migrations:Register(11, function(db)
     local view = db.settings.accountView
     view.entry = Core.EntryConfig:Normalize(view.entry)
+end)
+
+-- Schema 12: unified character order (character-order:1).
+-- pageCharacterSorts[pageID] is nil (follow system) or { mode, direction }
+-- ({ mode = "custom" } without direction).  Pages never own pinCurrent.
+-- Overrides equal to the current system mode+direction become "follow" so
+-- they track later system changes.  Values are never copied from the system.
+-- Pure table work and idempotent: running it again changes nothing.
+local ORDER_MODES = { recent = true, name = true, level = true, custom = true }
+local CORE_PAGES = { overview = true, characters = true, settings = true, about = true, help = true }
+local function OrderDirection(mode, direction)
+    if direction == "asc" or direction == "desc" then return direction end
+    return mode == "name" and "asc" or "desc"
+end
+
+function Migrations.CleanPageCharacterSorts(view)
+    if type(view) ~= "table" then return 0 end
+    if type(view.pageCharacterSorts) ~= "table" then
+        local changed = view.pageCharacterSorts ~= nil and 1 or 0
+        view.pageCharacterSorts = {}
+        return changed
+    end
+    local system = type(view.characterSort) == "table" and view.characterSort
+        or { mode = type(view.characterSort) == "string" and view.characterSort or nil }
+    local systemMode = system.mode == "seen" and "custom" or system.mode
+    if not ORDER_MODES[systemMode] then systemMode = "recent" end
+    local systemDirection = OrderDirection(systemMode, system.direction)
+    local records, keys, changed = view.pageCharacterSorts, {}, 0
+    for key in pairs(records) do keys[#keys + 1] = key end
+    for _, key in ipairs(keys) do
+        local stored, cleaned = records[key], nil
+        local mode = type(stored) == "table" and (stored.mode == "seen" and "custom" or stored.mode) or nil
+        if type(key) == "string" and key ~= "" and key ~= "*" and not CORE_PAGES[key] and ORDER_MODES[mode] then
+            cleaned = mode == "custom" and { mode = "custom" } or { mode = mode, direction = OrderDirection(mode, stored.direction) }
+            if cleaned.mode == systemMode and (mode == "custom" or cleaned.direction == systemDirection) then cleaned = nil end
+        end
+        local same = type(stored) == "table" and cleaned ~= nil
+        if same then
+            for field, value in pairs(stored) do if cleaned[field] ~= value then same = false end end
+            for field, value in pairs(cleaned) do if stored[field] ~= value then same = false end end
+        end
+        if not same and not (stored == nil and cleaned == nil) then
+            records[key] = cleaned
+            changed = changed + 1
+        end
+    end
+    return changed
+end
+
+Migrations:Register(12, function(db)
+    db.settings = type(db.settings) == "table" and db.settings or {}
+    db.settings.accountView = type(db.settings.accountView) == "table" and db.settings.accountView or {}
+    Migrations.CleanPageCharacterSorts(db.settings.accountView)
 end)

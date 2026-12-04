@@ -62,6 +62,13 @@ foreach ($directory in $profile.Definition.ResourceDirectories) {
     }
 }
 Test-YiboLuaEntries $runtimeEntries $profile.Client.LuaVersion
+if ($profile.Addon -eq 'YiboCore') {
+    # Target feature data must stay in target directories (A7 guard).
+    $python = Get-Command 'python' -ErrorAction SilentlyContinue
+    if (-not $python) { throw 'python is required for Tools/Check-TargetFeatures.py (YiboCore validation).' }
+    $featureCheck = (& $python.Source (Join-Path $PSScriptRoot 'Check-TargetFeatures.py') 2>&1 | Out-String)
+    if ($LASTEXITCODE -ne 0) { throw "Check-TargetFeatures failed:`n$featureCheck" }
+}
 $transitionRoots = @(Get-YiboTransitionRoots $profile)
 $transitionEntries = @()
 foreach ($transition in $transitionRoots) {

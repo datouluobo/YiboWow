@@ -43,7 +43,8 @@ target.addons = {
     },
     YiboQuestBlocker = {
         cleanupKey = "CORE.QUEST_BLOCKER_PERSONAL_SETTINGS",
-        operation = { "CORE.YIBOQUESTBLOCKER_QUEST_BLOCKER", "CORE.CLICK_A_QUEST_ROW_S_EXPAND_ICON" },
+        operation = { "CORE.YIBONPCINTERACT_TITLE", "CORE.HELP_NPC_INTERACT" },
+        note = { "CORE.YIBONPCINTERACT_TITLE", "CORE.HELP_NPC_INTERACT_SHIFT" },
     },
     YiboReputation = {
         cleanupKey = "CORE.REPUTATION_CHARACTER_SNAPSHOTS",

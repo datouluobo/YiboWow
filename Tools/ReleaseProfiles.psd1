@@ -177,7 +177,7 @@
                     CurseForgeFlavor = 'forever'
                     CurseForgeVersionNames = @('1.60.1')
                     LuaVersion = '5.1'
-                    ValidationState = 'forever-0.2.4-item-level-and-sub-gold-formatting'
+                    ValidationState = 'forever-0.12.1-client-pending'
                 }
             }
         }

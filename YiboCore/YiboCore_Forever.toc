@@ -5,7 +5,7 @@
 ## Notes: Forever account framework: full character names, profession profiles, isolated saves and shared windows/settings.
 ## Notes-zhCN: 无限服账号框架：完整角色姓名、专业档案、独立存档与统一窗口和设置。
 ## Author: YiboSoft
-## Version: 0.6.3
+## Version: 0.12.1
 ## IconTexture: Interface\AddOns\YiboCore\Media\YiboCoreIcon-128
 ## SavedVariables: YiboCoreForeverDB
 ## OptionalDeps: LibDataBroker-1.1
@@ -19,6 +19,7 @@ Forever\Target.lua
 Forever\Metadata.lua
 Util\Defaults.lua
 Runtime\Capabilities.lua
+Runtime\Target.lua
 Runtime\Locale.lua
 Locales\zhCN.lua
 Locales\enUS.lua
@@ -32,6 +33,7 @@ Forever\Client.lua
 Common\ClientSurface.lua
 Forever\Surface.lua
 Runtime\Contracts.lua
+Runtime\Addons.lua
 Runtime\DataDomains.lua
 Runtime\Resources.lua
 Runtime\ItemResolver.lua
@@ -48,6 +50,7 @@ Data\DomainStore.lua
 Common\ProfessionDomain.lua
 Data\Domains\Identity.lua
 Data\Domains\Location.lua
+Data\Domains\Rested.lua
 Forever\Equipment.lua
 Forever\Professions.lua
 Forever\Fields.lua
@@ -57,6 +60,7 @@ Runtime\AddonStatus.lua
 Data\Profile.lua
 Util\LevelFilter.lua
 Util\CharacterSort.lua
+Util\CharacterOrder.lua
 UI\Theme.lua
 UI\FriendPresence.lua
 UI\Input.lua
@@ -68,6 +72,13 @@ UI\AttachedPanel.lua
 UI\AccountView.lua
 UI\AccountPages\Overview.lua
 UI\AccountPages\CharacterArchive.lua
+Locales\SettingsLocale.lua
+UI\AccountPages\SettingsKit.lua
+UI\AccountPages\SettingsGeneral.lua
+UI\AccountPages\SettingsRoster.lua
+UI\AccountPages\SettingsOrdering.lua
+UI\AccountPages\SettingsEntries.lua
+UI\AccountPages\SettingsFields.lua
 UI\AccountPages\SettingsWorkbench.lua
 UI\AccountPages\Help.lua
 UI\AccountPages\About.lua

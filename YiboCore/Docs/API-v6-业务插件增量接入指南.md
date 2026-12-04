@@ -32,7 +32,18 @@ Core:RegisterSettingsPanel("YiboExample", {
 
 设置面板按插件技术名字母序排列。业务设置页不得重复角色排序、页面/入口显示、主表字段或悬停字段；这些由 Core 的通用页面保存和渲染。
 
-2026-10-29 API13工作树生命周期补充：host.refreshPanel／refreshPage只刷新仍注册、当前可见且属于本目标的设置UI；离开、隐藏或注销后调用不重建旧面板，也不刷新其它目标。返回原目标后，仍由原控件持有的同所有者回调继续有效。notifyPageChanged是业务数据失效通知，不受这项UI可见性限制；显式selectSettingsTarget也保留导航语义。业务状态的保存／失效仍由业务所有者负责，不以UI刷新是否执行判断保存成功。方法签名和能力版本不变，证据与实机边界见[切页生命周期记录](../../Docs/Core-切页回调与预览生命周期-2026-10-29.md)。
+2026-10-29 API13工作树生命周期补充：host.refreshPanel／refreshPage只刷新仍注册、当前可见且属于本目标的设置UI；离开、隐藏或注销后调用不重建旧面板，也不刷新其它目标。返回原目标后，仍由原控件持有的同所有者回调继续有效。notifyPageChanged是业务数据失效通知，不受这项UI可见性限制；显式selectSettingsTarget也保留导航语义。业务状态的保存／失效仍由业务所有者负责，不以UI刷新是否执行判断保存成功。方法签名和能力版本不变，证据与实机边界见[切页生命周期记录](../../Docs/Core-性能排查合并记录-2026-10-29.md#切页回调与预览)。
+
+### 1.1 settings-workbench:2（Core 1.22.0／0.12.0／0.11.0，API15 不变，2026-12-04）
+
+Core 的通用设置拆成七个页面：常规、窗口、角色、排序与过滤、页面与入口、字段与悬停、信息条。业务插件的接口与注册方式**不变**，以下是接入方需要知道的行为变化：
+
+- **深链目标**：`AccountView:ShowSettings(id)`／`host.selectSettingsTarget(id)` 仍接受旧 ID：`core`→`general`，`sorting`／`filters`→`ordering`，`display`→`entries`。业务页面 ID 和 `addon-settings:<panelID>` 不变。新代码应使用新 ID。目标未注册或已注销时回到“常规”，不再显示空白。
+- **页面与入口**：入口默认通道取自 `Entry:RegisterBusinessEntry` 的 `defaultChannels`，用户点“恢复默认”时回到这些值；没有声明时视为全部关闭。只注册了 `RegisterSettingsPanel`、没有账号页面的插件，在该页底部以“仅有业务设置：…”列出。
+- **字段与悬停**：页面字段继续来自 `GetFieldDefinitions`，`group` 用于分组筛选（两个及以上分组时出现），`viewModes` 用于布局方式选择，`IsAvailable()` 为假的字段不出现。悬停列需要页面同时提供 `previewEnabled = true`、`GetPreviewFields()`（返回 `{ [fieldID] = boolean }`）和 `SetPreviewFieldVisible(id, visible)`；`preview = false` 的字段在悬停列显示“—”。只在悬停中出现的字段可通过可选的 `GetPreviewFieldDefinitions()` 提供。“恢复默认”会清除 Core 保存的主表显隐和布局方式；悬停部分优先调用页面可选的 `ResetPreviewFields()`，未提供时按字段的 `defaultPreviewVisible` 逐项写回。悬停始终是主表的子集，主表关闭时悬停选择保留但不生效。
+- **业务设置区**：`CreateSettingsPanel` 抛错时显示错误占位，聊天框报告一次，其它设置页不受影响。
+- **晚注册／注销**：页面注册或注销会触发设置页重绘；正在打开“字段与悬停”时，新页面直接出现，已注销页面移除，选择回到角色档案。
+- 能力：`settings-workbench:2`。只依赖上述注册接口的业务插件无需检查此能力；需要按新页面 ID 深链时检查 `Core.Capabilities:Has("settings-workbench", 2)`，旧 ID 在两个版本都可用。
 
 ## 2. 同一范围与角色顺序
 

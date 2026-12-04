@@ -1,5 +1,77 @@
 # YiboCore 更新日志
 
+## 0.12.1（无限服）· API15 — 2026-12-05（未发布）
+
+- 配套 YiboLegacy 0.1.5。在无限服识别传承助手，业务插件连接后在 Core 帮助页显示入口说明。
+- 沿用 API15、`YiboCoreForeverDB` 与 schema 12。
+
+English: Pairs with YiboLegacy 0.1.5. Core recognizes Legacy on Forever and shows its Help entry once the addon connects. API 15 and saved-data schema 12 are unchanged.
+
+## 1.22.0（MoP）/ 0.12.0（无限服）/ 0.11.0（正式服）· API15 · settings-workbench:2 — 2026-12-04（未发布）
+
+- **设置拆为七页。** Core 常规设置现在依次为：常规、窗口、角色、排序与过滤、页面与入口、字段与悬停、信息条。点击分组标题「Core 常规设置」打开「常规」。业务插件的设置页仍排在后面，顺序不变。
+- **「页面与入口」改成一张开关表**：页面｜显示｜小地图｜Broker｜内置条。Core 在第一行，业务页面按插件名排序。关闭「显示」会同时隐藏该页面的导航和所有入口，各入口的勾选保留（置灰）。没有独立入口的页面不再显示三个无效开关，只显示一行说明。内置信息条关闭时，「内置条」一列置灰，并提供「前往信息条设置」按钮。只有业务设置、没有账号页面的插件列在表格下方。「恢复默认」会显示全部页面，并把每个入口恢复为插件自带的默认通道；信息条的开关、外观和顺序不变。列宽按文字实际宽度计算，英文客户端和窄窗口下表头不再被截断。
+- **「字段与悬停」改成「页面列表 + 字段清单」。** 左侧列出有字段的页面，每行标注「主表 n/m · 悬停 k」。右侧显示所选页面的布局方式（如有）、字段分组筛选（两个以上分组时出现），以及「字段｜主表｜悬停」清单，下方是「全选／全不选／恢复默认」；选了分组时，批量操作只作用于该分组。悬停只能显示主表中开着的字段：主表关闭时，悬停开关置灰，原来的选择保留，重新打开主表后恢复。窗口较窄时，左侧列表改为一个页面选择框。旧的页面 × 字段大矩阵已删除。
+- **角色档案的「档案筛选」和「含隐藏角色」移到角色档案页的工具栏。** 这两项只在本次打开窗口期间有效，所以不再放在设置里。筛选后没有角色时，提示文字会指向工具栏。等级筛选仍是账号设置，位于「排序与过滤」。
+- **旧链接继续可用。** 其他插件跳转到旧设置页 ID（`core`、`sorting`、`filters`、`display`）时，会打开对应的新页面。要打开的设置页已经不存在时（例如插件被禁用），回到「常规」，不再显示空白。业务插件的设置区创建出错时，显示错误占位并在聊天框提示一次，其他设置页照常使用。
+- 业务插件在设置窗口打开期间加载或卸载，「页面与入口」和「字段与悬停」会立即更新。
+- 新增能力 `settings-workbench:2`；业务插件注册接口不变，无需修改。[接入说明](Docs/API-v6-业务插件增量接入指南.md#11-settings-workbench2core-1220012001100api15-不变2026-12-04)
+
+English: Core settings are now seven pages: General, Window, Characters, Order & filters, Pages & entries, Fields & hover, Entry bar. Pages & entries is a single switch table (Page | Show | Minimap | Broker | Bar). Turning Show off hides the page's navigation and every entry, and keeps the entry choices. Pages without their own entry show a note instead of dead switches. When the entry bar is off, the Bar column is disabled and a button opens the bar settings. Settings-only addons are listed under the table. Restore defaults shows every page and returns each entry to the channels its addon registered, leaving the bar untouched. Column widths are measured from the text. Fields & hover is a page list ("Table n/m · Hover k") plus a checklist for the selected page with Table and Hover columns, an optional layout picker, a group filter, and Select all / Select none / Restore defaults. Hover is always a subset of the table: a hover switch is disabled while its table field is off, and its choice is kept. The old page × field matrix is gone. Character Archive's profile filter and Include hidden moved to the archive page's toolbar (session-only); its empty message now points there. Old deep-link IDs (core, sorting, filters, display) still work. A missing target falls back to General. A business settings panel that errors shows a placeholder. New capability `settings-workbench:2`; registration APIs are unchanged.
+
+## 1.21.0（MoP）/ 0.11.0（无限服）/ 0.10.0（正式服）· API15 · schema 12 — 2026-12-04（未发布）
+
+- **角色排序统一为「系统排序 + 页面独立排序」。** 所有页面默认跟随系统排序（在「设置 › 角色与排序」中设置）。业务页面可以在标题栏的排序菜单里单独选择排序；之后系统排序再变化，这个页面也不受影响。标题栏现在会写明当前状态：「角色排序：跟随系统（最近登录 ↓）」或「角色排序：等级 ↓ · 本页」。菜单第一项是「跟随系统（当前：…）」；窗口较窄时文字会缩短，完整说明在鼠标提示里。
+- **修复：在概览或角色档案的标题栏选择排序，会悄悄改掉所有页面的默认排序。** 这两个页面现在固定使用系统排序，菜单里只有「跟随系统」和「在设置中修改系统排序…」。
+- **修复：切到独立排序时，页面会悄悄复制当时的「当前角色置顶」，以后在设置里改置顶对这个页面无效，也没有地方能改。** 现在「当前角色置顶」只在系统排序中设置，所有页面都跟随它。
+- **修复：在页面菜单里选了与系统排序相同的值，页面就被悄悄冻结成独立排序。** 现在选中与系统相同的值时，页面仍是跟随系统。
+- 「设置 › 角色与排序」新增「页面独立排序」列表：列出所有使用独立排序的页面（包括暂时未加载插件的页面），可以逐个「恢复跟随系统」，也可以「全部恢复跟随系统」。这是最小版本，后续会重新设计。
+- **旧存档自动整理（schema 12）。** 写成「跟随」的旧记录、无效记录和概览／角色档案的记录改为跟随系统；有效的独立排序保留，去掉其中的置顶设置，缺少方向时用该排序的默认方向（名称升序，其余降序）；与当前系统排序相同的独立排序自动改为跟随系统。整理可重复执行，结果不变。
+- 新增 `character-order:1`（`Core.CharacterOrder`）：唯一的排序解析接口，以及 `CHARACTER_ORDER_CHANGED` 通知（系统或自定义顺序变化时为 `"*"`，页面独立排序变化时为页面 ID）。原有 `AccountView` 排序接口保持兼容；删除了没有调用方的 `CycleCharacterSort`。角色档案不再重复排序。[接口](Docs/API-v15-统一角色排序.md)
+
+English: Character order is now "system order + optional per-page order". Every page follows the system order (Settings › Characters & sorting) unless you pick an order from that page's title-bar menu. The title bar shows "Character order: System (Last login ↓)" or "Character order: Level ↓ · This page", shortened in narrow windows. Fixes: Overview and Character Archive silently rewrote the default order (they now always follow the system and offer a shortcut to Settings); switching a page to its own order froze a hidden copy of "Pin current character" (pin is now system-only); picking the system's own value froze a hidden page copy (it now stays "follow"). Settings lists pages with their own order, each with "Follow system", plus "Make every page follow system". Schema 12 cleans old page records (invalid → follow, pin dropped, missing direction → that mode's default, identical to the current system → follow); idempotent. New `character-order:1` (`Core.CharacterOrder`) and `CHARACTER_ORDER_CHANGED`; existing AccountView sort APIs stay compatible.
+
+## 1.20.0（MoP）/ 0.10.0（无限服）/ 0.9.0（正式服）· API15 — 2026-12-04（未发布）
+
+- **修复：设置 ›「角色与排序」的「默认角色排序」「排序方向」「当前角色置顶」点击无效。** 这三个控件引用的辅助函数只在另一个文件内可见，点击即报错：下拉框显示了「自定义」，实际没有保存，切换页面后又变回原值。现在三项都会保存，切换页面、重开窗口和重载后保持不变。
+- **修复：双倍经验只显示当前角色。** 无限服在下线过程中读到的经验条为空（经验 0／0、双倍经验 0、不在休息），这份数据覆盖了下线前的正确快照，所以其他角色的格子全部为空。现在下线时读到这种不可能的数据会保留上一份正确快照，只更新下线时间。已被旧版写成空值的角色，下次登录后恢复显示「上次 N%」，旧的空快照也不会生成错误的校准样本。
+- **各客户端功能声明。** 三个客户端分别声明自己有哪些游戏功能（考古、急救、公会银行、幻化、天赋等），对照表见[各客户端版本功能清单](Docs/各客户端版本功能清单.md)。角色档案的列、悬停预览、字段选择和档案筛选都按声明自动调整：**无限服不再出现「考古」**，正式服不会出现「急救」。以前保存的列显示设置不受影响，当前客户端没有的列会被忽略，但设置不会删除。
+- **副专业列按客户端和实际数据生成。** 无限服原生有 2 个主专业位和 5 个副专业位：采集到钓鱼、烹饪、急救以外的副专业时，自动新增一列，列名用游戏里的名称。MoP 仍显示考古（默认隐藏）、钓鱼、烹饪、急救。
+- **只为某个插件存在的功能，在该插件不可用时隐藏。** 「添加到行动中心」（YiboTaskHub，目前只支持 MoP）：物品上的 `+` 按钮、添加手势、提示中的手势说明和设置里的整块选项，只在行动中心加载时出现，行动中心稍后加载时会自动出现。没有行动中心时，中键或 Ctrl+左键 不再被拦截。帮助页只显示已连接插件的卡片；删除角色缓存的确认中，不再列出从未安装的插件。
+- 新增 `target-features:1`（`Core.Target:Has` 等）和 `addon-availability:1`（`Core.Addons`）；`fields:2` 支持字段声明 `requires`；`business-item-actions:4` 新增 `IsAvailable()`。API 和存档 schema 不变。[接口](Docs/API-v15-目标功能声明与插件可用性.md)
+
+English: Fixes the Characters & sorting controls (default sort, direction, pin current character), which errored on click so "Custom" was never saved and reverted after a page switch. Fixes Rested XP showing only for the online character: Forever reported an empty XP bar while logging out, which overwrote each character's last good snapshot; implausible teardown reads are now ignored and only the logout time is stamped. Each client now declares its game features (see the feature list document); archive columns, hover, field pickers and filters follow automatically, so Forever no longer shows Archaeology and Retail never shows First Aid. Saved column choices are kept and ignored where a column does not exist. Forever builds extra secondary-profession columns from captured data. Action Center surfaces (item "+" button, add gesture, tooltip line, settings block) appear only while a compatible Action Center is loaded; help cards and cleanup text list only available addons. New `target-features:1`, `addon-availability:1`, `fields:2` (`requires`) and `business-item-actions:4`. API stays 15; schema unchanged.
+
+## 1.19.0（MoP）/ 0.9.0（无限服）/ 0.8.0（正式服）· API15 — 2026-12-04（未发布）
+
+- **角色档案新增「双倍经验」列（阶段 1）。** 当前角色显示实时百分比（双倍经验 ÷ 本级经验条），其他角色显示「上次 42%」；把鼠标移到格子上，可看到记录时间（如「记录于 今天 17:40」）以及记录时是否在休息。未正常下线的角色会注明时间按最后一次快照计。这一阶段不估算离线期间积累的双倍经验。从未采集的角色留空，不显示 0%；满级或关闭经验获取的角色留空；当前视图全是这类角色时整列隐藏。主表默认显示，悬停预览默认不显示。
+- Core 现在按角色 GUID 保存双倍经验快照（服务器时间），在进入世界、经验或双倍经验变化、休息状态变化、升级、换区域时更新，每 5 分钟定时保存一次，下线时记录下线时间。每次正式登录还会记下一条校准样本（每个角色最多保留 20 条），供阶段 2 推算离线积累速度和上限；无限服顺带记录「精神抖擞」的等级。
+- 新增只读能力 `rested-xp:1`（`Core.Rested:GetSnapshot`／`GetCalibrationSamples`／`Describe`）。档案字段新增两个可选回调：`IsApplicable`（视图里没有任何角色适用时隐藏该列）和 `GetTooltip`（主窗口格子提示）。存档 schema 不变。[方案与接口](Docs/Core-双倍经验-三阶段方案.md)
+
+English: Adds a Rested XP column to the character archive (stage 1). The current character shows a live percentage of this level's XP bar; other characters show "Last 42%", with the recording time and resting state in the tooltip and a note when no clean logout was recorded. Offline gains are not estimated yet. Never-captured characters stay blank (not 0%), as do max-level and XP-disabled ones, and the column hides when every character in view is capped. Shown in the main table; off in the hover preview by default. Core stores a per-character snapshot (server time) on world entry, XP/rested/resting changes, level-up, zone change, every 5 minutes, and at logout, and records up to 20 calibration samples per character at each login for stage 2. New read-only capability `rested-xp:1`; archive fields gain optional `IsApplicable` and `GetTooltip`. API stays 15; schema unchanged.
+
+## 1.18.1（MoP）/ 0.8.1（无限服）/ 0.7.1（正式服）· API15 — 2026-12-04（未发布）
+
+- **无服务器名角色的名字与设置页修复。** 0.8.0 开始登记的无限服角色没有服务器名，角色档案的姓名格因此显示「—」。「设置 › 角色与排序」打开即报错；该页的「删除缓存」按钮也从未生效，重载后角色还在。现在每条角色记录都显示名字，设置页正常打开，删除会走与角色档案相同的确认，并在重载后保持。
+- `character-name-format:2`：`FormatName` 缺名称时显示「未知角色」，缺服务器时只省略服务器，不再返回空值；参数写错时仍返回错误码。新增 `character-display-name:1`：`Characters:DisplayName` 总返回可直接显示的名字，`Characters:GetDisplayColor` 返回职业色。Core 自身的档案、设置、删除确认、角色表头与列宽都已改用它。[接口](Docs/API-v8-公共名称格式化.md#2026-12-04-character-name-format2-与-character-display-name1core-1181--081--071api15-不变)
+- 角色表头复用为普通列（例如传承助手切到「地下城」）时，不再残留上一个角色的职业图标。
+
+English: Fixes Forever characters without a realm (registered since 0.8.0): their archive name showed "—", Settings › Characters & sorting failed to open, and its Delete cache button never deleted anything. Every record is now named, the section renders, and deleting uses the archive's confirmation and persists across reloads. `character-name-format:2` degrades on missing data instead of returning nil; new `character-display-name:1` (`Characters:DisplayName`, `GetDisplayColor`) always returns a label. Pooled character headers reused for plain columns no longer keep a stale class icon. API stays 15.
+
+## 1.18.0（MoP）/ 0.8.0（无限服）/ 0.7.0（正式服）· API15 — 2026-12-03（未发布）
+
+- **无限服新角色不进角色目录的修复。** 无限服客户端（约 11-21 起）对 `GetRealmName()` 返回空字符串，Core 把它当作「尚未读取」，从此不再登记新角色、也不再刷新已有角色的等级和最近登录时间；所有业务插件因此都看不到新建的角色。现在无限服允许没有服务器名：角色仍以 GUID 唯一识别，新角色的服务器为空，已有角色保留上次读到的服务器。客户端读不到服务器时，服务器范围只提供「全部」，新旧角色在同一个名单里。MoP／正式服仍要求服务器名。
+- 新增 `character-header-icon:1`：角色表头可选在职业色名字前显示职业图标（`SetCharacterHeader(..., { classIcon = true })`），列宽由 `GetCharacterMatrixColumnWidth(context, characters, { classIcon = true })` 一并预留。未传该选项的表头不变。首个使用方：YiboLegacy 0.1.4。
+- `adaptive-choice:2`：自适应单选新增角色类型（`kind = "character"`），用于「宽时角色名单、窄时角色下拉」。Core 负责当前值、回调、角色样式分页下拉和名单／下拉的切换判断，业务页面只画自己的名单行。YiboBuilds、YiboVault、YiboMail 已迁移。v1 分段按钮行为不变。[接口](Docs/API-v15-自适应单选.md)
+
+English: Fixes Forever characters missing from the roster: the client now returns an empty realm name, which Core treated as "not yet read", so new characters were never registered and existing ones stopped refreshing. Forever now accepts a realmless identity (GUID-keyed); existing characters keep their last observed realm, and the realm scope offers only "All" while the client reports no realm. Adds `character-header-icon:1` (opt-in class icon in character headers) and `adaptive-choice:2` (character kind: page roster when wide, Core character dropdown when narrow), adopted by YiboBuilds, YiboVault and YiboMail. API stays 15.
+
+## 1.17.0（MoP）/ 0.7.0（无限服）/ 0.6.0（正式服）· API15 — 2026-12-03（未发布）
+
+- 新增自适应单选 `adaptive-choice:1`（`Theme:CreateAdaptiveChoice`）：同一组选项宽度够时显示为分段按钮，放不下时自动改为下拉框，标签不截断，与角色列的「放得下就展开、放不下再收起」一致。首个使用方为 YiboLegacy 挑战分类。API 版本不变，已有插件不受影响。[接口](Docs/API-v15-自适应单选.md)
+
+English: Adds `adaptive-choice:1` (`Theme:CreateAdaptiveChoice`): one single-choice list rendered as segmented buttons while every label fits and as a Core dropdown when it does not, without clipping. First consumer: YiboLegacy challenge categories. API stays 15; existing addons are unaffected.
+
 ## 1.16.3（MoP）/ 0.6.3（无限服）/ 0.5.3（正式服）· API15 — 2026-12-02（未发布）
 
 - 三端补丁升版。好友所在信息继续使用 `friend-presence:1`。
@@ -7,6 +79,11 @@
 ## 1.16.2（MoP）/ 0.6.2（无限服）/ 0.5.2（正式服）· API15 — 2026-12-02（未发布）
 
 - 常规设置新增「显示好友当前所在信息」。O 键好友行显示 `无限 - PVE - 部落` 格式的角色资料，跟随好友正在玩的客户端。新增 `friend-presence:1`。
+
+## 1.16.1（MoP）/ 0.6.1（无限服）/ 0.5.1（正式服）· API15 — 2026-12-02（未发布）
+
+- MoP 和无限服的「关于」与「帮助」同步 YiboNPCInteract 的名称与功能。帮助说明 `/yni`、NPC 面板、优先级及按住 Shift 跳过本次自动化。正式服的页面继续按客户端支持范围显示插件。
+- English — About and Help now describe YiboNPCInteract on Mists and Forever. Help covers `/yni`, the NPC panel, priorities, and holding Shift to skip automation for the current interaction.
 
 ## 1.16.0（MoP）/ 0.6.0（无限服）/ 0.5.0（正式服）· API15 — 2026-12-01（开发中，未发布）
 

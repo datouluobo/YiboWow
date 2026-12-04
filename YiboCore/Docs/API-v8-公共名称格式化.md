@@ -95,6 +95,28 @@ lua YiboCurrency/_NonRelease/Tests/CoreItemControlsSpec.lua
 
 游戏内尚未验收：核对多个旧业务插件的主窗口与悬停表头、所有服务器／单服切换、短名修改即时刷新，以及 Core 档案、设置标签和删除确认中的真实完整身份。
 
+## 2026-12-04 `character-name-format:2` 与 `character-display-name:1`（Core 1.18.1 / 0.8.1 / 0.7.1，API15 不变）
+
+**由来。** 无限服 71139 起 `GetRealmName()` 返回 `""`，此后登记的角色 `realm = ""`。v1 的 `FormatName(c, { realmMode = "full" })` 对这些角色返回 `nil, "missing-realm"`：Core 角色档案的姓名格显示为「—」；「设置 › 角色与排序」把结果直接拼接导致整页报错。另外，该页的删除按钮调用的 `ShowCharacterDeleteConfirmation` 只是档案页文件内的局部函数，设置页里是未定义的全局，点击即报错，删除从未执行，重载后角色仍在。
+
+**v2 规则（`FormatName`）。** 缺数据只降级、不失败；只有调用方写错（非表身份、非表选项、未知 `nameMode`／`realmMode`）仍返回 `nil, 错误码`。
+
+| 情况 | v1 | v2 |
+| --- | --- | --- |
+| 名称缺失／空白／非字符串 | `missing-name` | 本地化「未知角色」 |
+| 服务器缺失、`""` 或非字符串 | `full` 返回 `missing-realm`；非字符串 `invalid-realm` | 只省略服务器后缀，不伪造服务器 |
+| `sameRealm` 未给参照服务器 | `missing-reference-realm` | 按 `full` 处理（无参照时显示完整身份） |
+
+已废弃的错误码：`missing-name`、`invalid-realm`、`missing-realm`、`missing-reference-realm`。旧调用方的 `FormatName(...) or 占位` 写法继续有效，只是占位分支不再触发。
+
+**`Characters:DisplayName(identity, options)`（`character-display-name:1`）。** 业务插件标注角色的统一入口：选项同 `FormatName`，但总返回非空字符串（身份为 nil、选项非法时退回默认选项，再退回「未知角色」），可直接拼接。只用于显示，不得作为地址、存档键或匹配依据。`Characters:GetDisplayColor(identity)` 返回同一身份的职业色（未知职业为正文色）。
+
+**Core 内部调用已统一。** 角色档案姓名列、删除确认、设置的「角色与排序」与「短名」行、共用角色表头及其 tooltip、两种列宽测量都改用 `DisplayName`，不再自行拼「未知角色／未知服务器」占位。设置页的删除按钮改为调用档案页同一套确认流程（`Helpers.ShowCharacterDeleteConfirmation`）。
+
+**接入建议。** 新代码直接调用 `DisplayName` 并检查 `character-display-name:1`；仍需兼容旧 Core 的插件保留 `FormatName(...) or 占位`。已迁移：YiboLegacy Forever 0.1.5。其余插件的调用均带占位兜底，在 v2 下行为不变，触及时迁移（见台账 CAP-001）。
+
+**验证。** `CharacterNamesSpec`（92 项，含 v2 降级表与 `DisplayName`）；`ForeverRosterSettingsSpec`（61 项：在合成的新旧混合名单上登记当前角色、每条记录都有名字、角色与排序页渲染、从设置删除、重载后删除仍生效且不会被导入复活）。把 5 个改动文件回退到修复前后，同一回放先在姓名为空处失败；跳过该项后又在 `SettingsWorkbench.lua:756: attempt to concatenate a nil value` 处失败。
+
 ## 2026-11-05 Forever完整姓名
 
 Forever身份name为原生完整双名；GUID继续作为身份键。该目标使用大区姓名显示策略，FormatName的full/sameRealm策略完成原有参数校验后返回姓名（或明确设置的短名），不附加内部realm元数据；Mists/Retail输出保持。业务方传入的name须为完整观察值，Core不会将realm当作第二名字或解析地址。共用表头同样省略服务器副标题。能力仍character-name-format:1/API13，修复为当前Forever0.2.0工作树；原生采集失败保留旧记录，待客户端复验，见[姓名适配与验证](Forever-完整角色姓名适配-2026-11-05.md)。

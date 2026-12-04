@@ -83,6 +83,8 @@ Theme.Table = {
     -- FontString reports through GetStringWidth. Keep that tolerance shared
     -- in Core so business pages never compensate with local width hacks.
     iconTextRasterTolerance = 4,
+    -- Class icon drawn inside a character header (`character-header-icon:1`).
+    headerIconSize = 14,
     -- Physical screen pixels, not UI units (API 14). Convert with
     -- Theme:GetPixelSize; never use this number as an anchor offset directly.
     lineWidth = 1,
@@ -136,14 +138,14 @@ function Theme:GetCharacterHeaderHeight(context)
     return ShowCharacterRealm(context) and self.Table.characterHeaderHeight or self.Table.headerHeight
 end
 
-function Theme:GetCharacterMatrixColumnWidth(context, characters)
+function Theme:GetCharacterMatrixColumnWidth(context, characters, options)
     -- Measure the same name (including the configured short name) as the header.
     local minimum = self:MeasureText(self.Font.assist, "字字字字")
     local maximum = self:MeasureText(self.Font.assist, "字字字字字字")
     local identity = minimum
     for _, character in ipairs(characters or (context and context.characters) or {}) do
         local original = context and context.page and context.page.header and context.page.header.characterNameMode == "full"
-        local name = Core.Characters:FormatName(character, { nameMode = original and "original" or "short" })
+        local name = Core.Characters:DisplayName(character, { nameMode = original and "original" or "short" })
         identity = math.max(identity, self:MeasureText(self.Font.assist, name))
         -- In the cross-realm projection the realm is rendered on the second
         -- line. Reserve enough of the same 4–6 glyph budget for that smaller
@@ -153,6 +155,9 @@ function Theme:GetCharacterMatrixColumnWidth(context, characters)
             identity = math.max(identity, math.min(maximum, self:MeasureText(self.Font.meta, realm)))
         end
     end
+    -- `character-header-icon:1`: a header drawn with { classIcon = true }
+    -- reserves the icon and its gap in the same measured width.
+    if options and options.classIcon then identity = identity + self.Table.headerIconSize + self.Table.iconTextGap end
     return math.ceil(identity + self.Table.cellInset * 2 + self.Table.iconTextRasterTolerance)
 end
 
@@ -163,8 +168,13 @@ function Theme:GetCharacterRowHeaderWidth(withProfessionIcon, context, character
     local minimum = self:MeasureText(self.Font.body, "字字字字")
     local identity = minimum
     for _, character in ipairs(characters or (context and context.characters) or {}) do
-        local name = Core.Characters:FormatName(character, { nameMode = "short", realmMode = ShowCharacterRealm(context) and "full" or "omit" })
-        identity = math.max(identity, self:MeasureText(self.Font.body, name))
+        -- Row identities are drawn with the short name by some pages and the
+        -- original name by others; reserve the wider of the two.
+        local realmMode = ShowCharacterRealm(context) and "full" or "omit"
+        for _, nameMode in ipairs({ "short", "original" }) do
+            local name = Core.Characters:DisplayName(character, { nameMode = nameMode, realmMode = realmMode })
+            identity = math.max(identity, self:MeasureText(self.Font.body, name))
+        end
     end
     local width = identity + self.Table.cellPadding * 2
     if withProfessionIcon then width = width + 16 + self.Table.iconTextGap end
@@ -564,6 +574,10 @@ function Theme:SetMatrixHeader(header, title, options)
     local rule = options.rule or self.Colors.lineSoft
     local titleColor = options.color or self.Colors.muted
     local secondary = options.secondary
+    -- Header frames are pooled and reused between character and plain columns.
+    -- A plain header never carries a class icon: SetCharacterHeader re-shows
+    -- it only for character columns that ask for one.
+    if header.classIcon then header.classIcon:Hide() end
     header:SetHeight(height)
     header:SetBackdropColor(Color(fill))
     header.rightRule:SetColorTexture(Color(rule)); header.bottomRule:SetColorTexture(Color(rule))
@@ -595,11 +609,12 @@ end
 
 function Theme:SetCharacterHeader(header, character, context, options)
     options = options or {}
-    local identity = { id = character and character.id, name = character and character.name or Core:Text("CORE.UNKNOWN_CHARACTER"), realm = options.realm or (character and character.realm) or Core:Text("CORE.UNKNOWN_REALM") }
+    local function Present(value) return type(value) == "string" and value:find("%S") and value or nil end
+    local identity = { id = character and character.id, name = character and character.name, realm = options.realm or (character and character.realm) }
     -- Legacy header mode "full" means the original name, without a realm.
     -- Explicit name overrides keep taking precedence for existing consumers.
-    local name = options.name or Core.Characters:FormatName(identity, { nameMode = (options.nameMode == nil or options.nameMode == "short") and "short" or "original" })
-    local realm = options.realm or (character and character.realm) or Core:Text("CORE.UNKNOWN_REALM")
+    local name = options.name or Core.Characters:DisplayName(identity, { nameMode = (options.nameMode == nil or options.nameMode == "short") and "short" or "original" })
+    local realm = Present(options.realm) or Present(character and character.realm) or Core:Text("CORE.UNKNOWN_REALM")
     local class = options.class or (character and character.class)
     local color = options.color or { self:GetCharacterNameColor(class) }
     local showRealm = ShowCharacterRealm(context)
@@ -609,9 +624,42 @@ function Theme:SetCharacterHeader(header, character, context, options)
     -- a leading hyphen wastes one glyph of the narrow account-matrix column.
     options.secondary = showRealm and tostring(realm) or nil
     self:SetMatrixHeader(header, tostring(name), options)
-    local fullName = Core.Characters:FormatName({ name = tostring((character and character.name) or name), realm = tostring(realm) }, { realmMode = "full" })
+    -- `character-header-icon:1`: opt-in class icon left of the name. The
+    -- column width already reserves it (GetCharacterMatrixColumnWidth with
+    -- { classIcon = true }); without the option the header is unchanged.
+    local coords = options.classIcon and class and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
+    if coords then
+        header.classIcon = header.classIcon or header:CreateTexture(nil, "OVERLAY")
+        local size, gap, inset = self.Table.headerIconSize, self.Table.iconTextGap, self.Table.cellInset
+        header.classIcon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES")
+        header.classIcon:SetTexCoord(unpack(coords))
+        header.classIcon:SetSize(size, size)
+        -- Icon + name are centred as one group; the name keeps its line
+        -- (SetMatrixHeader already placed it) and only moves right.
+        local width = header:GetWidth() or 0
+        local textWidth = math.min(self:MeasureText(self.Font.assist, tostring(name)), math.max(1, width - size - gap - inset * 2))
+        local left = math.max(inset, math.floor((width - size - gap - textWidth) / 2))
+        local _, _, _, _, labelTop = header.label:GetPoint(1)
+        header.label:ClearAllPoints()
+        header.label:SetJustifyH("LEFT")
+        if options.secondary then
+            header.label:SetPoint("TOPLEFT", header, "TOPLEFT", left + size + gap, labelTop or 0)
+            header.label:SetPoint("TOPRIGHT", header, "TOPRIGHT", -inset, labelTop or 0)
+        else
+            header.label:SetPoint("TOPLEFT", header, "TOPLEFT", left + size + gap, 0)
+            header.label:SetPoint("BOTTOMRIGHT", header, "BOTTOMRIGHT", -inset, 0)
+        end
+        header.classIcon:ClearAllPoints()
+        header.classIcon:SetPoint("RIGHT", header.label, "LEFT", -gap, 0)
+        header.classIcon:Show()
+    elseif header.classIcon then
+        header.classIcon:Hide()
+    end
+    local originalName = Core.Characters:DisplayName({ name = character and character.name })
+    local fullName = Core.Characters:DisplayName({ name = originalName,
+        realm = Present(options.realm) or Present(character and character.realm) }, { realmMode = "full" })
     local lines = {}
-    if tostring(name) ~= tostring(character and character.name or name) then
+    if tostring(name) ~= originalName then
         lines[#lines + 1] = { kind = "pair", label = Core:Text("CORE.SHORT_NAME"), value = tostring(name) }
     end
     if tonumber(options.updatedAt) and tonumber(options.updatedAt) > 0 and date then
@@ -1165,6 +1213,189 @@ function Theme:CreateBusinessTabs(parent, definitions, onSelect)
     end
     return tabs
 end
+
+-- Adaptive single choice (`adaptive-choice:1`, API15).  The same option list is
+-- shown as segmented view buttons while every label fits the width the page
+-- gives it, and as a Core dropdown once it does not -- the same rule the
+-- account matrix applies to character columns.  Labels are never clipped and
+-- the page keeps one value and one callback for both presentations.
+-- settings: { height, minTabWidth, dropdownMinWidth, dropdownMaxWidth, onSelect }
+function Theme:CreateAdaptiveChoice(parent, settings)
+    settings = settings or {}
+    local theme = self
+    local control = CreateFrame("Frame", nil, parent)
+    control.choiceHeight = tonumber(settings.height) or self.Size.standard
+    control:SetHeight(control.choiceHeight)
+    control.options, control.buttons, control.mode = {}, {}, "tabs"
+    control.onValueChanged = settings.onSelect
+    control.tabs = CreateFrame("Frame", nil, control)
+    control.tabs:SetPoint("TOPLEFT")
+    control.tabs:SetHeight(control.choiceHeight)
+    control.dropdown = self:CreateDropdown(control, tonumber(settings.dropdownMinWidth) or 160, {})
+    control.dropdown:SetPoint("TOPLEFT")
+    control.dropdown:SetHeight(control.choiceHeight)
+    control.dropdown:Hide()
+
+    local function Select(value, option)
+        control:SetValue(value)
+        if type(control.onValueChanged) == "function" then control.onValueChanged(value, option) end
+    end
+    control.dropdown:SetOnValueChanged(Select)
+
+    local function TabWidth(option)
+        local label = option.label or tostring(option.value or "")
+        return math.ceil(math.max(tonumber(settings.minTabWidth) or 0, theme:MeasureText(theme.Font.body, label) + theme.Space.md * 2))
+    end
+
+    function control:SetOptions(options)
+        self.options = options or {}
+        for index, option in ipairs(self.options) do
+            local button = self.buttons[index]
+            if not button then
+                button = theme:CreateButton(self.tabs, 1, "", "view")
+                self.buttons[index] = button
+            end
+            button.option = option
+            button:SetText(option.label or tostring(option.value or ""))
+            button:SetScript("OnClick", function(clicked) Select(clicked.option.value, clicked.option) end)
+        end
+        for index = #self.options + 1, #self.buttons do self.buttons[index]:Hide(); self.buttons[index].option = nil end
+        self.dropdown:SetOptions(self.options)
+        self:SetValue(self.value)
+    end
+
+    function control:SetValue(value)
+        self.value = value
+        for _, button in ipairs(self.buttons) do
+            if button.option then button:SetState(button.option.value == value and "selected" or "default") end
+        end
+        self.dropdown:SetValue(value)
+    end
+
+    function control:GetValue() return self.value end
+    function control:GetMode() return self.mode end
+    function control:SetOnValueChanged(callback) self.onValueChanged = callback end
+
+    -- Width the complete segmented row needs; the threshold for tab mode.
+    function control:GetTabsWidth()
+        local total = 0
+        for _, option in ipairs(self.options) do total = total + TabWidth(option) end
+        return total
+    end
+
+    -- Width a dropdown needs to show the longest label without clipping.
+    function control:GetDropdownWidth(available)
+        local widest = tonumber(settings.dropdownMinWidth) or 160
+        for _, option in ipairs(self.options) do
+            widest = math.max(widest, theme:MeasureText(theme.Font.body, option.label or tostring(option.value or "")) + 40)
+        end
+        widest = math.min(widest, tonumber(settings.dropdownMaxWidth) or widest)
+        return math.ceil(math.max(1, math.min(widest, tonumber(available) or widest)))
+    end
+
+    -- Chooses the presentation for `width` and returns mode, used width, height.
+    function control:Layout(width)
+        width = math.max(1, tonumber(width) or self:GetWidth() or 1)
+        local needed = self:GetTabsWidth()
+        local useTabs = #self.options > 0 and needed <= width + 0.0001
+        self.mode = useTabs and "tabs" or "dropdown"
+        self.tabs:SetShown(useTabs)
+        self.dropdown:SetShown(not useTabs)
+        local used
+        if useTabs then
+            local left = 0
+            for index, option in ipairs(self.options) do
+                local button, buttonWidth = self.buttons[index], TabWidth(option)
+                button:ClearAllPoints(); button:SetPoint("TOPLEFT", self.tabs, "TOPLEFT", left, 0)
+                button:SetSize(buttonWidth, self.choiceHeight)
+                button:Show()
+                left = left + buttonWidth
+            end
+            self.tabs:SetWidth(math.max(1, left))
+            used = left
+        else
+            if self.dropdown.menu then self.dropdown.menu:Hide() end
+            used = self:GetDropdownWidth(width)
+            self.dropdown:SetSize(used, self.choiceHeight)
+        end
+        self:SetSize(math.max(1, used), self.choiceHeight)
+        return self.mode, used, self.choiceHeight
+    end
+
+    control:SetOptions(settings.options)
+    if settings.kind == "character" then self:ApplyCharacterChoice(control, settings) end
+    return control
+end
+
+-- `adaptive-choice:2`: the character kind. The same single choice is shown
+-- as the page's own vertical character roster while the surface is wide
+-- enough and as a Core character dropdown when it is not. Core owns the
+-- value, the callback, the dropdown (character style, paged menu) and the
+-- list ↔ dropdown decision; the page draws only its roster rows, because
+-- each roster carries page data (level, counts, risk). Rows report clicks
+-- through control:Select(value), so both presentations share one callback.
+-- settings: { kind = "character", listMinWidth, dropdownWidth, menuPageSize, onSelect }
+function Theme:ApplyCharacterChoice(control, settings)
+    local theme = self
+    control.choiceKind = "character"
+    control.tabs:Hide()
+    control.dropdown:Hide()
+    -- Replace the generic dropdown with the character-styled one.
+    local old = control.dropdown
+    control.dropdown = self:CreateDropdown(control, tonumber(settings.dropdownWidth) or 240, {}, "character")
+    control.dropdown:SetPoint("TOPLEFT")
+    control.dropdown:SetHeight(control.choiceHeight)
+    control.dropdown:SetMenuPageSize(tonumber(settings.menuPageSize) or 8)
+    control.dropdown:SetOnValueChanged(function(value, option) control:Select(value, option) end)
+    old:SetOnValueChanged(nil); old:Hide()
+    control.mode = "list"
+
+    function control:Select(value, option)
+        self:SetValue(value)
+        if type(self.onValueChanged) == "function" then self.onValueChanged(value, option) end
+    end
+
+    function control:SetOptions(options)
+        self.options = options or {}
+        self.dropdown:SetOptions(self.options)
+        self.dropdown:SetValue(self.value)
+    end
+
+    function control:SetValue(value)
+        self.value = value
+        self.dropdown:SetValue(value)
+    end
+
+    -- Wide enough for the roster beside the content → "list"; otherwise
+    -- "dropdown". `options.compact` lets a page that measures its own
+    -- content (e.g. a grid that must keep N columns) decide explicitly.
+    function control:Layout(width, layoutOptions)
+        width = math.max(1, tonumber(width) or self.layoutWidth or 1)
+        self.layoutWidth = width
+        local compact = layoutOptions and layoutOptions.compact
+        if compact == nil then
+            compact = width < (tonumber(settings.listMinWidth) or theme.Geometry.characterRosterMinWidth)
+        end
+        self.mode = compact and "dropdown" or "list"
+        local showDropdown = compact and #self.options > 0
+        self.dropdown:SetShown(showDropdown)
+        if not showDropdown and self.dropdown.menu then self.dropdown.menu:Hide() end
+        local used = 0
+        if showDropdown then
+            used = math.max(1, math.min(tonumber(settings.dropdownWidth) or 240, width))
+            self.dropdown:SetWidth(used)
+        end
+        self:SetSize(math.max(1, used), showDropdown and self.choiceHeight or 1)
+        self:SetShown(showDropdown)
+        return self.mode, used, showDropdown and self.choiceHeight or 0
+    end
+
+    function control:IsList() return self.mode == "list" end
+    control:SetOptions(settings.options)
+    return control
+end
+Core.Capabilities:Register("adaptive-choice", 2)
+Core.Capabilities:Register("character-header-icon", 1)
 
 function Theme:CreateCheckbox(parent, label)
     local button = CreateFrame("Button", nil, parent, "BackdropTemplate")

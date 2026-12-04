@@ -41,6 +41,14 @@ Core.AddonCatalog = Core.Locale:Bind(function()
         projectURL = "https://www.curseforge.com/wow/addons/yibocrafting",
     },
     {
+        name = "YiboLegacy",
+        supportedTargets = { Forever = true },
+        title = Core:Text("CORE.LEGACY_PROGRESS"),
+        relation = "core-child",
+        icon = "Interface\\AddOns\\YiboLegacy\\Media\\YiboLegacyIcon",
+        description = Core:Text("CORE.TRACK_LEGACY_PROGRESS"),
+    },
+    {
         name = "YiboLegendary",
         supportedTargets = { Mists = true },
         title = Core:Text("CORE.LEGENDARY_PATHS"),
@@ -54,7 +62,7 @@ Core.AddonCatalog = Core.Locale:Bind(function()
         name = "YiboQuestBlocker",
         installName = "YiboNPCInteract",
         supportedTargets = { Mists = true, Forever = true },
-        title = Core:Text("CORE.NPC_INTERACT"),
+        title = Core:Text("CORE.YIBONPCINTERACT_TITLE"),
         relation = "core-child",
         icon = "Interface\\AddOns\\YiboNPCInteract\\Media\\YiboNPCInteractIcon",
         description = Core:Text("CORE.NPC_INTERACT_DESCRIPTION"),

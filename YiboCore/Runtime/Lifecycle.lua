@@ -27,7 +27,12 @@ if target and target.supported then
     end
 end
 
-frame:SetScript("OnEvent", function(_, event, arg1)
+-- Collectors that need native payloads (PLAYER_ENTERING_WORLD login vs reload)
+-- read them here; the values describe the event currently being dispatched.
+local currentEvent = {}
+Core._private.currentEvent = currentEvent
+frame:SetScript("OnEvent", function(_, event, arg1, arg2)
+    currentEvent.event, currentEvent[1], currentEvent[2] = event, arg1, arg2
     if event == "ADDON_LOADED" then
         if arg1 == Core:GetAddonName() and not Core:IsInitialized() then Core:Initialize() end
         if Core:IsInitialized() and (arg1 == "Blizzard_SocialUI" or arg1 == "Blizzard_FriendsFrame" or arg1 == "Blizzard_UIPanels_Game") then

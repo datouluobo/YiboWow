@@ -1,4 +1,14 @@
+2026-12-04 CAP-004 新增 `settings-workbench:2`（Core 1.22.0／0.12.0／0.11.0 工作树，API15 不变，未发布）：Core 设置拆为七页；页面与入口、字段与悬停重做；角色档案的会话筛选移到页面工具栏；旧深链 ID 保持可用。业务接口不变，没有插件需要修改。离线验收通过，实机待验。[详情](#cap-004账号页面入口与设置接入基线)
+
+2026-12-03 CAP-016 新增 Core 能力 `adaptive-choice:1`（API15 不变，Core Mists 1.17.0／Forever 0.7.0／Retail 0.6.0 工作树，未发布）：`Theme:CreateAdaptiveChoice` 把同一组单选项在宽度够时显示为分段按钮、放不下时改为 Core 下拉框，与角色列「放得下就展开」规则一致，由用户要求收归 Core。三端 AdaptiveChoiceSpec 72 项通过，实机待验。[接口](API-v15-自适应单选.md)
+
+2026-12-03 CAP-004／009／016 YiboLegacy Forever 0.1.3 工作树按兄弟插件约定重排账号页，部分接入。移除自绘左侧角色栏；角色只以 Core 角色表头列出现在需要比较角色的页面（挑战·全部／专业／冒险、配点），地下城、团本、PvP、职业和奖励不带角色列；账号点数摘要放在页签行。挑战分类改用 CAP-016 `adaptive-choice:1`，删除插件内的页签／下拉切换实现；最低 API 提高到 15 并检查该能力与 `CreateAdaptiveChoice`，缺失时在写库前停止（回放覆盖 API14 Core 与缺能力两种停止路径）。悬停高度按实际行数计算，回放断言不出现纵向滚动条。新增文本均为 owner 中英文资源。样本回放、全仓库语法、双构建与语言检查通过，客户端待验。[0.1.3 记录](../../YiboLegacy/Docs/客户端取证与接手说明.md#013-按兄弟插件约定重排页面待实机)
+
+2026-12-03 CAP-004／009／013 YiboLegacy Forever 0.1.2 工作树按 v2 设计重做账号页（左侧角色栏＋挑战／配点／奖励三页签＋挑战二级分类＋紧凑悬停），部分接入。新增显式检查 `account-surface-budget:2` 与所用 Theme／AccountView 方法，最低 API 仍 14；角色列宽、分页、表头、当前角色描边、页签、下拉、输入和复选框全部复用 Core，新增文本均为 owner 中英文资源。Core 没有进度轨道控件，奖励进度条在插件内绘制，未修改 Core。样本回放、构建和语言静态检查通过，客户端待验。[0.1.2 记录](../../YiboLegacy/Docs/客户端取证与接手说明.md#012-v2-页面代码完成待实机)
+
 2026-12-01 CAP-004／附着面板：YiboNPCInteract（MoP 4.0.0／无限 1.0.0 工作树）成为 `attached-panel:1` 的首个使用者，状态为部分接入。启动门槛为 API15 + `attached-panel:1` + `Core.AttachedPanel.Register`，注册 `YiboNPCInteract.npc`（宿主 GossipFrame、QuestFrame，关闭宿主后保留），任务行只用 Core 文本、复选框、行色和像素线。Core 未改动。离线 NPCPanelSpec MoP 48 项、无限 51 项和两端构建预检通过，实机待验。[规划第 3 步](../../Docs/YiboNPCInteract-产品规划.md#5-开发顺序)
+
+2026-12-04 CAP-004／CAP-009：YiboNPCInteract 双端服务排序接入既有 Core 设置工作台和 Theme 下拉控件。类别沿用 NPC 面板的语言资源，设置和调试文字使用同一 owner 的中英资源。沿用 API15、`basic-input:1`、`localization:1` 和已声明的其它能力门槛。基线 Core 离线回放与构建预检通过，实机待验。[产品规划](../../Docs/YiboNPCInteract-产品规划.md)
 
 2026-12-01 CAP-009／关于页：`AddonCatalog` 条目新增可选 `installName`，`AddonStatus:Get(name, installName)` 向后兼容，关于页按安装目录读取状态与打包版本。首个使用者为 YiboNPCInteract（Core 内部 owner 仍为 `YiboQuestBlocker`）。Core 回归通过，实机待验。
 
@@ -139,9 +149,9 @@
 
 2026-10-20 Reputation Forever阶段（部分接入，待实机）：0.1.0接入CAP-001名称／004窗口字段入口预览与角色准入／007 GUID／009语言／010缓存清理v2；最低API13及account-surface-budget:2显式检查。Reputation独立拥有当前角色声望事实，Core不恢复声望域；没有输入、物品或跨业务查询，CAP-002／003／005本目标无调用，不适用。70项目标模拟覆盖四语言、晚就绪、缺能力与停止建库、清理回放和同源预览；MoP原88项／Retention额外39及Hover、Core69、Currency60、Mail69、Vault2874、74文件语法与MoP构建校验通过。全部待实机，见[声望实施与验收](../../YiboReputation/Docs/Forever-当前角色声望最小适配与验收.md)。
 
-2026-10-19 Currency实机证据补充：Forever0.1.0截图确认当前角色金币页面、正值采集及中文展示；窗口0金17银18铜与探针1718铜一致，为CAP-001／004／007／009本次路径补充实机证据。变化刷新、保存恢复、角色切换、完整语言模式、悬停及MoP回归仍待验证；CAP-010等未获新实机证据，整体保持部分接入，见[金币实施与验收](../../YiboCurrency/Docs/Forever-金币最小适配与验收.md)。
+2026-10-19 Currency实机证据补充：Forever0.1.0截图确认当前角色金币页面、正值采集及中文展示；窗口0金17银18铜与探针1718铜一致，为CAP-001／004／007／009本次路径补充实机证据。变化刷新、保存恢复、角色切换、完整语言模式、悬停及MoP回归仍待验证；CAP-010等未获新实机证据，整体保持部分接入，见[Forever 0.1.0 发行与验收记录](../../Docs/Publishing/YiboCurrency-Forever-0.1.0-20261106.md)。
 
-2026-10-19 Currency金币Forever阶段（部分接入，待实机）：0.1.0复用CAP-001名称／004窗口字段入口预览与角色准入／007当前GUID／009语言／010清理v2，最低API13与account-surface-budget:2显式检查。单角色金币由Currency采集保存，Core不恢复货币域；没有跨业务消费或输入／物品需求，CAP-002／003／005本目标不适用。关于页声明目标与当前角色金币范围。60项目标模拟覆盖四种语言模式、清理回放、缺能力及停止写库；Core69、Vault2874、Mail69、Currency原四组Spec及72文件语法／MoP构建校验通过。实机全部待验证，见[金币实施与验收](../../YiboCurrency/Docs/Forever-金币最小适配与验收.md)。
+2026-10-19 Currency金币Forever阶段（部分接入，待实机）：0.1.0复用CAP-001名称／004窗口字段入口预览与角色准入／007当前GUID／009语言／010清理v2，最低API13与account-surface-budget:2显式检查。单角色金币由Currency采集保存，Core不恢复货币域；没有跨业务消费或输入／物品需求，CAP-002／003／005本目标不适用。关于页声明目标与当前角色金币范围。60项目标模拟覆盖四种语言模式、清理回放、缺能力及停止写库；Core69、Vault2874、Mail69、Currency原四组Spec及72文件语法／MoP构建校验通过。实机全部待验证，见[Forever 0.1.0 发行与验收记录](../../Docs/Publishing/YiboCurrency-Forever-0.1.0-20261106.md)。
 
 2026-10-19 Mail实机证据补充：用户截图确认Forever0.1.0-api1启动、当前角色空收件箱采集及中文Core主窗口。CAP-004／007／009的本次页面路径增加实机证据；其余能力、非空邮件、保存恢复、语言模式和MoP回归仍待验证，整体保持部分接入。Vault银行、邮件附件、拍卖行、公会银行状态不变。详见[Mail实施与验收](../../YiboMail/Docs/Forever-最小适配与验收.md)。
 
@@ -275,6 +285,9 @@ YiboMounts 1.0.0 已按 API13 接入 `localization:1` 和 API v6 独立设置注
 | CAP-009 | 公共语言服务与账号语言偏好 | 已提供；API 13 / `localization:1` | 当前适用范围验收完成；Legendary、Todo 有硬编码候选暂缓 | 使用原版英文客户端处理 Legendary、Todo 候选 |
 | CAP-010 | 角色缓存所有者与延后清理 | 已提供；Core 1.12.5 / API 13 / `character-cleanup:2`，v1 兼容 | 14 个插件逐项登记；当前适配验收完成不代表必须迁移到 v2 | 仅在确有 v2 生命周期需求时接入；发布状态见契约记录 |
 | CAP-013 | 像素线宽与按边像素边框 | 工作树已实现；API 14 / `pixel-line:1`，离线通过；MoP／Forever／Retail 三端实机确认 1 像素一致及不重载改缩放即时刷新；13 个业务插件代码迁移完成（2026-11-22）（[证据](../../_NonRelease/YiboCorePixelLineProbe/Evidence-Mists-20261121.md)），其余组合与 Forever／Retail 待验 | Core 内部用线已迁移；AltoBoss Mists 账号页为样板，部分接入 | 其余插件触及即迁移；三端探针结果决定吸附路径 |
+| CAP-016 | 自适应单选（宽则分段按钮、窄则下拉） | 工作树已实现；API 15 / `adaptive-choice:1`，Core 1.17.0／0.7.0／0.6.0，三端离线 72 项通过，未发布 | YiboLegacy Forever 0.1.3 部分接入（挑战分类）；其余插件待评估 | 新增或修改同类单选时触及即接入；实机待验 |
+| CAP-018 | 双倍经验快照与校准日志（只读） | 工作树已实现（阶段 1）；API 15 / `rested-xp:1`，Core 1.19.0／0.9.0／0.8.0，`RestedXPSpec` 66 项通过，未发布 | Core 自用（角色档案字段）；无业务插件消费 | 出现真实需求时再接入；阶段 3 估算以 `rested-xp:2` 新增 |
+| CAP-021 | 统一角色排序解析 | 工作树已实现；API 15 / `character-order:1`，Core 1.21.0／0.11.0／0.10.0，schema 12，`CharacterOrderSpec` 2154 项通过，未发布 | Core 已接入；YiboMail 1.5.3／0.4.14 已接入（收件人＝系统排序）；YiboVault 兼容接口、结果一致 | 业务插件新增角色排序读取时触及即接入 `Apply`；实机待验 |
 
 ### 当前插件最低版本与依赖基线
 
@@ -289,6 +302,7 @@ YiboMounts 1.0.0 已按 API13 接入 `localization:1` 和 API v6 独立设置注
 | YiboBuilds | 13 | RequiredDeps | 当前源码1.5.0；Core1.12.5+；localization:1、character-name-format:1、character-identity:1、account-view:2、account-entry:2、character-cleanup:2、business-providers:1、business-item-actions:1；当前实机验收已收口 |
 | YiboCrafting | 13 | RequiredDeps | 当前源码1.2.1；API13、名称／输入／物品解析及账号视图等要求见 CAP-001～009；当前验收完成 |
 | YiboCurrency | 13 | RequiredDeps | 当前源码1.0.0：Core1.12.5 / API13、account-dynamic-fields:1、character-archive-providers:1、character-cleanup:2及实际接入能力；Vault仅经契约发现，无TOC业务依赖 |
+| YiboLegacy | 15 | RequiredDeps | Forever 0.1.3 检查入口、页面、角色、语言、缓存清理、专业档案、像素主题、`account-surface-budget:2` 与 `adaptive-choice:1`（CAP-016）及所用方法；实际角色及页面待实机 / 2026-12-03 |
 | YiboLegendary | 13 | RequiredDeps | 当前源码2.2.3检查 `localization:1`、`character-name-format:1`、`account-view:2`、`account-entry:2` 与所需方法；语言硬编码候选暂缓至原版英文客户端处理；2026-10-16 矩阵接入另检查account-surface-budget:2及实际方法 |
 | YiboMail | 13；action.todo 提醒 11 | RequiredDeps | 当前1.2.16-api1；API13初次接入时的基础业务要求 localization:1、business-services:1、character-name-format:1、basic-input:1、item-resolver:1、item-picker:2、character-identity:2、account-identity-context:1、characters:1、character-cleanup:1、account-view:2、account-character-admission:1、account-surface-budget:1、account-entry:2；邮件目标操作要求 business-item-actions:1；action.todo 新邮件提醒单独要求 business-providers:1，不足仅停止对应可选功能 |
 | YiboMounts | 13（可选 Core 设置／语言增强） | OptionalDeps | 1.0.0：Core v6 设置面板与 API13 localization:1；Core 缺失或不兼容时来源 Tooltip 独立运行，见 Core-API13-接入说明 |
@@ -324,6 +338,7 @@ ameMode=original/short` 与 `realmMode=omit/sameRealm/full` 独立选择；同�
 | YiboBuilds | 部分接入（代码／离线通过，客户端验收完成） | 主表角色行与预览CharacterLabel统一调用FormatName；短名／所有服务器策略复用Core | Core13Spec（1057项）验证单服／全服与短名策略；最低API13 / character-name-format:1；2026-10-15；客户端验收完成：用户确认 2026-10-16 |
 | YiboCrafting | 部分接入（代码完成／客户端验收完成） | 1.2.0 / API13；FormatName、共享角色表头、真实身份悬停全部接入，最低能力检查 | CoreNameIntegration／CoreAdaptation；中英文、短名、职业色及全服显示客户端验收完成 / 2026-10-12；客户端验收完成：用户确认 2026-10-16 |
 | YiboCurrency | 部分接入（适用代码完成／客户端验收完成） | 0.9.1工作树 / API13，检查 character-name-format:1；主矩阵共享表头及货币／库存提示角色标签使用Core格式化，不再本地拼接名称 | API13Spec四组各52项、CharacterNames77项通过；短名／全服／完整身份实机验收完成 / 2026-10-15；客户端验收完成：用户确认 2026-10-16 |
+| YiboLegacy | 部分接入 | Forever 0.1.0 以 Core ID 关联快照，主表和预览复用 `character-name-format:1` 的短名接口 | 回放通过；客户端短名和预览待验 / 2026-12-03 |
 | YiboLegendary | 部分接入（API13 代码完成／客户端验收完成） | 工作树 2.2.0 检查 API13 / `character-name-format:1` 与 FormatName；角色行、行动标题按账号范围格式化，人工确认使用 original/full 身份 | 悬停、列表与完整身份客户端核对待做；名称历史状态不可由自动化或共享表头推定；当前范围验收确认 2026-10-16，语言候选延期见 CAP-009 |
 | YiboMail | 当前适用范围实机已收口 | 当前工作树 1.2.9-api1 / API13；角色总览与预览复用 FormatName，能力要求见最低版本基线 | 用户2026-10-16确认当前功能实机收口；历史接口、实现观察和兼容边界保留，后续变更按实际范围审查 |
 | YiboMounts | 不适用 | [加载清单](../../YiboMounts/YiboMounts.toc) 与图鉴提示／Core 设置适配未发现角色或联系人身份显示 | 新增相应显示需求时重审；坐骑名称与来源格式继续归业务；客户端验收完成：用户确认 2026-10-16 |
@@ -354,6 +369,7 @@ ameMode=original/short` 与 `realmMode=omit/sameRealm/full` 独立选择；同�
 | YiboBuilds | 不适用 | 当前账号页面与设置接入代码未发现本地 EditBox | 新增输入时使用公共控件；无接入版本；客户端验收完成：用户确认 2026-10-16 |
 | YiboCrafting | 部分接入（代码完成／客户端验收完成） | 1.2.0 搜索使用 CreateInput 的 OnChanged／OnSubmit／OnFocus 与共享清空，保留 Core IME／隐藏生命周期；API13 / basic-input:1 | 真实 Input 模块与 IME 合成回归通过，AUD-012 代码关闭；实际输入客户端验收完成 / 2026-10-12；客户端验收完成：用户确认 2026-10-16 |
 | YiboCurrency | 已接入（所列范围） | 0.9.1工作树 / API13；自定义选择器复用公共输入，检查basic-input:1及实际方法 | 中文／英文CoreItemControlsSpec通过；游戏内输入与布局验收完成 / 2026-10-15；客户端验收完成：用户确认 2026-10-16 |
+| YiboLegacy | 部分接入 | 0.1.1 Forever / API14 检查 `basic-input:1`；挑战搜索复用 Core 输入、清空及 IME，分类复用 Core 下拉 | 缺失能力停止、输入和分类样本回放通过；中文输入法、焦点和布局待客户端验收 / 2026-12-03 |
 | YiboLegendary | 不适用 | 当前业务页与业务设置未发现本地 EditBox | 新增输入时使用公共控件；无接入版本；当前范围验收确认 2026-10-16，语言候选延期见 CAP-009 |
 | YiboMail | 当前适用范围实机已收口 | 当前工作树 1.2.9-api1 / API13；Core 托管设置中的适用输入接入 basic-input:1 | 用户2026-10-16确认当前功能实机收口；历史接口、实现观察和兼容边界保留，后续变更按实际范围审查 |
 | YiboMounts | 不适用 | 图鉴及 Core 设置适配未发现本地 EditBox | 新增输入时使用公共控件；无接入版本；客户端验收完成：用户确认 2026-10-16 |
@@ -390,9 +406,11 @@ R1-09（2026-10-27）：物品缓存失败与includeBags读取失败文案分开
 
 ## CAP-004：账号页面、入口与设置接入基线
 
+2026-12-04 CAP-004 新增 `settings-workbench:2`（Core 1.22.0／0.12.0／0.11.0 工作树，API15 不变，未发布）。Core 通用设置拆为常规、窗口、角色、排序与过滤、页面与入口、字段与悬停、信息条七页：页面与入口改为一张“页面｜显示｜小地图｜Broker｜内置条”开关表，恢复默认使用各入口注册时的 `defaultChannels`；字段与悬停改为“左侧页面列表＋右侧主表／悬停清单”，沿用“悬停⊆主表”和 `IsAvailable` 规则；旧的“显示与入口”矩阵渲染已删除。角色档案的档案筛选和“含隐藏角色”移到角色档案页工具栏。旧目标 ID（`core`／`sorting`／`filters`／`display`）、业务页面 ID 和 `addon-settings:*` 继续可用。业务注册接口不变，**没有业务插件需要随之修改**，各插件接入状态不变。SettingsWorkbenchSpec 共 13571 项通过（三目标 × 中英文 × 0／1／25／60 角色 × 默认／窄外壳 × 七页，以及角色操作、旧 ID、恢复默认、悬停子集、晚注册／注销、面板报错占位）；随布局更新的旧规格已同步，全量规格无新增失败；实机待验。[接入说明](API-v6-业务插件增量接入指南.md#11-settings-workbench2core-1220012001100api15-不变2026-12-04)
+
 2026-11-26 YiboQuestBlocker 的共用悬停接入现有 `context:SetTitleBarControl`，由 Core 管理暂停／恢复按钮的标题栏位置及页面切换清理。沿用 API14／`account-view:2` 门槛。使用 Core Forever 0.3.0／MoP 1.13.0 的离线包回放通过。用户实测 Forever 0.1.3 的新样式和暂停／恢复通过，MoP 新按钮实机待验。
 
-2026-10-29切页生命周期：Core共享设置host的refreshPanel／refreshPage限于当前可见、注册身份及托管所有者匹配的设置目标，隐藏或离开时不执行旧UI工作；返回原目标时保留旧控件回调可用，业务notifyPageChanged独立。预览导航省去旧主页面重绘、布局重复恢复，保留公开退出／入口开关及重复悬停的返回状态。API／能力不变，无新增业务接入，既有插件接入状态不升级；66项适用回归及三个目标构建校验通过，新字节实机待验。契约见[接入指南](API-v6-业务插件增量接入指南.md)，证据见[专项记录](../../Docs/Core-切页回调与预览生命周期-2026-10-29.md)。
+2026-10-29切页生命周期：Core共享设置host的refreshPanel／refreshPage限于当前可见、注册身份及托管所有者匹配的设置目标，隐藏或离开时不执行旧UI工作；返回原目标时保留旧控件回调可用，业务notifyPageChanged独立。预览导航省去旧主页面重绘、布局重复恢复，保留公开退出／入口开关及重复悬停的返回状态。API／能力不变，无新增业务接入，既有插件接入状态不升级；66项适用回归及三个目标构建校验通过，新字节实机待验。契约见[接入指南](API-v6-业务插件增量接入指南.md)，证据见[专项记录](../../Docs/Core-性能排查合并记录-2026-10-29.md#切页回调与预览)。
 
 2026-10-29 轻量账号上下文：Core 已提供 account-identity-context:1 / API13，保留页面准入／范围／排序而不复制 domains；Mail 登录提醒首个接入，缺能力在业务初始化前停止。契约见 API-v13-轻量账号上下文.md，62 项离线回归通过，实机待验。
 
@@ -427,6 +445,7 @@ R1-08复核（2026-10-27）：注册／冲突语义保持；页面注销关闭�
 | YiboBuilds | 部分接入（代码／离线通过，客户端验收完成） | API13统一页面与三通道入口；设置元数据双语，预览字段副本及ID校验；没有独立业务设置面板 | Core13Spec验证能力不足停止与重复注册；最低API13 / account-view:2 / account-entry:2；2026-10-15；客户端验收完成：用户确认 2026-10-16 |
 | YiboCrafting | 部分接入（代码完成／客户端验收完成） | 1.2.0 / API13；统一账号页、共享矩阵视觉／滚动／分页、嵌入设置、三通道注册和同快照预览；按业务快照准入和高度预算投影 | CoreAdaptation 通过；实际入口／字段／安全边界客户端验收完成 / 2026-10-12；客户端验收完成：用户确认 2026-10-16 |
 | YiboCurrency | 部分接入（适用代码完成／客户端验收完成） | 0.9.1工作树 / Core1.12.4工作树 / API13，检查account-dynamic-fields:1、account-entry:2、account-preview-field-groups:1及表面／准入能力；自有目录动态字段注册、档案金币Provider、previewColumns、同源矩阵及可选悬停转置、统一工作台、三通道默认关闭 | 旧选择保留、动态增删、主表／悬停一致性：API13Spec四组各52项及EntryBar1133项通过；真实客户端验收完成 / 2026-10-15；客户端验收完成：用户确认 2026-10-16 |
+| YiboLegacy | 部分接入 | Forever 0.1.0 检查 `account-view:2`、`account-entry:2` 及角色准入和预览能力，复用 Core 账号页、三入口生命周期和通用设置；0.1.2 v2 页面另检查 `account-surface-budget:2` 及所用方法，角色列复用 `GetScrollSurfaceWidth`／`FitRepeatedColumnWidth`／`GetColumnPage`／`UpdateColumnPager`（`columnPager=true`）、Core 表头、角色表头与当前角色行列描边，二级分类复用页签／下拉 | 样本回放覆盖全部新页面、窄窗口退回下拉与悬停准入；入口组合、角色范围、列宽分页和客户端视觉待验 / 2026-12-03 |
 | YiboLegendary | 部分接入（API13 代码完成／客户端验收完成） | 工作树 2.2.0 检查 `account-view:2`、`account-entry:2`，注册本地化页面与 Core 业务设置，三入口默认关闭 | 核对悬停角色范围、完整矩阵、设置与三入口开关；本轮最低版本升至 API13；当前范围验收确认 2026-10-16，语言候选延期见 CAP-009 |
 | YiboMail | 当前适用范围实机已收口 | [AccountPage.lua](../../YiboMail/AccountPage.lua) 注册页面、入口与业务设置 | 用户2026-10-16确认现有账号页、入口、设置与邮件功能收口；当前版本发行待核对 |
 | YiboMounts | 部分接入（可选设置增强） | 1.0.0 检查 Core API13、初始化状态与 `localization:1`，注册 Locale 资源和 v6 设置面板；TOC 使用 `OptionalDeps: YiboCore` 保证加载顺序，未转为硬依赖 | Core 缺失／低版本时保留独立来源 Tooltip，停用收藏状态与 Core 设置；游戏内注册、设置保存和 Core 缺失／旧版路径验收完成 / 2026-10-12；客户端验收完成：用户确认 2026-10-16 |
@@ -460,13 +479,13 @@ CoreScrollBudget10、EntryBar1133、Contracts90、CharacterNames77与84文件语
 
 2026-11-24 Mail／Vault 的 Mists 与 Forever 复用 Core API14／`business-services:1`，通过 `mail.items` 1.2 可选传递按角色汇总的在途金币。Vault 监听契约就绪、变更与注销，金额单独显示，原有物品来源仍可独立使用。复用 CAP-004 账号页与 CAP-009 owner 中英文资源。双端 128 项专项与组合包回放通过，实机待验，Core 能力版本维持现状。[契约](../../Docs/YiboVault-Mail-API-v1-契约.md)
 
-2026-10-29 Mail 在途服务：本地私有查询返回给已注册 Core.Contracts，由 Core 完成唯一边界隔离，直接 Mail API 仍复制，没有给业务消费方内部表引用。mail.items v1版本、缓存代次、失败和匹配语义不变；62项离线回归含双路径返回值修改隔离，实机待验，见[登录快照记录](../../Docs/Mail-登录提醒与账号快照-2026-10-29.md)。
+2026-10-29 Mail 在途服务：本地私有查询返回给已注册 Core.Contracts，由 Core 完成唯一边界隔离，直接 Mail API 仍复制，没有给业务消费方内部表引用。mail.items v1版本、缓存代次、失败和匹配语义不变；62项离线回归含双路径返回值修改隔离，实机待验，见[登录快照记录](../../Docs/Mail-性能排查合并记录-2026-10-29.md#登录提醒与账号快照)。
 
-2026-10-29 Mail 登录占用审查：本次仅 Store 在既有就绪入口内共享值完全相同的附件观察，属于 Mail 私有数据管理；不新增 Core 公共能力或版本，不改 Contracts／角色目录／公开副本隔离。59 项离线回归通过，用户实数据只读重放保留全值，Mists／Forever 新字节实机待验。见[登录记录](../../Docs/Mail-登录常驻内存-2026-10-29.md)。
+2026-10-29 Mail 登录占用审查：本次仅 Store 在既有就绪入口内共享值完全相同的附件观察，属于 Mail 私有数据管理；不新增 Core 公共能力或版本，不改 Contracts／角色目录／公开副本隔离。59 项离线回归通过，用户实数据只读重放保留全值，Mists／Forever 新字节实机待验。见[登录记录](../../Docs/Mail-性能排查合并记录-2026-10-29.md#登录常驻内存)。
 
-2026-10-29 Mail 连续会话：复用既有 Contracts／角色身份／UITheme（规则提示清理使用 ClearTooltip），没有新增 Core 能力、最低版本或跨业务耦合。Mists 关闭释放批次、界面与派生缓存；mail.items v1 结果隔离与版本保持，后续查询可重建。58 项离线回归、14 批／5,040 附件及弱引用验证通过，完整历史保留，实机性能及恢复待验。见[会话记录](../../Docs/Mail-连续收件与关闭释放-2026-10-29.md)。
+2026-10-29 Mail 连续会话：复用既有 Contracts／角色身份／UITheme（规则提示清理使用 ClearTooltip），没有新增 Core 能力、最低版本或跨业务耦合。Mists 关闭释放批次、界面与派生缓存；mail.items v1 结果隔离与版本保持，后续查询可重建。58 项离线回归、14 批／5,040 附件及弱引用验证通过，完整历史保留，实机性能及恢复待验。见[会话记录](../../Docs/Mail-性能排查合并记录-2026-10-29.md#连续收件与关闭释放)。
 
-2026-10-29 Mail 收件专项审查：仅 Mail 私有历史复制与 mail.items 实现优化，继续已有角色身份／目录和 Contracts 隔离，不新增 Core 公共能力、最低版本或跨业务耦合。无有效寄信时跳过收件证据解析，有寄信和重复／时间匹配契约保持；55 项当前离线回归通过，客户端待验。见[收件内存记录](../../Docs/Mail-批量收件内存修复-2026-10-29.md)。
+2026-10-29 Mail 收件专项审查：仅 Mail 私有历史复制与 mail.items 实现优化，继续已有角色身份／目录和 Contracts 隔离，不新增 Core 公共能力、最低版本或跨业务耦合。无有效寄信时跳过收件证据解析，有寄信和重复／时间匹配契约保持；55 项当前离线回归通过，客户端待验。见[收件内存记录](../../Docs/Mail-性能排查合并记录-2026-10-29.md#批量收件内存)。
 
 2026-10-29 Mail/Vault 缓存增量：mail.items v1 GetState 可选 transfersRevision，与角色 revision 区分纯状态和全账号在途证据变更。Vault 按数值提示、状态／观察时间、注册身份复用消费者私有快照，角色目录事件独立失效；缺提示的旧提供方沿用全局 revision。Core 契约隔离保持，Vault 去掉其后的二次复制；无直接业务对象／存档读取，最低 Core API13 与服务版本保持。52 项离线回归含真实集成、旧提示缺失、晚注册、目录和在途失效，客户端待验。见[契约](../../YiboMail/Docs/邮件状态与在途缓存版本.md)和[第三轮记录](../../Docs/性能修复-第三轮-2026-10-29.md)。
 
@@ -613,7 +632,7 @@ omi` 保留；新增 `activities` 输出其余 `monitoringProjects`，账号布�
 
 2026-10-30 性能修复：Legendary、Vault、Builds、QuestBlocker、Reputation 的本次身份消费单元接入既有能力；Legendary/QuestBlocker增加能力不足停止，其他插件沿用既有门槛。Core默认完整副本、共享目录与领域契约未变；只对本轮调用登记，客户端新字节待验。详见[修复记录](../../Docs/其它插件-性能修复-2026-10-30.md)。
 
-2026-10-29：Core API13 提供 character-identity:2（身份增加已知 faction）与 account-identity-context:1；默认完整目录契约保持。Mail Mists 已在业务写库前检查两项能力，登录提醒／联系人／行动与邮件查询／迁移／名称读取接入轻量路径，缺能力提示升级停止，无本地回退；62 项离线回归含真实上下文、缺能力、启动与共享目标通过，客户端待验。Core 与 Mail 须一起更新，详见[本轮记录](../../Docs/Mail-登录提醒与账号快照-2026-10-29.md)。
+2026-10-29：Core API13 提供 character-identity:2（身份增加已知 faction）与 account-identity-context:1；默认完整目录契约保持。Mail Mists 已在业务写库前检查两项能力，登录提醒／联系人／行动与邮件查询／迁移／名称读取接入轻量路径，缺能力提示升级停止，无本地回退；62 项离线回归含真实上下文、缺能力、启动与共享目标通过，客户端待验。Core 与 Mail 须一起更新，详见[本轮记录](../../Docs/Mail-性能排查合并记录-2026-10-29.md#登录提醒与账号快照)。
 
 2026-10-29 Core 内部增量：AccountView 的角色列当前角色定位、服务器范围选择改为既有 identityOnly；第三方完整上下文和 GetAllCached 契约不变，无新 API／能力版本。业务已有门槛不变，相关窗口、范围、身份与集成离线回归包含于52项通过范围，新字节实机待验；见[第三轮记录](../../Docs/性能修复-第三轮-2026-10-29.md)。
 
@@ -632,7 +651,7 @@ R2 Retail（2026-10-27）：API13／character-identity:1保持，真实GUID目�
 | YiboCrafting | 部分接入：1.2.0 的目标角色目录／存在性使用 identityOnly；领域快照仍经 DataDomains:Get | character-identity:1 / API13；GoalTargets 与来源集成已验证，用户验收完成 / 2026-10-16 | 2026-10-16 |
 | YiboCurrency | 部分接入：0.9.1 工作树 / API13，目标角色校验使用 Get(identityOnly=true)，检查能力与实际方法 | API13Spec 四组各 52 项通过；用户验收完成 / 2026-10-16 | 2026-10-16 |
 | YiboLegendary | 部分接入：目标校验、GetCharacterStore、UI目录/当前角色均使用 identityOnly；初始化新检查 API13 / character-identity:1，无本地回退 | 100次货币事件完整复制101→0；真实增量、能力不足/未就绪/误目标停止及幂等通过；新字节实机待验，语言候选延期见CAP-009 | 2026-10-30 |
-| YiboMail | 部分接入：当前 Mists 检查 API13 / character-identity:2 / account-identity-context:1；原有身份读取及联系人阵营、登录提醒、全目录／在途／行动查询均使用轻量投影；缺能力提示升级并停止 | 62 项离线回归，真实上下文、启动消费方和原历史／收取隔离通过；实际登录内存、语言与保存恢复待验。见[登录快照记录](../../Docs/Mail-登录提醒与账号快照-2026-10-29.md) | 2026-10-29 |
+| YiboMail | 部分接入：当前 Mists 检查 API13 / character-identity:2 / account-identity-context:1；原有身份读取及联系人阵营、登录提醒、全目录／在途／行动查询均使用轻量投影；缺能力提示升级并停止 | 62 项离线回归，真实上下文、启动消费方和原历史／收取隔离通过；实际登录内存、语言与保存恢复待验。见[登录快照记录](../../Docs/Mail-性能排查合并记录-2026-10-29.md#登录提醒与账号快照) | 2026-10-29 |
 | YiboMounts | 不适用：当前图鉴、坐骑目录与独立设置不读取 Core 角色身份目录或领域快照 | 新增账号角色级坐骑页面时重审 | 2026-10-16 |
 | YiboQuestBlocker | 部分接入：页面名称/颜色/等级及相关旧身份迁移读取使用 identityOnly；Locale/集成检查 API13 / character-identity:1 | 真实Core/TOC验证误客户端/缺能力停止、旧规则/缓存保留、单次初始化与页面通知合并；新字节实机待验，不外推旧验收 | 2026-10-30 |
 | YiboReputation | 部分接入：采集、目标、迁移与目录校验及矩阵/预览当前角色定位使用 identityOnly；业务数据仍归本地Store | 迁移/保留/悬停及真实视图生命周期通过；API13 / character-identity:1已有要求满足，新字节客户端待验 | 2026-10-30 |
@@ -743,6 +762,7 @@ Core 状态：**已提供（1.12.0 / API v13 起，语言服务仍兼容；当�
 | YiboBuilds | 部分接入（主要区域代码完成，客户端验收完成） | 页面／字段／设置元数据／悬停／状态与确认／目标／命令／专业标签接入owner资源；历史占位在展示时翻译，原生API／DB2名称和识别别名保持 | Core13Spec双语资源与格式、旧快照无改写；词法报告55候选已分类，布局与真实客户端验收完成；最低API13 + localization:1；2026-10-15；客户端验收完成：用户确认 2026-10-16 |
 | YiboCrafting | 部分接入（适用区域代码完成） | 1.2.0 整体 API13 / localization:1；页面、设置、入口、Tooltip、状态／错误、目标和稳定分类 ID 均迁移，动态名称／历史来源原文保留 | CoreAdaptation 双语资源／页面与静态报告通过；真实中文／enUS／手动语言模式客户端验收完成 / 2026-10-12；客户端验收完成：用户确认 2026-10-16 |
 | YiboCurrency | 部分接入（适用代码与离线检查完成／客户端验收完成） | 0.9.1工作树 / API13 / localization:1；页面、设置、悬停、状态、目录、目标、诊断与数字单位均使用owner中英文资源；原生名称和自定义历史文本保留 | YiboCurrency-Migration-Report.md：0硬编码、缺英文、未知key及格式差异；四种语言组合各52项通过；真实客户端验收完成 / 2026-10-15；客户端验收完成：用户确认 2026-10-16 |
+| YiboLegacy | 部分接入 | Forever 0.1.0 注册 owner 中英文资源，涵盖页面、按钮、状态和错误；缺目标提示随客户端语言 | 本地化报告已审查，仅缺目标提示列为候选；双语实机待验 / 2026-12-03 |
 | YiboLegendary | 部分接入（适用区域未完成） | 工作树 2.2.0 / API13 注册自有 zh/en 资源，并迁移 Core 页面元数据、设置说明、摘要、部分状态、错误、清理提示与人工确认；剩余硬编码候选待原版英文客户端处理 | `_NonRelease/Localization/Legendary-API13-Report.md`：305 个硬编码候选、90 个 Core Locale 引用；缺英文、未知 key、格式差异均为 0。Bootstrap/UI 与 Catalog 路线目录、Data 行动文案部分迁移；Data 定义与 Model 快照状态仍有大量静态文案待迁移。硬编码候选暂缓，待原版英文客户端处理；语言客户端验收待该客户端 / 2026-10-13 |
 | YiboMail | 既有范围实机已收口；1.2.25退信区域待实机 | 工作树 1.2.9-api1，最低 Core 1.12.0 / API13；Mail 静态玩家文案、账号入口、邮件状态／错误、目标与目录使用 Mail 自有 zh/en 稳定 ASCII key 并由 Core.Locale 按账号会话语言解析；动态游戏名称、历史快照及存档值保持原文。可选 action.todo 继续单独要求 API11 / business-providers:1；邮件目标操作检查 business-item-actions:1 | 既有静态与布局验证证据保留；用户2026-10-16确认当前功能实机收口，2026-10-21新增MoP退信按钮、确认、结果与历史状态的中英文资源；专项报告0硬编码／未知key／格式差异，界面中英文模拟通过；2026-10-22用户确认普通单封／批量、确认／取消、金币／COD及内容核对、AH取消上架／按钮／混选／收取通过，完整中英文及手动语言模式仍待验；当前版本未发布 |
 | YiboMounts | 部分接入（Core 增强） | 1.0.0 注册 `YiboMounts` zh/en 资源；Core 可用时设置面板、收藏状态 Tooltip 和固定文案使用账号会话语言。双语源目录保留其数据字段，独立模式保留本地 Locale 兼容文本以满足 Core 可选契约；Core 增强最低 API13 + `localization:1` | 静态检查到注册／查询路径；中文／英文会话、手动语言、设置保存、Core 缺失／旧版验收验收完成 / 2026-10-12；客户端验收完成：用户确认 2026-10-16 |
@@ -842,6 +862,7 @@ Core 1.12.5 / API 13 已发布 `character-cleanup:2`，兼容 v1：持久保存�
 | YiboBuilds | 已接入 v2：Inspect／Delete、别名清理及回放保留新观察 | Core13Spec 覆盖旧观察、别名、重采、未来时间与直接删除；用户验收完成 / 2026-10-16 |
 | YiboCrafting | 使用 v1 清理注册；本轮未要求迁移 v2 | 当前适配验收完成；仅生命周期变更时重审 / 2026-10-16 |
 | YiboCurrency | 已接入 v2：显式检查能力、注册 Inspect／Delete，阻止旧数据复活 | CoreSpec 23 项、Retention 107 项；用户验收完成 / 2026-10-16 |
+| YiboLegacy | 部分接入；Forever 0.1.0 通过 `character-cleanup:1` 注册传承快照所有者 | 回放覆盖角色快照清理；客户端删除与保存恢复待验 / 2026-12-03 |
 | YiboLegendary | 使用 v1 清理注册；本轮未要求迁移 v2 | 语言候选暂缓事项见 CAP-009；仅生命周期变更时重审 / 2026-10-16 |
 | YiboMail | 使用v1清理注册；本轮未要求迁移v2 | 用户2026-10-16确认当前功能实机收口；仅生命周期变更时重审 |
 | YiboMounts | 不适用：未登记角色档案缓存清理调用 | 当前适配验收完成 / 2026-10-16 |
@@ -883,6 +904,7 @@ Core实现：Forever0.2.0／API13提供 `profession-profile:1`，复用 `data-do
 | YiboBuilds | 待评估 | 后续构筑涉及专业时审查 |
 | YiboCrafting | **部分接入**；Forever已检查能力并通过公开professions域查询本人专业、显示档案、授权配方扫描；无本地专业回退 | 69项包含七位、档案错误保留／恢复、MoP副专业兼容与消费方停止行为；实机待验。Mists原professions域路径保留 |
 | YiboCurrency | 待评估 | 当前Forever金币版无新增专业调用；旧范围待审 |
+| YiboLegacy | **部分接入**；Forever 0.1.0 检查 `profession-profile:1`／`data-domains:1`，读取已知专业档案并按身份匹配 | 真档回放通过，实机挑战页确认两角色制皮 42/150 与未学习。其他专业挑战的客户端组合仍待验 / 2026-12-03 |
 | YiboLegendary | 待评估 | 未涉及专业调用 |
 | YiboMail | 待评估 | 未涉及专业调用 |
 | YiboMounts | 待评估 | 未涉及专业调用 |
@@ -922,10 +944,10 @@ Core CalendarDaySpec16项通过；三插件TOC语法107文件及Mists构建Valid
 2026-10-22 CAP-012启动就绪补证：首份客户端追踪显示加载阶段C_DateAndTime返回1999-00-00、日历浏览2004-11，登录前恢复2026-10，后续Questie／MountsJournal调用未造成异常；未复现此前2021-11，来源保持待定。Core Mists日期读取增加有效范围校验，接口存在但失败或返回无效日期时保持未知，不用本机日期回退或据此校正基准；calendar-day-query:1及既有接入不变。Core CalendarDaySpec新增3项后19项通过，联合12、Todo暗月两组及AltoBoss HolidayBoss284通过；新保护客户端待验，两业务插件保持部分接入。原始日志与分析见[首份日历调用日志分析](../../_NonRelease/CalendarAnchor/Trace-Analysis-20261022.md)。
 
 
-2026-10-29 Mail通知与初始占用复核：CAP-007 Core API13 新增 character-identity-cache:1（GetAllCached(identityOnly) 只读共享身份目录），Characters owner 变更先失效，默认完整缓存及可修改 GetAll 契约保持，见[身份API](API-v11-轻量角色身份.md)。Core Mists/Retail/Forever共享实现；Mail Mists/Forever启动检查新能力，缺少在写库前提示停止，无本地回退；Mail只读收件人、视图、待办、迁移和在途目录已接入，其它插件未触及范围不推定接入。CAP-004 摘要复用版本化原始统计，仍读实时状态／身份；CAP-005 在途证据按数据代次失效，Core隔离复制与公共订阅负载契约保持；Mail内部无负载信号不新增Core事件契约。CAP-009既有升级资源中英文同步，无新key。原有两个设置低频完整目录调用未在本轮迁移。离线验证与待实机边界见[本轮记录](../../Docs/Mail-通知刷新与初始占用-2026-10-29.md)。
+2026-10-29 Mail通知与初始占用复核：CAP-007 Core API13 新增 character-identity-cache:1（GetAllCached(identityOnly) 只读共享身份目录），Characters owner 变更先失效，默认完整缓存及可修改 GetAll 契约保持，见[身份API](API-v11-轻量角色身份.md)。Core Mists/Retail/Forever共享实现；Mail Mists/Forever启动检查新能力，缺少在写库前提示停止，无本地回退；Mail只读收件人、视图、待办、迁移和在途目录已接入，其它插件未触及范围不推定接入。CAP-004 摘要复用版本化原始统计，仍读实时状态／身份；CAP-005 在途证据按数据代次失效，Core隔离复制与公共订阅负载契约保持；Mail内部无负载信号不新增Core事件契约。CAP-009既有升级资源中英文同步，无新key。原有两个设置低频完整目录调用未在本轮迁移。离线验证与待实机边界见[本轮记录](../../Docs/Mail-性能排查合并记录-2026-10-29.md#通知刷新与初始占用)。
 
 
-2026-10-29 CAP-007 Vault Mists邮件消费追加：MailProvider四处角色枚举接入API13 / character-identity-cache:1共享只读身份目录，避免Mail内容通知后因Core业务域失效而复制完整角色。可选邮件集成Connect/Install检查新能力，不足提示升级并停止该增强，已有本地邮件采集/存档不删除；无并行本地目录回退，能力恢复幂等重连。仅本次邮件消费单元完成接入，Vault其他完整查询仍为迁移库存，Forever独立提供者无变化。CAP-005业务服务版本、隔离与跨角色失效保持，CAP-004/009接口不变。79项回归（新增十封单附件真实Core→Mail→Vault链）与构建证据见[本轮报告](../../Docs/Mail-十封单附件与Vault通知链-2026-10-29.md)，客户端新增字节待验；不外推为Vault全部能力或性能已收口。
+2026-10-29 CAP-007 Vault Mists邮件消费追加：MailProvider四处角色枚举接入API13 / character-identity-cache:1共享只读身份目录，避免Mail内容通知后因Core业务域失效而复制完整角色。可选邮件集成Connect/Install检查新能力，不足提示升级并停止该增强，已有本地邮件采集/存档不删除；无并行本地目录回退，能力恢复幂等重连。仅本次邮件消费单元完成接入，Vault其他完整查询仍为迁移库存，Forever独立提供者无变化。CAP-005业务服务版本、隔离与跨角色失效保持，CAP-004/009接口不变。79项回归（新增十封单附件真实Core→Mail→Vault链）与构建证据见[本轮报告](../../Docs/Mail-性能排查合并记录-2026-10-29.md#十封单附件与-vault-通知链)，客户端新增字节待验；不外推为Vault全部能力或性能已收口。
 
 2026-11-04 AutoOpen CAP-009 局部复核：当前 1.2.4 工作树的保护拦截提示新增 QUEUE.MANUAL_REQUIRED 中英文资源，沿用既有 Addon:T／Core owner Locale:Get 及独立运行边界，Core 可选设置要求 API13／localization:1 保持。队列保护事件与手动提示的离线回归通过；新增客户端及语言验收待完成，不沿用旧版实机收口结论覆盖本次变化，详见 [保护拦截修复记录](../../YiboAutoOpen/Docs/Mists-保护拦截与手动开启.md)。
 
@@ -1007,6 +1029,7 @@ Core 内部已接入：共用表头右线／底线（拐角只画一次）、当
 | YiboBuilds | **部分接入**（代码完成）；Mists 本地像素边框改用 Core、面板／装备格／宝石孔／行底线；Forever 悬停装备格、天赋格；两端门槛 API14 | Core13Spec 1065 通过；MistsTargetGuardSpec 既有失败；实机待验 |
 | YiboCrafting | **部分接入**（代码完成）；Mists 面板外框、行底线；描边与专业名进入列头；Mists 门槛 API14；Forever 无线框、门槛保持 API13 | CoreNameIntegration（新增 API13 拒绝）等 8 组通过；Smoke 既有失败；面板内 1 单位内缩未改（与宽度预算联动，待定）；ReleaseProfiles 无 RequiredCorePattern；实机待验 |
 | YiboCurrency | 不适用（本轮） | 无自建 1 单位线；仍使用 Core 描边，随 Core 生效；门槛保持 API13 |
+| YiboLegacy | **部分接入**；Forever 0.1.0 复用 Core 页签、按钮和滚动条像素主题，门槛 API14 / pixel-line:1 | Core 主题离线渲染通过；客户端缩放和显示待验 / 2026-12-03 |
 | YiboLegendary | **部分接入**（代码完成）；Mists 归档分隔线，行描边由子框体承载；门槛 API14 | 无独立测试；实机待验 |
 | YiboMail | **部分接入**（代码完成）；Mists/Forever 共用 19 处线框（收件人弹窗、发件字段／快捷格、附件块、收件列表行改为单底线、缓存卡、设置预览）；门槛 `REQUIRED_CORE_API=14` + `pixel-line:1` + 方法检查 | 21 组全部通过（InboxRelease 拒绝场景 96）；图标内缩改缩放后需刷新页面才重算；实机待验 |
 | YiboMounts | 待评估 | 未触及线框 |
@@ -1081,3 +1104,101 @@ Core 在 API14 下提供 `account-compact-layout:2`，包含试点的 v1 测宽�
 
 - Core 已实现 `friend-presence:1`，最低 API15，Core Mists `1.16.2`、Forever `0.6.2`、Retail `0.5.2`，尚未发布。[接口文档](API-v15-好友所在信息.md)
 - YiboMail Forever `0.4.11-api1` 部分接入。已改由 Core 获取在线好友快照，在写库前检查能力，Mail 保有通讯录和阵营确认。MoP 未消费该能力。2026-12-02 模拟新版与经典好友列表、显示开关及缺能力停止通过。三端实际好友数据和旧包覆盖待验。
+
+## CAP-016 自适应单选
+
+- Core 已实现 `adaptive-choice:1`（`Theme:CreateAdaptiveChoice`），最低 API15，Core Mists `1.17.0`、Forever `0.7.0`、Retail `0.6.0`，尚未发布。同一组单选项宽度够时为分段按钮，放不下时为 Core 下拉框，规则与角色列分页一致。[接口文档](API-v15-自适应单选.md)
+- 由来：2026-12-03 用户要求「与其它插件的角色列一样，宽度够就显示，宽度不够就自动变下拉；写到 core 里，类似情况都这样处理」。此前 YiboLegacy 0.1.2 在插件内自行比较页签总宽并切换 Core 页签与 Core 下拉。
+
+| 插件 | 状态 | 接入范围与验证 | 最近审查 |
+|---|---|---|---|
+| YiboLegacy | 已接入（v1） | Forever 0.1.3 挑战页二级分类；插件内切换实现已删除，最低 API15 并检查能力与方法，API14 或缺能力时写库前停止。2026-12-03 实机：约 814 宽切换为下拉、800×544 正常。 | 2026-12-03 |
+| YiboBuilds | 部分接入（v2） | Mists 1.6.4 / Forever 0.3.4：角色名单 ↔ 角色下拉改用 `kind = "character"`，名单行点击走 `Select`；本地 `CreateDropdown` 名单替代已删除。最低 API15，检查 `adaptive-choice:2` 与方法，缺失时写库前提示升级。`Core13Spec`、`StoreGuardSpec` 等 6 项通过；实机待验。 | 2026-12-03 |
+| YiboVault | 部分接入（v2） | Mists 1.5.2 / Forever 0.9.2：所有者名单 ↔ 下拉（Forever 仍按格子列数决定收起，经 `compact` 传入）。最低 API15，检查能力与方法。16 项 spec 通过（`StoragePageCreateSpec` 断言窄窗 dropdown／宽窗 list）；实机待验。 | 2026-12-03 |
+| YiboMail | 部分接入（v2） | Mists 1.5.2 / Forever 0.4.13：收件箱／历史角色名单 ↔ 下拉。最低 API15（Mists 由 14 升级），检查能力与方法。`WorkspaceSpec` 用真实 Core 控件断言窄窗下拉／宽窗名单；`InboxReleaseSpec` 覆盖 API14 与缺能力拒绝。`ExpirySpec`、`IdentityPerformanceSpec` 在本轮前的工作树上已失败（与本次无关）。实机待验。 | 2026-12-03 |
+| 其余插件 | 触及即接入 | 出现同类单选或名单 ↔ 下拉时改用本控件。 | 2026-12-03 |
+
+- 2026-12-03 `adaptive-choice:2`（Core 1.18.0 / 0.8.0 / 0.7.0）：按用户决定新增角色类型。Core 负责当前值、回调、角色样式分页下拉与切换判断；业务页面只画名单行。`CharacterChoiceSpec` 三端 51 项；v1 `AdaptiveChoiceSpec` 72 项不变。
+
+## CAP-017 角色表头职业图标
+
+- Core 已实现 `character-header-icon:1`（Core 1.18.0 / 0.8.0 / 0.7.0，API15，未发布）：`SetCharacterHeader(..., { classIcon = true })` 在职业色名字前画职业图标，`GetCharacterMatrixColumnWidth(context, characters, { classIcon = true })` 同步预留宽度。不传选项时表头与列宽不变。
+- 由来：2026-12-03 YiboLegacy 0.1.3 实机「单调」反馈；兄弟插件的角色名单（Builds、Mail、Vault）都带职业图标，账号矩阵表头没有。放在 Core 而不是各插件自绘，以便其它矩阵页触及即用。
+
+| 插件 | 状态 | 接入范围与验证 | 最近审查 |
+|---|---|---|---|
+| YiboLegacy | 部分接入 | Forever 0.1.4 所有角色列；启动时要求该能力（也用作「Core 已含无限服无服务器名角色修复」的标记）。回放断言每个角色表头有图标；Core `ForeverRealmlessRosterSpec` 断言预留宽度、图标在名字左侧不重叠、普通表头不变。实机待验。 | 2026-12-03 |
+| 其余矩阵页 | 触及即接入 | Crafting、Reputation、Currency 等表头可传 `classIcon = true`。 | 2026-12-03 |
+
+## CAP-007 补充：无限服无服务器名的角色登记（2026-12-03）
+
+- 现象：YiboLegacy 0.1.3 实机中新建角色不出现。用户存档显示 Legacy／Reputation／Currency／Builds 已有新角色 GUID 的数据，但 `YiboCoreForeverDB.characters.byID` 只有 3 个旧角色，`lastSeenAt` 停在 11-18～11-21，`identity` 域为 `not-yet-scanned`；其他插件新写入的服务器键为空字符串。
+- 根因：无限服 `GetRealmName()` 返回 `""`，`ReadNameRealm` 视为未扫描，`RefreshCurrent` 不再登记或刷新任何角色；所有业务矩阵都从 Core 目录取角色，因此全部看不到新角色。
+- 修复（Core 1.18.0 / 0.8.0 / 0.7.0）：Forever 读取器 `realmOptional`；空服务器时身份仍为 known、服务器为 nil；新记录 `realm = ""`，已有记录保留旧服务器；读不到服务器时服务器范围只提供「全部」。MoP／正式服不变。`ForeverRealmlessRosterSpec`（34 项，含删除缓存角色后从页面名单消失、MoP／正式服仍等待服务器）。变异检查：去掉 `realmOptional` 分支时回放失败。
+- 删除角色：Core 不会自动得知游戏内删除，机制保持为「设置 › 角色与排序」删除缓存（CAP-010）；YiboLegacy 0.1.4 起与 Crafting 一致，只列有业务快照的角色和当前角色，因此不会再出现从未采集的已删角色列。
+- 2026-12-04 补充（Core 1.18.1 / 0.8.1 / 0.7.1）：0.8.0 登记后，`realm = ""` 的记录在 `FormatName(..., { realmMode = "full" })` 下返回 `missing-realm`。结果是档案姓名显示「—」，「角色与排序」拼接 nil 后整页报错；该页的删除按钮调用了未定义的全局函数，删除从未执行。修复：`character-name-format:2` 缺数据只降级；新增 `character-display-name:1`（`Characters:DisplayName`）并统一 Core 内部调用；设置页改用档案页的同一删除确认；共用表头复用时隐藏残留的职业图标。用户实际存档（只读副本）的 9 条记录已全部有名字，当前角色 `Player-6957-28F0AD43` 已登记。证据：`ForeverRosterSettingsSpec` 61 项、`CharacterNamesSpec` 92 项、`ForeverRealmlessRosterSpec` 37 项；用修复前文件回放会分别在姓名、设置页拼接和表头残留图标三处失败。实机待验。
+
+## CAP-001 补充：统一显示名称 `character-display-name:1`（2026-12-04）
+
+- Core 1.18.1 / 0.8.1 / 0.7.1（API15 不变，未发布）：`Characters:DisplayName(identity, options)` 总返回非空显示文本；`FormatName` 升为 v2，缺数据不再返回 nil。契约见 [API v8 补充](API-v8-公共名称格式化.md#2026-12-04-character-name-format2-与-character-display-name1core-1181--081--071api15-不变)。
+- 审查范围：全工作区 `FormatName`／`GetDisplayName` 调用（不含 `_NonRelease`、旧包）。除下表已迁移项外，每处调用都带 `or 占位` 兜底或只用于测量／搜索，v2 下不会再走到 nil 分支，行为不变，按「触及即迁移」处理，不单独发版。
+
+| 插件 | 状态 | 范围与验证 | 最近审查 |
+|---|---|---|---|
+| YiboCore | 已接入 | 档案姓名列、删除确认、角色与排序／短名行、共用表头与 tooltip、列宽测量 | 2026-12-04 |
+| YiboLegacy | 已接入 | Forever 0.1.5 `View.Name` 改用 `DisplayName`，启动要求 `character-display-name:1`；回放覆盖缺能力时停止、表头复用不残留图标 | 2026-12-04 |
+| Vault Forever | 触及即接入 | `AccountPage.lua` 366/420 行直接拼接／测量 `FormatName` 结果；v2 下不再为 nil，原先在 `realm = ""` 时的报错风险已由 Core 消除 | 2026-12-04 |
+| Crafting Forever、Mail Forever | 触及即接入 | 下拉标签、标题直接使用 `FormatName` 结果；v2 下有值 | 2026-12-04 |
+| 其余（Currency、Todo、Legendary、TaskHub、Mail、Vault Mists、Crafting Mists、NPCInteract、QuestBlocker、Reputation） | 触及即接入 | 均带 `or 占位` 兜底 | 2026-12-04 |
+
+## CAP-018 双倍经验快照与校准日志
+
+- Core 已实现 `rested-xp:1`（阶段 1，Core Mists 1.19.0 / Forever 0.9.0 / Retail 0.8.0，API15 不变，未发布）。`Core.Rested:GetSnapshot`／`GetCalibrationSamples`／`Describe`／`IsApplicable`／`GetMaxLevelHint` 均只读，返回副本。[方案与接口](Core-双倍经验-三阶段方案.md)
+- 由来：2026-12-04 用户批准三阶段方案，本次只实施阶段 1，并被动收集阶段 2 的校准样本；不显示离线估算。双倍经验是角色原生事实，不属于任何业务插件，因此由 Core 采集。精神抖擞等级只在无限服原生天赋树可读时顺带记录，不依赖 YiboLegacy。
+- 同批扩展档案字段契约（Core 内部 `Fields:Register`）：可选 `IsApplicable(character)`（视图中没有任何角色适用时隐藏该列）与 `GetTooltip(value, character)`（主窗口格子提示）。没有声明这两个回调的字段行为不变。
+
+| 插件 | 状态 | 范围与验证 | 最近审查 |
+|---|---|---|---|
+| YiboCore | 已接入 | 角色档案 `character.rested-xp`：主表默认显示，悬停默认不显示；`RestedXPSpec` 66 项，Core 其余 15 个 spec 通过。实机待验 | 2026-12-04 |
+| YiboLegacy | 不适用（目前） | 未消费双倍经验；Core 自行读取原生精神抖擞节点，不读取 Legacy 数据 | 2026-12-04 |
+| 其余插件 | 待评估 | 没有真实需求，不接入 | 2026-12-04 |
+
+- 2026-12-04 补充（Core 1.20.0 / 0.10.0 / 0.9.0，未发布）：修复离线角色不显示双倍经验的问题。无限服在下线过程中读到空经验条（`xpMax = 0`），覆盖了下线前的正确快照。现在这类不可能的读数会被忽略，只记录下线时间。`RestedXPSpec` 增加多角色加切换当前角色的回归，共 80 项。
+
+## CAP-019 目标功能声明 `target-features:1`
+
+- Core 已实现（Core Mists 1.20.0 / Forever 0.10.0 / Retail 0.9.0，API15 不变，未发布）：`Core.Target:Has`／`HasAll`／`GetFeatureState`／`GetFeatures`／`GetProfessionSlots`，均为只读。同批升级 `fields:2`，字段可声明 `requires`，不满足时不注册，`GetByConsumer` 也会再过滤。功能声明以 [各客户端版本功能清单](各客户端版本功能清单.md) 为唯一来源，接口见 [API 文档](API-v15-目标功能声明与插件可用性.md)。
+- 由来：Forever 的 `Fields.lua` 是从 Mists 复制的，开启了考古（无限服没有考古）。现在由目标功能声明和字段 `requires` 取代按目标复制的字段白名单，专业 ID 移入各目标目录，由 `Tools/Check-TargetFeatures.py` 检查。
+
+| 插件 | 状态 | 范围与验证 | 最近审查 |
+|---|---|---|---|
+| YiboCore | 已接入 | 角色档案全部字段：装等、双倍经验、副专业（含 Forever 动态副专业列）；`_NonRelease/TargetFeatures/Spec.lua` 491 项，按三个目标的真实清单检查。实机待验 | 2026-12-04 |
+| YiboCrafting | 待评估 | Forever 专业判断仍由业务插件自己负责；下次修改专业展示时评估是否改用 `Core.Target` | 2026-12-04 |
+| 其余插件 | 待评估 | 目前没有真实需求 | 2026-12-04 |
+
+## CAP-020 业务插件可用性门控 `addon-availability:1`
+
+- Core 已实现（同上版本）：`Core.Addons:IsSupported`／`IsConnected`／`IsAvailable`／`IsInstalled`／`MayHoldData`／`DeclareFeature`／`IsFeatureAvailable`，并在契约注册或注销时触发 `ADDON_AVAILABILITY_CHANGED`。同批 `business-item-actions:4` 新增 `IsAvailable()`。通用规则已写入 AGENTS.md「业务插件存在性与目标功能门控」。
+- Core 内已接入：物品 `+` 按钮、添加手势、提示中的手势行、已添加标记；设置 › 窗口 ›「添加到行动中心」；帮助页卡片和说明；删除角色缓存确认中的「插件未加载」行。「关于」页的插件目录是明确例外。
+
+| 插件 | 状态 | 范围与验证 | 最近审查 |
+|---|---|---|---|
+| YiboCore | 已接入 | `AddonAvailabilitySpec` 73 项，覆盖三个目标的无提供方、晚注册、注销和版本不兼容。实机待验 | 2026-12-04 |
+| YiboCrafting | 待修复 | `Mists/GoalTargets.lua` 自己添加的「…添加到行动中心」提示没有检查 `BusinessItemActions:IsAvailable()`；下次修改该界面时迁移 | 2026-12-04 |
+| YiboCurrency | 待修复 | `Common/AccountPage.lua`、`Common/Settings.lua` 中的 `UI.GOAL_HINT` 提示，同上 | 2026-12-04 |
+| YiboMail | 部分接入 | `AccountPage.lua` 的提示只在 `GoalTargets.ref` 存在时显示，但 ref 只代表 Mail 自己的提供方已注册，不代表行动中心可用；待迁移 | 2026-12-04 |
+| YiboVault | 部分接入 | `StoragePage.lua`、`Forever/AccountPage.lua` 的情况同 Mail | 2026-12-04 |
+| YiboTaskHub | 不适用 | 自己就是行动中心提供方 | 2026-12-04 |
+| 其余插件 | 待评估 | 未发现插件自己写的行动中心提示 | 2026-12-04 |
+
+## CAP-021 统一角色排序解析 `character-order:1`
+
+- Core 已实现（Core Mists 1.21.0 / Forever 0.11.0 / Retail 0.10.0，API15 不变，schema 12，未发布）：`Core.CharacterOrder` 是唯一的排序解析接口（`Resolve`／`Apply`／`ApplySystem`／`SetSystem`／`SetPage`／`FollowSystem`／`ResetAllPages`／`ListOverrides`），写入后触发 `CHARACTER_ORDER_CHANGED`（`"*"` 或页面 ID）。`pinCurrent` 只属于系统排序。原 `AccountView` 排序接口保留并委托解析器。[接口](API-v15-统一角色排序.md)、[实施记录](Core-统一角色排序实施计划.md#16-2026-12-03-统一解析器-character-order1)
+- 由来：批次 B 分析发现 Core 页面标题栏会悄悄改系统排序、独立排序冻结系统置顶、残缺记录被系统值补齐等问题（R1–R7）。排序是 Core 的公共账号视图能力，业务插件只消费结果。
+
+| 插件 | 状态 | 范围与验证 | 最近审查 |
+|---|---|---|---|
+| YiboCore | 已接入 | `BuildContext`、标题栏、设置工作台、角色档案（不再二次排序）；`CharacterOrderSpec` 2154 项、`SortSettingsSpec` 87 项。实机待验 | 2026-12-04 |
+| YiboMail | 已接入 | 收件人角色列表用 `ApplySystem`（用户决定：使用系统排序），只在 `"*"` 通知时失效候选缓存；`Lifecycle` 检查 `character-order:1`。`InboxReleaseSpec`、`WorkspaceSpec`、`RecipientsSpec` 通过，`CharacterOrderSpec` 覆盖收件人顺序。实机待验 | 2026-12-04 |
+| YiboVault | 部分接入 | `Common/TooltipScope.lua` 仍用兼容接口 `GetEffectiveCharacterSort("vault-items")` + `CharacterSort:Sort`，结果与解析器一致（`CharacterOrderSpec` 覆盖）；提示查询缓存键含有序角色 ID，顺序变化即失效。下次修改该文件时改用 `Apply` | 2026-12-04 |
+| 其余插件 | 不适用（目前） | 只按 `context.characters` 的顺序渲染，不自行读取排序 | 2026-12-04 |

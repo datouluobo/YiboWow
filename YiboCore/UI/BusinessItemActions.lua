@@ -1,6 +1,21 @@
 local Core = _G.YiboCore
 local Actions = { bindings = setmetatable({}, { __mode = "k" }), hoverBindingCount = 0 }
 Core.BusinessItemActions = Actions
+-- Everything here (the `+` button, the add gesture, its tooltip line and the
+-- added-target markers) exists only for the Action Center. While no
+-- compatible `action.demands` service is registered it stays hidden and the
+-- gesture is not consumed, so the source control keeps its normal click
+-- (`addon-availability:1`). Bindings are kept, so a late provider lights
+-- everything up without rebinding.
+local function Available()
+    if not (Core.Addons and Core.Addons.IsFeatureAvailable) then
+        -- Isolated loads without Runtime/Addons.lua (never a real manifest):
+        -- fall back to the contract itself.
+        return Core.Contracts ~= nil and Core.Contracts:Resolve("action.demands", { major = 1 }) ~= nil
+    end
+    return Core.Addons:IsFeatureAvailable("action-center")
+end
+function Actions:IsAvailable() return Available() end
 local function StableValue(value)
     if type(value) ~= "table" then return type(value) .. ":" .. tostring(value) end
     local keys = {}
@@ -96,6 +111,7 @@ function Actions:SetGesture(g)
     return true
 end
 function Actions:Matches(button)
+    if not Available() then return false end
     local mode = self:GetOptions().mode
     if mode == "menu" then return false end
     local g = mode == "middle" and { button = "MiddleButton", alt = false, ctrl = false, shift = false }
@@ -193,7 +209,7 @@ function Actions:TooltipLines(lines, control)
         local isActionSpacer = type(line) == "table" and line.businessActionSpacer == true
         if not isPreviousActionLine and not isActionSpacer then result[#result + 1] = Core.Defaults:Copy(line) end
     end
-    if control and self.bindings[control] then
+    if control and self.bindings[control] and Available() then
         local mode = self:GetOptions().mode
         local actionLine = mode == "menu" and Core:Text("CORE.TOP_RIGHT_ADD_CONFIGURE_CHECK_MARK_LOCATE")
             or (self:GestureLabel() .. Core:Text("CORE.ADD_REMOVE_WHILE_KEEPING_THE_WINDOW_OPEN"))
@@ -224,6 +240,7 @@ function Actions:ShowMenu(control)
         GameTooltip:Show()
     end
     if not binding.menu then return end
+    if not Available() then binding.menu:Hide(); return end
     local mode = self:GetOptions().mode
     if mode ~= "menu" and mode ~= "custom" and not binding.needsConfiguration then binding.menu:Hide(); return end
     local ref = Core.Contracts:Resolve("action.demands", { major = 1 })
@@ -252,7 +269,7 @@ function Actions:RefreshHover()
     if control then
         local binding = self.bindings[control]
         local mode = self:GetOptions().mode
-        local menuEnabled = mode == "menu" or mode == "custom" or binding.needsConfiguration
+        local menuEnabled = Available() and (mode == "menu" or mode == "custom" or binding.needsConfiguration)
         if self.hoverControl ~= control or (menuEnabled and not binding.menu:IsShown()) then self:ShowMenu(control) end
     elseif self.hoverControl then
         local source = self.hoverControl
@@ -368,4 +385,16 @@ for _, event in ipairs({ "BUSINESS_CONTRACT_REGISTERED", "BUSINESS_CONTRACT_UNRE
         if descriptor.name == "action.demands" then Actions:ScheduleMarkers() end
     end)
 end
-Core.Capabilities:Register("business-item-actions", 3)
+Core.Events:Register("ADDON_AVAILABILITY_CHANGED", Actions, function(_, change)
+    if not (change and change.feature == "action-center") then return end
+    if not change.available then
+        for _, binding in pairs(Actions.bindings) do
+            binding.needsConfiguration = nil
+            if binding.menu then binding.menu:Hide() end
+        end
+    end
+    Actions:ScheduleMarkers()
+end)
+-- v4: every Action Center surface is hidden while no compatible service
+-- exists (IsAvailable); Handle/Matches do not consume the gesture then.
+Core.Capabilities:Register("business-item-actions", 4)

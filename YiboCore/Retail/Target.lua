@@ -1,5 +1,5 @@
 local Core = _G.YiboCore
-Core.VERSION = "0.5.3"
+Core.VERSION = "0.11.0"
 Core._private.target = {
     id = "Retail", savedVariable = "YiboCoreRetailDB",
     requireGUID = true, legacyImports = false, requireStampedStore = true,
@@ -10,4 +10,43 @@ Core._private.target = {
     characterEvents = { PLAYER_LEVEL_UP = true },
     events = { "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_LEVEL_UP",
         "PLAYER_REGEN_ENABLED", "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED" },
+    -- Game features of this client (`target-features:1`). true = present,
+    -- false = absent, "unverified" = not yet confirmed (treated as absent).
+    -- Must match YiboCore/Docs/各客户端版本功能清单.md (checked by test).
+    professionSlots = { primary = 2, secondary = 3 },
+    features = {
+        ["profession.archaeology"] = "unverified",
+        ["profession.first-aid"] = false,
+        ["profession.fishing"] = true,
+        ["profession.cooking"] = true,
+        ["profession.jewelcrafting"] = true,
+        ["profession.inscription"] = true,
+        ["profession.extra-secondary-slots"] = false,
+        ["guild-bank"] = true,
+        ["warband-bank"] = true,
+        ["void-storage"] = "unverified",
+        ["reagent-bank"] = "unverified",
+        ["transmog"] = true,
+        ["mount-journal"] = true,
+        ["pet-battles"] = true,
+        ["specializations"] = true,
+        ["talents.tiered"] = false,
+        ["talents.tree"] = true,
+        ["legacy-traits"] = false,
+        ["glyphs.major-minor"] = false,
+        ["rested-xp"] = true,
+        ["item-level"] = true,
+        ["realm-name"] = true,
+        ["currencies"] = true,
+        ["reputation"] = true,
+        ["renown"] = true,
+        ["dungeon.challenge-mode"] = false,
+        ["dungeon.mythic-plus"] = true,
+        ["dungeon.lfr"] = true,
+        ["pvp.honor"] = true,
+        ["pvp.arena"] = true,
+        ["mail"] = true,
+        ["auction-house"] = true,
+        ["calendar"] = true,
+    },
 }

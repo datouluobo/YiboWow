@@ -295,6 +295,8 @@ function Entry:RegisterBusinessEntry(addonName, definition)
     entry.brokerName = brokerName
     entry.frameName = frameName
     entry.disabled = false
+    -- Kept for 恢复默认 in 页面与入口 (settings-workbench:2).
+    entry.defaultChannels = definition.defaultChannels and Core.Defaults:Copy(definition.defaultChannels) or Core.EntryConfig:FromMode(definition.defaultMode)
     local settings = EntrySettings()
     if settings.businessChannels[entry.id] == nil then
         for _, legacyID in ipairs(definition.legacyIDs or {}) do
@@ -601,7 +603,7 @@ function Entry:HandleEntryClick(id, button)
     HidePreview(true)
     if button == "RightButton" then
         if id == "YiboCore" then
-            Core.AccountView:ShowSettings("display")
+            Core.AccountView:ShowSettings("entries")
         else
             local entry = self.businessEntries[id]
             Core.AccountView:ShowSettings(ResolveBusinessPageID(entry))

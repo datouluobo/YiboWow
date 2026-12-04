@@ -67,7 +67,10 @@ function Core._private.ValidateStore(saved)
     if view then
         if view.characterSort ~= nil and type(view.characterSort) ~= "table"
             and not (schema < 5 and type(view.characterSort) == "string") then return false end
-        if not Records(view.pageCharacterSorts) or not Records(view.pageSizes) or not Records(view.pageLayouts) then return false end
+        -- pageCharacterSorts entries may be any serializable value: schema 12
+        -- and the character-order resolver turn invalid entries into "follow"
+        -- instead of rejecting the whole store.
+        if not Records(view.pageSizes) or not Records(view.pageLayouts) then return false end
         if not Records(view.columnPages) or not Records(view.columnPageStructures) then return false end
         local entry = view.entry
         if not Tables(entry, { "minimap", "broker", "pageModes", "pagePositions", "coreChannels", "businessChannels", "bar" }) then return false end

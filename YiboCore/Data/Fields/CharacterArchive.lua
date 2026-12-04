@@ -30,26 +30,130 @@ local function ProfessionFormat(value) return value and tostring(value.skillLeve
 local function ProfessionIcon(value) return value and value.icon end
 
 local function Register(definition)
-    -- Target manifests load only the domains whose collection is implemented.
-    local policy = Core._private.archiveFields or {}
-    if not policy[definition.id] or not Core.DataDomains._definitions[definition.domain] then return end
-    definition.title = Core:Text(definition.titleKey)
-    local entry = assert(Core.Fields:Register("YiboCore", definition))
-    Core.Locale:BindText(entry, "title", definition.titleKey)
+    -- Target manifests load only the domains whose collection is implemented;
+    -- `requires` (target features) drops fields this client does not have.
+    if not Core.DataDomains._definitions[definition.domain] then return end
+    if definition.titleKey then definition.title = Core:Text(definition.titleKey) end
+    local entry, reason = Core.Fields:Register("YiboCore", definition)
+    if not entry then
+        assert(reason == "target-unsupported", reason)
+        return
+    end
+    if definition.titleKey then Core.Locale:BindText(entry, "title", definition.titleKey) end
+    return entry
 end
 
 Register({ id = "character.identity", consumer = "character-archive", domain = "identity", titleKey = "CORE.CHARACTER", order = 10, width = 210, maxWidth = 260, defaultVisible = true, defaultPreviewVisible = true,
-    Read = function(character) return character end, Format = function(value) return value and Core.Characters:FormatName({ name = tostring(value.name or Core:Text("CORE.UNKNOWN_CHARACTER")), realm = tostring(value.realm or Core:Text("CORE.UNKNOWN_REALM")) }, { realmMode = "full" }) or "—" end,
+    Read = function(character) return character end, Format = function(value) return value and Core.Characters:DisplayName(value, { realmMode = "full" }) or "—" end,
     GetColor = function(_, character) local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[character.class or ""]; return color and { color.r, color.g, color.b } end })
 Register({ id = "character.level", consumer = "character-archive", domain = "identity", titleKey = "CORE.LEVEL", order = 20, width = 42, gapAfter = 12, defaultVisible = true, defaultPreviewVisible = true,
     Read = function(character) return character and character.level end })
-Register({ id = "character.item-level", consumer = "character-archive", domain = "equipment", titleKey = "CORE.ITEM_LEVEL", order = 30, width = 50, gapAfter = 12, defaultVisible = true, defaultPreviewVisible = true,
+Register({ id = "character.item-level", consumer = "character-archive", domain = "equipment", requires = "item-level", titleKey = "CORE.ITEM_LEVEL", order = 30, width = 50, gapAfter = 12, defaultVisible = true, defaultPreviewVisible = true,
     Read = function(character, data) return data and data.itemLevel or Profile(character).itemLevel end, Format = function(value) return (value and value > 0) and string.format("%.0f", value) or "—" end })
 Register({ id = "character.zone", consumer = "character-archive", domain = "location", titleKey = "CORE.LOCATION", order = 40, width = 110, maxWidth = 140, defaultVisible = true, defaultPreviewVisible = true,
     Read = function(character, data) return data and data.zone or Profile(character).zone end, Format = function(value) return value or Core:Text("CORE.UNKNOWN_LOCATION") end })
+-- Rested XP (stage 1): live percent for the current character, the last
+-- recorded percent for others. Never-captured, max-level and XP-disabled rows
+-- stay blank; the column hides when no row in the view can earn XP.
+local function RestedDescribe(character, data)
+    local rested = Core.Rested
+    return rested:Describe(character, data, Core.Characters:GetCurrentID(), rested:GetMaxLevelHint())
+end
+local function RestedClock(at)
+    local now = (GetServerTime and GetServerTime()) or time()
+    local day, today = date("*t", at), date("*t", now)
+    local yesterday = date("*t", now - 86400)
+    local clock = date("%H:%M", at)
+    if day.year == today.year and day.yday == today.yday then return Core:Text("CORE.RESTED_TODAY", clock) end
+    if day.year == yesterday.year and day.yday == yesterday.yday then return Core:Text("CORE.RESTED_YESTERDAY", clock) end
+    return Core:Text("CORE.RESTED_DATE", date("%m-%d", at), clock)
+end
+Register({ id = "character.rested-xp", consumer = "character-archive", domain = "rested", requires = "rested-xp", titleKey = "CORE.RESTED_XP", order = 45, width = 64, gapAfter = 12,
+    defaultVisible = true, defaultPreviewVisible = false,
+    Read = function(character, data)
+        local descriptor = RestedDescribe(character, data)
+        return (descriptor.state == "live" or descriptor.state == "last") and descriptor or nil
+    end,
+    Format = function(value)
+        if not value then return "" end
+        if value.state == "last" then return Core:Text("CORE.RESTED_LAST_PERCENT", value.percent) end
+        return Core:Text("CORE.RESTED_PERCENT", value.percent)
+    end,
+    IsApplicable = function(character) return Core.Rested:IsApplicable(RestedDescribe(character)) end,
+    GetTooltip = function(value)
+        if not value then return nil end
+        local data = value.data
+        local lines = { Core:Text("CORE.RESTED_XP"),
+            Core:Text("CORE.RESTED_TOOLTIP_AMOUNT", data.restedXP, data.xpMax, value.percent) }
+        if value.state == "last" then
+            lines[#lines + 1] = Core:Text("CORE.RESTED_TOOLTIP_RECORDED", RestedClock(data.logoutAt or data.snapshotAt))
+            lines[#lines + 1] = Core:Text(data.isResting and "CORE.RESTED_TOOLTIP_WAS_RESTING" or "CORE.RESTED_TOOLTIP_WAS_NOT_RESTING")
+            if value.logoutEstimated then lines[#lines + 1] = Core:Text("CORE.RESTED_TOOLTIP_LOGOUT_ESTIMATED") end
+            lines[#lines + 1] = Core:Text("CORE.RESTED_TOOLTIP_NO_ESTIMATE")
+        else
+            lines[#lines + 1] = Core:Text(data.isResting and "CORE.RESTED_TOOLTIP_RESTING" or "CORE.RESTED_TOOLTIP_NOT_RESTING")
+        end
+        return lines
+    end })
 Register({ id = "character.profession-primary", consumer = "character-archive", domain = "professions", titleKey = "CORE.PRIMARY_PROFESSION", order = 50, width = 92, defaultVisible = true, defaultPreviewVisible = true, Read = ProfessionValue(1), Format = ProfessionFormat, GetIcon = ProfessionIcon })
 Register({ id = "character.profession-secondary", consumer = "character-archive", domain = "professions", titleKey = "CORE.SECOND_PROFESSION", order = 60, width = 92, gapAfter = 4, defaultVisible = true, defaultPreviewVisible = true, Read = ProfessionValue(2), Format = ProfessionFormat, GetIcon = ProfessionIcon })
-Register({ id = "character.archaeology", consumer = "character-archive", domain = "professions", titleKey = "CORE.ARCHAEOLOGY", order = 70, width = 54, defaultVisible = false, defaultPreviewVisible = false, Read = ProfessionValue(nil, 794), Format = ProfessionFormat })
-Register({ id = "character.fishing", consumer = "character-archive", domain = "professions", titleKey = "CORE.FISHING", order = 80, width = 54, defaultVisible = true, defaultPreviewVisible = true, Read = ProfessionValue(nil, 356), Format = ProfessionFormat })
-Register({ id = "character.cooking", consumer = "character-archive", domain = "professions", titleKey = "CORE.COOKING", order = 90, width = 54, defaultVisible = true, defaultPreviewVisible = true, Read = ProfessionValue(nil, 185), Format = ProfessionFormat })
-Register({ id = "character.first-aid", consumer = "character-archive", domain = "professions", titleKey = "CORE.FIRST_AID", order = 100, width = 54, defaultVisible = true, defaultPreviewVisible = true, Read = ProfessionValue(nil, 129), Format = ProfessionFormat })
+
+-- Secondary profession columns. Which professions exist, their skill-line IDs
+-- and the feature that gates each one are target data
+-- (<Target>/Fields.lua `secondaryProfessions`); field IDs stay stable so saved
+-- column visibility keeps working. A saved choice for a column this target
+-- does not have is ignored on read (the field never registers).
+local catalogued = {}
+for _, profession in ipairs(Core._private.secondaryProfessions or {}) do
+    catalogued[profession.skillLine] = true
+    Register({ id = profession.field, consumer = "character-archive", domain = "professions", requires = profession.feature,
+        titleKey = profession.titleKey, order = profession.order, width = 54,
+        defaultVisible = profession.defaultVisible ~= false, defaultPreviewVisible = profession.defaultVisible ~= false,
+        Read = ProfessionValue(nil, profession.skillLine), Format = ProfessionFormat })
+end
+
+-- Targets with extra native secondary slots (Forever: 2 primary + 5 secondary)
+-- can carry secondary professions that no static catalog knows. They become
+-- columns from captured data: authoritative skill-line ID, native API name.
+local Discovery = { fields = {}, count = 0 }
+Core._private.secondaryProfessionDiscovery = Discovery
+local function Discover(data)
+    if type(data) ~= "table" or data.skillLineIDsAuthoritative ~= true or type(data.professions) ~= "table" then return false end
+    if not Core.Target:Has("profession.extra-secondary-slots") then return false end
+    local slots = Core.Target:GetProfessionSlots() or {}
+    local primarySlots, added = tonumber(slots.primary) or 2, false
+    for _, item in ipairs(data.professions) do
+        local skillLine, slot = tonumber(item.id), tonumber(item.slot)
+        if skillLine and slot and slot > primarySlots and not catalogued[skillLine] and not Discovery.fields[skillLine] then
+            local title = type(item.name) == "string" and item.name ~= "" and item.name or ("#" .. skillLine)
+            Discovery.count = Discovery.count + 1
+            local entry = Register({ id = "character.profession." .. skillLine, consumer = "character-archive", domain = "professions",
+                requires = "profession.extra-secondary-slots", title = title, order = 110 + Discovery.count, width = 54,
+                defaultVisible = true, defaultPreviewVisible = false,
+                Read = ProfessionValue(nil, skillLine), Format = ProfessionFormat, GetIcon = ProfessionIcon })
+            Discovery.fields[skillLine] = entry or false
+            added = added or entry ~= nil
+        end
+    end
+    return added
+end
+local function DiscoverAll()
+    local db = Core.Database and Core.Database:GetDB()
+    local added = false
+    for _, record in pairs(db and db.characters and db.characters.byID or {}) do
+        local domain = type(record) == "table" and type(record.domains) == "table" and record.domains.professions
+        if type(domain) == "table" and Discover(domain.data) then added = true end
+    end
+    return added
+end
+Discovery.Scan = DiscoverAll
+local function Announce()
+    local view = Core.AccountView
+    if view and view.NotifyPageChanged then view:NotifyPageChanged("characters"); view:NotifyPageChanged("settings") end
+end
+Core.Events:Register("CORE_READY", Discovery, function() if DiscoverAll() then Announce() end end)
+Core.Events:Register("DATA_DOMAIN_UPDATED", Discovery, function(_, payload)
+    if not (payload and payload.domainID == "professions") then return end
+    local domain = Core.DomainStore:Get(payload.characterID, "professions")
+    if domain and Discover(domain.data) then Announce() end
+end)
