@@ -145,9 +145,6 @@ function Native:SetMailRecipient(address)
     SendMailNameEditBox:ClearFocus()
     return SendMailNameEditBox:GetText() == address
 end
-local function ContactAddressKey(value)
-    return string.lower((tostring(value or "")):gsub("%s", ""))
-end
 function Native:RememberInboxFilters()
     if not self.inbox or self.applyingPreferences or not Addon:GetInboxPreferences().rememberFilters then return end
     Addon.db.settings.inboxFilters = Addon.Copy(self.inbox.options)
@@ -532,15 +529,15 @@ function Native:RefreshFavoriteButtons()
     if not panel or not panel.favoriteButtons then return end
     local roster, byAddress = Addon.Core.Characters:GetAllCached({ identityOnly = true }), {}
     for _, character in ipairs(roster) do
-        local address = character.name .. "-" .. character.realm
-        byAddress[ContactAddressKey(address)] = character
+        local address = Addon.Recipients:CharacterAddress(character)
+        if address then byAddress[Addon.Recipients:Key(address)] = character end
     end
     panel.favoriteEntries = {}
     for index = 1, 72 do
         local saved = Addon.db.quickRecipients and Addon.db.quickRecipients[index]
         local address = saved and Addon.Recipients:Normalize(saved.address)
         if address then
-            local character = byAddress[ContactAddressKey(address)]
+            local character = byAddress[Addon.Recipients:Key(address)]
             panel.favoriteEntries[index] = { address = address, label = saved.label, icon = saved.icon, class = character and character.class }
         end
     end

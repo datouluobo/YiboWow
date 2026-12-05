@@ -233,7 +233,8 @@ function S:Create(parent)
     p.classLabel = t:CreateText(p.editor, t.Font.body, t.Colors.text, "LEFT"); p.classLabel:SetText(Addon:T("UI.TEXT_0211"))
     p.subclassLabel = t:CreateText(p.editor, t.Font.body, t.Colors.text, "LEFT"); p.subclassLabel:SetText(Addon:T("UI.TEXT_0217"))
     p.categoryStatus = t:CreateText(p.editor, t.Font.assist, t.Colors.muted, "LEFT"); p.categoryStatus:SetWordWrap(true)
-    p.target = t:CreateInput(p.editor, { placeholder = Addon:T("UI.TEXT_0341"), OnChanged = function(v) S.draft.recipient = v; S.dirty = true; S:Refresh() end })
+    p.target = t:CreateInput(p.editor, { placeholder = Addon:T(Addon.Recipients.hasRealms and "UI.TEXT_0341" or "RECIPIENT.FULL_NAME"),
+        OnChanged = function(v) S.draft.recipient = v; S.dirty = true; S:Refresh() end })
     p.contacts = Button(p.editor, Addon:T("RULE.CONTACTS"), function(_, button)
         if button == "RightButton" then S.factionEdit = true; S:Refresh(); return end
         Addon.RecipientUI:Open(p.contacts, nil, function(address) S.draft.recipient = address; S.dirty, S.syncDraft = true, true; S:Refresh() end)
@@ -280,15 +281,16 @@ function S:Create(parent)
     p.blockItem = RulePicker(p.editor, Addon:T("UI.TEXT_0323"), function(info)
         Addon.SendRules:SetBlockedItem(info.itemID, true); S.blacklistNotice = nil; S:Refresh()
     end)
-    p.blockSenderInput = t:CreateInput(p.editor, { placeholder = Addon:T("UI.TEXT_0181"), clearable = true })
+    p.blockSenderInput = t:CreateInput(p.editor, { placeholder = Addon:T(Addon.Recipients.hasRealms and "UI.TEXT_0181" or "RECIPIENT.SENDER_FULL_NAME"), clearable = true })
     p.blockSender = Button(p.editor, Addon:T("RULE.BLOCK_SENDER"), function()
         local address, err = Addon.Recipients:Normalize(p.blockSenderInput:GetText())
         local found
         if address then
             local current = Addon.Core.Characters:GetCurrent()
-            if current and Addon.Recipients:Key(current.name .. "-" .. current.realm) == Addon.Recipients:Key(address) then found = current end
+            local key = Addon.Recipients:Key(address)
+            if current and Addon.Recipients:Key(Addon.Recipients:CharacterAddress(current)) == key then found = current end
             for _, character in ipairs(Addon.Core.Characters:GetAllCached()) do
-                if Addon.Recipients:Key(character.name .. "-" .. character.realm) == Addon.Recipients:Key(address) then found = character; break end
+                if Addon.Recipients:Key(Addon.Recipients:CharacterAddress(character)) == key then found = character; break end
             end
         end
         if found then

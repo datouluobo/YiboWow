@@ -38,7 +38,7 @@ local function EnvelopeKey(subject, money, cod, attachments)
 end
 
 function Expiry:TrackSend(sender, send, now, backfill)
-    if not sender or not sender.name or not sender.realm or send.transferReview == "legacy-unverified"
+    if not sender or not sender.name or send.transferReview == "legacy-unverified"
         or type(send.eventID) ~= "string" or type(send.observedAt) ~= "number" or send.observedAt <= 0 or send.observedAt > now
         or (send.clockSource ~= "server" and not (backfill and send.clockSource == nil)) then return end
     local copper = tonumber(send.copper) or 0
@@ -48,6 +48,8 @@ function Expiry:TrackSend(sender, send, now, backfill)
     if now >= deadline + Addon.db.settings.unverifiedDays * DAY then return end
     local envelope = EnvelopeKey(send.subject, money, charge, send.attachments or {})
     if not envelope then return end
+    local senderAddress = Addon.Recipients:CharacterAddress(sender)
+    if not senderAddress then return end
     local recipient = FindRecipient(send.recipient, sender.realm)
     if not recipient then return end
     local snapshot = Addon.db.byCharacter[recipient.id]
@@ -60,8 +62,8 @@ function Expiry:TrackSend(sender, send, now, backfill)
     end
     snapshot = snapshot or Addon:GetOrCreateMailSnapshot(recipient.id, recipient)
     Entries(snapshot)["send:" .. send.eventID] = {
-        expirySource = "send", senderID = sender.id, senderKey = AddressKey(sender.name, sender.realm),
-        sender = sender.name .. "-" .. sender.realm, subject = send.subject or "", observedAt = send.observedAt,
+        expirySource = "send", senderID = sender.id, senderKey = Addon.Recipients:Key(senderAddress),
+        sender = senderAddress, subject = send.subject or "", observedAt = send.observedAt,
         arrivesAt = send.observedAt, expiresAtEstimate = deadline, envelope = envelope,
         money = money, cod = charge, attachments = send.attachments or {},
         returnEnvelope = charge > 0 and EnvelopeKey(send.subject, 0, 0, send.attachments or {}) or envelope,
@@ -69,7 +71,8 @@ function Expiry:TrackSend(sender, send, now, backfill)
 end
 
 function Expiry:Seed()
-    if Addon.db.expiryForecastsSeeded then return end
+    local version = Addon.Recipients.hasRealms and true or "full-name"
+    if Addon.db.expiryForecastsSeeded == version then return end
     local now, clock = Addon:Now()
     if clock ~= "server" then return end
     for _, character in ipairs(Addon.Core.Characters:GetAllCached({ identityOnly = true })) do
@@ -78,7 +81,7 @@ function Expiry:Seed()
             if send.state == "in-transit" then self:TrackSend(character, send, now, true) end
         end
     end
-    Addon.db.expiryForecastsSeeded = true
+    Addon.db.expiryForecastsSeeded = version
 end
 
 function Expiry:OnHistory(snapshot, record)
@@ -133,7 +136,9 @@ local function ReconcileForecasts(snapshot, character, mail, now)
         end)
     else
         return RemoveMatch(snapshot.expiryEntries, function(entry)
-            return entry.expirySource == "send" and entry.senderKey == sender and entry.envelope == envelope and entry.arrivesAt <= now
+            if entry.expirySource ~= "send" then return false end
+            local key = Addon.Recipients.hasRealms and entry.senderKey or Addon.Recipients:Key(entry.sender)
+            return key == sender and entry.envelope == envelope and entry.arrivesAt <= now
         end)
     end
 end

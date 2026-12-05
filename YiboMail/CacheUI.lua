@@ -117,8 +117,9 @@ function UI:Create(parent)
     root.tableHeader.background:SetColorTexture(unpack(Theme.Colors.toolbar))
     root.empty = Text(root, Theme.Font.body, Theme.Colors.muted); root.empty:SetWordWrap(true)
     root.owners = Theme:CreateScrollFrame(root)
-    root.ownerPicker = Theme:CreateDropdown(root, 240, {}, "character")
-    root.ownerPicker:SetMenuPageSize(8)
+    -- Owner roster ↔ character dropdown is the Core character choice
+    -- (adaptive-choice:2); this page draws only its roster rows.
+    root.ownerPicker = Theme:CreateAdaptiveChoice(root, { kind = "character", dropdownWidth = 240, menuPageSize = 8 })
     root.ownersContent = CreateFrame("Frame", nil, root.owners); root.owners:SetScrollChild(root.ownersContent)
     root.list = Theme:CreateScrollFrame(root)
     root.listContent = CreateFrame("Frame", nil, root.list); root.list:SetScrollChild(root.listContent)
@@ -644,7 +645,7 @@ function UI:Refresh(parent, context)
     local compactOwners = workspace.tab ~= "overview" and width + inset * 2 < Theme.Geometry.characterRosterMinWidth
     local detailLeft = compactOwners and inset or math.min(238, rosterWidth + 24, math.floor(width * 0.35))
     if compactOwners then
-        Place(root.ownerPicker, inset, firstRow, math.min(240, width), Theme.Size.standard)
+        root.ownerPicker:ClearAllPoints(); root.ownerPicker:SetPoint("TOPLEFT", inset, -firstRow)
         firstRow = firstRow + Theme.Size.standard + rowGap
         top = firstRow
     end
@@ -752,8 +753,9 @@ function UI:Refresh(parent, context)
                 else Addon.WorkspaceState:SelectCharacter(id, characters, root.data, root.capacity) end
                 root.refresh()
             end)
-            root.ownerPicker:Show()
+            root.ownerPicker:Layout(math.min(240, width), { compact = true })
         else
+            root.ownerPicker:Layout(math.min(240, width), { compact = false })
             self:Owners(root, characters, workspace.tab == "history" and data or entries, state,
                 inset, firstRow, left - inset - Theme.Space.sm, height - firstRow - inset)
         end

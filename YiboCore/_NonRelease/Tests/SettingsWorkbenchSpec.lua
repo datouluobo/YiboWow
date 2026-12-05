@@ -368,11 +368,17 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     local listRow = Row(core, "fields.page:fixture.a")
     Check(listRow.meta:GetText() == core:Text("SETTINGS.FIELDS_META", 2, 3, 2), "主表 2/3 · 悬停 2")
     Check(Row(core, "fields:fixture.a:hidden") == nil, "IsAvailable=false field absent")
-    -- Layout mode.
-    local layout = Row(core, "fields.layout")
-    Check(layout, "layout selector for pages with view modes")
+    -- Layout controls for multiple pages share one entry.
+    RegisterFixture(core, "YiboFixtureB", "fixture.b")
+    Row(core, "fields.page:core:fields-layouts"):Fire("OnClick"); flush()
+    local layout = Row(core, "fields.layout:fixture.a")
+    Check(layout and Row(core, "fields.layout:fixture.b") and not Row(core, "fields.header"),
+        "all registered layouts share one detail pane")
     layout.choice.onValueChanged("columns", { value = "columns" }); flush()
     Check(view:GetPageViewMode("fixture.a", page.viewModes) == "columns", "layout saved")
+    Check(view:GetPageViewMode("fixture.b", page.viewModes) == "rows", "changing one layout leaves other pages alone")
+    Row(core, "fields.page:fixture.a"):Fire("OnClick"); flush()
+    Check(not Row(core, "fields.layout:fixture.a"), "field checklist does not repeat its layout control")
     -- hover ⊆ main.
     local alpha = Row(core, "fields:fixture.a:alpha")
     Check(alpha.main:GetChecked() and alpha.hover:GetChecked() and alpha.hover:IsEnabled(), "alpha on in both")
@@ -414,7 +420,7 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     Check(view:GetFieldVisible("fixture.a", "alpha") and not view:GetFieldVisible("fixture.a", "beta")
         and view:GetFieldVisible("fixture.a", "gamma"), "main restored to defaultVisible")
     Check(preview.alpha == true and preview.beta == false and preview.gamma == true, "hover restored to defaultPreviewVisible")
-    Check(view:GetPageViewMode("fixture.a", page.viewModes) == "rows", "layout restored")
+    Check(view:GetPageViewMode("fixture.a", page.viewModes) == "columns", "field reset keeps the separate layout preference")
     Row(core, "fields.page:characters"):Fire("OnClick"); flush()
     Row(core, "fields:characters:character.level").main:Fire("OnClick"); flush()
     Row(core, "fields.reset"):Fire("OnClick"); flush()

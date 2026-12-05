@@ -1,10 +1,6 @@
 -- Core settings page 字段与悬停 (settings-workbench:2).
--- Left: every page that has fields, with "主表 n/m · 悬停 k".  Right: the
--- selected page's optional layout mode, a group filter, and one checklist
--- with 主表 / 悬停 columns.  Hover is a projection of the main table (UI
--- guideline §12): a hover switch is disabled while the field is off in the
--- main table, and its stored choice is kept.  Fields whose IsAvailable()
--- returns false are already absent from GetFieldDefinitions.
+-- The page list opens field checklists or shared row/column layout settings.
+-- Hover switches retain their stored choice while the main field is hidden.
 local Core = _G.YiboCore
 local AccountView = Core.AccountView
 local Theme = Core.UITheme
@@ -14,8 +10,23 @@ local Settings = Helpers.Settings
 local Kit = AccountView._settingsKit
 
 local BOX = 16
-local CELL_PAD = 16
 local LIST_MIN, LIST_MAX, DETAIL_MIN = 168, 280, 280
+local PANE_GAP = Theme.Space.lg
+local LAYOUTS_ID = "core:fields-layouts"
+
+Kit:RegisterKind("fields-divider", function(content)
+    local row = CreateFrame("Frame", nil, content)
+    row.line = Theme:CreatePixelRule(row, "vertical", { color = COLORS.lineSoft })
+    row.line:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
+    row.line:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
+    return row
+end)
+
+local function Divider(form, x, top, bottom, key)
+    local row = form:Take("fields-divider")
+    row.settingKey = key
+    form:At(row, x, top, 1, bottom - top)
+end
 
 Kit:RegisterKind("choice-row", function(content)
     local row = CreateFrame("Frame", nil, content)
@@ -103,7 +114,6 @@ local function PageModel(page)
         id = page.id, title = page.title, page = page, items = items, hoverEnabled = hoverEnabled, viewModes = page.viewModes,
         Reset = function()
             Settings().fields[page.id] = nil
-            Settings().pageViewModes[page.id] = nil
             -- Core does not own business hover storage: pages may supply
             -- ResetPreviewFields(); otherwise declared defaults are applied.
             if type(page.ResetPreviewFields) == "function" then
@@ -118,7 +128,7 @@ local function PageModel(page)
 end
 
 local function Models()
-    local models = { ArchiveModel() }
+    local models, layouts = { ArchiveModel() }, {}
     local pages = {}
     for _, page in ipairs(AccountView._pageOrder) do
         if not page.internal then pages[#pages + 1] = page end
@@ -129,7 +139,11 @@ local function Models()
     end)
     for _, page in ipairs(pages) do
         local model = PageModel(page)
-        if #model.items > 0 or model.viewModes then models[#models + 1] = model end
+        if #model.items > 0 then models[#models + 1] = model end
+        if model.viewModes then layouts[#layouts + 1] = model end
+    end
+    if #layouts > 0 then
+        table.insert(models, 1, { id = LAYOUTS_ID, title = Core:Text("SETTINGS.FIELDS_LAYOUTS"), layouts = layouts })
     end
     return models
 end
@@ -152,6 +166,7 @@ local function Counts(model)
 end
 
 local function MetaText(model)
+    if model.layouts then return "" end
     local main, total, hover = Counts(model)
     if not model.hoverEnabled then return Core:Text("SETTINGS.FIELDS_META_MAIN", main, total) end
     return Core:Text("SETTINGS.FIELDS_META", main, total, hover)
@@ -192,22 +207,49 @@ local function ChoiceRow(form, label, options, value, onSelect, key)
     return row
 end
 
-local function ChecklistColumns(form, model)
-    local mainLabel, hoverLabel = Core:Text("CORE.TABLE"), Core:Text("CORE.HOVER")
-    local mainWidth = math.max(BOX, Kit:Measure(mainLabel, Theme.Font.assist)) + CELL_PAD
-    local hoverWidth = model.hoverEnabled and (math.max(BOX, Kit:Measure(hoverLabel, Theme.Font.assist)) + CELL_PAD) or 0
-    local titleWidth = math.max(1, form.width - mainWidth - hoverWidth)
-    return { title = titleWidth, main = { x = titleWidth, width = mainWidth },
-        hover = { x = titleWidth + mainWidth, width = hoverWidth }, total = titleWidth + mainWidth + hoverWidth }
+-- One checklist cell is "field name | 主表 | 悬停" as a single semantic group.
+-- The checklist flows those cells into as many columns as the measured pane
+-- width allows: the title part is the widest visible field name (capped, the
+-- tooltip keeps the full name), the switch parts are their measured headers.
+local TITLE_CAP = 200
+local COLUMN_GAP = Theme.Space.lg
+local SWITCH_PAD = 10     -- around a centred checkbox inside a flowed cell
+
+local function CellMetrics(model, items)
+    local mainWidth = math.max(BOX, Kit:Measure(Core:Text("CORE.TABLE"), Theme.Font.assist)) + SWITCH_PAD
+    local hoverWidth = model.hoverEnabled and (math.max(BOX, Kit:Measure(Core:Text("CORE.HOVER"), Theme.Font.assist)) + SWITCH_PAD) or 0
+    local titleWidth = Kit:Measure(Core:Text("SETTINGS.FIELDS_COL_FIELD"), Theme.Font.assist)
+    for _, item in ipairs(items) do titleWidth = math.max(titleWidth, Kit:Measure(item.title)) end
+    titleWidth = math.min(TITLE_CAP, titleWidth + Kit.GAP)
+    return titleWidth, mainWidth, hoverWidth
 end
 
-local function ChecklistHeader(form, columns, model)
-    local row = form:Take("table-header")
-    local labels = {
-        { Core:Text("SETTINGS.FIELDS_COL_FIELD"), 0, columns.title, "LEFT" },
-        { Core:Text("CORE.TABLE"), columns.main.x, columns.main.width, "CENTER" },
+-- Column count for `count` cells of the measured metrics in `width`.
+-- Never more columns than cells; extra width is shared by the columns so
+-- names get room before the right side is left empty.
+local function FlowLayout(width, count, titleWidth, mainWidth, hoverWidth)
+    local cell = titleWidth + mainWidth + hoverWidth
+    local columns = math.max(1, math.floor((width + COLUMN_GAP) / (cell + COLUMN_GAP)))
+    columns = math.min(columns, math.max(1, count))
+    local columnWidth = columns == 1 and width or math.floor((width - COLUMN_GAP * (columns - 1)) / columns)
+    local title = math.max(1, columnWidth - mainWidth - hoverWidth)
+    return columns, columnWidth, {
+        title = title, main = { x = title, width = mainWidth },
+        hover = { x = title + mainWidth, width = hoverWidth }, total = columnWidth,
     }
-    if model.hoverEnabled then labels[3] = { Core:Text("CORE.HOVER"), columns.hover.x, columns.hover.width, "CENTER" } end
+end
+AccountView._internal.FieldsFlowLayout = FlowLayout
+
+-- One header strip with "字段 | 主表 | 悬停" repeated over every flow column.
+local function ChecklistHeader(form, columns, model, count, columnWidth)
+    local row = form:Take("table-header")
+    local labels = {}
+    for column = 1, count do
+        local x = (column - 1) * (columnWidth + COLUMN_GAP)
+        labels[#labels + 1] = { Core:Text("SETTINGS.FIELDS_COL_FIELD"), x, columns.title, "LEFT" }
+        labels[#labels + 1] = { Core:Text("CORE.TABLE"), x + columns.main.x, columns.main.width, "CENTER" }
+        if model.hoverEnabled then labels[#labels + 1] = { Core:Text("CORE.HOVER"), x + columns.hover.x, columns.hover.width, "CENTER" } end
+    end
     for index, item in ipairs(labels) do
         local label = row.labels[index] or Theme:CreateText(row, Theme.Font.assist, COLORS.muted, "LEFT")
         row.labels[index] = label
@@ -216,7 +258,8 @@ local function ChecklistHeader(form, columns, model)
     end
     for index = #labels + 1, #row.labels do row.labels[index]:Hide() end
     row.settingKey = "fields.header"
-    form:At(row, 0, form.y, columns.total, Theme.Size.compact)
+    row.flowColumns = count
+    form:At(row, 0, form.y, count * columnWidth + (count - 1) * COLUMN_GAP, Theme.Size.compact)
     form:Advance(Theme.Size.compact, Theme.Space.xxs)
 end
 
@@ -231,7 +274,7 @@ local function Dash(text, column)
     text:SetText("—"); text:Show()
 end
 
-local function FieldRow(form, item, columns, model)
+local function FieldRow(form, item, columns, model, x, y)
     local row = form:Take("field-row")
     row.fieldID, row.pageID = item.id, model.id
     row.settingKey = "fields:" .. model.id .. ":" .. item.id
@@ -270,9 +313,79 @@ local function FieldRow(form, item, columns, model)
         row.hover:Show()
     end
     row.title:SetTextColor(unpack(mainOn and COLORS.text or COLORS.muted))
-    form:At(row, 0, form.y, columns.total, Kit.LIST_ROW)
-    form:Advance(Kit.LIST_ROW, 2)
+    form:At(row, x or 0, y or form.y, columns.total, Kit.LIST_ROW)
     return row
+end
+
+-- Group heading inside the checklist ("全部" view of a grouped page).
+Kit:RegisterKind("field-group", function(content)
+    local row = CreateFrame("Frame", nil, content)
+    row:SetHeight(20)
+    row.label = Theme:CreateText(row, Theme.Font.assist, COLORS.accent, "LEFT")
+    row.label:SetPoint("LEFT", 0, 0)
+    row.label:SetWordWrap(false)
+    return row
+end)
+
+-- Splits the visible items into consecutive group runs, keeping item order.
+-- Group headings appear only when the page has two or more groups and the
+-- filter shows all of them.
+local function GroupRuns(items, showHeadings)
+    local runs, byGroup = {}, {}
+    for _, item in ipairs(items) do
+        local key = showHeadings and type(item.group) == "string" and item.group ~= "" and item.group or ""
+        local run = byGroup[key]
+        if not run then run = { title = key ~= "" and key or nil, items = {} }; byGroup[key] = run; runs[#runs + 1] = run end
+        run.items[#run.items + 1] = item
+    end
+    return runs
+end
+
+-- Lays the cells of each run out column-major (reading down, then across),
+-- so a group reads like a list and its heading spans the columns it uses.
+local function Checklist(form, model, items, showHeadings)
+    local titleWidth, mainWidth, hoverWidth = CellMetrics(model, items)
+    local runs = GroupRuns(items, showHeadings)
+    local largest = 0
+    for _, run in ipairs(runs) do largest = math.max(largest, #run.items) end
+    local count, columnWidth, columns = FlowLayout(form.width, largest, titleWidth, mainWidth, hoverWidth)
+    -- Column-major filling can leave trailing columns empty (21 items in 8
+    -- columns need 3 rows, which fill only 7); balance to the used count so
+    -- the spare width goes to the names instead of an empty column.
+    local used = math.ceil(largest / math.max(1, math.ceil(largest / count)))
+    if used < count then count, columnWidth, columns = FlowLayout(form.width, used, titleWidth, mainWidth, hoverWidth) end
+    local headerTop = form.y
+    ChecklistHeader(form, columns, model, count, columnWidth)
+    for column = 1, count - 1 do
+        Divider(form, column * (columnWidth + COLUMN_GAP) - COLUMN_GAP / 2,
+            headerTop, form.y, "fields.headerDivider")
+    end
+    local step = Kit.LIST_ROW + 2
+    for _, run in ipairs(runs) do
+        if run.title then
+            local heading = form:Take("field-group")
+            heading.label:SetWidth(form.width); heading.label:SetText(run.title)
+            heading.settingKey = "fields.groupHeading:" .. run.title
+            form:At(heading, 0, form.y, form.width, 20)
+            form:Advance(20, 2)
+        end
+        local rows = math.ceil(#run.items / count)
+        local top = form.y
+        for index, item in ipairs(run.items) do
+            local column = math.floor((index - 1) / rows)
+            local line = (index - 1) % rows
+            local row = FieldRow(form, item, columns, model, column * (columnWidth + COLUMN_GAP), top + line * step)
+            row.flowColumn, row.flowLine = column + 1, line + 1
+        end
+        form.y = top + rows * step
+        local usedColumns = math.ceil(#run.items / rows)
+        for column = 1, usedColumns - 1 do
+            Divider(form, column * (columnWidth + COLUMN_GAP) - COLUMN_GAP / 2,
+                top, form.y - 2, "fields.columnDivider")
+        end
+        form:Space(Theme.Space.xxs)
+    end
+    return count
 end
 
 local function GroupOptions(model)
@@ -290,33 +403,29 @@ local function GroupOptions(model)
 end
 
 local function Detail(form, model, state)
-    if model.viewModes then
-        local options = {}
-        for _, mode in ipairs(model.viewModes) do options[#options + 1] = { value = mode.id, label = mode.title } end
-        local pageID = model.id
-        ChoiceRow(form, Core:Text("SETTINGS.FIELDS_LAYOUT"), options, AccountView:GetPageViewMode(pageID, model.viewModes),
-            function(mode) AccountView:SetPageViewMode(pageID, mode) end, "fields.layout")
+    if model.layouts then
+        for _, layout in ipairs(model.layouts) do
+            local options, pageID = {}, layout.id
+            for _, mode in ipairs(layout.viewModes) do
+                options[#options + 1] = { value = mode.id, label = mode.title }
+            end
+            ChoiceRow(form, layout.title, options, AccountView:GetPageViewMode(pageID, layout.viewModes),
+                function(mode) AccountView:SetPageViewMode(pageID, mode) end, "fields.layout:" .. pageID)
+        end
+        return
     end
     local groups = GroupOptions(model)
     local valid = state.group == "all"
     for _, option in ipairs(groups or {}) do if option.value == state.group then valid = true end end
     if not valid or not groups then state.group = "all" end
-    if groups then
-        ChoiceRow(form, Core:Text("SETTINGS.FIELDS_GROUP_LABEL"), groups, state.group, function(value) state.group = value end, "fields.group")
-    end
     local visible = {}
     for _, item in ipairs(model.items) do
         if state.group == "all" or item.group == state.group then visible[#visible + 1] = item end
     end
-    if #model.items == 0 then
+    if #visible == 0 then
         form:Note(Core:Text("SETTINGS.FIELDS_NONE"))
-    else
-        local columns = ChecklistColumns(form, model)
-        ChecklistHeader(form, columns, model)
-        for _, item in ipairs(visible) do FieldRow(form, item, columns, model) end
-        if model.hoverEnabled then form:Note(Core:Text("SETTINGS.FIELDS_HOVER_RULE")) end
+        return
     end
-    form:Space(Theme.Space.xs)
     local function Bulk(value)
         for _, item in ipairs(visible) do
             if item.SetMain then item.SetMain(value) end
@@ -324,12 +433,17 @@ local function Detail(form, model, state)
         end
         AccountView:RefreshPage()
     end
+    local groupHint = state.group ~= "all" and Core:Text("SETTINGS.FIELDS_BULK_GROUP_NOTE") or nil
     form:Buttons({
-        #visible > 0 and { label = Core:Text("SETTINGS.FIELDS_ALL"), key = "fields.all", onClick = function() Bulk(true) end } or false,
-        #visible > 0 and { label = Core:Text("SETTINGS.FIELDS_NONE_BUTTON"), key = "fields.none", onClick = function() Bulk(false) end } or false,
-        { label = Core:Text("SETTINGS.RESTORE_DEFAULTS"), key = "fields.reset", onClick = function() model.Reset(); AccountView:RefreshPage() end },
-    })
-    form:Note(Core:Text(state.group == "all" and "SETTINGS.FIELDS_BULK_NOTE" or "SETTINGS.FIELDS_BULK_GROUP_NOTE"))
+        { label = Core:Text("SETTINGS.FIELDS_ALL"), key = "fields.all", hint = groupHint, onClick = function() Bulk(true) end },
+        { label = Core:Text("SETTINGS.FIELDS_NONE_BUTTON"), key = "fields.none", hint = groupHint, onClick = function() Bulk(false) end },
+        { label = Core:Text("SETTINGS.FIELDS_RESET"), key = "fields.reset", hint = groupHint and Core:Text("SETTINGS.FIELDS_RESET_PAGE"),
+            onClick = function() model.Reset(); AccountView:RefreshPage() end },
+    }, true)
+    if groups then
+        ChoiceRow(form, Core:Text("SETTINGS.FIELDS_GROUP_LABEL"), groups, state.group, function(value) state.group = value end, "fields.group")
+    end
+    Checklist(form, model, visible, groups ~= nil and state.group == "all")
 end
 
 local function ListRow(form, model, selected, width)
@@ -347,7 +461,7 @@ local function ListRow(form, model, selected, width)
     row:SetAlpha(1)
     row.pageID = model.id
     row.settingKey = "fields.page:" .. model.id
-    Theme:BindTooltip(row, model.title, { meta })
+    Theme:BindTooltip(row, model.title, meta ~= "" and { meta } or nil)
     form:At(row, 0, form.y, width, Kit.LIST_ROW)
     form:Advance(Kit.LIST_ROW, 2)
     return row
@@ -368,16 +482,17 @@ Kit.pages.fields = {
         local models = Models()
         local byID, selected = {}, nil
         for _, model in ipairs(models) do byID[model.id] = model end
-        selected = byID[state.selected] or models[1]
+        selected = byID[state.selected] or byID.characters
         if selected.id ~= state.selected then state.group = "all" end
         state.selected = selected.id
         local listWidth = ListWidth(models)
-        local stacked = form.width < listWidth + DETAIL_MIN + Theme.Space.md
+        local stacked = form.width < listWidth + DETAIL_MIN + PANE_GAP
         if stacked then
             -- Narrow pane: the page list becomes one adaptive choice.
             local options = {}
             for _, model in ipairs(models) do
-                options[#options + 1] = { value = model.id, label = model.title .. " · " .. MetaText(model) }
+                local meta = MetaText(model)
+                options[#options + 1] = { value = model.id, label = meta ~= "" and model.title .. " · " .. meta or model.title }
             end
             ChoiceRow(form, Core:Text("SETTINGS.FIELDS_PAGE"), options, selected.id,
                 function(value) state.selected = value; state.group = "all" end, "fields.pageChoice")
@@ -394,9 +509,10 @@ Kit.pages.fields = {
                 AccountView:RefreshPage()
             end)
         end
-        local detail = form:Sub(listWidth + Theme.Space.md, form.width - listWidth - Theme.Space.md)
+        local detail = form:Sub(listWidth + PANE_GAP, form.width - listWidth - PANE_GAP)
         detail.y = top
         Detail(detail, selected, state)
+        Divider(form, listWidth + PANE_GAP / 2, top, math.max(list.y, detail.y), "fields.paneDivider")
         form:Join(list, detail)
     end,
 }

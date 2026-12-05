@@ -1,6 +1,5 @@
--- Rested XP stage 1: snapshot on events, periodic save, logout vs estimated
--- logout, calibration samples and bound, archive display states, column
--- hiding, and server-time usage. Real Core manifests in the synthetic client.
+-- Rested XP snapshots, login calibration, offline estimates and archive display.
+-- Real Core manifests in the synthetic client.
 -- Run from the workspace root: lua YiboCore/_NonRelease/Tests/RestedXPSpec.lua
 local Boot = dofile("_NonRelease/CoreRetailR2/Harness.lua")
 local checks = 0
@@ -176,12 +175,23 @@ for _, character in ipairs(core.Characters:GetAll()) do byID[character.id] = cha
 local function Text(id) return (core.Fields:FormatValue(byID[id], field)) end
 local current = byID[GUID]
 -- 9100 / 9000: rested may exceed one level bar; percent is not clamped.
+local function Icon(id) local c = byID[id]; return field.GetIcon(core.Fields:GetValue(c, field), c) end
 Check(Text(GUID) == "101%", "current character: live percent, got " .. tostring(Text(GUID)))
-Check(Text("offline") == "上次 42%", "offline: last recorded percent")
+Check(Icon(GUID) == core.Rested.REST_ICON, "current character resting now (live IsResting): rest icon")
+Check(Text("offline") == "42%", "offline: plain last percent, no 上次 prefix, got " .. tostring(Text("offline")))
+Check(Icon("offline") == core.Rested.REST_ICON, "offline, below max level, last snapshot resting: rest icon")
+Check(Text("crashed") == "10%" and Icon("crashed") == nil, "offline not resting: percent, no icon")
 Check(Text("never") == "", "never captured: blank, not 0%")
-Check(Text("zero") == "上次 0%", "captured with zero rested: 0%")
+Check(Text("zero") == "0%" and Icon("zero") == nil, "captured with zero rested: 0% (not blank), not resting")
 Check(Text("capped") == "" and Text("cappedNever") == "", "max level: blank")
 Check(Text("disabled") == "", "xp disabled: blank")
+Check(Icon("capped") == nil and Icon("cappedNever") == nil, "max level (even resting in the snapshot): no icon")
+Check(Icon("disabled") == nil and Icon("never") == nil, "xp disabled / never captured: no icon")
+-- Live state wins for the current character: leaving the inn drops the icon
+-- even before the next snapshot is written.
+state.resting = false
+Check(Icon(GUID) == nil, "current character no longer resting (live): no icon")
+state.resting = true
 local loopNow = env.NOW
 env.NOW = BASE + 3600
 local tip = field.GetTooltip(core.Fields:GetValue(byID["offline"], field), byID["offline"])
@@ -222,10 +232,12 @@ local cellTexts = {}
 for _, row in ipairs(instance.rows) do
     if row.shown then for _, cell in ipairs(row.dynamicCells or {}) do if cell.shown then cellTexts[cell:GetText()] = true end end end
 end
-Check(cellTexts["上次 42%"] and cellTexts["101%"], "archive cells show live and last percent")
+local ZZZ = "|TInterface\\CharacterFrame\\UI-StateIcon:16:16:0:0:64:64:0:32:0:32|t "
+Check(cellTexts[ZZZ .. "42%"] and cellTexts[ZZZ .. "101%"] and cellTexts["10%"] and cellTexts["0%"], "archive cells: Zzz + percent when resting, plain percent otherwise")
+for text in pairs(cellTexts) do Check(not text:find("上次", 1, true) and not text:find("~", 1, true), "no 上次 / ~ in any cell: " .. text) end
 Check(core:Text("CORE.RESTED_XP") == "双倍经验", "zh resource")
 core.Locale.language = "en"
-Check(core:Text("CORE.RESTED_LAST_PERCENT", 42) == "Last 42%" and core:Text("CORE.RESTED_XP") == "Rested XP", "en resources")
+Check(core:Text("CORE.RESTED_PERCENT", 42) == "42%" and core:Text("CORE.RESTED_XP") == "Rested XP", "en resources")
 core.Locale.language = "zh"
 
 -- 13. Mists: max level falls back to MAX_PLAYER_LEVEL; Retail captures too.
@@ -236,12 +248,16 @@ local mistsSnap = mistsCore.Rested:GetSnapshot(GUID)
 Check(mistsSnap and mistsSnap.maxLevel == 90 and mistsSnap.maxLevelSource == "MAX_PLAYER_LEVEL", "Mists: MAX_PLAYER_LEVEL fallback")
 Check(mistsSnap.traitRank == nil, "no trait annotation outside Forever")
 Check(mistsCore.Fields._definitions["character.rested-xp"], "Mists registers the field")
+Check(mistsCore:GetCapabilityVersion("rested-xp") == 1, "Mists exposes recorded values only")
 local retail = { now = BASE, level = 10, xp = 0, xpMax = 1000, rested = 600, resting = true, zone = "Zone",
     maxLevelAPI = function() return 80 end }
 local _, retailCore = Login("Retail", nil, retail)
 local retailSnap = retailCore.Rested:GetSnapshot(GUID)
 Check(retailSnap and retailSnap.restedXP == 600 and retailSnap.maxLevel == 80 and retailSnap.zone == "Zone", "Retail capture")
 Check(retailCore.Fields._definitions["character.rested-xp"], "Retail registers the field")
+Check(retailCore:GetCapabilityVersion("rested-xp") == 1, "Retail exposes recorded values only")
+local knownOffline = { state = "last", data = { restedXP = 0, xpMax = 400, traitRank = 0, isResting = true, logoutAt = BASE - 28800 } }
+Check(not mistsCore.Rested:EstimateOffline(knownOffline) and not retailCore.Rested:EstimateOffline(knownOffline), "no estimate with another target's rules")
 local noCap = { now = BASE, level = 10, xp = 0, xpMax = 1000, rested = 0, resting = false, zone = "Zone" }
 local _, noCapCore = Login("Mists", nil, noCap)
 Check(noCapCore.Rested:GetSnapshot(GUID).maxLevel == nil, "unknown cap stays nil (never hard-coded)")
@@ -271,7 +287,7 @@ do
         return e, c, ev, fl
     end
     local A, B, C = "Player-6957-RESTEDA", "Player-6957-RESTEDB", "Player-6957-RESTEDC"
-    local a = { now = BASE, level = 25, xp = 3000, xpMax = 12000, rested = 6000, resting = true, zone = "湖畔镇旅店",
+    local a = { now = BASE, level = 25, xp = 3000, xpMax = 12000, rested = 6000, resting = true, trait = 0, zone = "湖畔镇旅店",
         maxLevelAPI = function() return 60 end }
     local ea, ca, eva = LoginAs(A, nil, a)
     Check(ca.Rested:GetSnapshot(A).xpMax == 12000, "A: captured while online")
@@ -293,15 +309,16 @@ do
     saved.characters.seenOrder[C] = 50
 
     -- B logs in: A and C are offline characters.
-    local b = { now = BASE + 3600, level = 12, xp = 100, xpMax = 5000, rested = 1000, resting = false, zone = "暴风城",
+    local b = { now = snapA.logoutAt + 8 * 3600, level = 12, xp = 100, xpMax = 5000, rested = 1000, resting = false, zone = "暴风城",
         maxLevelAPI = function() return 60 end }
-    local eb, cb, evb, flb = LoginAs(B, saved, b)
+    local _, cb, _, flb = LoginAs(B, saved, b)
     Check(cb.Characters:GetCurrentID() == B, "B is the current character")
     local field = cb.Fields._definitions["character.rested-xp"]
     local byID = {}
     for _, character in ipairs(cb.Characters:GetAllCached()) do byID[character.id] = character end
     Check(byID[A] and byID[A].domains and byID[A].domains.rested, "offline A record carries its rested domain in GetAllCached")
-    Check((cb.Fields:FormatValue(byID[A], field)) == "上次 50%", "offline A shows 上次 50%, got " .. tostring((cb.Fields:FormatValue(byID[A], field))))
+    Check((cb.Fields:FormatValue(byID[A], field)) == "55%", "offline A estimates from the last good snapshot and its logout time")
+    Check(field.GetIcon(cb.Fields:GetValue(byID[A], field), byID[A]) == cb.Rested.REST_ICON, "offline A was resting at its last good snapshot: icon")
     Check((cb.Fields:FormatValue(byID[B], field)) == "20%", "current B shows the live percent")
     Check((cb.Fields:FormatValue(byID[C], field)) == "", "C (zeroed by the old build) stays blank, never a fake 0%")
     Check(cb.Rested:IsApplicable(cb.Rested:Describe(byID[A])), "offline A keeps the column applicable")
@@ -310,17 +327,109 @@ do
     for _, row in ipairs(cb.AccountView.frame.instances.characters.rows) do
         if row.shown then for _, cell in ipairs(row.dynamicCells or {}) do if cell.shown then cells[cell:GetText()] = true end end end
     end
-    Check(cells["上次 50%"] and cells["20%"], "archive renders A as 上次 50% while B is current")
+    Check(cells[ZZZ .. "55%"] and cells["20%"], "archive renders A's plain percentage and icon while B is current")
     Check(#cb.Rested:GetCalibrationSamples(C) == 0, "no calibration sample from the zeroed snapshot")
 
     -- C logs in once with the fixed build: its row is repaired.
     local savedB = cb.Defaults:Copy(cb.Database:GetDB())
-    local c = { now = BASE + 7200, level = 6, xp = 50, xpMax = 2000, rested = 1500, resting = true, zone = "狮王之傲旅店",
+    local c = { now = b.now + 3600, level = 6, xp = 50, xpMax = 2000, rested = 1500, resting = true, zone = "狮王之傲旅店",
         maxLevelAPI = function() return 60 end }
     local _, cc = LoginAs(C, savedB, c)
     Check(cc.Rested:GetSnapshot(C).xpMax == 2000, "C repaired on its next login")
     Check(#cc.Rested:GetCalibrationSamples(C) == 0, "zeroed previous snapshot is not a calibration sample")
     Check(cc.Rested:GetSnapshot(A).xpMax == 12000, "A unchanged while C plays")
+
+    -- A logs in after being estimated, spends rested XP and logs out again.
+    a.now, a.rested = c.now + 3600, 6300
+    local er, cr, evr = LoginAs(A, Saved(cc), a)
+    local liveField = cr.Fields._definitions["character.rested-xp"]
+    local function LiveValue() return cr.Fields:GetValue(cr.Characters:GetCurrent(), liveField) end
+    local atLogin = LiveValue()
+    Check(atLogin.state == "live" and not atLogin.estimate and atLogin.percent == 53,
+        "relogin uses the actual 6300 XP from the game in place of the estimate")
+    Check(cr.Rested:GetSnapshot(A).restedXP == 6300 and cr.Rested:GetSnapshot(A).logoutAt == nil,
+        "relogin stores actual XP and clears the previous logout time")
+    er.NOW, a.rested = a.now + 60, 3600
+    evr("UPDATE_EXHAUSTION")
+    Check(LiveValue().percent == 30 and cr.Rested:GetSnapshot(A).restedXP == 3600,
+        "rested XP consumption updates the current row and the saved facts")
+
+    er.NOW, a.rested = er.NOW + 60, 2400
+    evr("PLAYER_LOGOUT")
+    local latest = cr.Rested:GetSnapshot(A)
+    Check(latest.restedXP == 2400 and latest.logoutAt == er.NOW, "logout records the latest actual XP and time")
+    b.now = er.NOW + 8 * 3600
+    local _, nextCore = LoginAs(B, Saved(cr), b)
+    local nextField = nextCore.Fields._definitions["character.rested-xp"]
+    local nextA = nextCore.Characters:Get(A)
+    local nextValue = nextCore.Fields:GetValue(nextA, nextField)
+    Check(nextValue.state == "last" and nextValue.percent == 20 and nextValue.estimate.percent == 25
+        and (nextCore.Fields:FormatValue(nextA, nextField)) == "25%",
+        "next offline estimate adds eight hours of rest to the new 20% baseline")
 end
 
-print("PASS Rested XP stage 1: " .. checks .. " checks")
+-- 16. A different logged-in character sees the offline projection change with
+-- server time. The saved facts and v1 descriptor still report the recorded XP.
+do
+    local elapsed = 8 * 3600
+    local live = { now = BASE + elapsed, level = 6, xp = 200, xpMax = 3600, rested = 0, trait = 3, resting = false }
+    local e, c, _, runTimers = Login("Forever", nil, live)
+    local db = c.Database:GetDB()
+    local field = c.Fields._definitions["character.rested-xp"]
+    local function Offline(id, resting, rank, restedXP, logoutAt)
+        db.characters.byID[id] = { id = id, name = id, realm = "", level = 6, seenOrder = #c.Characters:GetAll() + 1,
+            domains = { rested = { schemaVersion = 1, state = "known", updatedAt = BASE, revision = 1, data = {
+                restedXP = restedXP, xpMax = 3600, isResting = resting, traitRank = rank,
+                level = 6, snapshotAt = BASE, logoutAt = logoutAt,
+            } } } }
+        db.characters.seenOrder[id] = db.characters.byID[id].seenOrder
+        c.Characters:InvalidateAllCache()
+        return db.characters.byID[id]
+    end
+    local inn = Offline("Inn", true, 0, 0, BASE)
+    local outdoors = Offline("Outdoors", false, 0, 0, BASE)
+    local trait = Offline("Trait", true, 5, 0, nil)
+    local legacy = Offline("Legacy", true, nil, 0, BASE)
+    local overCap = Offline("Over cap", true, 0, 5600, BASE)
+    local future = Offline("Future", true, 0, 0, BASE + elapsed + 1)
+    local function Value(character) return c.Fields:GetValue(character, field) end
+    Check(c:GetCapabilityVersion("rested-xp") == 2, "Forever exposes the projection API")
+    Check(Value(inn).estimate.amount == 180 and (c.Fields:FormatValue(inn, field)) == "5%", "offline at an inn: 0% grows to 5% in 8 hours")
+    Check(Value(outdoors).estimate.amount == 45 and not Value(outdoors).resting, "outdoors accrue at one quarter of the inn rate")
+    Check(Value(trait).estimate.amount == 216 and Value(trait).logoutEstimated, "rank 5 applies +20% and missing logout uses snapshot time")
+    Check(not Value(legacy).estimate and (c.Fields:FormatValue(legacy, field)) == "0%", "old snapshots without a recorded rank keep recorded XP")
+    Check(not Value(future).estimate, "no positive elapsed time yet")
+    Check(Value(overCap).estimate.amount == 5600, "estimate does not cut a native value above the model cap")
+    local actual = c.Rested:Describe(inn)
+    Check(actual.state == "last" and actual.percent == 0 and c.Rested:GetSnapshot("Inn").restedXP == 0, "v1 descriptor and saved snapshot remain actual")
+    Check(not Value(db.characters.byID[GUID]).estimate and (c.Fields:FormatValue(db.characters.byID[GUID], field)) == "0%", "current character still shows actual XP")
+    local tooltip = table.concat(field.GetTooltip(Value(inn)), "\n")
+    Check(tooltip:find("双倍经验 0 / 本级经验 3600（0%）", 1, true)
+        and tooltip:find("当前估算：180 经验（5%）", 1, true), "Chinese tooltip separates recorded and estimated XP")
+    c.Locale.language = "en"
+    Check(table.concat(field.GetTooltip(Value(inn)), "\n"):find("Estimated now: 180 XP (5%)", 1, true), "English tooltip labels the estimate")
+    c.Locale.language = "zh"
+
+    local function ArchiveShows(expected)
+        local instance = c.AccountView.frame.instances.characters
+        for _, row in ipairs(instance.rows) do
+            if row.shown then
+                for _, cell in ipairs(row.dynamicCells or {}) do
+                    if cell.shown and cell:GetText() == ZZZ .. expected then return true end
+                end
+            end
+        end
+        return false
+    end
+    e.UIParent:Show()
+    c.AccountView:Toggle("characters"); runTimers()
+    Check(ArchiveShows("5%"), "main archive shows a plain percentage with its rest icon")
+    e.NOW = BASE + elapsed * 2
+    runTimers(); runTimers()
+    Check(ArchiveShows("10%"), "periodic capture refreshes an archive that stays open")
+    e.NOW = BASE + 20 * 86400
+    Check(Value(inn).estimate.percent == 150 and Value(trait).estimate.percent == 180, "offline accumulation stops at the rank-adjusted cap")
+    Check(c.Rested:GetSnapshot("Inn").restedXP == 0, "time and repeated reads never write estimated XP")
+end
+
+print("PASS Rested XP: " .. checks .. " checks")

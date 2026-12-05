@@ -249,6 +249,16 @@ local function ArchiveFieldText(character, field, snapshot)
     return Core.Fields:FormatValue(character, field, snapshot)
 end
 
+-- Field icons are a texture path (whole 64x64 file) or { file, coords =
+-- { left, right, top, bottom } } in pixels of a 64x64 sheet.
+local function IconMarkup(icon)
+    if type(icon) == "table" and icon.file then
+        local c = icon.coords or { 0, 64, 0, 64 }
+        return string.format("|T%s:16:16:0:0:64:64:%d:%d:%d:%d|t", icon.file, c[1], c[2], c[3], c[4])
+    end
+    return "|T" .. tostring(icon) .. ":16:16:0:0:64:64|t"
+end
+
 local function ArchiveCharacters(context)
     local preview = context and context.preview == true
     local archive = ArchiveSettings()
@@ -293,10 +303,11 @@ local function GetArchiveColumnWidths(fields, characters, snapshot)
     snapshot = snapshot or (Core.ArchiveFields and Core.ArchiveFields:Read(characters, fields))
     for index, field in ipairs(fields) do
         widths[index] = math.max(math.min(field.width, field.maxWidth or field.width), Theme:MeasureText(Theme.Font.body, field.title) + 12)
-        if field.formatKind == "money" then
+        if field.formatKind == "money" or field.GetIcon then
             for _, character in ipairs(characters) do
-                local text = ArchiveFieldText(character, field, snapshot)
-                widths[index] = math.max(widths[index], Theme:MeasureText(Theme.Font.body, text) + 12)
+                local text, value = ArchiveFieldText(character, field, snapshot)
+                local icon = field.GetIcon and text ~= "—" and field.GetIcon(value, character)
+                widths[index] = math.max(widths[index], Theme:MeasureText(Theme.Font.body, text) + 12 + (icon and 20 or 0))
             end
         end
     end
@@ -466,7 +477,7 @@ local function RefreshCharacters(parent, context)
             local text, value = ArchiveFieldText(character, field, providerSnapshot)
             local icon = field.GetIcon and field.GetIcon(value, character)
             if icon and text ~= "—" then
-                cell:SetText("|T" .. tostring(icon) .. ":16:16:0:0:64:64|t " .. text)
+                cell:SetText(IconMarkup(icon) .. " " .. text)
             else
                 cell:SetText(text)
             end

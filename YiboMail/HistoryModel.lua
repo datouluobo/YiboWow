@@ -12,6 +12,7 @@ function History:HasHistory(character)
 end
 function History:Query(context, options)
     options = options or {}
+    local hasRealms = not (Addon.Target and Addon.Target.mailHasRealms == false)
     local result, query = {}, string.lower((options.search or ""):match("^%s*(.-)%s*$"))
     local now = Addon:Now()
     local since = (tonumber(options.days) or 0) > 0 and now - options.days * 86400 or nil
@@ -54,6 +55,7 @@ function History:Query(context, options)
                     if wanted then
                         local address = record.recipient or mail.sender
                         local sameRole = type(address) == "string" and (address == wanted.name or address == (wanted.name .. "-" .. (wanted.realm or "")))
+                        if not hasRealms then sameRole = Addon.Recipients:Key(address) == Addon.Recipients:Key(wanted.name) end
                         participantMatch = sameRole and (options.direction == "either"
                             or (options.direction == "to" and record.recipient ~= nil)
                             or (options.direction == "from" and record.recipient == nil))
@@ -64,7 +66,8 @@ function History:Query(context, options)
                 if state == "discovered" or (state == "unverified" and (options.result ~= "unverified" or record.cacheProjection)) then validTime = false end
                 local match = query == ""
                 if not match and not filtered and not contentFiltered and not filteredResult and participantMatch and validTime then
-                    local parts = { character.name or "", character.realm or "", counterpart, subject, displayName or "" }
+                    local parts = { character.name or "", counterpart, subject, displayName or "" }
+                    if hasRealms then table.insert(parts, 2, character.realm or "") end
                     for _, item in ipairs(items) do parts[#parts + 1] = Addon.ViewModel:AttachmentName(item); parts[#parts + 1] = tostring(item.currencyID or item.itemID or "") end
                     match = string.lower(table.concat(parts, " ")):find(query, 1, true) ~= nil
                 end

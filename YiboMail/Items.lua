@@ -48,9 +48,8 @@ local function TransferIndex(characters, directorySignature)
         cache = { directorySignature = directorySignature, byID = {} }; Items.transferEvidence = cache
     end
     for _, character in ipairs(characters) do
-        if character.name and character.realm then
-            addresses[Addon.Recipients:Key(character.name .. "-" .. character.realm)] = character
-        end
+        local address = Addon.Recipients:CharacterAddress(character)
+        if address then addresses[Addon.Recipients:Key(address)] = character end
     end
     local function Resolve(address, realm)
         if type(address) ~= "string" then return end
@@ -358,6 +357,7 @@ local function Resolve(scope)
         return result
     end
     if scope.mode ~= "account" and scope.mode ~= "realm" then return nil, "invalid-scope" end
+    if scope.mode == "realm" and Addon.Target and Addon.Target.mailHasRealms == false then return nil, "scope-not-supported" end
     if scope.mode == "realm" and (type(scope.realm) ~= "string" or scope.realm == "") then return nil, "invalid-scope" end
     local result = {}
     for _, character in ipairs(core.AccountView:GetVisibleCharacters({ identityOnly = true })) do

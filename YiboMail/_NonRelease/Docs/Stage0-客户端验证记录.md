@@ -6,7 +6,7 @@
 
 > 2026-09-30 探针准备状态：独立的 `YiboMailStage0Probe 0.1.0` 已加入 `/ymp watch on|off` 只读观察。它记录脱敏邮件签名重复组、连续扫描差异、邮箱隐藏后的残留读数，以及玩家在原生邮箱手动操作时调用的函数与随后刷新。以下场景仍未取得新的客户端证据，状态不因此改为已验证。
 
-客户端采样使用仓库内的 [YiboMailStage0Probe](../../../_NonRelease/YiboMailStage0Probe/README.md)。诊断结果写入独立 SavedVariables；邮件发件人和主题仅保存长度与哈希，正文不读取。
+客户端采样使用仓库内的 YiboMailStage0Probe（`../../../_NonRelease/YiboMailStage0Probe/README.md`，原件不在当前工作树）。诊断结果写入独立 SavedVariables；邮件发件人和主题仅保存长度与哈希，正文不读取。
 
 ## 1. 已由仓库确认
 

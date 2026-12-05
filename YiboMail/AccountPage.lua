@@ -159,10 +159,11 @@ local function Summary(character, context)
 
     local severity = counts.expired > 0 and 3 or (counts.urgent > 0 and 2 or (counts.soon > 0 and 1 or 0))
     local current = Core.Characters:GetCurrent({ identityOnly = true })
+    local hasRealms = not (Addon.Target and Addon.Target.mailHasRealms == false)
     local referenceRealm = context and context.scope and context.scope:match("^realm:(.+)$") or (current and current.realm)
     local name = Core.Characters:FormatName(character, { nameMode = "short" }) or Addon:T("UI.TEXT_0400")
     local identity = Core.Characters:FormatName(character, { nameMode = "short",
-        realmMode = referenceRealm and "sameRealm" or "full", referenceRealm = referenceRealm })
+        realmMode = hasRealms and (referenceRealm and "sameRealm" or "full") or "omit", referenceRealm = referenceRealm })
     return {
         character = name,
         realm = identity and identity ~= name and character.realm or "",
@@ -629,7 +630,7 @@ function Page:Register()
         defaultEnabled = true,
         previewEnabled = true,
         settings = Addon.AccountSettings:GetDefinition(),
-        scope = { mode = "realms", allTitle = Addon:T("UI.TEXT_0311") },
+        scope = not (Addon.Target and Addon.Target.mailHasRealms == false) and { mode = "realms", allTitle = Addon:T("UI.TEXT_0311") } or nil,
         previewCharacterLimit = false,
         HasCharacterSnapshot = function(character) return Page:HasSnapshot(character) or Addon.HistoryModel:HasHistory(character) end,
         GetEligibleCharacters = function(characters, baseContext)

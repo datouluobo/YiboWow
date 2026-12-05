@@ -31,7 +31,7 @@ Provider注册形状：
 }
 ```
 
-字段值为非负有限数值；known可显示确认零；stale显示历史值并加`~`；unknown/unavailable、缺失、错误或不合规值显示`?`，不回退Core旧业务数据。sourceID必须与描述符providerID一致。observedAt由来源负责解释，Core不把generatedAt当采集时间。Currency的金币单位为铜币，状态与Currency主表一致。
+字段值为非负有限数值；known可显示确认零；stale显示历史值（Core 1.23.0／0.13.0／0.12.0 起不再加`~`：离线值默认即上次记录；`ArchiveFields:FormatValue` 第三个返回值仍给出 state）；unknown/unavailable、缺失、错误或不合规值显示`?`，不回退Core旧业务数据。sourceID必须与描述符providerID一致。observedAt由来源负责解释，Core不把generatedAt当采集时间。Currency的金币单位为铜币，状态与Currency主表一致。
 
 Core `Fields:GetByConsumer("character-archive")` 合并静态与业务字段，保持既有静态调用兼容；`Fields:FormatValue(character,field,batch?)` 复用一次批量读模型。完整档案与悬停绘制按提供者批量读取，逐格绘制不重复查询；查询只读取缓存，不执行业务采集。
 

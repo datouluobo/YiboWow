@@ -48,8 +48,10 @@ function U:Create()
         if edit:GetText() ~= "" then edit:SetText("") else U:Hide() end
     end)
     p.search:SetScript("OnEnterPressed", function(edit) if not IME(edit) then edit:ClearFocus() end end)
-    p.filter = Button(Addon:T("UI.TEXT_0396"), function() U.realmMode = not U.realmMode; U.page = 1; U:Refresh() end)
-    p.filter:SetPoint("TOPLEFT", GAP, -40); p.filter:SetPoint("TOPRIGHT", -GAP, -40)
+    if R.hasRealms then
+        p.filter = Button(Addon:T("UI.TEXT_0396"), function() U.realmMode = not U.realmMode; U.page = 1; U:Refresh() end)
+        p.filter:SetPoint("TOPLEFT", GAP, -40); p.filter:SetPoint("TOPRIGHT", -GAP, -40)
+    end
     p.rows = {}
     p.prev = Button("‹", function() U.page = U.page - 1; U:Refresh() end)
     p.prev:SetWidth(32); p.prev:SetPoint("BOTTOMLEFT", GAP, FOOT)
@@ -151,7 +153,7 @@ end
 function U:Entries()
     local query = self.popup.search:GetText()
     local searching = query:match("%S")
-    if self.realmMode then
+    if R.hasRealms and self.realmMode then
         local entries = { { label = Addon:T("UI.TEXT_0135"), chooseRealm = true } }; local seen = {}
         for _, source in ipairs(R.sources) do
             if Addon:IsRecipientSourceVisible(source.id) and (searching or source.id == self.source) then
@@ -251,7 +253,8 @@ function U:Refresh()
         local factor = anchor:GetEffectiveScale() / UIParent:GetEffectiveScale()
         left, right, top, bottom = left * factor, right * factor, top * factor, bottom * factor
     end
-    local header = self.source and 74 or 40
+    local showRealmFilter = p.filter and self.source ~= nil
+    local header = showRealmFilter and 74 or 40
     local availableDown, availableUp = bottom - 12, screenHeight - top - 12
     local upward = not self.slot and availableDown < maxHeight and availableUp > availableDown
     if not self.slot then maxHeight = math.min(maxHeight, math.max(availableDown, availableUp)) end
@@ -296,8 +299,10 @@ function U:Refresh()
     p.search:SetPoint("TOPLEFT", self.source and GAP or 72, -GAP)
     p.search:SetPoint("TOPRIGHT", p.close, "TOPLEFT", -GAP, 0)
     p.manage:SetWidth(math.min(64, math.floor(width * 0.34)))
-    p.filter:SetShown(self.source ~= nil)
-    p.filter:SetText(self.realmMode and Addon:T("UI.TEXT_0076") or Addon:T("UI.TEXT_0395") .. R:Escape(self.realm or Addon:T("UI.TEXT_0132")))
+    if p.filter then
+        p.filter:SetShown(showRealmFilter)
+        p.filter:SetText(self.realmMode and Addon:T("UI.TEXT_0076") or Addon:T("UI.TEXT_0395") .. R:Escape(self.realm or Addon:T("UI.TEXT_0132")))
+    end
     for index = 1, visible do
         local row = p.rows[index]
         if not row then
@@ -314,7 +319,7 @@ function U:Refresh()
                 GameTooltip:SetOwner(control, "ANCHOR_RIGHT"); GameTooltip:SetText((R:Escape(Addon.Compose:NativeRecipient(entry.address))))
                 if entry.sources then GameTooltip:AddLine(table.concat(entry.sources, Addon:T("UI.TEXT_0078")), 0.8, 0.85, 0.83, true) end
                 if entry.friendSource then
-                    GameTooltip:AddLine(Addon:T("RECIPIENT.WOW_FRIEND"), 0.8, 0.85, 0.83, true)
+                    GameTooltip:AddLine(Addon:T(entry.friendSource == "bnet" and "RECIPIENT.BNET_FRIEND" or "RECIPIENT.WOW_FRIEND"), 0.8, 0.85, 0.83, true)
                 end
                 if Addon.Target and Addon.Target.id == "Forever" then
                     local faction = R:GetFaction(entry.address)
@@ -334,7 +339,7 @@ function U:Refresh()
         local entry = entries[first + index - 1] or { label = Addon:T("UI.TEXT_0380"), disabled = true }
         row.entry = entry; row:ClearAllPoints(); row:SetPoint("TOPLEFT", GAP, -(header + (index - 1) * ROW))
         local text = entry.address and R:Label(entry) or R:Escape(entry.label) .. (entry.source and " ›" or "")
-        if entry.friendSource then text = Addon:T("RECIPIENT.ROW_WOW_FRIEND", text) end
+        if entry.friendSource then text = Addon:T(entry.friendSource == "bnet" and "RECIPIENT.ROW_BNET_FRIEND" or "RECIPIENT.ROW_WOW_FRIEND", text) end
         row:SetWidth(width - GAP * 2); row:SetText(text)
         row:SetEnabled(not entry.disabled); row:SetState(entry.disabled and "disabled" or "default"); row:Show()
     end

@@ -1,7 +1,8 @@
 local Addon = {}
 _G.YiboMail = Addon
-Addon.NAME, Addon.VERSION, Addon.API_VERSION = "YiboMail", "1.5.1-api1", 1
-Addon.REQUIRED_CORE_API = 14
+Addon.NAME, Addon.VERSION, Addon.API_VERSION = "YiboMail", "1.6.0-api1", 1
+-- API15: adaptive-choice:2 (owner roster ↔ character dropdown).
+Addon.REQUIRED_CORE_API = 15
 Addon.INBOX_QUERY_SCOPE = "account"
 Addon.STABLE_INBOX_LIMIT = 100
 Addon.CLIENT_SUPPORTED = not (type(WOW_PROJECT_CAMELOT) == "number" and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT)

@@ -15,6 +15,7 @@ local Kit = AccountView._settingsKit
 local BOX = 16            -- checkbox square
 local CELL_PAD = 12       -- breathing room around a centred checkbox
 local TITLE_MIN = 72      -- below this the title column truncates (tooltip keeps the full name)
+local BLOCK_MIN_ROWS = 4  -- a side-by-side block holds at least this many rows
 local CHANNELS = { "minimap", "broker", "builtinBar" }
 local HEADER_KEYS = { "ENTRY.HEADER_PAGE", "ENTRY.HEADER_SHOW", "ENTRY.CHANNEL_MINIMAP", "ENTRY.HEADER_BROKER", "ENTRY.HEADER_BAR" }
 
@@ -204,8 +205,33 @@ Kit.pages.entries = {
         end
         local rows, settingsOnly = Rows()
         local columns = Columns(form, rows)
-        Header(form, columns)
-        for _, item in ipairs(rows) do TableRow(form, item, columns, barEnabled) end
+        -- The table is only as wide as its measured columns.  When the pane
+        -- holds two or more copies side by side, the rows flow into blocks
+        -- (reading down, then across), each with its own header, instead of
+        -- one long table beside an empty right half.  A row (page + its four
+        -- switches + note) never splits.
+        local gap = Theme.Space.xl
+        local blocks = math.max(1, math.floor((form.width + gap) / (columns.total + gap)))
+        blocks = math.min(blocks, math.max(1, math.floor(#rows / BLOCK_MIN_ROWS)))
+        if blocks <= 1 then
+            Header(form, columns)
+            for _, item in ipairs(rows) do TableRow(form, item, columns, barEnabled) end
+        else
+            local perBlock = math.ceil(#rows / blocks)
+            local blockWidth = math.floor((form.width - gap * (blocks - 1)) / blocks)
+            local top, subs = form.y, {}
+            for block = 1, blocks do
+                local sub = form:Sub((block - 1) * (blockWidth + gap), blockWidth)
+                sub.y = top
+                local blockColumns = Columns(sub, rows)
+                Header(sub, blockColumns)
+                for index = (block - 1) * perBlock + 1, math.min(#rows, block * perBlock) do
+                    TableRow(sub, rows[index], blockColumns, barEnabled)
+                end
+                subs[#subs + 1] = sub
+            end
+            form:Join(unpack(subs))
+        end
         if #rows == 1 then form:Note(Core:Text("CORE.NO_BUSINESS_ADDONS_REGISTERED")) end
         if #settingsOnly > 0 then
             local names = {}

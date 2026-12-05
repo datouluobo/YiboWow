@@ -15,10 +15,14 @@ local function FormatDetails(game)
         game.ruleset or Core:Text("FRIENDS.RULESET_UNKNOWN"), Core:Text(faction))
 end
 
-local function FriendCardDetails(card)
+function UI:DescribeAccount(account)
     if not UI:IsEnabled() then return end
-    local account = card.elementData and card.elementData.accountInfo
     return FormatDetails(Presence:DescribeGame(account and account.gameAccountInfo))
+end
+
+local function FriendCardDetails(card)
+    local account = card.elementData and card.elementData.accountInfo
+    return UI:DescribeAccount(account)
 end
 
 local function LayoutFriendCard(card)
@@ -76,6 +80,7 @@ end
 
 function UI:Install()
     if not hooksecurefunc then return end
+    if self.customList then self.customList:Install() end
     local social = _G.SocialUIFrame
     local list = social and social.FriendsList
     if not self.scrollBox and list and list.ScrollBox and ScrollUtil then
@@ -90,8 +95,21 @@ function UI:Install()
     end
 end
 
+function UI:GetDisplayStatus()
+    if self.customList and self.customList:IsActive() then return "shown" end
+    local box = self.scrollBox
+    if box then
+        local alpha = box.GetAlpha and box:GetAlpha()
+        if type(alpha) == "number" and alpha <= 0.01 then return "covered" end
+        return "shown"
+    end
+    if self.legacyHook then return "shown" end
+    return "not-loaded"
+end
+
 function UI:SetEnabled(enabled)
     Core.db.settings.showFriendPresence = enabled
+    if self.customList then self.customList:Refresh() end
     if self.scrollBox then
         self.scrollBox:ForEachFrame(function(card)
             if card.yiboCoreFriendDetails then card:LayoutScaledContent() end

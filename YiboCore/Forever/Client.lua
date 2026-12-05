@@ -7,8 +7,8 @@ local names = { GUID = "UnitGUID", Name = "UnitName", Realm = "GetRealmName", Cl
 local maxLevel = Core._private.CreateMaxLevelReader({ "GetMaxLevelForPlayerExpansion", "GetMaxPlayerLevel", "MAX_PLAYER_LEVEL" })
 
 -- Legacy adventure-tree node of 「精神抖擞」 (YiboLegacy client evidence,
--- build 71139: node 110301, spell 1225478). Annotation for rested calibration
--- only; nil whenever the native tree is unavailable or has staged changes.
+-- build 71139: node 110301, spell 1225478). Nil whenever the native tree is
+-- unavailable or has staged changes.
 local RESTED_TRAIT_NODE = 110301
 local function ReadRestedTrait()
     local legacy = Constants and Constants.LegacyConsts

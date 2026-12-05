@@ -205,6 +205,31 @@ function Form:Sub(x, width)
         labelWidth = self.labelWidth }, Form)
 end
 
+-- Renders independent sections side by side when every one keeps at least
+-- `minWidth` (measured by the caller from its labels and controls); one
+-- after another otherwise.  Each section is a complete semantic group
+-- (heading, controls, notes) and never splits across columns.  Returns the
+-- number of columns used.
+function Form:Sections(minWidth, renderers)
+    local list = {}
+    for _, render in ipairs(renderers) do if render then list[#list + 1] = render end end
+    local count, gap = #list, Theme.Space.lg
+    if count < 2 or self.width < count * minWidth + (count - 1) * gap then
+        for _, render in ipairs(list) do render(self) end
+        return 1
+    end
+    local width = math.floor((self.width - (count - 1) * gap) / count)
+    local top, subs = self.y, {}
+    for index, render in ipairs(list) do
+        local sub = self:Sub((index - 1) * (width + gap), width)
+        sub.y = top
+        render(sub)
+        subs[index] = sub
+    end
+    self:Join(unpack(subs))
+    return count
+end
+
 function Form:Join(...)
     for index = 1, select("#", ...) do
         local sub = select(index, ...)
@@ -399,15 +424,27 @@ function Form:Input(label, value, onCommit, settings)
     return row
 end
 
--- A flowing row of buttons.  Each button is its own pooled row so tests and
--- tooling can find it by label; buttons wrap as a group when space runs out.
-function Form:Buttons(items)
-    local x, placed = 0, {}
+-- Ordinary buttons wrap. A right-aligned toolbar shares one row.
+function Form:Buttons(items, rightAligned)
+    local x, placed, widths = 0, {}, {}
+    if rightAligned then
+        local total, count = 0, 0
+        for _, item in ipairs(items) do
+            if item then
+                local width = Kit:Measure(item.label) + Theme.Space.md
+                widths[item], total, count = width, total + width, count + 1
+            end
+        end
+        local available = self.width - math.max(0, count - 1) * Kit.GAP
+        local scale = total > available and available / total or 1
+        for item, width in pairs(widths) do widths[item] = width * scale end
+        x = math.max(0, available - total)
+    end
     for _, item in ipairs(items) do
         if item then
             local row = self:Take("button")
-            local width = math.min(self.width, math.max(item.minWidth or 88, Kit:Measure(item.label) + 28))
-            if x > 0 and x + width > self.width then
+            local width = widths[item] or math.min(self.width, math.max(item.minWidth or 88, Kit:Measure(item.label) + 28))
+            if not rightAligned and x > 0 and x + width > self.width then
                 self:Advance(Kit.ROW)
                 x = 0
             end
@@ -418,6 +455,7 @@ function Form:Buttons(items)
             row:EnableMouse(enabled)
             row:SetState(enabled and (item.selected and "selected" or "default") or "disabled")
             row.settingKey = item.key
+            if item.hint then Theme:BindTooltip(row, item.label, { item.hint }) else Theme:ClearTooltip(row) end
             local onClick = item.onClick
             row:SetScript("OnClick", function(control)
                 if control.state == "disabled" then return end

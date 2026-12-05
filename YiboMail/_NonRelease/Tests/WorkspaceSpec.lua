@@ -123,6 +123,7 @@ dofile("YiboCore/Data/Characters.lua")
 characterAPI.FormatName = YiboCore.Characters.FormatName; YiboCore.Characters = characterAPI
 local definition
 YiboCore.Events = { Register = function() end }
+dofile("YiboCore/Util/CharacterOrder.lua")
 dofile("YiboCore/UI/AccountView.lua")
 YiboCore.AccountView.NotifyPageChanged = function() end
 YiboCore.AccountView.RegisterPage = function(_, _, page) definition = page; return true end
@@ -288,6 +289,10 @@ Click(root.tabs.buttons.inbox)
 assert(root.list:GetHeight() > 0 and not root.previous:IsShown() and not root.next:IsShown())
 assert(root.ownerPicker:IsShown() and not root.owners:IsShown() and root.ownerPicker.value == inbox.character,
     "compact Mail uses a role dropdown bound to the same inbox selection")
+-- 1.5.2: the switch is the Core character choice (adaptive-choice:2).
+assert(root.ownerPicker.choiceKind == "character" and root.ownerPicker:GetMode() == "dropdown"
+    and root.ownerPicker.dropdown:IsShown() and root.ownerPicker.dropdown.kind == "character",
+    "compact Mail uses the Core character choice in dropdown mode")
 assert(root.ownerRows[1].kind == "character" and root.historyCharacter.kind == "character"
     and root.source.kind == "secondary", "mail role selectors use their dedicated style")
 local filterY = root.source.points[1][3]
@@ -305,6 +310,7 @@ local matchingID = root.data[1] and root.data[1].id
 host:SetSize(1100, 620); Addon.AccountPage:Refresh(host, context)
 assert(inbox.anchor == matchingID)
 assert(not root.ownerPicker:IsShown() and root.owners:IsShown(), "wide Mail restores the role roster")
+assert(root.ownerPicker:GetMode() == "list", "wide Mail puts the Core character choice in list mode")
 Click(root.tabs.buttons.history); assert(root.search:GetText() == "Friend" and root.total == 1)
 assert(nativeCalls == 0)
 -- More than 20 roles are available through height-based overview and paged history filters.
@@ -537,7 +543,7 @@ for _, callback in ipairs(callbacks) do callback() end
 assert(scroll.ScrollBar:IsShown() and scroll:GetVerticalScroll() == 80)
 C_Timer = nil
 -- The real settings workbench must ignore stale native ranges from pooled controls.
-dofile("YiboCore/UI/AccountPages/SettingsWorkbench.lua")
+dofile("YiboCore/_NonRelease/Tests/LoadSettingsPages.lua")
 local workbench = Frame(UIParent)
 local settingsPage = YiboCore.AccountView._pages.settings
 settingsPage.Create(workbench); workbench.scroll:SetSize(1000, 800)

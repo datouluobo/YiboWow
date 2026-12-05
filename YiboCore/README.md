@@ -1,6 +1,6 @@
 # 多角色总管（YiboCore）
 
-源码版本为 MoP **1.22.0**、无限服 **0.12.2**、正式服 **0.11.0**，公开接口基线为 **API15**。源码目标分别使用 `YiboCore_Mists.toc`、`YiboCore_Forever.toc` 和 `YiboCore_Mainline.toc`。能力和验收见[公共能力迁移台账](Docs/Core-公共能力迁移台账.md)、[更新日志](CHANGELOG.md)及[无限服验收台账](../Docs/无限服适配与发布验收台账.md)。
+源码版本为 MoP **1.24.0**、无限服 **0.14.0**、正式服 **0.13.0**，公开接口基线为 **API15**。源码目标分别使用 `YiboCore_Mists.toc`、`YiboCore_Forever.toc` 和 `YiboCore_Mainline.toc`。能力和验收见[公共能力迁移台账](Docs/Core-公共能力迁移台账.md)、[更新日志](CHANGELOG.md)及[无限服验收台账](../Docs/无限服适配与发布验收台账.md)。
 
 ## 早期发布与迁移基线
 

@@ -294,7 +294,7 @@ function U:Drop(contact)
     local address = contact.address
     if self.active then
         if ClearCursor then ClearCursor() end
-        local allowed, reason = Addon.Recipients:CheckRuleRealm(address)
+        local allowed, reason = Addon.Recipients:CheckRuleAddress(address)
         if not allowed then
             Addon.RuleSendController.notice = reason; U:Refresh(); return
         end
@@ -317,9 +317,9 @@ function U:Drop(contact)
         local revision = Addon.db.sendRuleRevision
         Addon.Core.ItemConfirmation:Show({ text = text,
             IsCurrent = function() return Addon.db.sendRuleRevision == revision
-                and Addon.Recipients:CheckRuleRealm(address) == true end,
+                and Addon.Recipients:CheckRuleAddress(address) == true end,
             OnAccept = function()
-                local allowed, reason = Addon.Recipients:CheckRuleRealm(address)
+                local allowed, reason = Addon.Recipients:CheckRuleAddress(address)
                 if not allowed then
                     Addon.RuleSendController.notice = reason; U:Refresh(); return
                 end

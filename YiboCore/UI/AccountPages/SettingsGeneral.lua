@@ -61,36 +61,53 @@ Kit.pages.general = {
         for _, page in ipairs(AccountView:GetPreviewPageOptions()) do
             previewOptions[#previewOptions + 1] = { value = page.id, label = page.title }
         end
-        form:LabelWidth({ Core:Text("LANGUAGE.TITLE"), Core:Text("SETTINGS.CORE_HOVER_PAGE") }, 180)
-        form:Heading(Core:Text("SETTINGS.SECTION_LANGUAGE"), "language")
-        form:Dropdown(Core:Text("LANGUAGE.TITLE"), Core.Locale:GetPreference(), {
-            { value = "auto", label = Core:Text("LANGUAGE.AUTO") },
-            { value = "zh", label = Core:Text("LANGUAGE.CHINESE") },
-            { value = "en", label = Core:Text("LANGUAGE.ENGLISH") },
-        }, function(value) Core.Locale:SetPreference(value) end, { key = "language" })
-        if Core.Locale:IsReloadPending() then
-            form:Note(Core:Text("LANGUAGE.PENDING"), COLORS.warning)
-            form:Buttons({ { label = Core:Text("LANGUAGE.RELOAD"), kind = "primary", onClick = function() ReloadUI() end, key = "reload" } })
-        elseif Core.Locale:GetPreference() == "auto" then
-            form:Note(Core:Text("LANGUAGE.ACTIVE", Core:Text(Core.Locale:GetLanguage() == "zh" and "LANGUAGE.CHINESE" or "LANGUAGE.ENGLISH")))
+        local languageLabel, hoverLabel = Core:Text("LANGUAGE.TITLE"), Core:Text("SETTINGS.CORE_HOVER_PAGE")
+        local function Language(section)
+            section:LabelWidth({ languageLabel }, 140)
+            section:Heading(Core:Text("SETTINGS.SECTION_LANGUAGE"), "language")
+            section:Dropdown(languageLabel, Core.Locale:GetPreference(), {
+                { value = "auto", label = Core:Text("LANGUAGE.AUTO") },
+                { value = "zh", label = Core:Text("LANGUAGE.CHINESE") },
+                { value = "en", label = Core:Text("LANGUAGE.ENGLISH") },
+            }, function(value) Core.Locale:SetPreference(value) end, { key = "language" })
+            if Core.Locale:IsReloadPending() then
+                section:Note(Core:Text("LANGUAGE.PENDING"), COLORS.warning)
+                section:Buttons({ { label = Core:Text("LANGUAGE.RELOAD"), kind = "primary", onClick = function() ReloadUI() end, key = "reload" } })
+            elseif Core.Locale:GetPreference() == "auto" then
+                section:Note(Core:Text("LANGUAGE.ACTIVE", Core:Text(Core.Locale:GetLanguage() == "zh" and "LANGUAGE.CHINESE" or "LANGUAGE.ENGLISH")))
+            end
+            section:Note(Core:Text("LANGUAGE.DESCRIPTION"))
         end
-        form:Note(Core:Text("LANGUAGE.DESCRIPTION"))
-
-        form:Heading(Core:Text("SETTINGS.SECTION_HOVER"), "hover")
-        form:Check(Core:Text("ENTRY.HOVER_MAIN"), settings.entry.showPreviewWhileMainWindowOpen,
-            function(value) settings.entry.showPreviewWhileMainWindowOpen = value end, { key = "entry.showPreviewWhileMainWindowOpen" })
-        form:Dropdown(Core:Text("SETTINGS.CORE_HOVER_PAGE"), AccountView:GetPreviewPage().id, previewOptions,
-            function(pageID) settings.entry.previewPageID = pageID end, { key = "entry.previewPageID" })
-        form:Note(Core:Text("SETTINGS.CORE_HOVER_PAGE_NOTE"))
-
-        form:Heading(Core:Text("SETTINGS.SECTION_INTEGRATIONS"), "integrations")
+        local function Hover(section)
+            section:LabelWidth({ hoverLabel }, 140)
+            section:Heading(Core:Text("SETTINGS.SECTION_HOVER"), "hover")
+            section:Check(Core:Text("ENTRY.HOVER_MAIN"), settings.entry.showPreviewWhileMainWindowOpen,
+                function(value) settings.entry.showPreviewWhileMainWindowOpen = value end, { key = "entry.showPreviewWhileMainWindowOpen" })
+            section:Dropdown(hoverLabel, AccountView:GetPreviewPage().id, previewOptions,
+                function(pageID) settings.entry.previewPageID = pageID end, { key = "entry.previewPageID" })
+            section:Note(Core:Text("SETTINGS.CORE_HOVER_PAGE_NOTE"))
+        end
         -- Friend presence is optional per target/client; omit the switch when absent.
         local friends = Core._private and Core._private.friendPresenceUI
-        if friends then
-            form:Check(Core:Text("FRIENDS.SHOW_PRESENCE"), friends:IsEnabled(), function(value) friends:SetEnabled(value) end,
+        local function Integrations(section)
+            section:Heading(Core:Text("SETTINGS.SECTION_INTEGRATIONS"), "integrations")
+            section:Check(Core:Text("FRIENDS.SHOW_PRESENCE"), friends:IsEnabled(), function(value) friends:SetEnabled(value) end,
                 { key = "showFriendPresence" })
+            -- Another addon may draw its own friends list over Blizzard's
+            -- cards; the switch then has nothing visible to label.
+            if friends:IsEnabled() and friends.GetDisplayStatus and friends:GetDisplayStatus() == "covered" then
+                section:Note(Core:Text("FRIENDS.PRESENCE_COVERED"), COLORS.warning).settingKey = "showFriendPresence.covered"
+            end
         end
-        ActionCenterSection(form)
+        local actionCenter = Core.Addons:IsFeatureAvailable("action-center") and ActionCenterSection or nil
+        -- Measured column minimum: the widest label, its dropdown and a
+        -- readable note width; a narrower pane stacks the sections.
+        local labelWidest = math.max(Kit:Measure(languageLabel, Theme.Font.assist), Kit:Measure(hoverLabel, Theme.Font.assist),
+            Kit:Measure(Core:Text("CORE.ADD_METHOD_CHOOSE_ONE"), Theme.Font.assist), Kit:Measure(Core:Text("CORE.ADDED_TARGET_MARK"), Theme.Font.assist))
+        local minWidth = math.max(280, labelWidest + Kit.LABEL_GAP + 180,
+            Kit:Measure(Core:Text("ENTRY.HOVER_MAIN")) + 32, Kit:Measure(Core:Text("FRIENDS.SHOW_PRESENCE")) + 32)
+        form:Sections(minWidth, { Language, Hover })
+        form:Sections(minWidth, { friends and Integrations or false, actionCenter or false })
 
         form:Space(Theme.Space.sm)
         form:Buttons({ { label = Core:Text("SETTINGS.RESTORE_DEFAULTS"), onClick = function()
@@ -123,6 +140,9 @@ Kit.pages.window = {
         local labelWidth = 0
         for _, label in ipairs(labels) do labelWidth = math.max(labelWidth, Kit:Measure(label, Theme.Font.assist)) end
         labelWidth = labelWidth + Kit.LABEL_GAP
+        local outer = form
+        local function SizeSection(section)
+        form = section
         form:Heading(Core:Text("SETTINGS.SECTION_WINDOW_SIZE"), "size")
         local function Dimension(axis, label)
             local row = form:Take("window-dimension")
@@ -158,12 +178,22 @@ Kit.pages.window = {
         if size.width ~= size.preferredWidth or size.height ~= size.preferredHeight then
             form:Note(Core:Text("CORE.WINDOW_SIZE_PREFERRED", size.preferredWidth, size.preferredHeight))
         end
-        form:Heading(Core:Text("SETTINGS.SECTION_WINDOW_RESET"), "reset")
-        form:Buttons({
-            { label = Core:Text("CORE.WINDOW_RESTORE_SIZE"), disabled = combat, onClick = function() AccountView:ResetWindowSize() end, key = "window.resetSize" },
-            { label = Core:Text("CORE.RESET_WINDOW_POSITION"), disabled = combat, onClick = function() AccountView:ResetWindowLayout() end, key = "window.resetPosition" },
-        })
-        if combat then form:Note(Core:Text("SETTINGS.WINDOW_COMBAT"), COLORS.warning) end
+        end
+        local function ResetSection(section)
+            section:Heading(Core:Text("SETTINGS.SECTION_WINDOW_RESET"), "reset")
+            section:Buttons({
+                { label = Core:Text("CORE.WINDOW_RESTORE_SIZE"), disabled = combat, onClick = function() AccountView:ResetWindowSize() end, key = "window.resetSize" },
+                { label = Core:Text("CORE.RESET_WINDOW_POSITION"), disabled = combat, onClick = function() AccountView:ResetWindowLayout() end, key = "window.resetPosition" },
+            })
+            if combat then section:Note(Core:Text("SETTINGS.WINDOW_COMBAT"), COLORS.warning) end
+        end
+        -- Size inputs are short (label + 80 px input + unit); the reset
+        -- buttons sit beside them when both sections keep their measured width.
+        local buttonsWidth = Kit:Measure(Core:Text("CORE.WINDOW_RESTORE_SIZE")) + Kit:Measure(Core:Text("CORE.RESET_WINDOW_POSITION")) + 56 + Kit.GAP
+        local sizeWidth = math.max(labelWidth + 80 + Kit.GAP + Kit:Measure(Core:Text("SETTINGS.PIXELS"), Theme.Font.assist),
+            Kit:Measure(Core:Text("CORE.WINDOW_LOCK_ASPECT")) + 32)
+        outer:Sections(math.max(260, sizeWidth, buttonsWidth), { SizeSection, ResetSection })
+        form = outer
     end,
 }
 

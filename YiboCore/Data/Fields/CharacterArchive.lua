@@ -52,9 +52,6 @@ Register({ id = "character.item-level", consumer = "character-archive", domain =
     Read = function(character, data) return data and data.itemLevel or Profile(character).itemLevel end, Format = function(value) return (value and value > 0) and string.format("%.0f", value) or "—" end })
 Register({ id = "character.zone", consumer = "character-archive", domain = "location", titleKey = "CORE.LOCATION", order = 40, width = 110, maxWidth = 140, defaultVisible = true, defaultPreviewVisible = true,
     Read = function(character, data) return data and data.zone or Profile(character).zone end, Format = function(value) return value or Core:Text("CORE.UNKNOWN_LOCATION") end })
--- Rested XP (stage 1): live percent for the current character, the last
--- recorded percent for others. Never-captured, max-level and XP-disabled rows
--- stay blank; the column hides when no row in the view can earn XP.
 local function RestedDescribe(character, data)
     local rested = Core.Rested
     return rested:Describe(character, data, Core.Characters:GetCurrentID(), rested:GetMaxLevelHint())
@@ -72,13 +69,21 @@ Register({ id = "character.rested-xp", consumer = "character-archive", domain = 
     defaultVisible = true, defaultPreviewVisible = false,
     Read = function(character, data)
         local descriptor = RestedDescribe(character, data)
-        return (descriptor.state == "live" or descriptor.state == "last") and descriptor or nil
+        if descriptor.state ~= "live" and descriptor.state ~= "last" then return nil end
+        -- Resting (inn or city): the live client state for the logged-in
+        -- character, the last snapshot's state for everyone else.
+        descriptor.resting = Core.Rested:IsRestingDescriptor(descriptor)
+        descriptor.estimate = Core.Rested:EstimateOffline(descriptor)
+        return descriptor
     end,
     Format = function(value)
         if not value then return "" end
-        if value.state == "last" then return Core:Text("CORE.RESTED_LAST_PERCENT", value.percent) end
-        return Core:Text("CORE.RESTED_PERCENT", value.percent)
+        local percent = value.estimate and value.estimate.percent or value.percent
+        return Core:Text("CORE.RESTED_PERCENT", percent)
     end,
+    -- The resting "Zzz" sits in the archive's icon slot before the percent
+    -- (the slot is part of the measured column width).
+    GetIcon = function(value) return value and value.resting and Core.Rested.REST_ICON or nil end,
     IsApplicable = function(character) return Core.Rested:IsApplicable(RestedDescribe(character)) end,
     GetTooltip = function(value)
         if not value then return nil end
@@ -86,12 +91,17 @@ Register({ id = "character.rested-xp", consumer = "character-archive", domain = 
         local lines = { Core:Text("CORE.RESTED_XP"),
             Core:Text("CORE.RESTED_TOOLTIP_AMOUNT", data.restedXP, data.xpMax, value.percent) }
         if value.state == "last" then
-            lines[#lines + 1] = Core:Text("CORE.RESTED_TOOLTIP_RECORDED", RestedClock(data.logoutAt or data.snapshotAt))
+            local recordedAt = data.logoutAt or data.snapshotAt
+            if recordedAt then lines[#lines + 1] = Core:Text("CORE.RESTED_TOOLTIP_RECORDED", RestedClock(recordedAt)) end
             lines[#lines + 1] = Core:Text(data.isResting and "CORE.RESTED_TOOLTIP_WAS_RESTING" or "CORE.RESTED_TOOLTIP_WAS_NOT_RESTING")
-            if value.logoutEstimated then lines[#lines + 1] = Core:Text("CORE.RESTED_TOOLTIP_LOGOUT_ESTIMATED") end
-            lines[#lines + 1] = Core:Text("CORE.RESTED_TOOLTIP_NO_ESTIMATE")
+            if value.logoutEstimated and recordedAt then lines[#lines + 1] = Core:Text("CORE.RESTED_TOOLTIP_LOGOUT_ESTIMATED") end
+            if value.estimate then
+                lines[#lines + 1] = Core:Text("CORE.RESTED_TOOLTIP_ESTIMATE", value.estimate.amount, value.estimate.percent)
+            else
+                lines[#lines + 1] = Core:Text("CORE.RESTED_TOOLTIP_NO_ESTIMATE")
+            end
         else
-            lines[#lines + 1] = Core:Text(data.isResting and "CORE.RESTED_TOOLTIP_RESTING" or "CORE.RESTED_TOOLTIP_NOT_RESTING")
+            lines[#lines + 1] = Core:Text(value.resting and "CORE.RESTED_TOOLTIP_RESTING" or "CORE.RESTED_TOOLTIP_NOT_RESTING")
         end
         return lines
     end })

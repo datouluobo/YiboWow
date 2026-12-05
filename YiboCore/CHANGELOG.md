@@ -1,5 +1,47 @@
 # YiboCore 更新日志
 
+## 1.24.0（MoP）/ 0.14.0（无限服）/ 0.13.0（正式服）· API15 — 2026-12-06（实机待验）
+
+- 汇总各端的角色档案与设置布局改进。无限服另含离线双倍经验估算、原生好友关系及 EllesmereUI 好友列表适配。
+- 继续使用 API15，三端存档格式为 schema 12。
+
+English: This minor release bundles archive and settings layout updates across all three clients. Forever also adds offline rested XP estimates, native friend relationships, and EllesmereUI friends-list support. API 15 and schema 12 remain in use.
+
+## 0.13.4（无限服）· API15 — 2026-12-05（待实机对照）
+
+- 角色档案的双倍经验统一显示为百分比，提示保留「当前估算」文字。重登读取游戏实值，双倍经验变化和下线时更新记录，下一段离线从最新记录与下线时间开始估算。
+
+English: Character Archive shows rested XP as a plain percentage and labels estimates in the tooltip. Logging in reads the actual XP. XP changes and logout refresh the recorded amount used for the next offline estimate.
+
+## 0.13.3（无限服）· API15 — 2026-12-05（待实机）
+
+- 角色档案按下线时已记录的双倍经验、休息状态、离线时间及「精神抖擞」等级显示 `≈N%`。提示同时列出上次记录和当前估算。当前角色继续显示实际值。
+- `rested-xp:2` 提供只读的 `EstimateOffline`，保留 `rested-xp:1` 的记录值接口。
+
+English: Character Archive estimates offline rested XP and marks it with `≈`. The tooltip shows both the recorded and estimated amounts. The current character still shows its actual rested XP. `rested-xp:2` adds the read-only `EstimateOffline` method.
+
+## 0.13.2（无限服）· API15 — 2026-12-05（待实机）
+
+- `friend-presence:2` 提供原生好友关系、直接添加角色的默认密语目标和本角色规则集。原生好友列表和 EllesmereUI 环境使用同一数据源。
+
+## 0.13.1（无限服）· API15 — 2026-12-05（未发布）
+
+- EllesmereUI 10.0.7 的自建好友列表现在也能显示「无限 - 规则集 - 阵营」。标签显示在原有地点和备注前，继续由 Core 常规设置的「显示好友当前所在信息」控制。
+
+English: EllesmereUI 10.0.7's Custom Friends List now shows Forever, ruleset and faction before the original location and note. The existing Core setting controls both lists.
+
+## 1.23.0（MoP）/ 0.13.0（无限服）/ 0.12.0（正式服）· API15 — 2026-12-05（未发布）
+
+- **角色档案：金币和双倍经验不再标「上次」或「~」。** 离线角色的数值本来就是上次登录时记下的，单元格直接显示 `3金`、`42%`。记录时间仍在双倍经验的悬停提示里。`0%`（有数据，双倍为 0）和空白（从未记录、满级或关闭经验）仍然区分。
+- **角色档案：没满级的角色下线在旅店或城市时，双倍经验前显示休息图标（Zzz）。** 用的是人物头像上那个休息图标，三个客户端都自带。当前角色按实时休息状态显示，离开旅店立即消失；离线角色按最后一次记录。满级、关闭经验或从未记录的角色不显示。图标放在双倍经验格，因为它说明的就是「正在积累双倍」，和百分比一起读最直观；地点格较窄，放图标会挤掉地名。
+- **设置 › 字段与悬停：字段清单改为自动多列。** 每格是「字段名｜主表｜悬停」，列数按实际宽度和最长字段名测量得出（中英文分别测量），窗口越宽列越多，窄窗口回到单列，不会出现横向滚动或裁切。按组查看全部时保留组标题，每组从上往下、再从左往右排。主表关闭时悬停置灰、仅悬停字段、全选／全不选／恢复默认的行为不变。
+- **设置 › 页面与入口：页面多时自动分成并排的几块**，每块有自己的表头，不再一长列配一大片空白；窄窗口仍是一张表。
+- **设置 › 常规、窗口：分区按宽度并排。** 常规里「语言」和「悬停」并排，「集成」和「添加到行动中心」并排；窗口里「窗口尺寸」和「重置」并排。宽度不足时自动上下排列。
+- **设置 › 常规：好友信息被其他插件遮住时会提示。** 无限服上 EllesmereUI 10.0.7 的「自定义好友列表」会把暴雪好友列表设为透明，并在上面画自己的行，所以 Core 写在暴雪好友卡片上的「无限 - 普通 - 联盟」看不到。开关仍保持你的选择；被遮住时开关下方会说明原因，以及关掉那个列表即可恢复显示。好友信息的读取本身没有变化，与自己服务器名为空无关。
+- API15、存档 schema 12 不变。
+
+English: Character Archive no longer adds "Last" to rested XP or "~" to gold for offline characters; values are always the last recorded ones, and the tooltip still shows the recording time. 0% (captured, no rested XP) stays distinct from blank (never captured, max level, XP off). Characters below max level that were resting (inn or city) show the player-frame "Zzz" rest icon before their rested XP; the current character uses the live resting state. Fields & hover now flows its checklist ("field | Table | Hover") into as many columns as the measured width and longest name allow (zh/en), with group headings, and no horizontal overflow. Pages & entries splits a long table into side-by-side blocks when wide. General and Window place their sections side by side when they fit. General now explains when another addon (EllesmereUI's Custom Friends List on Forever) covers Blizzard's friends list, which is why the friend presence label was not visible. API 15 and schema 12 are unchanged.
+
 ## 0.12.2（无限服）· API15 — 2026-12-05（未发布）
 
 - 中文显示名统一为「多角色总管」。

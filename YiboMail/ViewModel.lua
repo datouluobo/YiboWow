@@ -54,7 +54,7 @@ function View:CharacterLabel(character, full)
     local current = characters:GetCurrent({ identityOnly = true })
     local reference = current and current.realm
     local mode = full and "full" or (reference and reference:find("%S") and "sameRealm" or "full")
-    if not character.realm or character.realm == "" then mode = "omit" end
+    if (Addon.Target and Addon.Target.mailHasRealms == false) or not character.realm or character.realm == "" then mode = "omit" end
     local options = { nameMode = full and "original" or "short", realmMode = mode, referenceRealm = reference }
     local label = characters:FormatName(character, options) or Addon:T("UI.TEXT_0400")
     local name = characters:FormatName(character, { nameMode = options.nameMode }) or Addon:T("UI.TEXT_0400")
@@ -68,6 +68,14 @@ function View:CharacterLabel(character, full)
 end
 function View:CounterpartLabel(address, owner)
     if not address or address == "" then return Addon:T("UI.TEXT_0399") end
+    if Addon.Target and Addon.Target.mailHasRealms == false then
+        local recipients = Addon.Recipients
+        local key = recipients:Key(address)
+        for _, character in ipairs(Addon.Core.Characters:GetAllCached({ identityOnly = true })) do
+            if key == recipients:Key(character.name) then return self:CharacterLabel(character) end
+        end
+        return self:Escape(address)
+    end
     -- Unqualified senders belong to the mailbox owner's realm, including
     -- offline mailboxes. Formatting never changes a saved business address.
     local name, realm = tostring(address or ""):match("^([^-]+)%-(.+)$")

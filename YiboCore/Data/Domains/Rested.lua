@@ -1,11 +1,7 @@
 local Core = _G.YiboCore
 
--- Rested XP, stage 1 (see Docs/Core-双倍经验-三阶段方案.md):
---   * a per-character snapshot of the native rested facts, refreshed on events,
---     on a periodic timer, and stamped with logoutAt when leaving the world;
---   * a bounded calibration log recorded on each fresh login, so a later stage
---     can derive the offline accumulation rate and cap from real samples.
--- No offline estimation is computed or displayed in this stage.
+-- Native snapshots and login calibration samples are stored per character.
+-- Offline estimates are derived at read time using the target's policy.
 local Rested = Core.Rested or {}
 Core.Rested = Rested
 Rested.DOMAIN = "rested"
@@ -17,10 +13,12 @@ Rested.MIN_OFFLINE_SECONDS = 60
 Rested._sessions = Rested._sessions or {}
 
 local LOGOUT_REASONS = { PLAYER_LOGOUT = true, PLAYER_LEAVING_WORLD = true }
+local offlinePolicy = Core._private.target and Core._private.target.restedOffline
 
 local function Now() return (GetServerTime and GetServerTime()) or time() end
 local function Number(value) return type(value) == "number" and value == value and math.abs(value) < math.huge end
 local function Copy(value) return Core.Defaults:Copy(value) end
+local function Percent(amount, xpMax) return math.floor(amount * 100 / xpMax + 0.5) end
 
 local function GetRecord(characterID)
     local db = Core.Database:GetDB()
@@ -205,10 +203,50 @@ function Rested:Describe(character, data, currentID, maxLevelHint)
     local cap = Number(data.maxLevel) and data.maxLevel or maxLevelHint
     if Number(cap) and level >= cap then return { state = "max", data = data } end
     if not Number(data.xpMax) or data.xpMax <= 0 then return { state = "none", data = data } end
-    local percent = math.floor(data.restedXP * 100 / data.xpMax + 0.5)
+    local percent = Percent(data.restedXP, data.xpMax)
     local live = currentID ~= nil and character.id == currentID
     return { state = live and "live" or "last", percent = percent, data = data,
         logoutEstimated = not live and not Number(data.logoutAt) or nil }
+end
+
+-- rested-xp:2 takes a "last" descriptor from Describe without changing its
+-- recorded value. The target policy applies only to an offline projection.
+function Rested:EstimateOffline(descriptor)
+    if not offlinePolicy or not descriptor or descriptor.state ~= "last" then return nil end
+    local data = descriptor.data
+    local rank = data.traitRank
+    if not Number(rank) or rank < 0 or rank > offlinePolicy.maxRank or type(data.isResting) ~= "boolean" then return nil end
+    local from = descriptor.logoutEstimated and data.snapshotAt or data.logoutAt
+    if not Number(from) or from <= 0 then return nil end
+    local elapsed = Now() - from
+    if elapsed <= 0 then return nil end
+
+    local rate = data.isResting and offlinePolicy.restingPerHour or offlinePolicy.outdoorsPerHour
+    local multiplier = 1 + rank * offlinePolicy.bonusPerRank
+    local accrued = elapsed / 3600 * rate * multiplier * data.xpMax
+    local cap = offlinePolicy.cap * multiplier * data.xpMax
+    -- A native snapshot can exceed the modeled cap. Preserve the observed XP.
+    local amount = math.max(data.restedXP, math.floor(math.min(cap, data.restedXP + accrued)))
+    return { amount = amount, percent = Percent(amount, data.xpMax) }
+end
+
+-- The resting "Zzz" from the player frame state icon (64x64 sheet, resting
+-- glyph in the top-left 32x32). The file ships with every client this addon
+-- targets. Icon descriptor for the archive icon slot: file + tex coords.
+Rested.REST_ICON = { file = "Interface\\CharacterFrame\\UI-StateIcon", coords = { 0, 32, 0, 32 } }
+
+-- Whether a displayable descriptor ("live"/"last", so neither capped nor
+-- XP-disabled nor never captured) should carry the resting mark. The
+-- logged-in character asks the client now; others use the snapshot.
+function Rested:IsRestingDescriptor(descriptor)
+    local state = descriptor and descriptor.state
+    if state == "live" then
+        local row = Core.Client:ReadRested()
+        if type(row) == "table" and row.isResting ~= nil then return row.isResting == true end
+        return type(descriptor.data) == "table" and descriptor.data.isResting == true
+    end
+    if state == "last" then return type(descriptor.data) == "table" and descriptor.data.isResting == true end
+    return false
 end
 
 function Rested:IsApplicable(descriptor)
@@ -216,4 +254,4 @@ function Rested:IsApplicable(descriptor)
     return state == "live" or state == "last" or state == "none"
 end
 
-Core.Capabilities:Register("rested-xp", 1)
+Core.Capabilities:Register("rested-xp", offlinePolicy and 2 or 1)

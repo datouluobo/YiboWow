@@ -58,8 +58,9 @@ Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(45)), "45铜", "45 c
 Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(10000)), "1金", "10000 copper is 1金")
 Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(15000)), "1金", "15000 copper is 1金 (floored whole gold)")
 Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(2500000)), "250金", "2500000 copper is 250金")
-Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(3535, "stale")), "35银35铜~", "stale sub-gold has ~ indicator")
-Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(10000, "stale")), "1金~", "stale gold has ~ indicator")
+Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(3535, "stale")), "35银35铜", "offline (stale) sub-gold has no ~ suffix")
+Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(10000, "stale")), "1金", "offline (stale) gold has no ~ suffix")
+Equal(select(3, Archive:FormatValue(mockChar, mockField, MakeSnapshot(10000, "stale"))), "stale", "state still reported to callers")
 
 -- ==========================================
 -- 2. Money / Sub-Gold Formatting Tests (enUS)
@@ -70,7 +71,7 @@ Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(3535)), "35s35c", "e
 Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(5000)), "50s", "enUS: 5000 copper is 50s")
 Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(45)), "45c", "enUS: 45 copper is 45c")
 Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(10000)), "1g", "enUS: 10000 copper is 1g")
-Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(3535, "stale")), "35s35c~", "enUS: stale sub-gold has ~")
+Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(3535, "stale")), "35s35c", "enUS: offline sub-gold has no ~")
 
 -- Switch back to zh
 Core.Locale.previewLanguage = "zh"

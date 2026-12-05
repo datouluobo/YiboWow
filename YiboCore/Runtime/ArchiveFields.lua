@@ -99,7 +99,9 @@ function Archive:FormatValue(character, field, snapshot)
             text = string.format("%d%s", copper, Core:Text("CORE.COPPER_SHORT"))
         end
     end
-    return text .. (state == "stale" and "~" or ""), value
+    -- Offline values are the character's last recorded amount by definition;
+    -- the cell carries no stale marker (state stays available to callers).
+    return text, value, state
 end
 
 for _, event in ipairs({ "BUSINESS_CONTRACT_REGISTERED", "BUSINESS_CONTRACT_UNREGISTERED", "BUSINESS_CONTRACT_CHANGED" }) do

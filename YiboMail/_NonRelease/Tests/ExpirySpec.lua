@@ -28,7 +28,9 @@ for _, forever in ipairs({ false, true }) do
         }
     end, forever)
     local recipient = core.Characters:GetCurrent()
+    if forever then recipient.name, recipient.realm = "Expiry Recipient", "" end
     local sender = { id = "Player-ExpirySender", name = forever and "Expiry Sender" or "Expirysender", realm = recipient.realm }
+    if forever then sender.realm = "Former Realm" end
     local unscanned = { id = "Player-ExpiryUnscanned", name = "Unscanned", realm = recipient.realm }
     local active = sender
     local originalGet = core.Characters.Get
@@ -172,9 +174,13 @@ for _, forever in ipairs({ false, true }) do
         Check(view.activePageID == "vault-items" and host, "open the real Vault page")
         local page = forever and host or host.yiboVaultStoragePage
         if forever then
-            vault.db.settings.foreverSource, page.selectedCharacter = "mail", character.id
+            -- Forever keeps the selected character in the page's Browse state.
+            vault.db.settings.foreverSource = "mail"
+            page.browse.normal.owner, page.browse.normal.source = character.id, "mail"
         else
-            page.area, page.selectedOwner = "mail", character.id
+            -- Owner/source selection is held by the page's StorageBrowse state.
+            page.browse:SelectOwner(character.id, true)
+            page.browse:Selection().source = "mail"
         end
         view:RefreshPage()
         flush()

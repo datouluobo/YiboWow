@@ -53,7 +53,7 @@ function Rules:SetBlockedSender(characterID, blocked)
     local character = current and current.id == characterID and current
     for _, entry in ipairs(characters) do if entry.id == characterID then character = entry; break end end
     if not character then return nil, Addon:T("UI.TEXT_0532") end
-    senders[characterID] = character.name .. "-" .. character.realm
+    senders[characterID] = Addon.Recipients:CharacterAddress(character) or character.name
     self:Changed(true); return true
 end
 function Rules:Changed(rematch)
@@ -183,7 +183,7 @@ function Rules:Delete(id)
 end
 function Rules:Match(bags, skipped)
     local current = Addon.Recipients:Current()
-    local currentAddress = current and Addon.Recipients:Normalize(current.name .. "-" .. current.realm)
+    local currentAddress = current and Addon.Recipients:CharacterAddress(current)
     local active, result = {}, { items = {}, conflicts = {}, pending = 0, groups = {}, byRule = {}, factionIssues = {} }
     if self.incompatible then
         result.pending = 1; result.unavailable = Addon:T("UI.TEXT_0502"); return result

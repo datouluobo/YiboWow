@@ -1,3 +1,5 @@
+2026-12-05 CAP-004／CAP-018（Core 1.23.0／0.13.0／0.12.0 工作树，API15 不变，未发布）：设置工作台的宽度利用改为按实测自适应。字段清单自动多列；页面与入口在宽窗口下分块并排；常规、窗口的分区通过 `Form:Sections` 并排。`settings-workbench:2` 的接口和设置键不变，业务插件无需改动。档案金币去掉「~」，双倍经验去掉「上次」并新增休息图标。档案 provider 的 state 契约不变，只是不再显示。`friend-presence:1` 不变，Core 新增内部的 `GetDisplayStatus()`，用于在其他插件盖住暴雪好友列表时给出提示。离线验收通过，实机待验。
+
 2026-12-04 CAP-004 新增 `settings-workbench:2`（Core 1.22.0／0.12.0／0.11.0 工作树，API15 不变，未发布）：Core 设置拆为七页；页面与入口、字段与悬停重做；角色档案的会话筛选移到页面工具栏；旧深链 ID 保持可用。业务接口不变，没有插件需要修改。离线验收通过，实机待验。[详情](#cap-004账号页面入口与设置接入基线)
 
 2026-12-03 CAP-016 新增 Core 能力 `adaptive-choice:1`（API15 不变，Core Mists 1.17.0／Forever 0.7.0／Retail 0.6.0 工作树，未发布）：`Theme:CreateAdaptiveChoice` 把同一组单选项在宽度够时显示为分段按钮、放不下时改为 Core 下拉框，与角色列「放得下就展开」规则一致，由用户要求收归 Core。三端 AdaptiveChoiceSpec 72 项通过，实机待验。[接口](API-v15-自适应单选.md)
@@ -40,6 +42,8 @@
 
 2026-11-30 CAP-004 前端候选统一 Core 的直接页签与紧凑互斥控件。AltoBoss、Builds、Crafting、Currency、Mail、Reputation、TaskHub、Vault 在涉及范围内沿用 CreateBusinessTabs 或 CreateButton 的既有契约及最低版本。CAP-009 的 Builds 更新操作沿用 owner 双语资源。离线验证与构建预检通过，客户端待验，记部分接入。[验证范围](../../_NonRelease/CoreEnglishLayout/README.md#分段页签与三页布局)
 
+2026-12-05 CAP-004 统一转置入口。字段清单用细竖线区分页面列表和勾选列组。Core「字段与悬停 → 行列布局」收集已注册的页面布局，已注册布局的页面可直接使用。沿用 `settings-workbench:2`、`viewModes` 与现有存档键，插件继续使用已有接口。Core 三端中英文离线设置检查通过，实机待验。[界面准则](UI视觉系统与页面准则.md#12-统一设置工作台)
+
 2026-11-28 Currency（CAP-001／004／009，MoP 1.1.4／Forever 0.2.0 工作树）。Forever 主窗复用已有图文宽度、角色范围、表头、分页与单元格提示。继续使用 API13、既有能力门槛及 owner 双语资源。双端离线与包检查通过，新布局的实机范围待验。[双端验收](../../YiboCurrency/Docs/双端货币目标-第三批验收.md#无限服跨角色主窗与货币列宽)
 
 2026-11-27 Currency Mists 1.1.3 工作树 CAP-004 接入既有 Core 图文列宽测量，仅用于至尊石系列悬停短名。API13 保持并检查实际方法。MoP 双语、Forever 回归及双目标构建预检通过，MoP 实机待验。[目录与显示验收](../../YiboCurrency/Docs/货币目录与显示管理-实施与验收.md#2026-11-27-mop-至尊石悬停名称)
@@ -59,6 +63,8 @@
 2026-11-11 CAP-004 新增 `account-surface-realm-scope:1`。Forever Builds、Crafting、Currency、Mail、Reputation 声明范围只作用于入口悬停，Vault 声明只作用于仓储主窗。六个消费者在写库前检查能力，Core API13 保持。共享 Core 界面适用于 Mists、Forever、Retail。各目标既有清单及默认包清单、写库保护、Core 就绪、一次初始化、SavedVariables 身份、引用和旧文件覆盖路径保持。Forever 更新版本，其他目标通过回归和构建预检。292 项合批模拟及单角色真实存档回放通过，覆盖实机与切角色待验。见[范围契约](API-v5-业务插件接入指南.md)。
 
 2026-11-25 CAP-004 提供 `account-surface-realm-scope:2` 批量服务器准入，原有范围消费者继续支持版本 1。YiboTaskHub Mists 启动前要求版本 2。33 角色存档回放验证开页不再逐角色调业务提供方，实机待验。见[范围契约](API-v5-业务插件接入指南.md)。
+
+2026-12-05 CAP-001／004／009 复核 YiboMail Forever `0.4.15-api1`。账号邮件页及悬停退出 `account-surface-realm-scope`，MoP `1.5.3-api1` 继续声明并检查版本 1。角色显示复用 Core `FormatName` 的省略服务器选项，邮寄地址由 Mail 的 Forever 适配器处理。双语输入提示沿用 `localization:1`，静态检查和双端回放通过，客户端待验。[无限服台账](../../Docs/无限服适配与发布验收台账.md)
 
 2026-11-11 Vault Forever 0.6.3-api1 主窗复用 CAP-002 输入、CAP-003 物品解析、CAP-004 托管页和下拉、CAP-007 GUID、CAP-009 双语资源。API13 和能力版本沿用，启动补查公开下拉方法。3145 项 Forever 模拟和双目标构建通过，实机待验。
 
@@ -286,7 +292,7 @@ YiboMounts 1.0.0 已按 API13 接入 `localization:1` 和 API v6 独立设置注
 | CAP-010 | 角色缓存所有者与延后清理 | 已提供；Core 1.12.5 / API 13 / `character-cleanup:2`，v1 兼容 | 14 个插件逐项登记；当前适配验收完成不代表必须迁移到 v2 | 仅在确有 v2 生命周期需求时接入；发布状态见契约记录 |
 | CAP-013 | 像素线宽与按边像素边框 | 工作树已实现；API 14 / `pixel-line:1`，离线通过；MoP／Forever／Retail 三端实机确认 1 像素一致及不重载改缩放即时刷新；13 个业务插件代码迁移完成（2026-11-22）（[证据](../../_NonRelease/YiboCorePixelLineProbe/Evidence-Mists-20261121.md)），其余组合与 Forever／Retail 待验 | Core 内部用线已迁移；AltoBoss Mists 账号页为样板，部分接入 | 其余插件触及即迁移；三端探针结果决定吸附路径 |
 | CAP-016 | 自适应单选（宽则分段按钮、窄则下拉） | 工作树已实现；API 15 / `adaptive-choice:1`，Core 1.17.0／0.7.0／0.6.0，三端离线 72 项通过，未发布 | YiboLegacy Forever 0.1.3 部分接入（挑战分类）；其余插件待评估 | 新增或修改同类单选时触及即接入；实机待验 |
-| CAP-018 | 双倍经验快照与校准日志（只读） | 工作树已实现（阶段 1）；API 15 / `rested-xp:1`，Core 1.19.0／0.9.0／0.8.0，`RestedXPSpec` 66 项通过，未发布 | Core 自用（角色档案字段）；无业务插件消费 | 出现真实需求时再接入；阶段 3 估算以 `rested-xp:2` 新增 |
+| CAP-018 | 双倍经验快照、校准日志与离线估算（只读） | API 15。无限服 0.13.3 提供 `rested-xp:2`，MoP 和正式服提供 `rested-xp:1`。离线通过，未发布 | Core 角色档案；无业务插件消费 | 无限服待实机对照，MoP 和正式服待积累及分析样本 |
 | CAP-021 | 统一角色排序解析 | 工作树已实现；API 15 / `character-order:1`，Core 1.21.0／0.11.0／0.10.0，schema 12，`CharacterOrderSpec` 2154 项通过，未发布 | Core 已接入；YiboMail 1.5.3／0.4.14 已接入（收件人＝系统排序）；YiboVault 兼容接口、结果一致 | 业务插件新增角色排序读取时触及即接入 `Apply`；实机待验 |
 
 ### 当前插件最低版本与依赖基线
@@ -1104,6 +1110,8 @@ Core 在 API14 下提供 `account-compact-layout:2`，包含试点的 v1 测宽�
 
 - Core 已实现 `friend-presence:1`，最低 API15，Core Mists `1.16.2`、Forever `0.6.2`、Retail `0.5.2`，尚未发布。[接口文档](API-v15-好友所在信息.md)
 - YiboMail Forever `0.4.11-api1` 部分接入。已改由 Core 获取在线好友快照，在写库前检查能力，Mail 保有通讯录和阵营确认。MoP 未消费该能力。2026-12-02 模拟新版与经典好友列表、显示开关及缺能力停止通过。三端实际好友数据和旧包覆盖待验。
+- 2026-12-05 YiboMail Forever `0.4.15-api1` 仍使用 API15 和 `friend-presence:1`，Mail 将自动候选限定为 Core 返回的当前在线 Title 角色，实时候选不落盘。候选、权限门槛、双端回归和玩家包覆盖离线通过，客户端待验，保持部分接入。MoP 继续使用原生角色名单。[无限服台账](../../Docs/无限服适配与发布验收台账.md)
+- 2026-12-05 Core Forever `0.13.2` 提供 `friend-presence:2`（API15），Mail Forever `0.4.16-api1` 在写库前检查版本和方法。Core 读取原生直接好友和战网角色范围，Mail 负责候选及本地角色观察缓存。双端 40 组回归、实际发布载荷及覆盖回放通过，待实机确认首次加载和离线直接地址，保持部分接入。MoP 与 Retail 继续提供版本 1。Mail 中英文名称和升级提示沿用 CAP-009。[好友能力契约](API-v15-好友所在信息.md) · [无限服证据](../../Docs/无限服适配与发布验收台账.md)
 
 ## CAP-016 自适应单选
 
@@ -1159,11 +1167,14 @@ Core 在 API14 下提供 `account-compact-layout:2`，包含试点的 v1 测宽�
 
 | 插件 | 状态 | 范围与验证 | 最近审查 |
 |---|---|---|---|
-| YiboCore | 已接入 | 角色档案 `character.rested-xp`：主表默认显示，悬停默认不显示；`RestedXPSpec` 66 项，Core 其余 15 个 spec 通过。实机待验 | 2026-12-04 |
+| YiboCore | 已接入 | 角色档案 `character.rested-xp`：主表默认显示，悬停默认不显示。1.23.0／0.13.0／0.12.0 起，离线值不再加「上次」；未满级、未关闭经验且在休息的角色显示 Zzz 图标（`Rested:IsRestingDescriptor`，当前角色用实时 `IsResting`）。档案字段的 `GetIcon` 可返回 `{ file, coords }`。`RestedXPSpec` 110 项通过，实机待验 | 2026-12-05 |
 | YiboLegacy | 不适用（目前） | 未消费双倍经验；Core 自行读取原生精神抖擞节点，不读取 Legacy 数据 | 2026-12-04 |
 | 其余插件 | 待评估 | 没有真实需求，不接入 | 2026-12-04 |
 
 - 2026-12-04 补充（Core 1.20.0 / 0.10.0 / 0.9.0，未发布）：修复离线角色不显示双倍经验的问题。无限服在下线过程中读到空经验条（`xpMax = 0`），覆盖了下线前的正确快照。现在这类不可能的读数会被忽略，只记录下线时间。`RestedXPSpec` 增加多角色加切换当前角色的回归，共 80 项。
+
+- 2026-12-05 Core Forever `0.13.3` 的角色档案接入 `rested-xp:2`。`EstimateOffline` 使用无限服规则在读时计算，`Describe` 仍返回记录值；主表及已启用的悬停字段复用估算。`RestedXPSpec` 128 项通过。本机无限服存档离线回放中 9 个离线角色均可估算，其中 3 个记录值为 `0%` 的角色出现非零估算。天赋各阶与实际重登数值对照待实机。新增的中英文显示资源沿用 CAP-009。[方案与契约](Core-双倍经验-三阶段方案.md)
+- 2026-12-05 Core Forever `0.13.4` 将估算统一显示为普通百分比，提示保留估算标签。`RestedXPSpec` 133 项通过，覆盖重登读取实际值、双倍经验变化、下线取最新实值及下一段离线估算。能力版本继续为 `rested-xp:2`，中英文资源沿用 CAP-009。[显示与验证记录](Core-双倍经验-三阶段方案.md#5-显示角色档案字段-characterrested-xp)
 
 ## CAP-019 目标功能声明 `target-features:1`
 

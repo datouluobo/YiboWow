@@ -1,9 +1,9 @@
 local Addon = _G.YiboMail
-local R = { revision = 0, friendRevision = 0 }
+local R = { revision = 0, friendRevision = 0, hasRealms = not (Addon.Target and Addon.Target.mailHasRealms == false) }
 Addon.Recipients = R
 Addon.RECIPIENT_SOURCES = {
     { id = "contacts", label = Addon:T("UI.TEXT_0260") }, { id = "characters", label = Addon:T("UI.TEXT_0566") },
-    { id = "recent", label = Addon:T("UI.TEXT_0394") }, { id = "friends", label = Addon:T("UI.TEXT_0507") },
+    { id = "recent", label = Addon:T("UI.TEXT_0394") }, { id = "friends", label = Addon:T(R.hasRealms and "UI.TEXT_0507" or "RECIPIENT.WOW_FRIEND") },
 }
 if not (Addon.Target and Addon.Target.hideAccountFriendSource) then
     Addon.RECIPIENT_SOURCES[#Addon.RECIPIENT_SOURCES + 1] = { id = "accountFriends", label = Addon:T("UI.TEXT_0563") }
@@ -18,12 +18,15 @@ function R:Current()
     return current
 end
 function R:Key(address) return Trim(address):gsub("%s+", ""):lower() end
+function R:CharacterAddress(character)
+    return self:Normalize(character.name, character.realm)
+end
 function R:GetFaction(address)
     local normalized = self:Normalize(address)
     if not normalized then return end
     local key = self:Key(normalized)
     for _, character in ipairs(Addon.Core.Characters:GetAllCached({ identityOnly = true })) do
-        if self:Key(character.name .. "-" .. character.realm) == key then
+        if self:Key(self:CharacterAddress(character)) == key then
             if character.faction == "Alliance" or character.faction == "Horde" then return character.faction, "core" end
             return nil, "core"
         end
@@ -46,17 +49,18 @@ function R:SetFaction(address, faction)
     if Addon.SendRules then Addon.SendRules:Changed(true) end
     return true
 end
-function R:CheckRuleRealm(address, current)
+function R:CheckRuleAddress(address, current)
     current = current or self:Current()
     local normalized, _, _, realm = self:Normalize(address)
     if not normalized then return false, Addon:T("UI.TEXT_0337") end
+    if not self.hasRealms then return true end
     if not current or self:Key(current.realm) == "" then return nil, Addon:T("UI.TEXT_0281") end
     if self:Key(realm) ~= self:Key(current.realm) then return false, Addon:T("UI.TEXT_0091") end
     return true
 end
 function R:CanRuleSend(address, current)
     current = current or self:Current()
-    local allowed, reason = self:CheckRuleRealm(address, current)
+    local allowed, reason = self:CheckRuleAddress(address, current)
     if not allowed then return allowed, reason end
     local faction = current and current.faction
     local target = self:GetFaction(address)
@@ -82,7 +86,7 @@ function R:Normalize(value, realm)
     local name, server = value:match("^([^-]+)%-(.+)$")
     if not name then name, server = value, realm or (self:Current() or {}).realm end
     name, server = Trim(name), Trim(server)
-    if name == "" or (name:find("%s") and not (Addon.Target and Addon.Target.mailNamesHaveSpaces))
+    if name == "" or name:find("%s")
         or name:find("-", 1, true) or server == "" or server:find("[|%c]") then return nil, Addon:T("UI.TEXT_0538") end
     -- Preserve a known realm's spelling; matching also ignores realm whitespace.
     if not self.realms then
@@ -97,7 +101,8 @@ end
 function R:Escape(value) return tostring(value or ""):gsub("|", "||") end
 function R:Label(entry)
     if entry.label and entry.label ~= "" and self:Key(entry.label) ~= self:Key(entry.address) then return self:Escape(entry.label) end
-    local _, _, name, realm = self:Normalize(entry.address)
+    local address, _, name, realm = self:Normalize(entry.address)
+    if not self.hasRealms then return self:Escape(address or entry.address) end
     return self:Escape(name and (self:Key(realm) == self:Key((self:Current() or {}).realm) and name or name .. "-" .. realm) or entry.address)
 end
 function R:Changed(friends)
@@ -122,6 +127,8 @@ function R:Initialize()
         end
     end
     db.recipientSchemaVersion = 1
+    local runtime = Addon.RecipientRuntime
+    if runtime and runtime.MigrateRecipientKeys then runtime:MigrateRecipientKeys(db) end
     if Addon.Core.Events then
         Addon.Core.Events:Register("DATA_DOMAIN_UPDATED", self, function(owner, payload)
             if not payload or payload.domainID ~= "identity" or owner.factionRefreshPending then return end
@@ -142,6 +149,11 @@ function R:Initialize()
         for _, event in ipairs({ "CHARACTER_UPDATED", "CHARACTER_IMPORTED", "CHARACTER_DISPLAY_UPDATED", "CHARACTER_CACHE_DELETED" }) do
             Addon.Core.Events:Register(event, self, function(owner) owner.realms = nil; owner.accountAddresses = nil; owner:Changed() end)
         end
+        -- Only system-order changes ("*") reorder the character recipients;
+        -- a page override (payload = that page's ID) never does.
+        Addon.Core.Events:Register("CHARACTER_ORDER_CHANGED", self, function(owner, scope)
+            if scope == "*" then owner:Changed() end
+        end)
     end
 end
 function R:FindContact(value)
@@ -230,17 +242,26 @@ function R:SetFriendStatus(status)
     if snapshot then snapshot.readStatus = status end
     if Addon.RecipientUI then Addon.RecipientUI:Refresh() end
 end
-function R:ReadFriends(readyEvent)
-    local runtime, current = Addon.RecipientRuntime, self:Current()
-    local entries, status, sources, factions = runtime:ReadFriends(readyEvent, current)
-    if entries then self:CommitFriends(current, entries, true, sources) else self:SetFriendStatus(Addon:T(status)) end
+function R:ReadFriends(readyEvent, disconnected)
+    local runtime = Addon.RecipientRuntime
+    local entries, status, factions, sources = runtime:ReadFriends(readyEvent, disconnected)
+    if runtime.usesLiveFriends then
+        local prior = self.liveFriends or {}
+        local priorSources = self.liveFriendSources or {}
+        self.liveFriends = entries or {}
+        self.liveFriendSources = sources or {}
+        self.friendStatus = status and Addon:T(status) or nil
+        if not SameSet(prior, self.liveFriends, true) or not SameSet(priorSources, self.liveFriendSources, true) then self:Changed()
+        elseif Addon.RecipientUI then Addon.RecipientUI:Refresh() end
+    elseif entries then self:CommitFriends(self:Current(), entries, true)
+    else self:SetFriendStatus(Addon:T(status)) end
     if runtime.UpdateFriendFactions and runtime:UpdateFriendFactions(factions) then
         if Addon.RuleSendController and Addon.Scanner:IsOpen() then Addon.RuleSendController:QueueScan() end
         if Addon.SendRulesSettings then Addon.SendRulesSettings:Refresh() end
     end
 end
 function R:RequestFriends(request)
-    if request then
+    if request and Addon.RecipientRuntime.RequestFriends then
         Addon.RecipientRuntime:RequestFriends()
     end
     if self.friendPending then return end
@@ -253,7 +274,8 @@ function R:RequestFriends(request)
 end
 function R:OnEvent(event)
     local targetEvents = Addon.Target and Addon.Target.friendUpdateEvents
-    if event == "FRIENDLIST_UPDATE" or (targetEvents and targetEvents[event]) then self.friendReady = true; self:RequestFriends()
+    if Addon.Target and event == Addon.Target.friendDisconnectEvent then self:ReadFriends(false, true)
+    elseif event == "FRIENDLIST_UPDATE" or (targetEvents and targetEvents[event]) then self.friendReady = true; self:RequestFriends()
     elseif event == "PLAYER_ENTERING_WORLD" or event == "MAIL_SHOW" then self:RequestFriends(true)
         if event == "MAIL_SHOW" then self:RequestGuild() end
     elseif event == "GUILD_ROSTER_UPDATE" then self:ReadGuild(); self:Changed() end
@@ -276,12 +298,12 @@ end
 function R:AccountAddresses()
     local roster = Addon.Core.Characters:GetAllCached({ identityOnly = true })
     local current = self:Current() or {}
-    local currentAddress = current.name and current.realm and self:Normalize(current.name .. "-" .. current.realm)
+    local currentAddress = self:CharacterAddress(current)
     local cache = self.accountAddresses
     if cache and cache.roster == roster and cache.currentAddress == currentAddress then return cache.keys end
     local keys = {}
     for _, character in ipairs(roster) do
-        local address = character.name and character.realm and self:Normalize(character.name .. "-" .. character.realm)
+        local address = self:CharacterAddress(character)
         if address then keys[self:Key(address)] = true end
     end
     if currentAddress then keys[self:Key(currentAddress)] = true end
@@ -289,8 +311,7 @@ function R:AccountAddresses()
     return keys
 end
 function R:AccountFriends()
-    local runtime = Addon.RecipientRuntime
-    if runtime.UsesTitleFriends and runtime:UsesTitleFriends() then return {} end
+    if Addon.Target and Addon.Target.hideAccountFriendSource then return {} end
     local currentID = (self:Current() or {}).id
     local accounts = self:AccountAddresses()
     local currentFriends = Addon.db.friendsByCharacter[currentID]
@@ -338,19 +359,22 @@ function R:Candidates(source)
     elseif source == "characters" then
         local view = Addon.Core.AccountView
         local characters = view and view.GetVisibleCharacters and view:GetVisibleCharacters({ identityOnly = true }) or Addon.Core.Characters:GetAllCached({ identityOnly = true })
-        if Addon.Core.CharacterSort and view and view.GetDefaultCharacterSort then
-            characters = Addon.Core.CharacterSort:Sort(characters, view:GetDefaultCharacterSort(), currentID, view.GetCustomCharacterOrder and view:GetCustomCharacterOrder())
-        end
+        -- Recipients deliberately use the SYSTEM character order (Core
+        -- character-order:1), not the Mail page's own override: this list
+        -- belongs to the native send frame, not to the account page.
+        local order = Addon.Core.CharacterOrder
+        if order and order.ApplySystem then characters = order:ApplySystem(characters) end
         local current = self:Current()
-        for _, character in ipairs(characters) do if not current or character.id ~= current.id then Add(character.name .. "-" .. character.realm, nil, character.class) end end
+        for _, character in ipairs(characters) do if not current or character.id ~= current.id then Add(self:CharacterAddress(character), nil, character.class) end end
     elseif source == "friends" then
-        local snapshot = Addon.db.friendsByCharacter[(self:Current() or {}).id]
-        local runtime = Addon.RecipientRuntime
-        local modern = runtime.UsesTitleFriends and runtime:UsesTitleFriends()
-        if snapshot and (not modern or snapshot.friendSources) then
-            for key, address in pairs(snapshot.addresses) do
-                local friendSource = snapshot.friendSources and snapshot.friendSources[key]
-                if not accounts[key] and (not modern or friendSource == "title") then Add(address, nil, nil, friendSource) end
+        if Addon.RecipientRuntime.usesLiveFriends then
+            for key, address in pairs(self.liveFriends or {}) do
+                if not accounts[key] then Add(address, nil, nil, self.liveFriendSources[key]) end
+            end
+        else
+            local snapshot = Addon.db.friendsByCharacter[currentID]
+            for key, address in pairs(snapshot and snapshot.addresses or {}) do
+                if not accounts[key] then Add(address, nil, nil, snapshot.friendSources and snapshot.friendSources[key]) end
             end
         end
         table.sort(entries, function(a, b) return self:Key(a.address) < self:Key(b.address) end)
@@ -359,7 +383,7 @@ function R:Candidates(source)
     return entries
 end
 function R:Query(source, query, realm)
-    query = Trim(query):lower(); realm = realm and self:Key(realm)
+    query = Trim(query):lower(); realm = self.hasRealms and realm and self:Key(realm) or nil
     local cache = self.queryCache
     local accounts = (source == "friends" or source == "accountFriends") and self:AccountAddresses()
     if source ~= "characters" and cache and cache.revision == self.revision and cache.currentID == (self:Current() or {}).id and cache.accounts == accounts and cache.source == source and cache.query == query and cache.realm == realm then return cache.entries end

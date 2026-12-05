@@ -7,7 +7,7 @@ YiboCore = { Capabilities = { Register = function() end } }
 local Core = YiboCore
 dofile("_NonRelease/CoreIdentityDomainsR1/LoadClient.lua")
 dofile("YiboCore/Util/Defaults.lua")
-local character = { id = UnitGUID(), name = "Mailer", realm = "Realm", class = "MAGE", faction = "Alliance", domains = { inventory = {} } }
+local character = { id = UnitGUID(), name = "Mailer", realm = "Realm", faction = "Alliance", domains = { inventory = {} } }
 for index = 1, 10000 do character.domains.inventory[index] = { itemID = index, quantity = 20 } end
 local database = { characters = { byID = { [character.id] = character } }, characterDisplay = { [character.id] = { shortName = "Short" } } }
 Core.Database = { GetDB = function() return database end }

@@ -36,7 +36,8 @@ function Model:Risk(mail)
 end
 function Model:Matches(character, mail, query, item)
     if query == "" then return true end
-    local parts = { character.name or "", character.realm or "", mail.sender or "", mail.subject or "" }
+    local parts = { character.name or "", mail.sender or "", mail.subject or "" }
+    if not (Addon.Target and Addon.Target.mailHasRealms == false) then table.insert(parts, 2, character.realm or "") end
     if Addon.Core and Addon.Core.Characters.GetDisplayName then parts[#parts + 1] = Addon.Core.Characters:GetDisplayName(character, "short") end
     local items = item and { item } or mail.attachments or {}
     for _, value in ipairs(items) do
