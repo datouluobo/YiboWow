@@ -142,7 +142,7 @@ function Theme:GetCharacterMatrixColumnWidth(context, characters, options)
     -- Measure the same name (including the configured short name) as the header.
     local minimum = self:MeasureText(self.Font.assist, "字字字字")
     local maximum = self:MeasureText(self.Font.assist, "字字字字字字")
-    local identity = minimum
+    local identity = options and options.compact and 0 or minimum
     for _, character in ipairs(characters or (context and context.characters) or {}) do
         local original = context and context.page and context.page.header and context.page.header.characterNameMode == "full"
         local name = Core.Characters:DisplayName(character, { nameMode = original and "original" or "short" })
@@ -151,10 +151,12 @@ function Theme:GetCharacterMatrixColumnWidth(context, characters, options)
         -- line. Reserve enough of the same 4–6 glyph budget for that smaller
         -- label, so it cannot paint into the adjacent character column.
         if ShowCharacterRealm(context) then
-            local realm = tostring(character and character.realm or Core:Text("CORE.UNKNOWN_REALM"))
+            local realm = character.realm
+            if not realm or not realm:find("%S") then realm = Core:Text("CORE.UNKNOWN_REALM") end
             identity = math.max(identity, math.min(maximum, self:MeasureText(self.Font.meta, realm)))
         end
     end
+    if identity == 0 then identity = minimum end
     -- `character-header-icon:1`: a header drawn with { classIcon = true }
     -- reserves the icon and its gap in the same measured width.
     if options and options.classIcon then identity = identity + self.Table.headerIconSize + self.Table.iconTextGap end

@@ -141,6 +141,9 @@ Equal(Theme:GetCharacterRowHeaderWidth(false, { scope = "all" }, { character }),
 Equal(Theme:GetCharacterRowHeaderWidth(true, { scope = "all" }, { character }), math.ceil(fullWidth + 16 + Theme.Table.iconTextGap), "profession icon spacing")
 local matrixWidth = Theme:GetCharacterMatrixColumnWidth({ scope = "all" }, { character })
 assert(matrixWidth > 0, "matrix measurement remains usable")
+local shortWidth = Theme:GetCharacterMatrixColumnWidth({ scope = "realm:Silver Moon" }, { character }, { compact = true })
+Equal(shortWidth, Theme:MeasureText(Theme.Font.assist, "猎手") + Theme.Table.cellInset * 2 + Theme.Table.iconTextRasterTolerance,
+    "short names have no four-glyph minimum when measured")
 
 local fields = {}
 Core.Fields = { Register = function(_, _, definition) fields[definition.id] = definition; return definition end }

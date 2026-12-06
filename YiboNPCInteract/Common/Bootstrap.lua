@@ -7,7 +7,7 @@ YQB.REQUIRED_CORE_API = REQUIRED_CORE_API
 local capabilities = {
     ["localization"] = 1, ["character-identity"] = 1, ["character-name-format"] = 1,
     ["basic-input"] = 1, ["pixel-line"] = 1, ["account-view"] = 2,
-    ["account-entry"] = 2, ["account-surface-budget"] = 2, ["level-filter"] = 1,
+    ["account-entry"] = 3, ["account-surface-budget"] = 2, ["level-filter"] = 1,
     ["attached-panel"] = 1, ["account-title-control"] = 1,
 }
 
@@ -51,8 +51,10 @@ function YQB.Initialize()
     if not (Core.Events and Core.Characters and Core.Characters.FormatName and Core.RegisterAddon
         and Core.Locale and Core.Locale.Register and Core.Locale.Get
         and Core.AccountView and Core.AccountView.RegisterPage and Core.AccountView.GetScrollSurfaceWidth
-        and Core.Entry and Core.Entry.RegisterBusinessEntry and YQB.AccountPage
+        and Core.AccountView.GetColumnPageByWidth
+        and Core.Entry and Core.Entry.RegisterBusinessEntry and Core.Entry.RefreshBusinessEntryIcon and YQB.AccountPage
         and Core.UITheme and Core.UITheme.CreateInput
+        and Core.UITheme.GetCharacterMatrixColumnWidth
         and Core.UITheme.ApplyPixelBackdrop and Core.UITheme.CreatePixelBorder
         and Core.LevelFilter and Core.LevelFilter.Validate
         and type(Core.AttachedPanel) == "table" and type(Core.AttachedPanel.Register) == "function"

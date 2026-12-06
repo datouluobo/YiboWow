@@ -1,6 +1,6 @@
 local Addon = _G.YiboCurrency or {}
 _G.YiboCurrency = Addon
-Addon.NAME, Addon.VERSION = "YiboCurrency", "1.1.5"
+Addon.NAME, Addon.VERSION = "YiboCurrency", "1.1.6"
 
 function Addon:IsMistsClient()
     return type(WOW_PROJECT_MISTS_CLASSIC) == "number" and WOW_PROJECT_ID == WOW_PROJECT_MISTS_CLASSIC
@@ -17,7 +17,7 @@ function Addon:EnsureDB()
     local version = tonumber(YiboCurrencyDB.version) or 0
     YiboCurrencyDB.settings = YiboCurrencyDB.settings or {}
     if version < 2 and YiboCurrencyDB.settings.levelExpr == "90" then YiboCurrencyDB.settings.levelExpr = "" end
-    Defaults(YiboCurrencyDB, { version = 4, settings = { visible = {}, monitored = {}, hoverOrderOverride = nil, hoverTranspose = false, levelExpr = "", customItems = {} } })
+    Defaults(YiboCurrencyDB, { version = 4, settings = { visible = {}, monitored = {}, hoverOrderOverride = nil, levelExpr = "", customItems = {} } })
     if version < 4 then
         if type(YiboCurrencyDB.settings.previewColumns) ~= "table" then
             YiboCurrencyDB.settings.previewColumns = {}
@@ -39,7 +39,7 @@ end
 function Addon:UpgradeMessage()
     local core = _G.YiboCore
     if core and core.Locale and type(core.Locale.Get) == "function" then return self:T("UI.CORE_UPGRADE") end
-    return "YiboCurrency requires YiboCore 1.12.4 / API13 with account-dynamic-fields:1; upgrade Core and reload."
+    return "YiboCurrency requires YiboCore 1.12.4 / API13 with settings-workbench:2; upgrade Core and reload."
 end
 function Addon:Print(message)
     if not DEFAULT_CHAT_FRAME then return end

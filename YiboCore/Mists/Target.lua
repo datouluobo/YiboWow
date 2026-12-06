@@ -37,6 +37,7 @@ Core._private.target = {
         ["legacy-traits"] = false,
         ["glyphs.major-minor"] = true,
         ["rested-xp"] = true,
+        ["camping.tent-rest"] = false,
         ["item-level"] = true,
         ["realm-name"] = true,
         ["currencies"] = true,

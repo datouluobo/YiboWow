@@ -33,6 +33,7 @@ local theme = {
     GetMatrixInsets = function() return { top = 8, bottom = 8, left = 8, right = 8 } end,
     Font = { body = 16, assist = 14 }, Table = { rowHeight = 28, cellInset = 4, iconTextRasterTolerance = 1 },
     GetIconTextColumnWidth = function() return 225 end,
+    GetCharacterMatrixColumnWidth = function() return 80 end,
     MeasureText = function() return 60 end,
     CreateText = function() return Frame() end,
     CreateMatrixHeader = function() return Frame() end,
@@ -50,19 +51,21 @@ YiboCore = {
     HasCapability = function(_, name) return name ~= "character-name-format" or capability end,
     Characters = { FormatName = FormatName },
     DataDomains = { Get = function() return { state = "known", data = { professions = { { id = 202 } } } } end },
-    ItemResolver = { GetInfo = function() return {} end },
+    ItemResolver = { GetInfo = function() return {} end, Parse = function() end, Request = function() end },
     RegisterAddon = function(_, _, info) registrations = registrations + 1; assert(info.requiredAPI == 14); return true end,
     Print = function(_, message) printed = message end,
     AccountView = {
         GetScrollSurfaceWidth = function(_, context, parent) return context.surfaceAvailableWidth or 600 end,
-        FitRepeatedColumnWidth = function() return 80 end,
-        GetColumnPage = function(_, _, _, characters) return characters, {} end,
+        GetColumnPageByWidth = function(_, _, _, characters) return characters, {} end,
         UpdateColumnPager = function() end,
     },
 }
 dofile("YiboCrafting/Namespace.lua")
 dofile("YiboCrafting/Tests/LoadLocale.lua")
 local readyCallbacks = {}
+YiboCore.Contracts.Resolve = function() end
+YiboCore.Contracts.Call = function() end
+YiboCore.Events.Unregister = function() end
 YiboCore.Events.Register = function(_, event, owner, callback) readyCallbacks[event] = function() return callback(owner) end end
 YiboCrafting.Store = { Initialize = function() writes = writes + 1; return {} end,
     GetRecipeState = function() return "unknown" end }
@@ -85,6 +88,8 @@ capability = true; YiboCore.Characters.FormatName = nil; Reject()
 YiboCore.Characters.FormatName = FormatName; theme.SetCharacterHeader = nil; Reject()
 local createHeader = theme.CreateMatrixHeader
 theme.CreateMatrixHeader = nil; Reject(); theme.CreateMatrixHeader = createHeader
+local parse = YiboCore.ItemResolver.Parse
+YiboCore.ItemResolver.Parse = nil; Reject(); YiboCore.ItemResolver.Parse = parse
 theme.SetCharacterHeader = function(_, header, character, context, options)
     headerCalls[#headerCalls + 1] = { header = header, character = character, context = context, options = options }
 end
@@ -127,7 +132,7 @@ assert(#headerCalls == 2 and headerCalls[2].header == header)
 page:RenderMatrix(parent, { characters = {} }, entries, {})
 assert(header.hidden)
 local detail = Frame()
-for _, key in ipairs({"title", "icon", "iconHit", "name", "meta", "note", "characters", "body", "empty"}) do
+for _, key in ipairs({"title", "open", "icon", "iconHit", "name", "meta", "note", "characters", "body", "empty"}) do
     detail[key] = Frame()
 end
 detail.scroll, detail.rows = detail.characters, {row}

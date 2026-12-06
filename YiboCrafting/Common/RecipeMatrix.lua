@@ -39,11 +39,6 @@ local function MatrixCharacterWidth()
     return math.ceil(Theme:MeasureText(Theme.Font.assist, L("NAME_WIDTH")) + Theme.Table.cellInset * 2 + Theme.Table.iconTextRasterTolerance)
 end
 
-local function MatrixCharacterMinWidth()
-    -- Two-character status values stay readable; long character names wrap.
-    return math.ceil(Theme:MeasureText(Theme.Font.assist, L("NAME_MIN_WIDTH")) + Theme.Table.cellInset * 2 + Theme.Table.iconTextRasterTolerance)
-end
-
 local function Row(parent, index)
     local row = parent.rows[index]
     if row then return row end
@@ -147,15 +142,63 @@ function Matrix:GetCharacterWidth()
     return MatrixCharacterWidth()
 end
 
+function Matrix:GetRecipeCharacterWidths(context, characters, detailWidth)
+    local statusWidth = detailWidth or 0
+    for _, key in pairs(stateKeys) do
+        statusWidth = math.max(statusWidth, Theme:MeasureText(Theme.Font.assist, L(key)) + Theme.Table.cellInset * 2)
+    end
+    local widths, total = {}, 0
+    for _, character in ipairs(characters) do
+        local width = math.max(statusWidth, Theme:GetCharacterMatrixColumnWidth(context, { character }, { compact = true }))
+        widths[character.id] = width
+        total = total + width
+    end
+    return widths, total
+end
+
+function Matrix:AccountState(entry, characters, getState)
+    local unlearned, pending = false, false
+    for _, character in ipairs(characters) do
+        local status = getState(entry, character.id)
+        if status == "learned" then return "account-learned" end
+        if status == "unlearned" then unlearned = true
+        elseif status ~= "not-applicable" then pending = true end
+    end
+    return unlearned and not pending and "account-unlearned" or "account-unknown"
+end
+
+function Matrix:StatusOptions(allValue)
+    return {
+        { value = allValue, label = L("ALL_STATES") },
+        { value = "account-learned", label = L("ACCOUNT_LEARNED") },
+        { value = "account-unlearned", label = L("ACCOUNT_UNLEARNED") },
+        { value = "account-unknown", label = L("ACCOUNT_UNKNOWN") },
+        { value = "learned", label = L("HAS_LEARNED") },
+        { value = "unlearned", label = L("HAS_UNLEARNED") },
+        { value = "unknown", label = L("HAS_UNKNOWN") },
+    }
+end
+
 function Matrix:Filter(entries, characters, state, getState, matchesCategory, matchesExtra)
-    local result, query = {}, (state.search or ""):lower()
+    local result = {}
+    local input = (state.search or ""):match("^%s*(.-)%s*$")
+    local query = input:lower()
+    local linkQuery = query:find("|hitem:", 1, true) or query:match("^item:")
+    local items = linkQuery and Core.ItemResolver:Parse(input)
+    local itemID = items and items[1].itemID
+    local function MatchesSearch(entry)
+        if linkQuery then return itemID and matchesExtra and matchesExtra(entry, query, itemID) end
+        return query == "" or entry.name:lower():find(query, 1, true)
+            or tostring(entry.id):find(query, 1, true) or (matchesExtra and matchesExtra(entry, query))
+    end
+    local accountFilter = state.status and state.status:match("^account%-")
     for _, entry in ipairs(entries) do
         if (not state.profession or entry.professionID == state.profession)
-            and (not state.category or matchesCategory(entry, state.category))
-            and (query == "" or entry.name:lower():find(query, 1, true)
-                or tostring(entry.id):find(query, 1, true) or (matchesExtra and matchesExtra(entry, query))) then
+            and (not state.category or matchesCategory(entry, state.category)) and MatchesSearch(entry) then
             local matches = not state.status
-            if state.status then
+            if accountFilter then
+                matches = self:AccountState(entry, state.accountCharacters or characters, state.accountState or getState) == state.status
+            elseif state.status then
                 for _, character in ipairs(characters) do
                     if (not state.character or character.id == state.character) and getState(entry, character.id) == state.status then
                         matches = true
@@ -167,6 +210,134 @@ function Matrix:Filter(entries, characters, state, getState, matchesCategory, ma
         end
     end
     return result
+end
+
+local function ManufacturerLines(entry, options)
+    local lines = { { kind = "section", text = L("MANUFACTURERS") } }
+    local context, names, manufacturers = options.context, {}, {}
+    for _, character in ipairs(context.characters) do
+        names[character.id] = Core.Characters:FormatName(character, { realmMode = context.scope == "all" and "full" or "omit" })
+    end
+    for _, character in ipairs(options.crafters or context.characters) do
+        if options.getState(entry, character.id) == "learned" then
+            manufacturers[#manufacturers + 1] = character
+            local name = names[character.id]
+            local observation = options.observationText and options.observationText(entry, character.id)
+            lines[#lines + 1] = observation and L("MANUFACTURER_OBSERVED", name, observation) or name
+        end
+    end
+    if #lines == 1 then lines[2] = L("NO_CONFIRMED_MANUFACTURERS") end
+    return lines, manufacturers, names
+end
+
+local function PaintDetails(panel, lines)
+    local top = Theme.Space.xs
+    panel.body:SetWidth(math.max(1, panel.scroll:GetWidth()))
+    for index, line in ipairs(lines) do
+        local label = panel.lines[index]
+        if not label then
+            label = Label(panel.body)
+            label:SetWordWrap(true)
+            panel.lines[index] = label
+        end
+        local kind = type(line) == "table" and line.kind
+        label:ClearAllPoints()
+        label:SetPoint("TOPLEFT", panel.body, "TOPLEFT", kind == "location" and Theme.Space.sm or 0, -top)
+        label:SetPoint("TOPRIGHT", panel.body, "TOPRIGHT", 0, -top)
+        label:SetText(kind and line.text or line)
+        SetColor(label, kind == "section" and C.accent or kind == "location" and C.muted or C.text)
+        label:Show()
+        top = top + label:GetStringHeight() + (kind and Theme.Space.xxs or Theme.Space.xs)
+    end
+    for index = #lines + 1, #panel.lines do panel.lines[index]:Hide() end
+    panel.body:SetHeight(top)
+    panel.scroll:SetContentHeight(top)
+end
+
+local function CancelDetailRequests(panel)
+    for _, request in ipairs(panel.requests) do request:Cancel() end
+    panel.requests = {}
+end
+
+function Matrix:OpenDetails(parent, entry, options)
+    local plan = Addon.MaterialPlan
+    local panel = parent.recipeDetails
+    if not panel then
+        panel = Panel(parent)
+        parent.recipeDetails = panel
+        panel:SetAllPoints(parent)
+        panel:SetFrameStrata("DIALOG")
+        panel:SetBackdropColor(unpack(C.bg))
+        panel:EnableMouse(true)
+        local inset, gap = Theme.Space.sm, Theme.Space.xs
+        local backLabel = L("BACK_TO_RECIPES")
+        local back = Theme:CreateButton(panel, Theme:GetIconTextColumnWidth(0, Theme.Font.body, backLabel, 1), backLabel, "secondary")
+        panel.back = back
+        back:SetPoint("TOPLEFT", inset, -inset)
+        back:SetScript("OnClick", function() panel:Hide() end)
+        panel.title = Label(panel, Theme.Font.section)
+        panel.title:SetPoint("TOPLEFT", back, "TOPRIGHT", gap, 0)
+        panel.title:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -inset, -inset)
+        panel.title:SetHeight(Theme.Size.standard)
+        panel.title:SetWordWrap(true)
+        panel.scroll = Theme:CreateScrollFrame(panel)
+        plan:CreateControls(panel, back)
+        panel.body = CreateFrame("Frame", nil, panel.scroll)
+        panel.scroll:SetScrollChild(panel.body)
+        panel.lines, panel.requests = {}, {}
+        panel.scroll:HookScript("OnSizeChanged", function()
+            if panel.detailLines then PaintDetails(panel, panel.detailLines) end
+        end)
+        panel:SetScript("OnHide", function()
+            CancelDetailRequests(panel)
+            plan:Close(panel)
+            panel.renderDetails = nil
+            panel.entry, panel.detailLines = nil, nil
+        end)
+        parent:HookScript("OnHide", function() panel:Hide() end)
+    end
+    local previous = panel.entry
+    local sameRecipe = previous and previous.id == entry.id and previous.professionID == entry.professionID
+    CancelDetailRequests(panel)
+    panel.entry = entry
+    panel.title:SetText(entry.name)
+    local makers, manufacturers, names = ManufacturerLines(entry, options)
+    options.manufacturers, options.names = manufacturers, names
+    plan:Configure(panel, panel.back, options, sameRecipe)
+    panel:Show()
+    if not sameRecipe then
+        GameTooltip:Hide()
+        panel.scroll:SetVerticalScroll(0)
+    end
+    local function Render(unresolved)
+        local lines = { unpack(makers) }
+        options.appendDetails(lines, unresolved, function()
+            plan:AppendLines(panel, lines, options.materials, options.itemName, unresolved)
+        end)
+        panel.detailLines = lines
+        PaintDetails(panel, lines)
+    end
+    panel.renderDetails = Render
+    local unresolved = {}
+    Render(unresolved)
+    for id in pairs(unresolved) do
+        panel.requests[#panel.requests + 1] = Core.ItemResolver:Request(id, function(info)
+            if info and info.name and panel.entry == entry then Render() end
+        end)
+    end
+end
+
+function Matrix:RefreshDetails(parent, entries, open)
+    local panel = parent.recipeDetails
+    local selected = panel and panel.entry
+    if not selected then return end
+    for _, entry in ipairs(entries) do
+        if entry.id == selected.id and entry.professionID == selected.professionID then
+            open(entry)
+            return
+        end
+    end
+    panel:Hide()
 end
 
 Matrix.Panel = Panel
@@ -198,24 +369,21 @@ function Matrix:Render(parent, panel, context, entries, characters, options)
     local horizontalInsets = options.horizontalInsets or (inset.left + inset.right)
     local rowHeight = options.rowHeight or H
     local bodyHeight = #entries * rowHeight
-    local minimumWidth = math.max(MatrixCharacterMinWidth(), options.minimumCharacterWidth or 0)
-    local preferredWidth = math.max(minimumWidth, MatrixCharacterWidth())
+    local widths, totalWidth = self:GetRecipeCharacterWidths(context, characters, options.detailWidth)
     local headerHeight = 42
     local fixedHeight = options.fixedHeight + headerHeight
     local width = math.max(1, Core.AccountView:GetScrollSurfaceWidth(context, parent, bodyHeight, fixedHeight) - horizontalInsets - 2 * px)
     local recipeWidth = self:GetRecipeWidth()
-    local characterWidth = Core.AccountView:FitRepeatedColumnWidth(
-        width, recipeWidth, #characters, preferredWidth, minimumWidth)
-    local shown, pageInfo = Core.AccountView:GetColumnPage(ID, options.pageKey, characters, width, recipeWidth, characterWidth)
-    local displayCharacters = #entries > 0 and showStates and shown or {}
-    if #displayCharacters > 0 and pageInfo and pageInfo.pages and pageInfo.pages > 1 and options.inlinePager then
+    local currentID = Core.Characters:GetCurrentID()
+    local function GetWidth(character) return widths[character.id] end
+    if #entries > 0 and showStates and #characters > 1 and options.inlinePager
+        and recipeWidth + totalWidth > width + 0.0001 then
         headerHeight = 72
         fixedHeight = options.fixedHeight + headerHeight
         width = math.max(1, Core.AccountView:GetScrollSurfaceWidth(context, parent, bodyHeight, fixedHeight) - horizontalInsets - 2 * px)
-        characterWidth = Core.AccountView:FitRepeatedColumnWidth(width, recipeWidth, #characters, preferredWidth, minimumWidth)
-        shown, pageInfo = Core.AccountView:GetColumnPage(ID, options.pageKey, characters, width, recipeWidth, characterWidth)
-        displayCharacters = #entries > 0 and showStates and shown or {}
     end
+    local shown, pageInfo = Core.AccountView:GetColumnPageByWidth(ID, options.pageKey, characters, width, recipeWidth, GetWidth, currentID)
+    local displayCharacters = #entries > 0 and showStates and shown or {}
     PositionScroll(panel, headerHeight)
     -- The header and the scroll share the same left border inset, so the
     -- outline's viewport x below stays equal to the header cell's x.
@@ -228,27 +396,26 @@ function Matrix:Render(parent, panel, context, entries, characters, options)
     panel.header.title:ClearAllPoints(); panel.header.title:SetPoint("BOTTOMLEFT", panel.header, "BOTTOMLEFT", 8, 0)
     panel.header.title:SetSize(math.max(1, recipeWidth - 8), 42)
     panel.header.title:SetShown(options.showNames or options.showProfessions)
+    local currentX, currentHeader
+    local columnWidths, columnOffsets, x = {}, {}, recipeWidth
     for index, character in ipairs(displayCharacters) do
         local header = panel.header.cells[index] or Theme:CreateMatrixHeader(panel.header)
         panel.header.cells[index] = header
-        header:ClearAllPoints(); header:SetPoint("BOTTOMLEFT", panel.header, "BOTTOMLEFT", recipeWidth + (index - 1) * characterWidth, 0)
+        local characterWidth = widths[character.id]
+        columnWidths[index], columnOffsets[index] = characterWidth, x
+        header:ClearAllPoints(); header:SetPoint("BOTTOMLEFT", panel.header, "BOTTOMLEFT", x, 0)
         header:SetWidth(characterWidth)
         Theme:SetCharacterHeader(header, character, context, { nameMode = "short" })
+        if character.id == currentID then currentX, currentHeader = x, header end
+        x = x + characterWidth
     end
     for index = #displayCharacters + 1, #panel.header.cells do panel.header.cells[index]:Hide() end
     if not panel.gutterBound then panel.scroll:BindScrollbarGutter(panel.header); panel.gutterBound = true end
     panel.currentOutline = panel.currentOutline or Theme:CreateCurrentCharacterOutline(panel)
-    local currentID = Core.Characters:GetCurrentID()
-    local currentX, currentHeader
-    for index, character in ipairs(displayCharacters) do
-        if character.id == currentID then
-            currentX, currentHeader = recipeWidth + (index - 1) * characterWidth, panel.header.cells[index]
-        end
-    end
     -- The header strip is taller than the character cells (pager row), so the
     -- outline starts at the current character's own header cell.
     Theme:UpdateCurrentCharacterColumnOutline(panel.currentOutline, currentHeader, panel.scroll,
-        0, characterWidth, currentX ~= nil, currentX)
+        0, currentHeader and currentHeader:GetWidth(), currentX ~= nil, currentX)
     -- Profession names live in the recipe column header instead of taking a
     -- separate row.  The header follows the profession of the first visible
     -- row; when several professions are listed, the first recipe of each
@@ -268,8 +435,6 @@ function Matrix:Render(parent, panel, context, entries, characters, options)
     panel.onVisibleRange = SetProfessionHeader
     SetProfessionHeader(1)
     panel.contentWidth = width
-    local columnWidths = {}
-    for ci = 1, #displayCharacters do columnWidths[ci] = characterWidth end
     RenderVisibleRows(panel, items, top, function(row, item, index)
         row.meta:Hide()
         local tag = options.showProfessions and professionCount > 1 and item.professionStart and options.professionName(item.entry.professionID)
@@ -296,8 +461,8 @@ function Matrix:Render(parent, panel, context, entries, characters, options)
         for cellIndex, character in ipairs(displayCharacters) do
             local cell = row.cells[cellIndex] or Label(row, Theme.Font.assist, C.muted, "CENTER")
             row.cells[cellIndex] = cell
-            cell:ClearAllPoints(); cell:SetPoint("LEFT", row, "LEFT", recipeWidth + (cellIndex - 1) * characterWidth, 0)
-            cell:SetSize(characterWidth, rowHeight)
+            cell:ClearAllPoints(); cell:SetPoint("LEFT", row, "LEFT", columnOffsets[cellIndex], 0)
+            cell:SetSize(columnWidths[cellIndex], rowHeight)
             local state = options.getState(entry, character.id)
             local text = options.showLearning and L(stateKeys[state]) or ""
             local detail = options.getDetail and options.getDetail(entry, character.id)

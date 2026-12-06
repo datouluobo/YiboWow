@@ -10,8 +10,8 @@ Use `/yni` to review blocklists across characters, add a quest from your quest l
 
 ## Quest automation, dialogue, and services
 
-- **Auto-accept and auto turn-in** are separate options and both are off by default. With both enabled and no applicable NPC priority, the addon turns in ready quests first, then accepts unblocked quests. Reward choices, payments, and extra confirmations are left to you.
-- **NPC priorities** let you save up to five quest, dialogue, or service actions per NPC. The addon picks the first available action that meets its conditions. For example, put a quest turn-in before opening the shop so the shop opens when that quest isn’t ready to turn in.
+- **Auto-accept and auto turn-in** are separate options and both are off by default. They follow one **automation priority** list in YiboCore Settings, where turning in quests, accepting quests and each service are ranked together (1 is highest). By default ready quests are turned in first, then unblocked quests are accepted, then services by their rank. Switched-off items keep their place, greyed. Reward choices, payments, and extra confirmations are left to you.
+- **NPC priorities** let you save up to five quest, dialogue, or service actions per NPC. The addon picks the first available action that meets its conditions. For example, put a quest turn-in before opening the shop so the shop opens when that quest isn’t ready to turn in, or rank the shop above "Turn in quests" for one NPC only.
 - **Service shortcuts** are on by default. If the NPC offers no quests and the menu contains one recognized service option, the addon can open it directly even when ordinary dialogue is also present. Purchases, deposits and withdrawals, training, flight destinations, and hearthstone binding stay manual.
 
 ## Addon compatibility
@@ -24,8 +24,8 @@ Install and enable **YiboCore** separately. Choose the files for your game clien
 
 | Game client | YiboNPCInteract | Minimum YiboCore |
 | --- | --- | --- |
-| Mists of Pandaria Classic (5.5.4) | 4.0.3 | 1.16.0 |
-| WoW Forever (1.60.1) | 1.0.1 | 0.6.0 |
+| Mists of Pandaria Classic (5.5.4) | 4.0.4 | 1.16.0 |
+| WoW Forever (1.60.1) | 1.0.2 | 0.6.0 |
 
 [Download YiboCore](https://www.curseforge.com/wow/addons/yibocore)
 
@@ -43,8 +43,8 @@ Install and enable **YiboCore** separately. Choose the files for your game clien
 
 ## 自动接交、对话与服务
 
-- **自动接取和自动交付**可分别开启，默认均关闭。两个开关都开启且当前没有可执行的 NPC 优先项时，先交付已达成目标的任务，再接取未屏蔽的任务。需要选择奖励、支付金币或额外确认时，由你继续操作。
-- **NPC 优先级**可为每个 NPC 保存最多五项任务、对话或服务操作。插件按顺序执行当前可用且满足条件的第一项。例如把「交付任务」排在「打开商店」前面，任务可交时优先交付，否则打开商店。
+- **自动接取和自动交付**可分别开启，默认均关闭。两者与各项服务共用 YiboCore 设置中的「自动化优先级」列表（1 最高），可任意排序。默认先交付可交任务，再接取未屏蔽的任务，然后按序号打开服务。关闭的项保留位置并置灰。需要选择奖励、支付金币或额外确认时，由你继续操作。
+- **NPC 优先级**可为每个 NPC 保存最多五项任务、对话或服务操作。插件按顺序执行当前可用且满足条件的第一项。例如把「交付任务」排在「打开商店」前面，任务可交时优先交付，否则打开商店；也可以只为某个 NPC 把商店排在「交付任务」之前。
 - **服务直达**默认开启。NPC 菜单没有任务且只有一个可识别的服务选项时，即使还有普通对话，也可以直接打开该服务。购买、存取、学习技能、选择航线和绑定炉石仍由你操作。
 
 ## 插件兼容性
@@ -57,7 +57,7 @@ Install and enable **YiboCore** separately. Choose the files for your game clien
 
 | 游戏客户端 | YiboNPCInteract | 最低 YiboCore 版本 |
 | --- | --- | --- |
-| 熊猫人之谜怀旧服（5.5.4） | 4.0.3 | 1.16.0 |
-| 魔兽世界无限服（1.60.1） | 1.0.1 | 0.6.0 |
+| 熊猫人之谜怀旧服（5.5.4） | 4.0.4 | 1.16.0 |
+| 魔兽世界无限服（1.60.1） | 1.0.2 | 0.6.0 |
 
 [下载 YiboCore](https://www.curseforge.com/wow/addons/yibocore)

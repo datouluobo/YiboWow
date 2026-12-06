@@ -1,3 +1,9 @@
+2026-12-07 CAP-001／004／014 角色列按内容测宽。Core API15 工作树为既有表头测宽添加 `compact` 选项，为既有变宽分页添加可选当前角色 ID。Crafting、Currency、NPCInteract 双端按角色测量显示宽度，沿用各自的 API／能力门槛并在启动时检查实际调用的方法。Reputation 双端恢复共用表头测宽和等宽分页，使用 `GetCharacterMatrixColumnWidth`、`FitRepeatedColumnWidth` 与 `GetColumnPage`。离线回放与统一构建预检通过，实机显示、翻页和悬停待验。 [接口](API-v5-业务插件接入指南.md)
+
+2026-12-06 CAP-005／CAP-002／CAP-004／CAP-009 YiboCrafting 双端在配方详情接入 Vault 库存。通过 Core `business-services:1` 发现 `vault.items` 1.1+ 及子能力，消费 1.3 的背包覆盖状态。Crafting 检查 Core API14、契约查找／调用和订阅清理方法，Vault 的 API15 门槛沿用。角色与份数使用 Core 下拉和数字输入，中英文显示由 Crafting owner 资源提供。晚注册、注销及库存更新通过 Core 事件刷新详情。双端真实清单中英文回放、Vault 计数及 Currency 联动回归通过，实机待验，记部分接入。[契约与验收](../../YiboCrafting/Docs/材料缺口与Vault联动.md)
+
+2026-12-06 YiboCrafting MoP 1.3.1／Forever 0.3.1 工作树复用 CAP-003 的 `ItemResolver:Parse` 精确解析成品链接，详情用 `GetInfo`／`Request` 按需解析物品名并在关闭时取消等待；分别保留 `item-resolver:1`／`item-resolver:2`，显式校验方法，最低 API14。CAP-001／002／004／009 沿用 Core 角色名、输入、账号页和滚动及 owner 双语资源，账号学习聚合由 Crafting 负责。离线双端实际清单回放与统一构建通过，实机待验，记录为部分接入。[验收](../../YiboCrafting/Docs/Forever-专业与配方最小适配与验收.md#2026-12-06-成品查询与配方详情)
+
 2026-12-05 CAP-004／CAP-018（Core 1.23.0／0.13.0／0.12.0 工作树，API15 不变，未发布）：设置工作台的宽度利用改为按实测自适应。字段清单自动多列；页面与入口在宽窗口下分块并排；常规、窗口的分区通过 `Form:Sections` 并排。`settings-workbench:2` 的接口和设置键不变，业务插件无需改动。档案金币去掉「~」，双倍经验去掉「上次」并新增休息图标。档案 provider 的 state 契约不变，只是不再显示。`friend-presence:1` 不变，Core 新增内部的 `GetDisplayStatus()`，用于在其他插件盖住暴雪好友列表时给出提示。离线验收通过，实机待验。
 
 2026-12-04 CAP-004 新增 `settings-workbench:2`（Core 1.22.0／0.12.0／0.11.0 工作树，API15 不变，未发布）：Core 设置拆为七页；页面与入口、字段与悬停重做；角色档案的会话筛选移到页面工具栏；旧深链 ID 保持可用。业务接口不变，没有插件需要修改。离线验收通过，实机待验。[详情](#cap-004账号页面入口与设置接入基线)
@@ -42,7 +48,9 @@
 
 2026-11-30 CAP-004 前端候选统一 Core 的直接页签与紧凑互斥控件。AltoBoss、Builds、Crafting、Currency、Mail、Reputation、TaskHub、Vault 在涉及范围内沿用 CreateBusinessTabs 或 CreateButton 的既有契约及最低版本。CAP-009 的 Builds 更新操作沿用 owner 双语资源。离线验证与构建预检通过，客户端待验，记部分接入。[验证范围](../../_NonRelease/CoreEnglishLayout/README.md#分段页签与三页布局)
 
-2026-12-05 CAP-004 统一转置入口。字段清单用细竖线区分页面列表和勾选列组。Core「字段与悬停 → 行列布局」收集已注册的页面布局，已注册布局的页面可直接使用。沿用 `settings-workbench:2`、`viewModes` 与现有存档键，插件继续使用已有接口。Core 三端中英文离线设置检查通过，实机待验。[界面准则](UI视觉系统与页面准则.md#12-统一设置工作台)
+2026-12-05 CAP-004 统一转置入口。字段清单用细竖线区分页面列表和勾选列组。Core「字段与悬停 → 行列布局」收集已注册的页面布局，覆盖 MoP 首领追踪和双端货币总览。沿用 `settings-workbench:2`、`viewModes` 与现有存档键，插件继续使用已有接口。Core 三端中英文离线设置检查、货币与首领追踪相关离线回放通过，实机待验。[界面准则](UI视觉系统与页面准则.md#12-统一设置工作台)
+
+2026-12-05 YiboCurrency（CAP-004／009，MoP 1.1.5／Forever 0.2.2 工作树）。Core 统一工作台托管货币目录设置，字段页仅管理悬停布局。主窗与悬停货币目录选择由业务插件保存。要求 API13、`settings-workbench:2`，沿用 owner 双语资源。自定义目录继续复用 CAP-003。双端离线、构建和临时包内容核对通过，实机待验。[双端验收](../../YiboCurrency/Docs/双端货币目标-第三批验收.md#2026-12-05-双端货币显隐和悬停布局)
 
 2026-11-28 Currency（CAP-001／004／009，MoP 1.1.4／Forever 0.2.0 工作树）。Forever 主窗复用已有图文宽度、角色范围、表头、分页与单元格提示。继续使用 API13、既有能力门槛及 owner 双语资源。双端离线与包检查通过，新布局的实机范围待验。[双端验收](../../YiboCurrency/Docs/双端货币目标-第三批验收.md#无限服跨角色主窗与货币列宽)
 
@@ -792,6 +800,8 @@ Core 状态：**已提供（1.12.0 / API v13 起，语言服务仍兼容；当�
 
 2026-12-06 CAP-004／009：`settings-entry:4` 支持设置入口提供暂停态 Broker 贴图。Core 统一更新内置条及 LDB 属性；YiboAutoOpen 双端已接入，沿用 owner 双语提示。170 项入口断言覆盖首次发布、左右状态切换及 LDB `icon` 属性通知，外部宿主实机待验，保持部分接入。[测试记录](../../YiboAutoOpen/Docs/Forever-容器取证与适配准备.md#2026-12-06-broker-启停图标)
 
+2026-12-06 CAP-004／009：Core API15 的 `account-entry:3` 允许带账号页的入口复用内置条暂停角标和 Broker 状态贴图。YiboNPCInteract 双端声明其现有暂停状态，更新最低能力与双语升级提示；YiboAutoOpen 既有入口方法继续兼容。双端离线检查标题栏、悬停和图标同步，实机待验，记为部分接入。[入口契约](API-v13-入口三通道与内置条.md#账号页面入口的暂停图标api15account-entry3)
+
 本轮仅修改 Core 运行代码及直接关联测试夹具；业务源代码没有因语言服务新增而迁移，CAP-001～008 状态保持。模拟布局中的 Fixture 是测试数据，不登记为插件接入。
 
 2026-10-11 CAP-009：本轮 Core 入口／设置新增18对资源（总497对），继续 Core:Text 与统一会话语言，未涉及业务源码语言迁移；严格静态检查零缺失／未知／参数差异／硬编码，客户端待验收。
@@ -1185,6 +1195,7 @@ Core 在 API14 下提供 `account-compact-layout:2`，包含试点的 v1 测宽�
 
 - 2026-12-05 Core Forever `0.13.3` 的角色档案接入 `rested-xp:2`。`EstimateOffline` 使用无限服规则在读时计算，`Describe` 仍返回记录值；主表及已启用的悬停字段复用估算。`RestedXPSpec` 128 项通过。本机无限服存档离线回放中 9 个离线角色均可估算，其中 3 个记录值为 `0%` 的角色出现非零估算。天赋各阶与实际重登数值对照待实机。新增的中英文显示资源沿用 CAP-009。[方案与契约](Core-双倍经验-三阶段方案.md)
 - 2026-12-05 Core Forever `0.13.4` 将估算统一显示为普通百分比，提示保留估算标签。`RestedXPSpec` 133 项通过，覆盖重登读取实际值、双倍经验变化、下线取最新实值及下一段离线估算。能力版本继续为 `rested-xp:2`，中英文资源沿用 CAP-009。[显示与验证记录](Core-双倍经验-三阶段方案.md#5-显示角色档案字段-characterrested-xp)
+- 2026-12-06 Core Forever `0.14.0` 源码补记帐篷减益图标和剩余时间。三端的休息图标移到百分比右侧，角色档案和已启用的悬停列共用布局。无限服专用读取和事件保留在目标目录，继续使用原角色快照和 CAP-009 中英文提示。`RestedXPSpec` 159 项通过，覆盖在线减少、离线暂停和同类图标跨行对齐。三端构建预检通过。原生减益变化、重登和游戏内布局待实机。[显示与验证记录](Core-双倍经验-三阶段方案.md#5-显示角色档案字段-characterrested-xp)
 
 ## CAP-019 目标功能声明 `target-features:1`
 

@@ -26,12 +26,7 @@ local STATUS = {
 }
 local STATUS_ORDER = { "complete", "notTaken", "active", "otherDone", "done" }
 local OPTION_TYPES = { "gossip", "vendor", "banker", "auction", "trainer", "taxi", "binder", "other" }
-local OPTION_TYPE_KEYS = {
-    gossip = "NPC.OPTION_TYPE_GOSSIP", vendor = "NPC.OPTION_TYPE_VENDOR",
-    banker = "NPC.OPTION_TYPE_BANKER", trainer = "NPC.OPTION_TYPE_TRAINER",
-    auction = "NPC.OPTION_TYPE_AUCTION",
-    taxi = "NPC.OPTION_TYPE_TAXI", binder = "NPC.OPTION_TYPE_BINDER", other = "NPC.OPTION_TYPE_OTHER",
-}
+local OPTION_TYPE_KEYS = YQB.NPCChoices.TYPE_LABEL_KEYS
 -- Priority cell: a compact Core secondary button carrying the rank.
 local RANK_WIDTH, RANK_HEIGHT = 24, 20
 
@@ -130,6 +125,7 @@ end
 -- an entry (quest statuses other than 可交 / 未接 offered now, missing rows).
 local function RowChoice(row)
     if row.kind == "option" then return { kind = "option", option = row.option } end
+    if row.kind == "step" then return { kind = row.step } end
     if row.kind == "missing" then return nil end
     if row.statusCode == "complete" then return { kind = "turnIn", questID = row.questID } end
     if row.statusCode == "notTaken" and row.offered then return { kind = "accept", questID = row.questID } end
@@ -153,6 +149,9 @@ local function ShowPriorityTooltip(cell, row, extra)
         if rank then lines[#lines + 1] = { text = YQB.T("NPC.TOOLTIP_PRIORITY_RANK", rank), color = Theme.Colors.text } end
         if row.kind == "missing" then
             lines[#lines + 1] = { text = YQB.T(row.saved and "NPC.TOOLTIP_SAVED_SERVICE" or "NPC.TOOLTIP_SAVED_MISSING"),
+                color = Theme.Colors.muted }
+        elseif row.kind == "step" then
+            lines[#lines + 1] = { text = YQB.T(row.step == "turnInAll" and "NPC.TOOLTIP_STEP_TURN_IN" or "NPC.TOOLTIP_STEP_ACCEPT"),
                 color = Theme.Colors.muted }
         elseif row.kind ~= "option" then
             local choice = RowChoice(row)
@@ -352,10 +351,11 @@ end
 
 local function LayoutOptionRow(row, index, item, top, width, layout)
     local pad = Theme.Table.cellPadding
-    row.kind, row.option, row.rank = item.kind, item.option, item.rank
+    row.kind, row.option, row.rank, row.step = item.kind, item.option, item.rank, item.step
     local kindKey = OPTION_TYPE_KEYS[item.type] or OPTION_TYPE_KEYS.other
     -- A missing quest choice reads like the status it was saved for.
     if item.type == "turnIn" then kindKey = STATUS.complete.key elseif item.type == "accept" then kindKey = STATUS.notTaken.key end
+    if item.type == "turnInAll" or item.type == "acceptAll" then kindKey = "NPC.OPTION_TYPE_QUESTS" end
     row.statusText = YQB.T(kindKey)
     local text = OptionText(item.text)
     row.saved = item.saved == true
@@ -372,11 +372,20 @@ local function LayoutOptionRow(row, index, item, top, width, layout)
     return Theme.Table.rowHeight
 end
 
--- Option rows: this menu's options.
-local function OptionItems()
+-- Option rows: this menu's options, then (2026-12-05) one 交付任务 and one
+-- 接取任务 row when the menu also has options, so this NPC's list can rank
+-- the quest steps against its dialogue and services ("1 商店, 2 交付任务").
+local STEP_TEXT_KEYS = { turnInAll = "NPC.STEP_TURN_IN", acceptAll = "NPC.STEP_ACCEPT" }
+
+local function OptionItems(quests)
     local items = {}
     for _, option in ipairs(YQB.NPCInteraction.GetOptions()) do
         items[#items + 1] = { kind = "option", option = option, text = option.text, type = option.type }
+    end
+    if #items > 0 and quests > 0 then
+        for _, step in ipairs({ "turnInAll", "acceptAll" }) do
+            items[#items + 1] = { kind = "step", step = step, text = YQB.T(STEP_TEXT_KEYS[step]), type = step }
+        end
     end
     return items
 end
@@ -384,12 +393,16 @@ end
 -- Muted 已保存（本次未出现） rows, one per priority entry this menu cannot
 -- show: an option that is not listed, or a quest that is not 可交 / offered
 -- as saved.  Each keeps its rank.
-local function MissingItems(list, items)
+local function MissingItems(list, items, stepsShown)
     local result = {}
     local options = YQB.NPCInteraction.GetOptions()
     for rank, entry in ipairs(list) do
         local item
-        if entry.kind == "option" then
+        if STEP_TEXT_KEYS[entry.kind] then
+            if not stepsShown then
+                item = { kind = "missing", rank = rank, type = entry.kind, text = YQB.T(STEP_TEXT_KEYS[entry.kind]) }
+            end
+        elseif entry.kind == "option" then
             if #YQB.NPCChoices.MatchOptions(entry, options) == 0 then
                 item = { kind = "missing", rank = rank, text = entry.optionText, type = entry.optionType or "other" }
             end
@@ -415,15 +428,23 @@ local function Render(_, content, width)
     local items = YQB.NPCInteraction.GetRows()
     local key = NPCKey()
     local list = key and YQB.NPCChoices.GetList(key) or {}
-    local optionItems = OptionItems()
+    -- Quest-step rows only when this menu has quests they can act on
+    -- (可交, or 未接 offered now); catalog-only rows do not count.
+    local actionable = 0
+    for _, item in ipairs(items) do
+        if item.status == "complete" or item.offered then actionable = actionable + 1 end
+    end
+    local optionItems = OptionItems(actionable)
     local liveOptions = #optionItems
+    local stepsShown = false
+    for _, item in ipairs(optionItems) do if item.kind == "step" then stepsShown = true end end
     -- While a service window of this NPC is shown (2026-12-02) there is no
     -- live gossip menu: the 对话与服务 section lists the saved priority
     -- entries as 「已保存：…」 rows.  Otherwise the section only exists when
     -- the menu has options; without them the missing rows close the 任务
     -- section instead.
     local service = YQB.NPCInteraction.GetService and YQB.NPCInteraction.GetService()
-    local missing = MissingItems(list, items)
+    local missing = MissingItems(list, items, stepsShown)
     local questMissing = {}
     for _, item in ipairs(missing) do
         if service then

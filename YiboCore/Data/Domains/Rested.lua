@@ -14,6 +14,7 @@ Rested._sessions = Rested._sessions or {}
 
 local LOGOUT_REASONS = { PLAYER_LOGOUT = true, PLAYER_LEAVING_WORLD = true }
 local offlinePolicy = Core._private.target and Core._private.target.restedOffline
+local tentSupported = Core.Target:Has("camping.tent-rest")
 
 local function Now() return (GetServerTime and GetServerTime()) or time() end
 local function Number(value) return type(value) == "number" and value == value and math.abs(value) < math.huge end
@@ -117,7 +118,15 @@ local function Capture(context)
         return nil, state or "unavailable"
     end
     row.snapshotAt, row.source = now, reason
-    if LOGOUT_REASONS[reason] then row.logoutAt = now end
+    if LOGOUT_REASONS[reason] then
+        row.logoutAt = now
+        -- Unit auras may no longer be accessible during world teardown.
+        if stored then
+            row.tentDebuffIcon, row.tentDebuffExpiresAt = stored.tentDebuffIcon, stored.tentDebuffExpiresAt
+        end
+    elseif tentSupported then
+        row.tentDebuffIcon, row.tentDebuffExpiresAt = Core.Client:ReadRestedTent(now)
+    end
     if session.pendingLogin then
         session.pendingLogin = nil
         AddCalibrationSample(characterID, session.previous, row, now)
@@ -133,6 +142,16 @@ Core.DataDomains:Register("YiboCore", {
         PLAYER_LOGOUT = true, PLAYER_LEAVING_WORLD = true },
     Collect = Capture,
 })
+
+function Rested:RefreshTent()
+    local characterID = Core.Characters:GetCurrentID()
+    local domain = characterID and Core.DomainStore:Get(characterID, self.DOMAIN)
+    if not domain or not domain.data.snapshotAt then return end
+    local icon, expiresAt = Core.Client:ReadRestedTent(Now())
+    if icon == nil or (icon == domain.data.tentDebuffIcon and expiresAt == domain.data.tentDebuffExpiresAt) then return end
+    domain.data.tentDebuffIcon, domain.data.tentDebuffExpiresAt = icon, expiresAt
+    Core._private.CommitCollectedDomain(characterID, self.DOMAIN, domain.data, domain.state, { reason = "UNIT_AURA" })
+end
 
 -- Periodic save keeps the in-memory snapshot recent for logout estimation.
 -- WoW writes SavedVariables only on logout, /reload or a clean exit; a hard

@@ -1,6 +1,6 @@
 local Addon, Core = _G.YiboCrafting, _G.YiboCore
 if not Addon.AccountPage then return end
-local Page, Theme = Addon.AccountPage, Core.UITheme
+local Page, Theme, Matrix = Addon.AccountPage, Core.UITheme, Addon.RecipeMatrix
 local Colors = Theme.Colors
 local ICON_WIDTH = 16
 
@@ -48,7 +48,7 @@ local function RenderRoles(view, entry)
     local showState = context:GetFieldVisible("recipe-state")
     local names, states, stateLabels = {}, {}, {}
     local availableWidth = Core.AccountView:GetScrollSurfaceWidth({ surfaceAvailableWidth = view.roleWidth },
-        view.right, #characters * rowHeight, view.listTop + Theme.Space.lg)
+        view.right, #characters * rowHeight, view.listTop + Theme.Size.standard + Theme.Space.xs)
     for index, character in ipairs(characters) do
         names[index] = Core.Characters:FormatName(character, { realmMode = context.scope == "all" and "full" or "omit" })
         if showState then
@@ -103,7 +103,6 @@ local function RenderRoles(view, entry)
     view.empty:SetWidth(math.max(1, availableWidth))
     view.empty:SetText(L("NO_CONFIRMED_OWNERS"))
     view.empty:SetShown(entry ~= nil and #characters == 0)
-    view.note:SetText(entry and (entry.directoryStatus == "provisional" and L("CATALOG_SOURCE") or L("CHARACTER_SOURCE")) or "")
 end
 
 local function SelectRecipe(view, entry)
@@ -111,11 +110,10 @@ local function SelectRecipe(view, entry)
     if view.list.selectedKey ~= key then view.scroll:SetVerticalScroll(0) end
     view.list.selectedKey, view.selectedEntry = key, entry
     view.selected:SetShown(entry ~= nil)
+    view.details:SetShown(entry ~= nil)
     view.header:SetShown(entry ~= nil)
     view.scroll:SetShown(entry ~= nil)
     if entry then
-        local width = Theme:GetCompactColumnWidth("", { entry.name }, ICON_WIDTH)
-        view.selected:SetWidth(math.min(view.roleWidth, width))
         view.selectedName:SetText(entry.name)
     end
     Addon.RecipeProduct:Apply(view.selected, entry and entry.outputItemID, entry and entry.icon, entry ~= nil)
@@ -124,8 +122,8 @@ end
 
 local function RefreshResults(view, resetScroll)
     local list = view.list
-    local entries = Page:Filtered(view.entries, {}, {
-        profession = view.professionID, category = view.categoryKey, search = view.query,
+    local entries = Page:Filtered(view.entries, view.context.characters, {
+        profession = view.professionID, category = view.categoryKey, search = view.query, status = view.status.value,
     })
     local selected = entries[1]
     for _, entry in ipairs(entries) do
@@ -173,13 +171,18 @@ local function CreateComparison(view)
         view.categoryKey = value
         RefreshResults(view, true)
     end)
+    view.status = Theme:CreateDropdown(right, nil, Matrix:StatusOptions())
+    view.status:SetPoint("TOPLEFT", view.category, "BOTTOMLEFT", 0, -gap)
+    view.status:SetPoint("TOPRIGHT", view.category, "BOTTOMRIGHT", 0, -gap)
+    view.status:SetValue(nil)
+    view.status:SetOnValueChanged(function() RefreshResults(view, true) end)
 
     local function Search(text)
         if text == (view.query or "") then return end
         view.query = text
         RefreshResults(view, true)
     end
-    view.search = Theme:CreateInput(left, { maxLetters = 80, placeholder = L("SEARCH"),
+    view.search = Theme:CreateInput(left, { maxLetters = 512, placeholder = L("SEARCH"),
         OnSubmit = Search,
         OnChanged = function(text, userInput)
             if not userInput then return end
@@ -202,6 +205,7 @@ local function CreateComparison(view)
     end)
     view.search:SetPoint("RIGHT", matrixButton, "LEFT", -gap, 0)
     Theme:AttachClearButton(view.search, { OnClear = function() Search("") end })
+    Page:WatchProductNames(view.search, function() return view.query end, function() RefreshResults(view) end)
 
     local list = { rows = {} }
     view.list = list
@@ -222,7 +226,7 @@ local function CreateComparison(view)
 
     view.selected = CreateFrame("Button", nil, right)
     view.selected:SetHeight(controlHeight)
-    view.selected:SetPoint("TOPLEFT", view.category, "BOTTOMLEFT", 0, -gap)
+    view.selected:SetPoint("TOPLEFT", view.status, "BOTTOMLEFT", 0, -gap)
     view.selected:SetScript("OnEnter", function(owner) Page:ShowRecipeTooltip(owner, view.selectedEntry) end)
     view.selected:SetScript("OnLeave", function() GameTooltip:Hide() end)
     view.selected.icon = view.selected:CreateTexture(nil, "ARTWORK")
@@ -232,16 +236,21 @@ local function CreateComparison(view)
     view.selectedName:SetPoint("LEFT", view.selected.icon, "RIGHT", Theme.Table.iconTextGap, 0)
     view.selectedName:SetPoint("RIGHT", -inset, 0)
     view.selectedName:SetWordWrap(false)
+    local detailsLabel = L("OPEN_RECIPE_DETAILS")
+    view.details = Theme:CreateButton(right, Theme:GetIconTextColumnWidth(0, Theme.Font.body, detailsLabel, 1), detailsLabel, "secondary")
+    view.details:SetPoint("TOPRIGHT", view.status, "BOTTOMRIGHT", 0, -gap)
+    view.details:SetScript("OnClick", function() Page:OpenRecipeDetails(view, view.context, view.selectedEntry) end)
+    view.selected:SetPoint("RIGHT", view.details, "LEFT", -gap, 0)
     view.header = CreateFrame("Frame", nil, right)
     view.header:SetHeight(Theme.Table.headerHeight)
     view.header:SetPoint("TOPLEFT", view.selected, "BOTTOMLEFT", 0, -gap)
-    view.header:SetPoint("TOPRIGHT", right, "TOPRIGHT", 0, -(controlHeight + gap) * 2)
+    view.header:SetPoint("TOPRIGHT", view.status, "BOTTOMRIGHT", 0, -controlHeight - 2 * gap)
     view.identityHeader = Theme:CreateMatrixHeader(view.header)
     view.stateHeader = Theme:CreateMatrixHeader(view.header)
     view.scroll = Theme:CreateScrollFrame(right)
     view.scroll:BindScrollbarGutter(view.header)
     view.scroll:SetPoint("TOPLEFT", view.header, "BOTTOMLEFT")
-    view.scroll:SetPoint("BOTTOMRIGHT", right, "BOTTOMRIGHT", 0, Theme.Space.lg)
+    view.scroll:SetPoint("BOTTOMRIGHT", right, "BOTTOMRIGHT", 0, 0)
     view.body = CreateFrame("Frame", nil, view.scroll)
     view.body:SetPoint("TOPLEFT", view.scroll)
     view.scroll:SetScrollChild(view.body)
@@ -249,13 +258,10 @@ local function CreateComparison(view)
     view.empty = Theme:CreateText(view.body, Theme.Font.body, Colors.muted)
     view.empty:SetPoint("TOPLEFT")
     view.empty:SetWordWrap(true)
-    view.note = Theme:CreateText(right, Theme.Font.assist, Colors.muted)
-    view.note:SetPoint("BOTTOMLEFT")
-    view.note:SetPoint("BOTTOMRIGHT")
-    view.note:SetWordWrap(false)
     view:SetScript("OnHide", function()
         view.profession.menu:Hide()
         view.category.menu:Hide()
+        view.status.menu:Hide()
     end)
 end
 
@@ -291,4 +297,5 @@ function Page:RenderAccountPage(parent, context)
     view.entries, view.professions = self:Snapshot(context)
     UpdateFilters(view)
     RefreshResults(view)
+    Matrix:RefreshDetails(view, view.entries, function(entry) self:OpenRecipeDetails(view, context, entry) end)
 end

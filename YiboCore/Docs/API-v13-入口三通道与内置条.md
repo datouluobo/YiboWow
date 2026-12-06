@@ -67,3 +67,7 @@ YiboAutoOpen 使用此契约。业务插件负责自动开包的账号开关和�
 `settings-entry:3` 增加可选的布尔值 `supportsBroker`。声明 true 的设置入口可在「页面与入口」单独勾选 Broker，默认关闭；选中后以插件技术名注册 LibDataBroker launcher。Broker 与内置条复用点击回调和悬停数据，Core 支持宿主的 `OnEnter` 和 `OnTooltipShow` 两种接法。关闭 Broker 撤销已创建对象的交互，内置条选择单独保存。原设置入口定义继续兼容。
 
 `settings-entry:4` 允许同时声明 `supportsBroker` 和 `IsPaused` 的入口提供非空路径 `pausedBrokerIcon`。注册外部入口时按状态发布 LDB 的 `icon`；状态切换后，调用 `Core.Entry:RefreshSettingsEntryIcon(id)` 同步更新内置条和已启用的 Broker。未提供暂停贴图的 Broker 沿用原图，`RefreshBuiltinBarIcon` 仍只更新内置条。YiboAutoOpen 双端要求版本 4 来注册入口，设置页和基础开包仍使用原有门槛。
+
+## 账号页面入口的暂停图标（API15，account-entry:3）
+
+`RegisterBusinessEntry` 可声明同样的 `IsPaused()` 和可选 `pausedBrokerIcon`。Core 在内置条按状态绘制暂停角标，Broker 则发布对应贴图。业务状态切换后调用 `Core.Entry:RefreshBusinessEntryIcon(id)` 同步两处入口。入口的原有点击、悬停和宿主页面契约继续适用。未声明状态回调的入口仍显示原图。

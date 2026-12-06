@@ -12,16 +12,18 @@ function Addon:Initialize()
         for name, version in pairs({ localization = 1, ["character-name-format"] = 1, ["character-identity"] = 1,
             characters = 1, ["data-domains"] = 1, ["profession-profile"] = 1, events = 1, ["character-cleanup"] = 2, ["account-view"] = 2, ["account-entry"] = 2,
             ["account-preview-characters"] = 1, ["account-character-admission"] = 1, ["account-surface-realm-scope"] = 1,
-            ["account-surface-budget"] = 2, ["account-compact-layout"] = 1, ["basic-input"] = 1, ["pixel-line"] = 1, ["item-resolver"] = 2 }) do
+            ["account-surface-budget"] = 2, ["account-compact-layout"] = 1, ["basic-input"] = 1, ["pixel-line"] = 1, ["item-resolver"] = 2,
+            ["business-services"] = 1 }) do
             if not core:HasCapability(name, version) then valid = false end
         end
     end
     for _, group in ipairs({ { core, "RegisterAddon", "Text" }, { core and core.Locale, "Get" },
         { core and core.Characters, "GetCurrentID", "GetCurrent", "FormatName" },
-        { core and core.AccountView, "RegisterPage", "NotifyPageChanged", "Toggle", "GetColumnPage", "UpdateColumnPager", "GetScrollSurfaceWidth", "FitRepeatedColumnWidth" },
+        { core and core.AccountView, "RegisterPage", "NotifyPageChanged", "Toggle", "GetColumnPageByWidth", "UpdateColumnPager", "GetScrollSurfaceWidth" },
         { core and core.Entry, "RegisterBusinessEntry" }, { core and core.CharacterCleanup, "RegisterOwner" },
-        { core and core.ItemResolver, "GetInfo" }, { core and core.Defaults, "Copy" }, { core and core.DataDomains, "Get" }, { core and core.Events, "Register" },
-        { core and core.UITheme, "CreateText", "CreateButton", "CreateCheckbox", "MeasureText", "CreateScrollFrame", "CreateInput", "AttachClearButton", "CreateDropdown", "ShowTooltip", "GetCompactColumnWidth",
+        { core and core.ItemResolver, "GetInfo", "Parse", "Request" }, { core and core.Defaults, "Copy" }, { core and core.DataDomains, "Get" },
+        { core and core.Events, "Register", "Unregister" }, { core and core.Contracts, "Resolve", "Call" },
+        { core and core.UITheme, "CreateText", "CreateButton", "CreateCheckbox", "MeasureText", "CreateScrollFrame", "CreateInput", "AttachClearButton", "CreateDropdown", "ShowTooltip",
             "CreateMatrixHeader", "SetCharacterHeader", "GetPixelSize", "SetPixelAnchor", "ApplyPixelBackdrop", "ApplyPixelRule",
             "GetMatrixInsets", "GetCharacterMatrixColumnWidth", "GetIconTextColumnWidth", "CreateCurrentCharacterOutline", "UpdateCurrentCharacterColumnOutline",
             "ApplyDataColumnTints", "GetDataRowColor" } }) do

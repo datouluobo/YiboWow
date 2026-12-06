@@ -28,7 +28,7 @@ for _, name in ipairs({ "ReadItemInfo", "RequestItemData", "ReadBagItemIDs", "Re
     end
 end
 
-for _, name in ipairs({ "ReadGUID", "ReadNameRealm", "ReadCharacter", "ReadIdentity", "ReadLocation", "ReadRested" }) do
+for _, name in ipairs({ "ReadGUID", "ReadNameRealm", "ReadCharacter", "ReadIdentity", "ReadLocation", "ReadRested", "ReadRestedTent" }) do
     local method = name
     Client[method] = function(self, ...)
         if not self.reader then return nil, "unavailable" end

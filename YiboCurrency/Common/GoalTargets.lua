@@ -58,13 +58,12 @@ function Targets:NotifyChanged()
     Core.Contracts:NotifyChanged(Addon.NAME, self.ref, { reason = "currency-changed" })
 end
 
-function Targets:Bind(control, objectID, characterID, original)
+function Targets:Bind(control, objectID, characterID)
     if not self.ref then return end
     local core = Core
     local intent = { providerID = self.PROVIDER, objectID = objectID, scope = { mode = "character", characterID = characterID }, conditions = {} }
-    core.BusinessItemActions:Bind(control, { owner = "YiboCurrency", GetIntent = function() return intent end, ctrlLeftSafe = true, reservedButtons = { RightButton = original ~= nil } })
+    core.BusinessItemActions:Bind(control, { owner = "YiboCurrency", GetIntent = function() return intent end, ctrlLeftSafe = true })
     control:RegisterForClicks("AnyUp"); control:SetScript("OnClick", function(self, button)
-        if core.BusinessItemActions:Handle(self, button) then return end
-        if original and button == "RightButton" then original(self, button) end
+        core.BusinessItemActions:Handle(self, button)
     end)
 end

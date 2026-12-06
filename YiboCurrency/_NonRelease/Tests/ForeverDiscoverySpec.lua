@@ -61,7 +61,7 @@ local currentID = "player-guild-guid-1"
 local registeredPages = {}
 local registeredOwners = {}
 local pageRegistrations = 0
-local translations, fieldVisibility, owners, coreMessages = {}, {}, {}, {}
+local translations, owners, coreMessages = {}, {}, {}
 local language = "en"
 local goalChanges, coreDB = 0, { settings = {} }
 local supportsGoalActions = arg[1] ~= "no-goals"
@@ -118,6 +118,7 @@ local mockCore = {
         GetCurrentID = function() return currentID end,
         GetCurrent = function() return { id = currentID, name = "TestChar", realm = "TestRealm" } end,
         FormatName = function(self, char) return char.name or "Unknown" end,
+        DisplayName = function(self, char) return char.name or "Unknown" end,
         Get = function(self, id) return { id = id, name = "Char-" .. id } end,
     },
     AccountView = {
@@ -126,14 +127,6 @@ local mockCore = {
             registeredPages[def.id] = def
             return true
         end,
-        GetFieldVisible = function(_, pageID, id)
-            if fieldVisibility[id] ~= nil then return fieldVisibility[id] end
-            for _, field in ipairs(registeredPages[pageID].GetFieldDefinitions()) do
-                if field.id == id then return field.defaultVisible ~= false end
-            end
-            return true
-        end,
-        SetFieldVisible = function(_, _, id, visible) fieldVisibility[id] = visible end,
         NotifyPageChanged = function() end,
         Toggle = function() end,
     },
@@ -203,11 +196,11 @@ WOW_PROJECT_ID = 19
 assertTrue(not Addon:Initialize(), "The Forever manifest must reject a Mists client")
 assertEqual(YiboCurrencyForeverDB, nil, "Wrong client stops before writing the store")
 WOW_PROJECT_ID = WOW_PROJECT_CAMELOT
-local fitColumns = mockCore.AccountView.FitRepeatedColumnWidth
-mockCore.AccountView.FitRepeatedColumnWidth = nil
-assertTrue(not Addon:Initialize(), "Core without the shared column fit method is rejected")
+local paginateColumns = mockCore.AccountView.GetColumnPageByWidth
+mockCore.AccountView.GetColumnPageByWidth = nil
+assertTrue(not Addon:Initialize(), "Core without the shared width-based pagination method is rejected")
 assertEqual(YiboCurrencyForeverDB, nil, "Incompatible Core stops before writing the store")
-mockCore.AccountView.FitRepeatedColumnWidth = fitColumns
+mockCore.AccountView.GetColumnPageByWidth = paginateColumns
 assertTrue(Addon:Initialize(), "Bootstrap:Initialize should succeed")
 assertTrue(Addon:Initialize(), "Repeated initialization should succeed")
 assertEqual(pageRegistrations, 1, "The account page should be registered once")
@@ -304,8 +297,8 @@ local nativeIntent = Intent("currency:100", currentID, 50)
 assertEqual(Evaluate(nativeIntent).state, "completed", "Fresh native balance may complete a target")
 assertEqual(Evaluate(Intent("currency:200", currentID, 1)).readiness, "actionable", "Confirmed zero is below the threshold")
 
--- Test 4: Fields & Discovered Catalog
-local fields = Addon.AccountPage:Fields(true)
+-- Test 4: Discovered catalog
+local fields = Addon:GetCatalog()
 local found100, found200, foundMoney = false, false, false
 for _, f in ipairs(fields) do
     if f.id == "money" then foundMoney = true end
@@ -344,12 +337,15 @@ assertEqual(char1Val100, 50, "Char-1 should still have 50 honor points")
 -- Test 6: Preview column setting
 local regPage = registeredPages[Addon.PAGE_ID]
 assertTrue(regPage ~= nil, "AccountPage should be registered")
-assertTrue(regPage.SetPreviewFieldVisible("currency:100", true), "Should allow preview for currency:100")
+assertTrue(Addon:SetCurrencyDisplay("currency:100", "hover", true), "Should allow preview for currency:100")
 assertEqual(Addon.Store.db.settings.previewColumns["currency:100"], true, "Preview columns should record currency:100")
 
 -- The existing preview choice must feed the shared renderer, including zero and history.
-assertTrue(regPage.SetPreviewFieldVisible("currency:200", true), "Should allow preview of confirmed zero")
-assertTrue(regPage.SetPreviewFieldVisible("money", false), "Should allow hiding money independently")
+assertTrue(Addon:SetCurrencyDisplay("currency:200", "hover", true), "Should allow preview of confirmed zero")
+assertTrue(Addon:SetCurrencyDisplay("money", "hover", false), "Should allow hiding money from hover")
+for _, id in ipairs({ "currency:100", "currency:200" }) do
+    assertTrue(Addon:SetCurrencyDisplay(id, "main", true), "Enable native fields in the main projection")
+end
 local first = { id = "player-guild-guid-1", name = "First" }
 local second = { id = currentID, name = "Second" }
 local preview = { preview = true, characters = { first, second }, surfaceAvailableWidth = 700 }
@@ -361,9 +357,9 @@ local host = previewPageHost
 assertEqual(previewMetrics.scrollContentHeight, 2 * Theme.Table.rowHeight, "Only selected currencies are measured")
 assertEqual(host.currencyRows[1].entry.id, "currency:100", "Selected native field is rendered")
 assertEqual(host.currencyRows[1].cells[2]:GetText(), "—", "Native currency of unknown scope must not be summed")
-assertEqual(host.currencyRows[1].cells[3]:GetText(), "50 (last seen)", "Offline value remains historical")
+assertEqual(host.currencyRows[1].cells[3]:GetText(), "50", "Offline value shows the historical balance without a suffix")
 assertEqual(host.currencyRows[1].cells[4]:GetText(), "15", "Current character uses fresh data")
-assertEqual(host.currencyRows[2].cells[3]:GetText(), "0 (last seen)", "Historical zero remains a value")
+assertEqual(host.currencyRows[2].cells[3]:GetText(), "0", "Historical zero remains a value")
 assertEqual(host.currencyRows[2].cells[4]:GetText(), "Unknown", "Unavailable value is not zero")
 
 Addon.Store.db.settings.customItems = { [100] = "Saved item" }
@@ -376,12 +372,10 @@ assertEqual(#eligible, 2, "Both roles with a snapshot are eligible")
 assertEqual(eligible[1], first, "An offline character remains eligible")
 assertEqual(eligible[2], second, "The current character remains eligible")
 local function MainContext(width)
-    local fields = {}
-    for _, field in ipairs(regPage.GetFieldDefinitions()) do
-        if mockCore.AccountView:GetFieldVisible(Addon.PAGE_ID, field.id) then fields[#fields + 1] = field end
-    end
-    return { characters = eligible, fields = fields, surfaceAvailableWidth = width or 1200 }
+    return { characters = eligible, surfaceAvailableWidth = width or 1200 }
 end
+Addon:SetCurrencyDisplay("currency:100", "main", false)
+Addon:SetCurrencyDisplay("currency:200", "main", false)
 local main = MainContext()
 local mainPageHost = Node()
 regPage.Create(mainPageHost, main)
@@ -391,11 +385,7 @@ assertEqual(mainHost.currencyRows[2].entry.id, "item:100", "Items and currencies
 assertEqual(mainHost.currencyRows[2].cells[3]:GetText(), "Unknown", "An unscanned alt item stays unknown")
 assertEqual(mainHost.currencyRows[2].cells[4]:GetText(), "0", "Main table shows the same confirmed item value")
 assertEqual(mainHost.currencyRows[1].entry.id, "money", "Main money visibility is independent of preview")
-local goldCheckbox = mainHost.currencyRows[1].hoverToggle
-assertTrue(goldCheckbox:IsShown(), "The main table provides the row hover checkbox")
-goldCheckbox:GetScript("OnClick")(goldCheckbox)
-assertTrue(Addon:IsMonitored(mainHost.currencyRows[1].entry), "The main checkbox updates the shared preview field")
-goldCheckbox:GetScript("OnClick")(goldCheckbox)
+assertTrue(not mainHost.currencyRows[1].hoverToggle, "The main table leaves hover controls in business settings")
 assertTrue(mainHost.currencyToolbar.refresh:GetScript("OnClick"), "The main table retains manual refresh")
 local goldHit = mainHost.currencyRows[1].goalHits[4]
 goldHit:GetScript("OnEnter")(goldHit)
@@ -419,7 +409,7 @@ local consumer = assert(contracts:Register("TestConsumer", { kind = "service", n
     } }))
 assertTrue(actions:Invoke(goldHit), "A late compatible consumer can accept the action")
 assertEqual(sharedIntent.objectID, "money", "Core forwards the gold intent")
-assertTrue(regPage.SetPreviewFieldVisible("item:100", true), "Item is independently selectable")
+assertTrue(Addon:SetCurrencyDisplay("item:100", "hover", true), "Item is independently selectable")
 local projected = Addon:GetCurrencyProjection({}, { second }, Addon:GetDisplayCatalog(true))
 local item, itemState = Addon:ProjectionValue(projected, second, Addon:GetCatalogEntry("item:100"))
 assertEqual(item.quantity, 0, "Preview projection sees the same item count")
@@ -429,21 +419,22 @@ assertEqual(itemState, "known", "Preview projection sees the same item state")
 local function PreviewContext(width)
     return { preview = true, characters = eligible, surfaceAvailableWidth = width or 1200 }
 end
-assertTrue(regPage.SetPreviewFieldVisible("money", true), "Enable the gold row for the transition replay")
+assertTrue(Addon:SetCurrencyDisplay("money", "hover", true), "Enable the gold row for the transition replay")
 regPage.Refresh(previewPageHost, MainContext())
 assertTrue(host.currencyToolbar:IsShown(), "Preview-first instance opens the main matrix")
 assertEqual(host.currencyRows[2].entry.id, "item:100", "Main fields are applied after preview")
 local reusedRows = host.currencyRows
 regPage.Refresh(previewPageHost, PreviewContext())
 assertTrue(not host.currencyToolbar:IsShown(), "Reopening preview hides the main controls")
-assertTrue(not host.currencyRows[1].hoverToggle:IsShown(), "Preview removes main-only row controls")
+assertTrue(not host.currencyRows[1].hoverToggle, "Preview removes main-only row controls")
 assertEqual(host.currencyRows, reusedRows, "Changing surfaces reuses the matrix rows")
 
-for _, id in ipairs({ "currency:100", "currency:200", "item:100" }) do regPage.SetPreviewFieldVisible(id, false) end
+for _, id in ipairs({ "currency:100", "currency:200", "item:100" }) do Addon:SetCurrencyDisplay(id, "hover", false) end
 language = "zh"
 mockCurrencyDetails[3402] = { name = "商人青睐", quantity = 0, icon = 135725 }
 assertTrue(Addon.Scanner:Scan(true), "Capture the merchant balance shown in the client")
-assertTrue(regPage.SetPreviewFieldVisible("currency:3402", true), "Select Merchant's Favor for hover")
+assertTrue(Addon:SetCurrencyDisplay("currency:3402", "hover", true), "Select Merchant's Favor for hover")
+Addon:SetCurrencyDisplay("currency:3402", "main", true)
 local chinesePreview = PreviewContext(300)
 regPage.Refresh(host, chinesePreview)
 local merchant = host.currencyRows[2]
@@ -451,14 +442,17 @@ local label = "商人青睐"
 assertEqual(merchant.cells[1]:GetText():match(label .. "$"), label, "The Chinese preview uses the full merchant label")
 local labelWidth = Theme:GetIconTextColumnWidth(16, Theme.Font.body, label) - Theme.Table.cellPadding
 assertTrue(merchant.cells[1]:GetWidth() >= labelWidth, "A narrow hover preserves width for the icon and all four characters")
-Addon:GetSettings().hoverTranspose = true
-regPage.Refresh(host, PreviewContext())
+local rotated = PreviewContext()
+rotated.viewMode = "character-rows"
+regPage.Refresh(host, rotated)
 assertEqual(host.currencyHeaders[3].label:GetText():match(label .. "$"), label, "The transposed header uses the same merchant label")
 assertTrue(host.currencyHeaders[3]:GetWidth() >= labelWidth + 2, "The transposed header reserves both label insets")
-Addon:GetSettings().hoverTranspose = false
+assertEqual(host.currencyRows[2].cells[3]:GetText(), "12", "Transposed historical merchant balance has no suffix")
 assertTrue(Addon:SetCurrencyDisplay("currency:3402", "main", true), "Enable the merchant currency in the main matrix")
 regPage.Refresh(host, MainContext())
-assertEqual(host.currencyRows[2].cells[3]:GetText(), "12（上次）", "The other character retains its historical merchant balance")
+assertTrue(not host.currencyRows[1].cells[2]:GetText():find("上次", 1, true), "Historical gold total has no last-seen suffix")
+assertTrue(not host.currencyRows[1].cells[3]:GetText():find("上次", 1, true), "Historical character gold has no last-seen suffix")
+assertEqual(host.currencyRows[2].cells[3]:GetText(), "12", "Main historical merchant balance has no suffix")
 assertEqual(host.currencyRows[2].cells[4]:GetText(), "0", "The current merchant currency balance is confirmed zero")
 local currentOnly = MainContext(1)
 currentOnly.surfaceAvailableWidth = regPage.GetSurfaceMetrics(currentOnly).minContentWidth
@@ -467,8 +461,8 @@ assertTrue(host.pageInfo.pages > 1 and host.pageInfo.total == 2, "At minimum wid
 assertEqual(host.currencyRows[2].cells[3]:GetText(), "0", "The initial page includes the current character")
 assertTrue(host.currencyRows[2].cells[1]:GetWidth() >= labelWidth, "Main pagination also preserves the full label")
 Addon:SetCurrencyDisplay("currency:3402", "main", false)
-regPage.SetPreviewFieldVisible("currency:3402", false)
-for _, id in ipairs({ "currency:100", "currency:200", "item:100" }) do regPage.SetPreviewFieldVisible(id, true) end
+Addon:SetCurrencyDisplay("currency:3402", "hover", false)
+for _, id in ipairs({ "currency:100", "currency:200", "item:100" }) do Addon:SetCurrencyDisplay(id, "hover", true) end
 language = "en"
 
 regPage.Refresh(mainPageHost, PreviewContext())
@@ -477,30 +471,18 @@ assertEqual(mainHost.currencyRows[1].entry.id, "money", "Main-first preview stil
 regPage.Refresh(mainPageHost, MainContext())
 assertTrue(mainHost.currencyToolbar:IsShown(), "Returning to main restores the toolbar")
 assertEqual(mainHost.currencyRows[2].entry.id, "item:100", "Returning to main restores the main fields")
-assertTrue(regPage.SetPreviewFieldVisible("money", false), "Restore the independently hidden money field")
+assertTrue(Addon:SetCurrencyDisplay("money", "hover", false), "Restore the independently hidden money field")
 
--- Both tabs use the shared panel with independent field settings for each surface.
+-- Business settings retain the custom catalog and native settings use Core.
 local settingsHost = Node()
 local settingsContext = {availableHeight = 460, notifyPageChanged = function() end}
 local createSettings = regPage.settings.CreateSettingsPanel
 settingsContext.refreshPanel = function() return createSettings(settingsHost, settingsContext) end
-assertTrue(not Addon:IsHoverTransposed(), "An old store defaults to the original preview orientation")
 settingsContext.refreshPanel()
 local panel = settingsHost.ycuSettings
-assertTrue(panel.catalogTabs.builtin.shown and panel.catalogTabs.custom.shown, "Both tabs are visible")
-assertTrue(panel.transpose.shown and not panel.itemPicker.shown, "The built-in tab exposes transpose but keeps the item picker on the custom tab")
-panel.transpose:GetScript("OnClick")(panel.transpose)
-assertTrue(Addon:IsHoverTransposed(), "The built-in tab enables actual preview transposition")
-panel.transpose:GetScript("OnClick")(panel.transpose)
-assertEqual(panel.rows[2].entry.id, "currency:100", "Native discoveries appear under built-ins")
-assertTrue(panel.rows[2].main.shown and panel.rows[2].hover.shown, "Native currency has independent checkboxes")
-assertTrue(not panel.rows[2].main:GetChecked(), "Existing layouts hide native main rows by default")
-assertTrue(panel.rows[2].hover:GetChecked(), "Existing native hover preferences are shown")
-panel.rows[2].main:GetScript("OnClick")(panel.rows[2].main)
-assertTrue(fieldVisibility["currency:100"] and Addon:IsMonitored(panel.rows[2].entry), "Selecting the main row leaves the hover preference unchanged")
-panel.rows[2].hover:GetScript("OnClick")(panel.rows[2].hover)
-assertTrue(fieldVisibility["currency:100"] and not Addon:IsMonitored(panel.rows[2].entry), "Changing hover leaves the main preference unchanged")
-panel.rows[2].hover:GetScript("OnClick")(panel.rows[2].hover)
+assertTrue(panel.itemPicker.shown and not panel.transpose and not panel.catalogTabs, "One list and the custom item picker are hosted")
+assertEqual(regPage.GetFieldDefinitions, nil, "Currency registers no Core display fields")
+assertTrue(Addon:SetCurrencyDisplay("currency:100", "main", true), "Enable the native row in Core")
 assertTrue(Addon:SetCurrencyDisplay("currency:515", "main", true), "Unobserved built-ins can be shown prominently")
 assertTrue(not Addon:IsMonitored(Addon:GetCatalogEntry("currency:515")), "Selecting a built-in in the main window does not select it for hover")
 regPage.Refresh(mainPageHost, MainContext())
@@ -513,30 +495,30 @@ regPage.Refresh(mainPageHost, MainContext())
 assertEqual(mainHost.currencyRows[2].cells[4]:GetText(), "Unknown", "An unread current native balance does not show an old amount as current")
 mockCurrencyDetails[100] = { name = "Honor Points", quantity = 15, icon = 1001 }
 assertTrue(Addon.Scanner:Scan(true), "Restore numeric observations for the remaining preview checks")
-panel.rows[2].main:GetScript("OnClick")(panel.rows[2].main)
-assertTrue(not fieldVisibility["currency:100"] and Addon:IsMonitored(panel.rows[2].entry), "Hiding the main row leaves hover enabled")
-assertTrue(actions:Invoke(panel.rows[2]), "A discovered currency can use the Core target action")
+local nativeHit = mainHost.currencyRows[2].goalHits[4]
+assertTrue(actions:Invoke(nativeHit), "A discovered currency can still use the target action in the main matrix")
 assertEqual(sharedIntent.objectID, "currency:100", "Currency forwards the stable native field ID")
 assertEqual(sharedIntent.scope.characterID, second.id, "Native currency targets the current character")
 assertTrue(contracts:Unregister("TestConsumer", consumer), "Temporary consumer unregisters")
-assertEqual(select(2, actions:Invoke(panel.rows[2])), "unavailable", "Unregistering the consumer disables the operation")
+assertEqual(select(2, actions:Invoke(nativeHit)), "unavailable", "Unregistering the consumer disables the operation")
 
-panel.catalogTabs.custom:GetScript("OnClick")()
-assertTrue(panel.transpose.shown and panel.itemPicker.shown, "Custom tab contains transpose and the item picker")
 assertEqual(panel.itemPicker.config.resolve.allowName, false, "Forever retains ID-only lookup")
-panel.rows[1]:GetScript("OnClick")()
+panel.pendingCatalogID = "item:100"
+settingsContext.refreshPanel()
+panel.pendingCatalogID = nil
+local customRow
+for _, row in ipairs(panel.rows) do if row.shown and row.entry.id == "item:100" then customRow = row end end
+assertTrue(customRow and customRow.main and customRow.hover, "Custom currency has both display controls")
+customRow:GetScript("OnClick")()
 assertEqual(panel.itemPicker.value, "100", "Clicking a custom row selects it by item ID")
-panel.rows[1].main:GetScript("OnClick")(panel.rows[1].main)
-assertEqual(fieldVisibility["item:100"], false, "Shared settings update the Core main field independently")
-assertTrue(Addon:GetSettings().previewColumns["item:100"], "Main toggle preserves hover choice")
-panel.transpose:GetScript("OnClick")(panel.transpose)
-assertTrue(Addon.Store.db.settings.hoverTranspose, "Transpose is stored in the existing Forever settings")
-local transposed = { preview = true, characters = { first, second }, surfaceAvailableWidth = 700 }
+Addon:SetCurrencyDisplay("currency:200", "main", true)
+local transposed = PreviewContext()
+transposed.viewMode = "character-rows"
 local transposedMetrics = regPage.GetSurfaceMetrics(transposed)
 regPage.Refresh(previewPageHost, transposed)
 assertEqual(transposedMetrics.scrollContentHeight, 3 * Theme.Table.rowHeight, "Transpose measures total and character rows")
 assertEqual(host.currencyRows[2].entry.character.id, first.id, "First character is now a row")
-assertEqual(host.currencyRows[2].cells[2]:GetText(), "50 (last seen)", "Transpose uses the same historical currency value")
+assertEqual(host.currencyRows[2].cells[2]:GetText(), "50", "Transpose uses the same historical currency value")
 assertEqual(host.currencyRows[3].cells[4]:GetText(), "0", "Transpose uses the same confirmed item zero")
 
 local picker = panel.itemPicker.config
@@ -548,8 +530,6 @@ assertTrue(picker.remove.Execute({itemID = 101}), "Shared removal uses Forever s
 assertEqual(Addon.Store:Items()[101], nil, "Confirmed removal drops the custom catalog entry")
 assertEqual(YiboCurrencyDB, nil, "Forever settings never write to the Mists database")
 
-panel.transpose:GetScript("OnClick")(panel.transpose)
-assertEqual(Addon:GetSettings().hoverTranspose, false, "Turning off transpose restores the original orientation")
 
 -- Test 7: Delete character cleans snapshot but retains directory
 local cleanupOwner = registeredOwners[Addon.NAME]

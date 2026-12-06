@@ -29,7 +29,6 @@ function Addon:RemoveCustomItem(itemID)
     local id = "item:" .. itemID
     settings.visible[id], settings.monitored[id] = nil, nil
     if settings.previewColumns then settings.previewColumns[id] = nil end
-    if Core.AccountView and Core.AccountView.SetFieldVisible then Core.AccountView:SetFieldVisible("currency", id, true) end
     if settings.hoverOrderOverride then
         for index = #settings.hoverOrderOverride, 1, -1 do
             if settings.hoverOrderOverride[index] == id then table.remove(settings.hoverOrderOverride, index) end
@@ -55,9 +54,6 @@ function Addon:AddCustomItem(itemID, expansion)
     return entry
 end
 
-function Addon:GetFieldDefinitions()
-    return self:BuildDisplayFields(self:GetCatalog(), self:GetSettings().visible)
-end
 function Addon:AddCatalogItem(info)
     return self:AddCustomItem(info.itemID)
 end
@@ -187,10 +183,16 @@ function Addon:FormatCompact(value, entry)
 end
 function Addon:FormatCell(value, state, entry)
     local kind = self:ValueState(value, state)
-    if kind == "known" then return self:FormatCompact(value, entry), kind end
-    if kind == "bank" then return self:FormatCompact(value, entry) .. "~", kind end
+    if kind == "known" or kind == "bank" then return self:FormatCompact(value, entry), kind end
     return kind == "na" and "—" or "?", kind
 end
+
+function Addon:FormatProjectionTotal(total, entry)
+    if entry.totalAllowed == false then return "—" end
+    local text = self:FormatCompact({ quantity = total.quantity }, entry)
+    return text .. (total.missing > 0 and "?" or "")
+end
+
 function Addon:FormatExact(value, entry)
     local quantity = entry and entry.source == "item" and (value.total or value.carried or value.quantity) or value and value.quantity
     return quantity ~= nil and BreakUpLargeNumbers(quantity) or "—"
@@ -239,8 +241,7 @@ function Addon:FormatFull(value, entry)
 end
 function Addon:FormatFullCell(value, state, entry)
     local kind = self:ValueState(value, state)
-    if kind == "known" then return self:FormatFull(value, entry), kind end
-    if kind == "bank" then return self:FormatFull(value, entry) .. "~", kind end
+    if kind == "known" or kind == "bank" then return self:FormatFull(value, entry), kind end
     return kind == "na" and "—" or "?", kind
 end
 

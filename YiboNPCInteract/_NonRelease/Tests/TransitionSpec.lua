@@ -181,9 +181,12 @@ local function Run(client)
         and type(imported.npcCatalog) == "table" and next(imported.npcCatalog) == nil
         -- Step 5: 服务直达 on by default, empty per-NPC choices.
         and runtime.serviceShortcut == true
+        -- 2026-12-05: unified automation priority, default quests first.
+        and runtime.serviceOrder == nil and type(runtime.automationOrder) == "table"
+        and table.concat(runtime.automationOrder, ",") == "turnIn,accept"
         and type(imported.npcChoices) == "table" and next(imported.npcChoices) == nil
     runtime.autoAccept, runtime.autoTurnIn, imported.settings.panel, imported.npcCatalog = nil, nil, nil, nil
-    runtime.serviceShortcut, imported.npcChoices = nil, nil
+    runtime.serviceShortcut, runtime.automationOrder, imported.npcChoices = nil, nil, nil
     check.Check(defaultsAdded and Harness.Serialize(imported) == before, "exact deep copy of rules, settings, filters and preview columns")
     check.Check(db.globalBlocked[901] == "Test" and db.characterData[yni.curCharacterID].blocked[902] == "Character Test"
         and db.settings.runtime.paused and db.settings.runtime.autoReject == false and db.settings.runtime.autoAbandon

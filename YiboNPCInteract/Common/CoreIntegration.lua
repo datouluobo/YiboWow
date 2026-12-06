@@ -4,6 +4,7 @@ local Integration = {}
 YQB.CoreIntegration = Integration
 
 local PAGE_ID = "quest-blocker"
+local ENTRY_ID = "yqb"
 
 local function HasCharacterSnapshot(character)
     local db = YQB.GetDatabase()
@@ -109,13 +110,19 @@ function Integration:Initialize()
     })
     if not page then return nil, pageError end
     local entry, entryError = Core.Entry:RegisterBusinessEntry("YiboQuestBlocker", {
-        id = "yqb", legacyIDs = { "YiboQuestBlocker" }, brokerName = "YiboQuestBlocker", pageID = PAGE_ID,
+        id = ENTRY_ID, legacyIDs = { "YiboQuestBlocker" }, brokerName = "YiboQuestBlocker", pageID = PAGE_ID,
         defaultChannels = { broker = false, minimap = false, builtinBar = false },
         text = YQB.T("PAGE.ENTRY"), icon = "Interface\\AddOns\\YiboNPCInteract\\Media\\YiboNPCInteractIcon",
+        IsPaused = YQB.IsProcessingPaused,
+        pausedBrokerIcon = "Interface\\AddOns\\YiboNPCInteract\\Media\\YiboNPCInteractBrokerPaused",
     })
     if not entry then return nil, entryError end
     self.initialized = true
     return true
+end
+
+function Integration:RefreshEntryIcon()
+    Core.Entry:RefreshBusinessEntryIcon(ENTRY_ID)
 end
 
 local pageNotification

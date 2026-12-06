@@ -51,12 +51,9 @@ end
 Addon.CatalogPickerOptions = {
     placeholderKey = "FOREVER.CUSTOM_ID",
     helpKey = "FOREVER.CATALOG_MANAGE_HINT",
-    hoverHintKey = "FOREVER.CATALOG_HOVER_HINT",
     resolve = { allowID = true, allowLink = false, allowName = false },
     candidateDropdown = false,
 }
-Addon.showTransposeAboveCatalog = true
-Addon.bindNativeGoalsInSettings = true
 
 function Addon:GetSettings()
     return self.Store.db.settings
@@ -87,6 +84,6 @@ function Addon:RemoveCustomItem(id)
     settings.customItems[id] = nil
     settings.previewColumns[entry.id] = nil
     self.Store:ClearItemSession(id)
-    _G.YiboCore.AccountView:SetFieldVisible(self.PAGE_ID, entry.id, true)
+    settings.visible[entry.id] = nil
     return entry
 end

@@ -486,4 +486,68 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
 end
 print("PASS panel-create error placeholder")
 
+-- Exercise Currency's actual target registration and the hosted controls together.
+for _, target in ipairs({ "Mists", "Forever" }) do
+    for _, locale in ipairs({ "zhCN", "enUS" }) do
+        local env, core, event, flush = Start(target, locale, 1)
+        local folder = "YiboCurrency/"
+        for path in io.lines(folder .. "YiboCurrency_" .. target .. ".toc") do
+            path = path:gsub("\r$", "")
+            if path:match("%.lua$") then
+                local chunk = assert(loadfile(folder .. path:gsub("\\", "/")))
+                setfenv(chunk, env)
+                chunk("YiboCurrency", {})
+            end
+        end
+        if target == "Forever" then
+            assert(env.YiboCurrency.Store:Initialize())
+            env.YiboCurrencyForeverDB.settings.hoverTranspose = true
+        else
+            env.YiboCurrencyDB = { version = 4, settings = { hoverTranspose = true, previewColumns = { money = true } } }
+        end
+        core.AccountView:SetFieldVisible("currency", "money", false)
+        event("ADDON_LOADED", "YiboCurrency")
+        if target == "Mists" then event("PLAYER_LOGIN") end
+        flush()
+
+        local addon, view = env.YiboCurrency, core.AccountView
+        local page = assert(view._pages.currency, table.concat(env.TEST_MESSAGES, "\n"))
+        Check(view:GetPageViewMode(page.id, page.viewModes) == "character-rows" and addon:GetSettings().hoverTranspose == nil,
+            "legacy orientation migrates on target initialization")
+        view:Toggle("overview"); flush()
+        Show(core, flush, "fields")
+        local layouts = Row(core, "fields.page:core:fields-layouts")
+        if layouts then
+            layouts:Fire("OnClick")
+        else
+            Row(core, "fields.pageChoice").choice.onValueChanged("core:fields-layouts")
+        end
+        flush()
+        Check(#view:GetFieldDefinitions(page.id) == 0
+            and not Row(core, "fields.header") and not Row(core, "fields.reset"),
+            "Currency contributes only its layout to Core Fields and Hover")
+        Row(core, "fields.layout:currency").choice.onValueChanged("currency-rows"); flush()
+        Check(view:GetPageViewMode(page.id, page.viewModes) == "currency-rows", "Core can change Currency's migrated layout")
+        CheckFits(core, target .. "/" .. locale .. " currency fields")
+
+        Show(core, flush, "currency")
+        local host = Rows(core, function(row) return row.controlType == "addon-panel" end)[1]
+        local panel = host and host.ycuSettings
+        Check(panel and panel.itemPicker:IsShown() and not panel.catalogTabs and not panel.transpose,
+            target .. "/" .. locale .. " currency business settings: " .. tostring(host and host.hostError))
+        local money = panel.rows[1]
+        Check(money.entry.id == "money" and not money.main:GetChecked() and money.hover:GetChecked() and money.hover:IsEnabled(),
+            "old Core main override and addon hover choice open as independent toggles")
+        money.main:Fire("OnClick"); flush()
+        Check(money.main:GetChecked() and money.hover:GetChecked(), "main toggle leaves hover on")
+        money.hover:Fire("OnClick"); flush()
+        Check(money.main:GetChecked() and not money.hover:GetChecked(), "hover toggle leaves main on")
+        addon:MigrateCatalogVisibility()
+        Check(addon:GetSettings().visible.money == true and addon:GetSettings().previewColumns.money == false,
+            "re-running migration preserves the new business settings")
+
+    end
+end
+print("PASS currency settings on Mists and Forever in Chinese and English")
+
 print("PASS settings workbench v2: " .. checks .. " checks")

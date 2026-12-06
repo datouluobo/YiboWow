@@ -563,6 +563,7 @@ Core.Locale:Register("YiboCore", "en", {
 Core.Locale:Register("YiboCore", "en", {
     ["ENTRY.INVALID_CHANNELS"] = "Entry defaultChannels must contain boolean channel values.",
     ["ENTRY.INVALID_SETTINGS_ENTRY"] = "Could not register the settings entry. Check its definition and settings panel owner.",
+    ["ENTRY.INVALID_PAUSE_ICON"] = "An entry's pause icon requires a valid pause state callback and texture path.",
     ["ENTRY.CHANNEL_MINIMAP"] = "Minimap",
     ["ENTRY.CHANNEL_BROKER"] = "External Broker",
     ["ENTRY.CHANNEL_BUILTINBAR"] = "Built-in bar",
@@ -655,6 +656,10 @@ Core.Locale:Register("YiboCore", "en", {
     ["CORE.RESTED_TOOLTIP_WAS_NOT_RESTING"] = "Was not resting when recorded",
     ["CORE.RESTED_TOOLTIP_LOGOUT_ESTIMATED"] = "No clean logout recorded; time is the last snapshot",
     ["CORE.RESTED_TOOLTIP_NO_ESTIMATE"] = "Rested XP gained while offline is not included",
+    ["CORE.RESTED_TENT_ACTIVE"] = "Camp tent cooldown active (Boosted Rest)",
+    ["CORE.RESTED_TENT_RECORDED"] = "Camp tent cooldown was active when recorded",
+    ["CORE.RESTED_TENT_TIME_LIVE"] = "Time remaining %d:%02d",
+    ["CORE.RESTED_TENT_TIME_RECORDED"] = "Recorded time remaining %d:%02d (paused offline)",
     ["CORE.RESTED_TODAY"] = "today %s",
     ["CORE.RESTED_YESTERDAY"] = "yesterday %s",
     ["CORE.RESTED_DATE"] = "%s %s",

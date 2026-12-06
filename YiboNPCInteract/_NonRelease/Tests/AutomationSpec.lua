@@ -713,8 +713,14 @@ local function Run(client)
         and settings.panelSection and settings.panelSection.dropdown, "settings render automation and panel sections")
     if settings then
         local checks = settings.automationSection.checks
-        check(checks[1].label:GetText() == yni.T("SETTINGS.AUTO_ACCEPT") and checks[2].label:GetText() == yni.T("SETTINGS.AUTO_TURN_IN"),
-            "checkbox labels")
+        -- 2026-12-05: the quest switches sit in their rows of the automation
+        -- priority list, labelled by the item (greyed with 已关闭 while off).
+        local rows = settings.automationSection.orderRows
+        check(rows.accept.toggle == checks[1] and rows.turnIn.toggle == checks[2]
+            and checks[1].label:GetText() == yni.T("SETTINGS.ORDER_ITEM_OFF", yni.T("SETTINGS.ORDER_ACCEPT"))
+            and checks[2].label:GetText() == yni.T("SETTINGS.ORDER_ITEM_OFF", yni.T("SETTINGS.ORDER_TURN_IN"))
+            and checks[3].label:GetText() == yni.T("SETTINGS.SERVICE_SHORTCUT"),
+            "checkbox labels: quest switches are the list rows, 服务直达 on the heading line")
         checks[1]:GetScript("OnClick")(checks[1])
         check(runtime.autoAccept == true and not runtime.autoTurnIn, "accept checkbox toggles only autoAccept")
         checks[2]:GetScript("OnClick")(checks[2])

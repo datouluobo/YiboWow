@@ -180,7 +180,7 @@ function AccountView:GetColumnPage(pageID, stateKey, columns, availableWidth, fi
     return visible, { page = current, pages = totalPages, first = first, last = last, capacity = capacity, total = count }
 end
 
-function AccountView:GetColumnPageByWidth(pageID, stateKey, columns, availableWidth, fixedWidth, getWidth)
+function AccountView:GetColumnPageByWidth(pageID, stateKey, columns, availableWidth, fixedWidth, getWidth, currentID)
     local count = #(columns or {})
     local limit = math.max(1, tonumber(availableWidth) or 1)
     local base = math.max(0, tonumber(fixedWidth) or 0)
@@ -198,9 +198,28 @@ function AccountView:GetColumnPageByWidth(pageID, stateKey, columns, availableWi
         if resizeAnchor and resizeAnchor == ColumnIdentity(column, index) then resizePage = #allPages + 1 end
     end
     if #currentPage > 0 or #allPages == 0 then allPages[#allPages + 1] = currentPage end
-    local pages = Settings().columnPages
+    local settings = Settings()
+    local pages = settings.columnPages
     pages[pageID] = pages[pageID] or {}
-    local current = resizePage or math.max(1, math.min(tonumber(pages[pageID][stateKey]) or 1, #allPages))
+    local current = math.max(1, math.min(tonumber(pages[pageID][stateKey]) or 1, #allPages))
+    if currentID then
+        local structure, currentCharacterPage = {}, nil
+        for page, slice in ipairs(allPages) do
+            for index, column in ipairs(slice) do
+                local identity = ColumnIdentity(column, index)
+                structure[#structure + 1] = tostring(identity)
+                if identity == currentID then currentCharacterPage = page end
+            end
+            structure[#structure + 1] = ""
+        end
+        local signature = table.concat(structure, "\31")
+        settings.columnPageStructures[pageID] = settings.columnPageStructures[pageID] or {}
+        if settings.columnPageStructures[pageID][stateKey] ~= signature then
+            settings.columnPageStructures[pageID][stateKey] = signature
+            current = currentCharacterPage or current
+        end
+    end
+    current = resizePage or current
     pages[pageID][stateKey] = current
     local first = 1
     for index = 1, current - 1 do first = first + #allPages[index] end

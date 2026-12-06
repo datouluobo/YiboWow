@@ -71,31 +71,67 @@ local function CatalogRecipe(entry)
     return profession and profession[entry.id]
 end
 
-local function RenderRecipeDetails(row, unresolved)
-    local entry = row.recipeDetailEntry
-    if not entry then return end
+function Details:MatchesProduct(entry, query, exactID)
     local recipe = CatalogRecipe(entry)
-    if not recipe then return end
-    local lines = {}
-    for _, item in ipairs(recipe.products or {}) do
+    for _, item in ipairs(recipe and recipe.products or {}) do
+        if exactID then
+            if item == exactID then return true end
+        else
+            if tostring(item):find(query, 1, true) then return true end
+            local labels = Addon.RecipeItemNames[item] or Addon.RecipeItemNameReferences[item]
+            for _, name in ipairs(labels or {}) do
+                if name:lower():find(query, 1, true) then return true end
+            end
+            if C_Item and C_Item.IsItemDataCachedByID and C_Item.IsItemDataCachedByID(item) then
+                local name = Core.ItemResolver:GetInfo(item).name
+                if name and name:lower():find(query, 1, true) then return true end
+            end
+        end
+    end
+end
+
+function Details:GetMaterials(entry)
+    local recipe = CatalogRecipe(entry)
+    return recipe and recipe.materials
+end
+
+Details.ItemName = ItemName
+
+function Details:AppendLines(lines, entry, unresolved, appendMaterials)
+    local recipe = CatalogRecipe(entry)
+    for _, item in ipairs(recipe and recipe.products or {}) do
         lines[#lines + 1] = Addon:T("FOREVER.RECIPE_PRODUCT", ItemName(item, unresolved))
     end
-    if recipe.materials then
+    if appendMaterials then appendMaterials()
+    elseif recipe and recipe.materials then
         lines[#lines + 1] = {kind="section", text=Addon:T("FOREVER.RECIPE_MATERIALS")}
         for _, ingredient in ipairs(recipe.materials) do
             lines[#lines + 1] = Addon:T("FOREVER.RECIPE_INGREDIENT", ItemName(ingredient[1], unresolved), ingredient[2])
         end
     end
-    for _, item in ipairs(recipe.teachingItems or {}) do
-        AddTeachingItem(lines, recipe, item, unresolved)
+    if appendMaterials then lines[#lines + 1] = {kind="section", text=Addon:T("UI.RECIPE_SOURCES")} end
+    local firstSource = #lines + 1
+    if recipe then
+        for _, item in ipairs(recipe.teachingItems or {}) do
+            AddTeachingItem(lines, recipe, item, unresolved)
+        end
+        if recipe.grantSkill then
+            lines[#lines + 1] = recipe.grantSkill <= 1 and Addon:T("FOREVER.RECIPE_LEARN_WITH_PROFESSION")
+                or Addon:T("FOREVER.RECIPE_SKILL_GRANT", recipe.grantSkill)
+        end
+        if recipe.trainerHints then
+            lines[#lines + 1] = Addon:T(recipe.trainerVerified and "FOREVER.RECIPE_TRAINER_SOURCE" or "FOREVER.RECIPE_TRAINER_HINT")
+        end
     end
-    if recipe.grantSkill then
-        lines[#lines + 1] = recipe.grantSkill <= 1 and Addon:T("FOREVER.RECIPE_LEARN_WITH_PROFESSION")
-            or Addon:T("FOREVER.RECIPE_SKILL_GRANT", recipe.grantSkill)
-    end
-    if recipe.trainerHints then
-        lines[#lines + 1] = Addon:T(recipe.trainerVerified and "FOREVER.RECIPE_TRAINER_SOURCE" or "FOREVER.RECIPE_TRAINER_HINT")
-    end
+    if appendMaterials and #lines < firstSource then lines[#lines + 1] = Addon:T("UI.RECIPE_SOURCE_UNKNOWN") end
+end
+
+local function RenderRecipeDetails(row, unresolved)
+    local entry = row.recipeDetailEntry
+    if not entry or (not CatalogRecipe(entry) and not row.openRecipeDetails) then return end
+    local lines = {}
+    Details:AppendLines(lines, entry, unresolved)
+    if row.openRecipeDetails then lines[#lines + 1] = Addon:T("FOREVER.CLICK_FOR_DETAILS") end
     Core.UITheme:ShowTooltip(row, entry.name, lines)
 end
 
@@ -116,8 +152,10 @@ local function HideRecipeDetails(row)
     if GameTooltip:IsOwned(row) then GameTooltip:Hide() end
 end
 
-function Details:Bind(row, entry)
+function Details:Bind(row, entry, openDetails)
     row.recipeDetailEntry = entry
+    row.openRecipeDetails = openDetails
+    row:SetScript("OnClick", openDetails or nil)
     if row.recipeDetailsBound then return end
     row.recipeDetailsBound = true
     row:SetScript("OnEnter", ShowRecipeDetails)

@@ -9,8 +9,6 @@ local Theme = Core.UITheme
 --   任务屏蔽 → NPC 自动化 → 附着面板 → 适配状态 (MoP) → 数据与缓存.
 -- There is no 运行 section: the title-bar pause button (main window and
 -- hover) is the only pause control; the `paused` runtime setting is kept.
--- Every option is a `runtime` switch except reportChat (`filters`); setting
--- keys and behaviour are unchanged.
 local SECTION_INSET, SECTION_TOP = 14, 42
 
 YQB.BlockingOptions = {
@@ -86,6 +84,26 @@ local function CheckboxColumns(options, width)
 end
 YQB.SettingsCheckboxColumns = CheckboxColumns
 
+-- One Core checkbox bound to a runtime / filter option; the detail is the
+-- hover tooltip.
+local function CreateToggle(section, panel, option)
+    local control = Theme:CreateCheckbox(section, YQB.T(option.label))
+    control:SetScript("OnClick", function(self)
+        local enabled = not self:GetChecked()
+        self:SetChecked(enabled)
+        SetOption(option, enabled)
+        if panel.refreshProcessing then panel.refreshProcessing() end
+    end)
+    -- Theme's own OnEnter/OnLeave keep the hover accent; the detail that
+    -- used to be a paragraph is the tooltip.
+    control:HookScript("OnEnter", function(self)
+        Theme:ShowTooltip(self, YQB.T(option.label), { TooltipFor(option) })
+    end)
+    control:HookScript("OnLeave", HideTooltip)
+    control.optionKey = option.key
+    return control
+end
+
 local function LayoutChecks(section, panel, options, width, top)
     section.checks = section.checks or {}
     local columns, columnWidth = CheckboxColumns(options, width)
@@ -95,20 +113,7 @@ local function LayoutChecks(section, panel, options, width, top)
     for index, option in ipairs(options) do
         local control = section.checks[index]
         if not control then
-            control = Theme:CreateCheckbox(section, YQB.T(option.label))
-            control:SetScript("OnClick", function(self)
-                local enabled = not self:GetChecked()
-                self:SetChecked(enabled)
-                SetOption(option, enabled)
-                if panel.refreshProcessing then panel.refreshProcessing() end
-            end)
-            -- Theme's own OnEnter/OnLeave keep the hover accent; the detail
-            -- that used to be a paragraph is the tooltip.
-            control:HookScript("OnEnter", function(self)
-                Theme:ShowTooltip(self, YQB.T(option.label), { TooltipFor(option) })
-            end)
-            control:HookScript("OnLeave", HideTooltip)
-            control.optionKey = option.key
+            control = CreateToggle(section, panel, option)
             section.checks[index] = control
         end
         local text = YQB.T(option.label)
@@ -158,9 +163,172 @@ function YQB.LayoutBlockingSection(panel, context, width, y)
     return FinishSection(section, top)
 end
 
+-- Unified automation priority (2026-12-05): one ordered list of 交付任务,
+-- 接取任务 and the six services, 1 = highest.  Each row is a rank dropdown
+-- followed by the item label; rows are shown in rank order, unranked
+-- services (默认) after them.  An item whose switch is off stays in place,
+-- greyed with an 已关闭 suffix, and can still be reordered.  Rows flow
+-- column-major into two columns when a full row fits half the width.
+local ORDER_LABEL_KEYS = { turnIn = "SETTINGS.ORDER_TURN_IN", accept = "SETTINGS.ORDER_ACCEPT" }
+local ORDER_TOOLTIP_KEYS = { turnIn = "SETTINGS.ORDER_TURN_IN_HELP", accept = "SETTINGS.ORDER_ACCEPT_HELP" }
+
+local function OrderLabel(item)
+    return YQB.T(ORDER_LABEL_KEYS[item] or YQB.NPCChoices.TYPE_LABEL_KEYS[item])
+end
+
+-- Items in display order: ranked ones by rank, then unranked services in
+-- their fixed catalogue order.
+local function OrderedItems()
+    local items, listed = {}, {}
+    for _, item in ipairs(YQB.GetAutomationOrder()) do items[#items + 1], listed[item] = item, true end
+    for _, item in ipairs(YQB.GetAutomationItems()) do
+        if not listed[item] then items[#items + 1] = item end
+    end
+    return items
+end
+
+-- The switch owning each list item sits beside it (2026-12-05): the quest
+-- rows carry the 自动交付任务 / 自动接取任务 checkbox themselves; 服务直达 is
+-- the one switch of all six services and sits on the list heading line.
+local ROW_TOGGLES = { turnIn = "autoTurnIn", accept = "autoAccept" }
+local CHECK_INSET = 24 -- Core checkbox: 16 px box + 8 px gap before its label.
+
+local function OptionFor(key)
+    for _, option in ipairs(YQB.AutomationOptions) do
+        if option.key == key then return option end
+    end
+end
+
+-- The three switches as Core checkboxes, kept in section.checks in the
+-- order of YQB.AutomationOptions (accept, turn-in, 服务直达).
+local function AutomationToggles(section, panel)
+    section.checks = section.checks or {}
+    for index, option in ipairs(YQB.AutomationOptions) do
+        if not section.checks[index] then section.checks[index] = CreateToggle(section, panel, option) end
+    end
+    local byKey = {}
+    for index, option in ipairs(YQB.AutomationOptions) do byKey[option.key] = section.checks[index] end
+    return byKey
+end
+
+local function LayoutAutomationOrder(section, panel, context, width, top)
+    local order = YQB.GetAutomationOrder()
+    local default = YQB.T("SETTINGS.ORDER_DEFAULT")
+    local items = OrderedItems()
+    local toggles = AutomationToggles(section, panel)
+    local labelWidth, dropdownWidth = 0, math.max(56, math.ceil(Theme:MeasureText(Theme.Font.body, default)) + 40)
+    for _, item in ipairs(items) do
+        local need = math.ceil(Theme:MeasureText(Theme.Font.body, YQB.T("SETTINGS.ORDER_ITEM_OFF", OrderLabel(item))))
+        if ROW_TOGGLES[item] then need = need + CHECK_INSET end
+        labelWidth = math.max(labelWidth, need)
+    end
+    local innerWidth = width - 2 * SECTION_INSET
+    local columnWidth = math.floor((innerWidth - Theme.Space.sm) / 2)
+    local groupWidth = dropdownWidth + Theme.Space.sm + labelWidth
+    local columns = groupWidth <= columnWidth and 2 or 1
+    local slotWidth = columns == 2 and columnWidth or innerWidth
+    local rowHeight = Theme.Size.standard + Theme.Space.xxs
+
+    -- Heading line: 自动化优先级（1 最高） on the left, the 服务直达 switch on
+    -- the right; the switch drops below the heading when both do not fit.
+    local heading = section.orderHeading or context.createText(section, Theme.Font.body, Theme.Colors.text, "LEFT")
+    section.orderHeading = heading
+    local headingText = YQB.T("SETTINGS.ORDER_TITLE")
+    local headingWidth = math.ceil(Theme:MeasureText(Theme.Font.body, headingText))
+    local service = toggles.serviceShortcut
+    local serviceText = YQB.T(OptionFor("serviceShortcut").label)
+    local serviceWidth = math.min(innerWidth, math.ceil(Theme:MeasureText(Theme.Font.body, serviceText)) + CHECK_INSET + 2)
+    service.label:SetText(serviceText)
+    service.label:SetWordWrap(false)
+    service:SetHeight(Theme.Size.standard)
+    service:SetWidth(serviceWidth)
+    service:SetChecked(OptionChecked(OptionFor("serviceShortcut")))
+    heading:ClearAllPoints()
+    heading:SetPoint("TOPLEFT", section, "TOPLEFT", SECTION_INSET, -top - math.floor((Theme.Size.standard - Theme.Font.body) / 2))
+    heading:SetText(headingText)
+    service:ClearAllPoints()
+    if headingWidth + Theme.Space.lg + serviceWidth <= innerWidth then
+        heading:SetWidth(innerWidth - serviceWidth - Theme.Space.sm)
+        service:SetPoint("TOPLEFT", section, "TOPLEFT", SECTION_INSET + innerWidth - serviceWidth, -top)
+        top = top + rowHeight
+    else
+        heading:SetWidth(innerWidth)
+        service:SetPoint("TOPLEFT", section, "TOPLEFT", SECTION_INSET, -top - rowHeight)
+        top = top + rowHeight * 2
+    end
+    heading:Show(); service:Show()
+    top = LayoutNote(section, context, "orderNote", YQB.T("SETTINGS.ORDER_NOTE"), nil, top)
+
+    section.orderRows = section.orderRows or {}
+    section.orderList = {}
+    local perColumn = math.ceil(#items / columns)
+    for index, item in ipairs(items) do
+        local row = section.orderRows[item]
+        if not row then
+            local toggle = ROW_TOGGLES[item] and toggles[ROW_TOGGLES[item]] or nil
+            row = {
+                item = item,
+                dropdown = Theme:CreateDropdown(section, dropdownWidth, {}),
+                toggle = toggle,
+                label = toggle and toggle.label or context.createText(section, Theme.Font.body, Theme.Colors.text, "LEFT"),
+            }
+            row.dropdown.onValueChanged = function(value)
+                YQB.SetAutomationRank(item, value)
+                if panel.refreshProcessing then panel.refreshProcessing() end
+            end
+            row.dropdown:HookScript("OnEnter", function(self)
+                local lines = { YQB.T(ORDER_TOOLTIP_KEYS[item] or "SETTINGS.ORDER_SERVICE_HELP") }
+                if not YQB.IsAutomationItemEnabled(item) then lines[#lines + 1] = YQB.T("SETTINGS.ORDER_OFF_HELP") end
+                Theme:ShowTooltip(self, OrderLabel(item), lines)
+            end)
+            row.dropdown:HookScript("OnLeave", HideTooltip)
+            section.orderRows[item] = row
+        end
+        section.orderList[index] = row
+        local rank = YQB.GetAutomationRank(item)
+        local quest = YQB.IsAutomationQuestItem(item)
+        local options = {}
+        if not quest then options[1] = { value = 0, label = default } end
+        for value = 1, rank and #order or #order + 1 do options[#options + 1] = { value = value, label = tostring(value) } end
+        row.dropdown:SetWidth(dropdownWidth)
+        row.dropdown:SetOptions(options)
+        row.dropdown:SetValue(rank or 0)
+        local enabled = YQB.IsAutomationItemEnabled(item)
+        row.enabled, row.rank = enabled, rank
+        row.label:SetText(enabled and OrderLabel(item) or YQB.T("SETTINGS.ORDER_ITEM_OFF", OrderLabel(item)))
+        local color = enabled and (rank and Theme.Colors.text or Theme.Colors.muted) or Theme.Colors.muted
+        row.label:SetTextColor(color[1], color[2], color[3], color[4] or 1)
+        local column = math.floor((index - 1) / perColumn)
+        local x = SECTION_INSET + column * (columnWidth + Theme.Space.sm)
+        local y = top + ((index - 1) % perColumn) * rowHeight
+        row.dropdown:ClearAllPoints()
+        row.dropdown:SetPoint("TOPLEFT", section, "TOPLEFT", x, -y)
+        local restWidth = math.max(1, slotWidth - dropdownWidth - Theme.Space.sm)
+        if row.toggle then
+            -- The quest switch is the row's own checkbox; its label greys
+            -- with the switch like the service labels.
+            row.toggle:SetChecked(enabled)
+            row.toggle.label:SetWordWrap(false)
+            row.toggle:SetHeight(Theme.Size.standard)
+            row.toggle:ClearAllPoints()
+            row.toggle:SetPoint("TOPLEFT", section, "TOPLEFT", x + dropdownWidth + Theme.Space.sm, -y)
+            row.toggle:SetWidth(restWidth)
+            row.toggle:Show()
+        else
+            row.label:ClearAllPoints()
+            row.label:SetPoint("TOPLEFT", section, "TOPLEFT", x + dropdownWidth + Theme.Space.sm,
+                -y - math.floor((Theme.Size.standard - Theme.Font.body) / 2))
+            row.label:SetWidth(restWidth)
+        end
+        row.dropdown:Show(); row.label:Show()
+    end
+    section.orderColumns = columns
+    return top + perColumn * rowHeight
+end
+
 function YQB.LayoutAutomationSection(panel, context, width, y)
     local section = Section(panel, context, "automationSection", "SETTINGS.AUTOMATION", width, y)
-    local top = LayoutChecks(section, panel, YQB.AutomationOptions, width, SECTION_TOP) + Theme.Space.xxs
+    local top = LayoutAutomationOrder(section, panel, context, width, SECTION_TOP)
     -- Third-party yield lines appear only when a known addon is active.
     local yield = YQB.AutoQuest and YQB.AutoQuest.GetYield() or nil
     local dialogueYield = YQB.AutoQuest and YQB.AutoQuest.GetDialogueYield() or nil

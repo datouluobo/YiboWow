@@ -12,8 +12,8 @@ function Integration:Initialize()
         return nil, upgrade
     end
     local required = { ["localization"] = 1, ["character-name-format"] = 1, ["character-identity"] = 1,
-        ["account-view"] = 2, ["account-entry"] = 2, ["account-dynamic-fields"] = 1,
-        ["account-preview-field-groups"] = 1, ["account-surface-budget"] = 2,
+        ["account-view"] = 2, ["account-entry"] = 2,
+        ["settings-workbench"] = 2, ["account-surface-budget"] = 2,
         ["account-character-admission"] = 1, ["business-services"] = 1,
         ["character-archive-providers"] = 1, ["character-cleanup"] = 2, ["business-providers"] = 1, ["data-domains"] = 1, ["events"] = 1,
         ["basic-input"] = 1, ["item-resolver"] = 1, ["item-picker"] = 1 }
@@ -25,7 +25,7 @@ function Integration:Initialize()
         { Core.Locale, "Get", "Register", "GetLanguage" },
         { Core.Characters, "Get", "GetCurrent", "GetAll", "GetAliases", "ResolveLegacyKey", "FormatName" },
         { Core.Contracts, "Resolve", "Call", "Register", "NotifyChanged" },
-        { Core.AccountView, "RegisterPage", "GetFieldDefinitions", "GetFieldVisible", "SetFieldVisible", "NotifyPageChanged", "Toggle", "GetScrollSurfaceWidth", "GetColumnPage", "GetColumnPageByWidth", "FitRepeatedColumnWidth", "UpdateColumnPager" },
+        { Core.AccountView, "RegisterPage", "GetSettings", "SetPageViewMode", "NotifyPageChanged", "Toggle", "GetScrollSurfaceWidth", "GetColumnPageByWidth", "UpdateColumnPager" },
         { Core.Entry, "RegisterBusinessEntry" }, { Core.CharacterCleanup, "RegisterOwner", "IsLegacyImportBlocked" },
         { Core.DataDomains, "Get", "GetDefinitions" }, { Core.Events, "Register" },
         { Core.LevelFilter, "Validate" }, { Core.ItemConfirmation, "Show" },
@@ -50,13 +50,10 @@ function Integration:Initialize()
     if imported == nil then return nil, importError end
     local archived, archiveError = Addon.ArchiveProvider:Initialize()
     if not archived then return nil, archiveError end
+    Addon:MigrateCatalogVisibility()
     local page, pageError = Core.AccountView:RegisterPage(Addon.NAME, {
         id = PAGE_ID, columnPager = true, title = Addon:T("CURRENCY.CURRENCY_OVERVIEW_370A71"), icon = ICON, order = 50, previewEnabled = true, defaultEnabled = true, autoFitWidth = true, scope = { mode = "realms", allTitle = Addon:T("CURRENCY.ALL_REALMS_A166AB") },
-        GetFieldDefinitions = function() return Addon:GetFieldDefinitions() end,
-        GetPreviewFields = function() return Core.Defaults:Copy(Addon:GetSettings().previewColumns) end,
-        SetPreviewFieldVisible = function(id, visible)
-            return Addon:SetCurrencyDisplay(id, "hover", visible)
-        end,
+        viewModes = Addon:GetCurrencyViewModes(),
         characterFilter = {
             defaultExpression = "",
             GetExpression = function() return Addon:GetSettings().levelExpr or "" end,
@@ -68,7 +65,7 @@ function Integration:Initialize()
         },
         HasCharacterSnapshot = function(character) return Addon:HasCurrencySnapshot(character.id) end,
         GetEligibleCharacters = function(characters) return Addon:GetEligibleCurrencyCharacters(characters) end,
-        settings = { title = Addon:T("CURRENCY.CURRENCY_OVERVIEW_370A71"), description = Addon:T("CURRENCY.MANAGE_CUSTOM_ITEM_TOKENS_HERE_SELECT_MAIN_VIEW_AND_HOV_749939"), CreateSettingsPanel = function(parent, context) return Addon:CreateSettingsPanel(parent, context) end },
+        settings = { title = Addon:T("CURRENCY.CURRENCY_OVERVIEW_370A71"), description = Addon:T("UI.DISPLAY_SETTINGS_LOCATION"), CreateSettingsPanel = function(parent, context) return Addon:CreateSettingsPanel(parent, context) end },
         Create = function(parent) Addon:CreateCurrencyPage(parent) end, Refresh = function(parent, context) Addon:RefreshCurrencyPage(parent, context) end,
         GetSurfaceMetrics = function(context) return Addon:GetCurrencySurfaceMetrics(context) end,
         GetHoverMetrics = function(context)
@@ -85,9 +82,10 @@ function Integration:Initialize()
                 horizontalOverflow = "paginate", verticalOverflow = "content",
             }
         end,
-        GetSummary = function(characters) local monitored = 0; for _, entry in ipairs(Addon:GetCatalog()) do if Addon:IsMonitored(entry) then monitored = monitored + 1 end end; return string.format(Addon:T("CURRENCY.D_CHARACTERS_D_HOVER_CURRENCIES_60CF76"), #characters, monitored) end,
+        GetSummary = function(characters) local monitored = Addon:GetMonitoredCount(); return string.format(Addon:T("CURRENCY.D_CHARACTERS_D_HOVER_CURRENCIES_60CF76"), #characters, monitored) end,
     })
     if not page then return nil, pageError end
+    Addon:MigrateHoverLayout()
     local entry, entryError = Core.Entry:RegisterBusinessEntry(Addon.NAME, { id = "ycu", brokerName = "YiboCurrency", pageID = PAGE_ID, text = Addon:T("CURRENCY.YIBO_CURRENCY_OVERVIEW_F45A33"), icon = ICON, defaultChannels = { minimap = false, broker = false, builtinBar = false } })
     if not entry then return nil, entryError end
     Core.Events:Register("ACCOUNT_VIEW_CHARACTERS_CHANGED", Addon, function() Addon:NotifyChanged() end)

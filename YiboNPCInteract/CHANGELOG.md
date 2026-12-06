@@ -1,6 +1,22 @@
 # YiboNPCInteract 更新日志（原 YiboQuestBlocker）
 
-## MoP 4.0.3／无限 1.0.1（开发中，未发布）
+## MoP 4.0.5／无限 1.0.3（2026-12-07，实机待验）
+
+- 任务屏蔽矩阵按角色名称分别测宽。短名列收窄，较长名称只占用自身列的宽度。
+
+- MoP 和无限服的内置条、Broker 入口随标题栏暂停／恢复按钮更新图标。暂停时原图稍微去饱和，右下角显示静态暂停标记。入口需要 Core API15 的 `account-entry:3`。
+- 「NPC 自动化」改为一个统一的「自动化优先级（1 最高）」列表：交付任务、接取任务与商店、银行、拍卖行、训练师、飞行、旅店排在同一列表中，按序号处理，不再固定「先处理任务」。默认顺序为交付任务、接取任务，然后是原有服务排序，升级后行为不变。
+- 自动交付、自动接取开关移到列表中对应项的旁边，「服务直达」开关位于列表标题右侧；关闭的项保留序号并置灰（显示「已关闭」），执行时跳过。设置页宽度足够时列表分两列显示。
+- NPC 面板「对话与服务」分区在菜单同时有任务时新增「交付任务（全部可交）」「接取任务（全部可接）」两行，可加入该 NPC 的专属优先级，例如「1 商店，2 交付任务」。
+- 原服务排序自动并入新列表（接在交付任务、接取任务之后），可重复执行，NPC 专属优先级原样保留。
+
+English: NPC automation now uses one "Automation priority (1 is highest)" list. Turning in quests, accepting quests and the six services (vendor, bank, auction house, trainer, flight master, innkeeper) are ranked together instead of quests always coming first. The default order is turn in, accept, then your previous service ranks, so nothing changes until you reorder. Each quest switch sits beside its row, and the service shortcut switch sits on the list heading. Switched-off items stay in the list, greyed. The NPC panel adds "Turn in quests" / "Accept quests" rows so a single NPC can rank its quests against its services.
+
+## MoP 4.0.3／无限 1.0.1（未发布）
+
+- 「服务直达」下新增账号级优先级，可排序商店、银行、拍卖行、训练师、飞行和旅店。NPC 专属优先级先匹配，自动任务处理完成后再使用全局服务排序。
+
+- 自动接交任务后，如果返回的对话菜单只剩一个商店选项，开启服务直达即可打开商店，无需为该 NPC 设置优先级。
 
 - 修复手动领取任务奖励后，NPC 刷出的后续任务未自动接取的问题。
 

@@ -73,8 +73,10 @@ C_Item = { RequestLoadItemDataByID = function(id) loads[id] = (loads[id] or 0) +
 C_Container = { GetContainerNumSlots = function(bag) return bag == 0 and 2 or 0 end, GetContainerItemID = function(_, slot) return slot end }
 function GetCursorInfo() return unpack(cursor or {}) end
 function ClearCursor() clears = clears + 1; cursor = nil end
-YiboCore = { Capabilities = { Register = function() end } }
+YiboCore = { Capabilities = { Register = function() end }, _private = { target = { id = "Mists" } } }
 dofile("YiboCore/_NonRelease/Tests/LoadLocale.lua"); dofile("YiboCore/UI/Theme.lua")
+dofile("YiboCore/Common/ClientSurface.lua")
+dofile("YiboCore/Mists/Surface.lua")
 dofile("YiboCore/UI/Input.lua")
 dofile("YiboCore/Runtime/ItemResolver.lua")
 local resolverFrame = frames[#frames]
@@ -128,7 +130,7 @@ imeInput.text = "矿"; imeInput.scripts.OnTextChanged(imeInput, true)
 assert(#committed == 0)
 imeInput.composing = false; imeInput.scripts.OnUpdate(imeInput, 0)
 assert(#committed == 1 and committed[1][1] == "矿" and committed[1][2] == true)
-imeInput.scripts.OnUpdate(imeInput, 0); assert(#committed == 1)
+assert(not imeInput.scripts.OnUpdate and #committed == 1)
 imeInput.composing, imeInput.text = true, "dy"
 imeInput.scripts.OnTextChanged(imeInput, false) -- Some native IME events lack the user flag.
 imeInput.composing, imeInput.text = false, "矿石"
@@ -136,8 +138,8 @@ imeInput.scripts.OnTextChanged(imeInput, false)
 assert(#committed == 2 and committed[2][1] == "矿石" and committed[2][2] == true)
 imeInput.composing, imeInput.text = true, "d"
 imeInput.scripts.OnTextChanged(imeInput, true); imeInput:Hide()
-imeInput.composing = false; imeInput.scripts.OnUpdate(imeInput, 0)
-assert(#committed == 2, "Hiding an input discards pending composition notifications")
+imeInput.composing = false
+assert(not imeInput.scripts.OnUpdate and #committed == 2, "Hiding an input discards pending composition notifications")
 
 -- Exercise real Currency business callbacks and storage through the real picker.
 YiboCurrency = { NAME = "YiboCurrency", Catalog = { { itemID = 4, id = "item:4", title = "内置" } },
@@ -146,11 +148,6 @@ YiboCurrency = { NAME = "YiboCurrency", Catalog = { { itemID = 4, id = "item:4",
 local settings = { customItems = {}, visible = {}, monitored = {}, previewColumns = {} }
 dofile("YiboCurrency/_NonRelease/Tests/LoadLocale.lua")
 function YiboCurrency:GetSettings() return settings end
-local fieldVisibility = {}
-Core.AccountView = {
-    GetFieldVisible = function(_, _, id) return fieldVisibility[id] ~= false end,
-    SetFieldVisible = function(_, _, id, visible) fieldVisibility[id] = visible end,
-}
 dofile("YiboCurrency/Common/Catalog.lua")
 dofile("YiboCurrency/Mists/Data.lua")
 dofile("YiboCurrency/Common/Settings.lua")
@@ -159,14 +156,8 @@ local refresh, reflows = 0, 0
 local context = { notifyPageChanged = function() end, refreshPage = function() refresh = refresh + 1 end }
 context.refreshPanel = function() reflows = reflows + 1; YiboCurrency:CreateSettingsPanel(host, context) end
 YiboCurrency:CreateSettingsPanel(host, context)
-assert(not host.ycuSettings.itemPicker:IsShown() and not host.ycuSettings.transpose:IsShown(), "built-in page contains only the built-in currency editor")
-host.ycuSettings.catalogTabs.custom.scripts.OnClick()
-local transpose = host.ycuSettings.transpose
-assert(transpose and not transpose:GetChecked(), "hover transpose defaults off")
-transpose.scripts.OnClick(transpose)
-assert(settings.hoverTranspose == true and transpose:GetChecked(), "hosted business setting persists hover orientation")
-transpose.scripts.OnClick(transpose)
-assert(settings.hoverTranspose == false and not transpose:GetChecked(), "hover orientation can be restored")
+assert(host.ycuSettings.itemPicker:IsShown() and not host.ycuSettings.transpose and not host.ycuSettings.catalogTabs,
+    "Only custom catalog management is hosted in business settings")
 refresh = 0
 local picker = host.ycuSettings.itemPicker
 local emptyHeight = picker:GetHeight()
@@ -249,24 +240,23 @@ local originalItems = settings.customItems
 settings.customItems = { { itemID = 3, title = "Saved item", icon = 134400 } }
 for i = 1, 27 do settings.customItems[#settings.customItems + 1] = { itemID = 100 + i, title = "Saved " .. i, icon = 134400 } end
 local panel = host.ycuSettings
-panel.catalogFilter, panel.catalogPage = "custom", 1
+panel.catalogPage = 1
 YiboCurrency:CreateSettingsPanel(host, context)
-assert(panel.rows[1]:IsShown() and panel.rows[1].itemID == 3 and panel.rows[1].label:GetText():find("Saved item", 1, true), "saved catalog renders without adding an item this session")
-assert(panel.rows[24]:IsShown() and #panel.rows == 24 and panel.catalogNext:IsShown(), "both catalog tabs share a bounded 24-entry page")
-assert(panel.rows[1].main:GetChecked() and not panel.rows[1].hover:GetChecked(), "custom main and hover choices are independent")
-panel.rows[1].scripts.OnClick(panel.rows[1])
+assert(panel.rows[2]:IsShown() and panel.rows[2].itemID == 3 and panel.rows[2].label:GetText():find("Saved item", 1, true), "saved catalog renders without adding an item this session")
+assert(panel.rows[24]:IsShown() and #panel.rows == 24 and panel.catalogNext:IsShown(), "the shared catalog has a bounded 24-entry page")
+assert(YiboCurrency:IsVisible(panel.rows[1].entry) and not YiboCurrency:IsMonitored(panel.rows[1].entry), "custom main and hover choices are independent")
+panel.rows[2].scripts.OnClick(panel.rows[2])
 assert(picker.input:GetText() == "3" and #settings.customItems == 28 and not popup, "selecting a custom row only selects the item for catalog management")
 YiboCurrency:ConfirmRemoveCustomItem(3, context.refreshPanel, host)
 assert(popup and #settings.customItems == 28, "catalog removal requires confirmation")
 Cancel(); assert(#settings.customItems == 28)
 YiboCurrency:ConfirmRemoveCustomItem(3, context.refreshPanel, host); Accept()
-assert(#settings.customItems == 27 and panel.rows[1].itemID == 101, "confirmed removal refreshes the custom catalog")
+assert(#settings.customItems == 27 and panel.rows[2].itemID == 101, "confirmed removal refreshes the custom catalog")
 panel.catalogNext.scripts.OnClick(panel.catalogNext)
-assert(panel.catalogPage == 2 and panel.rows[1].itemID == 125 and panel.rows[3]:IsShown() and not panel.rows[4]:IsShown(), "last page replaces pooled controls without stale entries")
+assert(panel.catalogPage == 2 and panel.rows[1].itemID == 124 and panel.rows[4]:IsShown() and not panel.rows[5]:IsShown(), "last page replaces pooled controls without stale entries")
 assert(not panel.catalogNext.enabled and panel.catalogPrevious.enabled, "page controls respect boundaries")
 host:SetWidth(1100); panel.catalogPage = 1; YiboCurrency:CreateSettingsPanel(host, context)
-assert(panel.rows[1]:GetWidth() < picker.layoutContentWidth / 2 and panel.rows[13].point[4] > panel.rows[1].point[4]
-    and panel.rows[13].point[5] == panel.rows[1].point[5], "wide catalog fills two columns from top to bottom")
+assert(panel.rows[1].entry.id == "item:4" and panel.rows[2].entry.id == "item:101", "built-in and custom currencies use the same list")
 for _, row in ipairs(panel.rows) do if row:IsShown() then
     assert(row.point[4] + row:GetWidth() <= picker.layoutContentWidth + 0.01, "catalog and picker use the same bounded width")
 end end
@@ -283,47 +273,40 @@ local function FindCatalogRow(id)
     for _, row in ipairs(panel.rows) do if row:IsShown() and row.entry.id == id then return row end end
 end
 local added = FindCatalogRow("item:300")
-assert(panel.catalogPage == 2 and added and added.main:GetChecked() and not added.hover:GetChecked(), "adding beyond page one opens the new entry's page with explicit display defaults")
-added.main.scripts.OnClick(added.main); added = FindCatalogRow("item:300")
+assert(panel.catalogPage == 2 and added and YiboCurrency:IsVisible(added.entry) and not YiboCurrency:IsMonitored(added.entry), "adding beyond page one opens the page with default display choices")
+added.main.scripts.OnClick(added.main)
 added.hover.scripts.OnClick(added.hover)
 picker:SetValue("300"); picker.remove.scripts.OnClick(picker.remove); assert(popup)
 Cancel()
-assert(YiboCurrency:GetCustomItem(300) and fieldVisibility["item:300"] == false and settings.previewColumns["item:300"], "cancelling removal preserves both independent display choices")
+assert(YiboCurrency:GetCustomItem(300) and settings.visible["item:300"] == false and settings.previewColumns["item:300"], "cancelling removal preserves both independent display choices")
 picker.remove.scripts.OnClick(picker.remove); Accept()
-assert(not YiboCurrency:GetCustomItem(300) and not settings.previewColumns["item:300"] and fieldVisibility["item:300"], "confirmed picker removal clears hover and resets the main override")
+assert(not YiboCurrency:GetCustomItem(300) and not settings.previewColumns["item:300"] and settings.visible["item:300"] == nil, "confirmed picker removal clears hover and resets the main override")
 picker:SetValue("300"); picker:Resolve("add"); Accept()
 added = FindCatalogRow("item:300")
-assert(added and added.main:GetChecked() and not added.hover:GetChecked(), "re-adding a removed custom item does not inherit stale hidden or hover selections")
+assert(added and YiboCurrency:IsVisible(added.entry) and not YiboCurrency:IsMonitored(added.entry), "re-adding a removed custom item does not inherit stale hidden or hover selections")
 picker:SetValue("4"); picker.remove.scripts.OnClick(picker.remove)
 assert(not popup and picker.preview:GetText() == YiboCurrency:T("CURRENCY.BUILT_IN_CATALOG_ENTRIES_CANNOT_BE_REMOVED_9762CB"), "directory remove control rejects built-in item currencies")
 settings.customItems = {}; YiboCurrency:CreateSettingsPanel(host, context)
-assert(panel.catalogPage == 1 and not panel.rows[1]:IsShown() and panel.ycuLabels.catalogEmpty:IsShown() and not panel.catalogNext:IsShown(), "empty custom tab clears old rows and resets paging")
+assert(panel.catalogPage == 1 and panel.rows[1]:IsShown() and not panel.rows[2]:IsShown() and not panel.catalogNext:IsShown(), "removing custom entries preserves only the built-in row and resets paging")
 settings.customItems = originalItems
--- Both complete settings pages fit the host height; long custom catalogs paginate.
-local savedCatalog, savedItems = YiboCurrency.Catalog, settings.customItems
-YiboCurrency.Catalog = {}
-for i = 1, 48 do YiboCurrency.Catalog[i] = { id = "builtin:" .. i, title = "Built-in " .. i } end
+-- Long custom catalogs paginate while leaving room for the item picker.
+local savedItems = settings.customItems
 settings.customItems = {}
 for i = 1, 6 do settings.customItems[i] = { itemID = 500 + i, title = "Custom " .. i, icon = 134400 } end
 host:SetWidth(1100); context.availableHeight = 600
-panel.catalogFilter, panel.catalogPage = "builtin", 1
 YiboCurrency:CreateSettingsPanel(host, context)
-assert(panel:GetHeight() <= context.availableHeight and not panel.itemPicker:IsShown() and not panel.transpose:IsShown(), "built-in page fits without custom management or business options")
-panel.catalogTabs.custom.scripts.OnClick()
-assert(panel:GetHeight() <= context.availableHeight and panel.itemPicker:IsShown() and panel.transpose:IsShown() and panel.rows[6]:IsShown(), "custom and other options fit together without scrolling")
+assert(panel:GetHeight() <= context.availableHeight and panel.itemPicker:IsShown() and panel.rows[6]:IsShown(),
+    "The custom catalog and item picker fit together")
 for i = 7, 28 do settings.customItems[i] = { itemID = 500 + i, title = "Custom " .. i, icon = 134400 } end
-context.availableHeight = 480
+context.availableHeight = 380
 YiboCurrency:CreateSettingsPanel(host, context)
 assert(panel:GetHeight() <= context.availableHeight and panel.catalogPageSize < 24 and panel.catalogNext:IsShown(), "custom pagination reserves room for all other controls on shorter screens")
-panel.catalogTabs.builtin.scripts.OnClick()
-assert(panel:GetHeight() <= context.availableHeight and not panel.ycuLabels.catalogHelp:IsShown() and not panel.ycuLabels.business:IsShown(), "switching back clears other-page sections and still fits")
-panel.catalogTabs.custom.scripts.OnClick()
 cached[600] = "Added to height-limited page"
 picker:SetValue("600"); picker:Resolve("add"); Accept()
-assert(FindCatalogRow("item:600") and panel.catalogPage == math.ceil(#settings.customItems / panel.catalogPageSize)
+assert(FindCatalogRow("item:600") and panel.catalogPage == math.ceil(#YiboCurrency:GetCatalog() / panel.catalogPageSize)
     and panel:GetHeight() <= context.availableHeight, string.format("adaptive add: found=%s, page=%d, capacity=%d, count=%d, height=%d, available=%d", tostring(FindCatalogRow("item:600") ~= nil), panel.catalogPage, panel.catalogPageSize, #settings.customItems, panel:GetHeight(), context.availableHeight))
-YiboCurrency.Catalog, settings.customItems, context.availableHeight = savedCatalog, savedItems, nil
-print("PASS: unified catalog, dual display choices, confirmed removal, 24-entry pagination and empty state")
+settings.customItems, context.availableHeight = savedItems, nil
+print("PASS: custom catalog and display defaults, confirmed removal, 24-entry pagination and empty state")
 
 -- Old Core must stop before registering a page or touching the new controls.
 Core.CheckAPIVersion = function() return false end
@@ -333,7 +316,7 @@ WOW_PROJECT_ID, WOW_PROJECT_MISTS_CLASSIC = 19, 19
 dofile("YiboCurrency/Mists/Bootstrap.lua")
 dofile("YiboCurrency/CoreIntegration.lua")
 local ok, err = YiboCurrency.CoreIntegration:Initialize()
-assert(not ok and err:find("1.12.4", 1, true) and err:find("API13", 1, true))
+assert(not ok and err:find("settings-workbench:2", 1, true) and err:find("API13", 1, true))
 print("CoreItemControlsSpec: passed resolver, input, picker, Currency operations, lifecycle, layout and old-Core checks")
 
 -- The same Core control also supports atomic multi-item confirmation.

@@ -39,7 +39,7 @@ local function Frame()
     return setmetatable({scripts={}}, {__index=function(_, key)
         if key == "SetScript" then return function(self, event, fn) self.scripts[event]=fn end end
         if key == "GetScript" then return function(self, event) return self.scripts[event] end end
-        if key == "IsShown" then return function() return true end end
+        if key == "IsShown" or key == "IsVisible" then return function() return true end end
         if key == "CreateTexture" or key == "CreateFontString" then return Frame end
         return function() end
     end})
@@ -47,6 +47,7 @@ end
 CreateFrame = Frame
 local theme=YiboCore.UITheme
 theme.Font={}; theme.Colors.panel={0,0,0,1}; theme.Colors.matrixLine={0,0,0,1}
+theme.GetIconTextColumnWidth=function() return 100 end
 for _, key in ipairs({"CreateText","CreateInput","CreateDropdown","CreateButton","CreateScrollFrame"}) do theme[key]=Frame end
 theme.AttachClearButton=function() end
 local timers, paints, eventReads = {}, 0, 0

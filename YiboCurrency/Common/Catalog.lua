@@ -68,59 +68,57 @@ function Addon:GetCatalogEntry(reference)
     for _, entry in ipairs(self:GetCatalog()) do if entry.id == id then return entry end end
 end
 
-function Addon:GetMonitoredCatalog()
+function Addon:GetDisplayCatalog(preview)
     local result = {}
-    for _, entry in ipairs(self:GetCatalog()) do if self:IsMonitored(entry) then result[#result + 1] = entry end end
-    return result
-end
-
-function Addon:GetDisplayCatalog(preview, fields)
-    if preview then return self:GetMonitoredCatalog() end
-    local result, visible = {}, {}
-    for _, field in ipairs(fields or Core.AccountView:GetVisibleFields("currency")) do visible[field.id] = true end
-    for _, entry in ipairs(self:GetCatalog()) do if visible[entry.id] then result[#result + 1] = entry end end
-    return result
-end
-
--- The caller owns the saved settings and Core main-view field state. Explicit
--- false remains false and absent hover choices do not change on discovery.
-function Addon:BuildDisplayFields(catalog, visible, preview)
-    local fields = {}
-    for _, entry in ipairs(catalog or {}) do
-        local id = entry.id
-        if type(id) == "string" then
-            fields[#fields + 1] = { id = id, title = entry.title or (entry.titleKey and self:T(entry.titleKey)), group = entry.expansion,
-                defaultVisible = type(visible) ~= "table" or visible[id] ~= false,
-                previewVisible = type(preview) == "table" and preview[id] == true or false }
-        end
+    local isShown = preview and self.IsMonitored or self.IsVisible
+    for _, entry in ipairs(self:GetCatalog()) do
+        if isShown(self, entry) then result[#result + 1] = entry end
     end
-    return fields
+    return result
 end
 
 function Addon:IsVisible(entry)
-    return Core.AccountView:GetFieldVisible("currency", entry.id)
+    local value = self:GetSettings().visible[entry.id]
+    if value == nil then return entry.defaultVisible ~= false end
+    return value == true
 end
+
+function Addon:MigrateCatalogVisibility()
+    local settings = self:GetSettings()
+    if settings.catalogVisibilityMigrated then return end
+    settings.visible = settings.visible or {}
+    -- Explicit overrides in Core were applied after the addon defaults.
+    local overrides = Core.AccountView:GetSettings().fields.currency
+    for id, enabled in pairs(overrides or {}) do
+        settings.visible[id] = enabled
+    end
+    settings.catalogVisibilityMigrated = true
+end
+
 function Addon:SetCurrencyDisplay(reference, surface, visible)
     local entry = self:GetCatalogEntry(reference)
     if not entry then return false end
     if surface == "main" then
-        Core.AccountView:SetFieldVisible("currency", entry.id, visible == true)
+        self:GetSettings().visible[entry.id] = visible == true
     elseif surface == "hover" then
         self:GetSettings().previewColumns[entry.id] = visible == true
-        self:NotifyChanged()
     else return false end
+    self:NotifyChanged()
     return true
 end
 
-function Addon:ToggleHoverCurrency(reference)
-    local entry = self:GetCatalogEntry(reference)
-    if not entry then return false end
-    local enabled = not self:IsMonitored(entry)
-    return self:SetCurrencyDisplay(entry.id, "hover", enabled)
+function Addon:GetMonitoredCount() return #self:GetDisplayCatalog(true) end
+
+function Addon:GetCurrencyViewModes()
+    return {
+        { id = "currency-rows", title = self:T("UI.HOVER_CURRENCY_ROWS") },
+        { id = "character-rows", title = self:T("UI.HOVER_CHARACTER_ROWS") },
+    }
 end
 
-function Addon:GetMonitoredCount() return #self:GetMonitoredCatalog() end
-
-function Addon:IsHoverTransposed()
-    return self:GetSettings().hoverTranspose == true
+function Addon:MigrateHoverLayout()
+    local settings = self:GetSettings()
+    if settings.hoverTranspose == true and Core.AccountView:SetPageViewMode("currency", "character-rows") then
+        settings.hoverTranspose = nil
+    end
 end

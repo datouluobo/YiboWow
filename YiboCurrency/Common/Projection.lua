@@ -40,12 +40,6 @@ function Addon:GetCurrencyProjection(context, characters, entries)
     return projection
 end
 
-function Addon:FormatProjectionTotal(total, entry)
-    if entry.totalAllowed == false then return "—" end
-    return self:FormatCompact({ quantity = total.quantity }, entry)
-        .. (total.complete and "" or (total.bankPending and "~" or "?"))
-end
-
 function Addon:ProjectionValue(projection, character, entry)
     local cell = projection and projection.values[entry.id] and projection.values[entry.id][character.id]
     if cell then return cell.value, cell.state end

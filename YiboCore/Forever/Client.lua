@@ -22,11 +22,25 @@ local function ReadRestedTrait()
     return node.ranksPurchased, node.maxRanks
 end
 
+local TENT_DEBUFF_SPELL = 1229451
+local function ReadRestedTent(now)
+    if not (C_UnitAuras and C_UnitAuras.GetUnitAuraBySpellID) then return nil end
+    local aura = C_UnitAuras.GetUnitAuraBySpellID("player", TENT_DEBUFF_SPELL)
+    if not aura then return false end
+    local expiration = aura.expirationTime
+    return aura.icon, expiration and expiration > 0 and now + math.ceil(expiration - GetTime()) or nil
+end
+
 Core.Client:Configure("Forever", Core._private.CreateClientReader(function(key)
     if key == "Name" then return NameUtil and NameUtil.FormatUnitNameForDisplay end
     if key == "Map" then return C_Map and C_Map.GetBestMapForUnit end
     if key == "Time" then return GetServerTime or time end
     if key == "MaxLevel" then return maxLevel end
     if key == "RestedTrait" then return ReadRestedTrait end
+    if key == "RestedTent" then return ReadRestedTent end
     return names[key] and _G[names[key]]
 end, { realmOptional = true }))
+
+Core.Events:Register("UNIT_AURA", Core.Client, function()
+    if Core._private.currentEvent[1] == "player" then Core.Rested:RefreshTent() end
+end)

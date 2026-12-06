@@ -23,14 +23,20 @@ function Addon:Initialize()
     if not (Core.Characters and Core.DataDomains and Core.Contracts and Core.ItemResolver and Core.AccountView and Core.UITheme
         and Core.CharacterCleanup and Core.Events and Core.Entry and Core.BusinessItemActions
         and type(Core.ItemResolver.GetInfo) == "function"
+        and type(Core.ItemResolver.Parse) == "function"
+        and type(Core.ItemResolver.Request) == "function"
+        and type(Core.Contracts.Resolve) == "function" and type(Core.Contracts.Call) == "function"
+        and type(Core.Events.Unregister) == "function"
         and type(Core.UITheme.CreateInput) == "function"
         and type(Core.UITheme.GetCharacterNameColor) == "function"
         and type(Core.Characters.FormatName) == "function"
         and type(Core.UITheme.CreateMatrixHeader) == "function"
         and type(Core.UITheme.SetCharacterHeader) == "function"
+        and type(Core.UITheme.GetCharacterMatrixColumnWidth) == "function"
         and type(Core.UITheme.ApplyPixelBackdrop) == "function"
         and type(Core.UITheme.ApplyPixelRule) == "function"
         and type(Core.UITheme.SetPixelAnchor) == "function"
+        and type(Core.AccountView.GetColumnPageByWidth) == "function"
         and type(Core.AccountView.GetScrollSurfaceWidth) == "function") then return nil, L("UPGRADE") end
     local db, errorMessage = self.Store:Initialize()
     if not db then return nil, errorMessage end

@@ -32,7 +32,6 @@ local function CategoryKey(professionID, category, categoryID)
     return tostring(professionID) .. ":" .. tostring(categoryID or category or UNKNOWN_CATEGORY)
 end
 Page.CategoryKey = CategoryKey
-local ProductInfoReady
 local cachedProductNames = {}
 
 -- GetItemInfo can initiate a server request. Filtering thousands of recipes
@@ -47,6 +46,35 @@ local function CachedProductName(itemID)
         cachedProductNames[itemID] = name or false
         return name
     end
+end
+
+function Page:WatchProductNames(input, query, refresh)
+    local watches = self.productNameWatches or {}
+    self.productNameWatches = watches
+    local pending
+    watches[#watches + 1] = function(name)
+        local search = (query() or ""):match("^%s*(.-)%s*$"):lower()
+        if not pending and input:IsVisible() and search ~= "" and name:lower():find(search, 1, true) then
+            pending = true
+            local function Refresh()
+                pending = nil
+                if input:IsVisible() and (query() or ""):match("^%s*(.-)%s*$"):lower() == search then refresh() end
+            end
+            if C_Timer and C_Timer.After then C_Timer.After(0.15, Refresh) else Refresh() end
+        end
+    end
+    if self.productNameEvents then return self.productNameEvents end
+    local frame = CreateFrame("Frame")
+    self.productNameEvents = frame
+    frame:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+    frame:SetScript("OnEvent", function(_, _, itemID, success)
+        if not success or not self.catalogItemIDs or not self.catalogItemIDs[itemID] or cachedProductNames[itemID] then return end
+        local info = Core.ItemResolver:GetInfo(itemID)
+        local name = info and info.name
+        cachedProductNames[itemID] = name or false
+        if name then for _, notify in ipairs(watches) do notify(name) end end
+    end)
+    return frame
 end
 
 local function Label(parent, size, color, justify)
@@ -172,7 +200,7 @@ function Page:Snapshot(context)
                         local outputItemID = profession.outputItemIDs and profession.outputItemIDs[recipeID]
                         local category = profession.recipeCategories and profession.recipeCategories[recipeID]
                         if category and not records[key].category then records[key].category = category end
-                        if outputItemID and not records[key].outputItemID then
+                        if outputItemID and not next(records[key].outputItemIDs or {}) then
                             records[key].outputItemID = outputItemID
                             records[key].outputItemIDs = { outputItemID }
                         end
@@ -181,12 +209,14 @@ function Page:Snapshot(context)
             end
         end
     end
-    local list, professionList, professionLabels = {}, {}, {}
+    local list, professionList, professionLabels, itemIDs = {}, {}, {}, {}
     for _, entry in pairs(records) do
         entry.categoryID = Addon.CategoryCatalog and Addon.CategoryCatalog.GetID and Addon.CategoryCatalog:GetID(entry.professionID, entry.id)
         entry.icon = ItemIcon(entry.outputItemID) or entry.spellIcon
+        for _, itemID in ipairs(entry.outputItemIDs or {}) do itemIDs[itemID] = true end
         list[#list + 1] = entry
     end
+    self.catalogItemIDs = itemIDs
     for professionID in pairs(ids) do
         local name = ProfessionName(professionID, names)
         professionLabels[professionID] = name
@@ -225,16 +255,61 @@ local function MatchesCategory(entry, category)
     return CategoryKey(entry.professionID, entry.category, entry.categoryID) == category
 end
 
-local function MatchesProduct(entry, query)
+local function MatchesProduct(entry, query, exactID)
     for _, itemID in ipairs(entry.outputItemIDs or {}) do
-        if tostring(itemID):find(query, 1, true) then return true end
-        local name = (entry.outputItemNames and entry.outputItemNames[itemID]) or CachedProductName(itemID)
-        if name and name:lower():find(query, 1, true) then return true end
+        if exactID then
+            if itemID == exactID then return true end
+        else
+            if tostring(itemID):find(query, 1, true) then return true end
+            local cached = CachedProductName(itemID)
+            local catalog = entry.outputItemNames and entry.outputItemNames[itemID]
+            if (cached and cached:lower():find(query, 1, true))
+                or (catalog and catalog:lower():find(query, 1, true)) then return true end
+        end
     end
 end
 
 function Page:Filtered(entries, characters, state)
+    if state.status and state.status:match("^account%-") then
+        local known = {}
+        state.accountState = function(entry, id)
+            if known[id] == nil then
+                local profile = Core.DataDomains:Get(id, "professions")
+                known[id] = false
+                if profile and profile.state == "known" then
+                    local professionsByID = {}
+                    for _, profession in ipairs(profile.data.professions) do professionsByID[profession.id] = true end
+                    known[id] = professionsByID
+                end
+            end
+            if known[id] and not known[id][entry.professionID] then return "not-applicable" end
+            return RecipeState(entry, id)
+        end
+    end
     return Matrix:Filter(entries, characters, state, RecipeState, MatchesCategory, MatchesProduct)
+end
+
+function Page:OpenRecipeDetails(parent, context, entry)
+    local profession = Addon.RecipeCatalog.professions[entry.professionID]
+    local recipe = profession and profession[entry.id]
+    local options = {
+        context = context, crafters = self:CharactersForProfession(context.characters, entry.professionID),
+        getState = RecipeState, materials = recipe and recipe.materials,
+        itemName = function(id, unresolved)
+            local info = Core.ItemResolver:GetInfo(id)
+            if unresolved and not info.name and info.state ~= "failed" then unresolved[id] = true end
+            return info.name or L("RECIPE_ITEM_ID", id)
+        end,
+    }
+    options.appendDetails = function(lines, unresolved, appendMaterials)
+        appendMaterials()
+        lines[#lines + 1] = { kind = "section", text = L("RECIPE_SOURCES") }
+        if recipe and recipe.teachingItemID then
+            lines[#lines + 1] = L("RECIPE_TEACHING_ITEM", options.itemName(recipe.teachingItemID, unresolved))
+            if recipe.honorCost then lines[#lines + 1] = L("RECIPE_SOURCE_HONOR", recipe.honorCost) end
+        else lines[#lines + 1] = L("RECIPE_SOURCE_UNKNOWN") end
+    end
+    Matrix:OpenDetails(parent, entry, options)
 end
 
 -- `top` is the content offset below the panel's top border; pass
@@ -245,7 +320,7 @@ function Page:Create(parent, backToComparison)
     local ui = parent.crafting
     ui.toolbar = CreateFrame("Frame", nil, parent)
     ui.search = Theme:CreateInput(ui.toolbar, {
-        maxLetters = 80, height = 28, placeholder = L("SEARCH"),
+        maxLetters = 512, height = 28, placeholder = L("SEARCH"),
         OnSubmit = function()
             ui.searchGeneration = (ui.searchGeneration or 0) + 1
             if ui.search:IsShown() and ui.renderedSearch ~= ui.state.search then Page:RenderResults(parent) end
@@ -319,6 +394,9 @@ function Page:Create(parent, backToComparison)
     ui.list.empty:SetWordWrap(true)
     ui.detail = Panel(parent)
     ui.detail.title = Label(ui.detail, Theme.Font.section, C.text)
+    local detailsLabel = L("OPEN_RECIPE_DETAILS")
+    ui.detail.open = Theme:CreateButton(ui.detail, Theme:GetIconTextColumnWidth(0, Theme.Font.body, detailsLabel, 1), detailsLabel, "secondary")
+    ui.detail.open:SetPoint("TOPRIGHT", -12, -5)
     ui.detail.icon = ui.detail:CreateTexture(nil, "ARTWORK")
     ui.detail.name = Label(ui.detail, Theme.Font.section, C.accent)
     ui.detail.meta = Label(ui.detail, Theme.Font.body, C.text)
@@ -337,38 +415,14 @@ function Page:Create(parent, backToComparison)
     ui.rolePagerAnchor = CreateFrame("Frame", nil, parent)
     ui.rolePagerAnchor:SetSize(1, 26)
     ui.state = { search = "" }
-    ui.itemEvents = CreateFrame("Frame")
-    ui.itemEvents:RegisterEvent("GET_ITEM_INFO_RECEIVED")
-    ProductInfoReady = function(_, _, itemID, success)
-        -- Only data relevant to this catalog and newly available matching
-        -- names may refresh the search. Other addons' item events are ignored.
-        if success and Page.catalogItemIDs and Page.catalogItemIDs[itemID] and not cachedProductNames[itemID] then
-            local info = Core.ItemResolver:GetInfo(itemID)
-            local name = info and info.name
-            cachedProductNames[itemID] = name or false
-            local query = (ui.state.search or ""):lower()
-            if name and query ~= "" and name:lower():find(query, 1, true) and not ui.pendingItemRefresh then
-                ui.pendingItemRefresh = true
-                if C_Timer and C_Timer.After then
-                    C_Timer.After(0.15, function()
-                        ui.pendingItemRefresh = nil
-                        if ui.search:IsShown() then Page:RenderResults(parent) end
-                    end)
-                else
-                    ui.pendingItemRefresh = nil
-                    if ui.search:IsShown() then Page:RenderResults(parent) end
-                end
-            end
-        end
-    end
-    ui.itemEvents:SetScript("OnEvent", ProductInfoReady)
+    ui.itemEvents = self:WatchProductNames(ui.search, function() return ui.state.search end, function() self:RenderResults(parent) end)
 end
 
 local function ToolbarHeight(context, mode, width, comparisonButtonWidth)
     local function Field(label, minimum) return math.max(minimum, Theme:GetIconTextColumnWidth(16, Theme.Font.body, label, 1)) end
     local modes = context.preview and 0 or comparisonButtonWidth or math.max(66, Theme:GetIconTextColumnWidth(0, Theme.Font.body, L("PROFESSIONS"), 1)) * 2 + 4
     local fields = Field(L("ALL_CHARACTERS"), 96) + (mode == "recipes" and Field(L("ALL_PROFESSIONS"), 88) or 0)
-        + Field(L("SELECT_PROFESSION"), 88) + Field(L("HAS_UNLEARNED"), 88) + modes + (mode == "recipes" and 34 or 28) + 12
+        + Field(L("SELECT_PROFESSION"), 88) + Field(L("ACCOUNT_UNLEARNED"), 88) + modes + (mode == "recipes" and 34 or 28) + 12
     return fields + 120 > width and 70 or 32
 end
 -- Profession names are shown in the recipe column header, not as rows.
@@ -382,7 +436,7 @@ end
 function Page:GetMatrixEntries(context, entries, state, toolbarHeight)
     local characters = self:CharactersForProfession(context.characters, state.professionFilter)
     local filtered = self:Filtered(entries, characters, { search = state.search, profession = state.professionFilter,
-        category = state.category, character = state.character, status = state.status })
+        category = state.category, character = state.character, status = state.status, accountCharacters = context.characters })
     if not context.preview then return filtered, #filtered, characters end
     local subset, used, last = {}, 0, nil
     local budget = math.max(H + 26, math.min(360, context.surfaceAvailableHeight or 360) - (toolbarHeight + 72 + 48))
@@ -399,7 +453,8 @@ function Page:GetMatrixSurfaceMetrics(context)
     local recipeWidth = Matrix:GetRecipeWidth()
     local inset = Theme:GetMatrixInsets(false)
     local px = BorderPixel(self.matrixPanel)
-    local naturalWidth = math.max(760, recipeWidth + Matrix:GetCharacterWidth() * #characters + inset.left + inset.right + 2 * px)
+    local _, characterWidth = Matrix:GetRecipeCharacterWidths(context, characters)
+    local naturalWidth = math.max(760, recipeWidth + characterWidth + inset.left + inset.right + 2 * px)
     local width = math.max(1, math.min(naturalWidth, context.surfaceAvailableWidth or naturalWidth) - inset.left - inset.right)
     local snapshot = context.craftingSurfaceSnapshot
     if not snapshot then
@@ -439,7 +494,7 @@ function Page:Layout(parent, context, mode)
     local characterWidth = FilterWidth(L("ALL_CHARACTERS"), 96)
     local professionWidth = mode == "recipes" and FilterWidth(L("ALL_PROFESSIONS"), 88) or 0
     local categoryWidth = FilterWidth(L("SELECT_PROFESSION"), 88)
-    local statusWidth = FilterWidth(L("HAS_UNLEARNED"), 88)
+    local statusWidth = FilterWidth(L("ACCOUNT_UNLEARNED"), 88)
     local fixedWidth = characterWidth + professionWidth + categoryWidth + statusWidth + modeWidth + gapBudget + 12
     local searchWidth = math.max(120, math.min(300, width - fixedWidth))
     ui.profession:SetWidth(professionWidth); ui.character:SetWidth(characterWidth)
@@ -584,14 +639,14 @@ local function PaintMatrixRecipe(row, entry, recipeWidth, tagWidth, showNames)
     row.name:SetShown(showNames)
 end
 
-local function BindMatrixCells(row, entry, characters, ui, panel, showNames, recipeWidth)
+local function BindMatrixCells(row, entry, characters, ui, panel, showNames, recipeWidth, openDetails)
     local function SelectRecipe()
         ui.state.selectedRecipe = entry.key
         panel.renderVisible(true)
     end
     local actionPadding = Addon.GoalTargets and Addon.GoalTargets.ref and 18 or 0
     row:SetScript("OnClick", SelectRecipe)
-    SetRecipeNameHit(row, entry, 34 + actionPadding, recipeWidth - 36 - actionPadding, SelectRecipe)
+    SetRecipeNameHit(row, entry, 34 + actionPadding, recipeWidth - 36 - actionPadding, openDetails or SelectRecipe)
     Product:Apply(row, entry.outputItemID, entry.icon, showNames, SelectRecipe)
     row.nameHit:SetShown(showNames)
     if Addon.GoalTargets and Addon.GoalTargets.ref then
@@ -629,7 +684,10 @@ function Page:RenderMatrix(parent, context, entries, names)
         emptyText = hasFilter and L("EMPTY_FILTER") or L("EMPTY_CATALOG"),
         professionName = function(id) return ProfessionName(id, names) end,
         paintRecipe = function(row, entry, width, tagWidth) PaintMatrixRecipe(row, entry, width, tagWidth, showNames) end,
-        bindCells = function(row, entry, visible, width) BindMatrixCells(row, entry, visible, ui, panel, showNames, width) end,
+        bindCells = function(row, entry, visible, width)
+            local openDetails = not context.preview and function() self:OpenRecipeDetails(parent, ui.snapshot.context, entry) end
+            BindMatrixCells(row, entry, visible, ui, panel, showNames, width, openDetails)
+        end,
     })
     if #characters == 0 then
         ui.footer:SetText(ui.state.professionFilter
@@ -642,6 +700,8 @@ function Page:RenderDetail(parent, context, entry, names)
     local detail = parent.crafting.detail
     detail.title:ClearAllPoints(); detail.title:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, -11)
     detail.title:SetText(L("DETAILS"))
+    detail.open:SetShown(entry ~= nil)
+    detail.open:SetScript("OnClick", entry and function() self:OpenRecipeDetails(parent, context, entry) end or nil)
     detail.icon:ClearAllPoints(); detail.icon:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -50)
     detail.icon:SetSize(42, 42)
     detail.name:ClearAllPoints(); detail.name:SetPoint("LEFT", detail.icon, "RIGHT", 10, 0)
@@ -807,6 +867,7 @@ function Page:RenderResults(parent)
     local filtered = self:Filtered(snapshot.entries, context.characters or {}, {
         search = ui.state.search, profession = mode == "recipes" and ui.state.professionFilter or nil,
         category = ui.state.category, character = ui.state.character, status = ui.state.status,
+        accountCharacters = snapshot.context.characters,
     })
     if mode == "recipes" then self:RenderMatrix(parent, context, filtered, snapshot.names)
     else self:RenderProfessionMode(parent, snapshot.context, filtered, snapshot.professionList, snapshot.names) end
@@ -824,10 +885,6 @@ function Page:Refresh(parent, context)
         entries, professionList, names = cached.entries, cached.professions, cached.names
         context.craftingSurfaceSnapshot = nil -- Consume only this measurement-to-render handoff.
     else entries, professionList, names = self:Snapshot(context) end
-    self.catalogItemIDs = {}
-    for _, entry in ipairs(entries) do
-        for _, itemID in ipairs(entry.outputItemIDs or {}) do self.catalogItemIDs[itemID] = true end
-    end
     local mode = not context.preview and not ui.backToComparison and Addon.Store.db.settings.viewMode == "professions" and "professions" or "recipes"
     ui.modeRecipe:SetState(mode == "recipes" and "selected" or "default")
     ui.modeProfession:SetState(mode == "professions" and "selected" or "default")
@@ -868,7 +925,7 @@ function Page:Refresh(parent, context)
         ui.matrix.scroll:SetVerticalScroll(0); ui.list.scroll:SetVerticalScroll(0)
         Core.AccountView:NotifyPageChanged(ID)
     end)
-    ui.status:SetOptions({ { value = nil, label = L("ALL_STATES") }, { value = "learned", label = L("HAS_LEARNED") }, { value = "unlearned", label = L("HAS_UNLEARNED") }, { value = "unknown", label = L("HAS_UNKNOWN") } })
+    ui.status:SetOptions(Matrix:StatusOptions())
     ui.status:SetValue(ui.state.status)
     ui.status:SetOnValueChanged(function(value)
         ui.state.status = value
@@ -911,6 +968,7 @@ function Page:Refresh(parent, context)
         ui.matrix.scroll:SetVerticalScroll(0); ui.list.scroll:SetVerticalScroll(0)
         self:RenderResults(parent)
     end)
+    Matrix:RefreshDetails(parent, entries, function(entry) self:OpenRecipeDetails(parent, context, entry) end)
 end
 
 function Page:Register()

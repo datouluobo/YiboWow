@@ -400,8 +400,6 @@ end
 
 local function Select(current, kind, step, quest)
     current.processed[step][quest.id] = true
-    -- A quest was handled in this interaction: the service shortcut stays
-    -- off for the rest of it (plan §4 example: quest A + shop).
     current.questHandled = true
     current.actions = current.actions + 1
     current.expected = { id = quest.id, step = step, at = Now() }
@@ -461,6 +459,22 @@ local function ChooseOption(current, option, traceKey, rank)
     end
 end
 
+-- The next quest of a step this interaction may still handle: a completable,
+-- unblocked active quest (turnIn) or an unblocked offer (accept), each once.
+local function NextQuest(current, step, available, active)
+    if step == "turnIn" then
+        for _, quest in ipairs(active) do
+            if quest.isComplete and not current.processed.turnIn[quest.id] and not YQB.IsQuestBlocked(quest.id) then
+                return quest
+            end
+        end
+        return nil
+    end
+    for _, quest in ipairs(available) do
+        if not current.processed.accept[quest.id] and not YQB.IsQuestBlocked(quest.id) then return quest end
+    end
+end
+
 local function FindQuest(list, id)
     local found, count = nil, 0
     for _, quest in ipairs(list) do
@@ -481,6 +495,23 @@ local function PriorityRunner(current, kind, rank, entry, available, active, opt
         local reason, detail = DialogueBlocked(current, false)
         if reason then return Trace("PRIORITY_SKIP", rank, { reason, detail }) end
         return function() ChooseOption(current, matches[1], "PRIORITY_OPTION", rank) end
+    end
+    -- 交付任务 / 接取任务 for this NPC (2026-12-05): every quest of that step,
+    -- one at a time.  Unlike a single-quest entry it is not the one automatic
+    -- choice of the interaction: the list returning after each quest runs this
+    -- entry again until no quest of the step is left, then the next rank (for
+    -- example the NPC's shop) decides.  Bounded by the per-quest processed
+    -- sets and MAX_ACTIONS.
+    local step = YQB.NPCChoices.QuestStep(entry.kind)
+    if step then
+        local reason, detail = Blocked(current, step)
+        if reason then return Trace("PRIORITY_SKIP", rank, { reason, detail }) end
+        local quest = NextQuest(current, step, available, active)
+        if not quest then return Trace("PRIORITY_MISSING", rank) end
+        return function()
+            Trace("PRIORITY_MATCH", rank)
+            Select(current, kind, step, quest)
+        end
     end
     local id = tonumber(entry.questID)
     local step = entry.kind
@@ -511,6 +542,17 @@ local function HandlePriority(current, kind, list, available, active, options)
     end
     Trace("PRIORITY_NONE", #list)
     return false
+end
+
+-- The options of one service kind in this menu: the first one and the count.
+local function ServiceOptions(options, kind)
+    local service, matches = nil, 0
+    for _, option in ipairs(options or {}) do
+        if option.type == kind then
+            service, matches = option, matches + 1
+        end
+    end
+    return service, matches
 end
 
 -- /yni debug: one line per gossip option with the raw client fields, so
@@ -582,11 +624,56 @@ local function HandleList(kind)
     local key = YQB.NPCCatalog.KeyForGUID(current.guid)
     local list = key and YQB.NPCChoices.GetList(key) or {}
     if #list > 0 and HandlePriority(current, kind, list, available, active, options) then return end
-    -- Rule 3 (2026-12-02): no quests, exactly one recognised service and
-    -- every other option plain 对话 -> 服务直达 (weapon master: one
-    -- dialogue + one training option).  Two services or any 其它服务 leave
-    -- the menu.
+    -- Rule 3 (2026-12-05, unified automation priority): walk the account
+    -- list (交付任务, 接取任务 and the ranked services, 1 = highest) and run
+    -- the first item that can act on this menu.  The default list
+    -- { turnIn, accept, <old service ranks> } is the former "quests first,
+    -- then ranked services" rule.  Disabled items (switch off, yield, Shift
+    -- handled above) are skipped.  A service waits while a quest item ranked
+    -- above it still has quests of its kind in the menu, also quests that
+    -- cannot run now (not completable, blocked, switch off): the player sees
+    -- them instead of a service window.  This keeps a mixed menu with a
+    -- blocked or unfinished quest open, as before.
     local quests = #available + #active
+    local claimed, serviceGate = {}, false
+    for rank, item in ipairs(YQB.GetAutomationOrder()) do
+        if YQB.IsAutomationQuestItem(item) then
+            local pending = item == "turnIn" and #active or #available
+            if pending > 0 then claimed[#claimed + 1] = item end
+            local reason, detail = Blocked(current, item)
+            if reason then
+                if pending > 0 then Trace("ORDER_SKIP", rank, { item == "turnIn" and "ITEM_TURN_IN" or "ITEM_ACCEPT" },
+                    { reason, detail }) end
+            else
+                local quest = NextQuest(current, item, available, active)
+                if quest then
+                    if not questOnly then Trace("ORDER_QUEST", rank, #(options or {})) end
+                    return Select(current, kind, item, quest)
+                end
+            end
+        elseif options and #options > 0 and not serviceGate then
+            local service, matches = ServiceOptions(options, item)
+            if service then
+                -- The dialogue gate (服务直达 off, pause, dialogue yield, limit)
+                -- is the same for every service: none can open, and quest
+                -- items ranked lower still run (a disabled item is skipped).
+                local reason, detail = DialogueBlocked(current, true)
+                if reason then
+                    serviceGate = true
+                    Trace("SERVICE_SKIP", { reason, detail })
+                elseif #claimed > 0 then
+                    return Trace("SERVICE_WAIT_QUESTS", rank, quests)
+                elseif matches > 1 then
+                    return Trace("SERVICE_RANK_AMBIGUOUS", matches)
+                else
+                    return ChooseOption(current, service, "SERVICE_OPEN")
+                end
+            end
+        end
+    end
+    if serviceGate then return end
+    -- Rule 4: no ranked item ran.  An unranked service opens by the
+    -- single-service default rule once the menu has no quests.
     if options and quests == 0 and #options > 0 then
         local service, services, others = nil, 0, 0
         for _, option in ipairs(options) do
@@ -597,7 +684,10 @@ local function HandleList(kind)
             end
         end
         if services == 1 and others == 0 then
-            if current.questHandled then return Trace("SERVICE_AFTER_QUEST") end
+            -- After quest automation, only a shop on its own can open.
+            if current.questHandled and (#options ~= 1 or service.type ~= "vendor") then
+                return Trace("SERVICE_AFTER_QUEST")
+            end
             local reason, detail = DialogueBlocked(current, true)
             if reason then return Trace("SERVICE_SKIP", { reason, detail }) end
             return ChooseOption(current, service, "SERVICE_OPEN")
@@ -605,29 +695,9 @@ local function HandleList(kind)
         if #options == 1 and services == 0 and others == 0 then return Trace("OPTION_PLAIN") end
         if services + others > 0 then Trace("SERVICE_NOT_SINGLE", services, others) end
     end
-    -- Rule 4 (2026-12-02, user decision): quests first.  When the priority
-    -- list had nothing to run, or there is none, quests in the menu are
-    -- turned in / accepted like a quest-only menu (C11), also when the menu
-    -- has gossip or service options too (a one-off quest NPC usually has a
-    -- chat line as well).  Options are never touched by this path.
     if quests == 0 then
         if options and #options > 0 and not questOnly then Trace("NEEDS_CHOICE", #options) end
         return
-    end
-    if not questOnly then Trace("QUESTS_FIRST", #options) end
-    if not Blocked(current, "turnIn") then
-        for _, quest in ipairs(active) do
-            if quest.isComplete and not current.processed.turnIn[quest.id] and not YQB.IsQuestBlocked(quest.id) then
-                return Select(current, kind, "turnIn", quest)
-            end
-        end
-    end
-    local reason, detail = Blocked(current, "accept")
-    if reason then return Trace("LIST_SKIP", { reason, detail }) end
-    for _, quest in ipairs(available) do
-        if not current.processed.accept[quest.id] and not YQB.IsQuestBlocked(quest.id) then
-            return Select(current, kind, "accept", quest)
-        end
     end
     Trace("LIST_DONE")
 end

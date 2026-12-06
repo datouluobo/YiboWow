@@ -13,6 +13,8 @@ function methods:GetWidth() return self.width or 800 end
 function methods:GetHeight() return self.height or 600 end
 function methods:SetPoint(...) self.point = { ... } end
 function methods:ClearAllPoints() self.point = nil end
+-- Core's shell compares the current anchor before re-anchoring the window.
+function methods:GetPoint() if self.point then return unpack(self.point) end end
 function methods:GetParent() return self.parent end
 function methods:SetText(value) self.text = tostring(value or "") end
 function methods:GetText() return self.text or "" end
@@ -61,6 +63,10 @@ dofile("YiboCore/Runtime/SettingsRegistry.lua")
 dofile("YiboCore/Runtime/Contracts.lua")
 dofile("YiboCore/Runtime/EntryConfig.lua")
 dofile("YiboCore/Util/CharacterSort.lua")
+-- Same relative order as the TOCs: AccountView resolves page order through
+-- Core.CharacterOrder (character-order:1) and level filters through LevelFilter.
+dofile("YiboCore/Util/LevelFilter.lua")
+dofile("YiboCore/Util/CharacterOrder.lua")
 local Core = YiboCore
 local currentCoreAPI = Core.API_VERSION
 Core.Print = function() end
@@ -89,14 +95,13 @@ Core.ClaimResource = function(self, kind, id, owner) return self.Registry:ClaimR
 Core.CreateItemPicker = function() end
 Core.ItemResolver = {}
 Core.ItemConfirmation = { Show = function() end }
-Core.LevelFilter = { Validate = function(_, value) return true, value end }
 local entryDefinition
 Core.Entry = { RegisterBusinessEntry = function(_, _, definition) entryDefinition = definition; return definition end }
 local snapshots = {}
 for _, character in ipairs(characters) do snapshots[character.id] = { state = "known", updatedAt = 1000,
     data = { money = 10000, currencyState = "known", currencies = { [392] = { quantity = 42 } } } } end
 Core.DataDomains = { Get = function(_, id, domain) return domain == "economy" and snapshots[id] or nil end, GetDefinitions = function() return {} end }
-for name, version in pairs({ localization = 1, ["account-entry"] = 2, ["account-preview-field-groups"] = 1,
+for name, version in pairs({ localization = 1, ["account-entry"] = 2, ["account-preview-field-groups"] = 1, ["settings-workbench"] = 2,
     ["data-domains"] = 1, ["basic-input"] = 1, ["item-resolver"] = 1, ["item-picker"] = 1 }) do Core.Capabilities:Register(name, version) end
 YiboCurrencyDB = { version = 3, settings = { visible = { ["currency:392"] = false }, monitored = { money = true, ["currency:392"] = false }, customItems = {} } }
 WOW_PROJECT_ID, WOW_PROJECT_MISTS_CLASSIC = 19, 19
@@ -127,36 +132,39 @@ Core.API_VERSION = 12
 check(not Addon.CoreIntegration:Initialize() and not Core.Registry:Get(Addon.NAME), "old Core stops before registration")
 Core.API_VERSION = 13
 local originalHas = Core.HasCapability
-Core.HasCapability = function(self, name, version) if name == "account-dynamic-fields" then return false end; return originalHas(self, name, version) end
-check(not Addon.CoreIntegration:Initialize() and not Core.Registry:Get(Addon.NAME), "missing dynamic-field capability stops initialization")
+Core.HasCapability = function(self, name, version) if name == "settings-workbench" then return false end; return originalHas(self, name, version) end
+check(not Addon.CoreIntegration:Initialize() and not Core.Registry:Get(Addon.NAME), "missing workbench capability stops initialization")
 Core.HasCapability = function(self, name, version) if name == "account-surface-budget" then return version <= 1 end; return originalHas(self, name, version) end
 check(not Addon.CoreIntegration:Initialize() and not Core.Registry:Get(Addon.NAME), "old scroll budget stops before registration")
 Core.HasCapability = originalHas
 local originalFormat = Core.Characters.FormatName; Core.Characters.FormatName = nil
 check(not Addon.CoreIntegration:Initialize(), "missing actual method stops initialization")
 Core.Characters.FormatName = originalFormat
+settings.hoverTranspose = true
+view:SetFieldVisible("currency", "money", false)
 check(Addon.CoreIntegration:Initialize(), "API13 core initializes without Vault or optional goal actions")
 check(not Addon.GoalTargets.ref, "missing goal actions disable only the enhancement")
 check(Core.Registry:Get(Addon.NAME).requiredAPI == 13, "registered version gate is API13")
 check(not entryDefinition.defaultChannels.minimap and not entryDefinition.defaultChannels.broker and not entryDefinition.defaultChannels.builtinBar, "all three entry channels default off")
 local page = view._pages.currency
-check(#view:GetFieldDefinitions("currency") == #Addon:GetCatalog(), "Core receives each catalog entry as a field")
-check(not Addon:IsVisible({ id = "currency:392" }), "legacy main choice seeds the default")
-view:SetFieldVisible("currency", "currency:392", true)
-check(Addon:IsVisible({ id = "currency:392" }) and settings.visible["currency:392"] == false, "Core becomes the authoritative main visibility override")
-check(page.SetPreviewFieldVisible("money", true) and not page.SetPreviewFieldVisible("invalid", true), "preview setter validates stable catalog IDs")
-local copy = page.GetPreviewFields(); copy.money = false
-check(settings.previewColumns.money, "preview selections return a copy")
-local before = #view:GetFieldDefinitions("currency")
+check(view:GetPageViewMode(page.id, page.viewModes) == "character-rows" and not settings.hoverTranspose,
+    "legacy hover orientation migrates into Core on registration")
+check(#view:GetFieldDefinitions("currency") == 0, "Currency only registers layout in Core")
+check(not Addon:IsVisible({ id = "money" }) and not Addon:IsVisible({ id = "currency:392" }),
+    "Core's explicit false and the older addon choice both survive migration")
+check(Addon:SetCurrencyDisplay("money", "main", true) and Addon:SetCurrencyDisplay("currency:392", "main", true), "Currency owns the imported choices")
+Addon:MigrateCatalogVisibility()
+check(Addon:IsVisible({ id = "money" }), "Repeated migration does not restore stale Core choices")
+check(Addon:SetCurrencyDisplay("money", "hover", true) and not Addon:SetCurrencyDisplay("invalid", "hover", true), "preview setter validates stable catalog IDs")
+local before = #Addon:GetCatalog()
 GetItemInfo = function(id) return "Custom " .. id end
 check(Addon:AddCustomItem(123), "custom token can be added")
-check(#view:GetFieldDefinitions("currency") == before + 1, "dynamic main and preview options include a newly added token without reload")
-page.SetPreviewFieldVisible("item:123", true)
-view:SetFieldVisible("currency", "item:123", false)
-check(Addon:RemoveCustomItem(123) and not settings.previewColumns["item:123"], "removal clears preview selection")
-check(#view:GetFieldDefinitions("currency") == before, "removed token disappears from definitions")
-local fields = view:GetFieldDefinitions("currency"); fields[1].title = "tampered"
-check(view:GetFieldDefinitions("currency")[1].title ~= "tampered", "dynamic definitions return deep copies")
+check(#Addon:GetCatalog() == before + 1, "newly added token becomes available without reload")
+Addon:SetCurrencyDisplay("item:123", "hover", true)
+Addon:SetCurrencyDisplay("item:123", "main", false)
+check(Addon:RemoveCustomItem(123) and settings.previewColumns["item:123"] == nil and settings.visible["item:123"] == nil,
+    "removal clears both preferences")
+check(#Addon:GetCatalog() == before, "removed token disappears from the catalog")
 -- Static consumers retain their existing visibility behavior.
 check(view:RegisterPage(Addon.NAME, { id = "static-test", title = "Static", Create = function() end, Refresh = function() end,
     fields = { { id = "one", title = "One" }, { id = "two", title = "Two", defaultVisible = false } } }), "static page registration stays compatible")
@@ -202,6 +210,18 @@ check(result.evaluations[goal.id].task.state == "completed", "goal provider cons
 Addon.Store.db.characters["A-Realm"].native.state = "stale"
 result = Addon.GoalTargets:Evaluate({ goals = { goal } })
 check(result.evaluations[goal.id].task.readiness == "unknown", "stale currency snapshot cannot satisfy a goal")
+local staleGold = { quantity = 12340000 }
+local staleText, staleKind = Addon:FormatCell(staleGold, "historical", money)
+check(staleText == Addon:FormatCompact(staleGold, money) and staleKind == "bank",
+    "historical gold drops the tilde and keeps its muted state")
+local goldTotal = { quantity = staleGold.quantity, bankPending = true, missing = 0, complete = false }
+check(Addon:FormatProjectionTotal(goldTotal, money) == staleText, "historical gold total drops the tilde")
+goldTotal.missing = 1
+check(Addon:FormatProjectionTotal(goldTotal, money) == staleText .. "?", "gold total still indicates a missing character balance")
+local currencyText, currencyKind = Addon:FormatCell({ quantity = 42 }, "historical", { source = "currency" })
+check(currencyText == "42" and currencyKind == "bank", "historical currencies show a bare muted value")
+check(Addon:FormatFullCell({ quantity = 42 }, "bank", { source = "item" }) == "42",
+    "incomplete source stays a bare value in the full cell formatter")
 Addon.Store.db.characters["A-Realm"].native.state = "known"
 -- Idempotent integration must not create duplicate pages or subscriptions.
 local count = #view._pageOrder
@@ -213,17 +233,20 @@ for i = 1, 13 do roster[i] = { id = "R" .. i, name = "R" .. i, realm = "Realm", 
 local pageInfo
 local updatePager = view.UpdateColumnPager
 view.UpdateColumnPager = function(_, _, _, _, info) pageInfo = info end
-local compactFields = { { id = "money" } }
-Addon:RefreshCurrencyPage(parent, { characters = roster, fields = compactFields, scope = "all", preview = false, surfaceAvailableWidth = 1100 })
+Addon:RefreshCurrencyPage(parent, { characters = roster, scope = "all", preview = false, surfaceAvailableWidth = 1100 })
 check(pageInfo.pages == 1 and pageInfo.last == 13, "all 13 characters fit the compact main matrix")
 local visibleHeaders = 0
 for _, header in ipairs(parent.currencyHeaders) do if header:IsShown() then visibleHeaders = visibleHeaders + 1 end end
 check(visibleHeaders == 15 and parent.currencyBody:GetWidth() <= 1100, "complete main matrix stays inside available width")
-Addon:RefreshCurrencyPage(parent, { characters = roster, fields = compactFields, scope = "all", preview = false, surfaceAvailableWidth = 360 })
+Addon:RefreshCurrencyPage(parent, { characters = roster, scope = "all", preview = false, surfaceAvailableWidth = 360 })
 check(pageInfo.pages > 1, "only real screen overflow retains Core safety pagination")
-settings.hoverTranspose = true
 settings.previewColumns["currency:392"] = true
-local previewContext = { characters = characters, scope = "all", preview = true, surfaceAvailableWidth = 1400 }
+local function HoverContext()
+    local context = view:BuildContext(page, { preview = true, fieldOverrides = nil })
+    context.characters, context.surfaceAvailableWidth = characters, 1400
+    return context
+end
+local previewContext = HoverContext()
 local moneyEntry = Addon:GetDisplayCatalog(true)[1]
 local normalTotal = Addon:ProjectionTotal(Addon:GetCurrencyProjection(previewContext, characters, Addon:GetDisplayCatalog(true)), characters, moneyEntry)
 Addon:RefreshCurrencyPage(parent, previewContext)
@@ -235,8 +258,8 @@ local transposedMetrics = Addon:GetCurrencySurfaceMetrics(previewContext)
 check(transposedMetrics.naturalContentHeight >= (#characters + 1) * Core.UITheme.Table.rowHeight, "hover sizing measures every transposed row")
 Addon:RefreshCurrencyPage(parent, { characters = characters, scope = "all", preview = false, surfaceAvailableWidth = 1400 })
 check(parent.currencyRows[1].entry.id == "money", "hover transpose never transposes the main window")
-settings.hoverTranspose = false
-Addon:RefreshCurrencyPage(parent, previewContext)
+check(view:SetPageViewMode(page.id, "currency-rows"), "Core restores normal hover")
+Addon:RefreshCurrencyPage(parent, HoverContext())
 check(parent.currencyRows[1].entry.id == "money" and parent.currencyHeaders[3]:IsShown(), "switching transpose off restores pooled matrix frames")
 -- The compact shell leaves room for the actual scrollbar and pages the remaining columns.
 local originalCatalog, originalColumnWidth = Addon.Catalog, Core.UITheme.GetCharacterMatrixColumnWidth
@@ -260,15 +283,16 @@ Addon.Catalog, Core.UITheme.GetCharacterMatrixColumnWidth = originalCatalog, ori
 Addon:RefreshCurrencyPage(parent, { characters = characters, scope = "all", preview = false, surfaceAvailableWidth = 1400 })
 local tooltipRow = parent.currencyRows[1]
 tooltipRow.scripts.OnEnter(tooltipRow)
-check(#GameTooltip.lines == 3 and GameTooltip.lines[1] == tooltipRow.entry.title, "row tooltip keeps name, total and action without a duplicate roster")
+check(#GameTooltip.lines == 3 and GameTooltip.lines[1] == tooltipRow.entry.title
+    and GameTooltip.lines[3] == Addon:T("CURRENCY.MISSING_DATA_DBC7DE"),
+    "row tooltip explains incomplete totals without a duplicate roster")
 tooltipRow.goalHits[3].scripts.OnEnter()
-check(#GameTooltip.lines <= 6 and GameTooltip.lines[3]:find("Short", 1, true), "cell tooltip adds only the hovered character")
+check(#GameTooltip.lines <= 6 and GameTooltip.lines[4]:find("Short", 1, true), "cell tooltip adds only the hovered character")
 -- Exercise both display surfaces with the same built-in/custom row handlers.
 local function FindRow(host, id)
     for _, row in ipairs(host.currencyRows) do if row:IsShown() and row.entry.id == id then return row end end
 end
 local function MainContext() return { characters = characters, scope = "all", preview = false, surfaceAvailableWidth = 1400 } end
-local function HoverContext() return { characters = characters, scope = "all", preview = true, surfaceAvailableWidth = 1400 } end
 local previousPreviewColumns = settings.previewColumns
 settings.previewColumns = { money = true }
 Addon:RefreshCurrencyPage(parent, HoverContext())
@@ -289,14 +313,14 @@ for _, context in ipairs({
         - Core.UITheme.Table.cellPadding, "Lesser Charm keeps space for its full name and icon while characters paginate")
     check(parent.currencyBody:GetWidth() <= 620, "the matrix fits its viewport with full currency names")
 end
-settings.hoverTranspose = true
+check(view:SetPageViewMode(page.id, "character-rows"), "Core selects transposed hover")
 Addon:RefreshCurrencyPage(parent, HoverContext())
 local charmTitle = Addon:GetCatalogEntry("currency:738").title
 local charmHeader = parent.currencyHeaders[2]
 check(charmHeader.label:GetText():sub(-#charmTitle) == charmTitle
     and charmHeader:GetWidth() >= Core.UITheme:GetIconTextColumnWidth(16, Core.UITheme.Font.body, charmTitle, 4)
         - Core.UITheme.Table.cellPadding, "the transposed currency header also fits Lesser Charm")
-settings.hoverTranspose = false
+check(view:SetPageViewMode(page.id, "currency-rows"), "Core restores normal hover")
 
 settings.previewColumns = { ["currency:3350"] = true, ["currency:3414"] = true, ["currency:3416"] = true }
 local stonePreview = HoverContext()
@@ -312,39 +336,24 @@ for _, id in ipairs({ "currency:3350", "currency:3414", "currency:3416" }) do
     row.scripts.OnEnter(row)
     check(GameTooltip.lines[1] == row.entry.title, id .. " keeps its full tooltip name")
 end
-settings.hoverTranspose = true
+check(view:SetPageViewMode(page.id, "character-rows"), "Core selects transposed hover")
 Addon:RefreshCurrencyPage(parent, HoverContext())
 for _, index in ipairs({ 2, 3, 4 }) do
-    local entry = Addon:GetMonitoredCatalog()[index - 1]
+    local entry = Addon:GetDisplayCatalog(true)[index - 1]
     local text = parent.currencyHeaders[index].label:GetText()
     check(text:sub(-#entry.shortTitle) == entry.shortTitle, entry.id .. " uses its short name in transposed hover")
 end
-settings.hoverTranspose = false
+check(view:SetPageViewMode(page.id, "currency-rows"), "Core restores normal hover")
 settings.previewColumns = previousPreviewColumns
 check(Addon:AddCustomItem(123), "custom currency registers after frame pool was used by built-in currencies")
 check(Addon.Store:Commit(characters[1].id, "carriedTokens", { items = { [123] = { carried = 7 } } }, "known"), "custom balance snapshot is valid")
 Addon:RefreshCurrencyPage(parent, MainContext())
 local customRow = FindRow(parent, "item:123")
-check(customRow and customRow.hoverToggle:IsShown() and not customRow.hoverToggle:GetChecked(), "new custom currency has an explicit unchecked hover control")
-customRow.goalHits[1].scripts.OnClick(customRow.goalHits[1], "RightButton")
-check(Addon:IsMonitored(customRow.entry) and Addon:IsVisible(customRow.entry), "custom name-cell right-click changes hover only")
+check(customRow and not customRow.hoverToggle, "main window does not repeat the Core hover checkbox")
+check(Addon:SetCurrencyDisplay("item:123", "hover", true), "Core can select the custom currency for hover")
 Addon:RefreshCurrencyPage(parent, HoverContext())
 customRow = FindRow(parent, "item:123")
-check(customRow and customRow.cells[3]:GetText():find("7", 1, true) and not customRow.hoverToggle:IsShown(), "custom currency actually renders its source balance in read-only hover")
-Addon:RefreshCurrencyPage(parent, MainContext())
-customRow = FindRow(parent, "item:123")
-customRow.goalHits[3].scripts.OnClick(customRow.goalHits[3], "RightButton")
-check(not Addon:IsMonitored(customRow.entry) and Addon:IsVisible(customRow.entry), "custom value-cell right-click cancels hover without removing the catalog entry")
-customRow.hoverToggle.scripts.OnClick(customRow.hoverToggle)
-check(Addon:IsMonitored(customRow.entry), "explicit hover checkbox uses the same selection as right-click")
-check(Addon:SetCurrencyDisplay("item:123", "main", false), "custom main visibility can be disabled independently")
-Addon:RefreshCurrencyPage(parent, MainContext())
-check(not FindRow(parent, "item:123"), "main-hidden custom entry is absent from main rows")
-Addon:RefreshCurrencyPage(parent, HoverContext())
-check(FindRow(parent, "item:123"), "main-hidden custom entry remains in hover when selected")
-local hoverRow = FindRow(parent, "item:123")
-hoverRow.scripts.OnClick(hoverRow, "RightButton")
-check(Addon:IsMonitored(hoverRow.entry), "preview right-click cannot accidentally remove a selected entry")
+check(customRow and customRow.cells[3]:GetText():find("7", 1, true), "hover uses the recorded custom balance")
 
 -- Real settings rows and callbacks against real Core field storage.
 local originalPicker = Core.CreateItemPicker
@@ -361,66 +370,36 @@ settingsContext.refreshPanel = function() Addon:CreateSettingsPanel(host, settin
 settingsContext.refreshPage = settingsContext.refreshPanel
 settingsContext.refreshPanel()
 local panel = host.ycuSettings
-panel.catalogTabs.custom.scripts.OnClick()
-check(panel.catalogFilter == "custom" and panel.rows[1].entry.id == "item:123", "custom tab uses the same display editor as built-in currencies")
-check(not panel.rows[1].main:GetChecked() and panel.rows[1].hover:GetChecked(), "settings reads independent main and hover flags")
-panel.rows[1].main.scripts.OnClick(panel.rows[1].main)
-check(Addon:IsVisible(panel.rows[1].entry) and panel.rows[1].hover:GetChecked(), "settings main checkbox keeps existing hover selection")
-panel.rows[1].hover.scripts.OnClick(panel.rows[1].hover)
-check(not Addon:IsMonitored(panel.rows[1].entry) and panel.rows[1].main:GetChecked(), "settings hover checkbox keeps main visibility")
-check(page.SetPreviewFieldVisible("item:123", true), "Core display settings share the custom hover setter")
+check(panel.itemPicker:IsShown() and panel.rows[1].entry.id == "money", "business settings show the shared currency catalog")
+check(panel.rows[1].main and panel.rows[1].hover and not panel.transpose, "catalog has both display controls")
+panel.pendingCatalogID = "item:123"
 settingsContext.refreshPanel()
-check(panel.rows[1].hover:GetChecked(), "Currency settings reflect Core preview-field changes")
--- Sweep every real catalog ID, including gold, native currencies, curated
--- item tokens and the custom token, across every main/hover combination.
-local function SettingsRow(entry)
-    local filter, index = entry.isCustom and "custom" or "builtin", 0
-    for _, item in ipairs(Addon:GetCatalog()) do
-        if (item.isCustom and "custom" or "builtin") == filter then index = index + 1 end
-        if item.id == entry.id then break end
-    end
-    panel.catalogFilter, panel.catalogPage = filter, math.floor((index - 1) / 24) + 1
-    settingsContext.refreshPanel()
-    for _, row in ipairs(panel.rows) do if row:IsShown() and row.entry.id == entry.id then return row end end
-    error("Settings omitted " .. entry.id)
-end
-local catalogUnderReview = Addon:GetCatalog()
-for _, entry in ipairs(catalogUnderReview) do
+panel.pendingCatalogID = nil
+local custom
+for _, row in ipairs(panel.rows) do if row:IsShown() and row.entry.id == "item:123" then custom = row end end
+check(custom, "the same catalog contains custom items")
+custom.scripts.OnClick()
+check(panel.itemPicker.input:GetText() == "123", "catalog row still selects the item for removal")
+for _, entry in ipairs(Addon:GetCatalog()) do
     local originalMain, originalHover = Addon:IsVisible(entry), Addon:IsMonitored(entry)
     for _, mainShown in ipairs({ false, true }) do
         for _, hoverShown in ipairs({ false, true }) do
-            local edit = SettingsRow(entry)
-            if edit.main:GetChecked() ~= mainShown then edit.main.scripts.OnClick(edit.main); edit = SettingsRow(entry) end
-            if edit.hover:GetChecked() ~= hoverShown then edit.hover.scripts.OnClick(edit.hover); edit = SettingsRow(entry) end
-            check(edit.main:GetChecked() == mainShown and edit.hover:GetChecked() == hoverShown, entry.id .. " settings preserve both independent choices")
+            Addon:SetCurrencyDisplay(entry.id, "main", mainShown)
+            check(Addon:SetCurrencyDisplay(entry.id, "hover", hoverShown), entry.id .. " hover choice can be stored")
             Addon:RefreshCurrencyPage(parent, MainContext())
-            check((FindRow(parent, entry.id) ~= nil) == mainShown, entry.id .. " main rendering matches settings")
+            check((FindRow(parent, entry.id) ~= nil) == mainShown, entry.id .. " main rendering matches Core")
             Addon:RefreshCurrencyPage(parent, HoverContext())
-            check((FindRow(parent, entry.id) ~= nil) == hoverShown, entry.id .. " hover rendering matches settings")
+            check((FindRow(parent, entry.id) ~= nil) == hoverShown, entry.id .. " hover follows its own choice")
+            check(Addon:IsMonitored(entry) == hoverShown, entry.id .. " stored hover choice survives main visibility")
         end
     end
-    Addon:SetCurrencyDisplay(entry.id, "main", true)
-    Addon:SetCurrencyDisplay(entry.id, "hover", false)
-    Addon:RefreshCurrencyPage(parent, MainContext())
-    local source = FindRow(parent, entry.id)
-    for _, target in ipairs({ source, source.goalHits[1], source.goalHits[3], source.hoverToggle }) do
-        local wasSelected = Addon:IsMonitored(entry)
-        target.scripts.OnClick(target, target == source.hoverToggle and "LeftButton" or "RightButton")
-        local edit = SettingsRow(entry)
-        check(edit.hover:GetChecked() ~= wasSelected and edit.main:GetChecked(), entry.id .. " right-click/checkbox synchronizes settings without changing main visibility")
-        Addon:RefreshCurrencyPage(parent, HoverContext())
-        check((FindRow(parent, entry.id) ~= nil) == edit.hover:GetChecked(), entry.id .. " hover reflects each main-window action")
-        Addon:RefreshCurrencyPage(parent, MainContext())
-        source = FindRow(parent, entry.id)
-    end
-    check(page.SetPreviewFieldVisible(entry.id, true) and SettingsRow(entry).hover:GetChecked(), entry.id .. " Core preview editor synchronizes Currency settings")
     Addon:SetCurrencyDisplay(entry.id, "main", originalMain)
     Addon:SetCurrencyDisplay(entry.id, "hover", originalHover)
 end
 check(not Addon:RemoveCustomItem(43589) and Addon:GetCatalogEntry("item:43589"), "curated built-in item cannot be removed as a custom currency")
 check(Addon:RemoveCustomItem(123) and not settings.previewColumns["item:123"], "catalog removal clears custom hover choice")
 check(Addon.Store:Get(characters[1].id, "carriedTokens").data.items[123].carried == 7, "catalog removal preserves recorded inventory data")
-check(not Addon:ToggleHoverCurrency("item:123") and not Addon:SetCurrencyDisplay("item:123", "main", true), "stale controls cannot recreate removed catalog selections")
+check(not Addon:SetCurrencyDisplay("item:123", "hover", true) and not Addon:SetCurrencyDisplay("item:123", "main", true), "stale controls cannot recreate removed catalog selections")
 Core.CreateItemPicker = originalPicker
 view.UpdateColumnPager = updatePager
 Core.API_VERSION = currentCoreAPI

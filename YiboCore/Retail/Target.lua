@@ -1,5 +1,5 @@
 local Core = _G.YiboCore
-Core.VERSION = "0.13.0"
+Core.VERSION = "0.13.1"
 Core._private.target = {
     id = "Retail", savedVariable = "YiboCoreRetailDB",
     requireGUID = true, legacyImports = false, requireStampedStore = true,
@@ -35,6 +35,7 @@ Core._private.target = {
         ["legacy-traits"] = false,
         ["glyphs.major-minor"] = false,
         ["rested-xp"] = true,
+        ["camping.tent-rest"] = false,
         ["item-level"] = true,
         ["realm-name"] = true,
         ["currencies"] = true,

@@ -139,6 +139,13 @@ function Core._private.CreateClientReader(resolve, options)
         end
         return row, "known"
     end
+    function reader.ReadRestedTent(now)
+        local aura = Read("RestedTent", now)
+        if not aura then return nil end
+        local icon = aura[2]
+        if icon == false then return false end
+        if Number(icon) and icon > 0 then return icon, Number(aura[3]) and aura[3] or nil end
+    end
     return reader
 end
 

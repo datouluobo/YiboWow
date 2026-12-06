@@ -6,6 +6,7 @@ local checks = 0
 local function Check(value, label) checks = checks + 1; assert(value, label) end
 
 local GUID = "Player-6957-0RESTED1"
+local TENT_ICON = 1001982
 local BASE = os.time({ year = 2026, month = 12, day = 3, hour = 17, min = 40, sec = 0 })
 
 local function Configure(state)
@@ -24,6 +25,16 @@ local function Configure(state)
         env.GetZoneText = function() return state.zone end
         env.GetMaxLevelForPlayerExpansion = state.maxLevelAPI
         env.MAX_PLAYER_LEVEL = state.maxConstant
+        if state.tentAPI then
+            env.GetTime = function() return env.NOW - BASE + 1200 end
+            env.C_UnitAuras = {
+                GetUnitAuraBySpellID = function(unit, spellID)
+                    if unit == "player" and spellID == 1229451 and state.tent then
+                        return { icon = TENT_ICON, expirationTime = 3000 }
+                    end
+                end,
+            }
+        end
         if state.trait then
             env.Constants.LegacyConsts = { LEGACY_TREE_ADVENTURE_ID = 1043 }
             env.C_Traits = {
@@ -162,7 +173,10 @@ local function Add(id, level, data)
         domains = data and { rested = { schemaVersion = 1, state = "known", updatedAt = BASE, revision = 1, data = data } } or nil }
     db.characters.seenOrder[id] = db.characters.byID[id].seenOrder
 end
-Add("offline", 30, { restedXP = 7392, xpMax = 17600, xp = 0, level = 30, isResting = true, maxLevel = 70, snapshotAt = BASE, logoutAt = BASE })
+Add("offline", 30, { restedXP = 7392, xpMax = 17600, xp = 0, level = 30, isResting = true, maxLevel = 70, snapshotAt = BASE, logoutAt = BASE,
+    tentDebuffIcon = TENT_ICON })
+Add("tentOnly", 30, { restedXP = 500, xpMax = 10000, xp = 0, level = 30, isResting = false, maxLevel = 70, snapshotAt = BASE, logoutAt = BASE,
+    tentDebuffIcon = TENT_ICON })
 Add("crashed", 25, { restedXP = 1000, xpMax = 10000, xp = 0, level = 25, isResting = false, maxLevel = 70, snapshotAt = BASE })
 Add("never", 12, nil)
 Add("zero", 40, { restedXP = 0, xpMax = 20000, xp = 0, level = 40, isResting = false, maxLevel = 70, snapshotAt = BASE, logoutAt = BASE })
@@ -175,11 +189,13 @@ for _, character in ipairs(core.Characters:GetAll()) do byID[character.id] = cha
 local function Text(id) return (core.Fields:FormatValue(byID[id], field)) end
 local current = byID[GUID]
 -- 9100 / 9000: rested may exceed one level bar; percent is not clamped.
-local function Icon(id) local c = byID[id]; return field.GetIcon(core.Fields:GetValue(c, field), c) end
+local function Icon(id) return field.GetTrailingIcons(core.Fields:GetValue(byID[id], field)) end
 Check(Text(GUID) == "101%", "current character: live percent, got " .. tostring(Text(GUID)))
 Check(Icon(GUID) == core.Rested.REST_ICON, "current character resting now (live IsResting): rest icon")
 Check(Text("offline") == "42%", "offline: plain last percent, no 上次 prefix, got " .. tostring(Text("offline")))
 Check(Icon("offline") == core.Rested.REST_ICON, "offline, below max level, last snapshot resting: rest icon")
+local first, second = Icon("tentOnly")
+Check(first == nil and second == TENT_ICON, "tent mark keeps the second slot without a rest mark")
 Check(Text("crashed") == "10%" and Icon("crashed") == nil, "offline not resting: percent, no icon")
 Check(Text("never") == "", "never captured: blank, not 0%")
 Check(Text("zero") == "0%" and Icon("zero") == nil, "captured with zero rested: 0% (not blank), not resting")
@@ -203,6 +219,7 @@ env.NOW = BASE + 3 * 86400
 Check(table.concat(field.GetTooltip(core.Fields:GetValue(byID["offline"], field), byID["offline"]), "\n"):find("记录于 12-03 17:40", 1, true), "tooltip: older date")
 env.NOW = loopNow
 Check(tipText:find("记录时在休息", 1, true) and not tipText:find("最后一次快照", 1, true), "tooltip: clean logout has no estimate note")
+Check(tipText:find("记录时有帐篷减益", 1, true), "tooltip: offline aura is labeled as recorded")
 tipText = table.concat(field.GetTooltip(core.Fields:GetValue(byID["crashed"], field), byID["crashed"]), "\n")
 Check(tipText:find("未记录到正常下线", 1, true), "tooltip: estimated logout flagged")
 tipText = table.concat(field.GetTooltip(core.Fields:GetValue(current, field), current), "\n")
@@ -230,10 +247,20 @@ for _, cell in ipairs(header) do if cell.shown and cell:GetText() == "双倍经�
 Check(found, "archive header shows 双倍经验")
 local cellTexts = {}
 for _, row in ipairs(instance.rows) do
-    if row.shown then for _, cell in ipairs(row.dynamicCells or {}) do if cell.shown then cellTexts[cell:GetText()] = true end end end
+    if row.shown then for _, cell in ipairs(row.dynamicCells or {}) do if cell.shown then cellTexts[cell:GetText()] = cell end end end
 end
-local ZZZ = "|TInterface\\CharacterFrame\\UI-StateIcon:16:16:0:0:64:64:0:32:0:32|t "
-Check(cellTexts[ZZZ .. "42%"] and cellTexts[ZZZ .. "101%"] and cellTexts["10%"] and cellTexts["0%"], "archive cells: Zzz + percent when resting, plain percent otherwise")
+Check(cellTexts["42%"] and cellTexts["101%"] and cellTexts["10%"] and cellTexts["0%"], "archive cells show plain percentages")
+local both = cellTexts["42%"]
+local restMark, tentMark = unpack(both.trailingIcons)
+local tentOnly = cellTexts["5%"].trailingIcons
+Check(restMark.shown and tentMark.shown and tentOnly[2].shown and not tentOnly[1], "only active icons are visible in each row")
+local restPoint, tentPoint, tentOnlyPoint = restMark.points[1], tentMark.points[1], tentOnly[2].points[1]
+Check(restPoint[2] == both and restPoint[4] >= core.UITheme:MeasureText(core.UITheme.Font.body, "101%")
+    and restPoint[4] + restMark:GetWidth() < tentPoint[4], "both icons follow the percentage, rest before tent")
+Check(restPoint[5] == 0 and tentPoint[5] == 0 and tentOnlyPoint[5] == 0
+    and restMark:GetHeight() == tentMark:GetHeight() and tentPoint[4] == tentOnlyPoint[4], "the tent column aligns across rows with or without a rest icon")
+Check(cellTexts["101%"].trailingIcons[1].points[1][4] == restPoint[4], "rest marks align across rows with different percentage widths")
+Check(tentPoint[4] + tentMark:GetWidth() <= both:GetWidth(), "both marks fit in the measured column")
 for text in pairs(cellTexts) do Check(not text:find("上次", 1, true) and not text:find("~", 1, true), "no 上次 / ~ in any cell: " .. text) end
 Check(core:Text("CORE.RESTED_XP") == "双倍经验", "zh resource")
 core.Locale.language = "en"
@@ -318,16 +345,16 @@ do
     for _, character in ipairs(cb.Characters:GetAllCached()) do byID[character.id] = character end
     Check(byID[A] and byID[A].domains and byID[A].domains.rested, "offline A record carries its rested domain in GetAllCached")
     Check((cb.Fields:FormatValue(byID[A], field)) == "55%", "offline A estimates from the last good snapshot and its logout time")
-    Check(field.GetIcon(cb.Fields:GetValue(byID[A], field), byID[A]) == cb.Rested.REST_ICON, "offline A was resting at its last good snapshot: icon")
+    Check(field.GetTrailingIcons(cb.Fields:GetValue(byID[A], field)) == cb.Rested.REST_ICON, "offline A was resting at its last good snapshot: icon")
     Check((cb.Fields:FormatValue(byID[B], field)) == "20%", "current B shows the live percent")
     Check((cb.Fields:FormatValue(byID[C], field)) == "", "C (zeroed by the old build) stays blank, never a fake 0%")
     Check(cb.Rested:IsApplicable(cb.Rested:Describe(byID[A])), "offline A keeps the column applicable")
     cb.AccountView:ShowPage("characters"); flb()
     local cells = {}
     for _, row in ipairs(cb.AccountView.frame.instances.characters.rows) do
-        if row.shown then for _, cell in ipairs(row.dynamicCells or {}) do if cell.shown then cells[cell:GetText()] = true end end end
+        if row.shown then for _, cell in ipairs(row.dynamicCells or {}) do if cell.shown then cells[cell:GetText()] = cell end end end
     end
-    Check(cells[ZZZ .. "55%"] and cells["20%"], "archive renders A's plain percentage and icon while B is current")
+    Check(cells["55%"].trailingIcons[1].shown and cells["20%"], "archive renders A's plain percentage and icon while B is current")
     Check(#cb.Rested:GetCalibrationSamples(C) == 0, "no calibration sample from the zeroed snapshot")
 
     -- C logs in once with the fixed build: its row is repaired.
@@ -415,7 +442,7 @@ do
         for _, row in ipairs(instance.rows) do
             if row.shown then
                 for _, cell in ipairs(row.dynamicCells or {}) do
-                    if cell.shown and cell:GetText() == ZZZ .. expected then return true end
+                    if cell.shown and cell:GetText() == expected and cell.trailingIcons and cell.trailingIcons[1].shown then return true end
                 end
             end
         end
@@ -430,6 +457,75 @@ do
     e.NOW = BASE + 20 * 86400
     Check(Value(inn).estimate.percent == 150 and Value(trait).estimate.percent == 180, "offline accumulation stops at the rank-adjusted cap")
     Check(c.Rested:GetSnapshot("Inn").restedXP == 0, "time and repeated reads never write estimated XP")
+end
+
+-- 18. Forever tent debuff acquisition, removal, logout and re-login.
+do
+    local live = { now = BASE, level = 12, xp = 40, xpMax = 1000, rested = 300, resting = false, tentAPI = true }
+    local e, c, dispatch, runTimers = Login("Forever", nil, live)
+    Check(Snapshot(c).tentDebuffIcon == false, "login observes no tent debuff")
+    e.UIParent:Show()
+    c.AccountView:Toggle("characters"); runTimers()
+    local function RestedCell()
+        local row = c.AccountView.frame.instances.characters.rows[1]
+        for _, cell in ipairs(row.dynamicCells) do if cell:GetText() == "30%" then return cell end end
+    end
+    local function Revision()
+        return c.DomainStore:Get(GUID, "rested").revision
+    end
+    local revision = Revision()
+    live.tent = true
+    dispatch("UNIT_AURA", "target")
+    Check(Revision() == revision, "aura change on another unit is ignored")
+    dispatch("UNIT_AURA", "player"); runTimers()
+    Check(Snapshot(c).tentDebuffIcon == TENT_ICON and Snapshot(c).snapshotAt == BASE, "player aura refresh leaves XP sample time intact")
+    Check(RestedCell().trailingIcons[2].shown, "open archive shows newly acquired tent mark")
+    local view = c.AccountView
+    view._internal.ArchiveSettings().previewFields["character.rested-xp"] = true
+    view.frame:Hide()
+    Check(view:ShowPreview("characters", e.Minimap) and RestedCell().trailingIcons[2].shown, "enabled hover column reuses the tent mark")
+    view:HidePreview()
+    view:Toggle("characters"); runTimers()
+    revision = Revision()
+    dispatch("UNIT_AURA", "player")
+    Check(Revision() == revision, "unrelated player aura updates do not rewrite the rested snapshot")
+    live.tent = false
+    dispatch("UNIT_AURA", "player"); runTimers()
+    Check(Snapshot(c).tentDebuffIcon == false and not RestedCell().trailingIcons[2].shown, "aura removal clears the pooled icon in the open archive")
+    live.tent = true
+    dispatch("UNIT_AURA", "player")
+    local field = c.Fields._definitions["character.rested-xp"]
+    local tooltip = table.concat(field.GetTooltip(c.Fields:GetValue(c.Characters:GetCurrent(), field)), "\n")
+    Check(tooltip:find("剩余时间 30:00", 1, true), "tooltip shows native time remaining")
+    e.NOW = BASE + 65
+    c.Locale.language = "en"
+    tooltip = table.concat(field.GetTooltip(c.Fields:GetValue(c.Characters:GetCurrent(), field)), "\n")
+    Check(tooltip:find("Time remaining 28:55", 1, true), "time decreases while online and resolves in English")
+    e.C_UnitAuras = nil
+    dispatch("PLAYER_LOGOUT")
+    Check(Snapshot(c).tentDebuffIcon == TENT_ICON, "logout retains the observed aura if the unit data is gone")
+    local saved = Saved(c)
+    local offline = saved.characters.byID[GUID]
+    e.NOW = BASE + 7200
+    c.Locale.language = "zh"
+    local descriptor = c.Rested:Describe(offline)
+    tooltip = table.concat(field.GetTooltip(descriptor, offline), "\n")
+    Check(tooltip:find("记录时剩余 28:55（离线暂停计时）", 1, true), "two hours offline do not consume the saved cooldown")
+    live.tent = false
+    live.now = e.NOW
+    local _, relogged = Login("Forever", saved, live)
+    Check(Snapshot(relogged).tentDebuffIcon == false, "login replaces the previous aura state")
+    for _, target in ipairs({ "Mists", "Retail" }) do
+        live.tent = true
+        local otherEnv, otherCore = Login(target, nil, live)
+        Check(otherCore._private.eventRegistration.UNIT_AURA == nil and Snapshot(otherCore).tentDebuffIcon == nil,
+            target .. " neither registers the tent event nor collects the aura")
+        Check(otherEnv.C_UnitAuras ~= nil, target .. " gate does not depend on the aura API being unavailable")
+    end
+    local wrongEnv, wrongCore, wrongDispatch = Boot("Forever", nil, 1, Configure(live))
+    wrongDispatch("ADDON_LOADED"); wrongDispatch("PLAYER_ENTERING_WORLD"); wrongDispatch("UNIT_AURA", "player")
+    Check(not wrongCore:IsInitialized() and wrongEnv.YiboCoreForeverDB == nil and wrongCore._private.eventRegistration.UNIT_AURA == nil,
+        "wrong product stops before aura registration or saved-variable writes")
 end
 
 print("PASS Rested XP: " .. checks .. " checks")

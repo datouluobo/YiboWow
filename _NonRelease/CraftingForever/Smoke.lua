@@ -44,7 +44,7 @@ local function Boot(saved,configure,defaultManifest,language)
     return e,c,e.YiboCrafting,fire,Flush,d
 end
 local e,c,a,fire,flush,d=Boot()
-Check(a.initialized and a.VERSION=="0.3.1" and c:IsInitialized() and c:CheckAPIVersion(14),"Crafting and compatible Core target manifests start")
+Check(a.initialized and a.VERSION=="0.3.2" and c:IsInitialized() and c:CheckAPIVersion(14),"Crafting and compatible Core target manifests start")
 Check(e.YiboCraftingDB.sentinel=="mists" and not e.YiboCraftingDB.characters,"Mists store untouched")
 Check(a.RecipeCatalog[165][1294289] and not a.RecipeCatalog.catalogVersion
     and not a.GoalTargets and not a.RecipeStateScanner,"only the Forever reference catalog is loaded")
@@ -78,7 +78,8 @@ Check(profile.state=="known" and #profile.data.professions==3 and profile.data.p
 Check(profile.data.professions[2].id==129 and profile.data.skillLineIDsAuthoritative,"secondary identity does not assume MoP slot semantics")
 local fields=c.Fields:GetByConsumer("character-archive")
 local byID={}; for _,field in ipairs(fields) do byID[field.id]=field end
-Check(byID["character.first-aid"].Read(nil,profile.data).id==129 and byID["character.archaeology"].Read(nil,profile.data)==nil,"Core archive fields use IDs rather than secondary positions")
+Check(byID["character.first-aid"].Read(nil,profile.data).id==129,"Core archive fields use IDs rather than secondary positions")
+Check(byID["character.archaeology"]==nil and c.Fields._definitions["character.archaeology"]==nil,"Forever has no archaeology field (target feature absent)")
 Check(byID["character.profession-secondary"].Read(nil,profile.data)==nil,"missing second primary cannot borrow a secondary profession")
 profile.data.professions[1].skillLevel=999
 Check(c.DataDomains:Get(e.TEST_GUID,"professions").data.professions[1].skillLevel==30,"Core profile value copy")
@@ -103,9 +104,29 @@ for _, recipes in pairs(a.RecipeCatalog) do
     for _ in pairs(recipes) do catalogCount=catalogCount+1 end
 end
 Check(Count()==catalogCount and ui.heading:GetText():match("Profession197"),"unfiltered catalog shown before recipe observation")
+ui.search:SetValue("半人马护蹄",true); flush()
+Check(Count()==1 and Entry(1).id==1294289,"product catalog is searchable by name")
+ui.search:SetValue("|cff1eff00|Hitem:274490::::::::80:::::|h[Different name]|h|r",true); flush()
+Check(Count()==1 and Entry(1).id==1294289,"item links target product IDs rather than the display text")
+matrix.rows[1]:Fire("OnClick")
+local details = panel.recipeDetails
+local function DetailContains(view, text)
+    for _, line in ipairs(view.detailLines) do
+        local value = type(line) == "table" and line.text or line
+        if value:find(text,1,true) then return true end
+    end
+end
+Check(details:IsShown() and DetailContains(details,"厚皮") and DetailContains(details,"凄凉之地")
+    and DetailContains(details,a:T("UI.NO_CONFIRMED_MANUFACTURERS")),"click opens persistent material, source and manufacturer detail")
+local back = details:GetChildren()
+back:Fire("OnClick")
+Check(not details:IsShown() and Count()==1,"back returns to the same search results")
 ui.search:SetValue("暗纹面罩",true); flush()
 Check(Count()==1 and Entry(1).id==12086 and Cell(1,1)==a:T("UI.UNKNOWN_SYMBOL"),
     "native recipe name is searchable and an owned unobserved recipe is unknown")
+Select(ui.learning,"account-unknown")
+Check(Count()==1,"a catalog recipe without a character observation is unconfirmed for the account")
+Select(ui.learning,"all")
 d.emptyProfile=true; fire("SKILL_LINES_CHANGED"); flush()
 Check(Count()==1 and Cell(1,1)==a:T("UI.NOT_APPLICABLE_SYMBOL"),"unowned profession remains browsable")
 Select(ui.learning,"unknown")
@@ -128,6 +149,10 @@ local filterReads=d.reads
 ui.search:SetValue("  WOOL  ",true); flush()
 Check(Count()==1 and Entry(1).id==1002 and ui.footer:GetText()==a:T("FOREVER.MATRIX_COUNTS",1,2),
     "search matches trimmed, case-insensitive recipe names")
+matrix.rows[1]:Fire("OnClick")
+Check(DetailContains(details,a:T("UI.OBSERVED_AT", e.date(a:T("FOREVER.OBSERVATION_DATE_FORMAT"),200000))),
+    "an explicit unlearned observation displays its recorded time in the persistent detail")
+back:Fire("OnClick")
 Select(ui.learning,"learned")
 Check(Count()==0,"learning and text filters intersect")
 ui.search.clearButton.scripts.OnClick(); flush()
@@ -154,6 +179,13 @@ a.Store.db.characters[alt.id] = {professions={[197]={observedAt=1,recipes={
     [1002]={recipeID=1002,name="Wool Tunic",learned=true,observedAt=1}
 }}}}
 local roster={c.Characters:GetCurrent(),alt}
+ui.learning:SetValue("account-learned")
+RefreshSurface(true,roster)
+Check(Count()==2,"account learned includes a recipe learned by only one role")
+ui.learning:SetValue("account-unlearned")
+RefreshSurface(true,roster)
+Check(Count()==0,"one unlearned role does not make that recipe account-wide unlearned")
+ui.learning:SetValue("all")
 local definition=c.AccountView._pages.crafting
 Check(#definition.GetEligibleCharacters(roster,{preview=false})==2 and definition.scope.mode=="realms",
     "the main page admits offline snapshots and uses Core realm scope")

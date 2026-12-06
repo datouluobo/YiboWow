@@ -563,6 +563,7 @@ Core.Locale:Register("YiboCore", "zh", {
 Core.Locale:Register("YiboCore", "zh", {
     ["ENTRY.INVALID_CHANNELS"] = "入口 defaultChannels 必须包含布尔通道值。",
     ["ENTRY.INVALID_SETTINGS_ENTRY"] = "无法注册设置页入口。请检查入口定义和设置页所有者。",
+    ["ENTRY.INVALID_PAUSE_ICON"] = "入口暂停图标需要有效的暂停状态回调和贴图路径。",
     ["ENTRY.CHANNEL_MINIMAP"] = "小地图",
     ["ENTRY.CHANNEL_BROKER"] = "外部 Broker",
     ["ENTRY.CHANNEL_BUILTINBAR"] = "内置条",
@@ -655,6 +656,10 @@ Core.Locale:Register("YiboCore", "zh", {
     ["CORE.RESTED_TOOLTIP_WAS_NOT_RESTING"] = "记录时未在休息",
     ["CORE.RESTED_TOOLTIP_LOGOUT_ESTIMATED"] = "未记录到正常下线，时间按最后一次快照计",
     ["CORE.RESTED_TOOLTIP_NO_ESTIMATE"] = "下线后积累的双倍经验未计入",
+    ["CORE.RESTED_TENT_ACTIVE"] = "帐篷减益生效中",
+    ["CORE.RESTED_TENT_RECORDED"] = "记录时有帐篷减益",
+    ["CORE.RESTED_TENT_TIME_LIVE"] = "剩余时间 %d:%02d",
+    ["CORE.RESTED_TENT_TIME_RECORDED"] = "记录时剩余 %d:%02d（离线暂停计时）",
     ["CORE.RESTED_TODAY"] = "今天 %s",
     ["CORE.RESTED_YESTERDAY"] = "昨天 %s",
     ["CORE.RESTED_DATE"] = "%s %s",

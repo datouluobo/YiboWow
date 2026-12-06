@@ -81,3 +81,4 @@ Public API v5 在整个 `1.x` 兼容期内只增不删：较新的 Core 必须�
 - 角色为列时，使用 Core 的短名等宽表头和 tooltip；不得因完整角色名、服务器或数值而扩张某一列，也不得在顶部角色列添加职业图标。
 - 页面必须使用 `Theme:CreateScrollFrame()` 和 `BindScrollbarGutter()`；不得常驻预留滚动条空间或创建私有滑轨。页面度量只报告真实内容，不重复加 `16`px 沟槽。
 - 使用 `GetColumnPage()` 或 `GetColumnPageByWidth()` 和 `UpdateColumnPager()`；分页器属于数据表头右侧，业务工具栏不得复制上一页、下一页和页码控件。
+- 角色列按内容排版时，用 `GetCharacterMatrixColumnWidth(context, { character }, { compact = true })` 测量单个表头，取表头与本列正文所需宽度的较大值。主表、悬停、表头、正文和描边均按对应投影的同一组列宽定位。传当前角色 ID 给 `GetColumnPageByWidth` 的第六个参数后，角色集合或分页分组变化时优先定位当前角色，窗口拖动仍优先定位拖动前的首列。

@@ -87,7 +87,6 @@ local function ItemPicker(panel, context)
                 Execute = function(info)
                     local entry, err = Addon:AddCatalogItem(info)
                     if not entry then return false, err end
-                    panel.catalogFilter = "custom"
                     panel.pendingCatalogID = entry.id
                     Addon:NotifyChanged()
                     return true, Addon:T("UI.CUSTOM_ADDED", entry.title)
@@ -107,35 +106,28 @@ local function ItemPicker(panel, context)
 end
 
 local function CatalogList(panel, picker, context, y, reservedHeight)
-    panel.catalogFilter = panel.catalogFilter or "builtin"
-    local catalog, lists = Addon:GetCatalog(), { builtin = {}, custom = {} }
-    for _, entry in ipairs(catalog) do
-        local list = entry.isCustom and lists.custom or lists.builtin
-        list[#list + 1] = entry
+    local entries = Addon:GetCatalog()
+    local size, width = CATALOG_PAGE_SIZE, picker.layoutContentWidth
+    local mainLabel, hoverLabel = Addon:T("UI.DISPLAY_MAIN"), Addon:T("UI.DISPLAY_HOVER")
+    local mainWidth = math.max(24, Theme:MeasureText(Theme.Font.assist, mainLabel)) + Theme.Space.md
+    local hoverWidth = math.max(24, Theme:MeasureText(Theme.Font.assist, hoverLabel)) + Theme.Space.md
+    local nameWidth = width - mainWidth - hoverWidth
+    panel.catalogHeaders = panel.catalogHeaders or {}
+    for index, spec in ipairs({
+        { Addon:T("UI.CATALOG_NAME"), 0, nameWidth, "LEFT" },
+        { mainLabel, nameWidth, mainWidth, "CENTER" },
+        { hoverLabel, nameWidth + mainWidth, hoverWidth, "CENTER" },
+    }) do
+        local label = panel.catalogHeaders[index] or Theme:CreateText(panel, Theme.Font.assist, Theme.Colors.muted, spec[4])
+        panel.catalogHeaders[index] = label
+        label:ClearAllPoints(); label:SetPoint("TOPLEFT", panel, "TOPLEFT", spec[2], -y)
+        label:SetWidth(spec[3]); label:SetText(spec[1]); label:Show()
     end
-    panel.catalogTabs = panel.catalogTabs or {}
-    local x = 0
-    for _, id in ipairs({ "builtin", "custom" }) do
-        local text = Addon:T(id == "builtin" and "UI.CATALOG_BUILTIN" or "UI.CATALOG_CUSTOM", #lists[id])
-        local width = math.min(Theme:MeasureText(Theme.Font.body, text) + Theme.Space.xl, math.max(1, (picker.layoutContentWidth - Theme.Space.sm) / 2))
-        local tab = panel.catalogTabs[id] or Theme:CreateButton(panel, width, text, "view")
-        panel.catalogTabs[id] = tab
-        tab:ClearAllPoints(); tab:SetPoint("TOPLEFT", panel, "TOPLEFT", x, -y); tab:SetWidth(width); tab:SetText(text)
-        tab:SetState(panel.catalogFilter == id and "selected" or "default"); tab:Show()
-        Theme:BindTooltip(tab, text, {})
-        tab:SetScript("OnClick", function() panel.catalogFilter, panel.catalogPage, panel.pendingCatalogID = id, 1, nil; RefreshSettings(context) end)
-        x = x + width
-    end
-    y = y + Theme.Size.standard + Theme.Space.sm
-    local entries = lists[panel.catalogFilter]
-    local size, gap, width = CATALOG_PAGE_SIZE, Theme.Space.md, math.max(1, picker.layoutContentWidth)
-    local mainWidth = math.max(48, Theme:MeasureText(Theme.Font.assist, Addon:T("UI.DISPLAY_MAIN")) + Theme.Space.md)
-    local hoverWidth = math.max(48, Theme:MeasureText(Theme.Font.assist, Addon:T("UI.DISPLAY_HOVER")) + Theme.Space.md)
-    local columns = width >= (200 + mainWidth + hoverWidth) * 2 + gap and 2 or 1
+    y = y + Theme.Size.compact
     if context.availableHeight then
-        local chrome = Theme.Size.compact + Theme.Size.standard + Theme.Space.sm * 2 + Theme.Space.md
-        local linesAvailable = math.max(1, math.floor((context.availableHeight - y - chrome - reservedHeight) / Theme.Size.standard))
-        size = math.min(size, linesAvailable * columns)
+        local pagerHeight = Theme.Size.standard + Theme.Space.sm * 2 + Theme.Space.md
+        local linesAvailable = math.floor((context.availableHeight - y - pagerHeight - reservedHeight) / Theme.Size.standard)
+        size = math.min(size, math.max(1, linesAvailable))
     end
     if panel.pendingCatalogID then
         for index, entry in ipairs(entries) do
@@ -143,76 +135,46 @@ local function CatalogList(panel, picker, context, y, reservedHeight)
         end
     end
     panel.catalogPageSize = size
-    local groupWidth = (width - (columns - 1) * gap) / columns
-    local nameWidth = math.max(1, groupWidth - mainWidth - hoverWidth)
-    panel.catalogHeaders = panel.catalogHeaders or {}
-    for column = 1, 2 do
-        local header = panel.catalogHeaders[column] or {}
-        panel.catalogHeaders[column] = header
-        for index, definition in ipairs({ { "UI.CATALOG_NAME", 0, nameWidth, "LEFT" },
-            { "UI.DISPLAY_MAIN", nameWidth, mainWidth, "CENTER" }, { "UI.DISPLAY_HOVER", nameWidth + mainWidth, hoverWidth, "CENTER" } }) do
-            local label = header[index] or Theme:CreateText(panel, Theme.Font.assist, Theme.Colors.muted, definition[4])
-            header[index] = label
-            label:ClearAllPoints(); label:SetPoint("TOPLEFT", panel, "TOPLEFT", (column - 1) * (groupWidth + gap) + definition[2], -y)
-            label:SetWidth(definition[3]); label:SetText(Addon:T(definition[1])); label:SetShown(column <= columns)
-        end
-    end
-    y = y + Theme.Size.compact
     local pages = math.max(1, math.ceil(#entries / size))
     panel.catalogPage = math.max(1, math.min(panel.catalogPage or 1, pages))
     local first = (panel.catalogPage - 1) * size + 1
     local count = math.min(size, math.max(0, #entries - first + 1))
-    local lines = math.ceil(count / columns)
     panel.rows = panel.rows or {}
     for used = 1, count do
         local entry = entries[first + used - 1]
         local row = panel.rows[used] or CreateFrame("Button", nil, panel, "BackdropTemplate")
         panel.rows[used] = row; row.entry, row.itemID = entry, entry.itemID
-        local column, line = math.floor((used - 1) / lines), (used - 1) % lines
-        row:ClearAllPoints(); row:SetPoint("TOPLEFT", panel, "TOPLEFT", column * (groupWidth + gap), -y - line * Theme.Size.standard); row:SetSize(groupWidth, Theme.Size.standard)
-        row:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" }); row:SetBackdropColor(unpack(Theme:GetDataRowColor(line + 1)))
+        row:ClearAllPoints(); row:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -y - (used - 1) * Theme.Size.standard); row:SetSize(width, Theme.Size.standard)
+        row:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" }); row:SetBackdropColor(unpack(Theme:GetDataRowColor(used)))
         row.label = row.label or Theme:CreateText(row, Theme.Font.body, Theme.Colors.text, "LEFT")
         row.label:ClearAllPoints(); row.label:SetPoint("LEFT", row, "LEFT", Theme.Space.xs, 0); row.label:SetWidth(math.max(1, nameWidth - Theme.Space.sm)); row.label:SetWordWrap(false)
         row.label:SetText("|T" .. tostring(Addon:GetIcon(entry)) .. ":16:16:0:0|t " .. entry.title); row.label:Show()
         for _, surface in ipairs({ "main", "hover" }) do
-            local control = row[surface] or Theme:CreateCheckbox(row, ""); row[surface] = control
-            local offset = surface == "main" and nameWidth + (mainWidth - 16) / 2 or nameWidth + mainWidth + (hoverWidth - 16) / 2
-            control:ClearAllPoints(); control:SetPoint("LEFT", row, "LEFT", offset, 0); control:SetWidth(24)
+            local control = row[surface] or Theme:CreateCheckbox(row, "")
+            row[surface] = control
             local isMain = surface == "main"
-            local isSelected = isMain and Addon.IsVisible or Addon.IsMonitored
-            control:SetChecked(isSelected(Addon, entry))
-            control:Show()
+            local isShown = isMain and Addon.IsVisible or Addon.IsMonitored
+            local offset = isMain and nameWidth + mainWidth / 2 or nameWidth + mainWidth + hoverWidth / 2
+            control:ClearAllPoints(); control:SetPoint("LEFT", row, "LEFT", offset - 8, 0); control:SetWidth(24)
+            control:SetChecked(isShown(Addon, entry)); control:Show()
             control:SetScript("OnClick", function(button)
-                local enabled = not isSelected(Addon, entry)
-                if Addon:SetCurrencyDisplay(entry.id, surface, enabled) then
-                    button:SetChecked(enabled)
-                    RefreshSettings(context)
-                end
+                local enabled = not isShown(Addon, entry)
+                if Addon:SetCurrencyDisplay(entry.id, surface, enabled) then button:SetChecked(enabled) end
             end)
-            local hintKey = isMain and "UI.DISPLAY_MAIN_HINT" or (pickerOptions.hoverHintKey or "UI.DISPLAY_HOVER_HINT")
-            Theme:BindTooltip(control, entry.title, { Addon:T(hintKey) })
+            Theme:BindTooltip(control, entry.title, { isMain and mainLabel or hoverLabel })
         end
         row:RegisterForClicks("LeftButtonUp")
-        row:SetScript("OnClick", entry.isCustom and function() picker:SetValue(tostring(entry.itemID)) end or nil)
-        local rowHint = entry.isCustom and Addon:T("UI.CATALOG_SELECT_CUSTOM", tostring(entry.itemID)) or Addon:T("UI.CATALOG_BUILTIN_HINT")
-        local hints = { rowHint }
-        local targets = Addon.GoalTargets
-        local characterID = Addon.bindNativeGoalsInSettings and entry.source == "currency"
-            and targets and targets.ref and Core.Characters:GetCurrentID()
-        if characterID then
-            targets:Bind(row, entry.id, characterID)
-            hints[#hints + 1] = Addon:T("UI.GOAL_HINT", Core.BusinessItemActions:GestureLabel())
-        elseif row.currencyGoalBound then
-            Core.BusinessItemActions:Unbind(row)
+        if entry.isCustom then
+            row:SetScript("OnClick", function() picker:SetValue(tostring(entry.itemID)) end)
+            Theme:BindTooltip(row, entry.title, { Addon:T("UI.CATALOG_SELECT_CUSTOM", tostring(entry.itemID)) })
+        else
+            row:SetScript("OnClick", nil)
+            Theme:BindTooltip(row, entry.title, {})
         end
-        row.currencyGoalBound = not not characterID
-        Theme:BindTooltip(row, entry.title, hints)
         row:Show()
     end
     for index = count + 1, #panel.rows do panel.rows[index]:Hide() end
-    local empty = Label(panel, "catalogEmpty", Addon:T("UI.CUSTOM_ITEMS_EMPTY"), y, Theme.Colors.muted)
-    empty:SetShown(count == 0)
-    y = y + math.max(1, lines) * Theme.Size.standard + Theme.Space.sm
+    y = y + count * Theme.Size.standard + Theme.Space.sm
     if not panel.catalogPrevious then
         panel.catalogPrevious = Theme:CreateButton(panel, 40, "<", "secondary")
         panel.catalogNext = Theme:CreateButton(panel, 40, ">", "secondary")
@@ -240,43 +202,13 @@ function Addon:CreateSettingsPanel(parent, context)
     picker.config.OnLayoutChanged = nil
     local pickerHeight = picker:Layout(panel:GetWidth())
     picker.config.OnLayoutChanged = onLayoutChanged
-    local transpose = panel.transpose or Theme:CreateCheckbox(panel, Addon:T("UI.HOVER_TRANSPOSE")); panel.transpose = transpose
-    transpose:SetWidth(panel:GetWidth())
-    transpose.label:SetWordWrap(true); transpose:SetHeight(math.max(Theme.Size.standard, transpose.label:GetStringHeight() + Theme.Space.sm))
-    transpose:SetChecked(Addon:IsHoverTransposed() == true); transpose:Show()
-    transpose:SetScript("OnClick", function(control)
-        local enabled = not Addon:IsHoverTransposed()
-        Addon:GetSettings().hoverTranspose = enabled; control:SetChecked(enabled)
-        context.notifyPageChanged(); RefreshSettings(context)
-    end)
     local note = Label(panel, "catalogHelp", Addon:T(pickerOptions.helpKey or "UI.CATALOG_MANAGE_HINT"), 0, Theme.Colors.muted)
     note:SetWidth(picker.layoutContentWidth); note:SetWordWrap(true)
-    local reservedHeight = Theme.Size.standard + note:GetStringHeight() + Theme.Space.sm + pickerHeight
-    local y = 0
-    transpose:ClearAllPoints()
-    local transposeHeight = transpose:GetHeight() + Theme.Space.md
-    if Addon.showTransposeAboveCatalog then
-        transpose:SetPoint("TOPLEFT", panel, "TOPLEFT")
-        y = transposeHeight
-    else
-        reservedHeight = reservedHeight + Theme.Size.standard + transposeHeight
-    end
-    Label(panel, "display", Addon:T("UI.CATALOG_DISPLAY"), y); y = y + Theme.Size.standard
-    y = CatalogList(panel, picker, context, y, panel.catalogFilter == "custom" and reservedHeight or 0)
-    if panel.catalogFilter ~= "custom" then
-        transpose:SetShown(Addon.showTransposeAboveCatalog == true); picker:Hide()
-        for _, key in ipairs({ "business", "custom", "catalogHelp" }) do
-            if panel.ycuLabels[key] then panel.ycuLabels[key]:Hide() end
-        end
-        panel:SetHeight(y); return y
-    end
-    if not Addon.showTransposeAboveCatalog then
-        Label(panel, "business", Addon:T("UI.BUSINESS_SETTINGS"), y); y = y + Theme.Size.standard
-        transpose:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -y)
-        y = y + transposeHeight
-    end
-    Label(panel, "custom", Addon:T("UI.CATALOG_MANAGE"), y); y = y + Theme.Size.standard
-    note:ClearAllPoints(); note:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -y); note:Show()
+    local manageHeight = Theme.Size.standard + note:GetStringHeight() + Theme.Space.sm
+    local y = CatalogList(panel, picker, context, 0, manageHeight + pickerHeight)
+    Label(panel, "custom", Addon:T("UI.CATALOG_MANAGE"), y)
+    y = y + Theme.Size.standard
+    note:ClearAllPoints(); note:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -y)
     y = y + note:GetStringHeight() + Theme.Space.sm
     picker:ClearAllPoints(); picker:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -y); picker:Show()
     y = y + pickerHeight

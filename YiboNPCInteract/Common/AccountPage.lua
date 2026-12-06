@@ -6,7 +6,7 @@ local Theme = _G.YiboCore.UITheme
 local Page = {}
 YQB.AccountPage = Page
 
-local ROW_H, GROUP_H, CHARACTER_COL_W, COMPACT_CHARACTER_COL_W, STATUS_HIT = Theme.Table.rowHeight, Theme.Table.groupHeight, Theme:GetCharacterMatrixColumnWidth(), Theme:GetCharacterMatrixColumnWidth(), 20
+local ROW_H, GROUP_H, STATUS_HIT = Theme.Table.rowHeight, Theme.Table.groupHeight, 20
 local COLORS = Theme.Colors
 
 -- 「全局屏蔽」/「Block (all)」 is measured with Core so the header never clips
@@ -99,20 +99,12 @@ local function ClassColor(characterID)
     return class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class] or COLORS.text
 end
 
-local function CharacterWidth(instance)
-    return instance.characterColumnWidth or CHARACTER_COL_W
-end
-
 local function IsAllRealms(context)
     return context and context.scope == "all"
 end
 
 local function ScopeControlsWidth(context)
     return 40 + (#(context and context.scopeDefinition and context.scopeDefinition.values or {}) * 96)
-end
-
-local function PreferredCharacterWidth(context)
-    return Theme:GetCharacterMatrixColumnWidth(context)
 end
 
 -- The task column is 250px.  At narrow windows (Core minimum width, English
@@ -239,13 +231,13 @@ local function SetRowBorder(row, color)
     Theme:CreatePixelBorder(row, { color = color, sides = { top = row.rowIndex == 1, right = true, bottom = true, left = true } })
 end
 
-local function SetCharacterBands(row, characters, startX, characterWidth, showCharacters)
+local function SetCharacterBands(row, characters, startX, widths, showCharacters)
     if not showCharacters then
         for _, tint in ipairs(row.columnTints or {}) do tint:Hide() end
         return
     end
     local columns = {}
-    for _ = 1, #(characters or {}) do columns[#columns + 1] = characterWidth end
+    for _, id in ipairs(characters) do columns[#columns + 1] = widths[id] end
     Theme:ApplyDataColumnTints(row, columns, ROW_H, startX)
 end
 
@@ -290,9 +282,9 @@ local function Header(instance, characters, showGlobal, showCharacters, context)
     for _, cell in ipairs(instance.headerCharacters) do cell:Hide() end
     local x = instance.taskWidth + (showGlobal and GlobalWidth() or 0)
     instance.currentCharacterX, instance.currentCharacterWidth = nil, nil
-    local characterWidth = CharacterWidth(instance)
     if showCharacters then
         for index, key in ipairs(characters) do
+            local characterWidth = instance.characterColumnWidths[key]
             local cell = instance.headerCharacters[index]
             if not cell then
                 cell = Theme:CreateMatrixHeader(instance.header)
@@ -350,7 +342,6 @@ local function RenderQuest(instance, item, characters, showGlobal, showCharacter
     SetRowBorder(row, currentTask and COLORS.line or COLORS.matrixLine)
     local status = YQB.GetBlockStatus(item.id)
     local x = instance.taskWidth
-    local characterWidth = CharacterWidth(instance)
     row.global:ClearAllPoints(); row.global:SetShown(showGlobal)
     if showGlobal then
         row.global:SetPoint("LEFT", row, "LEFT", x + math.floor((GlobalWidth() - STATUS_HIT) / 2), 0); SetStatusCheckbox(row.global, status.global, false)
@@ -361,8 +352,9 @@ local function RenderQuest(instance, item, characters, showGlobal, showCharacter
         x = x + GlobalWidth()
     end
     local characterStartX = x
-    SetCharacterBands(row, characters, characterStartX, characterWidth, showCharacters)
+    SetCharacterBands(row, characters, characterStartX, instance.characterColumnWidths, showCharacters)
     for index, key in ipairs(characters) do
+        local characterWidth = instance.characterColumnWidths[key]
         local cell = AddCell(row, index); cell:ClearAllPoints(); cell:SetPoint("LEFT", row, "LEFT", x + math.floor((characterWidth - STATUS_HIT) / 2), 0)
         cell:SetShown(showCharacters); SetStatusCheckbox(cell, status[key], key == YQB.GetCurrentCharacterID())
         cell.tooltipTitle, cell.tooltipText = taskText, YQB.T("PAGE.TOOLTIP_BLOCK_CHARACTER", CharacterDisplayName(key))
@@ -389,7 +381,7 @@ local function RenderGroup(instance, title, characters, showGlobal, showCharacte
     row:SetBackdropColor(COLORS.toolbar[1], COLORS.toolbar[2], COLORS.toolbar[3], 0.98)
     SetRowBorder(row, COLORS.matrixLine)
     row.global:Hide(); for _, cell in ipairs(row.cells) do cell:Hide() end
-    SetCharacterBands(row, characters or {}, instance.taskWidth + (showGlobal and GlobalWidth() or 0), CharacterWidth(instance), showCharacters)
+    SetCharacterBands(row, characters or {}, instance.taskWidth + (showGlobal and GlobalWidth() or 0), instance.characterColumnWidths, showCharacters)
     row:EnableMouse(true)
     row:SetScript("OnMouseUp", function()
         SetGroupExpanded(instance, groupKey, not IsGroupExpanded(groupKey))
@@ -568,21 +560,26 @@ function Page.Refresh(instance, context)
     local showCharacters = context:GetFieldVisible("characters")
     instance.taskWidth = TASK_WIDTH
     local fixedWidth = instance.taskWidth + (showGlobal and GlobalWidth() or 0)
-    local metrics = Page.GetSurfaceMetrics(context)
+    local metrics, widths, widest = Page.GetSurfaceMetrics(context)
+    instance.characterColumnWidths = widths
     local availableWidth = math.max(1, Core.AccountView:GetScrollSurfaceWidth(context, instance, metrics.scrollContentHeight, metrics.scrollFixedHeight) - inset.left - inset.right)
     if not preview then
-        instance.taskWidth = TaskWidth(availableWidth, showGlobal, showCharacters and Theme:GetCharacterMatrixColumnWidth(context) or 0)
+        instance.taskWidth = TaskWidth(availableWidth, showGlobal, widest)
         fixedWidth = instance.taskWidth + (showGlobal and GlobalWidth() or 0)
     end
     local visibleCharacters, pageInfo = allCharacters, nil
     if showCharacters then
-        visibleCharacters, pageInfo = Core.AccountView:GetColumnPage("quest-blocker", "characters", allCharacters, availableWidth, fixedWidth, Theme:GetCharacterMatrixColumnWidth(context), YQB.GetCurrentCharacterID())
+        visibleCharacters, pageInfo = Core.AccountView:GetColumnPageByWidth("quest-blocker", "characters",
+            allCharacters, availableWidth, fixedWidth, function(character) return widths[character.id] end, YQB.GetCurrentCharacterID())
     end
     Core.AccountView:UpdateColumnPager(instance, "quest-blocker", "characters", pageInfo, instance.header, YQB.T("PAGE.CHARACTER"))
-    for _, character in ipairs(visibleCharacters) do characters[#characters + 1] = character.id end
-    -- Character columns must remain directly comparable across every account
-    -- page.  Do not stretch a short roster into wider, page-specific cells.
-    instance.characterColumnWidth = Theme:GetCharacterMatrixColumnWidth(context)
+    local width = fixedWidth
+    if showCharacters then
+        for _, character in ipairs(visibleCharacters) do
+            characters[#characters + 1] = character.id
+            width = width + widths[character.id]
+        end
+    end
     Header(instance, characters, showGlobal, showCharacters, context)
     ClearRows(instance)
     local blocked = YQB.GetBlockedQuestList()
@@ -610,7 +607,6 @@ function Page.Refresh(instance, context)
     -- Keep the scroll child exactly aligned with the rendered matrix.  Using a
     -- wider value here leaves trailing space after the final character and
     -- makes that column appear wider, especially beside mixed CJK/Latin names.
-    local width = instance.taskWidth + (showGlobal and GlobalWidth() or 0) + (showCharacters and #characters * CharacterWidth(instance) or 0)
     -- The hover preview stays content-sized.  In the main window, extend row
     -- surfaces across the viewport so a small character set still reads as
     -- one table instead of an abruptly truncated block beside empty space.
@@ -632,9 +628,15 @@ end
 
 function Page.GetSurfaceMetrics(context)
     local fixedWidth = 250 + (context:GetFieldVisible("global") and GlobalWidth() or 0)
-    local characterCount = #(context.characters or {})
-    local columnWidth = PreferredCharacterWidth(context)
-    local characterColumns = context:GetFieldVisible("characters") and (characterCount * columnWidth) or 0
+    local widths, characterColumns, widest = {}, 0, 0
+    if context:GetFieldVisible("characters") then
+        for _, character in ipairs(context.characters or {}) do
+            local width = math.max(STATUS_HIT, Theme:GetCharacterMatrixColumnWidth(context, { character }, { compact = true }))
+            widths[character.id] = width
+            characterColumns = characterColumns + width
+            widest = math.max(widest, width)
+        end
+    end
     local globalColumn = context:GetFieldVisible("global") and GlobalWidth() or 0
     local blocked = #(YQB.GetBlockedQuestList() or {})
     local characters, currentKey, currentVisible = context.characters or {}, YQB.GetCurrentCharacterID(), false
@@ -669,7 +671,7 @@ function Page.GetSurfaceMetrics(context)
     local mainFixedHeight = mainInset.top + headerHeight + Theme.Space.xs + actionHeight + mainInset.bottom
     local previewFixedHeight = previewInset.top + headerHeight + previewInset.bottom
     return {
-        minContentWidth = fixedWidth + (context:GetFieldVisible("characters") and COMPACT_CHARACTER_COL_W or 0) + sideInset.left + sideInset.right,
+        minContentWidth = fixedWidth + widest + sideInset.left + sideInset.right,
         naturalContentWidth = fixedWidth + characterColumns + sideInset.left + sideInset.right,
         minContentHeight = (context.preview and previewFixedHeight or mainFixedHeight) + ROW_H,
         naturalContentHeight = (context.preview and previewFixedHeight or mainFixedHeight) + rows * ROW_H,
@@ -679,7 +681,7 @@ function Page.GetSurfaceMetrics(context)
         fixedTopHeight = headerHeight,
         horizontalOverflow = "paginate",
         verticalOverflow = "content",
-    }
+    }, widths, widest
 end
 
 function Page.GetMeasuredHeight(instance)

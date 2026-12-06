@@ -4,7 +4,8 @@ local YQB = _G.YNI
 -- §4, C8).
 --
 --   db.npcChoices[npcKey] = { list = { { kind = "option" | "turnIn" |
---       "accept", optionID, optionText, optionType, questID, savedAt }, ... } }
+--       "accept" | "turnInAll" | "acceptAll", optionID, optionText,
+--       optionType, questID, savedAt }, ... } }
 --
 -- An ordered list of at most MAX_PRIORITY entries per NPC (选项优先级,
 -- 2026-12-02, replacing the single per-NPC choice), account-wide, keyed like
@@ -77,7 +78,15 @@ local TYPE_STRINGS = { vendor = "vendor", banker = "banker", gossip = "gossip", 
 Choices.ICON_TYPES, Choices.TYPE_STRINGS = ICON_TYPES, TYPE_STRINGS
 -- 服务直达 opens these (plan §3.4): only the window, never learn / reset /
 -- flight path / bind calls or their confirmations.
-Choices.SERVICES = { vendor = true, banker = true, auction = true, trainer = true, taxi = true, binder = true }
+Choices.SERVICE_TYPES = { "vendor", "banker", "auction", "trainer", "taxi", "binder" }
+Choices.SERVICES = {}
+for _, kind in ipairs(Choices.SERVICE_TYPES) do Choices.SERVICES[kind] = true end
+Choices.TYPE_LABEL_KEYS = {
+    gossip = "NPC.OPTION_TYPE_GOSSIP", vendor = "NPC.OPTION_TYPE_VENDOR",
+    banker = "NPC.OPTION_TYPE_BANKER", trainer = "NPC.OPTION_TYPE_TRAINER",
+    auction = "NPC.OPTION_TYPE_AUCTION", taxi = "NPC.OPTION_TYPE_TAXI",
+    binder = "NPC.OPTION_TYPE_BINDER", other = "NPC.OPTION_TYPE_OTHER",
+}
 
 local function IconType(icon)
     if type(icon) == "number" then return ICON_TYPES[icon] end
@@ -181,8 +190,18 @@ end
 -- Saved priority lists
 -- ---------------------------------------------------------------------------
 
-local KINDS = { option = true, turnIn = true, accept = true }
+-- turnInAll / acceptAll (2026-12-05, unified automation priority): the
+-- quest step as a whole for this NPC (交付任务 / 接取任务), so a per-NPC list
+-- can rank quest handling against its options and services, e.g.
+-- "1 商店, 2 交付任务".  They carry no quest ID.
+local KINDS = { option = true, turnIn = true, accept = true, turnInAll = true, acceptAll = true }
+local QUEST_STEPS = { turnInAll = "turnIn", acceptAll = "accept" }
 Choices.MAX_PRIORITY = 5
+
+-- "turnIn" / "accept" for a quest-step entry kind, otherwise nil.
+function Choices.QuestStep(kind)
+    return QUEST_STEPS[kind]
+end
 
 local function Store()
     local db = YQB.GetDatabase()
@@ -194,6 +213,8 @@ local function Valid(choice)
     if type(choice) ~= "table" or not KINDS[choice.kind] then return nil end
     if choice.kind == "option" then
         if not (tonumber(choice.optionID) or (type(choice.optionText) == "string" and choice.optionText ~= "")) then return nil end
+    elseif QUEST_STEPS[choice.kind] then
+        return choice
     elseif not tonumber(choice.questID) then
         return nil
     end
@@ -239,14 +260,15 @@ end
 -- Whether two saved entries name the same action.
 local function Same(a, b)
     if a.kind ~= b.kind then return false end
+    if QUEST_STEPS[a.kind] then return true end
     if a.kind ~= "option" then return tonumber(a.questID) == tonumber(b.questID) end
     local ia, ib = tonumber(a.optionID), tonumber(b.optionID)
     if ia and ib then return ia == ib end
     return a.optionText == b.optionText and a.optionType == b.optionType
 end
 
--- choice: { kind = "option", option = <ReadOptions entry> } or
--- { kind = "turnIn" | "accept", questID }.
+-- choice: { kind = "option", option = <ReadOptions entry> },
+-- { kind = "turnIn" | "accept", questID } or { kind = "turnInAll" | "acceptAll" }.
 local function Entry(choice)
     if type(choice) ~= "table" then return nil end
     local entry
@@ -255,6 +277,8 @@ local function Entry(choice)
         entry = { kind = "option", optionID = option.id, optionText = option.text, optionType = option.type }
     elseif (choice.kind == "turnIn" or choice.kind == "accept") and tonumber(choice.questID) then
         entry = { kind = choice.kind, questID = tonumber(choice.questID) }
+    elseif QUEST_STEPS[choice.kind] then
+        entry = { kind = choice.kind }
     end
     return Valid(entry)
 end

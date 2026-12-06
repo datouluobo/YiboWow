@@ -249,7 +249,7 @@ local function Session(result)
     function s.OptionRows()
         local list = {}
         for _, child in ipairs(s.Children()) do
-            if child.kind == "option" or child.kind == "missing" then list[#list + 1] = child end
+            if child.kind == "option" or child.kind == "missing" or child.kind == "step" then list[#list + 1] = child end
         end
         return list
     end
@@ -562,6 +562,25 @@ local function Run(client)
     check(s.Calls() == "SelectActive:801,CompleteQuest:801,GetQuestReward:801/0", "single ready quest turned in (" .. s.Calls() .. ")")
     s.Close()
 
+    -- After an unranked quest chain, open only a lone shop in the refreshed menu.
+    s.Set("autoAccept", true)
+    local vendor = Opt(550, "看看你的商品", VENDOR)
+    local ready = { id = 810, title = "Ready A", complete = true }
+    for _, case in ipairs({
+        { options = { vendor }, shortcut = true, result = ",SelectOption:550" },
+        { options = { vendor, Opt(549, "闲聊", GOSSIP) }, shortcut = true, result = "" },
+        { options = { Opt(548, "银行", BANKER) }, shortcut = true, result = "" },
+        { options = { vendor }, shortcut = false, result = "" },
+    }) do
+        s.Set("serviceShortcut", case.shortcut)
+        s.Menu(case.options, { { id = 809, title = "Offer B" } }, { ready }, { ready })
+        s.Open(NPC_C)
+        check(s.Calls() == "SelectActive:810,CompleteQuest:810,GetQuestReward:810/0,SelectAvailable:809,AcceptQuest:809" .. case.result,
+            "unranked quests followed by the eligible shop only (" .. s.Calls() .. ")")
+        s.Close()
+    end
+    s.Set("serviceShortcut", true)
+
     -- §4 row 5: blocked quest A + shop, no list: mixed, nothing.
     yni.AddBlock(811, "char", "Blocked A")
     s.Set("autoAccept", true)
@@ -697,7 +716,12 @@ local function Run(client)
     s.Open(NPC_B)
     check(#env.TEST_CALLS == 0, "mixed menu without a list: nothing")
     local dialogueHeader, questHeader = s.Header(T("NPC.SECTION_DIALOGUE")), s.Header(T("NPC.SECTION_QUESTS"))
-    local options = s.OptionRows()
+    local function Kind(kind)
+        local list = {}
+        for _, row in ipairs(s.OptionRows()) do if row.kind == kind then list[#list + 1] = row end end
+        return list
+    end
+    local options = Kind("option")
     check(dialogueHeader and questHeader and dialogueHeader.points[1][5] > questHeader.points[1][5]
         and dialogueHeader.auto:GetText() == T("NPC.COLUMN_PRIORITY") and questHeader.auto:GetText() == T("NPC.COLUMN_PRIORITY")
         and T("NPC.COLUMN_PRIORITY") == "优先级", "panel renders 对话与服务 above 任务, both with the 优先级 column")
@@ -748,13 +772,13 @@ local function Run(client)
     check(#s.List("npc:2002") == 5 and s.OptionRows()[3].auto.label:GetText() == ""
         and table.concat(tip, "|"):find(T("NPC.TOOLTIP_PRIORITY_FULL"), 1, true) ~= nil,
         "full list: click ignored with a muted hint")
-    options = s.OptionRows()
-    local missing = options[4]
+    check(#Kind("step") == 2, "mixed menu with quests also lists the two quest-step rows")
+    local missing = Kind("missing")[1]
     check(missing and missing.kind == "missing" and missing.name:GetText() == T("NPC.SAVED_MISSING", "旧的对话")
         and missing.name.textColor and missing.name.textColor[1] == s.Core.UITheme.Colors.muted[1]
         and missing.auto.label:GetText() == "5", "本次未出现 row keeps its rank (5)")
     s.Click(missing.auto)
-    check(#s.List("npc:2002") == 4 and #s.OptionRows() == 3, "clicking the 本次未出现 row removes it")
+    check(#s.List("npc:2002") == 4 and #Kind("missing") == 0 and #Kind("option") == 3, "clicking the 本次未出现 row removes it")
     s.Close()
     -- 本次未出现 at rank 1 on an NPC without catalog quests; renumber after.
     -- (Two plain dialogues: a shop + dialogue menu would now follow 服务直达
@@ -800,16 +824,67 @@ local function Run(client)
     for _, row in ipairs(view.frame.instances.settings.rows) do
         if row.yqbSettings and row.yqbSettings:IsShown() then settings = row.yqbSettings end
     end
-    local checks = settings and settings.automationSection.checks
+    -- Unified automation priority (2026-12-05): one ordered list with the
+    -- two quest items and the six services; default = quests first.
+    local automation = settings and settings.automationSection
+    local checks = automation and automation.checks
+    local function OrderItems(section)
+        local items = {}
+        for index, row in ipairs(section and section.orderList or {}) do items[index] = row.item end
+        return table.concat(items, ",")
+    end
+    local nyni = nextSession.yni
+    local function Order() return table.concat(nyni.GetAutomationOrder(), ",") end
     check(checks and checks[3].label:GetText() == "服务直达" and checks[3]:GetChecked()
-        and T("SETTINGS.SERVICE_SHORTCUT_HELP"):find("拍卖行", 1, true),
-        "settings show the enabled shortcut and its help includes auction houses")
+        and automation.orderHeading:GetText() == "自动化优先级（1 最高）"
+        and OrderItems(automation) == "turnIn,accept,vendor,banker,auction,trainer,taxi,binder"
+        and Order() == "turnIn,accept", "settings show one automation priority list: quests first, then the six services")
+    local orderRows = automation and automation.orderRows or {}
+    local turnInRow, acceptRow, shopRow, bankRow = orderRows.turnIn, orderRows.accept, orderRows.vendor, orderRows.banker
+    check(turnInRow and turnInRow.dropdown.value == 1 and acceptRow.dropdown.value == 2 and shopRow.dropdown.value == 0
+        and orderRows.auction.label:GetText() == T("NPC.OPTION_TYPE_AUCTION") and #turnInRow.dropdown.options == 2
+        and turnInRow.dropdown.options[1].value == 1 and shopRow.dropdown.options[1].label == T("SETTINGS.ORDER_DEFAULT"),
+        "quest items always ranked (no Default); services offer Default")
+    check(turnInRow and not turnInRow.enabled and turnInRow.label:GetText() == T("SETTINGS.ORDER_ITEM_OFF", "交付任务")
+        and acceptRow.label:GetText() == T("SETTINGS.ORDER_ITEM_OFF", "接取任务")
+        and turnInRow.label.textColor[1] == nextSession.Core.UITheme.Colors.muted[1] and turnInRow.dropdown:IsEnabled(),
+        "switched-off quest items stay in the list, greyed, still reorderable")
+    check(turnInRow and turnInRow.toggle == checks[2] and acceptRow.toggle == checks[1] and not shopRow.toggle
+        and automation.orderColumns == 2, "quest rows carry their own switch; rows use two columns at workbench width")
+    if acceptRow then
+        nextSession.Click(acceptRow.toggle)
+        check(nyni.GetRuntimeSettings().autoAccept == true and acceptRow.label:GetText() == "接取任务" and acceptRow.toggle:GetChecked()
+            and Order() == "turnIn,accept", "the row switch turns auto-accept on in place, rank kept")
+        nextSession.Click(acceptRow.toggle)
+        check(nyni.GetRuntimeSettings().autoAccept == false and acceptRow.label:GetText() == T("SETTINGS.ORDER_ITEM_OFF", "接取任务"),
+            "and off again (greyed)")
+    end
+    if shopRow then
+        nextSession.Click(shopRow.dropdown.menu.buttons[2])
+        check(Order() == "vendor,turnIn,accept" and OrderItems(automation):find("^vendor,turnIn,accept,banker") ~= nil,
+            "a service can be ranked above the quest items; the list redraws in rank order")
+        nextSession.Click(turnInRow.dropdown.menu.buttons[1])
+        check(Order() == "turnIn,vendor,accept", "a quest item moves back to rank 1")
+        nextSession.Click(bankRow.dropdown.menu.buttons[5])
+        check(Order() == "turnIn,vendor,accept,banker" and bankRow.dropdown.value == 4, "a service appended at the last rank")
+        nextSession.Click(bankRow.dropdown.menu.buttons[1])
+        check(Order() == "turnIn,vendor,accept" and bankRow.dropdown.value == 0, "Default removes a service from the list")
+        check(not nyni.SetAutomationRank("accept", 0) and Order() == "turnIn,vendor,accept",
+            "quest items cannot be unranked")
+        nextSession.Click(shopRow.dropdown.menu.buttons[4])
+        nextSession.Click(bankRow.dropdown.menu.buttons[5])
+        check(Order() == "turnIn,accept,vendor,banker", "reordered to quests, shop, bank")
+    end
     if checks then
-        local nextRuntime = nextSession.yni.GetRuntimeSettings()
+        local nextRuntime = nyni.GetRuntimeSettings()
         local accept, turnIn = nextRuntime.autoAccept, nextRuntime.autoTurnIn
         checks[3]:GetScript("OnClick")(checks[3])
-        check(nextRuntime.serviceShortcut == false and nextRuntime.autoAccept == accept and nextRuntime.autoTurnIn == turnIn,
-            "服务直达 checkbox toggles only its own switch")
+        check(nextRuntime.serviceShortcut == false and nextRuntime.autoAccept == accept and nextRuntime.autoTurnIn == turnIn
+            and shopRow and shopRow.label:GetText() == T("SETTINGS.ORDER_ITEM_OFF", "商店") and shopRow.dropdown:IsEnabled()
+            and Order() == "turnIn,accept,vendor,banker",
+            "turning off 服务直达 greys the services and keeps the order and quest switches")
+        nextSession.Click(checks[3])
+        check(shopRow and shopRow.label:GetText() == "商店", "turning 服务直达 back on restores the service labels")
     end
     local button = settings and settings.dataSection.clearChoicesButton
     check(button and button.kind == "danger" and button.label:GetText() == "清除 NPC 优先级"
@@ -823,6 +898,244 @@ local function Run(client)
     check(next(nextSession.yni.GetDatabase().npcChoices) == nil and next(ndb.npcCatalog) ~= nil,
         "confirmed clear wipes priorities and keeps the quest records")
     check(not nextSession.handle.errorReported and #nextSession.env.TEST_ERRORS == 0, "no Lua errors in the second session")
+
+    local ranked = Session(Boot(client, Harness.Copy(nextSession.env[StoreName(client)])))
+    local rankShop, rankBank = Opt(580, "商店", VENDOR), Opt(581, "银行", BANKER)
+    ranked.Set("autoTurnIn", true)
+    local turnIn = { id = 861, title = "Ready quest", complete = true }
+    ranked.Menu({ rankBank, rankShop }, {}, { turnIn }, { turnIn })
+    ranked.Open(NPC_A)
+    check(ranked.Calls() == "SelectActive:861,CompleteQuest:861,GetQuestReward:861/0,SelectOption:580",
+        "global shop rank survives reload and runs only after quest turn-in (" .. ranked.Calls() .. ")")
+    ranked.Close()
+    ranked.Menu({ rankBank, Opt(582, "旅店", INN) })
+    ranked.Open(NPC_B)
+    check(ranked.Calls() == "SelectOption:581", "another NPC can use the next available ranked type")
+    ranked.Close()
+    ranked.Menu({ rankBank, rankShop, Opt(583, "另一家商店", VENDOR) })
+    ranked.Open(NPC_B)
+    check(ranked.Calls() == "", "two options of the highest ranked type leave the menu open")
+    ranked.Close()
+    ranked.Add("npc:2002", { kind = "option", option = rankBank })
+    ranked.Menu({ rankShop, rankBank })
+    ranked.Open(NPC_B)
+    check(ranked.Calls() == "SelectOption:581", "a saved NPC rule takes precedence over global ranks")
+    ranked.Close()
+
+    -- Unified automation priority (2026-12-05): dispatch-order matrix on a
+    -- fresh account.  READY/OFFER/SHOP menus; the order is set directly.
+    local m = Session(Boot(client))
+    local myni = m.yni
+    local function SetOrder(list)
+        local runtime = myni.GetRuntimeSettings()
+        runtime.automationOrder = list
+        myni.MigrateAutomationOrder(runtime)
+        return table.concat(myni.GetAutomationOrder(), ",")
+    end
+    local SHOP_M, CHAT_M, BANK_M = Opt(950, "看看你的商品", VENDOR), Opt(951, "闲聊", GOSSIP), Opt(952, "我想存点东西", BANKER)
+    local function Ready(id) return { id = id, title = "Ready " .. id, complete = true } end
+    local function MixedMenu(options, readyIDs, offerIDs, activeIDs)
+        local active, log, available = {}, {}, {}
+        for _, id in ipairs(readyIDs or {}) do active[#active + 1], log[#log + 1] = Ready(id), Ready(id) end
+        for _, id in ipairs(activeIDs or {}) do
+            active[#active + 1] = { id = id, title = "Going " .. id }
+            log[#log + 1] = { id = id, title = "Going " .. id }
+        end
+        for _, id in ipairs(offerIDs or {}) do available[#available + 1] = { id = id, title = "Offer " .. id } end
+        m.Menu(options, available, active, log)
+    end
+    local TURN = function(id) return "SelectActive:" .. id .. ",CompleteQuest:" .. id .. ",GetQuestReward:" .. id .. "/0" end
+    local TAKE = function(id) return "SelectAvailable:" .. id .. ",AcceptQuest:" .. id end
+    m.Set("autoTurnIn", true); m.Set("autoAccept", true)
+    check(table.concat(myni.GetAutomationOrder(), ",") == "turnIn,accept", "fresh account: default order is turn-in, accept")
+    local matrix = {
+        -- { order, options, ready, offers, active, expected calls, label }
+        { "turnIn,accept", { SHOP_M, CHAT_M }, { 960 }, { 961 }, nil, TURN(960) .. "," .. TAKE(961),
+            "default order: quests first, unranked shop left with a chat line (old behaviour)" },
+        { "turnIn,accept", { SHOP_M }, { 960 }, { 961 }, nil, TURN(960) .. "," .. TAKE(961) .. ",SelectOption:950",
+            "default order: quests, then the lone shop by the default rule (old behaviour)" },
+        { "turnIn,accept,vendor", { SHOP_M, CHAT_M }, { 960 }, { 961 }, nil,
+            TURN(960) .. "," .. TAKE(961) .. ",SelectOption:950", "quests ranked above the shop: both quests, then the shop" },
+        { "vendor,turnIn,accept", { SHOP_M, CHAT_M }, { 960 }, { 961 }, nil, "SelectOption:950",
+            "shop ranked first: shop opens, quests untouched" },
+        { "accept,turnIn", {}, { 960 }, { 961 }, nil, TAKE(961) .. "," .. TURN(960), "accept ranked above turn-in: accept first" },
+        { "turnIn,vendor,accept", { SHOP_M }, {}, { 961 }, nil, "SelectOption:950",
+            "shop between turn-in and accept: no ready quest, shop before the offer" },
+        { "turnIn,vendor,accept", { SHOP_M }, { 960, 962 }, { 961 }, nil, TURN(960) .. "," .. TURN(962) .. ",SelectOption:950",
+            "multiple ready quests all turned in, then the shop ranked above accept" },
+        { "turnIn,accept,vendor", { SHOP_M }, nil, nil, { 963 }, "",
+            "an unfinished quest keeps the shop ranked below turn-in waiting (menu left)" },
+        { "vendor,banker,turnIn,accept", { BANK_M, SHOP_M }, { 960 }, nil, nil, "SelectOption:950",
+            "two services ranked: the higher one opens" },
+        { "banker,turnIn,accept,vendor", { SHOP_M }, { 960 }, nil, nil, TURN(960) .. ",SelectOption:950",
+            "ranked service absent from the menu is skipped; later ranks decide" },
+    }
+    for _, case in ipairs(matrix) do
+        SetOrder((function() local t = {}; for item in case[1]:gmatch("[^,]+") do t[#t + 1] = item end; return t end)())
+        MixedMenu(case[2], case[3], case[4], case[5])
+        m.Open(NPC_A)
+        check(m.Calls() == case[6], case[7] .. " (" .. m.Calls() .. ")")
+        m.Close()
+    end
+    -- Disabled items stay ranked and are skipped.
+    SetOrder({ "vendor", "turnIn", "accept" })
+    m.Set("serviceShortcut", false)
+    MixedMenu({ SHOP_M }, { 960 }, { 961 })
+    m.Open(NPC_A)
+    check(m.Calls() == TURN(960) .. "," .. TAKE(961) and table.concat(myni.GetAutomationOrder(), ",") == "vendor,turnIn,accept",
+        "服务直达 off: shop ranked first is skipped, quests still run, order kept (" .. m.Calls() .. ")")
+    m.Close()
+    m.Set("serviceShortcut", true)
+    SetOrder({ "turnIn", "accept", "vendor" })
+    m.Set("autoTurnIn", false)
+    MixedMenu({ SHOP_M }, { 960 }, { 961 })
+    m.Open(NPC_A)
+    check(m.Calls() == TAKE(961), "auto turn-in off: ready quest left, accept runs, shop waits behind the ready quest ("
+        .. m.Calls() .. ")")
+    m.Close()
+    MixedMenu({ SHOP_M }, { 960 })
+    m.Open(NPC_A)
+    check(m.Calls() == "", "auto turn-in off and only a ready quest + ranked shop: menu left for the player")
+    m.Close()
+    m.Set("autoTurnIn", true)
+    m.Set("autoAccept", false)
+    SetOrder({ "accept", "vendor", "turnIn" })
+    MixedMenu({ SHOP_M }, { 960 }, { 961 })
+    m.Open(NPC_A)
+    check(m.Calls() == "", "auto-accept off ranked first with an offer: shop below waits, turn-in below waits")
+    m.Close()
+    m.Set("autoAccept", true)
+    -- Shift and pause bypass every item, whatever the order.
+    SetOrder({ "vendor", "turnIn", "accept" })
+    MixedMenu({ SHOP_M }, { 960 }, { 961 })
+    m.Open(NPC_A, true)
+    check(m.Calls() == "", "Shift: nothing runs with a service ranked first")
+    m.Close()
+    SetOrder({ "turnIn", "accept", "vendor" })
+    MixedMenu({ SHOP_M }, { 960 }, { 961 })
+    m.Open(NPC_A, true)
+    check(m.Calls() == "", "Shift: nothing runs with quests ranked first")
+    m.Close()
+    m.Set("paused", true)
+    MixedMenu({ SHOP_M }, { 960 }, { 961 })
+    m.Open(NPC_A)
+    check(m.Calls() == "", "paused: nothing runs")
+    m.Close()
+    m.Set("paused", false)
+    -- Quest chain: a follow-up offered after the turn-in is accepted once,
+    -- and the shop ranked below opens afterwards; no loop.
+    SetOrder({ "turnIn", "accept", "vendor" })
+    MixedMenu({ SHOP_M }, { 970 })
+    -- The turn-in reopens the list with a follow-up offer.
+    local reward = m.env.GetQuestReward
+    m.env.GetQuestReward = function(choice)
+        if m.env.TEST_DETAIL.id == 970 then m.env.TEST_AVAILABLE = { { id = 971, title = "Chain" } } end
+        return reward(choice)
+    end
+    m.Open(NPC_A)
+    m.env.GetQuestReward = reward
+    check(m.Calls() == TURN(970) .. "," .. TAKE(971) .. ",SelectOption:950",
+        "quest chain reopening the list: turn-in, follow-up accept, then the shop, once each (" .. m.Calls() .. ")")
+    m.Close()
+    -- Single-option gossip: a lone shop ranked or not opens; a lone chat line never.
+    SetOrder({ "vendor", "turnIn", "accept" })
+    MixedMenu({ SHOP_M })
+    m.Open(NPC_A)
+    check(m.Calls() == "SelectOption:950", "ranked lone shop opens")
+    m.Close()
+    MixedMenu({ CHAT_M })
+    m.Open(NPC_A)
+    check(m.Calls() == "", "lone chat line: nothing")
+    m.Close()
+
+    -- Per-NPC overrides rank quest steps against services (交付任务/接取任务).
+    SetOrder({ "turnIn", "accept", "vendor" })
+    local key = "npc:1001"
+    local Ch = myni.NPCChoices
+    check(Ch.Add(key, { kind = "option", option = { id = 950, text = "看看你的商品", type = "vendor" } })
+        and Ch.Add(key, { kind = "turnInAll" }) and select(2, Ch.Add(key, { kind = "turnInAll" })) == "duplicate"
+        and #Ch.GetList(key) == 2 and Ch.GetList(key)[2].kind == "turnInAll" and Ch.GetList(key)[2].questID == nil,
+        "per-NPC list stores a quest step entry (no quest ID), once")
+    MixedMenu({ SHOP_M, CHAT_M }, { 960 }, { 961 })
+    m.Open(NPC_A)
+    check(m.Calls() == "SelectOption:950", "per-NPC 1 商店 / 2 交付任务 overrides the global quests-first order (" .. m.Calls() .. ")")
+    m.Close()
+    Ch.Clear(key)
+    Ch.Add(key, { kind = "turnInAll" }); Ch.Add(key, { kind = "option", option = { id = 950, text = "看看你的商品", type = "vendor" } })
+    MixedMenu({ SHOP_M, CHAT_M }, { 960, 962 }, { 961 })
+    m.Open(NPC_A)
+    check(m.Calls() == TURN(960) .. "," .. TURN(962) .. ",SelectOption:950",
+        "per-NPC 1 交付任务 / 2 商店: every ready quest, then the shop; the offer is left (" .. m.Calls() .. ")")
+    m.Close()
+    m.Set("autoTurnIn", false)
+    MixedMenu({ SHOP_M, CHAT_M }, { 960 })
+    m.Open(NPC_A)
+    check(m.Calls() == "SelectOption:950", "per-NPC 交付任务 with auto turn-in off is skipped; rank 2 shop opens (" .. m.Calls() .. ")")
+    m.Close()
+    m.Set("autoTurnIn", true)
+    MixedMenu({ SHOP_M, CHAT_M }, { 960 })
+    m.Open(NPC_A, true)
+    check(m.Calls() == "", "Shift bypasses the per-NPC list too")
+    m.Close()
+    Ch.Clear(key)
+    Ch.Add(key, { kind = "acceptAll" })
+    MixedMenu({ CHAT_M, Opt(953, "再见", GOSSIP) }, nil, { 961, 964 })
+    m.Open(NPC_A)
+    check(m.Calls() == TAKE(961) .. "," .. TAKE(964), "per-NPC 接取任务 accepts every offer one at a time (" .. m.Calls() .. ")")
+    m.Close()
+    -- Panel rows for the quest steps: shown with options + quests, rankable.
+    Ch.Clear(key)
+    m.Set("autoTurnIn", false); m.Set("autoAccept", false)
+    MixedMenu({ SHOP_M, CHAT_M }, { 960 }, { 961 })
+    m.Open(NPC_A)
+    local stepRows = {}
+    for _, row in ipairs(m.OptionRows()) do if row.kind == "step" then stepRows[#stepRows + 1] = row end end
+    check(#stepRows == 2 and stepRows[1].name:GetText() == T("NPC.STEP_TURN_IN") and stepRows[2].name:GetText() == T("NPC.STEP_ACCEPT")
+        and stepRows[1].status:GetText() == T("NPC.OPTION_TYPE_QUESTS") and stepRows[1].auto.autoEnabled,
+        "panel lists 交付任务 / 接取任务 step rows next to the options")
+    m.Click(stepRows[1].auto)
+    check(#Ch.GetList(key) == 1 and Ch.GetList(key)[1].kind == "turnInAll" and stepRows[1].auto.label:GetText() == "1",
+        "clicking the 交付任务 row ranks it for this NPC")
+    m.Close()
+    -- 服务直达 off keeps the menu (the ranked shop would otherwise open it).
+    m.Set("serviceShortcut", false)
+    MixedMenu({ SHOP_M, CHAT_M })
+    m.Open(NPC_A)
+    local missingStep, stepShown
+    for _, row in ipairs(m.OptionRows()) do
+        if row.kind == "missing" then missingStep = row end
+        if row.kind == "step" then stepShown = true end
+    end
+    check(m.Calls() == "" and not stepShown and missingStep
+        and missingStep.name:GetText() == T("NPC.SAVED_MISSING", T("NPC.STEP_TURN_IN")) and missingStep.auto.label:GetText() == "1",
+        "a ranked quest step without quests in the menu shows as 本次未出现 with its rank")
+    m.Close()
+    m.Set("serviceShortcut", true)
+    check(#m.env.TEST_ERRORS == 0 and not m.handle.errorReported, "matrix session: no Lua errors")
+
+    -- Migration of the pre-2026-12-05 shape: implicit quests-first + global
+    -- service ranks -> one list; idempotent; damaged lists repaired.
+    local function Migrated(saved)
+        local booted = Boot(client, { schemaVersion = client == "Forever" and 1 or 3, settings = { runtime = saved } })
+        return booted.env.YNI, booted
+    end
+    local y1, b1 = Migrated({ serviceShortcut = true, serviceOrder = { "banker", "vendor", "bogus", "banker" } })
+    local r1 = y1.GetRuntimeSettings()
+    check(table.concat(r1.automationOrder, ",") == "turnIn,accept,banker,vendor" and r1.serviceOrder == nil,
+        "migration: old service ranks follow the implicit quests-first items; serviceOrder removed")
+    local y2 = Migrated(Harness.Copy(b1.env[StoreName(client)].settings.runtime))
+    check(table.concat(y2.GetRuntimeSettings().automationOrder, ",") == "turnIn,accept,banker,vendor",
+        "migration is idempotent across reloads")
+    local y3 = Migrated({ automationOrder = { "vendor", "accept", "vendor", 7, "gossip" }, serviceOrder = { "banker" } })
+    check(table.concat(y3.GetRuntimeSettings().automationOrder, ",") == "turnIn,vendor,accept"
+        and y3.GetRuntimeSettings().serviceOrder == nil,
+        "a saved new list wins over a stale serviceOrder; missing turn-in returns, junk dropped")
+    local y4 = Migrated({ automationOrder = { "vendor", "turnIn" } })
+    check(table.concat(y4.GetRuntimeSettings().automationOrder, ",") == "vendor,turnIn,accept",
+        "missing accept returns right after turn-in")
+    local y5 = Migrated({ serviceShortcut = false })
+    check(table.concat(y5.GetRuntimeSettings().automationOrder, ",") == "turnIn,accept"
+        and y5.GetRuntimeSettings().serviceShortcut == false, "no old ranks: default order; switches untouched")
 
     -- Migration: an old store gains serviceShortcut = true; saved false kept;
     -- a single saved choice becomes a one-element list and still runs.

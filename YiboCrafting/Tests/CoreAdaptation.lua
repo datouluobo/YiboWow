@@ -25,12 +25,13 @@ end
 CreateFrame=Frame;GameTooltip=Frame();STANDARD_TEXT_FONT="fixture"
 local theme={Colors={},Font={body=16,assist=14,section=16},Table={rowHeight=28,cellInset=4,iconTextRasterTolerance=1},
     Space={xs=4,sm=8,md=16},Size={standard=30},Geometry={shellBorder=1,titleBar=46}}
-for _,key in ipairs({"text","muted","warning","panel","row","alternate","bg","accent","lineSoft","matrixLine","selected"})do theme.Colors[key]={0,0,0,1}end
+for _,key in ipairs({"text","muted","warning","panel","row","alternate","bg","accent","line","lineSoft","matrixLine","selected"})do theme.Colors[key]={0,0,0,1}end
 theme.CreateText=function()return Frame()end
 theme.CreateMatrixHeader=theme.CreateText;theme.SetCharacterHeader=function()end
 theme.GetMatrixInsets=function()return{left=8,right=8,top=8,bottom=8}end
 theme.GetIconTextColumnWidth=function(_,_,_,text)return math.max(66,#text*7+24)end
 theme.MeasureText=function(_,_,text)return #text*7 end
+theme.GetCharacterMatrixColumnWidth=function()return 80 end
 theme.CreateButton=function(_,_,_,label)local f=Frame();f:SetText(label);return f end
 theme.CreateDropdown=function()local f=Frame();f.menu=Frame();return f end
 theme.CreateScrollFrame=function()return Frame()end
@@ -44,8 +45,7 @@ YiboCore={UITheme=theme,ItemResolver={GetInfo=function()return{state="unloaded"}
     Characters={GetCurrentID=function()return"A"end,FormatName=function(_,identity)return identity.name end},
     AccountView={RegisterPage=function(_,_,p)registered=p;return p end,
         GetScrollSurfaceWidth=function(_,context,parent)return context.surfaceAvailableWidth or parent:GetWidth()end,
-        FitRepeatedColumnWidth=function()return 110 end,
-        GetColumnPage=function(_,_,_,characters)return characters,{}end,
+        GetColumnPageByWidth=function(_,_,_,characters)return characters,{}end,
         UpdateColumnPager=function()end,NotifyPageChanged=function()refreshes=refreshes+1 end},
     Entry={RegisterBusinessEntry=function(_,_,e)entry=e;return true end}}
 dofile("YiboCrafting/Namespace.lua")
@@ -79,7 +79,7 @@ local context={characters={chars[1]},scope="all",preview=true,surfaceAvailableWi
     GetFieldVisible=function()return true end}
 YiboCore.Locale.previewLanguage="en";Page:Refresh(parent,context)
 assert(select(2,Page:Snapshot(context))[1].name=="Enchanting","profession ID localization overrides native snapshot names")
-assert(parent.crafting.searchHint.text=="Search recipes, products or IDs", "English search hint: "..tostring(parent.crafting.searchHint.text))
+assert(parent.crafting.searchHint.text=="Recipe, product, item link or ID", "English search hint: "..tostring(parent.crafting.searchHint.text))
 assert(#parent.crafting.matrix.visibleItems<100,"hover is a bounded projection of the shared recipe snapshot")
 assert(not parent.crafting.modeProfession.shown,"hover cannot misleadingly switch to a hidden layout")
 local input=parent.crafting.search
@@ -92,7 +92,7 @@ assert(parent.crafting.state.search=="灯","Core input forwards the committed IM
 parent.crafting.state.search=""
 YiboCore.Locale.previewLanguage="zh";parent=Frame();Page:Create(parent);Page:Refresh(parent,context)
 assert(select(2,Page:Snapshot(context))[1].name=="附魔","Chinese profession label")
-assert(parent.crafting.searchHint.text=="搜索配方、产物或 ID")
+assert(parent.crafting.searchHint.text=="配方、成品、物品链接或 ID")
 local category=YiboCrafting.CategoryCatalog
 assert(category:GetID(129,3275)=="BANDAGES")
 assert(category:Get(129,3275)=="绷带")

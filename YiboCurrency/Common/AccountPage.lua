@@ -27,45 +27,31 @@ local function CharacterColor(character)
     local color = RAID_CLASS_COLORS and character and RAID_CLASS_COLORS[character.class or ""]
     return color and { color.r, color.g, color.b } or Theme.Colors.text
 end
-local function CharacterColumnWidth(characters, context, entries, projection)
-    -- Size character columns from their actual rendered values as well as the
-    -- shared name floor.
-    local width = Theme:GetCharacterMatrixColumnWidth(context, characters)
-    for _, character in ipairs(characters or {}) do
-        for _, entry in ipairs(entries or {}) do
+local function CharacterColumnWidths(characters, context, entries, projection)
+    local widths, total, widest = {}, 0, 0
+    for _, character in ipairs(characters) do
+        local width = Theme:GetCharacterMatrixColumnWidth(context, { character }, { compact = true })
+        for _, entry in ipairs(entries) do
             local value, state = Addon:ProjectionValue(projection, character, entry)
             local text = Addon:FormatLimitCell(value, state, entry, Addon.FormatCell)
             width = math.max(width, Theme:MeasureText(Theme.Font.body, text) + Theme.Space.sm)
         end
+        widths[character.id] = width
+        total = total + width
+        widest = math.max(widest, width)
     end
-    return width
-end
-local function MinimumCharacterWidth(characters, context, entries, projection)
-    local width = 52
-    for _, character in ipairs(characters) do
-        local name = Core.Characters:FormatName(character, { nameMode = "short", realmMode = "omit" })
-        width = math.max(width, Theme:MeasureText(Theme.Font.assist, name) + Theme.Space.sm)
-        if context.scope == "all" then width = math.max(width, Theme:MeasureText(Theme.Font.meta, character.realm or "") + Theme.Space.sm) end
-        for _, entry in ipairs(entries) do
-            local value, state = Addon:ProjectionValue(projection, character, entry)
-            width = math.max(width, Theme:MeasureText(Theme.Font.body, Addon:FormatLimitCell(value, state, entry, Addon.FormatCell)) + Theme.Space.sm)
-        end
-    end
-    return width
-end
-local function HoverControlWidth()
-    return math.max(Theme.Size.standard, Theme:MeasureText(Theme.Font.assist, Addon:T("UI.DISPLAY_HOVER")) + Theme.Space.sm)
+    return widths, total, widest
 end
 local function MainFixedWidths(entries, characters, projection, preview)
     local currencyWidth = Theme:MeasureText(Theme.Font.body, Addon:T("CURRENCY.CURRENCY_219994")) + Theme.Space.sm
     for _, entry in ipairs(entries or {}) do currencyWidth = math.max(currencyWidth, EntryColumnWidth(entry, 16, Theme.Font.body, preview)) end
-    local totalWidth = math.max(Theme:MeasureText(Theme.Font.body, Addon:T("CURRENCY.TOTAL_3AF1AC")) + Theme.Space.sm, Theme:MeasureText(Theme.Font.body, Addon:FormatCompact({ quantity = 294000 })) + Theme.Space.md)
+    local totalWidth = Theme:MeasureText(Theme.Font.body, Addon:T("CURRENCY.TOTAL_3AF1AC")) + Theme.Space.sm
     for _, entry in ipairs(entries or {}) do
         local total = Addon:ProjectionTotal(projection, characters or {}, entry)
         local text = Addon:FormatProjectionTotal(total, entry)
         totalWidth = math.max(totalWidth, Theme:MeasureText(Theme.Font.body, text) + Theme.Space.sm)
     end
-    return currencyWidth + (preview and 0 or HoverControlWidth()), totalWidth
+    return currencyWidth, totalWidth
 end
 local function StateColor(kind)
     if kind == "unknown" or kind == "na" or kind == "bank" then return Theme.Colors.muted end
@@ -100,8 +86,9 @@ local function AddEntryTooltip(row, character)
     GameTooltip:AddLine(entry.title, Theme.Colors.accent[1], Theme.Colors.accent[2], Theme.Colors.accent[3])
     local total = Addon:ProjectionTotal(row.projection, characters, entry)
     if entry.totalAllowed ~= false then
-        local suffix = total.complete and "" or (total.bankPending and Addon:T("CURRENCY.INCOMPLETE_PERSONAL_INVENTORY_87D2C2") or Addon:T("CURRENCY.MISSING_DATA_DBC7DE"))
-        GameTooltip:AddDoubleLine(Addon:T("CURRENCY.SCOPE_TOTAL_08CD4A"), Addon:FormatCompact({ quantity = total.quantity }, entry) .. suffix)
+        GameTooltip:AddDoubleLine(Addon:T("CURRENCY.SCOPE_TOTAL_08CD4A"), Addon:FormatCompact({ quantity = total.quantity }, entry))
+        if total.bankPending then GameTooltip:AddLine(Addon:T("CURRENCY.INCOMPLETE_PERSONAL_INVENTORY_87D2C2")) end
+        if total.missing > 0 then GameTooltip:AddLine(Addon:T("CURRENCY.MISSING_DATA_DBC7DE")) end
     end
     if character then
         local value, state = Addon:ProjectionValue(row.projection, character, entry)
@@ -118,7 +105,6 @@ local function AddEntryTooltip(row, character)
             if detail then GameTooltip:AddLine(detail, Theme.Colors.muted[1], Theme.Colors.muted[2], Theme.Colors.muted[3]) end
         end
     end
-    if not row.preview then GameTooltip:AddLine(Addon:T("CURRENCY.RIGHT_CLICK_TOGGLE_HOVER_SELECTION_1603F1"), Theme.Colors.muted[1], Theme.Colors.muted[2], Theme.Colors.muted[3]) end
     GameTooltip:Show()
 end
 
@@ -184,19 +170,12 @@ local function Layout(parent, context, columns, rows, preview, projection)
         header:ClearAllPoints(); header:SetPoint("TOPLEFT", parent.currencyHeader, "TOPLEFT", x, 0); header:SetSize(column.width, headerHeight)
         if column.character then local updated, state = Addon:GetProjectionCharacterMeta(column.character, projection); Theme:SetCharacterHeader(header, column.character, context, { color=CharacterColor(column.character), updatedAt=updated, state=state, recovery=Addon:T("CURRENCY.LOG_IN_TO_SYNC_CURRENCY_AND_BANK_DATA_73D2FF") })
         else Theme:SetMatrixHeader(header, column.entry and IconText(column.entry, 16, preview) or column.title, { height=headerHeight, justify=column.justify or "LEFT", color=Theme.Colors.muted, inset=1 }); PinHeaderToDivider(header, 1); header:SetScript("OnEnter", nil); header:SetScript("OnLeave", nil) end
-        if column.kind == "currency" and not preview then
-            header.hoverLabel = header.hoverLabel or Theme:CreateText(header, Theme.Font.assist, Theme.Colors.muted, "CENTER")
-            header.hoverLabel:ClearAllPoints(); header.hoverLabel:SetPoint("RIGHT", header, "RIGHT", 0, 0); header.hoverLabel:SetWidth(HoverControlWidth())
-            header.hoverLabel:SetText(Addon:T("UI.DISPLAY_HOVER")); header.hoverLabel:Show()
-        elseif header.hoverLabel then header.hoverLabel:Hide() end
         if current and column.character and column.character.id == current.id then currentX, currentWidth = x, column.width end
         x = x + column.width
     end
     for index = #columns + 1, #parent.currencyHeaders do parent.currencyHeaders[index]:Hide() end
     RenderCurrencyTable(parent.currencyScroll, parent.currencyBody, parent.currencyRows, rows, x, ROW_HEIGHT, function(row, entry)
-        local rowEntry = entry
         row.preview = preview
-        if row.hoverToggle then row.hoverToggle:Hide() end
         row.entry, row.tooltipCharacters, row.projection = entry, entry.tooltipCharacters or {}, projection
         for ci, column in ipairs(columns) do
             local cell = row.cells[ci] or Text(row, column.justify or "CENTER"); row.cells[ci] = cell; cell:ClearAllPoints(); cell:SetPoint("LEFT", row, "LEFT", column.x + Theme.Space.xs, 0); cell:SetWidth(column.width - Theme.Space.sm)
@@ -212,15 +191,6 @@ local function Layout(parent, context, columns, rows, preview, projection)
                 end
             elseif column.kind == "currency" then
                 SetCell(cell, IconText(entry, 16, preview), Theme.Colors.text, "LEFT")
-                if not preview then
-                    cell:SetWidth(math.max(1, column.width - Theme.Space.sm - HoverControlWidth()))
-                    row.hoverToggle = row.hoverToggle or Theme:CreateCheckbox(row, "")
-                    row.hoverToggle:ClearAllPoints(); row.hoverToggle:SetPoint("LEFT", row, "LEFT", column.x + column.width - HoverControlWidth() / 2 - 8, 0)
-                    row.hoverToggle:SetSize(24, ROW_HEIGHT); row.hoverToggle:SetFrameLevel(row:GetFrameLevel() + 3)
-                    row.hoverToggle:SetChecked(Addon:IsMonitored(entry)); row.hoverToggle:Show()
-                    row.hoverToggle:SetScript("OnClick", function() Addon:ToggleHoverCurrency(rowEntry.id) end)
-                    Theme:BindTooltip(row.hoverToggle, entry.title, { Addon:T("UI.DISPLAY_HOVER_HINT") })
-                end
             elseif column.kind == "total" then local total = Addon:ProjectionTotal(projection, row.tooltipCharacters or {}, entry); local text = Addon:FormatProjectionTotal(total, entry); SetCell(cell, text, total.complete and Theme.Colors.text or Theme.Colors.muted, "CENTER")
             else local value, state = Addon:ProjectionValue(projection, column.character, entry); local text, kind = Addon:FormatLimitCell(value, state, entry, Addon.FormatCell); SetCell(cell, text, ValueColor(value, state, entry), "CENTER") end
             cell:Show()
@@ -228,11 +198,6 @@ local function Layout(parent, context, columns, rows, preview, projection)
         for ci = #columns + 1, #row.cells do row.cells[ci]:Hide() end
         for _, icon in pairs(row.icons or {}) do icon:Hide() end
         row:SetScript("OnEnter", AddEntryTooltip); if entry.kind then row:SetScript("OnEnter", nil) end; row:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        row:RegisterForClicks("RightButtonUp")
-        row:SetScript("OnClick", function(_, button)
-            if button ~= "RightButton" or rowEntry.kind or preview then return end
-            Addon:ToggleHoverCurrency(rowEntry.id)
-        end)
         row.goalHits = row.goalHits or {}
         for _, hit in pairs(row.goalHits) do hit:Hide(); if Core.BusinessItemActions then Core.BusinessItemActions:Unbind(hit) end end
         if entry.kind then
@@ -252,9 +217,9 @@ local function Layout(parent, context, columns, rows, preview, projection)
                 hit:ClearAllPoints(); hit:SetAllPoints(row.cells[ci]); hit:SetFrameLevel(row:GetFrameLevel() + 2)
                 local target = column.character
                 hit.entry, hit.tooltipCharacters, hit.projection, hit.tooltipCharacter = nil, nil, nil, nil
-                hit:RegisterForClicks("RightButtonUp"); hit:SetScript("OnClick", row:GetScript("OnClick"))
+                hit:RegisterForClicks("RightButtonUp"); hit:SetScript("OnClick", nil)
                 local goals = Addon.GoalTargets and Addon.GoalTargets.ref and not preview and (entry.source == "currency" or entry.source == "money")
-                if goals then Addon.GoalTargets:Bind(hit, entry.id, target and target.id, row:GetScript("OnClick")) end
+                if goals then Addon.GoalTargets:Bind(hit, entry.id, target and target.id) end
                 hit:SetScript("OnEnter", function()
                     AddEntryTooltip(row, target)
                     if goals then GameTooltip:AddLine(Addon:T("UI.GOAL_HINT", Core.BusinessItemActions:GestureLabel())); GameTooltip:Show() end
@@ -287,7 +252,7 @@ end
 function Addon:RefreshCurrencyPage(parent, context)
     local preview = context.preview == true
     local characters = Eligible(context.characters)
-    local entries = self:GetDisplayCatalog(preview, context.fields)
+    local entries = self:GetDisplayCatalog(preview)
     local projection = self:GetCurrencyProjection(context, characters, entries)
     if #entries == 0 then
         self:LayoutEmptyHover(parent, Addon:T("CURRENCY.NO_CURRENCIES_SELECTED_A32524"), Addon:T("CURRENCY.CHOOSE_MAIN_VIEW_OR_HOVER_CURRENCIES_IN_CORE_SETTINGS_D_E1E09E"))
@@ -295,7 +260,7 @@ function Addon:RefreshCurrencyPage(parent, context)
     end
     local inset = Theme:GetMatrixInsets(preview)
     local available = math.max(1, (tonumber(context.surfaceAvailableWidth) or parent:GetWidth() or 1) - inset.left - inset.right)
-    local transposed = preview and self:IsHoverTransposed()
+    local transposed = preview and context.viewMode == "character-rows"
     local rowCount = transposed and (#characters + 1) or #entries
     local fixedHeight = inset.top + inset.bottom + Theme:GetCharacterHeaderHeight(context)
         + (preview and 0 or Theme.Size.compact + Theme.Space.xs)
@@ -313,18 +278,19 @@ function Addon:RefreshCurrencyPage(parent, context)
         return
     end
     local currencyWidth, totalWidth = MainFixedWidths(entries, characters, projection, preview)
-    local characterWidth = CharacterColumnWidth(characters, context, entries, projection)
-    local minimum = MinimumCharacterWidth(characters, context, entries, projection)
-    -- Paginate character columns before shortening measured currency labels.
+    local widths = CharacterColumnWidths(characters, context, entries, projection)
     if not preview then
         totalWidth = math.min(totalWidth, math.floor(available * 0.23))
-        minimum = math.min(minimum, math.max(1, available - currencyWidth - totalWidth))
+        local maximum = math.max(1, available - currencyWidth - totalWidth)
+        for id, width in pairs(widths) do widths[id] = math.min(width, maximum) end
     end
-    characterWidth = Core.AccountView:FitRepeatedColumnWidth(available, currencyWidth + totalWidth, #characters, characterWidth, minimum)
-    shown, pageInfo = Core.AccountView:GetColumnPage(PAGE_ID, "matrix", characters, available, currencyWidth + totalWidth, characterWidth)
+    shown, pageInfo = Core.AccountView:GetColumnPageByWidth(PAGE_ID, "matrix", characters, available,
+        currencyWidth + totalWidth, function(character) return widths[character.id] end, Core.Characters:GetCurrentID())
     if not preview then ConfigureToolbar(parent, characters, entries) end
     columns = { { kind="currency", title=Addon:T("CURRENCY.CURRENCY_219994"), width=currencyWidth, justify="LEFT" }, { kind="total", title=Addon:T("CURRENCY.TOTAL_3AF1AC"), width=totalWidth, justify="CENTER" } }
-    for _, character in ipairs(shown) do columns[#columns + 1] = { kind="character", character=character, width=characterWidth, justify="CENTER" } end
+    for _, character in ipairs(shown) do
+        columns[#columns + 1] = { kind="character", character=character, width=widths[character.id], justify="CENTER" }
+    end
     for _, entry in ipairs(entries) do entry.tooltipCharacters = characters end
     Layout(parent, context, columns, entries, preview, projection)
     Core.AccountView:UpdateColumnPager(parent, PAGE_ID, "matrix", pageInfo, parent.currencyHeader, Addon:T("CURRENCY.CHARACTERS_6B2669"))
@@ -349,14 +315,14 @@ end
 function Addon:GetCurrencySurfaceMetrics(context)
     local preview = context.preview == true
     local inset = Theme:GetMatrixInsets(preview)
-    local characters, entries = Eligible(context.characters), self:GetDisplayCatalog(preview, context.fields)
+    local characters, entries = Eligible(context.characters), self:GetDisplayCatalog(preview)
     local projection = self:GetCurrencyProjection(context, characters, entries)
     if #entries == 0 then
         return { minContentWidth = 420 + inset.left + inset.right, naturalContentWidth = 420 + inset.left + inset.right,
             minContentHeight = 68 + inset.top + inset.bottom, naturalContentHeight = 68 + inset.top + inset.bottom,
             horizontalOverflow = "none", verticalOverflow = "none" }
     end
-    if preview and self:IsHoverTransposed() then
+    if preview and context.viewMode == "character-rows" then
         local columns = TransposedColumns(characters, entries, projection, context)
         local width = inset.left + inset.right
         local currencyWidth = columns[2] and columns[2].width or 0
@@ -370,18 +336,13 @@ function Addon:GetCurrencySurfaceMetrics(context)
             naturalContentHeight = fixedHeight + (#characters + 1) * ROW_HEIGHT, horizontalOverflow = "paginate", verticalOverflow = "content" }
     end
     local currencyWidth, totalWidth = MainFixedWidths(entries, characters, projection, preview)
-    local columnWidth = CharacterColumnWidth(characters, context, entries, projection)
+    local _, characterWidth, widest = CharacterColumnWidths(characters, context, entries, projection)
     local fixedHeight = inset.top + Theme:GetCharacterHeaderHeight(context) + inset.bottom
         + (preview and 0 or Theme.Size.compact + Theme.Space.xs)
-    local minWidth = 420
-    if preview then
-        minWidth = currencyWidth + totalWidth + (#characters > 0 and columnWidth or 0) + inset.left + inset.right
-    else
-        local characterFloor = #characters > 0 and MinimumCharacterWidth(characters, context, entries, projection) or 0
-        minWidth = math.max(minWidth, currencyWidth + totalWidth + characterFloor + inset.left + inset.right)
-    end
+    local minWidth = currencyWidth + totalWidth + widest + inset.left + inset.right
+    if not preview then minWidth = math.max(420, minWidth) end
     return { minContentWidth = minWidth,
-        naturalContentWidth = currencyWidth + totalWidth + #characters * columnWidth + inset.left + inset.right,
+        naturalContentWidth = currencyWidth + totalWidth + characterWidth + inset.left + inset.right,
         scrollContentHeight = #entries * ROW_HEIGHT, scrollFixedHeight = fixedHeight,
         minContentHeight = fixedHeight + ROW_HEIGHT, naturalContentHeight = fixedHeight + math.min(#entries, 20) * ROW_HEIGHT,
         fixedLeftWidth = currencyWidth + totalWidth, fixedTopHeight = Theme:GetCharacterHeaderHeight(context),

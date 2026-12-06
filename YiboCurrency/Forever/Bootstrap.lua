@@ -11,7 +11,7 @@ function Addon:Initialize()
         and type(core.IsInitialized) == "function" and core:IsInitialized() and type(core.HasCapability) == "function"
     if valid then
         for name, version in pairs({ localization = 1, ["character-name-format"] = 1, ["character-identity"] = 1,
-            characters = 1, ["character-cleanup"] = 2, ["account-view"] = 2, ["account-entry"] = 2, ["account-dynamic-fields"] = 1,
+            characters = 1, ["character-cleanup"] = 2, ["account-view"] = 2, ["account-entry"] = 2, ["settings-workbench"] = 2,
             ["account-preview-characters"] = 1, ["account-character-admission"] = 1, ["account-surface-realm-scope"] = 1, ["account-surface-budget"] = 2,
             ["character-archive-providers"] = 1, ["business-providers"] = 1, ["item-picker"] = 1, ["item-resolver"] = 1, ["basic-input"] = 1 }) do
             if not core:HasCapability(name, version) then valid = false end
@@ -21,8 +21,8 @@ function Addon:Initialize()
     for _, group in ipairs({ { core, "RegisterAddon", "CreateItemPicker", "Text" }, { core and core.Locale, "Get" },
         { core and core.Characters, "GetCurrentID", "GetCurrent", "FormatName", "Get" },
         { core and core.AccountView, "RegisterPage", "NotifyPageChanged", "Toggle", "GetScrollSurfaceWidth",
-            "GetColumnPage", "GetColumnPageByWidth", "FitRepeatedColumnWidth", "UpdateColumnPager",
-            "GetFieldVisible", "SetFieldVisible" },
+            "GetColumnPageByWidth", "UpdateColumnPager",
+            "GetSettings", "SetPageViewMode" },
         { core and core.Contracts, "Register", "NotifyChanged" }, { core and core.Entry, "RegisterBusinessEntry" }, { core and core.CharacterCleanup, "RegisterOwner" },
         { core and core.ItemConfirmation, "Show" }, { core and core.Defaults, "Copy" }, { core and core.ItemResolver, "GetInfo", "Parse", "Request" },
         { core and core.UITheme, "CreateText", "CreateButton", "CreateCheckbox", "BindTooltip", "CreateScrollFrame", "CreateDropdown", "CreateInput",
@@ -33,7 +33,7 @@ function Addon:Initialize()
     end
     if not valid then
         if core and core.Locale and core.Locale.Get then self:Print(self:T("FOREVER.CORE_REQUIRED"))
-        else self:Print("YiboCurrency requires a matching YiboCore build with API 13 and current-character capabilities.") end
+        else self:Print("YiboCurrency requires a matching YiboCore build with API 13 and settings-workbench:2.") end
         return false
     end
     self.Core = core
@@ -53,6 +53,7 @@ function Addon:Initialize()
         Delete = function(character, _, context) return Addon.Store:Delete(character, context) end })
     if not ok then self:Print(err); return false end
     ok, err = self.ArchiveProvider:Initialize(); if not ok then self:Print(err); return false end
+    self:MigrateCatalogVisibility()
     ok, err = self.AccountPage:Register(); if not ok then self:Print(err); return false end
     self.GoalTargets:Initialize()
     self.initialized, self._unsupportedEvents = true, {}

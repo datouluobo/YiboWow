@@ -8,15 +8,11 @@ function Addon:GetCatalog()
         local info = Core.ItemResolver:GetInfo(id)
         custom[#custom + 1] = { itemID = id, title = info.name or items[id], icon = info.icon }
     end
-    return self:BuildDiscoveredCatalog(self.Catalog, self.Store:GetNativeDirectory(), custom, self.NativeCatalog)
-end
-
-function Page:Fields()
-    local catalog, visible = Addon:GetCatalog(), {}
+    local catalog = self:BuildDiscoveredCatalog(self.Catalog, self.Store:GetNativeDirectory(), custom, self.NativeCatalog)
     for _, entry in ipairs(catalog) do
-        if entry.source == "currency" then visible[entry.id] = false end
+        if entry.source == "currency" then entry.defaultVisible = false end
     end
-    return Addon:BuildDisplayFields(catalog, visible)
+    return catalog
 end
 
 function Addon:IsMonitored(entry)
@@ -83,20 +79,20 @@ local function FormatCoinIcons(copper)
     return string.format("%.0f |TInterface\\MoneyFrame\\UI-GoldIcon:14:14|t    %02d |TInterface\\MoneyFrame\\UI-SilverIcon:14:14|t    %02d |TInterface\\MoneyFrame\\UI-CopperIcon:14:14|t",
         gold, silver, copper % 100)
 end
-local function ItemCountText(count, fresh)
-    if count==nil then return Addon:T("FOREVER.CUSTOM_UNKNOWN") end
-    local value=string.format("%.0f",count)
-    return fresh and value or Addon:T("FOREVER.CUSTOM_STALE",value)
+local function AddItemCountLine(label, count, fresh)
+    local value = count == nil and Addon:T("FOREVER.CUSTOM_UNKNOWN") or string.format("%.0f", count)
+    if count ~= nil and not fresh then label = label .. " · " .. Addon:T("FOREVER.HISTORICAL_BALANCE") end
+    GameTooltip:AddDoubleLine(label, value)
 end
 
-local function ShowItemDetail(row, characterID, itemID, title, count)
+local function ShowItemDetail(row, characterID, itemID, title, count, fresh)
     GameTooltip:SetOwner(row,"ANCHOR_RIGHT")
     GameTooltip:ClearLines()
     GameTooltip:AddLine(title)
-    GameTooltip:AddDoubleLine(Addon:T("FOREVER.CUSTOM_CARRIED"),count)
+    AddItemCountLine(Addon:T("FOREVER.CUSTOM_CARRIED"), count, fresh)
     local labels={equipment="FOREVER.CUSTOM_VAULT_EQUIPPED",bank="FOREVER.CUSTOM_VAULT_BANK"}
     for _, detail in ipairs(Addon.CustomItems:GetVaultDetails(characterID, itemID) or {}) do
-        GameTooltip:AddDoubleLine(Addon:T(labels[detail.source]),ItemCountText(detail.count,detail.fresh))
+        AddItemCountLine(Addon:T(labels[detail.source]), detail.count, detail.fresh)
     end
     if characterID == Core.Characters:GetCurrentID() then
         local _, _, change = Addon.Store:GetItemCount(characterID, itemID)
@@ -110,7 +106,7 @@ function Addon:ShowCurrencyDetail(row, character, entry)
     if not character or not entry.itemID then return end
     local value, state = self:ProjectionValue(row.projection, character, entry)
     ShowItemDetail(row, character.id, entry.itemID, self:T("FOREVER.CUSTOM_ITEM_LABEL", entry.title, tostring(entry.itemID)),
-        ItemCountText(value and value.quantity, state == "known"))
+        value and value.quantity, state == "known")
     return true
 end
 
@@ -121,9 +117,11 @@ function Addon:FormatCompact(value, entry)
 end
 
 function Addon:FormatCell(value, state, entry)
-    local text = self:FormatCompact(value, entry)
-    if value and state ~= "known" then return self:T("FOREVER.CUSTOM_STALE", text), "bank" end
-    return text, self:ValueState(value, state)
+    return self:FormatCompact(value, entry), self:ValueState(value, state)
+end
+
+function Addon:StateDescription(value, state)
+    if value and state == "stale" then return self:T("FOREVER.HISTORICAL_BALANCE") end
 end
 
 Addon.FormatExact = Addon.FormatCompact
@@ -166,24 +164,11 @@ end
 
 function Page:Register()
     local ok, err = Core.AccountView:RegisterPage(Addon.NAME, { id = Addon.PAGE_ID, columnPager = true,
-        title = Addon:T("FOREVER.TITLE"), fields = self:Fields(), defaultEnabled = true, previewEnabled = true,
-        GetFieldDefinitions = function() return Page:Fields() end,
-        settings = { title = Addon:T("FOREVER.TITLE"), description = Addon:T("FOREVER.CUSTOM_HELP"),
+        title = Addon:T("FOREVER.TITLE"), defaultEnabled = true, previewEnabled = true,
+        viewModes = Addon:GetCurrencyViewModes(),
+        settings = { title = Addon:T("FOREVER.TITLE"), description = Addon:T("UI.DISPLAY_SETTINGS_LOCATION"),
             CreateSettingsPanel = function(parent, context) return Addon:CreateSettingsPanel(parent, context) end },
         scope = { mode = "realms", allTitle = Addon:T("CURRENCY.ALL_REALMS_A166AB") },
-        GetPreviewFieldDefinitions = function()
-            local fields = Page:Fields()
-            for _, field in ipairs(fields) do field.defaultVisible = field.id == "money" end
-            return fields
-        end,
-        GetPreviewFields = function()
-            local result = {}
-            for _, entry in ipairs(Addon:GetCatalog()) do result[entry.id] = Addon:IsMonitored(entry) end
-            return result
-        end,
-        SetPreviewFieldVisible = function(id, visible)
-            return Addon:SetCurrencyDisplay(id, "hover", visible)
-        end,
         HasCharacterSnapshot = HasCharacterSnapshot,
         GetEligibleCharacters = function(characters)
             local result = {}
@@ -213,6 +198,7 @@ function Page:Register()
             end
         end })
     if not ok then return nil, err end
+    Addon:MigrateHoverLayout()
     return Core.Entry:RegisterBusinessEntry(Addon.NAME, { id = "ycu", brokerName = "YiboCurrency", pageID = Addon.PAGE_ID,
         text = Addon:T("FOREVER.TITLE"), icon = "Interface\\AddOns\\YiboCurrency\\Media\\YiboCurrencyIcon",
         defaultChannels = { minimap = false, broker = false, builtinBar = false } })

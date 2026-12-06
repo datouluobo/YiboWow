@@ -81,11 +81,12 @@ Register({ id = "character.rested-xp", consumer = "character-archive", domain = 
         local percent = value.estimate and value.estimate.percent or value.percent
         return Core:Text("CORE.RESTED_PERCENT", percent)
     end,
-    -- The resting "Zzz" sits in the archive's icon slot before the percent
-    -- (the slot is part of the measured column width).
-    GetIcon = function(value) return value and value.resting and Core.Rested.REST_ICON or nil end,
+    GetTrailingIcons = function(value)
+        if not value then return end
+        return value.resting and Core.Rested.REST_ICON or nil, value.data.tentDebuffIcon or nil
+    end,
     IsApplicable = function(character) return Core.Rested:IsApplicable(RestedDescribe(character)) end,
-    GetTooltip = function(value)
+    GetTooltip = function(value, character)
         if not value then return nil end
         local data = value.data
         local lines = { Core:Text("CORE.RESTED_XP"),
@@ -102,6 +103,24 @@ Register({ id = "character.rested-xp", consumer = "character-archive", domain = 
             end
         else
             lines[#lines + 1] = Core:Text(value.resting and "CORE.RESTED_TOOLTIP_RESTING" or "CORE.RESTED_TOOLTIP_NOT_RESTING")
+        end
+        if data.tentDebuffIcon then
+            lines[#lines + 1] = Core:Text(value.state == "last" and "CORE.RESTED_TENT_RECORDED" or "CORE.RESTED_TENT_ACTIVE")
+            if data.tentDebuffExpiresAt then
+                local remaining
+                if value.state == "last" then
+                    local domain = character and character.domains and character.domains.rested
+                    local recordedAt = data.logoutAt or (domain and domain.updatedAt) or data.snapshotAt
+                    if recordedAt then remaining = data.tentDebuffExpiresAt - recordedAt end
+                else
+                    remaining = data.tentDebuffExpiresAt - ((GetServerTime and GetServerTime()) or time())
+                end
+                if remaining then
+                    local seconds = math.max(0, remaining)
+                    lines[#lines + 1] = Core:Text(value.state == "last" and "CORE.RESTED_TENT_TIME_RECORDED" or "CORE.RESTED_TENT_TIME_LIVE",
+                        math.floor(seconds / 60), seconds % 60)
+                end
+            end
         end
         return lines
     end })

@@ -60,6 +60,7 @@ function YQB.InitializeStore()
     -- 服务直达 (plan §3, C4/C12): its own switch, on by default; only a
     -- missing value becomes true.
     if type(runtime.serviceShortcut) ~= "boolean" then runtime.serviceShortcut = true end
+    YQB.MigrateAutomationOrder(runtime)
     -- Attached panel expansion default (plan §3.1 item 5).
     local panel = type(db.settings.panel) == "table" and db.settings.panel or {}
     if panel.defaultState ~= "open" and panel.defaultState ~= "closed" and panel.defaultState ~= "last" then
@@ -128,6 +129,105 @@ end
 
 function YQB.GetRuntimeSettings() return db.settings.runtime end
 
+-- ---------------------------------------------------------------------------
+-- Unified automation priority (2026-12-05, user feedback: the priority is the
+-- order of NPC automation as a whole, quests included)
+-- ---------------------------------------------------------------------------
+-- runtime.automationOrder is one account-wide ordered list of item IDs:
+--   "turnIn" (交付任务), "accept" (接取任务) and the service kinds of
+--   NPCChoices.SERVICE_TYPES.  Index 1 is the highest priority.
+-- The two quest items are always ranked.  A service may be left unranked
+-- (默认): it then only opens through the single-service default rule, exactly
+-- as before.  The default list { "turnIn", "accept" } reproduces the old
+-- hard-coded "quests first, then services" order, so nothing changes until
+-- the player reorders.
+YQB.AUTOMATION_QUEST_ITEMS = { "turnIn", "accept" }
+
+local function IsQuestItem(item) return item == "turnIn" or item == "accept" end
+YQB.IsAutomationQuestItem = IsQuestItem
+
+local function IsAutomationItem(item)
+    return IsQuestItem(item) or (YQB.NPCChoices ~= nil and YQB.NPCChoices.SERVICES[item] == true)
+end
+
+-- Every item in display order of their kind: quest items, then services.
+function YQB.GetAutomationItems()
+    local items = {}
+    for _, item in ipairs(YQB.AUTOMATION_QUEST_ITEMS) do items[#items + 1] = item end
+    for _, kind in ipairs(YQB.NPCChoices.SERVICE_TYPES) do items[#items + 1] = kind end
+    return items
+end
+
+-- Sanitizes runtime.automationOrder, building it once from the pre-2026-12-05
+-- shape: the implicit "turn in, then accept" rule followed by the saved global
+-- service ranks (runtime.serviceOrder, removed afterwards).  Idempotent: a
+-- valid list is kept as is; unknown or duplicate IDs are dropped and a
+-- missing quest item is put back at its default place.
+function YQB.MigrateAutomationOrder(runtime)
+    local source = runtime.automationOrder
+    local migrated = type(source) ~= "table"
+    if migrated then
+        source = { "turnIn", "accept" }
+        for _, kind in ipairs(type(runtime.serviceOrder) == "table" and runtime.serviceOrder or {}) do
+            source[#source + 1] = kind
+        end
+    end
+    local order, seen = {}, {}
+    for _, item in ipairs(source) do
+        if type(item) == "string" and IsAutomationItem(item) and not seen[item] then
+            order[#order + 1], seen[item] = item, true
+        end
+    end
+    -- A quest item lost from a damaged list returns at its default place:
+    -- turn-in first, accept right after turn-in.
+    if not seen.turnIn then table.insert(order, 1, "turnIn"); seen.turnIn = true end
+    if not seen.accept then
+        local at = 1
+        for index, item in ipairs(order) do if item == "turnIn" then at = index + 1 end end
+        table.insert(order, at, "accept")
+    end
+    runtime.automationOrder = order
+    runtime.serviceOrder = nil
+    return order, migrated
+end
+
+function YQB.GetAutomationOrder() return db.settings.runtime.automationOrder end
+
+-- Rank (1 = highest) of an item, or nil for an unranked service.
+function YQB.GetAutomationRank(item)
+    for index, assigned in ipairs(db.settings.runtime.automationOrder) do
+        if assigned == item then return index end
+    end
+end
+
+-- Moves an item to a rank; rank 0 unranks a service (quest items are always
+-- ranked).  Out-of-range ranks are clamped.  Returns true on a change.
+function YQB.SetAutomationRank(item, rank)
+    rank = tonumber(rank)
+    if not (IsAutomationItem(item) and rank) then return false end
+    if rank <= 0 and IsQuestItem(item) then return false end
+    local order = db.settings.runtime.automationOrder
+    for index, assigned in ipairs(order) do
+        if assigned == item then
+            table.remove(order, index)
+            break
+        end
+    end
+    if rank > 0 then table.insert(order, math.min(math.floor(rank), #order + 1), item) end
+    YQB.PersistDB()
+    if YQB.NPCPanel and YQB.NPCPanel.Refresh then pcall(YQB.NPCPanel.Refresh) end
+    return true
+end
+
+-- Whether the switch owning an item is on (disabled items stay in the list,
+-- greyed, and are skipped when the menu is handled).
+function YQB.IsAutomationItemEnabled(item)
+    local runtime = db.settings.runtime
+    if item == "turnIn" then return runtime.autoTurnIn == true end
+    if item == "accept" then return runtime.autoAccept == true end
+    return runtime.serviceShortcut == true
+end
+
 function YQB.IsProcessingPaused() return db.settings.runtime.paused == true end
 function YQB.IsAutoRejectEnabled() return not YQB.IsProcessingPaused() and db.settings.runtime.autoReject == true end
 function YQB.IsAutoAbandonEnabled() return not YQB.IsProcessingPaused() and db.settings.runtime.autoAbandon == true end
@@ -139,9 +239,10 @@ function YQB.GetProcessMode()
     return "notify"
 end
 
-local function NotifyProcessingChanged()
+local function NotifyProcessingChanged(wasPaused)
     db.settings.runtime.processMode = YQB.GetProcessMode()
     if YQB.OnModeChanged then YQB.OnModeChanged() end
+    if wasPaused ~= YQB.IsProcessingPaused() then YQB.CoreIntegration:RefreshEntryIcon() end
     YQB.NotifyCorePageChanged()
 end
 
@@ -179,15 +280,17 @@ end
 
 function YQB.SetProcessingOption(key, enabled)
     if not PROCESSING_KEYS[key] then return false end
+    local wasPaused = YQB.IsProcessingPaused()
     db.settings.runtime[key] = enabled == true
-    NotifyProcessingChanged()
+    NotifyProcessingChanged(wasPaused)
     return true
 end
 
 function YQB.SetProcessMode(mode)
     if mode == "paused" then return YQB.SetProcessingOption("paused", true) end
     if mode ~= "direct" and mode ~= "abandon" and mode ~= "notify" then return false end
+    local wasPaused = YQB.IsProcessingPaused()
     ApplyLegacyMode(db.settings.runtime, mode)
-    NotifyProcessingChanged()
+    NotifyProcessingChanged(wasPaused)
     return true
 end

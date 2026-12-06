@@ -178,10 +178,4 @@ check(#catalogView == 5 and catalogView[1].id == "money" and catalogView[2].id =
     and catalogView[3].id == "currency:10" and catalogView[4].id == "currency:77"
     and catalogView[5].id == "item:20", "native ID and item ID stay separate; items are deduplicated")
 check(catalogView[3].totalAllowed == false, "unknown native scope is not summed")
-local preferences = { ["currency:10"] = false }
-local selected = { ["currency:10"] = true, ["currency:77"] = false }
-local fields = YiboCurrency:BuildDisplayFields(catalogView, preferences, selected)
-check(fields[1].title == "gold" and not fields[3].defaultVisible and fields[3].previewVisible
-    and not fields[4].previewVisible and preferences["currency:10"] == false,
-    "field projection preserves independent choices")
 print("NativeDiscoverySpec passed")

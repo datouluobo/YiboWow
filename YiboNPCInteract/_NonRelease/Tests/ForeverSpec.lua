@@ -78,6 +78,20 @@ end
 
 local function CheckPreviewPause(result)
     local view, yqb = result.Core.AccountView, result.env.YNI
+    local entry = result.Core.Entry
+    local methods = getmetatable(result.env.UIParent).__index
+    methods.SetDesaturation = function(texture, amount) texture.desaturation = amount end
+    local originalChannels = entry:GetEntryChannels("yqb")
+    local barEnabled = entry:GetBuiltinBarSettings().enabled
+    entry:SetEntryChannel("yqb", "builtinBar", true)
+    entry:SetEntryChannel("yqb", "broker", true)
+    entry:SetBuiltinBarEnabled(true)
+    local broker = assert(result.env.LibStub("LibDataBroker-1.1"):GetDataObjectByName("YiboQuestBlocker"))
+    local barButton
+    for _, button in ipairs(result.Core.EntryBar.buttons) do
+        if button.entryID == "yqb" then barButton = button; break end
+    end
+    assert(barButton, "YNI should appear in the information bar")
     yqb.SetProcessingOption("autoReject", true)
     yqb.SetProcessingOption("autoAbandon", true)
     yqb.SetProcessingOption("paused", false)
@@ -89,16 +103,23 @@ local function CheckPreviewPause(result)
     view:RefreshPage()
     check(button:GetParent() == view.frame.titleBar and button:IsShown() and button.label:GetText() == ""
         and texture == "Interface\\TimeManager\\PauseButton", "hover title shows icon-only pause")
+    check(broker.icon:find("YiboNPCInteractIcon", 1, true) and not (barButton.pauseBadge and barButton.pauseBadge:IsShown()),
+        "enabled YNI has the original icon in both entry channels")
     button:GetScript("OnClick")(button)
     result.Flush()
     local runtime = yqb.GetRuntimeSettings()
     check(runtime.paused and runtime.autoReject and runtime.autoAbandon
         and not yqb.IsAutoRejectEnabled() and not yqb.IsAutoAbandonEnabled()
         and texture == "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up", "pause preserves choices and shows resume icon")
+    check(broker.icon:find("YiboNPCInteractBrokerPaused", 1, true)
+        and barButton.pauseBadge:IsShown() and barButton.icon.desaturation == 0.32,
+        "hover pause updates the Broker texture and information bar badge")
     button:GetScript("OnClick")(button)
     result.Flush()
     check(yqb.IsAutoRejectEnabled() and yqb.IsAutoAbandonEnabled()
         and texture == "Interface\\TimeManager\\PauseButton", "resume restores both enabled actions")
+    check(broker.icon:find("YiboNPCInteractIcon", 1, true) and not barButton.pauseBadge:IsShown()
+        and barButton.icon.desaturation == 0, "hover resume restores the original colors and Broker texture")
     view:HidePreview()
     view:Toggle("quest-blocker")
     result.Flush()
@@ -110,6 +131,13 @@ local function CheckPreviewPause(result)
     check(frame.pageTitleControl == button and button:IsShown() and button:GetParent() == frame.titleBar
         and point == "RIGHT" and relative == frame.controls and texture == "Interface\\TimeManager\\PauseButton",
         "main window shows the same pause button in its title bar after resume")
+    button:GetScript("OnClick")(button)
+    check(broker.icon:find("YiboNPCInteractBrokerPaused", 1, true) and barButton.pauseBadge:IsShown(),
+        "main window pause updates both entry channels")
+    button:GetScript("OnClick")(button)
+    entry:SetEntryChannel("yqb", "builtinBar", originalChannels.builtinBar)
+    entry:SetEntryChannel("yqb", "broker", originalChannels.broker)
+    entry:SetBuiltinBarEnabled(barEnabled)
 end
 
 -- Shared helpers for the 2026-12-02 footer/settings layout (no top toolbar,
@@ -199,6 +227,24 @@ local function CheckWidths(result, locale, client)
     result.Flush()
     local frame, instance = view.frame, view.frame.instances["quest-blocker"]
     local context = instance.context
+    local roster = {
+        { id = "test-short", name = "Li" },
+        { id = "test-long", name = "LongCharacterName" },
+        { id = "test-next", name = "Su" },
+    }
+    local _, widths = yqb.AccountPage.GetSurfaceMetrics({
+        characters = roster, scope = "realm:test", GetFieldVisible = function() return true end,
+    })
+    check(widths["test-short"] < widths["test-long"] and widths["test-short"] == widths["test-next"],
+        "each measured character column uses its own name " .. tag)
+    local budget = widths["test-short"] + widths["test-long"]
+    local function Width(character) return widths[character.id] end
+    local shown, info = view:GetColumnPageByWidth("test-npc-widths", "characters", roster, budget, 0, Width, "test-next")
+    check(info.page == 2 and #shown == 1 and shown[1] == roster[3], "initial page selects the current character " .. tag)
+    view:SetColumnPage("test-npc-widths", "characters", 1, 2)
+    shown, info = view:GetColumnPageByWidth("test-npc-widths", "characters", roster, budget, 0, Width, "test-next")
+    check(info.page == 1 and #shown == 2 and shown[1] == roster[1] and shown[2] == roster[2],
+        "an exact fit keeps both columns and preserves the selected page " .. tag)
     local inset = Theme:GetMatrixInsets(false)
     local surface = context.surfaceAvailableWidth
     local tableWidth = surface - inset.left - inset.right
@@ -299,6 +345,7 @@ local function CheckWidths(result, locale, client)
     local settings = OpenSettings(result)
     local panelWidth = settings:GetWidth()
     local settingsFit, widest, widestLabel, wrapped = true, 0, "", 0
+    local orderRowsChecked = 0
     for _, field in ipairs(settings.sectionOrder) do
         local section = settings[field]
         if Measure(Theme.Font.body, section.title:GetText()) > panelWidth - 24 then settingsFit = false end
@@ -319,8 +366,22 @@ local function CheckWidths(result, locale, client)
             if Measure(Theme.Font.body, section.label:GetText()) > section.label:GetWidth()
                 or section.dropdown:GetWidth() > panelWidth - 28 then settingsFit = false end
         end
+        -- Automation priority rows (2026-12-05): rank dropdown + label, the
+        -- quest rows with their own checkbox (24 px box and gap).
+        for _, row in ipairs(section.orderList or {}) do
+            local _, _, _, x, y = row.dropdown:GetPoint(1)
+            local labelRoom = row.toggle and row.toggle:GetWidth() - 24 or row.label:GetWidth()
+            orderRowsChecked = orderRowsChecked + 1
+            if Measure(Theme.Font.body, row.label:GetText()) > labelRoom
+                or (row.toggle and x + row.dropdown:GetWidth() + row.toggle:GetWidth() > panelWidth)
+                or Measure(Theme.Font.body, row.dropdown.label:GetText()) + 40 > row.dropdown:GetWidth()
+                or x + row.dropdown:GetWidth() > panelWidth or -y + row.dropdown:GetHeight() > section:GetHeight() then
+                settingsFit = false
+            end
+        end
     end
     check(settingsFit, "every settings title, checkbox, dropdown and button fits at minimum width " .. tag)
+    check(orderRowsChecked == 8, "all eight automation priority rows measured " .. tag)
     widthReport[#widthReport + 1] = string.format(
         "  %-12s window=%d nav=%d controls=%d surface=%d table=%d | footer %s | task %d (header %d) global %d (header %d) char %d x%d chars, %d fit | title %q %d/%d (bare title %d vs %d without button) | settings panel=%d widest check %d, %d wrapped, blocking cols=%d",
         tag, frame:GetWidth(), frame.nav:GetWidth(), windowControls, surface, tableWidth, toolbarUsed,
@@ -659,6 +720,14 @@ for _, line in ipairs(widthReport) do print(line) end
 local wrong = Boot("Mists", "enUS", { YiboNPCInteractForeverDB = { marker = "forever" } })
 check(not wrong.env.YNI.initialized and wrong.env.YiboNPCInteractForeverDB.marker == "forever"
     and wrong.counts.RegisterPage == 0, "wrong client does not initialize")
+
+local oldCore = Harness.Boot({
+    client = "Mists", coreRoot = "YiboCore", coreManifest = "YiboCore_Mists.toc",
+    addon = "YiboNPCInteract", addonRoot = "YiboNPCInteract", addonManifest = "YiboNPCInteract_Mists.toc",
+    afterCore = function(_, core) core.Capabilities._items["account-entry"] = 2 end,
+})
+check(not oldCore.env.YNI.initialized and not oldCore.env.YiboNPCInteractDB
+    and oldCore.counts.RegisterPage == 0, "Core without stateful business entry support stops before writing the store")
 
 for _, savedMode in ipairs({ "paused", "notify", "abandon", "direct" }) do
     local oldSave = { schemaVersion = 1, settings = { runtime = { processMode = savedMode } },

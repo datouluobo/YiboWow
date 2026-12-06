@@ -170,6 +170,12 @@ local function BrokerIcon(entry, paused)
     return paused and entry.pausedBrokerIcon or entry.icon
 end
 
+local function IsValidPauseIcon(definition)
+    return (definition.IsPaused == nil or type(definition.IsPaused) == "function")
+        and (definition.pausedBrokerIcon == nil or (type(definition.pausedBrokerIcon) == "string"
+            and definition.pausedBrokerIcon ~= "" and definition.IsPaused ~= nil))
+end
+
 function Entry:CreateBusinessBroker(entry)
     if not entry or entry.disabled or not self:GetEntryAvailability(entry.id) or not HasBroker(self:GetBusinessEntryMode(entry.id)) then return end
     local library = type(LibStub) == "table" and LibStub.GetLibrary and LibStub:GetLibrary("LibDataBroker-1.1", true)
@@ -275,6 +281,7 @@ function Entry:RegisterBusinessEntry(addonName, definition)
     if definition.resolvePageID ~= nil and type(definition.resolvePageID) ~= "function" then
         return nil, Core:Text("CORE.BUSINESS_ENTRY_RESOLVEPAGEID_MUST_BE_A_FUNCTION")
     end
+    if not IsValidPauseIcon(definition) then return nil, Core:Text("ENTRY.INVALID_PAUSE_ICON") end
     if definition.defaultMode ~= nil and not ENTRY_MODE_LABELS[definition.defaultMode] then
         return nil, Core:Text("CORE.INVALID_BUSINESS_ENTRY_DEFAULTMODE")
     end
@@ -312,6 +319,7 @@ function Entry:RegisterBusinessEntry(addonName, definition)
     entry.resolvePageID = definition.resolvePageID
     entry.text = definition.text or ("[Yibo] " .. definition.pageID)
     entry.icon = definition.icon or "Interface\\Icons\\INV_Misc_GroupLooking"
+    entry.IsPaused, entry.pausedBrokerIcon = definition.IsPaused, definition.pausedBrokerIcon
     entry.brokerName = brokerName
     entry.frameName = frameName
     entry.disabled = false
@@ -347,10 +355,9 @@ function Entry:RegisterSettingsEntry(addonName, definition)
     if type(addonName) ~= "string" or type(definition) ~= "table" or type(definition.id) ~= "string"
         or definition.id == "" or definition.id == "YiboCore" or type(definition.settingsPanelID) ~= "string"
         or type(definition.OnActivate) ~= "function" or type(definition.GetTooltip) ~= "function"
-        or (definition.IsPaused ~= nil and type(definition.IsPaused) ~= "function")
         or (definition.supportsBroker ~= nil and type(definition.supportsBroker) ~= "boolean")
-        or (definition.pausedBrokerIcon ~= nil and (type(definition.pausedBrokerIcon) ~= "string"
-            or definition.pausedBrokerIcon == "" or not definition.supportsBroker or not definition.IsPaused))
+        or not IsValidPauseIcon(definition)
+        or (definition.pausedBrokerIcon ~= nil and not definition.supportsBroker)
         or type(definition.defaultBuiltinBar) ~= "boolean" then
         return nil, Core:Text("ENTRY.INVALID_SETTINGS_ENTRY")
     end
@@ -751,9 +758,10 @@ function Entry:RefreshBuiltinBarIcon(id)
     RefreshEntryIcon(self, id, false)
 end
 
-function Entry:RefreshSettingsEntryIcon(id)
+function Entry:RefreshBusinessEntryIcon(id)
     RefreshEntryIcon(self, id, true)
 end
+Entry.RefreshSettingsEntryIcon = Entry.RefreshBusinessEntryIcon
 Core.Events:Register("ACCOUNT_VIEW_PAGE_REGISTERED", Entry, function(owner) owner:Refresh() end)
 Core.Events:Register("ACCOUNT_VIEW_PAGE_UNREGISTERED", Entry, function(owner) owner:Refresh() end)
 Core.Events:Register("SETTINGS_PANEL_CHANGED", Entry, function(owner, panelID)
@@ -761,7 +769,7 @@ Core.Events:Register("SETTINGS_PANEL_CHANGED", Entry, function(owner, panelID)
         if entry.settingsPanelID == panelID then owner:Refresh(); return end
     end
 end)
-Core.Capabilities:Register("account-entry", 2)
+Core.Capabilities:Register("account-entry", 3)
 Core.Capabilities:Register("builtin-entry-bar", 3)
 Core.Capabilities:Register("settings-entry", 4)
 

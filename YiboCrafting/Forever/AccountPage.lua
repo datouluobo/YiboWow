@@ -4,6 +4,11 @@ Addon.AccountPage = Page
 local ROW_HEIGHT = 34
 local catalogNames = {}
 
+local function HasSnapshot(character)
+    local record = Addon.Store.db.characters[character.id]
+    return record and next(record.professions) ~= nil or false
+end
+
 function Page:Fields()
     return {
         {id="profession", title=Addon:T("FOREVER.PROFESSION"), defaultVisible=true},
@@ -23,6 +28,36 @@ local function RecipeDetail(entry, characterID)
     if not (entry.observations and entry.observations[characterID]) then return end
     local fresh = Addon.Store:IsFresh(characterID, entry.professionID, entry.id)
     return Addon:T(fresh and "FOREVER.OBSERVED" or "FOREVER.OLD")
+end
+
+local function ObservedAt(entry, characterID)
+    local observation = entry.observations and entry.observations[characterID]
+    if observation and observation.observedAt > 0 then
+        return Addon:T("UI.OBSERVED_AT", date(Addon:T("FOREVER.OBSERVATION_DATE_FORMAT"), observation.observedAt))
+    end
+end
+
+function Page:OpenRecipeDetails(parent, context, entry, getState)
+    local details = Addon.RecipeDetails
+    Matrix:OpenDetails(parent, entry, {
+        context = context, getState = getState, observationText = ObservedAt,
+        materials = details:GetMaterials(entry), itemName = details.ItemName,
+        appendDetails = function(lines, unresolved, appendMaterials)
+            local unlearned = {}
+            for _, character in ipairs(context.characters) do
+                local time = getState(entry, character.id) == "unlearned" and ObservedAt(entry, character.id)
+                if time then
+                    local name = Core.Characters:FormatName(character, {realmMode=context.scope == "all" and "full" or "omit"})
+                    unlearned[#unlearned + 1] = Addon:T("UI.MANUFACTURER_OBSERVED", name, time)
+                end
+            end
+            if #unlearned > 0 then
+                lines[#lines + 1] = {kind="section", text=Addon:T("UI.HAS_UNLEARNED")}
+                for _, role in ipairs(unlearned) do lines[#lines + 1] = role end
+            end
+            details:AppendLines(lines, entry, unresolved, appendMaterials)
+        end,
+    })
 end
 
 local function BuildSnapshot(characters, observedOnly)
@@ -116,17 +151,19 @@ function Page:Create(parent)
         Changed()
     end)
     ui.toolbar = CreateFrame("Frame", nil, parent)
-    ui.search = Theme:CreateInput(ui.toolbar, {maxLetters=80, height=28, placeholder=Addon:T("FOREVER.SEARCH"),
-        OnChanged=Changed})
+    local function SearchChanged(text)
+        if ui.search:IsShown() and ui.search:GetText() == text then Changed() end
+    end
+    ui.search = Theme:CreateInput(ui.toolbar, {maxLetters=512, height=28, placeholder=Addon:T("FOREVER.SEARCH"),
+        OnSubmit=SearchChanged,
+        OnChanged=function(text)
+            if C_Timer and C_Timer.After then C_Timer.After(0.15, function() SearchChanged(text) end)
+            else SearchChanged(text) end
+        end})
     Theme:AttachClearButton(ui.search)
     ui.character = Theme:CreateDropdown(ui.toolbar, 136, nil, "character")
     ui.profession = Theme:CreateDropdown(ui.toolbar, 128)
-    ui.learning = Theme:CreateDropdown(ui.toolbar, 126, {
-        {value="all", label=Addon:T("UI.ALL_STATES")},
-        {value="learned", label=Addon:T("UI.LEARNED")},
-        {value="unlearned", label=Addon:T("UI.UNLEARNED")},
-        {value="unknown", label=Addon:T("FOREVER.MATRIX_UNKNOWN")},
-    })
+    ui.learning = Theme:CreateDropdown(ui.toolbar, 126, Matrix:StatusOptions("all"))
     ui.learning:SetValue("all")
     for _, dropdown in ipairs({ui.character, ui.profession, ui.learning}) do dropdown:SetOnValueChanged(Changed) end
     ui.footer = Theme:CreateText(parent, Theme.Font.assist, Theme.Colors.muted)
@@ -153,11 +190,13 @@ local function Layout(parent, ui, context, summary)
     ui.toolbar:SetPoint("TOPLEFT", inset, -top)
     ui.toolbar:SetPoint("TOPRIGHT", -inset, -top)
     local dropdownWidth = math.min(160, math.floor((width - 124 - gap * 3) / 3))
-    ui.search:SetWidth(width - dropdownWidth * 3 - gap * 3)
+    local statusWidth = Theme:GetIconTextColumnWidth(16, Theme.Font.body, Addon:T("UI.ACCOUNT_UNLEARNED"), 1)
+    local filterWidth = math.max(72, math.min(dropdownWidth, math.floor((width - 124 - gap * 3 - statusWidth) / 2)))
+    ui.search:SetWidth(width - filterWidth * 2 - statusWidth - gap * 3)
     ui.search:SetPoint("LEFT")
     local last = ui.search
     for _, dropdown in ipairs({ui.character, ui.profession, ui.learning}) do
-        dropdown:SetWidth(dropdownWidth)
+        dropdown:SetWidth(dropdown == ui.learning and statusWidth or filterWidth)
         dropdown:SetPoint("LEFT", last, "RIGHT", gap, 0)
         last = dropdown
     end
@@ -171,12 +210,9 @@ local function Layout(parent, ui, context, summary)
     return top + inset + step + 2 * Theme:GetPixelSize(ui.panel, 1)
 end
 
-local function CharacterColumnWidth(context, characters)
-    local nameWidth = Theme:GetCharacterMatrixColumnWidth(context, characters)
-    local statusWidth = Theme:GetCompactColumnWidth("", {
-        Addon:T("UI.LEARNED"), Addon:T("UI.UNLEARNED"), Addon:T("FOREVER.OBSERVED"), Addon:T("FOREVER.OLD"),
-    })
-    return math.max(nameWidth, statusWidth, Matrix:GetCharacterWidth())
+local function DetailWidth()
+    return math.max(Theme:MeasureText(Theme.Font.assist, Addon:T("FOREVER.OBSERVED")),
+        Theme:MeasureText(Theme.Font.assist, Addon:T("FOREVER.OLD"))) + Theme.Table.cellInset * 2
 end
 
 function Page:Refresh(parent, context)
@@ -204,9 +240,12 @@ function Page:Refresh(parent, context)
         return known and not known[entry.professionID] and "not-applicable" or "unknown"
     end
     local options, admitted = {{value="all", label=Addon:T("UI.ALL_CHARACTERS")}}, {}
+    local current = Core.Characters:GetCurrentID()
     for _, character in ipairs(context.characters) do
-        admitted[character.id] = true
-        options[#options + 1] = {value=character.id, label=Core.Characters:FormatName(character, {realmMode="full"}), class=character.class}
+        if context.preview or HasSnapshot(character) or character.id == current then
+            admitted[character.id] = true
+            options[#options + 1] = {value=character.id, label=Core.Characters:FormatName(character, {realmMode="full"}), class=character.class}
+        end
     end
     SetOptions(ui.character, options, admitted)
 
@@ -218,14 +257,19 @@ function Page:Refresh(parent, context)
 
     local characters = {}
     for _, character in ipairs(context.characters) do
-        if ui.character.value == "all" or ui.character.value == character.id then characters[#characters + 1] = character end
+        if admitted[character.id] and (ui.character.value == "all" or ui.character.value == character.id) then
+            characters[#characters + 1] = character
+        end
     end
     local status = ui.learning.value
     local filtered = Matrix:Filter(entries, characters, {
         profession = professions[ui.profession.value] and ui.profession.value,
         search = ui.search:GetText():match("^%s*(.-)%s*$"),
         status = status ~= "all" and status or nil,
-    }, RecipeState)
+        accountCharacters = context.characters,
+    }, RecipeState, nil, function(entry, query, itemID)
+        return Addon.RecipeDetails:MatchesProduct(entry, query, itemID)
+    end)
     local summary = {}
     local profile = Addon:GetProfessionProfile()
     if profile and profile.state == "known" then
@@ -255,30 +299,29 @@ function Page:Refresh(parent, context)
             Addon.RecipeDetails:Paint(row, entry, width, tagWidth, showRecipes)
         end,
         bindCells = function(row, entry)
-            Addon.RecipeDetails:Bind(row, showRecipes and entry or nil)
+            local openDetails = showRecipes and not context.preview and function()
+                self:OpenRecipeDetails(parent, context, entry, RecipeState)
+            end
+            Addon.RecipeDetails:Bind(row, showRecipes and entry or nil, openDetails)
         end,
         getState = RecipeState, getDetail = Visible("state") and RecipeDetail or nil,
-        minimumCharacterWidth = CharacterColumnWidth(context, characters),
+        detailWidth = Visible("state") and DetailWidth() or nil,
         professionName = function(id) return professions[id] end,
         emptyText = #entries == 0 and self:Status() or Addon:T("FOREVER.NO_MATCH"),
     })
+    Matrix:RefreshDetails(parent, entries, function(entry) self:OpenRecipeDetails(parent, context, entry, RecipeState) end)
 end
 
 function Page:Register()
-    local function HasSnapshot(character)
-        local record = Addon.Store.db.characters[character.id]
-        return record and next(record.professions) ~= nil or false
-    end
     local ok, err = Core.AccountView:RegisterPage(Addon.NAME, {
         id=Addon.PAGE_ID, columnPager=true, title=Addon:T("FOREVER.TITLE"), fields=self:Fields(),
         defaultEnabled=true, previewEnabled=true, scope={mode="realms"},
         HasCharacterSnapshot=HasSnapshot,
         GetEligibleCharacters=function(characters, context)
-            local result, current = {}, Core.Characters:GetCurrentID()
+            if not context.preview then return characters end
+            local result = {}
             for _, character in ipairs(characters) do
-                if HasSnapshot(character) or (not context.preview and character.id == current) then
-                    result[#result + 1] = character
-                end
+                if HasSnapshot(character) then result[#result + 1] = character end
             end
             return result
         end,
@@ -288,8 +331,18 @@ function Page:Register()
             Addon:NotifyChanged()
         end,
         GetSurfaceMetrics=function(context)
+            local detailWidth = context:GetFieldVisible("state") and DetailWidth() or nil
+            local characters, current = {}, Core.Characters:GetCurrentID()
+            if detailWidth or context:GetFieldVisible("learned") then
+                for _, character in ipairs(context.characters) do
+                    if context.preview or HasSnapshot(character) or character.id == current then
+                        characters[#characters + 1] = character
+                    end
+                end
+            end
+            local _, characterWidth = Matrix:GetRecipeCharacterWidths(context, characters, detailWidth)
             return {
-                minContentWidth=540, naturalContentWidth=math.max(600, Matrix:GetRecipeWidth() + CharacterColumnWidth(context, context.characters) * #context.characters + 24),
+                minContentWidth=540, naturalContentWidth=math.max(600, Matrix:GetRecipeWidth() + characterWidth + 24),
                 minContentHeight=context.preview and 200 or 337, naturalContentHeight=context.preview and 370 or 537,
                 horizontalOverflow="paginate", verticalOverflow="content",
             }

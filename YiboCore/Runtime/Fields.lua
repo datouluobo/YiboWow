@@ -50,7 +50,7 @@ function Fields:Register(owner, definition)
         minWidth = tonumber(definition.minWidth), maxWidth = tonumber(definition.maxWidth), gapAfter = tonumber(definition.gapAfter),
         defaultVisible = definition.defaultVisible == true, defaultPreviewVisible = definition.defaultPreviewVisible == true,
         align = definition.align == "RIGHT" and "RIGHT" or "LEFT", Read = definition.Read, Format = definition.Format,
-        GetIcon = definition.GetIcon, GetColor = definition.GetColor,
+        GetIcon = definition.GetIcon, GetTrailingIcons = definition.GetTrailingIcons, GetColor = definition.GetColor,
         -- Optional: IsApplicable(character) false for every row in a view
         -- hides the column there; GetTooltip(value, character) returns lines.
         IsApplicable = type(definition.IsApplicable) == "function" and definition.IsApplicable or nil,
