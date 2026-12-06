@@ -1,7 +1,48 @@
 local Addon = _G.YiboAutoOpen
 local Integration = {}; Addon.CoreIntegration = Integration
+
+function Integration:ToggleEnabled()
+    Addon:ToggleEnabled()
+    if self.entry then Addon.Core.Entry:RefreshSettingsEntryIcon(Addon.NAME) end
+    local panel = Addon.Settings.panel
+    if panel then
+        local refresh = panel.host.refreshPanel or panel.host.refreshPage
+        refresh()
+    end
+end
+
+function Integration:RegisterEntry()
+    if self.entry or not Addon.runtime.initialized then return end
+    local Core = Addon.Core
+    if not (Core:CheckAPIVersion(15) and Core:HasCapability("settings-entry", 4)
+        and Core:HasCapability("builtin-entry-bar", 1) and Core.Entry and Core.Entry.RegisterSettingsEntry
+        and Core.Entry.RefreshSettingsEntryIcon) then
+        Addon:NotifyIssue("core-entry-upgrade", Addon:T("CORE.ENTRY_UPGRADE_REQUIRED"))
+        return
+    end
+    local entry, err = Core.Entry:RegisterSettingsEntry(Addon.NAME, {
+        id = Addon.NAME,
+        settingsPanelID = Addon.NAME,
+        defaultBuiltinBar = true,
+        supportsBroker = true,
+        pausedBrokerIcon = "Interface\\AddOns\\YiboAutoOpen\\Media\\YiboAutoOpenBrokerPaused",
+        OnActivate = function() self:ToggleEnabled() end,
+        IsPaused = function() return not Addon.db.enabled end,
+        GetTooltip = function()
+            local summary = Addon.Settings:GetStatusSummary()
+            return {
+                summary,
+                Addon:T("ENTRY.LEFT_CLICK", Addon:T(Addon.db.enabled and "ACTION.PAUSE" or "ACTION.RESUME")),
+                Addon:T("ENTRY.RIGHT_CLICK"),
+            }
+        end,
+    })
+    if not entry then Addon:NotifyIssue("core-entry-register", Addon:T("CORE.ENTRY_FAILED", tostring(err))) end
+    self.entry = entry
+end
+
 function Integration:Initialize()
-    if self.initialized then return true end
+    if self.initialized then self:RegisterEntry(); return true end
     if Addon.Target and not Addon.Target.supported then return false end
     if Addon.Target and Addon.Target.requireCore and not Addon.runtime.initialized then return false end
     local Core = _G.YiboCore
@@ -27,6 +68,7 @@ function Integration:Initialize()
     })
     if not panel then Addon:NotifyIssue("core-panel", Addon:T("CORE.PANEL_FAILED", tostring(panelError))) end
     self.initialized = panel ~= nil
+    if panel then self:RegisterEntry() end
     if panel and Core.AccountView and Core.AccountView.activePageID == "settings" then
         Core.AccountView:RefreshNavigation()
         Core.AccountView:RefreshPage()

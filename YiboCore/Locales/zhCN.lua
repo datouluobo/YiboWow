@@ -562,6 +562,7 @@ Core.Locale:Register("YiboCore", "zh", {
 
 Core.Locale:Register("YiboCore", "zh", {
     ["ENTRY.INVALID_CHANNELS"] = "入口 defaultChannels 必须包含布尔通道值。",
+    ["ENTRY.INVALID_SETTINGS_ENTRY"] = "无法注册设置页入口。请检查入口定义和设置页所有者。",
     ["ENTRY.CHANNEL_MINIMAP"] = "小地图",
     ["ENTRY.CHANNEL_BROKER"] = "外部 Broker",
     ["ENTRY.CHANNEL_BUILTINBAR"] = "内置条",

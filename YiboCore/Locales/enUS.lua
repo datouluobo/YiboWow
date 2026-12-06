@@ -562,6 +562,7 @@ Core.Locale:Register("YiboCore", "en", {
 
 Core.Locale:Register("YiboCore", "en", {
     ["ENTRY.INVALID_CHANNELS"] = "Entry defaultChannels must contain boolean channel values.",
+    ["ENTRY.INVALID_SETTINGS_ENTRY"] = "Could not register the settings entry. Check its definition and settings panel owner.",
     ["ENTRY.CHANNEL_MINIMAP"] = "Minimap",
     ["ENTRY.CHANNEL_BROKER"] = "External Broker",
     ["ENTRY.CHANNEL_BUILTINBAR"] = "Built-in bar",

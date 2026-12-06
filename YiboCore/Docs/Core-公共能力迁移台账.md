@@ -782,6 +782,16 @@ Core 状态：**已提供（1.12.0 / API v13 起，语言服务仍兼容；当�
 
 2026-11-26 CAP-009：YiboAutoOpen 确认开包成功的详细提示复用现有双语资源入口（Mists 独立模式沿用本地资源例外，Core 路径维持 API13／localization:1）。YiboLegendary 的 `/yle test` 结果与 YiboQuestBlocker 的播报设置标签继续使用各自 owner 的中英文资源（API14／localization:1）。任务屏蔽开关复用 CAP-004 工作台与 Core 复选框，保存到既有 `filters.reportChat`。离线覆盖双语命令结果、开包模式与设置开关，客户端待验。其它提示、能力最低版本及接入状态沿用历史记录。
 
+2026-12-06 CAP-004／009：YiboAutoOpen 双端在原设置工作台复用 Core 主题按钮和悬停提示，替换启用复选框。按钮文本使用 YiboAutoOpen owner 双语资源。Core API13 和既有能力要求沿用。Mists 259 项／Forever 265 项设置集成通过，中英文游戏内显示及交互待验。[验收记录](../../YiboAutoOpen/Docs/Forever-容器取证与适配准备.md#2026-12-06-共用暂停恢复按钮)
+
+2026-12-06 CAP-004／009：Core 三目标共用入口新增 `settings-entry:1`（API15），承载无账号页的业务设置入口。YiboAutoOpen MoP／无限服已接入信息条和双语悬停，信息条另检查 `builtin-entry-bar:1`，原 API13 开包与设置仍可独立于该能力工作。入口专项 72 项、Core 信息条和设置工作台回归及统一构建预检通过，实机待验，记为部分接入。[入口接口](API-v13-入口三通道与内置条.md#设置页信息条入口api15settings-entry1) · [验收记录](../../YiboAutoOpen/Docs/Forever-容器取证与适配准备.md#2026-12-06-信息条与悬停)
+
+2026-12-06 CAP-004／009：`settings-entry:2` 允许设置入口声明暂停状态并请求就地更新，保留版本 1 的定义。YiboAutoOpen 双端已接入，升级提示复用中英文资源。126 项入口回归、16／24／32px 离线预览通过，游戏内角标待验，保持部分接入。[验收记录](../../YiboAutoOpen/Docs/Forever-容器取证与适配准备.md#2026-12-06-静态暂停角标)
+
+2026-12-06 CAP-004／009：`settings-entry:3` 允许设置入口声明独立 Broker 通道。YiboAutoOpen MoP／无限服已接入，双端继续复用同一摘要、Core 主题与 owner 双语提示。158 项入口回归、Core 信息条与设置工作台及构建预检通过。两端外部宿主显示及点击待实机，保持部分接入。[测试记录](../../YiboAutoOpen/Docs/Forever-容器取证与适配准备.md#2026-12-06-broker-入口补齐)
+
+2026-12-06 CAP-004／009：`settings-entry:4` 支持设置入口提供暂停态 Broker 贴图。Core 统一更新内置条及 LDB 属性；YiboAutoOpen 双端已接入，沿用 owner 双语提示。170 项入口断言覆盖首次发布、左右状态切换及 LDB `icon` 属性通知，外部宿主实机待验，保持部分接入。[测试记录](../../YiboAutoOpen/Docs/Forever-容器取证与适配准备.md#2026-12-06-broker-启停图标)
+
 本轮仅修改 Core 运行代码及直接关联测试夹具；业务源代码没有因语言服务新增而迁移，CAP-001～008 状态保持。模拟布局中的 Fixture 是测试数据，不登记为插件接入。
 
 2026-10-11 CAP-009：本轮 Core 入口／设置新增18对资源（总497对），继续 Core:Text 与统一会话语言，未涉及业务源码语言迁移；严格静态检查零缺失／未知／参数差异／硬编码，客户端待验收。

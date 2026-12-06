@@ -53,3 +53,17 @@ Core 常规设置自身可点击，直接显示语言与通用悬停内容；窗
 `builtin-entry-bar:3` 增加 `ReorderBuiltinBarEntry(id, targetID)`，将已选且可用的源入口移至目标入口的当前位置，返回 true 并保存刷新；未知、不可用或同一 ID 返回 false。未展示的保存 ID 继续保留，恢复后保持其排序槽位；v1/v2 方法继续兼容，API13 与 schema11 不变。Core 信息条直接拖拽图标调用此方法，限当前可见按钮，条外松开取消；拖拽不打开业务页面，下一次正常点击仍可打开。位置锁仅约束条的位置把手，图标调序不受影响。禁用／隐藏条取消进行中的图标拖拽。
 
 `GetBuiltinBarEntries()` 的 text 优先使用目标页面标题，否则使用注册入口文字，统一去掉颜色标记、前导 [Yibo] 和前导 Yibo技术名加连字符；Core 同样移除作者前缀。仅影响内置条名称及其调序下拉，不修改业务元数据、TOC 或历史文本。返回副本、稳定 ID、数据所有权保持。
+
+## 设置页信息条入口（API15，settings-entry:1）
+
+已接入业务先注册自身的设置页，再调用 `Core.Entry:RegisterSettingsEntry(owner, definition)`。调用方检查 Core 就绪、API15、`settings-entry:1` 和 `builtin-entry-bar:1`。定义包含稳定的 `id`、同一所有者的 `settingsPanelID`、布尔值 `defaultBuiltinBar`、无参数的 `OnActivate()` 和 `GetTooltip()`。后者返回 Core 主题提示所接受的文本行列表。无效定义、未注册或当前目标不可用的所有者、入口 ID 冲突返回 `nil, error`。
+
+Core 从设置页读取标题和图标，左键调用业务操作，右键打开对应设置。Core 锚定、刷新及关闭悬停，左键操作后重新读取已打开的提示。停用入口、关闭信息条或移除设置页会关闭该提示。入口只提供内置条开关，初始值只用于无已保存选择的入口。信息条总开关、顺序和外观沿用 Core 配置。设置页同一所有者重复注册不影响已保存的入口选择。
+
+YiboAutoOpen 使用此契约。业务插件负责自动开包的账号开关和当前角色背包队列，提示从原设置页的状态摘要读取，不新增角色快照或账号主页面。MoP 独立运行和双端已有设置继续适用，缺少该能力时提示升级并跳过信息条注册。
+
+`settings-entry:2` 增加可选的 `IsPaused()` 回调。仅在业务已被玩家关闭时返回 true。Core 读取状态，在原图标右下角绘制静态暂停标记并降低原图饱和度。业务状态变化后调用 `Core.Entry:RefreshBuiltinBarIcon(id)` 就地更新图标。未提供回调的入口沿用原外观，版本 1 的注册定义继续兼容。
+
+`settings-entry:3` 增加可选的布尔值 `supportsBroker`。声明 true 的设置入口可在「页面与入口」单独勾选 Broker，默认关闭；选中后以插件技术名注册 LibDataBroker launcher。Broker 与内置条复用点击回调和悬停数据，Core 支持宿主的 `OnEnter` 和 `OnTooltipShow` 两种接法。关闭 Broker 撤销已创建对象的交互，内置条选择单独保存。原设置入口定义继续兼容。
+
+`settings-entry:4` 允许同时声明 `supportsBroker` 和 `IsPaused` 的入口提供非空路径 `pausedBrokerIcon`。注册外部入口时按状态发布 LDB 的 `icon`；状态切换后，调用 `Core.Entry:RefreshSettingsEntryIcon(id)` 同步更新内置条和已启用的 Broker。未提供暂停贴图的 Broker 沿用原图，`RefreshBuiltinBarIcon` 仍只更新内置条。YiboAutoOpen 双端要求版本 4 来注册入口，设置页和基础开包仍使用原有门槛。

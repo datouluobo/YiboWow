@@ -2,6 +2,50 @@ local Core = _G.YiboCore
 local Bar = { buttons = {}, page = 1 }
 Core.EntryBar = Bar
 local Theme = Core.UITheme
+
+local function SetIconPaused(button, paused)
+    local badge = button.pauseBadge
+    if not paused and not badge then return end
+    button.icon:SetDesaturation(paused and 0.32 or 0)
+    if not paused then badge:Hide(); return end
+
+    if not badge then
+        badge = CreateFrame("Frame", nil, button)
+        badge:SetPoint("BOTTOMRIGHT", button.icon, "BOTTOMRIGHT")
+        local background = badge:CreateTexture(nil, "BACKGROUND")
+        background:SetAllPoints()
+        background:SetColorTexture(unpack(Theme.Colors.bg, 1, 3))
+        badge.left = badge:CreateTexture(nil, "ARTWORK")
+        badge.right = badge:CreateTexture(nil, "ARTWORK")
+        badge.left:SetColorTexture(unpack(Theme.Colors.text, 1, 3))
+        badge.right:SetColorTexture(unpack(Theme.Colors.text, 1, 3))
+        button.pauseBadge = badge
+    end
+
+    local size = button.icon:GetWidth()
+    local width = math.max(2, math.floor(size / 12))
+    local height = math.max(5, math.floor(size / 4))
+    local gap = math.max(1, math.floor(size / 16))
+    local padding = size >= 24 and 2 or 1
+    badge:SetSize(2 * width + gap + 2 * padding, height + 2 * padding)
+    badge.left:SetSize(width, height)
+    badge.right:SetSize(width, height)
+    badge.left:ClearAllPoints()
+    badge.right:ClearAllPoints()
+    badge.left:SetPoint("LEFT", padding, 0)
+    badge.right:SetPoint("RIGHT", -padding, 0)
+    badge:Show()
+end
+
+function Bar:RefreshIconState(id, paused)
+    for _, button in ipairs(self.buttons) do
+        if button.entryID == id and button:IsShown() then
+            SetIconPaused(button, paused)
+            return
+        end
+    end
+end
+
 function Bar:EnsureFrame()
     if self.frame then return self.frame end
     local frame = CreateFrame("Frame", "YiboCoreEntryBar", UIParent, "BackdropTemplate")
@@ -117,6 +161,7 @@ function Bar:Refresh()
         button.entryID=entry.id;button:SetSize(item.width,settings.iconSize)
         button:ClearAllPoints();button:SetPoint("TOPLEFT",item.x,-item.y)
         button.icon:SetSize(settings.iconSize,settings.iconSize);button.icon:SetTexture(entry.icon)
+        SetIconPaused(button, entry.paused)
         button.label:SetText(entry.text);button.label:SetShown(settings.showNames);button:Show()
     end
     local owner=Core.Entry.previewOwner

@@ -33,6 +33,11 @@ local function EntrySettings()
     return view.entry
 end
 
+local function OwnedSettingsPanel(id, addonName)
+    local panel = Core.SettingsRegistry._panels[id]
+    if panel and panel.addonName == addonName then return panel end
+end
+
 local function HasBroker(mode)
     return mode == "broker" or mode == "both"
 end
@@ -80,6 +85,10 @@ function Entry:GetBusinessEntryByPageID(pageID)
 end
 
 function Entry:CycleBusinessEntryMode(entryID)
+    local entry = self.businessEntries[entryID]
+    if entry and entry.settingsPanelID then
+        return self:SetEntryChannel(entryID, "broker", not self:GetEntryChannels(entryID).broker)
+    end
     local current = self:GetBusinessEntryMode(entryID)
     local nextIndex = 1
     for index, mode in ipairs(ENTRY_MODES) do
@@ -157,6 +166,10 @@ local function HideBrokerTooltip(tooltip)
     if tooltip.Hide then tooltip:Hide() end
 end
 
+local function BrokerIcon(entry, paused)
+    return paused and entry.pausedBrokerIcon or entry.icon
+end
+
 function Entry:CreateBusinessBroker(entry)
     if not entry or entry.disabled or not self:GetEntryAvailability(entry.id) or not HasBroker(self:GetBusinessEntryMode(entry.id)) then return end
     local library = type(LibStub) == "table" and LibStub.GetLibrary and LibStub:GetLibrary("LibDataBroker-1.1", true)
@@ -172,7 +185,7 @@ function Entry:CreateBusinessBroker(entry)
     broker.yiboCoreEntryID = entry.id
     broker.type = "launcher"
     broker.text = entry.text
-    broker.icon = entry.icon
+    broker.icon = BrokerIcon(entry, entry.pausedBrokerIcon and entry.IsPaused())
     broker.yiboCoreEntryDisabled = nil
     broker.yiboCoreEntryID = entry.id
     broker.OnClick = function(_, button) Entry:HandleEntryClick(entry.id, button) end
@@ -180,7 +193,11 @@ function Entry:CreateBusinessBroker(entry)
     broker.OnLeave = function() Entry:SchedulePreviewClose() end
     broker.OnTooltipShow = function(tooltip)
         local anchor = tooltip and tooltip.GetOwner and tooltip:GetOwner()
-        if Entry:ShowEntryPreview(entry.id, anchor, "broker") then HideBrokerTooltip(tooltip) end
+        if entry.settingsPanelID then
+            Entry:ShowEntryPreview(entry.id, anchor, "broker", tooltip)
+        elseif Entry:ShowEntryPreview(entry.id, anchor, "broker") then
+            HideBrokerTooltip(tooltip)
+        end
     end
 end
 
@@ -270,6 +287,9 @@ function Entry:RegisterBusinessEntry(addonName, definition)
     local page = Core.AccountView and Core.AccountView._pages[definition.pageID]
     if not page then return nil, Core:Text("CORE.ENTRY_TARGET_PAGE_DOES_NOT_EXIST") .. definition.pageID end
     if page.addonName ~= addonName then return nil, Core:Text("CORE.ENTRIES_MAY_ONLY_BIND_TO_PAGES_OWNED") end
+    if self.businessEntries[definition.id] and self.businessEntries[definition.id].settingsPanelID then
+        return nil, Core:Text("ENTRY.INVALID_SETTINGS_ENTRY")
+    end
     local entryClaim, claimError = Core:ClaimResource("entry", definition.id, addonName)
     if not entryClaim then return nil, claimError end
     local brokerName = BrokerName(addonName, definition)
@@ -323,6 +343,47 @@ function Entry:RegisterBusinessEntry(addonName, definition)
     return entry
 end
 
+function Entry:RegisterSettingsEntry(addonName, definition)
+    if type(addonName) ~= "string" or type(definition) ~= "table" or type(definition.id) ~= "string"
+        or definition.id == "" or definition.id == "YiboCore" or type(definition.settingsPanelID) ~= "string"
+        or type(definition.OnActivate) ~= "function" or type(definition.GetTooltip) ~= "function"
+        or (definition.IsPaused ~= nil and type(definition.IsPaused) ~= "function")
+        or (definition.supportsBroker ~= nil and type(definition.supportsBroker) ~= "boolean")
+        or (definition.pausedBrokerIcon ~= nil and (type(definition.pausedBrokerIcon) ~= "string"
+            or definition.pausedBrokerIcon == "" or not definition.supportsBroker or not definition.IsPaused))
+        or type(definition.defaultBuiltinBar) ~= "boolean" then
+        return nil, Core:Text("ENTRY.INVALID_SETTINGS_ENTRY")
+    end
+    local panel = OwnedSettingsPanel(definition.settingsPanelID, addonName)
+    local existing = self.businessEntries[definition.id]
+    if not panel or not Core.Addons:IsAvailable(addonName) or (existing and not existing.settingsPanelID) then
+        return nil, Core:Text("ENTRY.INVALID_SETTINGS_ENTRY")
+    end
+    local claim, err = Core:ClaimResource("entry", definition.id, addonName)
+    if not claim then return nil, err end
+    if definition.supportsBroker then
+        local brokerClaim, brokerError = Core:ClaimResource("broker", addonName, addonName)
+        if not brokerClaim then
+            if not existing then Core.Registry:ReleaseResource("entry", definition.id, addonName) end
+            return nil, brokerError
+        end
+    end
+
+    local entry = existing or { id = definition.id, addonName = addonName }
+    entry.settingsPanelID = panel.id
+    entry.text, entry.icon = panel.title, panel.icon or "Interface\\Icons\\INV_Misc_GroupLooking"
+    entry.OnActivate, entry.GetTooltip = definition.OnActivate, definition.GetTooltip
+    entry.IsPaused = definition.IsPaused
+    entry.pausedBrokerIcon = definition.pausedBrokerIcon
+    entry.supportsBroker, entry.brokerName = definition.supportsBroker, addonName
+    entry.defaultChannels = { minimap = false, broker = false, builtinBar = definition.defaultBuiltinBar }
+    local channels = EntrySettings().businessChannels
+    if channels[entry.id] == nil then channels[entry.id] = Core.Defaults:Copy(entry.defaultChannels) end
+    self.businessEntries[entry.id] = entry
+    self:Refresh()
+    return entry
+end
+
 function Entry:UnregisterEntriesForPage(pageID)
     for entryID, entry in pairs(self.businessEntries) do
         if entry.pageID == pageID then
@@ -341,7 +402,9 @@ end
 function Entry:GetRegisteredBusinessEntries()
     local entries = {}
     for _, entry in pairs(self.businessEntries) do
-        if not entry.disabled then entries[#entries + 1] = entry end
+        if not entry.disabled and (not entry.settingsPanelID or self:GetEntryAvailability(entry.id)) then
+            entries[#entries + 1] = entry
+        end
     end
     table.sort(entries, function(left, right)
         if left.addonName ~= right.addonName then return left.addonName < right.addonName end
@@ -350,11 +413,13 @@ function Entry:GetRegisteredBusinessEntries()
     return entries
 end
 
-HidePreview = function(navigating)
+HidePreview = function(navigating, keepTooltip)
     Entry.previewToken = (Entry.previewToken or 0) + 1
     Entry:StopPreviewWatch()
+    local externalTooltip = Entry.previewOwner and Entry.previewOwner.externalTooltip
     Entry.previewOwner = nil
-    GameTooltip:Hide()
+    if externalTooltip and externalTooltip ~= GameTooltip and externalTooltip ~= keepTooltip then externalTooltip:Hide() end
+    if GameTooltip ~= keepTooltip then GameTooltip:Hide() end
     if Core.AccountView then
         local close = navigating and Core._private and Core._private.HidePreviewForNavigation
         if close then close() else Core.AccountView:HidePreview() end
@@ -450,6 +515,8 @@ function Entry:StartPreviewWatch()
 end
 
 function Entry:SchedulePreviewClose()
+    local owner = self.previewOwner
+    if owner and (owner.tooltipAnchor or owner.externalTooltip) then HidePreview(); return end
     local now = GetTime and GetTime() or 0
     self.previewToken = (self.previewToken or 0) + 1
     local token = self.previewToken
@@ -561,11 +628,21 @@ Core.Events:Register("PLAYER_LOGIN", Entry, function(owner) owner:Initialize() e
 local function Settings() return EntrySettings() end
 function Entry:GetEntryChannels(id)
     local s = Settings()
-    return Core.Defaults:Copy(id == "YiboCore" and s.coreChannels or s.businessChannels[id] or Core.EntryConfig:FromMode("none"))
+    local channels = Core.Defaults:Copy(id == "YiboCore" and s.coreChannels or s.businessChannels[id] or Core.EntryConfig:FromMode("none"))
+    local entry = self.businessEntries[id]
+    if entry and entry.settingsPanelID then
+        channels.minimap = false
+        if not entry.supportsBroker then channels.broker = false end
+    end
+    return channels
 end
 function Entry:SetEntryChannel(id, channel, enabled)
     if channel ~= "minimap" and channel ~= "broker" and channel ~= "builtinBar" then return false end
     if type(id) ~= "string" or id == "" or type(enabled) ~= "boolean" then return false end
+    local entry = self.businessEntries[id]
+    if entry and entry.settingsPanelID and (channel == "minimap" or (channel == "broker" and not entry.supportsBroker)) then
+        return false
+    end
     local c = self:GetEntryChannels(id); c[channel] = enabled
     local s = Settings()
     if id == "YiboCore" then s.coreChannels = c else s.businessChannels[id] = c end
@@ -595,17 +672,33 @@ function Entry:GetEntryAvailability(id)
     if id == "YiboCore" then return Core.AccountView ~= nil end
     local entry = self.businessEntries[id]
     if not entry or entry.disabled then return false end
+    if entry.settingsPanelID then
+        return Core.Addons:IsAvailable(entry.addonName) and OwnedSettingsPanel(entry.settingsPanelID, entry.addonName) ~= nil
+    end
     local page = Core.AccountView._pages[ResolveBusinessPageID(entry)]
     return page ~= nil and Core.AccountView._internal.PageEnabled(page)
 end
 function Entry:HandleEntryClick(id, button)
     if not self:GetEntryAvailability(id) then return false end
+    local entry = self.businessEntries[id]
+    if entry and entry.settingsPanelID then
+        if button == "RightButton" then
+            self:CloseEntryPreview()
+            return Core.AccountView:ShowSettings("addon-settings:" .. entry.settingsPanelID)
+        end
+        if button ~= "LeftButton" then return false end
+        entry.OnActivate()
+        local owner = self.previewOwner
+        if owner and owner.id == id and (owner.tooltipAnchor or owner.externalTooltip) then
+            self:ShowEntryPreview(id, owner.tooltipAnchor, owner.source, owner.externalTooltip)
+        end
+        return true
+    end
     HidePreview(true)
     if button == "RightButton" then
         if id == "YiboCore" then
             Core.AccountView:ShowSettings("entries")
         else
-            local entry = self.businessEntries[id]
             Core.AccountView:ShowSettings(ResolveBusinessPageID(entry))
         end
     else
@@ -621,7 +714,14 @@ function Entry:GetBuiltinBarEntries()
     local result = {}
     if self:GetEntryChannels("YiboCore").builtinBar then result[1] = {id="YiboCore",addonName="",text=BarName(Core:Text("CORE.YIBO_ACCOUNT_OVERVIEW")),icon="Interface\\AddOns\\YiboCore\\Media\\YiboCoreIcon"} end
     for _, entry in pairs(self.businessEntries) do
-        if self:GetEntryChannels(entry.id).builtinBar and self:GetEntryAvailability(entry.id) then result[#result+1] = {id=entry.id,addonName=entry.addonName,text=BarName((Core.AccountView._pages[ResolveBusinessPageID(entry)] or {}).title or entry.text),icon=entry.icon} end
+        if self:GetEntryChannels(entry.id).builtinBar and self:GetEntryAvailability(entry.id) then
+            local page = Core.AccountView._pages[ResolveBusinessPageID(entry)]
+            result[#result + 1] = {
+                id = entry.id, addonName = entry.addonName,
+                text = BarName(page and page.title or entry.text), icon = entry.icon,
+                paused = entry.IsPaused and entry.IsPaused() == true,
+            }
+        end
     end
     local ranks = {}
     for index,id in ipairs(Settings().bar.order) do ranks[id]=index end
@@ -636,14 +736,57 @@ function Entry:GetBuiltinBarEntries()
     end)
     return result
 end
+
+local function RefreshEntryIcon(self, id, includeBroker)
+    local entry = self.businessEntries[id]
+    if not (entry and entry.IsPaused and self:GetEntryAvailability(id)) then return end
+    local paused = entry.IsPaused() == true
+    Core.EntryBar:RefreshIconState(id, paused)
+    if includeBroker and entry.broker and not entry.broker.yiboCoreEntryDisabled then
+        entry.broker.icon = BrokerIcon(entry, paused)
+    end
+end
+
+function Entry:RefreshBuiltinBarIcon(id)
+    RefreshEntryIcon(self, id, false)
+end
+
+function Entry:RefreshSettingsEntryIcon(id)
+    RefreshEntryIcon(self, id, true)
+end
 Core.Events:Register("ACCOUNT_VIEW_PAGE_REGISTERED", Entry, function(owner) owner:Refresh() end)
 Core.Events:Register("ACCOUNT_VIEW_PAGE_UNREGISTERED", Entry, function(owner) owner:Refresh() end)
+Core.Events:Register("SETTINGS_PANEL_CHANGED", Entry, function(owner, panelID)
+    for _, entry in pairs(owner.businessEntries) do
+        if entry.settingsPanelID == panelID then owner:Refresh(); return end
+    end
+end)
 Core.Capabilities:Register("account-entry", 2)
 Core.Capabilities:Register("builtin-entry-bar", 3)
+Core.Capabilities:Register("settings-entry", 4)
 
-function Entry:ShowEntryPreview(id, anchor, source)
+function Entry:ShowEntryPreview(id, anchor, source, externalTooltip)
     if not self:GetEntryAvailability(id) then return false end
-    local pageID = id ~= "YiboCore" and ResolveBusinessPageID(self.businessEntries[id]) or nil
+    local entry = self.businessEntries[id]
+    if entry and entry.settingsPanelID then
+        if source == "broker" then
+            if not self:GetEntryChannels(id).broker then return false end
+            if not externalTooltip then anchor = ResolveAnchor(anchor) end
+        elseif source ~= "builtinBar" then
+            return false
+        end
+        if not (anchor or externalTooltip) then return false end
+        HidePreview(false, externalTooltip)
+        local lines = entry.GetTooltip()
+        if externalTooltip then
+            Core.UITheme:FillTooltip(externalTooltip, entry.text, lines)
+        elseif not Core.UITheme:ShowTooltip(anchor, entry.text, lines, "ANCHOR_BOTTOM") then
+            return false
+        end
+        self.previewOwner = { id = id, source = source, tooltipAnchor = anchor, externalTooltip = externalTooltip }
+        return true
+    end
+    local pageID = id ~= "YiboCore" and ResolveBusinessPageID(entry) or nil
     local page = pageID and Core.AccountView._pages[pageID] or Core.AccountView:GetPreviewPage()
     local frame = Core.AccountView.frame
     if not page or not page.previewEnabled or (frame and frame:IsShown() and not frame.preview and not EntrySettings().showPreviewWhileMainWindowOpen) then

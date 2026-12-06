@@ -3,6 +3,15 @@ local Settings = {}; Addon.Settings = Settings
 local function Text(parent, size, color) return _G.YiboCore.UITheme:CreateText(parent, size, color, "LEFT") end
 local DELETE_POPUP = "YIBOAUTOOPEN_DELETE_CATALOG_ITEM"
 local DELETE_CONFIRM_SOURCE_POPUP = "YIBOAUTOOPEN_DELETE_CONFIRM_SOURCE"
+
+function Settings:GetStatusSummary()
+    local state, reason = Addon.Queue:GetStatus()
+    local quarantined = 0
+    for _ in pairs(Addon.runtime.quarantined) do quarantined = quarantined + 1 end
+    local catalogued = Addon.BagAdapter:CountCatalogued(Addon.db.catalog.entries)
+    return Addon:T("STATUS.SUMMARY", Addon:StatusText(state, reason), catalogued, quarantined), quarantined
+end
+
 StaticPopupDialogs[DELETE_POPUP] = {
     text = Addon:T("CONFIRM.DELETE_ITEM"),
     button1 = Addon:T("ACTION.DELETE"), button2 = Addon:T("ACTION.CANCEL"), timeout = 0, whileDead = true, hideOnEscape = true,
@@ -24,7 +33,26 @@ function Settings:CreatePanel(parent, host)
     local panel = parent.autoOpenSettingsPanel
     if not panel then
         panel = CreateFrame("Frame", nil, parent); parent.autoOpenSettingsPanel = panel; panel:SetPoint("TOPLEFT"); panel:SetPoint("TOPRIGHT"); panel.checks, panel.rows = {}, {}
-        panel.status = Text(panel, theme.Font.meta, colors.muted); panel.status:SetPoint("TOPLEFT", 12, -8)
+        panel.pauseButton = theme:CreateButton(panel, 28, "", "secondary")
+        panel.pauseButton:SetPoint("TOPRIGHT", -12, 0)
+        local icon = panel.pauseButton:CreateTexture(nil, "ARTWORK")
+        icon:SetSize(12, 13)
+        icon:SetPoint("CENTER")
+        icon:SetDesaturated(true)
+        icon:SetBlendMode("ADD")
+        panel.pauseButton.icon = icon
+        panel.pauseButton:SetScript("OnClick", function()
+            Addon.CoreIntegration:ToggleEnabled()
+        end)
+        panel.pauseButton:HookScript("OnEnter", function(self)
+            local enabled = Addon.db.enabled
+            theme:ShowTooltip(self, Addon:T(enabled and "ACTION.PAUSE" or "ACTION.RESUME"),
+                { Addon:T(enabled and "TOOLTIP.PAUSE" or "TOOLTIP.PAUSED") })
+        end)
+        panel.pauseButton:HookScript("OnLeave", function() GameTooltip:Hide() end)
+        panel.status = Text(panel, theme.Font.meta, colors.muted)
+        panel.status:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -8)
+        panel.status:SetPoint("TOPRIGHT", panel.pauseButton, "TOPLEFT", -8, -8)
         panel.spaceLabel = Text(panel, theme.Font.meta, colors.muted)
         panel.space = theme:CreateInput(panel, { width = 64, height = 22, numeric = true, OnSubmit = function(_, c) if c.onSubmit then c.onSubmit(c) end end, OnFocus = function(focused, c) if not focused and c.onBlur then c.onBlur(c) end end }); panel.space:SetSize(64, 22); panel.space:SetAutoFocus(false)
         panel.mode = theme:CreateDropdown(panel, 160, { { value="silent", label=Addon:T("MODE.SILENT") }, { value="issues", label=Addon:T("MODE.ISSUES") }, { value="verbose", label=Addon:T("MODE.VERBOSE") } })
@@ -42,9 +70,8 @@ function Settings:CreatePanel(parent, host)
         panel.recentSourceHeader = Text(panel, theme.Font.meta, colors.text)
         panel.recentSourceRows = {}
         panel.refresh = theme:CreateButton(panel, 80, Addon:T("ACTION.REFRESH"), "secondary")
-        panel.checks[1] = host.createCheckbox(panel, Addon:T("SETTING.ENABLED")); panel.checks[1]:SetWidth(200)
-        panel.checks[2] = host.createCheckbox(panel, Addon:T("SETTING.LOGIN")); panel.checks[2]:SetWidth(260)
-        panel.checks[3] = host.createCheckbox(panel, Addon:T("SETTING.CURSOR")); panel.checks[3]:SetWidth(300)
+        panel.checks[1] = host.createCheckbox(panel, Addon:T("SETTING.LOGIN")); panel.checks[1]:SetWidth(260)
+        panel.checks[2] = host.createCheckbox(panel, Addon:T("SETTING.CURSOR")); panel.checks[2]:SetWidth(300)
         panel.itemInfoEvents = CreateFrame("Frame")
         panel.itemInfoEvents:RegisterEvent("GET_ITEM_INFO_RECEIVED")
         panel.itemInfoEvents:SetScript("OnEvent", function(_, _, itemID, success)
@@ -66,13 +93,12 @@ function Settings:CreatePanel(parent, host)
         frame:ClearAllPoints(); frame:SetPoint(point, relativeTo, relativePoint, x, y)
     end
     if medium then
-        panel.checks[1]:SetWidth(200); panel.checks[2]:SetWidth(260); panel.checks[3]:SetWidth(300)
+        panel.checks[1]:SetWidth(260); panel.checks[2]:SetWidth(300)
     end
     if compact then
         Anchor(panel.checks[1], "TOPLEFT", panel, "TOPLEFT", 12, -34)
-        Anchor(panel.checks[2], "TOPLEFT", panel, "TOPLEFT", 220, -34)
         Anchor(panel.confirmHeader, "TOPLEFT", panel, "TOPLEFT", 12, -62)
-        Anchor(panel.checks[3], "TOPLEFT", panel, "TOPLEFT", 12, -82)
+        Anchor(panel.checks[2], "TOPLEFT", panel, "TOPLEFT", 12, -82)
         Anchor(panel.spaceLabel, "TOPLEFT", panel, "TOPLEFT", 12, -110)
         Anchor(panel.space, "LEFT", panel.spaceLabel, "RIGHT", 8, 0)
         Anchor(panel.mode, "TOPLEFT", panel, "TOPLEFT", 250, -100)
@@ -89,9 +115,8 @@ function Settings:CreatePanel(parent, host)
         -- control rows even when it is not wide enough for the two-row form.
         -- Keep the checkboxes together so the business controls start higher.
         Anchor(panel.checks[1], "TOPLEFT", panel, "TOPLEFT", 12, -34)
-        Anchor(panel.checks[2], "TOPLEFT", panel, "TOPLEFT", 220, -34)
         Anchor(panel.confirmHeader, "TOPLEFT", panel, "TOPLEFT", 12, -62)
-        Anchor(panel.checks[3], "TOPLEFT", panel, "TOPLEFT", 12, -82); panel.checks[3]:SetWidth(300)
+        Anchor(panel.checks[2], "TOPLEFT", panel, "TOPLEFT", 12, -82)
         Anchor(panel.spaceLabel, "TOPLEFT", panel, "TOPLEFT", 12, -110)
         Anchor(panel.space, "LEFT", panel.spaceLabel, "RIGHT", 8, 0)
         Anchor(panel.mode, "TOPLEFT", panel, "TOPLEFT", 300, -100)
@@ -104,32 +129,37 @@ function Settings:CreatePanel(parent, host)
         Anchor(panel.refresh, "TOPRIGHT", panel, "TOPRIGHT", -12, -188)
         panel.listTop = 224
     else
-        for index, check in ipairs(panel.checks) do
-            check:SetWidth(math.max(1, availableWidth - 24))
-            Anchor(check, "TOPLEFT", panel, "TOPLEFT", 12, index == 3 and -104 or -34 - (index - 1) * 26)
-        end
-        Anchor(panel.confirmHeader, "TOPLEFT", panel, "TOPLEFT", 12, -86)
-        Anchor(panel.spaceLabel, "TOPLEFT", panel, "TOPLEFT", 12, -134)
+        for _, check in ipairs(panel.checks) do check:SetWidth(math.max(1, availableWidth - 24)) end
+        Anchor(panel.checks[1], "TOPLEFT", panel, "TOPLEFT", 12, -34)
+        Anchor(panel.confirmHeader, "TOPLEFT", panel, "TOPLEFT", 12, -62)
+        Anchor(panel.checks[2], "TOPLEFT", panel, "TOPLEFT", 12, -80)
+        Anchor(panel.spaceLabel, "TOPLEFT", panel, "TOPLEFT", 12, -110)
         Anchor(panel.space, "LEFT", panel.spaceLabel, "RIGHT", 8, 0)
-        Anchor(panel.mode, "TOPLEFT", panel, "TOPLEFT", 12, -160)
+        Anchor(panel.mode, "TOPLEFT", panel, "TOPLEFT", 12, -136)
         Anchor(panel.retry, "LEFT", panel.mode, "RIGHT", 10, 0)
         local dropWidth = math.min(180, math.floor(availableWidth * 0.36))
-        Anchor(panel.add, "TOPLEFT", panel, "TOPLEFT", 12, -198)
+        Anchor(panel.add, "TOPLEFT", panel, "TOPLEFT", 12, -174)
         panel.add:SetWidth(math.max(1, availableWidth - dropWidth - 100))
         Anchor(panel.addButton, "LEFT", panel.add, "RIGHT", 8, 0)
         Anchor(panel.drop, "LEFT", panel.addButton, "RIGHT", 8, 0); panel.drop:SetWidth(math.max(1, dropWidth))
-        Anchor(panel.message, "TOPLEFT", panel, "TOPLEFT", 12, -230)
-        Anchor(panel.catalog, "TOPLEFT", panel, "TOPLEFT", 12, -265)
-        Anchor(panel.refresh, "TOPRIGHT", panel, "TOPRIGHT", -12, -253)
-        panel.listTop = 293
+        Anchor(panel.message, "TOPLEFT", panel, "TOPLEFT", 12, -206)
+        Anchor(panel.catalog, "TOPLEFT", panel, "TOPLEFT", 12, -241)
+        Anchor(panel.refresh, "TOPRIGHT", panel, "TOPRIGHT", -12, -229)
+        panel.listTop = 269
     end
     panel.confirmHeader:SetText(Addon:T("SETTING.CONFIRM"))
-    panel.status:SetWidth(math.max(1, availableWidth - 24)); panel.status:SetWordWrap(false)
+    panel.status:SetWordWrap(false)
     panel.message:SetWidth(math.max(1, availableWidth - 24)); panel.message:SetWordWrap(false)
     local function Refresh() host.refreshPage() end
-    panel.checks[1]:SetChecked(Addon.db.enabled); panel.checks[1]:SetScript("OnClick", function(c) Addon.db.enabled = not c:GetChecked(); if not Addon.db.enabled then Addon.Queue:Clear() else Addon:Refresh() end; Refresh() end)
-    panel.checks[2]:SetChecked(Addon.db.scanExistingOnLogin); panel.checks[2]:SetScript("OnClick", function(c) Addon.db.scanExistingOnLogin = not c:GetChecked(); Refresh() end)
-    panel.checks[3]:SetChecked(Addon.db.bindConfirmFollowCursor); panel.checks[3]:SetScript("OnClick", function(c) Addon.db.bindConfirmFollowCursor = not c:GetChecked(); Refresh() end)
+    local enabled = Addon.db.enabled
+    local tint = enabled and colors.success or colors.limitReached
+    panel.pauseButton.icon:SetTexture(enabled and "Interface\\TimeManager\\PauseButton"
+        or "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up")
+    panel.pauseButton.icon:SetTexCoord(0.29, 0.70, 0.28, 0.74)
+    panel.pauseButton.icon:SetVertexColor(tint[1], tint[2], tint[3], 1)
+    panel.pauseButton:SetState(enabled and "default" or "selected")
+    panel.checks[1]:SetChecked(Addon.db.scanExistingOnLogin); panel.checks[1]:SetScript("OnClick", function(c) Addon.db.scanExistingOnLogin = not c:GetChecked(); Refresh() end)
+    panel.checks[2]:SetChecked(Addon.db.bindConfirmFollowCursor); panel.checks[2]:SetScript("OnClick", function(c) Addon.db.bindConfirmFollowCursor = not c:GetChecked(); Refresh() end)
     panel.spaceLabel:SetText(Addon:T("SETTING.SPACE")) ; panel.space:SetText(Addon.db.minFreeSlots)
     local function SaveSpace(c)
         local value = tonumber(c:GetText())
@@ -140,9 +170,8 @@ function Settings:CreatePanel(parent, host)
     panel.space.onSubmit = function(c) SaveSpace(c); c:ClearFocus() end
     panel.space.onBlur = function(c) if SaveSpace(c) then Refresh() end end
     panel.mode:SetOptions({ { value="silent", label=Addon:T("MODE.CHAT_SILENT") }, { value="issues", label=Addon:T("MODE.CHAT_ISSUES") }, { value="verbose", label=Addon:T("MODE.CHAT_VERBOSE") } }); panel.mode:SetValue(Addon.db.notificationMode); panel.mode:SetOnValueChanged(function(v) Addon.db.notificationMode = v; Refresh() end)
-    local state, reason = Addon.Queue:GetStatus(); local quarantined = 0; for _ in pairs(Addon.runtime.quarantined) do quarantined = quarantined + 1 end
-    local catalogued = Addon.BagAdapter:CountCatalogued(Addon.db.catalog.entries)
-    panel.status:SetText(Addon:T("STATUS.SUMMARY", Addon:StatusText(state, reason), catalogued, quarantined))
+    local summary, quarantined = self:GetStatusSummary()
+    panel.status:SetText(summary)
     local function RetryScan()
         Addon:ResetAllItemRuntimeState()
         if Addon.Safety and Addon.Safety.ReconcileSensitiveFrames then Addon.Safety:ReconcileSensitiveFrames() end

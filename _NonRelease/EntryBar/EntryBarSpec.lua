@@ -11,6 +11,7 @@ methods.GetPoint=function(self,index) return unpack(self.points[index or 1]) end
 Minimap=CreateFrame("Frame",nil,UIParent)
 dofile("YiboCore/Runtime/EntryConfig.lua")
 dofile("YiboCore/Runtime/Registry.lua")
+dofile("YiboCore/Runtime/Events.lua")
 dofile("YiboCore/Libs/LibStub/LibStub.lua")
 dofile("YiboCore/Libs/CallbackHandler-1.0/CallbackHandler-1.0.lua")
 dofile("YiboCore/Libs/LibDataBroker-1.1/LibDataBroker-1.1.lua")
@@ -36,7 +37,8 @@ local c=Core.EntryConfig:Normalize({broker={show=false},minimap={show=false}})
 Check(not c.coreChannels.broker and not c.coreChannels.minimap,"missing mode preserves false flags")
 dofile("YiboCore/Data/Migrations.lua")
 local db={schemaVersion=10,settings={accountView={entry={coreMode="minimap",pageModes={unloaded="both"}}}}}
-Check(Core.Migrations:Run(db) and db.schemaVersion==11,"schema11 migration runs")
+-- Runs schema 11 (entry channels) and every later step up to the current schema.
+Check(Core.Migrations:Run(db) and db.schemaVersion==Core.Migrations.CURRENT_SCHEMA and db.schemaVersion>=11,"schema11 migration runs")
 Check(db.settings.accountView.entry.businessChannels.unloaded.broker,"unloaded plugin migrates")
 Check(Core.Migrations:Run(db),"migration idempotent")
 for _,name in ipairs({"YiboA","YiboZ"}) do
@@ -95,7 +97,8 @@ local target,settingsTarget
 Core.AccountView.Toggle=function(_,id) target=id end
 Core.AccountView.ShowSettings=function(_,id) settingsTarget=id end
 E:HandleEntryClick("YiboA","LeftButton");Check(target=="YiboAPage","business left click")
-E:HandleEntryClick("YiboA","RightButton");Check(settingsTarget=="display","right click display settings")
+E:HandleEntryClick("YiboA","RightButton");Check(settingsTarget=="YiboAPage","business right click opens its own settings")
+E:HandleEntryClick("YiboCore","RightButton");Check(settingsTarget=="entries","Core right click opens 页面与入口")
 local widths={}
 for i=1,150 do widths[i]=i%2==0 and 300 or 24 end
 for _,width in ipairs({220,640,1600}) do
@@ -120,11 +123,25 @@ dofile("YiboCore/Util/LevelFilter.lua")
 dofile("YiboCore/UI/AccountPages/CharacterArchive.lua")
 dofile("YiboCore/UI/AccountPages/Overview.lua")
 dofile("YiboCore/Runtime/SettingsRegistry.lua")
-dofile("YiboCore/UI/AccountPages/SettingsWorkbench.lua")
+local methodsHF=getmetatable(UIParent).__index
+methodsHF.HasFocus=methodsHF.HasFocus or function(self) return self.focused==true end
+methodsHF.GetRegions=methodsHF.GetRegions or function() end
+Core.AddonCatalog=Core.AddonCatalog or {}
+dofile("YiboCore/_NonRelease/Tests/LoadSettingsPages.lua")
 Core.Fields={GetByConsumer=function() return {} end}
+-- settings-workbench:2: legacy "display" resolves to 页面与入口.
 Core.AccountView.settingsTargetPageID="display"
 Core.AccountView._pageOrder={Core.AccountView._pages.YiboAPage,Core.AccountView._pages.YiboZPage}
 local settingsPage=Core.AccountView._pages.settings
+local function EntryRows(parent)
+ local rows={}
+ for _,row in ipairs(parent.rows) do if row:IsShown() and row.controlType=="entry-row" then rows[#rows+1]=row end end
+ return rows
+end
+local function RightEdge(control)
+ local point=control.points[1]
+ return (type(point[2])=="number" and point[2] or 0)+control:GetWidth()
+end
 for _,language in ipairs({"zh","en"}) do
  Core.Locale.previewLanguage=language;Core.Locale:RefreshBindings()
  for _,width in ipairs({620,800,1200}) do
@@ -132,18 +149,27 @@ for _,language in ipairs({"zh","en"}) do
    E:SetBuiltinBarEnabled(enabled)
    local parent=CreateFrame("Frame",nil,UIParent);parent:SetSize(width,650)
    settingsPage.Create(parent);parent.scroll:SetSize(width-20,550);settingsPage.Refresh(parent)
-   for _,row in ipairs(parent.rows) do
-    if row.controlType=="core-entry" or row.controlType=="business-entry" then
+   Check(Core.AccountView.settingsTargetPageID=="entries","legacy display target normalized")
+   local rows=EntryRows(parent)
+   Check(#rows==3 and rows[1].entryID=="YiboCore","Core row first, then one row per business page")
+   for _,row in ipairs(rows) do
+    if row.entryID then
      Check(#row.channels==3,"three independent channel controls")
      Check(row.channels[3]:IsEnabled()==enabled,"bar control follows master")
      Check(row.channels[1]:IsEnabled() and row.channels[2]:IsEnabled(),"other channels remain enabled")
      Check(row.channels[3]:GetChecked(),"disabled retains visible check")
      for _,control in ipairs(row.channels) do
-      local x=control.points[1][2]
-      Check(x+control:GetWidth()<=parent.content:GetWidth()+1,"channel group fits viewport")
+      Check(RightEdge(control)<=row:GetWidth()+1,"channel group fits its row")
      end
     end
+    Check(RightEdge(row)<=parent.content:GetWidth()+1,"entry row fits viewport")
    end
+   -- Bar disabled: a pointer to 信息条 instead of silently disabled checks only.
+   local pointer
+   for _,row in ipairs(parent.rows) do
+    if row:IsShown() and row.controlType=="button" and row.settingKey=="entries.openBar" then pointer=row end
+   end
+   Check((pointer~=nil)==(not enabled),"bar-off pointer shown only while the bar is disabled")
    local scroll=math.min(137,math.max(0,parent.settingsContentHeight-parent.scroll:GetHeight()));parent.scroll:SetVerticalScroll(scroll)
    settingsPage.Refresh(parent)
    Check(parent.scroll:GetVerticalScroll()==scroll,"refresh preserves scroll")
@@ -237,20 +263,22 @@ for _,language in ipairs({"zh","en"}) do
   settingsPage.Create(parent);parent.scroll:SetSize(width-20,550)
   for _,section in ipairs({"general","entries","bar"}) do
    Core.AccountView.settingsTargetPageID=section=="entries" and "display" or section
-   parent.displaySection=section;settingsPage.Refresh(parent)
-   Check(#parent.displayTabs==0,"settings pages have no nested tabs")
-   for _,tab in ipairs(parent.displayTabs) do Check(tab:IsShown()==(section~="general"),"tabs only on display page") end
-   Check(parent.settingsContentHeight<=550,"focused tab fits safe viewport")
+   settingsPage.Refresh(parent)
+   -- settings-workbench:2 has no nested tab strip: only the focused page's rows are shown.
+   for _,row in ipairs(parent.rows) do
+    if row:IsShown() and section~="entries" then Check(row.controlType~="entry-row","settings pages have no nested tabs") end
+    if row:IsShown() then Check(row.controlType~="field-row","settings pages have no nested tabs") end
+   end
+   Check(parent.settingsContentHeight<=550,"focused page fits safe viewport")
    for _,row in ipairs(parent.rows) do
     if row:IsShown() then
      if row.controlType=="dropdown" then
-      local rightPoint=row.dropdown.points[#row.dropdown.points]
       Check(row.dropdown:GetWidth()<=row:GetWidth(),"dropdown bounded by semantic row")
       if section=="bar" then
        Check(not row.dropdown:IsEnabled(),"all bar dropdowns disabled with master off")
       end
-     elseif row.controlType=="business-entry" and #Core.AccountView._pages.YiboAPage.fields==0 then
-      Check(row:GetHeight()<=76,"empty field area does not consume a row")
+     elseif row.controlType=="entry-row" then
+      Check(row:GetHeight()==Core.UITheme.Size.standard,"entry row is one compact line")
      end
     end
    end
@@ -271,45 +299,55 @@ for _,width in ipairs({620,1200}) do
  settingsPage.Create(parent);parent.scroll:SetSize(width-20,550);settingsPage.Refresh(parent)
  local seen,last,count={},"",0
  for _,row in ipairs(parent.rows) do
-  if row:IsShown() and row.controlType=="business-entry" then
+  if row:IsShown() and row.controlType=="entry-row" and row.pageID~="YiboCore" then
    local id=row.title:GetText();count=count+1
    Check(not seen[id] and id>last,"complete list is unique and technically sorted")
-   Check(row:GetHeight()==30,"each business occupies one row")
+   Check(row:GetHeight()==Core.UITheme.Size.standard,"each business occupies one row")
+   Check(row.note:IsShown() and row.note:GetText()==Core:Text("ENTRY.NO_SEPARATE_ENTRY"),"page without entry shows one muted note")
    seen[id]=true;last=id
   end
  end
  Check(count==14,"all plugins present without pagination")
- Check(parent.settingsContentHeight>550,"long list uses vertical scrolling")
+ -- Core 1.23.0 / 0.13.0: a wide pane flows the rows into side-by-side
+ -- blocks (each with its own header) instead of one long column.
+ local headers=0
+ for _,row in ipairs(parent.rows) do if row:IsShown() and row.controlType=="table-header" then headers=headers+1 end end
+ if headers==1 then
+  Check(parent.settingsContentHeight>550,"long single-block list uses vertical scrolling")
+ else
+  Check(width>=1200 and headers>=2,"only a wide pane splits the table into blocks")
+ end
 end
 Core.AccountView._pageOrder=originalPages
 -- Settings-only addons participate in discovery without fictitious controls.
 Core.Registry._addons.YiboSettingsFixture={name="YiboSettingsFixture"}
 Check(Core:RegisterSettingsPanel("YiboSettingsFixture",{id="settings-fixture",title="SettingsFixture",CreateSettingsPanel=function() end})~=nil,"settings-only registration")
 local host=CreateFrame("Frame",nil,UIParent);host:SetSize(1200,650)
-settingsPage.Create(host);host.scroll:SetSize(1180,550);host.displaySection="entries"
+settingsPage.Create(host);host.scroll:SetSize(1180,550)
 settingsPage.Refresh(host)
-local found=false
+-- Settings-only addons: a muted suffix, never a row of switches that do nothing.
+local found,fakeRow=false,false
 for _,row in ipairs(host.rows) do
- if row:IsShown() and row.controlType=="business-entry" and row.title:GetText()=="SettingsFixture" then
-  found=true;Check(not row.visible:IsShown(),"settings-only addon has no page toggle")
-  Check(row.entryLabel:GetText()==Core:Text("ENTRY.SETTINGS_ONLY"),"settings-only explanation")
+ if row:IsShown() and row.controlType=="entry-row" and row.title:GetText()=="SettingsFixture" then fakeRow=true end
+ if row:IsShown() and row.settingKey=="entries.settingsOnly" then
+  found=row:GetText()==Core:Text("SETTINGS.ENTRIES_SETTINGS_ONLY","SettingsFixture")
  end
 end
-Check(found,"settings-only addon included in entry list")
+Check(found and not fakeRow,"settings-only addon listed as a muted suffix")
 Core:UnregisterSettingsPanel("settings-fixture","YiboSettingsFixture")
 Check(Core.AccountView:SelectSettingsTarget("bar"),"standalone bar navigation accepted")
 Check(Core.AccountView:SelectSettingsTarget("general"),"standalone general navigation accepted")
 settingsPage.Refresh(host)
-for _,tab in ipairs(host.displayTabs) do Check(not tab:IsShown(),"general has no nested display tabs") end
-Core.AccountView.settingsTargetPageID="display";host.displaySection="entries";settingsPage.Refresh(host)
 for _,row in ipairs(host.rows) do
- if row:IsShown() and row.controlType=="business-entry" then
-  for _,control in ipairs({row.mainFields,row.previewFields}) do
-   if control:IsShown() then
-    local point=control.points[1];local top=-(point[#point] or 0)
-    Check(top+control:GetHeight()<=row:GetHeight(),"field controls fit row height")
-   end
+ Check(not (row:IsShown() and (row.controlType=="entry-row" or row.controlType=="field-row")),"general has no nested display tabs")
+end
+Core.AccountView.settingsTargetPageID="display";settingsPage.Refresh(host)
+for _,row in ipairs(host.rows) do
+ if row:IsShown() and row.controlType=="entry-row" then
+  for _,control in ipairs({row.show,row.channels[1],row.channels[2],row.channels[3]}) do
+   if control:IsShown() then Check(control:GetHeight()<=row:GetHeight(),"switches fit row height") end
   end
+  Check(not row.mainFields and not row.previewFields,"no field controls on 页面与入口")
  end
 end
 -- Drag the actual icon controls, including click suppression and cancellation.

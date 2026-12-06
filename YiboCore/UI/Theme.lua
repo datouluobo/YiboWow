@@ -1625,6 +1625,31 @@ function Theme:CreateScrollFrame(parent)
     return scroll
 end
 
+function Theme:FillTooltip(tooltip, title, lines)
+    tooltip:ClearLines()
+    local red, green, blue = Color(Theme.Colors.text)
+    if title then tooltip:AddLine(title, red, green, blue) end
+    for _, line in ipairs(lines or {}) do
+        if type(line) ~= "table" then
+            tooltip:AddLine(line, red, green, blue, true)
+        elseif line.kind == "spacer" then
+            tooltip:AddLine(" ")
+        elseif line.kind == "pair" then
+            local labelColor = line.labelColor or Theme.Colors.muted
+            local valueColor = line.valueColor or Theme.Colors.text
+            local lr, lg, lb = Color(labelColor)
+            local vr, vg, vb = Color(valueColor)
+            tooltip:AddDoubleLine(tostring(line.label or ""), tostring(line.value or ""), lr, lg, lb, vr, vg, vb)
+        elseif line.kind == "section" then
+            local sr, sg, sb = Color(line.color or Theme.Colors.accent)
+            tooltip:AddLine(tostring(line.text or ""), sr, sg, sb)
+        else
+            local tr, tg, tb = Color(line.color or Theme.Colors.text)
+            tooltip:AddLine(tostring(line.text or ""), tr, tg, tb, line.wrap ~= false)
+        end
+    end
+end
+
 function Theme:ShowTooltip(owner, title, lines, anchor)
     if not owner or not GameTooltip then return false end
     GameTooltip:SetOwner(owner, anchor or "ANCHOR_RIGHT")
@@ -1642,28 +1667,7 @@ function Theme:ShowTooltip(owner, title, lines, anchor)
     end
     GameTooltip.YiboOpaqueBackground:SetColorTexture(Theme.Colors.bg[1], Theme.Colors.bg[2], Theme.Colors.bg[3], 0.98)
     GameTooltip.YiboOpaqueBackground:Show()
-    GameTooltip:ClearLines()
-    local red, green, blue = Color(Theme.Colors.text)
-    if title then GameTooltip:AddLine(title, red, green, blue) end
-    for _, line in ipairs(lines or {}) do
-        if type(line) ~= "table" then
-            GameTooltip:AddLine(line, red, green, blue, true)
-        elseif line.kind == "spacer" then
-            GameTooltip:AddLine(" ")
-        elseif line.kind == "pair" then
-            local labelColor = line.labelColor or Theme.Colors.muted
-            local valueColor = line.valueColor or Theme.Colors.text
-            local lr, lg, lb = Color(labelColor)
-            local vr, vg, vb = Color(valueColor)
-            GameTooltip:AddDoubleLine(tostring(line.label or ""), tostring(line.value or ""), lr, lg, lb, vr, vg, vb)
-        elseif line.kind == "section" then
-            local sr, sg, sb = Color(line.color or Theme.Colors.accent)
-            GameTooltip:AddLine(tostring(line.text or ""), sr, sg, sb)
-        else
-            local tr, tg, tb = Color(line.color or Theme.Colors.text)
-            GameTooltip:AddLine(tostring(line.text or ""), tr, tg, tb, line.wrap ~= false)
-        end
-    end
+    self:FillTooltip(GameTooltip, title, lines)
     GameTooltip:Show()
     return true
 end

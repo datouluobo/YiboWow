@@ -45,25 +45,32 @@ local CORE_DEFAULT_CHANNELS = { minimap = true, broker = true, builtinBar = fals
 local function Rows()
     local rows = { { id = "YiboCore", title = "Core", entryID = "YiboCore", core = true } }
     local settingsOnly, included = {}, {}
-    local pages = {}
     for _, page in ipairs(AccountView._pageOrder) do
-        if not page.internal then pages[#pages + 1] = page; included[page.addonName or page.id] = true end
+        if not page.internal then
+            included[page.addonName or page.id] = true
+            local entry = Core.Entry:GetBusinessEntryByPageID(page.id)
+            rows[#rows + 1] = { id = page.id, title = page.title, page = page, addonName = page.addonName, entryID = entry and entry.id }
+        end
     end
-    -- AGENTS.md: business addons are listed by technical name.
-    table.sort(pages, function(left, right)
-        if left.addonName ~= right.addonName then return tostring(left.addonName) < tostring(right.addonName) end
-        return left.id < right.id
-    end)
-    for _, page in ipairs(pages) do
-        local entry = Core.Entry:GetBusinessEntryByPageID(page.id)
-        rows[#rows + 1] = { id = page.id, title = page.title, page = page, entry = entry, entryID = entry and entry.id }
+    local panelEntries = {}
+    for _, entry in ipairs(Core.Entry:GetRegisteredBusinessEntries()) do
+        if entry.settingsPanelID then panelEntries[entry.settingsPanelID] = entry end
     end
     for _, panel in ipairs(Core:GetRegisteredSettingsPanels()) do
-        if not included[panel.addonName] then
+        local entry = panelEntries[panel.id]
+        if entry then
+            rows[#rows + 1] = { id = "addon-settings:" .. panel.id, title = panel.title,
+                addonName = panel.addonName, entryID = entry.id, supportsBroker = entry.supportsBroker }
+        elseif not included[panel.addonName] then
             included[panel.addonName] = true
             settingsOnly[#settingsOnly + 1] = panel
         end
     end
+    table.sort(rows, function(left, right)
+        local leftName, rightName = left.addonName or "", right.addonName or ""
+        if leftName ~= rightName then return leftName < rightName end
+        return left.id < right.id
+    end)
     table.sort(settingsOnly, function(left, right) return tostring(left.addonName) < tostring(right.addonName) end)
     return rows, settingsOnly
 end
@@ -134,10 +141,10 @@ local function TableRow(form, item, columns, barEnabled)
     row.title:ClearAllPoints(); row.title:SetPoint("LEFT", columns[1].x, 0)
     row.title:SetWidth(math.max(1, columns[1].width - Kit.GAP)); row.title:SetText(item.title)
     Theme:BindTooltip(row, item.title, nil)
-    local shown = item.core or PageEnabled(item.page)
+    local shown = not item.page or PageEnabled(item.page)
     -- 显示: Core is always available; business pages toggle navigation + entries.
     row.dash:Hide()
-    if item.core then
+    if not item.page then
         row.show:Hide()
         row.dash:ClearAllPoints(); row.dash:SetPoint("LEFT", columns[2].x, 0); row.dash:SetWidth(columns[2].width)
         row.dash:SetJustifyH("CENTER"); row.dash:SetText("—"); row.dash:Show()
@@ -156,11 +163,15 @@ local function TableRow(form, item, columns, barEnabled)
         local saved = Core.Entry:GetEntryChannels(item.entryID)
         for index, key in ipairs(CHANNELS) do
             local box = row.channels[index]
-            PlaceBox(box, columns[index + 2])
-            local enabled = shown and (key ~= "builtinBar" or barEnabled)
-            local entryID = item.entryID
-            SetBox(box, saved[key], enabled, function(value) Core.Entry:SetEntryChannel(entryID, key, value) end)
-            box.channel = key
+            if item.core or item.page or key == "builtinBar" or (key == "broker" and item.supportsBroker) then
+                PlaceBox(box, columns[index + 2])
+                local enabled = shown and (key ~= "builtinBar" or barEnabled)
+                local entryID = item.entryID
+                SetBox(box, saved[key], enabled, function(value) Core.Entry:SetEntryChannel(entryID, key, value) end)
+                box.channel = key
+            else
+                box:Hide()
+            end
         end
     else
         for _, box in ipairs(row.channels) do box:Hide() end

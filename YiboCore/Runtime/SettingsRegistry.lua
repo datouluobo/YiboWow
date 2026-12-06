@@ -31,6 +31,7 @@ function SettingsRegistry:Register(addonName, definition)
     local panel = CopyDefinition(definition)
     panel.addonName = addonName
     self._panels[panel.id] = panel
+    if Core.Events then Core.Events:FireIsolated("SETTINGS_PANEL_CHANGED", panel.id) end
     return panel
 end
 
@@ -40,6 +41,7 @@ function SettingsRegistry:Unregister(id, addonName)
     if addonName and panel.addonName ~= addonName then return false, Core:Text("CORE.SETTINGS_PANEL_DOES_NOT_BELONG_TO_THIS") end
     self._panels[id] = nil
     Core.Registry:ReleaseResource("settings", id, addonName)
+    if Core.Events then Core.Events:FireIsolated("SETTINGS_PANEL_CHANGED", id) end
     return true
 end
 

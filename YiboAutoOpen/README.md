@@ -1,4 +1,16 @@
-# YiboAutoOpen 1.2.10（Mists）
+# YiboAutoOpen
+
+源码目标为 MoP 1.2.11 和无限服 0.1.4。MoP 可独立运行。无限服需要 Core API13 及对应能力，初次使用时目录为空，由玩家自行添加；适用容器和保护动作按本服证据验收。下文的默认容器、蚌壳限制和独立运行说明适用于 MoP。[无限服实现与待验项](Docs/Forever-容器取证与适配准备.md)
+
+Source targets are MoP 1.2.11 and Forever 0.1.4. The MoP build can run without Core. The Forever build requires Core API 13 and starts with an empty allowlist. The default items and standalone instructions below apply to MoP.
+
+在 Core 设置的「自动开包」页右上角，点击绿色暂停图标停止自动开包，点击红色播放图标恢复。恢复后会重新扫描背包。
+
+In Core settings under Auto Open, click the green pause icon to pause or the red play icon to resume and scan your bags again.
+
+使用支持 `settings-entry:4` 的 Core API15 时，开启 Core 设置 → 信息条的总开关即可显示自动开包图标。要在外部 Broker 条显示，在「页面与入口 → 自动开包」勾选 Broker，再在展示插件中选择 `YiboAutoOpen`。两个入口均支持悬停查看状态、左键暂停／恢复、右键打开自动开包设置。暂停时，宝箱略微去饱和并显示右下角的暂停标记。
+
+With Core API 15 and `settings-entry:4`, enable the information bar in Core settings to see the Auto Open icon. For an external display, enable Broker for Auto Open under Pages and Entries, then select `YiboAutoOpen` in your display addon. Both entries support hover for status, left-click to pause or resume, and right-click to open Auto Open settings. While paused, the chest icon shows a pause mark and is lightly desaturated.
 
 > 文档状态更新（2026-10-16）：现有功能已由用户确认实机验收收口。当前源码版本与发行证据见[状态总览](../Docs/仓库当前状态总览.md)，后续任务见[延期清单](../Docs/后续开发任务清单.md)。下文旧版本的开发／待验收描述按其原日期理解；当前版本渠道状态没有明确证据时保留待核对。
 
@@ -50,7 +62,7 @@ The current icon uses `Media/YiboAutoOpenIcon`: the default TGA is 64 px and the
 
 ---
 
-# YiboAutoOpen 1.2.10（Mists）
+# YiboAutoOpen 1.2.11（Mists）
 
 安全地逐个开启账号目录中的容器。目录是明确的允许列表，不依赖客户端并不稳定的“可拾取”标记；默认会在登录时扫描已有物品。
 
