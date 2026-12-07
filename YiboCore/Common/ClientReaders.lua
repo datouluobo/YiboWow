@@ -69,7 +69,10 @@ function Core._private.CreateClientReader(resolve, options)
             local row = context.character or {}
             if not Text(context.characterID) or not Text(row.name) or not Text(row.realm)
                 or not Text(row.class) or not Number(row.level) or row.level < 1 then return nil, "not-yet-scanned" end
-            return { id = context.characterID, name = row.name, realm = row.realm, class = row.class, level = row.level }, "known"
+            local race = Read("Race", "player")
+            local sex = Read("Sex", "player")
+            return { id = context.characterID, name = row.name, realm = row.realm, class = row.class, level = row.level,
+                race = race and race[2], raceFile = race and race[3], sex = sex and sex[2] }, "known"
         end
         local race, raceState = Read("Race", "player")
         local faction, factionState = Read("Faction", "player")
@@ -91,7 +94,7 @@ function Core._private.CreateClientReader(resolve, options)
         -- Preserve v1 race/faction representation (the native first result).
         -- Class uses the native second result above; no boolean expression truncates returns.
         return { id = context.characterID, name = row.name, realm = row.realm, class = row.class,
-            level = row.level, race = race[2], faction = faction[2], sex = sex[2], guild = guildName }, "known"
+            level = row.level, race = race[2], raceFile = race[3], faction = faction[2], sex = sex[2], guild = guildName }, "known"
     end
     function reader.ReadLocation()
         local zone, zoneState = Read("Zone")

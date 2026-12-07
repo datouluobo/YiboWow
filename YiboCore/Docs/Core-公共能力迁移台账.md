@@ -1187,6 +1187,10 @@ Core 在 API14 下提供 `account-compact-layout:2`，包含试点的 v1 测宽�
 
 ## CAP-018 双倍经验快照与校准日志
 
+- 2026-12-07 三端角色档案百分比显示一位小数，公开接口整数 `percent` 不变；`RestedXPSpec` 221 项、三端构建预检和中英文格式检查通过，游戏内待验。
+
+- 2026-12-07 Forever 0.15.1 工作树：修复同一登录期间天赋树暂不可读时丢失已采集等级、导致离线估算停用；未知等级按基础速度估算并提示。三端 `RestedXPSpec`及统一构建预检通过，Forever 重登与离线对照待验。能力契约和版本不变，详见双倍经验方案。
+
 - 2026-12-07 Core Forever `0.14.1`／MoP `1.24.1`／Retail `0.13.1` 工作树修复升级同步。经验采集跳过尚未同步等级的旧读数，档案在新读数到达后恢复百分比；无限服档案格的帐篷提示在悬停期间每秒更新在线倒计时。复用 CAP-009 双语文案及原有能力版本。`RestedXPSpec` 175 项和三端统一构建预检通过，实机待验。[验证记录](Core-双倍经验-三阶段方案.md#8-验证)
 
 - Core 已实现 `rested-xp:1`（阶段 1，Core Mists 1.19.0 / Forever 0.9.0 / Retail 0.8.0，API15 不变，未发布）。`Core.Rested:GetSnapshot`／`GetCalibrationSamples`／`Describe`／`IsApplicable`／`GetMaxLevelHint` 均只读，返回副本。[方案与接口](Core-双倍经验-三阶段方案.md)

@@ -9,6 +9,75 @@ local AddText = Helpers.AddText
 local CreateChromeButton = Helpers.CreateChromeButton
 local Settings = Helpers.Settings
 local ARCHIVE_CELL_INSET = Theme.Space.xxs
+local ITEM_LEVEL_FIELD = "character.item-level"
+local LEVEL_FIELD = "character.level"
+local RESTED_XP_FIELD = "character.rested-xp"
+local LOCATION_FIELD = "character.zone"
+local ARCHIVE_SECTIONS = {
+    ["character.identity"] = 1, ["character.appearance"] = 1, [ITEM_LEVEL_FIELD] = 1, [LEVEL_FIELD] = 1,
+    [RESTED_XP_FIELD] = 2, ["character.resting"] = 2,
+    [LOCATION_FIELD] = 3, ["character.money"] = 3,
+}
+local ITEM_LEVEL_ICON = "|TInterface\\Icons\\INV_Chest_Chain_05:14:14|t"
+local SUBZONE_COLOR = string.format("|cff%02x%02x%02x",
+    math.floor(COLORS.muted[1] * 255), math.floor(COLORS.muted[2] * 255), math.floor(COLORS.muted[3] * 255))
+local RESTED_XP_COLOR = { 0.49, 0.72, 0.91 }
+local DIFFICULTY_COLORS = {
+    { key = "trivial", tier = "Trivial", r = 0.50, g = 0.50, b = 0.50 },
+    { key = "standard", tier = "Easy", r = 0.25, g = 0.75, b = 0.25 },
+    { key = "difficult", tier = "Fair", r = 1.00, g = 1.00, b = 0.00 },
+    { key = "verydifficult", tier = "Difficult", r = 1.00, g = 0.50, b = 0.25 },
+    { key = "impossible", tier = "Impossible", r = 1.00, g = 0.10, b = 0.10 },
+}
+
+local ITEM_LEVEL_HEADER_TOOLTIP = {
+    GetTooltip = function(mean)
+        return {
+            Core:Text("CORE.ITEM_LEVEL"),
+            Core:Text("ARCHIVE.ITEM_LEVEL_AVERAGE", mean),
+            Core:Text("ARCHIVE.ITEM_LEVEL_DIFFICULTY"),
+        }
+    end,
+}
+
+local function ItemLevelColor(value, mean)
+    if not (value and value > 0 and mean) then return nil end
+    local ratio = value / mean
+    local band = 3
+    if math.abs(value - mean) >= 2 then
+        if ratio < 0.70 then
+            band = 1
+        elseif ratio < 0.90 then
+            band = 2
+        elseif ratio >= 1.30 then
+            band = 5
+        elseif ratio >= 1.10 then
+            band = 4
+        end
+    end
+    local difficulty = DIFFICULTY_COLORS[band]
+    local color = QuestDifficultyColors and QuestDifficultyColors[difficulty.key]
+    local tiers = Enum and Enum.RelativeContentDifficulty
+    if not color and tiers and tiers[difficulty.tier] and GetDifficultyColor then
+        color = GetDifficultyColor(tiers[difficulty.tier])
+    end
+    color = color or difficulty
+    return { color.r, color.g, color.b }
+end
+
+local function ArchiveHeaderText(field)
+    if field.id == "character.appearance" then return Core:Text("ARCHIVE.APPEARANCE_SHORT") end
+    return field.id == ITEM_LEVEL_FIELD and (ITEM_LEVEL_ICON .. " " .. field.title) or field.title
+end
+
+local function ArchiveBodyFont(field)
+    return Theme.Font.body + (field.id == LEVEL_FIELD and 1 or 0)
+end
+
+local function ArchiveSectionGap(field, nextField)
+    if nextField and ARCHIVE_SECTIONS[field.id] ~= ARCHIVE_SECTIONS[nextField.id] then return Theme.Space.xxs end
+    return 0
+end
 
 local function HasCharacterProfile(character, fields)
     for _, field in ipairs(fields) do
@@ -286,6 +355,11 @@ local function IconMarkup(icon)
 end
 
 local function ArchiveFieldText(character, field, snapshot)
+    if field.id == LOCATION_FIELD then
+        local domain = character.domains and character.domains.location
+        local text = Core._private.FormatArchiveLocation(character, domain and domain.data, SUBZONE_COLOR)
+        return text or Core:Text("CORE.UNKNOWN_LOCATION"), text
+    end
     local text, value = Core.Fields:FormatValue(character, field, snapshot)
     local icon = field.GetIcon and text ~= "—" and field.GetIcon(value, character)
     if icon then text = IconMarkup(icon) .. " " .. text end
@@ -298,8 +372,21 @@ local MONEY_SLOT_COUNT = 3
 local MONEY_GAP = Theme.Table.iconTextGap
 
 local function ArchiveColumnAlignment(field)
-    if field.id == "character.identity" or field.id == "character.zone" then return "LEFT" end
+    if field.id == "character.identity" or field.id == LOCATION_FIELD then return "LEFT" end
     return "CENTER"
+end
+
+local function ArchiveCellColor(field, value, character, itemLevelMean, maxLevel)
+    if field.id == ITEM_LEVEL_FIELD then return ItemLevelColor(value, itemLevelMean) end
+    if field.id == LEVEL_FIELD and value then
+        return value == maxLevel and COLORS.goalAdded or COLORS.text
+    end
+    if field.id == RESTED_XP_FIELD and value then
+        local percent = value.estimate and value.estimate.percent or value.percent
+        return percent > 0 and RESTED_XP_COLOR or COLORS.muted
+    end
+    if field.id == LOCATION_FIELD and value then return COLORS.text end
+    if field.GetColor then return field.GetColor(value, character) end
 end
 
 local function UpdateTrailingIcons(row, cell, field, value, layout)
@@ -448,8 +535,9 @@ end
 
 local function GetArchiveColumnWidths(fields, characters, snapshot)
     local widths, trailingLayouts, moneyLayouts = {}, {}, {}
+    local itemLevelSum, itemLevelCount = 0, 0
     snapshot = snapshot or (Core.ArchiveFields and Core.ArchiveFields:Read(characters, fields))
-    for _, field in ipairs(fields) do
+    for fieldIndex, field in ipairs(fields) do
         if field.formatKind == "money" then
             local width, slots, lastSlot = MeasureMoneyColumn(field, characters, snapshot)
             widths[field] = width
@@ -459,6 +547,9 @@ local function GetArchiveColumnWidths(fields, characters, snapshot)
             for index, character in ipairs(characters) do
                 local text, value = ArchiveFieldText(character, field, snapshot)
                 values[index] = text
+                if field.id == ITEM_LEVEL_FIELD and value and value > 0 then
+                    itemLevelSum, itemLevelCount = itemLevelSum + value, itemLevelCount + 1
+                end
                 if field.GetTrailingIcons then
                     local first, second = field.GetTrailingIcons(value)
                     if second then
@@ -468,7 +559,7 @@ local function GetArchiveColumnWidths(fields, characters, snapshot)
                     end
                 end
             end
-            widths[field] = Theme:GetCompactColumnWidth(field.title, values, iconWidth)
+            widths[field] = Theme:GetCompactColumnWidth(ArchiveHeaderText(field), values, iconWidth, ArchiveBodyFont(field))
             if iconWidth > 0 then
                 local textWidth = 0
                 for _, text in ipairs(values) do
@@ -477,9 +568,10 @@ local function GetArchiveColumnWidths(fields, characters, snapshot)
                 trailingLayouts[field] = { textWidth = textWidth, iconWidth = iconWidth }
             end
         end
-        widths[field] = widths[field] + ARCHIVE_CELL_INSET * 2
+        widths[field] = widths[field] + ARCHIVE_CELL_INSET * 2 + ArchiveSectionGap(field, fields[fieldIndex + 1])
     end
-    return widths, trailingLayouts, moneyLayouts
+    local itemLevelMean = itemLevelCount > 0 and itemLevelSum / itemLevelCount or nil
+    return widths, trailingLayouts, moneyLayouts, itemLevelMean
 end
 
 local function GetArchiveTableWidth(fields, widths)
@@ -537,7 +629,7 @@ local function RefreshCharacters(parent, context)
     local previousScroll = parent.resetScroll and 0 or parent.scroll:GetVerticalScroll()
     local fields = GetArchiveFields(preview, characters)
     local providerSnapshot = Core.ArchiveFields and Core.ArchiveFields:Read(characters, fields)
-    local widths, trailingLayouts, moneyLayouts = GetArchiveColumnWidths(fields, characters, providerSnapshot)
+    local widths, trailingLayouts, moneyLayouts, itemLevelMean = GetArchiveColumnWidths(fields, characters, providerSnapshot)
     local pageInfo
     if not preview then
         fields, pageInfo = GetPagedArchiveColumns(parent, context, fields, characters, widths, inset)
@@ -552,18 +644,27 @@ local function RefreshCharacters(parent, context)
     parent.listHeader:SetWidth(tableWidth)
     parent.listHeader.name:Hide(); parent.listHeader.level:Hide(); parent.listHeader.zone:Hide(); parent.listHeader.itemLevel:Hide(); parent.listHeader.professions:Hide()
     parent.listHeader.dynamicCells = parent.listHeader.dynamicCells or {}
-    local x, columnWidths = 8, {}
+    local x, columnWidths, contentWidths = 8, {}, {}
     for fieldIndex, field in ipairs(fields) do
         local cell = parent.listHeader.dynamicCells[fieldIndex]
         if not cell then cell = AddText(parent.listHeader, "GameFontNormalSmall", nil, COLORS.muted); cell:SetWordWrap(false); parent.listHeader.dynamicCells[fieldIndex] = cell end
         local width = widths[field]
         columnWidths[fieldIndex] = width
+        local cellWidth = math.max(1, width - ARCHIVE_CELL_INSET * 2 - ArchiveSectionGap(field, fields[fieldIndex + 1]))
+        contentWidths[fieldIndex] = cellWidth
         cell:ClearAllPoints(); cell:SetPoint("LEFT", x + ARCHIVE_CELL_INSET, 0)
-        cell:SetWidth(math.max(1, width - ARCHIVE_CELL_INSET * 2))
+        cell:SetWidth(cellWidth)
         cell:SetJustifyH(ArchiveColumnAlignment(field))
-        cell:SetText(field.title); cell:Show(); x = x + width
+        cell:SetText(ArchiveHeaderText(field))
+        local average = field.id == ITEM_LEVEL_FIELD and itemLevelMean or nil
+        UpdateCellTooltip(parent.listHeader, fieldIndex, ITEM_LEVEL_HEADER_TOOLTIP, nil, average, x, width, Theme.Table.headerHeight)
+        cell:Show(); x = x + width
     end
     for fieldIndex = #fields + 1, #parent.listHeader.dynamicCells do parent.listHeader.dynamicCells[fieldIndex]:Hide() end
+    for fieldIndex, tip in pairs(parent.listHeader.tipFrames or {}) do
+        if fieldIndex > #fields then tip:Hide() end
+    end
+    local maxLevel = Core.Rested:GetMaxLevelHint()
     for index, character in ipairs(characters) do
         local row = parent.rows[index]
         if not row then
@@ -604,15 +705,19 @@ local function RefreshCharacters(parent, context)
             end
             local width = columnWidths[fieldIndex]
             cell:ClearAllPoints(); cell:SetPoint("LEFT", x + ARCHIVE_CELL_INSET, 0)
-            cell:SetWidth(math.max(1, width - ARCHIVE_CELL_INSET * 2))
+            cell:SetWidth(contentWidths[fieldIndex])
+            local fontSize = ArchiveBodyFont(field)
+            if cell.archiveFontSize ~= fontSize then
+                Theme:ApplyTextStyle(cell, fontSize)
+                cell.archiveFontSize = fontSize
+            end
             local text, value = ArchiveFieldText(character, field, providerSnapshot)
             cell:SetText(text)
             UpdateTrailingIcons(row, cell, field, value, trailingLayouts[field])
             UpdateMoneyCell(row, cell, value, moneyLayouts[field])
             cell:SetJustifyH(moneyLayouts[field] and "RIGHT" or ArchiveColumnAlignment(field))
-            local color = field.GetColor and field.GetColor(value, character)
-            local r, g, b = color and color[1] or COLORS.muted[1], color and color[2] or COLORS.muted[2], color and color[3] or COLORS.muted[3]
-            cell:SetTextColor(r, g, b)
+            local color = ArchiveCellColor(field, value, character, itemLevelMean, maxLevel)
+            cell:SetTextColor(unpack(color or COLORS.muted))
             local showTooltip = not preview or (field.id == "character.resting" and value and value.data.tentDebuffIcon)
             UpdateCellTooltip(row, fieldIndex, field, character, showTooltip and value or nil, x, width, rowHeight)
             cell:Show(); x = x + width

@@ -207,21 +207,24 @@ local byID = {}
 for _, character in ipairs(core.Characters:GetAll()) do byID[character.id] = character end
 local function Text(id) return (core.Fields:FormatValue(byID[id], field)) end
 local current = byID[GUID]
+local displayNow = env.NOW
+env.NOW = BASE
 -- 9100 / 9000: rested may exceed one level bar; percent is not clamped.
 local function Icon(id) return restField.GetTrailingIcons(core.Fields:GetValue(byID[id], restField)) end
-Check(Text(GUID) == "101%", "current character: live percent, got " .. tostring(Text(GUID)))
+Check(Text(GUID) == "101.1%", "current character: live percent, got " .. tostring(Text(GUID)))
 Check(Icon(GUID) == core.Rested.REST_ICON, "current character resting now (live IsResting): rest icon")
-Check(Text("offline") == "42%", "offline: plain last percent, no 上次 prefix, got " .. tostring(Text("offline")))
+Check(Text("offline") == "42.0%", "offline: plain last percent, no 上次 prefix, got " .. tostring(Text("offline")))
 Check(Icon("offline") == core.Rested.REST_ICON, "offline, below max level, last snapshot resting: rest icon")
 local first, second = Icon("tentOnly")
 Check(first == nil and second == TENT_ICON, "tent mark keeps the second slot without a rest mark")
-Check(Text("crashed") == "10%" and Icon("crashed") == nil, "offline not resting: percent, no icon")
-Check(Text("never") == "", "never captured: blank, not 0%")
-Check(Text("zero") == "0%" and Icon("zero") == nil, "captured with zero rested: 0% (not blank), not resting")
+Check(Text("crashed") == "10.0%" and Icon("crashed") == nil, "offline not resting: percent, no icon")
+Check(Text("never") == "", "never captured: blank, not 0.0%")
+Check(Text("zero") == "0.0%" and Icon("zero") == nil, "captured with zero rested: 0.0% (not blank), not resting")
 Check(Text("capped") == "" and Text("cappedNever") == "", "max level: blank")
 Check(Text("disabled") == "", "xp disabled: blank")
 Check(Icon("capped") == nil and Icon("cappedNever") == nil, "max level (even resting in the snapshot): no icon")
 Check(Icon("disabled") == nil and Icon("never") == nil, "xp disabled / never captured: no icon")
+env.NOW = displayNow
 -- Live state wins for the current character: leaving the inn drops the icon
 -- even before the next snapshot is written.
 state.resting = false
@@ -260,6 +263,7 @@ for _, item in ipairs(Helpers.GetArchiveFields(true, core.Characters:GetAll())) 
 Check(not inPreview, "hover preview excludes the field by default")
 
 -- 12. Archive renders the column and cells; English strings resolve.
+env.NOW = BASE
 core.AccountView:ShowPage("characters"); flush()
 Check(not core.AccountView._pages.characters.lastError, "archive renders: " .. tostring(core.AccountView._pages.characters.lastError))
 local instance = core.AccountView.frame.instances.characters
@@ -282,25 +286,26 @@ for _, row in ipairs(instance.rows) do
         restCells[xpCell:GetText()] = row.dynamicCells[restIndex]
     end
 end
-Check(cellTexts["42%"] and cellTexts["101%"] and cellTexts["10%"] and cellTexts["0%"], "archive cells show plain percentages")
-local both = restCells["42%"]
-Check(both:GetText() == "" and not cellTexts["42%"].trailingIcons, "percent cell has no icons and rest cell has no text")
-Check(cellTexts["42%"]:GetJustifyH() == "CENTER", "rested percentage is centered under its heading")
+Check(cellTexts["42.0%"] and cellTexts["101.1%"] and cellTexts["10.0%"] and cellTexts["0.0%"], "archive cells show plain percentages")
+local both = restCells["42.0%"]
+Check(both:GetText() == "" and not cellTexts["42.0%"].trailingIcons, "percent cell has no icons and rest cell has no text")
+Check(cellTexts["42.0%"]:GetJustifyH() == "CENTER", "rested percentage is centered under its heading")
 local restMark, tentMark = unpack(both.trailingIcons)
-local tentOnly = restCells["5%"].trailingIcons
+local tentOnly = restCells["5.0%"].trailingIcons
 Check(restMark.shown and tentMark.shown and tentOnly[2].shown and not tentOnly[1], "only active icons are visible in each row")
 local restPoint, tentPoint, tentOnlyPoint = restMark.points[1], tentMark.points[1], tentOnly[2].points[1]
 Check(restPoint[2] == both and restPoint[4] + restMark:GetWidth() < tentPoint[4], "rest icon precedes the tent in the rest column")
 Check(restPoint[5] == 0 and tentPoint[5] == 0 and tentOnlyPoint[5] == 0
     and restMark:GetHeight() == tentMark:GetHeight() and tentPoint[4] == tentOnlyPoint[4], "the tent column aligns across rows with or without a rest icon")
-Check(restCells["101%"].trailingIcons[1].points[1][4] == restPoint[4], "rest marks align across rows with different percentage widths")
+Check(restCells["101.1%"].trailingIcons[1].points[1][4] == restPoint[4], "rest marks align across rows with different percentage widths")
 Check(tentPoint[4] + tentMark:GetWidth() <= both:GetWidth(), "both marks fit in the measured column")
 Check(restPoint[4] == both:GetWidth() - tentPoint[4] - tentMark:GetWidth(), "rest icons are centered as a group")
 for text in pairs(cellTexts) do Check(not text:find("上次", 1, true) and not text:find("~", 1, true), "no 上次 / ~ in any cell: " .. text) end
 Check(core:Text("CORE.RESTED_XP") == "双倍经验", "zh resource")
 core.Locale.language = "en"
-Check(core:Text("CORE.RESTED_PERCENT", 42) == "42%" and core:Text("CORE.RESTED_XP") == "Rested XP", "en resources")
+Check(core:Text("CORE.RESTED_PERCENT", 42) == "42.0%" and core:Text("CORE.RESTED_XP") == "Rested XP", "en resources")
 core.Locale.language = "zh"
+env.NOW = displayNow
 
 -- 13. Mists: max level falls back to MAX_PLAYER_LEVEL; Retail captures too.
 local mists = { now = BASE, level = 10, xp = 0, xpMax = 1000, rested = 250, resting = false, zone = "Zone",
@@ -379,11 +384,11 @@ do
     local byID = {}
     for _, character in ipairs(cb.Characters:GetAllCached()) do byID[character.id] = character end
     Check(byID[A] and byID[A].domains and byID[A].domains.rested, "offline A record carries its rested domain in GetAllCached")
-    Check((cb.Fields:FormatValue(byID[A], field)) == "55%", "offline A estimates from the last good snapshot and its logout time")
+    Check((cb.Fields:FormatValue(byID[A], field)) == "55.0%", "offline A estimates from the last good snapshot and its logout time")
     local restField = cb.Fields._definitions["character.resting"]
     Check(restField.GetTrailingIcons(cb.Fields:GetValue(byID[A], restField)) == cb.Rested.REST_ICON, "offline A was resting at its last good snapshot: icon")
-    Check((cb.Fields:FormatValue(byID[B], field)) == "20%", "current B shows the live percent")
-    Check((cb.Fields:FormatValue(byID[C], field)) == "", "C (zeroed by the old build) stays blank, never a fake 0%")
+    Check((cb.Fields:FormatValue(byID[B], field)) == "20.0%", "current B shows the live percent")
+    Check((cb.Fields:FormatValue(byID[C], field)) == "", "C (zeroed by the old build) stays blank, never a fake 0.0%")
     Check(cb.Rested:IsApplicable(cb.Rested:Describe(byID[A])), "offline A keeps the column applicable")
     cb.AccountView:ShowPage("characters"); flb()
     local cells = {}
@@ -394,7 +399,7 @@ do
             end
         end
     end
-    Check(cells["55%"].trailingIcons[1].shown and cells["20%"], "archive renders A's plain percentage and icon while B is current")
+    Check(cells["55.0%"].trailingIcons[1].shown and cells["20.0%"], "archive renders A's plain percentage and icon while B is current")
     Check(#cb.Rested:GetCalibrationSamples(C) == 0, "no calibration sample from the zeroed snapshot")
 
     -- C logs in once with the fixed build: its row is repaired.
@@ -431,8 +436,29 @@ do
     local nextA = nextCore.Characters:Get(A)
     local nextValue = nextCore.Fields:GetValue(nextA, nextField)
     Check(nextValue.state == "last" and nextValue.percent == 20 and nextValue.estimate.percent == 25
-        and (nextCore.Fields:FormatValue(nextA, nextField)) == "25%",
-        "next offline estimate adds eight hours of rest to the new 20% baseline")
+        and (nextCore.Fields:FormatValue(nextA, nextField)) == "25.0%",
+        "next offline estimate adds eight hours of rest to the new 20.0% baseline")
+end
+
+-- A temporarily unavailable talent tree must not erase this session's rank.
+do
+    local live = { now = BASE, level = 8, xp = 10, xpMax = 5400, rested = 18, trait = 0, resting = true }
+    local e, c, dispatch = Login("Forever", nil, live)
+    Check(Snapshot(c).traitRank == 0, "zero rank is captured")
+    live.trait = nil
+    e.NOW = BASE + 60
+    dispatch("UPDATE_EXHAUSTION")
+    Check(Snapshot(c).traitRank == 0 and Snapshot(c).traitMaxRanks == 5, "temporary tree failure preserves this session's rank")
+    e.NOW = BASE + 120
+    dispatch("PLAYER_LOGOUT")
+    local saved = Saved(c)
+    local d = saved.characters.byID[GUID].domains.rested.data
+    Check(d.traitRank == 0 and d.logoutAt == e.NOW, "logout keeps rank when tree is unavailable")
+    local other = { now = BASE + 120 + 8 * 3600, level = 8, xp = 10, xpMax = 5400, rested = 0, trait = 1, resting = true }
+    local _, nextCore = Login("Forever", saved, other)
+    local descriptor = { state = "last", data = d }
+    Check(nextCore.Rested:EstimateOffline(descriptor).percent == 5, "saved rank allows offline estimate")
+    Check(Snapshot(nextCore).traitRank == 1, "new session uses the newly observed rank")
 end
 
 -- 16. A different logged-in character sees the offline projection change with
@@ -461,20 +487,28 @@ do
     local future = Offline("Future", true, 0, 0, BASE + elapsed + 1)
     local function Value(character) return c.Fields:GetValue(character, field) end
     Check(c:GetCapabilityVersion("rested-xp") == 2, "Forever exposes the projection API")
-    Check(Value(inn).estimate.amount == 180 and (c.Fields:FormatValue(inn, field)) == "5%", "offline at an inn: 0% grows to 5% in 8 hours")
+    Check(Value(inn).estimate.amount == 180 and (c.Fields:FormatValue(inn, field)) == "5.0%", "offline at an inn: 0.0% grows to 5.0% in 8 hours")
     Check(Value(outdoors).estimate.amount == 45 and not Value(outdoors).resting, "outdoors accrue at one quarter of the inn rate")
-    Check(Value(trait).estimate.amount == 216 and Value(trait).logoutEstimated, "rank 5 applies +20% and missing logout uses snapshot time")
-    Check(not Value(legacy).estimate and (c.Fields:FormatValue(legacy, field)) == "0%", "old snapshots without a recorded rank keep recorded XP")
+    Check(Value(trait).estimate.amount == 216 and Value(trait).logoutEstimated, "rank 5 applies +20.0% and missing logout uses snapshot time")
+    Check(Value(legacy).estimate.rankUnknown and Value(legacy).estimate.amount == 180 and (c.Fields:FormatValue(legacy, field)) == "5.0%", "unknown rank uses the base estimate")
+    Check(table.concat(field.GetTooltip(Value(legacy)), "\n"):find("精神抖擞等级未知", 1, true), "unknown rank is explained in Chinese")
     Check(not Value(future).estimate, "no positive elapsed time yet")
     Check(Value(overCap).estimate.amount == 5600, "estimate does not cut a native value above the model cap")
+    e.NOW = BASE + 1800
+    local fractional = Value(inn)
+    Check((c.Fields:FormatValue(inn, field)) == "0.3%"
+        and table.concat(field.GetTooltip(fractional), "\n"):find("当前估算：11 经验（0.3%）", 1, true),
+        "small offline gains display one decimal consistently in the cell and tooltip")
+    e.NOW = BASE + elapsed
     local actual = c.Rested:Describe(inn)
     Check(actual.state == "last" and actual.percent == 0 and c.Rested:GetSnapshot("Inn").restedXP == 0, "v1 descriptor and saved snapshot remain actual")
-    Check(not Value(db.characters.byID[GUID]).estimate and (c.Fields:FormatValue(db.characters.byID[GUID], field)) == "0%", "current character still shows actual XP")
+    Check(not Value(db.characters.byID[GUID]).estimate and (c.Fields:FormatValue(db.characters.byID[GUID], field)) == "0.0%", "current character still shows actual XP")
     local tooltip = table.concat(field.GetTooltip(Value(inn)), "\n")
-    Check(tooltip:find("双倍经验 0 / 本级经验 3600（0%）", 1, true)
-        and tooltip:find("当前估算：180 经验（5%）", 1, true), "Chinese tooltip separates recorded and estimated XP")
+    Check(tooltip:find("双倍经验 0 / 本级经验 3600（0.0%）", 1, true)
+        and tooltip:find("当前估算：180 经验（5.0%）", 1, true), "Chinese tooltip separates recorded and estimated XP")
     c.Locale.language = "en"
-    Check(table.concat(field.GetTooltip(Value(inn)), "\n"):find("Estimated now: 180 XP (5%)", 1, true), "English tooltip labels the estimate")
+    Check(table.concat(field.GetTooltip(Value(inn)), "\n"):find("Estimated now: 180 XP (5.0%)", 1, true), "English tooltip labels the estimate")
+    Check(table.concat(field.GetTooltip(Value(legacy)), "\n"):find("talent rank unknown", 1, true), "unknown rank is explained in English")
     c.Locale.language = "zh"
 
     local function ArchiveShows(expected)
@@ -493,10 +527,10 @@ do
     end
     e.UIParent:Show()
     c.AccountView:Toggle("characters"); runTimers()
-    Check(ArchiveShows("5%"), "main archive shows a plain percentage with its rest icon")
+    Check(ArchiveShows("5.0%"), "main archive shows a plain percentage with its rest icon")
     e.NOW = BASE + elapsed * 2
     runTimers(); runTimers()
-    Check(ArchiveShows("10%"), "periodic capture refreshes an archive that stays open")
+    Check(ArchiveShows("10.0%"), "periodic capture refreshes an archive that stays open")
     e.NOW = BASE + 20 * 86400
     Check(Value(inn).estimate.percent == 150 and Value(trait).estimate.percent == 180, "offline accumulation stops at the rank-adjusted cap")
     Check(c.Rested:GetSnapshot("Inn").restedXP == 0, "time and repeated reads never write estimated XP")
@@ -558,7 +592,7 @@ do
     local field = c.Fields._definitions["character.resting"]
     local cell, tip = RestCell()
     local cellInset = c.UITheme.Space.xxs
-    Check(tip and tip:IsShown() and tip:GetWidth() == cell:GetWidth() + cellInset * 2 and tip:GetHeight() == tip.parent:GetHeight(),
+    Check(tip and tip:IsShown() and tip:GetWidth() == cell:GetWidth() + cellInset * 3 and tip:GetHeight() == tip.parent:GetHeight(),
         "hover target covers the entire rest cell and its row height")
     Check(tip.points[1][4] + cellInset == cell.points[1][2] and tip:GetFrameLevel() > tip.parent:GetFrameLevel(),
         "rest hover target lines up with the cell and sits above the row")
@@ -619,6 +653,88 @@ do
     wrongDispatch("ADDON_LOADED"); wrongDispatch("PLAYER_ENTERING_WORLD"); wrongDispatch("UNIT_AURA", "player")
     Check(not wrongCore:IsInitialized() and wrongEnv.YiboCoreForeverDB == nil and wrongCore._private.eventRegistration.UNIT_AURA == nil,
         "wrong product stops before aura registration or saved-variable writes")
+end
+
+-- Archive numeric hierarchy uses the current view's native difficulty palette.
+do
+    local live = { now = BASE, level = 25, xp = 40, xpMax = 1000, rested = 300, resting = true,
+        maxLevelAPI = function() return 60 end }
+    local e, c, _, runTimers = Login("Forever", nil, live)
+    e.QuestDifficultyColors = {
+        trivial = { r = 0.5, g = 0.5, b = 0.5 }, standard = { r = 0.25, g = 0.75, b = 0.25 },
+        difficult = { r = 1, g = 1, b = 0 }, verydifficult = { r = 1, g = 0.5, b = 0.25 },
+        impossible = { r = 1, g = 0.1, b = 0.1 },
+    }
+    local db = c.Database:GetDB()
+    db.characters.byID[GUID].domains.equipment = nil
+    db.characters.byID[GUID].profile.itemLevel = 100
+    local examples = {
+        { "Low", 50, "trivial" }, { "Below", 80, "standard" }, { "Above", 120, "verydifficult" },
+        { "High", 150, "impossible", 60 }, { "Missing", nil },
+    }
+    for _, example in ipairs(examples) do
+        local id, itemLevel = example[1], example[2]
+        db.characters.byID[id] = { id = id, name = id, class = "MAGE", level = example[4] or 25,
+            profile = { itemLevel = itemLevel, zone = "Stormwind", subZone = "Trade District" } }
+    end
+    db.characters.byID.Low.domains = { rested = { data = { level = 25, xp = 340, xpMax = 1000 } } }
+    db.characters.byID.Below.domains = { rested = { data = { level = 25, xp = 999, xpMax = 1000 } } }
+    db.characters.byID.Above.domains = { rested = { data = { level = 24, xp = 500, xpMax = 1000 } } }
+    local itemField = c.Fields._definitions["character.item-level"]
+    local itemSample = db.characters.byID.Low
+    Check(c.Fields:FormatValue(itemSample, itemField) == "50", "item level 50 stays an integer")
+    itemSample.profile.itemLevel = 50.14
+    Check(c.Fields:FormatValue(itemSample, itemField) == "50.1", "item level above 50 retains its fractional value")
+    itemSample.profile.itemLevel = 50
+    c.Characters:InvalidateAllCache()
+    local byName = { [c.Characters:DisplayName(c.Characters:GetCurrent(), { realmMode = "full" })] = { "Current", 100, "difficult" } }
+    for _, example in ipairs(examples) do byName[example[1]] = example end
+    e.UIParent:Show()
+    local view = c.AccountView
+    view:Toggle("characters"); runTimers()
+    local function AssertSurface()
+        local archive = view.frame.instances.characters
+        local header = archive.listHeader.dynamicCells
+        Check(header[3]:GetText():find("INV_Chest_Chain_05", 1, true) and header[4]:GetText() == "等级",
+            "armor icon appears in the item-level header")
+        local headerTip = archive.listHeader.tipFrames[3]
+        headerTip:Fire("OnEnter")
+        Check(e.GameTooltip.lines[2].text == "当前视图平均装等 100.0", "header tooltip reports the mean of the displayed set")
+        headerTip:Fire("OnLeave")
+        for _, row in ipairs(archive.rows) do
+            if row:IsShown() then
+                local cells = row.dynamicCells
+                local example = byName[cells[1]:GetText()]
+                local itemLevel, band = example[2], example[3]
+                Check(cells[3]:GetText() == (itemLevel and string.format(itemLevel > 50 and "%.1f" or "%.0f", itemLevel) or "—"), "item level above 50 shows one decimal")
+                local color = cells[3].textColor
+                if band then
+                    local expected = e.QuestDifficultyColors[band]
+                    Check(color[1] == expected.r and color[2] == expected.g and color[3] == expected.b, "uses native difficulty color " .. band)
+                end
+                local expectedLevel = ({ Current = "25.0", Low = "25.3", Below = "25.9", Above = "25", High = "60", Missing = "25" })[example[1]]
+                Check(cells[4]:GetText() == expectedLevel, "level reflects matching XP progress, or stays integer when unavailable or capped")
+                if example[4] then
+                    local gold = c.UITheme.Colors.goalAdded
+                    Check(cells[4].textColor[2] == gold[2], "confirmed max level uses the gold accent")
+                end
+            end
+        end
+    end
+    AssertSurface()
+    view.frame:Hide()
+    Check(view:ShowPreview("characters", e.Minimap), "compact archive preview opens")
+    AssertSurface()
+    view._internal.SetArchiveLevelFilter("preview", ">=60")
+    Check(view:ShowPreview("characters", e.Minimap, true), "compact archive refreshes after the level filter changes")
+    local preview = view.frame.instances.characters
+    local headerTip = preview.listHeader.tipFrames[3]
+    headerTip:Fire("OnEnter")
+    Check(e.GameTooltip.lines[2].text == "当前视图平均装等 150.0", "filtered-out characters no longer contribute to the mean")
+    headerTip:Fire("OnLeave")
+    local itemCell = preview.rows[1].dynamicCells[3]
+    Check(itemCell:GetText() == "150.0" and itemCell.textColor[2] == e.QuestDifficultyColors.difficult.g,
+        "the sole visible item level is neutral yellow against its own mean")
 end
 
 print("PASS Rested XP: " .. checks .. " checks")

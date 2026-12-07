@@ -2,6 +2,6 @@
 ## Title: |cff20e070[Yibo]|r YiboCore
 ## Title-zhCN: |cff20e070[Yibo]|r 多角色总管
 ## Title-zhTW: |cff20e070[Yibo]|r 多角色總管
-## Version: 1.25.0
+## Version: 1.25.1
 ## X-Yibo-Target: Hint
 Common\TocHint.lua

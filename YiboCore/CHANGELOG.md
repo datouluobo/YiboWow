@@ -1,5 +1,12 @@
 # YiboCore 更新日志
 
+## 1.25.1（MoP）/ 0.15.2（无限服）/ 0.13.2（正式服）· API15 — 2026-12-08
+
+- 角色档案显示种族与职业图标，调整数字颜色、间距和列宽；等级小数反映经验进度，满级显示整数，装等大于 50 保留一位小数。
+- 双倍经验百分比保留一位小数。无限服天赋等级暂不可读时保留本次会话读数；未知等级按基础速度估算并在提示中说明。
+
+English: Character Archive adds race and class icons and improves its numeric layout. Levels show experience progress, capped levels remain integers, and item levels above 50 show one decimal. Rested XP percentages show one decimal; Forever retains the session's talent rank when temporarily unavailable and labels base-rate estimates when the rank is unknown.
+
 ## 0.15.1（无限服）· API15 — 2026-12-07
 
 - 修复角色档案紧凑预览里的帐篷减益提示。带绿色减益的角色可在「休息」整格查看剩余时间。

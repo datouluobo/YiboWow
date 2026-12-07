@@ -1,5 +1,9 @@
 # Core 双倍经验（Rested XP）三阶段方案与 `rested-xp` 契约
 
+2026-12-07 显示精度：角色档案主表、预览和双倍经验提示的百分比均按原始经验值保留一位小数；公开接口的整数 `percent` 契约不变。`RestedXPSpec` 221 项覆盖在线及小幅离线增长，三端统一构建预检和中英文格式检查通过，游戏内显示待验。
+
+2026-12-07 排查：本机 Forever 存档中一名角色的下线快照缺少 `traitRank`，而历史登录样本记录为 0；旧实现因此停用估算。采集时天赋树暂不可读会丢掉先前等级，现保留本次登录期间最后一次成功读取的等级，下一会话重新采集，等级未知时按未加点计算基础估算并在提示中说明；登录成功采集后按实际等级计算。天赋提交后原生读取持续失败时，沿用的等级可能过期；重登实际值仍为权威。专项回归与三端统一构建预检通过；实机重登及离线增长对照待验。
+
 状态：**三端均采集快照；无限服从 Core 0.13.3 起在角色档案显示离线估算**。`0.13.4` 起直接显示百分比。无限服估算与重登实值待实机对照，MoP 和正式服继续显示记录值。API15，未发布。
 
 ## 1. 背景与边界
@@ -101,7 +105,7 @@ restedCalibration = { version = 1, samples = {
 | `Core.Rested:IsApplicable(descriptor)` | 状态为 live／last／none 时为 true |
 | `Core.Rested:GetMaxLevelHint()` | 当前角色快照里的等级上限，或 nil |
 
-`rested-xp:1` 的 `Describe` 继续返回记录值。无限服 0.13.3 提供 `rested-xp:2`，增加 `Core.Rested:EstimateOffline(descriptor)`，消费 `Describe` 返回的描述符并返回独立的 `{ amount, percent }`。只有离线且具有有效时间、休息状态和已采集天赋等级的角色可以估算；计算条件不足时返回 nil。`amount` 是估算的双倍经验整数，`percent` 是估算值占本级经验条的整数百分比。估算不写库，目前仅角色档案使用（台账 CAP-018）。
+`rested-xp:1` 的 `Describe` 继续返回记录值。无限服 0.13.3 提供 `rested-xp:2`，增加 `Core.Rested:EstimateOffline(descriptor)`，消费 `Describe` 返回的描述符并返回独立的 `{ amount, percent }`。离线角色具有有效时间和休息状态即可估算；天赋等级未知时按 0 级计算并返回 `rankUnknown = true`，其它计算条件不足时返回 nil。`amount` 是估算的双倍经验整数，`percent` 是估算值占本级经验条的整数百分比。估算不写库，目前仅角色档案使用（台账 CAP-018）。
 
 ## 7. 查看校准数据
 

@@ -117,6 +117,11 @@ local function Capture(context)
         end
         return nil, state or "unavailable"
     end
+    if row.traitRank ~= nil then
+        session.traitRank, session.traitMaxRanks = row.traitRank, row.traitMaxRanks
+    elseif session.traitRank ~= nil then
+        row.traitRank, row.traitMaxRanks = session.traitRank, session.traitMaxRanks
+    end
     row.snapshotAt, row.source = now, reason
     if LOGOUT_REASONS[reason] then
         row.logoutAt = now
@@ -235,6 +240,8 @@ function Rested:EstimateOffline(descriptor)
     if not offlinePolicy or not descriptor or descriptor.state ~= "last" then return nil end
     local data = descriptor.data
     local rank = data.traitRank
+    local rankUnknown = rank == nil
+    if rankUnknown then rank = 0 end
     if not Number(rank) or rank < 0 or rank > offlinePolicy.maxRank or type(data.isResting) ~= "boolean" then return nil end
     local from = descriptor.logoutEstimated and data.snapshotAt or data.logoutAt
     if not Number(from) or from <= 0 then return nil end
@@ -247,7 +254,7 @@ function Rested:EstimateOffline(descriptor)
     local cap = offlinePolicy.cap * multiplier * data.xpMax
     -- A native snapshot can exceed the modeled cap. Preserve the observed XP.
     local amount = math.max(data.restedXP, math.floor(math.min(cap, data.restedXP + accrued)))
-    return { amount = amount, percent = Percent(amount, data.xpMax) }
+    return { amount = amount, percent = Percent(amount, data.xpMax), rankUnknown = rankUnknown or nil }
 end
 
 -- The resting "Zzz" from the player frame state icon (64x64 sheet, resting

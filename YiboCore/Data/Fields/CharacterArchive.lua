@@ -1,6 +1,17 @@
 local Core = _G.YiboCore
 
 local function Profile(character) return character and character.profile or {} end
+
+function Core._private.FormatArchiveLocation(character, data, subZoneColor)
+    local location = data and data.zone and data or Profile(character)
+    local zone, subZone = location.zone, location.subZone
+    if not zone or zone == "" then return nil end
+    if subZone and subZone ~= "" and zone ~= subZone then
+        if subZoneColor then subZone = subZoneColor .. subZone .. "|r" end
+        return Core:Text("ARCHIVE.LOCATION_WITH_SUBZONE", zone, subZone)
+    end
+    return zone
+end
 local function Profession(character, data, slot, skillLine, state)
     local profile = data or Profile(character)
     if state ~= "known" and (not data or (data.professions == nil and data.primaryProfessions == nil)) then
@@ -46,20 +57,50 @@ end
 Register({ id = "character.identity", consumer = "character-archive", domain = "identity", titleKey = "CORE.CHARACTER", order = 10, width = 210, maxWidth = 260, defaultVisible = true, defaultPreviewVisible = true,
     Read = function(character) return character end, Format = function(value) return value and Core.Characters:DisplayName(value, { realmMode = "full" }) or "—" end,
     GetColor = function(_, character) local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[character.class or ""]; return color and { color.r, color.g, color.b } end })
-Register({ id = "character.level", consumer = "character-archive", domain = "identity", titleKey = "CORE.LEVEL", order = 30, width = 42, gapAfter = 12, defaultVisible = true, defaultPreviewVisible = true,
-    Read = function(character) return character and character.level end })
-Register({ id = "character.item-level", consumer = "character-archive", domain = "equipment", requires = "item-level", titleKey = "CORE.ITEM_LEVEL", order = 20, width = 50, gapAfter = 12, defaultVisible = true, defaultPreviewVisible = true,
-    Read = function(character, data) return data and data.itemLevel or Profile(character).itemLevel end, Format = function(value) return (value and value > 0) and string.format("%.0f", value) or "—" end })
-Register({ id = "character.zone", consumer = "character-archive", domain = "location", titleKey = "CORE.LOCATION", order = 47, width = 110, maxWidth = 140, defaultVisible = true, defaultPreviewVisible = true,
-    Read = function(character, data)
-        local location = data and data.zone and data or Profile(character)
-        local zone, subZone = location.zone, location.subZone
-        if not zone or zone == "" then return nil end
-        if subZone and subZone ~= "" and zone ~= subZone then
-            return Core:Text("ARCHIVE.LOCATION_WITH_SUBZONE", zone, subZone)
+-- Race portraits carry both race and sex; atlas availability is checked on the
+-- current client because not every target ships every race portrait.
+Register({ id = "character.appearance", consumer = "character-archive", domain = "identity", titleKey = "ARCHIVE.APPEARANCE", order = 15, width = 52, defaultVisible = true, defaultPreviewVisible = true,
+    Read = function(character, data) return { class = character.class, race = data and data.race or character.race,
+        raceFile = data and data.raceFile, sex = data and data.sex or character.sex } end,
+    Format = function(value)
+        local icons = {}
+        if value.raceFile and (value.sex == 2 or value.sex == 3) then
+            local atlas = "raceicon128-" .. string.lower(value.raceFile) .. (value.sex == 2 and "-male" or "-female")
+            if C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas) then
+                icons[#icons + 1] = "|A:" .. atlas .. ":16:16|a"
+            end
         end
-        return zone
+        if #icons == 0 then icons[1] = "?" end
+        local coords = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[value.class or ""]
+        if coords then
+            icons[#icons + 1] = string.format("|TInterface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES:16:16:0:0:256:256:%d:%d:%d:%d|t",
+                coords[1] * 256, coords[2] * 256, coords[3] * 256, coords[4] * 256)
+        end
+        if not coords then icons[#icons + 1] = "?" end
+        return table.concat(icons, " ")
     end,
+    GetTooltip = function(value)
+        local sex = value.sex == 2 and Core:Text("ARCHIVE.MALE") or value.sex == 3 and Core:Text("ARCHIVE.FEMALE") or nil
+        local classNames = value.sex == 3 and LOCALIZED_CLASS_NAMES_FEMALE or LOCALIZED_CLASS_NAMES_MALE
+        local class = value.class and ((classNames and classNames[value.class]) or value.class)
+        return { value.race or Core:Text("ARCHIVE.UNKNOWN_RACE"), sex or Core:Text("ARCHIVE.UNKNOWN_SEX"), class or Core:Text("ARCHIVE.UNKNOWN_CLASS") }
+    end })
+Register({ id = "character.level", consumer = "character-archive", domain = "identity", titleKey = "CORE.LEVEL", order = 30, width = 42, gapAfter = 12, defaultVisible = true, defaultPreviewVisible = true,
+    Read = function(character) return character and character.level end,
+    Format = function(value, character)
+        if not value then return "" end
+        local maxLevel = Core.Rested:GetMaxLevelHint()
+        if value == maxLevel then return tostring(value) end
+        local domain = character.domains and character.domains.rested
+        local data = domain and domain.data
+        if not data or data.level ~= value or not data.xp or not data.xpMax or data.xpMax <= 0 then return tostring(value) end
+        return string.format("%d.%d", value, math.min(9, math.floor(data.xp * 10 / data.xpMax)))
+    end })
+Register({ id = "character.item-level", consumer = "character-archive", domain = "equipment", requires = "item-level", titleKey = "CORE.ITEM_LEVEL", order = 20, width = 50, gapAfter = 12, defaultVisible = true, defaultPreviewVisible = true,
+    Read = function(character, data) return data and data.itemLevel or Profile(character).itemLevel end,
+    Format = function(value) return (value and value > 0) and string.format(value > 50 and "%.1f" or "%.0f", value) or "—" end })
+Register({ id = "character.zone", consumer = "character-archive", domain = "location", titleKey = "CORE.LOCATION", order = 47, width = 110, maxWidth = 140, defaultVisible = true, defaultPreviewVisible = true,
+    Read = function(character, data) return Core._private.FormatArchiveLocation(character, data) end,
     Format = function(value) return value or Core:Text("CORE.UNKNOWN_LOCATION") end })
 local function RestedDescribe(character, data)
     local rested = Core.Rested
@@ -115,7 +156,8 @@ Register({ id = "character.rested-xp", consumer = "character-archive", domain = 
     end,
     Format = function(value)
         if not value then return "" end
-        local percent = value.estimate and value.estimate.percent or value.percent
+        local amount = value.estimate and value.estimate.amount or value.data.restedXP
+        local percent = amount * 100 / value.data.xpMax
         return Core:Text("CORE.RESTED_PERCENT", percent)
     end,
     IsApplicable = function(character) return Core.Rested:IsApplicable(RestedDescribe(character)) end,
@@ -123,14 +165,15 @@ Register({ id = "character.rested-xp", consumer = "character-archive", domain = 
         if not value then return nil end
         local data = value.data
         local lines = { Core:Text("CORE.RESTED_XP"),
-            Core:Text("CORE.RESTED_TOOLTIP_AMOUNT", data.restedXP, data.xpMax, value.percent) }
+            Core:Text("CORE.RESTED_TOOLTIP_AMOUNT", data.restedXP, data.xpMax, data.restedXP * 100 / data.xpMax) }
         if value.state == "last" then
             local recordedAt = data.logoutAt or data.snapshotAt
             if recordedAt then lines[#lines + 1] = Core:Text("CORE.RESTED_TOOLTIP_RECORDED", RestedClock(recordedAt)) end
             lines[#lines + 1] = Core:Text(data.isResting and "CORE.RESTED_TOOLTIP_WAS_RESTING" or "CORE.RESTED_TOOLTIP_WAS_NOT_RESTING")
             if value.logoutEstimated and recordedAt then lines[#lines + 1] = Core:Text("CORE.RESTED_TOOLTIP_LOGOUT_ESTIMATED") end
             if value.estimate then
-                lines[#lines + 1] = Core:Text("CORE.RESTED_TOOLTIP_ESTIMATE", value.estimate.amount, value.estimate.percent)
+                lines[#lines + 1] = Core:Text("CORE.RESTED_TOOLTIP_ESTIMATE", value.estimate.amount, value.estimate.amount * 100 / data.xpMax)
+                if value.estimate.rankUnknown then lines[#lines + 1] = Core:Text("CORE.RESTED_TOOLTIP_RANK_UNKNOWN") end
             else
                 lines[#lines + 1] = Core:Text("CORE.RESTED_TOOLTIP_NO_ESTIMATE")
             end

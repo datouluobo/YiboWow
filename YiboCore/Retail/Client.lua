@@ -1,6 +1,6 @@
 local Core = _G.YiboCore
 local names = { GUID = "UnitGUID", Name = "UnitName", Realm = "GetRealmName", Class = "UnitClass",
-    Level = "UnitLevel", IsSecret = "issecretvalue", Zone = "GetZoneText",
+    Level = "UnitLevel", Race = "UnitRace", Sex = "UnitSex", IsSecret = "issecretvalue", Zone = "GetZoneText",
     XP = "UnitXP", XPMax = "UnitXPMax", XPExhaustion = "GetXPExhaustion", IsResting = "IsResting",
     XPDisabled = "IsXPUserDisabled" }
 local maxLevel = Core._private.CreateMaxLevelReader({ "GetMaxLevelForPlayerExpansion", "GetMaxPlayerLevel", "MAX_PLAYER_LEVEL" })

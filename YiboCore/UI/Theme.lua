@@ -490,12 +490,12 @@ function Theme:GetNavigationWidth()
     return width
 end
 
-function Theme:GetCompactColumnWidth(header, values, iconWidth)
+function Theme:GetCompactColumnWidth(header, values, iconWidth, bodyFontSize)
     local bodyWidth, measured = 0, {}
     for _, value in ipairs(values) do
         if not measured[value] then
             measured[value] = true
-            bodyWidth = math.max(bodyWidth, self:MeasureText(self.Font.body, value))
+            bodyWidth = math.max(bodyWidth, self:MeasureText(bodyFontSize or self.Font.body, value))
         end
     end
     if iconWidth and iconWidth > 0 then bodyWidth = bodyWidth + iconWidth + self.Table.iconTextGap end
