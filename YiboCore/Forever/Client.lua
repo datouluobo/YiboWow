@@ -28,7 +28,8 @@ local function ReadRestedTent(now)
     local aura = C_UnitAuras.GetUnitAuraBySpellID("player", TENT_DEBUFF_SPELL)
     if not aura then return false end
     local expiration = aura.expirationTime
-    return aura.icon, expiration and expiration > 0 and now + math.ceil(expiration - GetTime()) or nil
+    local remaining = expiration and expiration > 0 and expiration - GetTime() or nil
+    return aura.icon, now and remaining and now + math.ceil(remaining) or nil, remaining
 end
 
 Core.Client:Configure("Forever", Core._private.CreateClientReader(function(key)

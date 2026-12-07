@@ -104,14 +104,14 @@ for _, target in ipairs({ 'Forever', 'Mists', 'Retail' }) do
             fieldSettings[field.id] = field.id == 'character.identity' or field.id == 'character.level'
         end
         view:RefreshPage(); flush()
-        Check(archive.listHeader.dynamicCells[1]:GetWidth() >= definitions[1].width,
-            'archive gives spare room to its identity column')
-        Check(archive.listHeader.dynamicCells[2]:GetWidth()
-            >= theme:GetCompactColumnWidth(core:Text('CORE.LEVEL'), { tostring(core.Characters:GetCurrent().level) }),
-            'archive preserves the numeric field minimum')
-        local archiveInset = theme:GetMatrixInsets(false)
-        Check(math.abs(archive.listHeader:GetWidth() - (budget - archiveInset.left - archiveInset.right)) < 0.01,
-            'archive fills the available width even with only two fields')
+        local current = core.Characters:GetCurrent()
+        local nameWidth = theme:GetCompactColumnWidth(core:Text('CORE.CHARACTER'),
+            { core.Characters:DisplayName(current, { realmMode = 'full' }) })
+        local levelWidth = theme:GetCompactColumnWidth(core:Text('CORE.LEVEL'), { tostring(current.level) })
+        Check(archive.listHeader.dynamicCells[1]:GetWidth() == nameWidth, 'archive sizes the identity column to the visible name')
+        Check(archive.listHeader.dynamicCells[2]:GetWidth() == levelWidth, 'numeric field keeps its content width on a wide page')
+        Check(archive.rows[1].dynamicCells[1]:GetWidth() == nameWidth
+            and archive.rows[1].dynamicCells[2]:GetWidth() == levelWidth, 'archive headers and rows share the measured widths')
         env.wipe(fieldSettings)
         view:RefreshPage(); flush()
         local navWidth = frame.nav:GetWidth()

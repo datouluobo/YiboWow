@@ -1181,6 +1181,8 @@ Core 在 API14 下提供 `account-compact-layout:2`，包含试点的 v1 测宽�
 
 ## CAP-018 双倍经验快照与校准日志
 
+- 2026-12-07 Core Forever `0.14.1`／MoP `1.24.1`／Retail `0.13.1` 工作树修复升级同步。经验采集跳过尚未同步等级的旧读数，档案在新读数到达后恢复百分比；无限服档案格的帐篷提示在悬停期间每秒更新在线倒计时。复用 CAP-009 双语文案及原有能力版本。`RestedXPSpec` 175 项和三端统一构建预检通过，实机待验。[验证记录](Core-双倍经验-三阶段方案.md#8-验证)
+
 - Core 已实现 `rested-xp:1`（阶段 1，Core Mists 1.19.0 / Forever 0.9.0 / Retail 0.8.0，API15 不变，未发布）。`Core.Rested:GetSnapshot`／`GetCalibrationSamples`／`Describe`／`IsApplicable`／`GetMaxLevelHint` 均只读，返回副本。[方案与接口](Core-双倍经验-三阶段方案.md)
 - 由来：2026-12-04 用户批准三阶段方案，本次只实施阶段 1，并被动收集阶段 2 的校准样本；不显示离线估算。双倍经验是角色原生事实，不属于任何业务插件，因此由 Core 采集。精神抖擞等级只在无限服原生天赋树可读时顺带记录，不依赖 YiboLegacy。
 - 同批扩展档案字段契约（Core 内部 `Fields:Register`）：可选 `IsApplicable(character)`（视图中没有任何角色适用时隐藏该列）与 `GetTooltip(value, character)`（主窗口格子提示）。没有声明这两个回调的字段行为不变。

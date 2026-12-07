@@ -42,8 +42,13 @@ local fields = Core.Fields:GetByConsumer("character-archive")
 Check(#fields == 2 and fields[1] == static and fields[2].id == "balance", "static and provider fields coexist")
 local snapshot = Core.ArchiveFields:Read({ { id = "A" }, { id = "B" } }, fields)
 local text = Core.Fields:FormatValue({ id = "A" }, fields[2], snapshot)
-Check(text == "123g", "money format uses copper unit")
-Check(Core.Fields:FormatValue({ id = "B" }, fields[2], snapshot) == "2g~", "stale value remains explicitly historical")
+local goldIcon = "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t"
+Check(text == "123" .. goldIcon, "money format converts copper to gold with its icon")
+-- Core 1.23.0 / 0.13.0: offline amounts are the last recorded ones by
+-- definition; the cell has no "~" suffix, the provider state stays available.
+local staleText, _, staleState = Core.ArchiveFields:FormatValue({ id = "B" }, fields[2], snapshot)
+Check(Core.Fields:FormatValue({ id = "B" }, fields[2], snapshot) == "2" .. goldIcon and staleText == "2" .. goldIcon and staleState == "stale",
+    "stale value shows the plain amount; state stays historical")
 Check(calls == 1, "drawing cells reuses one provider batch")
 Check(Core.Fields:FormatValue({ id = "C" }, fields[2], snapshot) == "?", "missing is not zero")
 snapshot[fields[2].archiveProvider.registrationRef].A.fields.balance.value = 0

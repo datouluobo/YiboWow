@@ -46,12 +46,21 @@ end
 Register({ id = "character.identity", consumer = "character-archive", domain = "identity", titleKey = "CORE.CHARACTER", order = 10, width = 210, maxWidth = 260, defaultVisible = true, defaultPreviewVisible = true,
     Read = function(character) return character end, Format = function(value) return value and Core.Characters:DisplayName(value, { realmMode = "full" }) or "—" end,
     GetColor = function(_, character) local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[character.class or ""]; return color and { color.r, color.g, color.b } end })
-Register({ id = "character.level", consumer = "character-archive", domain = "identity", titleKey = "CORE.LEVEL", order = 20, width = 42, gapAfter = 12, defaultVisible = true, defaultPreviewVisible = true,
+Register({ id = "character.level", consumer = "character-archive", domain = "identity", titleKey = "CORE.LEVEL", order = 30, width = 42, gapAfter = 12, defaultVisible = true, defaultPreviewVisible = true,
     Read = function(character) return character and character.level end })
-Register({ id = "character.item-level", consumer = "character-archive", domain = "equipment", requires = "item-level", titleKey = "CORE.ITEM_LEVEL", order = 30, width = 50, gapAfter = 12, defaultVisible = true, defaultPreviewVisible = true,
+Register({ id = "character.item-level", consumer = "character-archive", domain = "equipment", requires = "item-level", titleKey = "CORE.ITEM_LEVEL", order = 20, width = 50, gapAfter = 12, defaultVisible = true, defaultPreviewVisible = true,
     Read = function(character, data) return data and data.itemLevel or Profile(character).itemLevel end, Format = function(value) return (value and value > 0) and string.format("%.0f", value) or "—" end })
-Register({ id = "character.zone", consumer = "character-archive", domain = "location", titleKey = "CORE.LOCATION", order = 40, width = 110, maxWidth = 140, defaultVisible = true, defaultPreviewVisible = true,
-    Read = function(character, data) return data and data.zone or Profile(character).zone end, Format = function(value) return value or Core:Text("CORE.UNKNOWN_LOCATION") end })
+Register({ id = "character.zone", consumer = "character-archive", domain = "location", titleKey = "CORE.LOCATION", order = 47, width = 110, maxWidth = 140, defaultVisible = true, defaultPreviewVisible = true,
+    Read = function(character, data)
+        local location = data and data.zone and data or Profile(character)
+        local zone, subZone = location.zone, location.subZone
+        if not zone or zone == "" then return nil end
+        if subZone and subZone ~= "" and zone ~= subZone then
+            return Core:Text("ARCHIVE.LOCATION_WITH_SUBZONE", zone, subZone)
+        end
+        return zone
+    end,
+    Format = function(value) return value or Core:Text("CORE.UNKNOWN_LOCATION") end })
 local function RestedDescribe(character, data)
     local rested = Core.Rested
     return rested:Describe(character, data, Core.Characters:GetCurrentID(), rested:GetMaxLevelHint())
@@ -65,14 +74,42 @@ local function RestedClock(at)
     if day.year == yesterday.year and day.yday == yesterday.yday then return Core:Text("CORE.RESTED_YESTERDAY", clock) end
     return Core:Text("CORE.RESTED_DATE", date("%m-%d", at), clock)
 end
+
+local function GetArchiveTentTooltip(value, character)
+    local data = value.data
+    if not data.tentDebuffIcon then return nil end
+    local offline = value.state == "last"
+    local lines = { Core:Text(offline and "CORE.RESTED_TENT_RECORDED" or "CORE.RESTED_TENT_ACTIVE") }
+    local remaining
+    if offline then
+        local domain = character.domains and character.domains.rested
+        local referenceTime = data.logoutAt or (domain and domain.updatedAt) or data.snapshotAt
+        if data.tentDebuffExpiresAt and referenceTime then remaining = data.tentDebuffExpiresAt - referenceTime end
+    else
+        local icon, _, liveRemaining = Core.Client:ReadRestedTent()
+        if icon == false or (liveRemaining and liveRemaining <= 0) then return nil end
+        remaining = liveRemaining
+    end
+    if not remaining then return lines end
+    local seconds = math.max(0, math.floor(remaining))
+    lines[2] = Core:Text(offline and "CORE.RESTED_TENT_TIME_RECORDED" or "CORE.RESTED_TENT_TIME_LIVE",
+        math.floor(seconds / 60), seconds % 60)
+    -- Refresh at the next displayed second boundary of the aura's own clock.
+    return lines, not offline and math.max(0.05, remaining - seconds) or nil
+end
+
+local function ReadRestedStatus(character, data)
+    local descriptor = RestedDescribe(character, data)
+    if descriptor.state ~= "live" and descriptor.state ~= "last" then return nil end
+    descriptor.resting = Core.Rested:IsRestingDescriptor(descriptor)
+    return descriptor
+end
+
 Register({ id = "character.rested-xp", consumer = "character-archive", domain = "rested", requires = "rested-xp", titleKey = "CORE.RESTED_XP", order = 45, width = 64, gapAfter = 12,
     defaultVisible = true, defaultPreviewVisible = false,
     Read = function(character, data)
-        local descriptor = RestedDescribe(character, data)
-        if descriptor.state ~= "live" and descriptor.state ~= "last" then return nil end
-        -- Resting (inn or city): the live client state for the logged-in
-        -- character, the last snapshot's state for everyone else.
-        descriptor.resting = Core.Rested:IsRestingDescriptor(descriptor)
+        local descriptor = ReadRestedStatus(character, data)
+        if not descriptor then return nil end
         descriptor.estimate = Core.Rested:EstimateOffline(descriptor)
         return descriptor
     end,
@@ -81,12 +118,8 @@ Register({ id = "character.rested-xp", consumer = "character-archive", domain = 
         local percent = value.estimate and value.estimate.percent or value.percent
         return Core:Text("CORE.RESTED_PERCENT", percent)
     end,
-    GetTrailingIcons = function(value)
-        if not value then return end
-        return value.resting and Core.Rested.REST_ICON or nil, value.data.tentDebuffIcon or nil
-    end,
     IsApplicable = function(character) return Core.Rested:IsApplicable(RestedDescribe(character)) end,
-    GetTooltip = function(value, character)
+    GetTooltip = function(value)
         if not value then return nil end
         local data = value.data
         local lines = { Core:Text("CORE.RESTED_XP"),
@@ -104,26 +137,17 @@ Register({ id = "character.rested-xp", consumer = "character-archive", domain = 
         else
             lines[#lines + 1] = Core:Text(value.resting and "CORE.RESTED_TOOLTIP_RESTING" or "CORE.RESTED_TOOLTIP_NOT_RESTING")
         end
-        if data.tentDebuffIcon then
-            lines[#lines + 1] = Core:Text(value.state == "last" and "CORE.RESTED_TENT_RECORDED" or "CORE.RESTED_TENT_ACTIVE")
-            if data.tentDebuffExpiresAt then
-                local remaining
-                if value.state == "last" then
-                    local domain = character and character.domains and character.domains.rested
-                    local recordedAt = data.logoutAt or (domain and domain.updatedAt) or data.snapshotAt
-                    if recordedAt then remaining = data.tentDebuffExpiresAt - recordedAt end
-                else
-                    remaining = data.tentDebuffExpiresAt - ((GetServerTime and GetServerTime()) or time())
-                end
-                if remaining then
-                    local seconds = math.max(0, remaining)
-                    lines[#lines + 1] = Core:Text(value.state == "last" and "CORE.RESTED_TENT_TIME_RECORDED" or "CORE.RESTED_TENT_TIME_LIVE",
-                        math.floor(seconds / 60), seconds % 60)
-                end
-            end
-        end
         return lines
     end })
+Register({ id = "character.resting", consumer = "character-archive", domain = "rested", requires = "rested-xp", titleKey = "CORE.CHARACTER_RESTING", order = 46, width = 48, gapAfter = 12,
+    defaultVisible = true, defaultPreviewVisible = false,
+    Read = ReadRestedStatus, Format = function() return "" end,
+    GetTrailingIcons = function(value)
+        if not value then return end
+        return value.resting and Core.Rested.REST_ICON or nil, value.data.tentDebuffIcon or nil
+    end,
+    IsApplicable = function(character) return Core.Rested:IsApplicable(RestedDescribe(character)) end,
+    GetTooltip = GetArchiveTentTooltip })
 Register({ id = "character.profession-primary", consumer = "character-archive", domain = "professions", titleKey = "CORE.PRIMARY_PROFESSION", order = 50, width = 92, defaultVisible = true, defaultPreviewVisible = true, Read = ProfessionValue(1), Format = ProfessionFormat, GetIcon = ProfessionIcon })
 Register({ id = "character.profession-secondary", consumer = "character-archive", domain = "professions", titleKey = "CORE.SECOND_PROFESSION", order = 60, width = 92, gapAfter = 4, defaultVisible = true, defaultPreviewVisible = true, Read = ProfessionValue(2), Format = ProfessionFormat, GetIcon = ProfessionIcon })
 

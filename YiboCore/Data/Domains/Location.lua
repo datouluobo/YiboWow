@@ -2,7 +2,8 @@ local Core = _G.YiboCore
 
 Core.DataDomains:Register("YiboCore", {
     id = "location", version = 1,
-    events = { PLAYER_LOGIN = true, PLAYER_ENTERING_WORLD = true, ZONE_CHANGED_NEW_AREA = true },
+    events = { PLAYER_LOGIN = true, PLAYER_ENTERING_WORLD = true, ZONE_CHANGED_NEW_AREA = true,
+        ZONE_CHANGED = true, ZONE_CHANGED_INDOORS = true },
     Collect = function()
         return Core.Client:ReadLocation()
     end,

@@ -2,6 +2,13 @@ local Core = _G.YiboCore
 local Archive = { name = "character-archive.fields", warned = {} }
 Core.ArchiveFields = Archive
 
+local MONEY_ORDER = 48
+local MONEY_ICONS = {
+    "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t",
+    "|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t",
+    "|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t",
+}
+
 local function Number(value) return type(value) == "number" and value == value and math.abs(value) < math.huge end
 local function Warn(id)
     if Archive.warned[id] then return end
@@ -30,7 +37,7 @@ function Archive:GetDefinitions(static)
                     if byID[id] ~= nil or conflicts[id] then
                         conflicts[id] = true; Warn(id)
                     else
-                        local field = { id = id, title = supplied.title, order = supplied.order, formatKind = supplied.formatKind,
+                        local field = { id = id, title = supplied.title, order = id == "character.money" and MONEY_ORDER or supplied.order, formatKind = supplied.formatKind,
                             width = supplied.width, align = supplied.align,
                             defaultVisible = supplied.defaultVisible, defaultPreviewVisible = supplied.defaultPreviewVisible }
                         field.consumer, field.archiveProvider = "character-archive", descriptor
@@ -81,27 +88,31 @@ function Archive:GetCell(character, field, snapshot)
     return cell.value, cell.state
 end
 
+function Archive:GetMoneyParts(value, zeroSlot)
+    local gold = math.floor(value / 10000)
+    if gold > 0 then return { gold .. MONEY_ICONS[1] } end
+    if value == 0 then
+        if zeroSlot then return { [zeroSlot] = "0" .. MONEY_ICONS[zeroSlot] } end
+        return {}
+    end
+    local silver, copper = math.floor(value / 100), math.floor(value % 100)
+    return {
+        [2] = silver > 0 and silver .. MONEY_ICONS[2] or nil,
+        [3] = copper > 0 and copper .. MONEY_ICONS[3] or nil,
+    }
+end
+
 function Archive:FormatValue(character, field, snapshot)
     local value, state = self:GetCell(character, field, snapshot)
     if value == nil then return "?", nil end
-    local text
-    local gold = math.floor(value / 10000)
-    if gold > 0 or value == 0 then
-        text = tostring(gold) .. Core:Text("CORE.G")
-    else
-        local silver = math.floor(value / 100)
-        local copper = value % 100
-        if silver > 0 and copper > 0 then
-            text = string.format("%d%s%d%s", silver, Core:Text("CORE.SILVER_SHORT"), copper, Core:Text("CORE.COPPER_SHORT"))
-        elseif silver > 0 then
-            text = string.format("%d%s", silver, Core:Text("CORE.SILVER_SHORT"))
-        else
-            text = string.format("%d%s", copper, Core:Text("CORE.COPPER_SHORT"))
-        end
+    local parts = self:GetMoneyParts(value, 1)
+    local visible = {}
+    for index = 1, #MONEY_ICONS do
+        if parts[index] then visible[#visible + 1] = parts[index] end
     end
     -- Offline values are the character's last recorded amount by definition;
     -- the cell carries no stale marker (state stays available to callers).
-    return text, value, state
+    return table.concat(visible, " "), value, state
 end
 
 for _, event in ipairs({ "BUSINESS_CONTRACT_REGISTERED", "BUSINESS_CONTRACT_UNREGISTERED", "BUSINESS_CONTRACT_CHANGED" }) do

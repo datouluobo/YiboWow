@@ -7,12 +7,21 @@ local function Snapshot(record, options)
     if type(record) ~= "table" then
         return nil
     end
+    local rested = record.domains and record.domains.rested and record.domains.rested.data
+    local level = record.level
+    -- Older directories could miss a level-up even though their XP snapshot saw it.
+    if rested and type(rested.level) == "number" and rested.level > (level or 0)
+        and (rested.snapshotAt or 0) >= (record.lastSeenAt or 0) then
+        level = rested.level
+    end
     if options and options.identityOnly then
         -- Roster consumers do not need inventory/profession domain payloads.
         return { id = record.id, name = record.name, realm = record.realm,
-            class = record.class, faction = record.faction, level = record.level, lastSeenAt = record.lastSeenAt, seenOrder = record.seenOrder }
+            class = record.class, faction = record.faction, level = level, lastSeenAt = record.lastSeenAt, seenOrder = record.seenOrder }
     end
-    return Core.Defaults:Copy(record)
+    local snapshot = Core.Defaults:Copy(record)
+    snapshot.level = level
+    return snapshot
 end
 
 local function GetStore()
@@ -221,13 +230,13 @@ function Characters:GetCurrentID()
     return identity and BuildFallbackID(identity.name, identity.realm) or nil
 end
 
-function Characters:RefreshCurrent()
+function Characters:RefreshCurrent(levelAtEvent)
     local store = GetStore()
     if not store then
         return nil
     end
 
-    local identity = Core.Client:ReadCharacter()
+    local identity = Core.Client:ReadCharacter(levelAtEvent)
     if not identity then Core._private.characterPending = true; return nil end
     local name, realm = identity.name, identity.realm
     local characterID = identity.guid

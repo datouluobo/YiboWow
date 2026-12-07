@@ -17,7 +17,18 @@ for _, name in ipairs({ "SetJustifyV", "SetWordWrap", "SetVertexColor", "SetText
     "Raise", "ClearFocus", "SetColorTexture", "SetToplevel", "SetBackdropColor", "SetBackdropBorderColor", "SetTexCoord" }) do methods[name] = function() end end
 function methods:SetAllPoints(target) self.allPoints = target or self.parent end
 function methods:SetFont(_, size) self.fontSize = size end
-function methods:GetStringWidth() return #(self.text or ""):gsub("[\128-\191]", "") * (self.fontSize or 16) * 0.75 end
+function methods:SetJustifyH(value) self.justifyH = value end
+function methods:GetJustifyH() return self.justifyH end
+function methods:GetStringWidth()
+    local fontSize, iconWidth = self.fontSize or 16, 0
+    local plain = (self.text or ""):gsub("|T([^|]+)|t", function(markup)
+        local height, width = markup:match("^[^:]+:(%d+):?(%d*)")
+        height, width = tonumber(height) or 0, tonumber(width) or 0
+        iconWidth = iconWidth + (width > 0 and width or height > 0 and height or fontSize)
+        return ""
+    end)
+    return #plain:gsub("[\128-\191]", "") * fontSize * 0.75 + iconWidth
+end
 function methods:GetChildren() return unpack(self.children) end
 function methods:GetParent() return self.parent end
 function methods:SetParent(parent)

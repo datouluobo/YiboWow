@@ -112,6 +112,20 @@ for _,forever in ipairs({false,true}) do
     Check(live.profile.zone==zone and live.observedAt.profile==observed and live.availability.profile~="known","failed location retains v4 values and last successful projection time")
     e.C_Map.GetBestMapForUnit=function() return 2 end; fire("ZONE_CHANGED_NEW_AREA")
     Check(live.profile.mapID==2 and live.availability.profile=="known","location recovers with real new map")
+    local locationField = c.Fields._definitions["character.zone"]
+    local function CurrentLocation() return (c.Fields:FormatValue(c.Characters:GetCurrent(), locationField)) end
+    e.GetZoneText = function() return "Stormwind" end
+    e.GetSubZoneText = function() return "Trade District" end
+    fire("ZONE_CHANGED")
+    Check(CurrentLocation() == "Stormwind - Trade District", "outdoor subzone updates the archive field")
+    e.GetSubZoneText = function() return "The Gilded Rose" end
+    fire("ZONE_CHANGED_INDOORS")
+    Check(CurrentLocation() == "Stormwind - The Gilded Rose", "indoor subzone updates the archive field")
+    e.GetSubZoneText = e.GetZoneText
+    fire("ZONE_CHANGED")
+    Check(CurrentLocation() == "Stormwind", "a repeated subzone name is shown once")
+    local oldLocation = { profile = { zone = "Elwynn Forest" } }
+    Check(c.Fields:FormatValue(oldLocation, locationField) == "Elwynn Forest", "older snapshots can display a main map alone")
     local guildBefore=live.profile.guild
     e.IsInGuild=function() return true end; e.GetGuildInfo=function() return nil end
     fire("PLAYER_GUILD_UPDATE")
@@ -133,7 +147,9 @@ for _,forever in ipairs({false,true}) do
         Check(live.profile.itemLevel==410 and live.observedAt.itemLevel==equipAt,"failed equipment preserves value/time")
         Check(live.profile.specialization.id==253 and live.observedAt.specialization==specAt,"unready specialization preserves value/time")
     else
-        Check(c.DataDomains._definitions.equipment==nil and c.Fields._definitions["character.item-level"]==nil,"unsupported domain and field absent on Forever")
+        -- Forever gained the equipment domain / item-level column in 0.2.4;
+        -- presence now follows the target feature declaration.
+        Check(c.Target:Has("item-level") and c.DataDomains._definitions.equipment~=nil and c.Fields._definitions["character.item-level"]~=nil,"Forever item-level follows its feature declaration")
     end
 
     local slots = forever and {1,nil,3,nil,nil,nil,7} or {1,nil,3,4,5,6}
@@ -147,7 +163,11 @@ for _,forever in ipairs({false,true}) do
     local firstAid=c.Fields._definitions["character.first-aid"]
     Check(c.Fields:GetValue(c.Characters:GetCurrent(),firstAid).id==129,"target profession field resolves skill ID")
     local archaeology=c.Fields._definitions["character.archaeology"]
-    Check((c.Fields:GetValue(c.Characters:GetCurrent(),archaeology)~=nil)==(not forever),"Forever does not apply Mists secondary slot IDs")
+    if forever then
+        Check(archaeology==nil and not c.Target:Has("profession.archaeology"),"Forever has no archaeology field (feature absent)")
+    else
+        Check(c.Fields:GetValue(c.Characters:GetCurrent(),archaeology)~=nil,"Mists archaeology resolves from its skill-line ID")
+    end
     Check(c:HasCapability("profession-profile",1)==forever,"capability asymmetry intentionally preserved")
     local prof=c.Defaults:Copy(live.profile.professions); local profAt=live.observedAt.professions
     e.GetProfessionInfo=function() return nil end; e.clock=2020; fire("SKILL_LINES_CHANGED")

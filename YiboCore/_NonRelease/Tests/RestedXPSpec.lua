@@ -26,7 +26,7 @@ local function Configure(state)
         env.GetMaxLevelForPlayerExpansion = state.maxLevelAPI
         env.MAX_PLAYER_LEVEL = state.maxConstant
         if state.tentAPI then
-            env.GetTime = function() return env.NOW - BASE + 1200 end
+            env.GetTime = function() return (env.TENT_NOW or env.NOW) - BASE + 1200 end
             env.C_UnitAuras = {
                 GetUnitAuraBySpellID = function(unit, spellID)
                     if unit == "player" and spellID == 1229451 and state.tent then
@@ -97,6 +97,24 @@ Step("ZONE_CHANGED_NEW_AREA", function() state.zone = "暴风城" end, function(
 Step("PLAYER_LEVEL_UP", function() state.level, state.xp, state.xpMax = 21, 0, 9000 end,
     function(s) return s.level == 21 and s.xpMax == 9000 end, "PLAYER_LEVEL_UP", 21)
 
+for _, target in ipairs({ "Forever", "Mists", "Retail" }) do
+    local native = { now = BASE, level = 9, xp = 80, xpMax = 100, rested = 50 }
+    local e, c, dispatch = Login(target, nil, native)
+    dispatch("PLAYER_LEVEL_UP", 10)
+    Check(c.Characters:GetCurrent().level == 10, target .. " records the event level while UnitLevel still returns 9")
+    Check(Snapshot(c).level == 9 and c.Rested:Describe(c.Characters:GetCurrent()).state == "none",
+        target .. " skips the old XP bar instead of showing it for level 10")
+    native.level, native.xp, native.xpMax, native.rested = 10, 15, 200, 25
+    e.NOW = BASE + 1
+    dispatch("PLAYER_XP_UPDATE", "player")
+    Check(Snapshot(c).level == 10 and c.Rested:Describe(c.Characters:GetCurrent()).percent == 13,
+        target .. " uses the new XP bar when the native facts catch up")
+    local record = c.Database:GetDB().characters.byID[GUID]
+    record.level, record.lastSeenAt = 9, BASE
+    Check(c.Characters:Get(GUID).level == 10 and c.Characters:Get(GUID, { identityOnly = true }).level == 10
+        and record.level == 9, target .. " resolves the newer XP level in old directory reads without rewriting the save")
+end
+
 -- 3. Periodic save: one 300 s timer, re-armed after it runs.
 local timer, count = Periodic(env)
 Check(timer and count == 1, "one periodic timer armed")
@@ -166,6 +184,7 @@ Check(core.Rested:GetCalibrationSamples(GUID)[1].at ~= -1, "public samples are c
 
 -- 10. Display states in the character archive.
 local field = core.Fields._definitions["character.rested-xp"]
+local restField = core.Fields._definitions["character.resting"]
 Check(field and field.defaultVisible == true and field.defaultPreviewVisible == false, "main table on, hover off")
 local db = core.Database:GetDB()
 local function Add(id, level, data)
@@ -189,7 +208,7 @@ for _, character in ipairs(core.Characters:GetAll()) do byID[character.id] = cha
 local function Text(id) return (core.Fields:FormatValue(byID[id], field)) end
 local current = byID[GUID]
 -- 9100 / 9000: rested may exceed one level bar; percent is not clamped.
-local function Icon(id) return field.GetTrailingIcons(core.Fields:GetValue(byID[id], field)) end
+local function Icon(id) return restField.GetTrailingIcons(core.Fields:GetValue(byID[id], restField)) end
 Check(Text(GUID) == "101%", "current character: live percent, got " .. tostring(Text(GUID)))
 Check(Icon(GUID) == core.Rested.REST_ICON, "current character resting now (live IsResting): rest icon")
 Check(Text("offline") == "42%", "offline: plain last percent, no 上次 prefix, got " .. tostring(Text("offline")))
@@ -219,7 +238,9 @@ env.NOW = BASE + 3 * 86400
 Check(table.concat(field.GetTooltip(core.Fields:GetValue(byID["offline"], field), byID["offline"]), "\n"):find("记录于 12-03 17:40", 1, true), "tooltip: older date")
 env.NOW = loopNow
 Check(tipText:find("记录时在休息", 1, true) and not tipText:find("最后一次快照", 1, true), "tooltip: clean logout has no estimate note")
-Check(tipText:find("记录时有帐篷减益", 1, true), "tooltip: offline aura is labeled as recorded")
+local offline = byID["offline"]
+local tentLines = restField.GetTooltip(core.Fields:GetValue(offline, restField), offline)
+Check(tentLines[1] == "记录时有帐篷减益" and #tentLines == 1, "icon tooltip labels a recorded aura without an expiration")
 tipText = table.concat(field.GetTooltip(core.Fields:GetValue(byID["crashed"], field), byID["crashed"]), "\n")
 Check(tipText:find("未记录到正常下线", 1, true), "tooltip: estimated logout flagged")
 tipText = table.concat(field.GetTooltip(core.Fields:GetValue(current, field), current), "\n")
@@ -242,25 +263,39 @@ Check(not inPreview, "hover preview excludes the field by default")
 core.AccountView:ShowPage("characters"); flush()
 Check(not core.AccountView._pages.characters.lastError, "archive renders: " .. tostring(core.AccountView._pages.characters.lastError))
 local instance = core.AccountView.frame.instances.characters
-local header, found = instance.listHeader.dynamicCells, false
-for _, cell in ipairs(header) do if cell.shown and cell:GetText() == "双倍经验" then found = true end end
-Check(found, "archive header shows 双倍经验")
-local cellTexts = {}
+local header, xpIndex, restIndex = instance.listHeader.dynamicCells
+for index, cell in ipairs(header) do
+    if cell.shown and cell:GetText() == "双倍经验" then xpIndex = index end
+    if cell.shown and cell:GetText() == "休息" then restIndex = index end
+end
+Check(xpIndex and restIndex == xpIndex + 1, "archive shows separate, adjacent experience and rest columns")
+local xpHeader, restHeader = header[xpIndex], header[restIndex]
+Check(restHeader.points[1][2] - xpHeader.points[1][2] - xpHeader:GetWidth() == core.UITheme.Space.xxs * 2,
+    "adjacent columns have breathing room between their content")
+Check(header[1]:GetJustifyH() == "LEFT" and xpHeader:GetJustifyH() == "CENTER" and restHeader:GetJustifyH() == "CENTER",
+    "names stay left aligned and the short status headers are centered")
+local cellTexts, restCells = {}, {}
 for _, row in ipairs(instance.rows) do
-    if row.shown then for _, cell in ipairs(row.dynamicCells or {}) do if cell.shown then cellTexts[cell:GetText()] = cell end end end
+    if row.shown then
+        local xpCell = row.dynamicCells[xpIndex]
+        cellTexts[xpCell:GetText()] = xpCell
+        restCells[xpCell:GetText()] = row.dynamicCells[restIndex]
+    end
 end
 Check(cellTexts["42%"] and cellTexts["101%"] and cellTexts["10%"] and cellTexts["0%"], "archive cells show plain percentages")
-local both = cellTexts["42%"]
+local both = restCells["42%"]
+Check(both:GetText() == "" and not cellTexts["42%"].trailingIcons, "percent cell has no icons and rest cell has no text")
+Check(cellTexts["42%"]:GetJustifyH() == "CENTER", "rested percentage is centered under its heading")
 local restMark, tentMark = unpack(both.trailingIcons)
-local tentOnly = cellTexts["5%"].trailingIcons
+local tentOnly = restCells["5%"].trailingIcons
 Check(restMark.shown and tentMark.shown and tentOnly[2].shown and not tentOnly[1], "only active icons are visible in each row")
 local restPoint, tentPoint, tentOnlyPoint = restMark.points[1], tentMark.points[1], tentOnly[2].points[1]
-Check(restPoint[2] == both and restPoint[4] >= core.UITheme:MeasureText(core.UITheme.Font.body, "101%")
-    and restPoint[4] + restMark:GetWidth() < tentPoint[4], "both icons follow the percentage, rest before tent")
+Check(restPoint[2] == both and restPoint[4] + restMark:GetWidth() < tentPoint[4], "rest icon precedes the tent in the rest column")
 Check(restPoint[5] == 0 and tentPoint[5] == 0 and tentOnlyPoint[5] == 0
     and restMark:GetHeight() == tentMark:GetHeight() and tentPoint[4] == tentOnlyPoint[4], "the tent column aligns across rows with or without a rest icon")
-Check(cellTexts["101%"].trailingIcons[1].points[1][4] == restPoint[4], "rest marks align across rows with different percentage widths")
+Check(restCells["101%"].trailingIcons[1].points[1][4] == restPoint[4], "rest marks align across rows with different percentage widths")
 Check(tentPoint[4] + tentMark:GetWidth() <= both:GetWidth(), "both marks fit in the measured column")
+Check(restPoint[4] == both:GetWidth() - tentPoint[4] - tentMark:GetWidth(), "rest icons are centered as a group")
 for text in pairs(cellTexts) do Check(not text:find("上次", 1, true) and not text:find("~", 1, true), "no 上次 / ~ in any cell: " .. text) end
 Check(core:Text("CORE.RESTED_XP") == "双倍经验", "zh resource")
 core.Locale.language = "en"
@@ -345,14 +380,19 @@ do
     for _, character in ipairs(cb.Characters:GetAllCached()) do byID[character.id] = character end
     Check(byID[A] and byID[A].domains and byID[A].domains.rested, "offline A record carries its rested domain in GetAllCached")
     Check((cb.Fields:FormatValue(byID[A], field)) == "55%", "offline A estimates from the last good snapshot and its logout time")
-    Check(field.GetTrailingIcons(cb.Fields:GetValue(byID[A], field)) == cb.Rested.REST_ICON, "offline A was resting at its last good snapshot: icon")
+    local restField = cb.Fields._definitions["character.resting"]
+    Check(restField.GetTrailingIcons(cb.Fields:GetValue(byID[A], restField)) == cb.Rested.REST_ICON, "offline A was resting at its last good snapshot: icon")
     Check((cb.Fields:FormatValue(byID[B], field)) == "20%", "current B shows the live percent")
     Check((cb.Fields:FormatValue(byID[C], field)) == "", "C (zeroed by the old build) stays blank, never a fake 0%")
     Check(cb.Rested:IsApplicable(cb.Rested:Describe(byID[A])), "offline A keeps the column applicable")
     cb.AccountView:ShowPage("characters"); flb()
     local cells = {}
     for _, row in ipairs(cb.AccountView.frame.instances.characters.rows) do
-        if row.shown then for _, cell in ipairs(row.dynamicCells or {}) do if cell.shown then cells[cell:GetText()] = cell end end end
+        if row.shown then
+            for index, cell in ipairs(row.dynamicCells or {}) do
+                if cell.shown and cell:GetText() ~= "" then cells[cell:GetText()] = row.dynamicCells[index + 1] or cell end
+            end
+        end
     end
     Check(cells["55%"].trailingIcons[1].shown and cells["20%"], "archive renders A's plain percentage and icon while B is current")
     Check(#cb.Rested:GetCalibrationSamples(C) == 0, "no calibration sample from the zeroed snapshot")
@@ -441,8 +481,11 @@ do
         local instance = c.AccountView.frame.instances.characters
         for _, row in ipairs(instance.rows) do
             if row.shown then
-                for _, cell in ipairs(row.dynamicCells or {}) do
-                    if cell.shown and cell:GetText() == expected and cell.trailingIcons and cell.trailingIcons[1].shown then return true end
+                for index, cell in ipairs(row.dynamicCells or {}) do
+                    if cell.shown and cell:GetText() == expected then
+                        local rest = row.dynamicCells[index + 1]
+                        if rest and rest.trailingIcons and rest.trailingIcons[1].shown then return true end
+                    end
                 end
             end
         end
@@ -466,9 +509,14 @@ do
     Check(Snapshot(c).tentDebuffIcon == false, "login observes no tent debuff")
     e.UIParent:Show()
     c.AccountView:Toggle("characters"); runTimers()
-    local function RestedCell()
-        local row = c.AccountView.frame.instances.characters.rows[1]
-        for _, cell in ipairs(row.dynamicCells) do if cell:GetText() == "30%" then return cell end end
+    local function RestCell()
+        local archive = c.AccountView.frame.instances.characters
+        local row = archive.rows[1]
+        for index, header in ipairs(archive.listHeader.dynamicCells) do
+            if header:IsShown() and header:GetText() == "休息" then
+                return row.dynamicCells[index], row.tipFrames and row.tipFrames[index]
+            end
+        end
     end
     local function Revision()
         return c.DomainStore:Get(GUID, "rested").revision
@@ -479,11 +527,13 @@ do
     Check(Revision() == revision, "aura change on another unit is ignored")
     dispatch("UNIT_AURA", "player"); runTimers()
     Check(Snapshot(c).tentDebuffIcon == TENT_ICON and Snapshot(c).snapshotAt == BASE, "player aura refresh leaves XP sample time intact")
-    Check(RestedCell().trailingIcons[2].shown, "open archive shows newly acquired tent mark")
+    Check(RestCell().trailingIcons[2].shown, "open archive shows newly acquired tent mark")
     local view = c.AccountView
-    view._internal.ArchiveSettings().previewFields["character.rested-xp"] = true
+    view._internal.ArchiveSettings().previewFields["character.resting"] = true
     view.frame:Hide()
-    Check(view:ShowPreview("characters", e.Minimap) and RestedCell().trailingIcons[2].shown, "enabled hover column reuses the tent mark")
+    Check(view:ShowPreview("characters", e.Minimap) and RestCell().trailingIcons[2].shown, "enabled hover column reuses the tent mark")
+    local _, previewTip = RestCell()
+    Check(not previewTip or not previewTip:IsShown(), "hover preview has no interactive tent tooltip")
     view:HidePreview()
     view:Toggle("characters"); runTimers()
     revision = Revision()
@@ -491,15 +541,48 @@ do
     Check(Revision() == revision, "unrelated player aura updates do not rewrite the rested snapshot")
     live.tent = false
     dispatch("UNIT_AURA", "player"); runTimers()
-    Check(Snapshot(c).tentDebuffIcon == false and not RestedCell().trailingIcons[2].shown, "aura removal clears the pooled icon in the open archive")
+    Check(Snapshot(c).tentDebuffIcon == false and not RestCell().trailingIcons[2].shown, "aura removal clears the pooled icon in the open archive")
     live.tent = true
     dispatch("UNIT_AURA", "player")
-    local field = c.Fields._definitions["character.rested-xp"]
-    local tooltip = table.concat(field.GetTooltip(c.Fields:GetValue(c.Characters:GetCurrent(), field)), "\n")
-    Check(tooltip:find("剩余时间 30:00", 1, true), "tooltip shows native time remaining")
+    runTimers()
+    local field = c.Fields._definitions["character.resting"]
+    local cell, tip = RestCell()
+    local cellInset = c.UITheme.Space.xxs
+    Check(tip and tip:IsShown() and tip:GetWidth() == cell:GetWidth() + cellInset * 2 and tip:GetHeight() == tip.parent:GetHeight(),
+        "hover target covers the entire rest cell and its row height")
+    Check(tip.points[1][4] + cellInset == cell.points[1][2] and tip:GetFrameLevel() > tip.parent:GetFrameLevel(),
+        "rest hover target lines up with the cell and sits above the row")
+    tip:Fire("OnEnter")
+    Check(e.GameTooltip:IsOwned(tip) and e.GameTooltip.lines[#e.GameTooltip.lines].text == "剩余时间 30:00",
+        "hovering the rest cell shows the native countdown")
+    e.NOW = BASE + 1
+    tip:Fire("OnUpdate", 1)
+    Check(e.GameTooltip.lines[#e.GameTooltip.lines].text == "剩余时间 29:59", "the hovered countdown ticks without re-entering")
+    e.NOW = BASE + 1740
+    e.TENT_NOW = BASE + 1742.25
+    tip:Fire("OnUpdate", 0.1)
+    Check(e.GameTooltip.lines[#e.GameTooltip.lines].text == "剩余时间 0:57",
+        "online tooltip floors native aura seconds even when the server-clock projection reads 1:00")
+    e.TENT_NOW = BASE + 1743.01
+    tip:Fire("OnUpdate", 0.76)
+    Check(e.GameTooltip.lines[#e.GameTooltip.lines].text == "剩余时间 0:56",
+        "an open tooltip refreshes at the native second boundary while the server time stays unchanged")
+    e.NOW, e.TENT_NOW = BASE + 1, nil
+    tip:Fire("OnLeave")
+    Check(not e.GameTooltip:IsShown() and not tip:GetScript("OnUpdate"), "leaving the rest cell stops the countdown")
+    tip:Fire("OnEnter")
+    live.tent = false
+    dispatch("UNIT_AURA", "player"); runTimers()
+    Check(tip:IsShown() and not tip:GetScript("OnUpdate") and not e.GameTooltip:IsShown(),
+        "losing the aura closes the tooltip while keeping the full cell hover target")
+    tip:Fire("OnEnter")
+    Check(not e.GameTooltip:IsShown(), "no tooltip on a rest cell without the debuff")
+    live.tent = true
+    dispatch("UNIT_AURA", "player"); runTimers()
     e.NOW = BASE + 65
     c.Locale.language = "en"
-    tooltip = table.concat(field.GetTooltip(c.Fields:GetValue(c.Characters:GetCurrent(), field)), "\n")
+    local current = c.Characters:GetCurrent()
+    local tooltip = table.concat(field.GetTooltip(c.Fields:GetValue(current, field), current), "\n")
     Check(tooltip:find("Time remaining 28:55", 1, true), "time decreases while online and resolves in English")
     e.C_UnitAuras = nil
     dispatch("PLAYER_LOGOUT")

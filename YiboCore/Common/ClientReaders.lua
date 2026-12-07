@@ -43,20 +43,24 @@ function Core._private.CreateClientReader(resolve, options)
         end
         return { name = name[2], realm = realm[2] }, "known"
     end
-    function reader.ReadCharacter()
+    function reader.ReadCharacter(levelAtEvent)
         local guid, guidState = reader.ReadGUID()
         if not guid and guidState ~= "not-yet-scanned" then return nil, guidState end
         local row, state = reader.ReadNameRealm()
         if not row then return nil, state end
         local class, classState = Read("Class", "player")
-        local level, levelState = Read("Level", "player")
+        local level = levelAtEvent
+        if not Number(level) or level < 1 then
+            local result, levelState = Read("Level", "player")
+            if not result then return nil, levelState end
+            level = result[2]
+        end
         local now, timeState = Read("Time")
         if not class then return nil, classState end
-        if not level then return nil, levelState end
         if not now then return nil, timeState end
-        if not Text(class[3]) or not Number(level[2]) or level[2] < 1 then return nil, "not-yet-scanned" end
+        if not Text(class[3]) or not Number(level) or level < 1 then return nil, "not-yet-scanned" end
         if not Number(now[2]) then return nil, "error" end
-        row.guid, row.class, row.level, row.observedAt = guid, class[3], level[2], now[2]
+        row.guid, row.class, row.level, row.observedAt = guid, class[3], level, now[2]
         return row, "known"
     end
     function reader.ReadIdentity(context)
@@ -144,7 +148,9 @@ function Core._private.CreateClientReader(resolve, options)
         if not aura then return nil end
         local icon = aura[2]
         if icon == false then return false end
-        if Number(icon) and icon > 0 then return icon, Number(aura[3]) and aura[3] or nil end
+        if Number(icon) and icon > 0 then
+            return icon, Number(aura[3]) and aura[3] or nil, Number(aura[4]) and aura[4] or nil
+        end
     end
     return reader
 end

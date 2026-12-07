@@ -47,6 +47,11 @@ for _, forever in ipairs({ true, false }) do
         e.TEST_GUID = "Player-MoneyTest"
         fire("ADDON_LOADED"); fire("PLAYER_LOGIN"); flush()
         core.Locale.language = language
+        local money = { [e.TEST_GUID] = 4214, Copper = 9, Other = 0 }
+        for _, id in ipairs({ "Copper", "Other" }) do
+            core.Database:GetDB().characters.byID[id] = { id = id, name = id, realm = "", class = "MAGE", level = 6 }
+        end
+        core.Characters:InvalidateAllCache()
         assert(core:RegisterAddon("MoneyFixture", { requiredAPI = 13 }))
         assert(core.Contracts:Register("MoneyFixture", { name = "character-archive.fields", kind = "provider", providerID = "MoneyFixture:money",
             version = { major = 1, minor = 0 }, methods = {
@@ -54,10 +59,27 @@ for _, forever in ipairs({ true, false }) do
                     formatKind = "money", defaultVisible = true, defaultPreviewVisible = true } } end,
                 Read = function(request)
                     local rows = {}
-                    for _, id in ipairs(request.characterIDs) do rows[id] = { fields = { ["character.money"] = { value = 4214, state = "stale" } } } end
+                    for _, id in ipairs(request.characterIDs) do
+                        rows[id] = { fields = { ["character.money"] = { value = money[id], state = "stale" } } }
+                    end
                     return { sourceID = "MoneyFixture:money", characters = rows }
                 end,
             } }))
+        local archiveFields = core.Fields:GetByConsumer("character-archive")
+        local expectedOrder = { "character.identity", "character.item-level", "character.level", "character.rested-xp",
+            "character.resting", "character.zone", "character.money", "character.profession-primary", "character.profession-secondary" }
+        for index, id in ipairs(expectedOrder) do
+            assert(archiveFields[index].id == id, "archive field order: expected " .. id)
+        end
+        core.AccountView:ShowSettings("fields"); flush()
+        local fieldRows = {}
+        for _, row in ipairs(core.AccountView.frame.instances.settings.rows) do
+            local fieldID = row:IsShown() and row.settingKey and row.settingKey:match("^fields:characters:(.+)$")
+            if fieldID then fieldRows[#fieldRows + 1] = fieldID end
+        end
+        for index, id in ipairs(expectedOrder) do
+            assert(fieldRows[index] == id, "settings field order: expected " .. id)
+        end
         -- Measure the money column on the first column page: the archive has
         -- more fields than fit 800 px, so keep only identity and money visible.
         local shown = core.AccountView._internal.ArchiveSettings().fields
@@ -69,10 +91,42 @@ for _, forever in ipairs({ true, false }) do
         local fields = core.AccountView._internal.GetArchiveFields(false)
         local index
         for i, field in ipairs(fields) do if field.id == "character.money" then index = i end end
-        local cell = assert(frame.rows[1].dynamicCells[index])
-        assert(cell:GetWidth() >= core.UITheme:MeasureText(core.UITheme.Font.body, cell:GetText()) + 12,
-            "archive money column must fit the complete formatted silver/copper and stale suffix")
-        assert(frame.listHeader.dynamicCells[index]:GetWidth() == cell:GetWidth(), "money header and rows share one width")
+        local function VisibleMoneyCells(surface)
+            local cells = {}
+            for _, row in ipairs(surface.rows) do
+                if row:IsShown() then cells[row.dynamicCells[1]:GetText()] = row.dynamicCells[index] end
+            end
+            return cells
+        end
+        local cells = VisibleMoneyCells(frame)
+        local currentName = core.Characters:DisplayName(core.Characters:GetCurrent(), { realmMode = "full" })
+        local cell = assert(cells[currentName])
+        local theme = core.UITheme
+        local parts = cell.moneyParts
+        local moneyWidth = parts[2]:GetWidth() + parts[3]:GetWidth() + theme.Table.iconTextGap
+            + theme.Geometry.compactColumnInset * 2 + theme.Geometry.compactColumnTolerance
+        assert(cell:GetWidth() == moneyWidth and not parts[1], "only silver and copper contribute to the width")
+        assert(frame.listHeader.dynamicCells[index]:GetWidth() == moneyWidth, "money header and rows share one width")
+        local copper = cells.Copper.moneyParts[3]
+        local zero = cells.Other.moneyParts[3]
+        assert(copper.points[1][4] == parts[3].points[1][4] and zero.points[1][4] == parts[3].points[1][4],
+            "copper aligns across mixed amounts, copper-only amounts, and zero")
+        assert(copper:GetWidth() == parts[3]:GetWidth() and zero:GetText():match("^0|T"), "copper slots share a width and zero follows the rightmost coin")
+        money.Other = 10000000
+        core.AccountView:RefreshPage(); flush()
+        cells = VisibleMoneyCells(frame)
+        local gold = cells.Other.moneyParts[1]
+        assert(gold:IsShown() and not cells.Other.moneyParts[3]:IsShown(), "a gold-only row uses the gold slot")
+        assert(cells[currentName]:GetWidth() == moneyWidth + gold:GetWidth() + theme.Table.iconTextGap,
+            "gold widens the column only while a visible row has gold")
+        assert(cells[currentName].moneyParts[3].points[1][4] == copper.points[1][4],
+            "adding gold keeps copper at the right edge")
+        money.Other = 0
+        core.AccountView.frame:Hide()
+        assert(core.AccountView:ShowPreview("characters"))
+        local preview = core.AccountView.frame.instances.characters
+        assert(preview.listHeader.dynamicCells[index]:GetWidth() == moneyWidth
+            and VisibleMoneyCells(preview)[currentName]:GetWidth() == moneyWidth, "hover preview reclaims the unused gold width")
     end
 end
 print("PASS: dual-target recipient picker, native name, realm scope, attachment transit and history; archive money width")

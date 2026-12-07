@@ -44,9 +44,9 @@ frame:SetScript("OnEvent", function(_, event, arg1, arg2)
     end
     if not Core:IsInitialized() then return end
     local pending = Core._private.characterPending
-    if event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" or Core._private.characterPending
+    if event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_LEVEL_UP" or pending
         or (target and target.characterEvents and target.characterEvents[event]) then
-        Core.Characters:RefreshCurrent()
+        Core.Characters:RefreshCurrent(event == "PLAYER_LEVEL_UP" and arg1 or nil)
     end
     if pending and not Core._private.characterPending and Core._private.RefreshCharacterDomains then
         Core._private.RefreshCharacterDomains(event)

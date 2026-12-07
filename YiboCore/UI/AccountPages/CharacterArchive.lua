@@ -8,8 +8,7 @@ local Helpers = AccountView._internal
 local AddText = Helpers.AddText
 local CreateChromeButton = Helpers.CreateChromeButton
 local Settings = Helpers.Settings
-
-local ARCHIVE_COLUMN_GAP = 0
+local ARCHIVE_CELL_INSET = Theme.Space.xxs
 
 local function HasCharacterProfile(character, fields)
     for _, field in ipairs(fields) do
@@ -89,16 +88,49 @@ local function GetArchiveFields(preview, characters)
     return fields
 end
 
-local function ShowCellTooltip(self)
-    local lines = self.field and self.field.GetTooltip and self.field.GetTooltip(self.value, self.character)
-    if type(lines) ~= "table" or #lines == 0 then return end
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    if GameTooltip.ClearLines then GameTooltip:ClearLines() end
-    for index, line in ipairs(lines) do
-        local color = index == 1 and COLORS.text or COLORS.muted
-        GameTooltip:AddLine(line, color[1], color[2], color[3], true)
+local function RenderCellTooltip(self)
+    local lines, refreshIn = self.GetTooltip(self.value, self.character)
+    if type(lines) ~= "table" or #lines == 0 then
+        if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+        return
     end
-    GameTooltip:Show()
+    if GameTooltip:IsOwned(self) and GameTooltip:IsShown() then
+        Theme:FillTooltip(GameTooltip, nil, lines)
+        GameTooltip:Show()
+    else
+        Theme:ShowTooltip(self, nil, lines)
+    end
+    return refreshIn
+end
+
+local function RefreshCellTooltip(self, elapsed)
+    self.tooltipRefreshIn = self.tooltipRefreshIn - elapsed
+    if self.tooltipRefreshIn > 0 then return end
+    if GameTooltip:IsOwned(self) and GameTooltip:IsShown() then
+        self.tooltipRefreshIn = RenderCellTooltip(self)
+        if self.tooltipRefreshIn then return end
+    end
+    self:SetScript("OnUpdate", nil)
+end
+
+local function ShowCellTooltip(self)
+    self.tooltipRefreshIn = RenderCellTooltip(self)
+    self:SetScript("OnUpdate", self.tooltipRefreshIn and RefreshCellTooltip or nil)
+end
+
+local function HideCellTooltip(self)
+    self:SetScript("OnUpdate", nil)
+    if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+end
+
+local function CreateTooltipTarget(parent)
+    local tip = CreateFrame("Frame", nil, parent)
+    tip:SetFrameLevel(parent:GetFrameLevel() + 1)
+    tip:EnableMouse(true)
+    tip:SetScript("OnEnter", ShowCellTooltip)
+    tip:SetScript("OnLeave", HideCellTooltip)
+    tip:SetScript("OnHide", HideCellTooltip)
+    return tip
 end
 
 local function UpdateCellTooltip(row, fieldIndex, field, character, value, x, width, height)
@@ -109,15 +141,13 @@ local function UpdateCellTooltip(row, fieldIndex, field, character, value, x, wi
         return
     end
     if not tip then
-        tip = CreateFrame("Frame", nil, row)
-        tip:EnableMouse(true)
-        tip:SetScript("OnEnter", ShowCellTooltip)
-        tip:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        tip = CreateTooltipTarget(row)
         row.tipFrames[fieldIndex] = tip
     end
-    tip.field, tip.character, tip.value = field, character, value
+    tip.GetTooltip, tip.character, tip.value = field.GetTooltip, character, value
     tip:ClearAllPoints(); tip:SetPoint("LEFT", row, "LEFT", x, 0); tip:SetSize(width, height)
     tip:Show()
+    if GameTooltip:IsOwned(tip) and GameTooltip:IsShown() then ShowCellTooltip(tip) end
 end
 local PROFILE_VALUES = { "all", "profiled", "missing" }
 local PROFILE_KEYS = { all = "CORE.ALL_CHARACTERS", profiled = "CORE.WITH_PROFILES", missing = "CORE.WITHOUT_PROFILES" }
@@ -245,10 +275,6 @@ local function ShowCharacterDeleteConfirmation(characterID)
     Core.Client:ShowPopup(DELETE_POPUP, table.concat(lines, "\n"), nil, characterID)
 end
 
-local function ArchiveFieldText(character, field, snapshot)
-    return Core.Fields:FormatValue(character, field, snapshot)
-end
-
 -- Field icons are a texture path (whole 64x64 file) or { file, coords =
 -- { left, right, top, bottom } } in pixels of a 64x64 sheet.
 local function IconMarkup(icon)
@@ -259,12 +285,26 @@ local function IconMarkup(icon)
     return "|T" .. tostring(icon) .. ":16:16:0:0:64:64|t"
 end
 
+local function ArchiveFieldText(character, field, snapshot)
+    local text, value = Core.Fields:FormatValue(character, field, snapshot)
+    local icon = field.GetIcon and text ~= "—" and field.GetIcon(value, character)
+    if icon then text = IconMarkup(icon) .. " " .. text end
+    return text, value
+end
+
 local STATUS_ICON_SIZE = 16
 local STATUS_ICON_STEP = STATUS_ICON_SIZE + Theme.Table.iconTextGap
+local MONEY_SLOT_COUNT = 3
+local MONEY_GAP = Theme.Table.iconTextGap
 
-local function UpdateTrailingIcons(row, cell, field, value, textWidth)
+local function ArchiveColumnAlignment(field)
+    if field.id == "character.identity" or field.id == "character.zone" then return "LEFT" end
+    return "CENTER"
+end
+
+local function UpdateTrailingIcons(row, cell, field, value, layout)
     local first, second
-    if textWidth and field.GetTrailingIcons then first, second = field.GetTrailingIcons(value) end
+    if layout then first, second = field.GetTrailingIcons(value) end
     if not (first or second or cell.trailingIcons) then return end
     local textures = cell.trailingIcons or {}
     cell.trailingIcons = textures
@@ -278,8 +318,12 @@ local function UpdateTrailingIcons(row, cell, field, value, textWidth)
                 texture:SetSize(STATUS_ICON_SIZE, STATUS_ICON_SIZE)
                 textures[index] = texture
             end
+            local leading = layout.textWidth + Theme.Table.iconTextGap
+            if layout.textWidth == 0 then
+                leading = (cell:GetWidth() - layout.iconWidth) / 2
+            end
             texture:ClearAllPoints()
-            texture:SetPoint("LEFT", cell, "LEFT", textWidth + Theme.Table.iconTextGap + (index - 1) * STATUS_ICON_STEP, 0)
+            texture:SetPoint("LEFT", cell, "LEFT", leading + (index - 1) * STATUS_ICON_STEP, 0)
             if type(icon) == "table" then
                 local coords = icon.coords
                 texture:SetTexture(icon.file)
@@ -338,106 +382,128 @@ local function ArchiveCharacters(context)
     return (Core.CharacterOrder:Apply(characters, "characters"))
 end
 
-local function GetArchiveColumnContent(field, characters, snapshot)
-    local values, iconWidth = {}, 0
-    for index, character in ipairs(characters) do
-        local text, value = ArchiveFieldText(character, field, snapshot)
-        values[index] = text
-        if field.GetTrailingIcons then
-            local first, second = field.GetTrailingIcons(value)
-            if second then
-                iconWidth = STATUS_ICON_SIZE + STATUS_ICON_STEP
-            elseif first then
-                iconWidth = math.max(iconWidth, STATUS_ICON_SIZE)
+local function MeasureMoneyColumn(field, characters, snapshot)
+    local archive, slots = Core.ArchiveFields, {}
+    local lastSlot, hasZero
+    for _, character in ipairs(characters) do
+        local value = archive:GetCell(character, field, snapshot)
+        if value == 0 then
+            hasZero = true
+        elseif value then
+            local parts = archive:GetMoneyParts(value)
+            for index = 1, MONEY_SLOT_COUNT do
+                if parts[index] then
+                    slots[index] = math.max(slots[index] or 0, Theme:MeasureText(Theme.Font.body, parts[index]))
+                    lastSlot = math.max(lastSlot or 1, index)
+                end
             end
-        elseif field.GetIcon and text ~= "—" and field.GetIcon(value, character) then
-            iconWidth = STATUS_ICON_SIZE
         end
     end
-    return values, iconWidth
+    if hasZero then
+        lastSlot = lastSlot or 1
+        local zero = archive:GetMoneyParts(0, lastSlot)[lastSlot]
+        slots[lastSlot] = math.max(slots[lastSlot] or 0, Theme:MeasureText(Theme.Font.body, zero))
+    end
+    local width = 0
+    for index = 1, MONEY_SLOT_COUNT do
+        if slots[index] then
+            width = width + (width > 0 and MONEY_GAP or 0) + slots[index]
+        end
+    end
+    local padding = Theme.Geometry.compactColumnInset * 2 + Theme.Geometry.compactColumnTolerance
+    return math.max(Theme:GetCompactColumnWidth(field.title, { "?" }), width + padding), slots, lastSlot
 end
 
-local function GetArchiveTextWidth(values)
-    local width = 0
-    for _, text in ipairs(values) do
-        width = math.max(width, Theme:MeasureText(Theme.Font.body, text))
+local function UpdateMoneyCell(row, cell, value, layout)
+    local regions = cell.moneyParts
+    if not (layout and value ~= nil) then
+        for _, region in pairs(regions or {}) do region:Hide() end
+        return
     end
-    return width
+    regions = regions or {}
+    cell.moneyParts = regions
+    local parts = Core.ArchiveFields:GetMoneyParts(value, layout.lastSlot)
+    local rightInset = Theme.Geometry.compactColumnInset
+    for index = MONEY_SLOT_COUNT, 1, -1 do
+        local width, region = layout.slots[index], regions[index]
+        if parts[index] then
+            if not region then
+                region = AddText(row, "GameFontNormalSmall", Theme.Font.body, COLORS.muted)
+                region:SetJustifyH("RIGHT")
+                region:SetWordWrap(false)
+                regions[index] = region
+            end
+            region:ClearAllPoints()
+            region:SetPoint("RIGHT", cell, "RIGHT", -rightInset, 0)
+            region:SetWidth(width)
+            region:SetText(parts[index])
+            region:Show()
+        elseif region then
+            region:Hide()
+        end
+        if width then rightInset = rightInset + width + MONEY_GAP end
+    end
+    cell:SetText("")
 end
 
 local function GetArchiveColumnWidths(fields, characters, snapshot)
-    local widths, trailingTextWidths = {}, {}
+    local widths, trailingLayouts, moneyLayouts = {}, {}, {}
     snapshot = snapshot or (Core.ArchiveFields and Core.ArchiveFields:Read(characters, fields))
-    for index, field in ipairs(fields) do
-        widths[index] = math.max(math.min(field.width, field.maxWidth or field.width), Theme:MeasureText(Theme.Font.body, field.title) + 12)
-        if field.GetTrailingIcons then
-            local values, iconWidth = GetArchiveColumnContent(field, characters, snapshot)
-            local textWidth = GetArchiveTextWidth(values)
-            local icons = iconWidth > 0 and iconWidth + Theme.Table.iconTextGap or 0
-            widths[index] = math.max(widths[index], textWidth + 12 + icons)
-            if iconWidth > 0 then trailingTextWidths[field] = textWidth end
-        elseif field.formatKind == "money" or field.GetIcon then
-            for _, character in ipairs(characters) do
+    for _, field in ipairs(fields) do
+        if field.formatKind == "money" then
+            local width, slots, lastSlot = MeasureMoneyColumn(field, characters, snapshot)
+            widths[field] = width
+            moneyLayouts[field] = { slots = slots, lastSlot = lastSlot }
+        else
+            local values, iconWidth = {}, 0
+            for index, character in ipairs(characters) do
                 local text, value = ArchiveFieldText(character, field, snapshot)
-                local icon = field.GetIcon and text ~= "—" and field.GetIcon(value, character)
-                widths[index] = math.max(widths[index], Theme:MeasureText(Theme.Font.body, text) + 12 + (icon and 20 or 0))
+                values[index] = text
+                if field.GetTrailingIcons then
+                    local first, second = field.GetTrailingIcons(value)
+                    if second then
+                        iconWidth = STATUS_ICON_SIZE + STATUS_ICON_STEP
+                    elseif first then
+                        iconWidth = math.max(iconWidth, STATUS_ICON_SIZE)
+                    end
+                end
+            end
+            widths[field] = Theme:GetCompactColumnWidth(field.title, values, iconWidth)
+            if iconWidth > 0 then
+                local textWidth = 0
+                for _, text in ipairs(values) do
+                    textWidth = math.max(textWidth, Theme:MeasureText(Theme.Font.body, text))
+                end
+                trailingLayouts[field] = { textWidth = textWidth, iconWidth = iconWidth }
             end
         end
+        widths[field] = widths[field] + ARCHIVE_CELL_INSET * 2
     end
-    return widths, trailingTextWidths
+    return widths, trailingLayouts, moneyLayouts
 end
 
-local function GetArchiveColumnGap(fields, index)
-    return tonumber(fields[index].gapAfter) or ARCHIVE_COLUMN_GAP
-end
-
-local function GetArchiveTableWidth(fields, widths, gap)
+local function GetArchiveTableWidth(fields, widths)
     local width = 16
-    for index, columnWidth in ipairs(widths) do
-        width = width + columnWidth
-        if index < #widths then width = width + (gap and gap(index) or GetArchiveColumnGap(fields, index)) end
-    end
+    for _, field in ipairs(fields) do width = width + widths[field] end
     return width
 end
 
-local function GetCompactArchiveColumns(parent, context, fields, characters, snapshot, inset)
+local function GetPagedArchiveColumns(parent, context, fields, characters, widths, inset)
     local budget = AccountView:GetScrollSurfaceWidth(context, parent, #characters * Theme.Table.rowHeight,
         inset.top + Theme.Table.headerHeight + inset.bottom + Theme.Size.standard + Theme.Space.xs)
     budget = math.max(1, budget - inset.left - inset.right - 16)
-    local widths, trailingTextWidths = {}, {}
-    for _, field in ipairs(fields) do
-        local values, iconWidth = GetArchiveColumnContent(field, characters, snapshot)
-        widths[field] = Theme:GetCompactColumnWidth(field.title, values, iconWidth)
-        if field.GetTrailingIcons and iconWidth > 0 then trailingTextWidths[field] = GetArchiveTextWidth(values) end
-    end
     local identity = fields[1] and fields[1].id == "character.identity" and table.remove(fields, 1)
     local fixed = identity and math.min(widths[identity], math.max(1, math.floor(budget * 0.45))) or 0
+    for _, field in ipairs(fields) do
+        widths[field] = math.min(widths[field], math.max(1, budget - fixed))
+    end
     local shown, info = AccountView:GetColumnPageByWidth("characters", "fields", fields, budget, fixed,
-        function(field) return math.min(widths[field], math.max(1, budget - fixed)) end)
-    if identity then table.insert(shown, 1, identity) end
-    local visibleWidths, spare = {}, budget
-    for index, field in ipairs(shown) do
-        local width = field == identity and fixed or math.min(widths[field], math.max(1, budget - fixed))
-        visibleWidths[index] = width
-        spare = spare - width
+        function(field) return widths[field] end)
+    if identity then
+        widths[identity] = fixed
+        table.insert(shown, 1, identity)
     end
-    -- Page selection uses compact widths. Extra space on the resulting page
-    -- first goes to readable text, then fills the page with the same columns.
-    for index, field in ipairs(shown) do
-        if field == identity or field.id == "character.zone" then
-            local preferred = math.max(widths[field], field.width)
-            local extra = math.min(math.max(0, spare), preferred - visibleWidths[index])
-            visibleWidths[index] = visibleWidths[index] + extra
-            spare = spare - extra
-        end
-    end
-    if spare > 0 then
-        local extra = spare / #visibleWidths
-        for index, width in ipairs(visibleWidths) do
-            visibleWidths[index] = width + extra
-        end
-    end
-    return shown, visibleWidths, info, trailingTextWidths
+    return shown, info
 end
 
 local function RefreshCharacters(parent, context)
@@ -469,38 +535,33 @@ local function RefreshCharacters(parent, context)
     parent.listHeader:ClearAllPoints(); parent.listHeader:SetPoint("TOPLEFT", parent, "TOPLEFT", inset.left, -inset.top)
     parent.scroll:ClearAllPoints(); parent.scroll:SetPoint("TOPLEFT", parent.listHeader, "BOTTOMLEFT", 0, 0); parent.scroll:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -inset.right, inset.bottom)
     local previousScroll = parent.resetScroll and 0 or parent.scroll:GetVerticalScroll()
-    -- The scrollbar lives in the matrix inset, outside the data viewport.
-    local contentWidth = parent.scroll:GetWidth() or 0
-    if contentWidth <= 0 then contentWidth = 832 end
-    parent.listContent:SetWidth(contentWidth)
     local fields = GetArchiveFields(preview, characters)
     local providerSnapshot = Core.ArchiveFields and Core.ArchiveFields:Read(characters, fields)
-    local widths, pageInfo, trailingTextWidths
-    local function ColumnGap(index)
-        return preview and GetArchiveColumnGap(fields, index) or 0
-    end
-    if preview then
-        widths, trailingTextWidths = GetArchiveColumnWidths(fields, characters, providerSnapshot)
-    else
-        fields, widths, pageInfo, trailingTextWidths = GetCompactArchiveColumns(parent, context, fields, characters, providerSnapshot, inset)
+    local widths, trailingLayouts, moneyLayouts = GetArchiveColumnWidths(fields, characters, providerSnapshot)
+    local pageInfo
+    if not preview then
+        fields, pageInfo = GetPagedArchiveColumns(parent, context, fields, characters, widths, inset)
         if pageInfo.pages > 1 and not context.columnPagerInFooter then
             parent.listHeader:ClearAllPoints()
             parent.listHeader:SetPoint("TOPLEFT", parent, "TOPLEFT", inset.left, -inset.top - Theme.Size.standard - Theme.Space.xs)
         end
     end
     AccountView:UpdateColumnPager(parent, "characters", "fields", pageInfo, parent.pagerAnchor, Core:Text("CORE.TABLE"))
-    local tableWidth = GetArchiveTableWidth(fields, widths, ColumnGap)
-    local surfaceWidth = preview and math.max(contentWidth, tableWidth) or tableWidth
-    parent.listContent:SetWidth(surfaceWidth)
-    parent.listHeader:SetWidth(surfaceWidth)
+    local tableWidth = GetArchiveTableWidth(fields, widths)
+    parent.listContent:SetWidth(tableWidth)
+    parent.listHeader:SetWidth(tableWidth)
     parent.listHeader.name:Hide(); parent.listHeader.level:Hide(); parent.listHeader.zone:Hide(); parent.listHeader.itemLevel:Hide(); parent.listHeader.professions:Hide()
     parent.listHeader.dynamicCells = parent.listHeader.dynamicCells or {}
-    local x = 8
+    local x, columnWidths = 8, {}
     for fieldIndex, field in ipairs(fields) do
         local cell = parent.listHeader.dynamicCells[fieldIndex]
         if not cell then cell = AddText(parent.listHeader, "GameFontNormalSmall", nil, COLORS.muted); cell:SetWordWrap(false); parent.listHeader.dynamicCells[fieldIndex] = cell end
-        local width = widths[fieldIndex]
-        cell:ClearAllPoints(); cell:SetPoint("LEFT", x, 0); cell:SetWidth(width); cell:SetJustifyH("LEFT"); cell:SetText(field.title); cell:Show(); x = x + width + ColumnGap(fieldIndex)
+        local width = widths[field]
+        columnWidths[fieldIndex] = width
+        cell:ClearAllPoints(); cell:SetPoint("LEFT", x + ARCHIVE_CELL_INSET, 0)
+        cell:SetWidth(math.max(1, width - ARCHIVE_CELL_INSET * 2))
+        cell:SetJustifyH(ArchiveColumnAlignment(field))
+        cell:SetText(field.title); cell:Show(); x = x + width
     end
     for fieldIndex = #fields + 1, #parent.listHeader.dynamicCells do parent.listHeader.dynamicCells[fieldIndex]:Hide() end
     for index, character in ipairs(characters) do
@@ -530,7 +591,7 @@ local function RefreshCharacters(parent, context)
         -- Hover uses the same compact matrix rhythm as every other preview;
         -- no local row-step may create invisible whitespace between records.
         local rowHeight = preview and Theme.Table.previewRowHeight or Theme.Table.rowHeight
-        row:SetHeight(rowHeight); row:ClearAllPoints(); row:SetPoint("TOPLEFT", 0, -((index - 1) * rowHeight)); row:SetWidth(surfaceWidth)
+        row:SetHeight(rowHeight); row:ClearAllPoints(); row:SetPoint("TOPLEFT", 0, -((index - 1) * rowHeight)); row:SetWidth(tableWidth)
         row.name:Hide(); row.level:Hide(); row.zone:Hide(); row.itemLevel:Hide(); row.professions:Hide(); row.delete:Hide()
         row.dynamicCells = row.dynamicCells or {}
         x = 8
@@ -541,34 +602,34 @@ local function RefreshCharacters(parent, context)
                 cell = AddText(row, "GameFontNormalSmall", Theme.Font.body, COLORS.muted)
                 cell:SetWordWrap(false); row.dynamicCells[fieldIndex] = cell
             end
-            local width = widths[fieldIndex]
-            cell:ClearAllPoints(); cell:SetPoint("LEFT", x, 0); cell:SetWidth(width)
+            local width = columnWidths[fieldIndex]
+            cell:ClearAllPoints(); cell:SetPoint("LEFT", x + ARCHIVE_CELL_INSET, 0)
+            cell:SetWidth(math.max(1, width - ARCHIVE_CELL_INSET * 2))
             local text, value = ArchiveFieldText(character, field, providerSnapshot)
-            local icon = field.GetIcon and field.GetIcon(value, character)
-            if icon and text ~= "—" then
-                cell:SetText(IconMarkup(icon) .. " " .. text)
-            else
-                cell:SetText(text)
-            end
-            UpdateTrailingIcons(row, cell, field, value, trailingTextWidths[field])
-            cell:SetJustifyH(field.align or "LEFT")
+            cell:SetText(text)
+            UpdateTrailingIcons(row, cell, field, value, trailingLayouts[field])
+            UpdateMoneyCell(row, cell, value, moneyLayouts[field])
+            cell:SetJustifyH(moneyLayouts[field] and "RIGHT" or ArchiveColumnAlignment(field))
             local color = field.GetColor and field.GetColor(value, character)
             local r, g, b = color and color[1] or COLORS.muted[1], color and color[2] or COLORS.muted[2], color and color[3] or COLORS.muted[3]
             cell:SetTextColor(r, g, b)
             -- Hover previews are not interactive; detail tooltips live in the window.
             UpdateCellTooltip(row, fieldIndex, field, character, not preview and value or nil, x, width, rowHeight)
-            cell:Show(); x = x + width + ColumnGap(fieldIndex)
+            cell:Show(); x = x + width
         end
         for fieldIndex = #fields + 1, #row.dynamicCells do
             local cell = row.dynamicCells[fieldIndex]
             UpdateTrailingIcons(row, cell)
+            UpdateMoneyCell(row, cell)
             cell:Hide()
         end
-        for fieldIndex = #fields + 1, #(row.tipFrames or {}) do row.tipFrames[fieldIndex]:Hide() end
+        for fieldIndex, tip in pairs(row.tipFrames or {}) do
+            if fieldIndex > #fields then tip:Hide() end
+        end
         local isCurrent = currentID == character.id
         local rowTone = Theme:GetDataRowColor(index)
         row:SetBackdropColor(rowTone[1], rowTone[2], rowTone[3], rowTone[4] or 0.88)
-        Theme:ApplyDataColumnTints(row, widths, rowHeight, 8, ColumnGap)
+        Theme:ApplyDataColumnTints(row, columnWidths, rowHeight, 8)
         -- Stacked rows share one boundary: each row draws its sides and bottom,
         -- and only the first row draws the table's top edge.
         Theme:CreatePixelBorder(row, { color = COLORS.matrixLine, sides = { top = index == 1, right = true, bottom = true, left = true } })
@@ -604,12 +665,15 @@ local function GetCharacterHoverMetrics(context)
     local widths = GetArchiveColumnWidths(fields, characters)
     local tableWidth = GetArchiveTableWidth(fields, widths)
     local inset = Theme:GetMatrixInsets(true)
-    local contentHeight = inset.top + Theme.Table.headerHeight + math.max(1, math.min(count, 20)) * Theme.Table.previewRowHeight + inset.bottom
+    local fixedHeight = inset.top + Theme.Table.headerHeight + inset.bottom
+    local rowsHeight = math.max(1, math.min(count, 20)) * Theme.Table.previewRowHeight
     return {
         minWidth = 420,
-        preferredWidth = math.max(520, tableWidth + 72),
+        preferredWidth = tableWidth + inset.left + inset.right + Theme.Geometry.shellBorder * 2,
         minHeight = 150,
-        preferredHeight = Theme.Geometry.titleBar + Theme.Geometry.shellBorder * 2 + contentHeight,
+        preferredHeight = Theme.Geometry.titleBar + Theme.Geometry.shellBorder * 2 + fixedHeight + rowsHeight,
+        scrollContentHeight = rowsHeight,
+        scrollFixedHeight = fixedHeight,
         verticalOverflow = "content",
     }
 end
@@ -621,9 +685,14 @@ AccountView._pages.characters = Core.Locale:Bind(function() return {
     GetHoverMetrics = GetCharacterHoverMetrics,
 } end)
 
--- Live rested percent: refresh the open archive (coalesced, no-op when hidden).
+-- Refresh an open archive after its live facts change.
 Core.Events:Register("DATA_DOMAIN_UPDATED", AccountView._pages, function(_, payload)
-    if payload and payload.domainID == "rested" then AccountView:NotifyPageChanged("characters") end
+    if payload and (payload.domainID == "rested" or payload.domainID == "location") then
+        AccountView:NotifyPageChanged("characters")
+    end
+end)
+Core.Events:Register("PLAYER_LEVEL_UP", AccountView._pages, function()
+    AccountView:NotifyPageChanged("characters")
 end)
 
 Helpers.ArchiveSettings = ArchiveSettings

@@ -38,6 +38,9 @@ local Archive = Core.ArchiveFields
 Core.Locale.previewLanguage = "zh"
 local mockChar = { id = "Player-1" }
 local mockField = { archiveProvider = { registrationRef = "ref1" }, id = "character.money" }
+local gold = "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t"
+local silver = "|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t"
+local copper = "|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t"
 
 local function MakeSnapshot(value, state)
     return {
@@ -51,27 +54,27 @@ local function MakeSnapshot(value, state)
     }
 end
 
-Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(0)), "0金", "0 copper is 0金")
-Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(3535)), "35银35铜", "3535 copper is 35银35铜")
-Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(5000)), "50银", "5000 copper is 50银")
-Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(45)), "45铜", "45 copper is 45铜")
-Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(10000)), "1金", "10000 copper is 1金")
-Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(15000)), "1金", "15000 copper is 1金 (floored whole gold)")
-Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(2500000)), "250金", "2500000 copper is 250金")
-Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(3535, "stale")), "35银35铜", "offline (stale) sub-gold has no ~ suffix")
-Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(10000, "stale")), "1金", "offline (stale) gold has no ~ suffix")
+Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(0)), "0" .. gold, "0 copper is 0 gold")
+Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(3535)), "35" .. silver .. " 35" .. copper, "3535 copper shows both coins")
+Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(5000)), "50" .. silver, "5000 copper shows silver")
+Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(45)), "45" .. copper, "45 copper shows copper")
+Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(10000)), "1" .. gold, "10000 copper shows gold")
+Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(15000)), "1" .. gold, "gold amounts still show whole gold")
+Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(2500000)), "250" .. gold, "2500000 copper shows 250 gold")
+Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(3535, "stale")), "35" .. silver .. " 35" .. copper, "offline sub-gold has no stale suffix")
+Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(10000, "stale")), "1" .. gold, "offline gold has no stale suffix")
 Equal(select(3, Archive:FormatValue(mockChar, mockField, MakeSnapshot(10000, "stale"))), "stale", "state still reported to callers")
 
 -- ==========================================
 -- 2. Money / Sub-Gold Formatting Tests (enUS)
 -- ==========================================
 Core.Locale.previewLanguage = "en"
-Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(0)), "0g", "enUS: 0 copper is 0g")
-Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(3535)), "35s35c", "enUS: 3535 copper is 35s35c")
-Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(5000)), "50s", "enUS: 5000 copper is 50s")
-Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(45)), "45c", "enUS: 45 copper is 45c")
-Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(10000)), "1g", "enUS: 10000 copper is 1g")
-Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(3535, "stale")), "35s35c", "enUS: offline sub-gold has no ~")
+Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(0)), "0" .. gold, "enUS uses the same gold icon")
+Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(3535)), "35" .. silver .. " 35" .. copper, "enUS uses the same silver and copper icons")
+Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(5000)), "50" .. silver, "enUS: 5000 copper")
+Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(45)), "45" .. copper, "enUS: 45 copper")
+Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(10000)), "1" .. gold, "enUS: 10000 copper")
+Equal(Archive:FormatValue(mockChar, mockField, MakeSnapshot(3535, "stale")), "35" .. silver .. " 35" .. copper, "enUS: offline sub-gold has no stale suffix")
 
 -- Switch back to zh
 Core.Locale.previewLanguage = "zh"

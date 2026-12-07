@@ -103,8 +103,8 @@ local function Capture(context)
     ObserveEnteringWorld(session, reason, native and native.event == reason and native or nil)
     local now = Now()
     local row, state = Core.Client:ReadRested()
-    local stored = StoredSnapshot(characterID)
-    if row and not Plausible(row, stored) then
+    local stored, record = StoredSnapshot(characterID), GetRecord(characterID)
+    if row and (not Plausible(row, stored) or row.level < record.level) then
         -- Keep the last good facts; an implausible read never overwrites them.
         row, state = nil, "not-yet-scanned"
     end
@@ -221,6 +221,7 @@ function Rested:Describe(character, data, currentID, maxLevelHint)
     local level = math.max(tonumber(character.level) or 0, tonumber(data.level) or 0)
     local cap = Number(data.maxLevel) and data.maxLevel or maxLevelHint
     if Number(cap) and level >= cap then return { state = "max", data = data } end
+    if Number(data.level) and data.level < level then return { state = "none" } end
     if not Number(data.xpMax) or data.xpMax <= 0 then return { state = "none", data = data } end
     local percent = Percent(data.restedXP, data.xpMax)
     local live = currentID ~= nil and character.id == currentID

@@ -3,7 +3,7 @@
 -- Retail loads no professions/equipment/location domain yet, so only the
 -- identity, level and rested columns exist.
 return {
-    archiveFields = { "character.identity", "character.level", "character.rested-xp" },
+    archiveFields = { "character.identity", "character.level", "character.rested-xp", "character.resting" },
     domains = { "identity", "rested" },
     professionSlots = { primary = 2, secondary = 3 },
     absentFields = { "character.archaeology", "character.first-aid" },
