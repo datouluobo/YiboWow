@@ -1,5 +1,12 @@
 # YiboCore 更新日志
 
+## 1.25.0（MoP）· API15 — 2026-12-07
+
+- 修复升级后角色档案的等级与双倍经验同步，并将双倍经验与休息状态分列。
+- 主表与悬停预览按内容测宽，地点显示地图与子区域，金币以原生图标按面额对齐。角色档案与字段设置共用列序。
+
+English: Character Archive updates level and rested experience together after leveling up. Rested XP and resting status have separate columns, locations include subzones, and the main table and hover preview size their columns to the content and align coin denominations across rows.
+
 ## 0.15.0（无限服）· API15 — 2026-12-07
 
 - 修复升级后角色档案等级与双倍经验不同步，并在读取旧快照时校正滞后的档案等级。
