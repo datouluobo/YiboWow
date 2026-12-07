@@ -104,6 +104,7 @@ function Collector:Scan(reason)
     local added, changed = Addon.Store:ApplyObservation(characterID, professionID, recipeIDs, reason, "partial", result.outputItemIDs, result.recipeCategories)
     if not added then return nil, "store-unavailable" end
     result.professionID, result.added = professionID, added
+    if changed and Addon.RecipeService then Addon.RecipeService:NotifyChanged() end
     if changed and Addon.NotifyPageChanged then Addon:NotifyPageChanged() end
     return result
 end

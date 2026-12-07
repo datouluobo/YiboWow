@@ -10,6 +10,8 @@ YiboCrafting 拥有配方、直接材料用量与角色学习事实。YiboVault 
 
 ## 2026-12-06 实施与验收
 
+2026-12-07 此契约纳入 YiboVault MoP `1.5.2-api1`／Forever `0.9.2-api1` 候选与 YiboCrafting MoP `1.3.3`／Forever `0.3.3` 联动候选。Vault 两端均以已提交分支的 Core API14 门槛为基线，存档与安装身份沿用。历史包仍可返回材料位置。
+
 - 适用版本为工作树 Crafting MoP 1.3.1／Forever 0.3.1，Vault MoP 1.5.2-api1／Forever 0.9.2-api1。Crafting 双目标清单新增共享 `Common/MaterialPlan.lua`，Vault MoP 容器清单仍由 Mists 采集器维护，Forever 复用既有目标容器清单。预览只显示配方矩阵，材料交互位于主窗详情。
 - 四份源码清单为 `YiboCrafting_Mists.toc`、`YiboCrafting_Forever.toc`、`YiboVault_Mists.toc`、`YiboVault_Forever.toc`。各单目标包分别加载 `YiboCrafting.toc` 或 `YiboVault.toc`。启动保留实际目标校验、Core 就绪门槛和单次初始化，Crafting 在写库前显式检查契约及事件方法。Vault 仍为可选增强。两插件继续使用各自原有的 MoP／Forever SavedVariables，schema 无变化。离线核对各目标加载引用与包内容，旧文件不会由新增引用重复加载。
 - 双端实际 Core／Crafting／Vault 清单回放通过，覆盖中英文、角色选择、数量变更、同角色银行和其他角色库存、旧记录、未扫齐、范围过滤、晚注册／注销、旧版／不兼容服务及关闭后清理。四个临时包通过统一构建器与内容核验。Forever Crafting 148 项及 Vault 个人计数、变更事件、Currency 库存消费和 Crafting 制造动作回归通过。Vault 的历史 Smoke 仍断言 0.9.1，当前源码为 0.9.2，双端真实清单联动测试另行覆盖启动和库存服务。

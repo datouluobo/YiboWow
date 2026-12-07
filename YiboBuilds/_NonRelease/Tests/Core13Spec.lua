@@ -12,10 +12,10 @@ for _, lang in ipairs({ "zh", "en" }) do
     dofile("YiboBuilds/Data/SocketEffectCatalog.lua")
     dofile("YiboBuilds/GoalTargets.lua")
     core.Characters.Get = function(_, id) return id == "Player:1" and {id=id} end
-    for _, failure in ipairs({ "localization", "character-name-format", "character-identity", "account-view", "account-entry", "character-cleanup", "business-providers", "business-item-actions", "characters", "pixel-line", "item-resolver", "basic-input" }) do
+    for _, failure in ipairs({ "localization", "character-name-format", "character-identity", "account-view", "account-entry", "character-cleanup", "business-providers", "business-item-actions", "characters", "pixel-line", "item-resolver", "basic-input", "adaptive-choice" }) do
         host.missing = failure
         local ok, err = addon.CoreIntegration:Initialize()
-        Check(not ok and err:find("API14", 1, true), "missing capability must show upgrade prompt: " .. failure)
+        Check(not ok and err:find("API15", 1, true), "missing capability must show upgrade prompt: " .. failure)
         Check(host.pages == 0 and host.ownerRegistrations == 0, "missing capability must stop before writes")
     end
     host.missing, host.api = nil, 12
@@ -23,10 +23,10 @@ for _, lang in ipairs({ "zh", "en" }) do
     host.api = 13
     Check(not addon.CoreIntegration:Initialize() and host.pages == 0, "API13 Core without pixel-line must stop")
     local applyBackdrop = core.UITheme.ApplyPixelBackdrop
-    host.api, core.UITheme.ApplyPixelBackdrop = 14, nil
+    host.api, core.UITheme.ApplyPixelBackdrop = 15, nil
     Check(not addon.CoreIntegration:Initialize() and host.pages == 0, "missing pixel-line method must stop")
     core.UITheme.ApplyPixelBackdrop = applyBackdrop
-    host.api, host.ready = 14, false
+    host.api, host.ready = 15, false
     Check(not addon.CoreIntegration:Initialize() and host.pages == 0, "unready Core must stop")
     host.ready = true
     Check(addon.CoreIntegration:Initialize(), "current Core must initialize")

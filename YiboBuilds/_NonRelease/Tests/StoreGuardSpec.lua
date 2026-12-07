@@ -47,7 +47,7 @@ for _, existing in ipairs({ Existing(), false }) do
     Check(not YiboBuilds.CoreIntegration.initialized and host.addonRegistrations == 0 and host.pages == 0, "API13 Core refused before registration")
     Check(Serialize(YiboBuildsDB) == before and (existing == false and YiboBuildsDB == nil or YiboBuildsDB == existing),
         "API13 Core leaves YiboBuildsDB byte-identical (" .. (existing and "existing" or "missing") .. " store)")
-    Check(#messages == 1 and messages[1]:find("API14", 1, true), "API13 upgrade message: " .. tostring(messages[1]))
+    Check(#messages == 1 and messages[1]:find("API15", 1, true), "API13 upgrade message: " .. tostring(messages[1]))
 end
 
 -- 2. Compatible Core: ADDON_LOADED still does not write; PLAYER_LOGIN initializes once and fills defaults.
@@ -61,7 +61,7 @@ do
     host.onEvent(nil, "ADDON_LOADED", "YiboBuilds")
     Check(Serialize(existing) == before, "ADDON_LOADED alone does not write the store")
     host.onEvent(nil, "PLAYER_LOGIN")
-    Check(YiboBuilds.CoreIntegration.initialized and host.addonRegistrations == 1 and host.pages == 1 and host.entries == 1, "API14 Core initializes once")
+    Check(YiboBuilds.CoreIntegration.initialized and host.addonRegistrations == 1 and host.pages == 1 and host.entries == 1, "API15 Core initializes once")
     Check(YiboBuildsDB == existing and existing.marker == "keep" and existing.settings.appearanceMode == "prototype"
         and existing.settings.previewColumns.spec == false and existing.settings.previewColumns.talent1 == true
         and existing.characters["Player-1"] ~= nil, "defaults filled after Core check, existing data kept")

@@ -36,11 +36,12 @@ local link = "|cff1eff00|Hitem:" .. productID .. "::::::::80:::::|h[Unrelated cl
 view.search:InputText(link)
 for _ = 1, 6 do flush() end
 assert(#view.list.visibleItems == 1 and view.selectedEntry.id == spellID)
-local function SelectStatus(status)
-    for index, option in ipairs(view.status.options) do
-        if option.value == status then return view.status.menu.buttons[index]:Fire("OnClick") end
+local function Select(dropdown, value)
+    for index, option in ipairs(dropdown.options) do
+        if option.value == value then return dropdown.menu.buttons[index]:Fire("OnClick") end
     end
 end
+local function SelectStatus(status) return Select(view.status, status) end
 SelectStatus("account-learned")
 assert(#view.list.visibleItems == 1, "one confirmed crafter is enough")
 SelectStatus("account-unlearned")
@@ -62,10 +63,42 @@ back:Fire("OnClick")
 assert(not details:IsShown() and #view.list.visibleItems == 1)
 assert(addon.Store:ApplyRecipeSpellSnapshot(alt.id, 333, {[spellID] = false}, version, 1))
 SelectStatus("account-unlearned")
-assert(#view.list.visibleItems == 1, "both applicable roles are confirmed unlearned")
+local source = view.sourceFilters
+Select(source.kind, "vendor")
+Select(source.evidence, "verified")
+assert(#view.list.visibleItems == 1, "verified vendor and account-unlearned filters intersect")
+Select(source.evidence, "review")
+assert(#view.list.visibleItems == 0, "a verified source does not match review")
+Select(source.evidence, "verified")
 context.characters[3] = {id = "Crafting-Test-Unobserved", name = "Unobserved", realm = current.realm}
 page:RenderAccountPage(parent, context)
 assert(#view.list.visibleItems == 0, "an unobserved role blocks a definite account negative")
 SelectStatus("account-unknown")
 assert(#view.list.visibleItems == 1)
-print("RecipeLookup OK: actual Mists manifests, product links, account and character filters, persistent detail")
+SelectStatus(nil)
+local function SearchProduct(id)
+    view.search:SetValue("item:" .. id)
+    view.search:Fire("OnEnterPressed")
+end
+Select(source.kind, "trainer")
+SearchProduct(2581)
+assert(#view.list.visibleItems == 1 and view.selectedEntry.id == 3276)
+Select(source.kind, "quest")
+SearchProduct(39520)
+assert(#view.list.visibleItems == 1 and view.selectedEntry.id == 53056)
+view.details:Fire("OnClick")
+assert(Contains("13571") and Contains(core.Locale:Get("YiboCrafting", "UI.SOURCE_VERIFIED")))
+back:Fire("OnClick")
+Select(source.kind, "vendor")
+Select(source.evidence, "review")
+SearchProduct(75118)
+assert(#view.list.visibleItems == 1 and view.selectedEntry.id == 1224178)
+view.details:Fire("OnClick")
+assert(Contains(core.Locale:Get("YiboCrafting", "UI.SOURCE_REVIEW")))
+back:Fire("OnClick")
+view.matrixButton:Fire("OnClick")
+page:RenderAccountPage(parent, context)
+local matrix = parent.recipeMatrix.crafting
+assert(matrix.sourceFilters.kind.value == "vendor" and matrix.sourceFilters.evidence.value == "review")
+assert(#matrix.matrix.visibleItems == 51, "the matrix preserves the same reviewed vendor filter after switching views")
+print("RecipeLookup OK: actual Mists manifests, recipe sources and evidence, product links, account filters and details")

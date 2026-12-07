@@ -26,6 +26,10 @@ function Addon:Initialize()
         and type(Core.ItemResolver.Parse) == "function"
         and type(Core.ItemResolver.Request) == "function"
         and type(Core.Contracts.Resolve) == "function" and type(Core.Contracts.Call) == "function"
+        and type(Core.Contracts.Register) == "function" and type(Core.Contracts.NotifyChanged) == "function"
+        and type(Core.AccountView.ShowPage) == "function" and type(Core.AccountView.GetSettings) == "function"
+        and Core.Client and type(Core.Client.IsInCombat) == "function"
+        and type(Core.Characters.Get) == "function" and type(Core.DataDomains.Get) == "function"
         and type(Core.Events.Unregister) == "function"
         and type(Core.UITheme.CreateInput) == "function"
         and type(Core.UITheme.GetCharacterNameColor) == "function"
@@ -55,6 +59,7 @@ function Addon:Initialize()
             Delete = function(character)
                 db.characters[character.id] = nil
                 if self.GoalTargets then self.GoalTargets:RecipeStatesChanged(character.id) end
+                self.RecipeService:NotifyChanged()
                 self:NotifyPageChanged()
                 return true
             end,
@@ -65,14 +70,22 @@ function Addon:Initialize()
         Core.Events:Register("CHARACTER_ID_CHANGED", self, function(_, oldID, newID)
             self.Store:MoveCharacterID(oldID, newID)
             if self.GoalTargets then self.GoalTargets:RecipeStatesChanged(newID) end
+            self.RecipeService:NotifyChanged()
             self:NotifyPageChanged()
         end)
     end
     Core.Events:Register("DATA_DOMAIN_UPDATED", self, function(_, change)
-        if change.domainID == "professions" then self:NotifyPageChanged() end
+        if change.domainID == "professions" then
+            self.RecipeService:NotifyChanged()
+            self:NotifyPageChanged()
+        end
     end)
     local page, pageError = self.AccountPage:Register()
     if not page then return nil, pageError end
+    local service, serviceError = self.RecipeService:Register(self.RecipeCatalog.professions, "outputItemIDs", function(id, recipe)
+        return self.Store:GetRecipeState(id, recipe.professionID, recipe.recipeID) == "learned"
+    end)
+    if not service then return nil, serviceError end
     if self.GoalTargets then self.GoalTargets:Initialize() end
     self.initialized = true
     return true

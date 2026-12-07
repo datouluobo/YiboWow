@@ -93,10 +93,15 @@ function Addon:ScanBank()
     return success, failed
 end
 
+function Addon:GetBagIDs()
+    local ids = {}
+    for bagID = 0, (tonumber(NUM_BAG_SLOTS) or 4) do ids[#ids + 1] = bagID end
+    return ids
+end
+
 function Addon:ScanBags()
-    local maximum = tonumber(NUM_BAG_SLOTS) or 4
     local success, failed = 0, 0
-    for bagID = 0, maximum do
+    for _, bagID in ipairs(self:GetBagIDs()) do
         local ok = self:ScanBag(bagID)
         if ok then success = success + 1 else failed = failed + 1 end
     end

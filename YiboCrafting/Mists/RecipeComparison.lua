@@ -48,7 +48,7 @@ local function RenderRoles(view, entry)
     local showState = context:GetFieldVisible("recipe-state")
     local names, states, stateLabels = {}, {}, {}
     local availableWidth = Core.AccountView:GetScrollSurfaceWidth({ surfaceAvailableWidth = view.roleWidth },
-        view.right, #characters * rowHeight, view.listTop + Theme.Size.standard + Theme.Space.xs)
+        view.right, #characters * rowHeight, view.listTop)
     for index, character in ipairs(characters) do
         names[index] = Core.Characters:FormatName(character, { realmMode = context.scope == "all" and "full" or "omit" })
         if showState then
@@ -124,6 +124,7 @@ local function RefreshResults(view, resetScroll)
     local list = view.list
     local entries = Page:Filtered(view.entries, view.context.characters, {
         profession = view.professionID, category = view.categoryKey, search = view.query, status = view.status.value,
+        sourceKind = view.sourceFilters.kind.value, sourceEvidence = view.sourceFilters.evidence.value,
     })
     local selected = entries[1]
     for _, entry in ipairs(entries) do
@@ -152,7 +153,7 @@ local function CreateComparison(view)
     right:SetPoint("TOPLEFT", left, "TOPRIGHT", gutter, 0)
     right:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -gap, gap)
     view.left, view.right = left, right
-    view.listTop = (controlHeight + gap) * 2 + Theme.Table.headerHeight
+    view.listTop = (controlHeight + gap) * 3 + Theme.Table.headerHeight
 
     view.profession = Theme:CreateDropdown(left)
     view.profession:SetMenuPageSize(11)
@@ -206,12 +207,19 @@ local function CreateComparison(view)
     view.search:SetPoint("RIGHT", matrixButton, "LEFT", -gap, 0)
     Theme:AttachClearButton(view.search, { OnClear = function() Search("") end })
     Page:WatchProductNames(view.search, function() return view.query end, function() RefreshResults(view) end)
+    view.sourceFilters = Matrix:CreateSourceFilters(left, function()
+        Page.sourceKind, Page.sourceEvidence = view.sourceFilters.kind.value, view.sourceFilters.evidence.value
+        RefreshResults(view, true)
+    end)
+    view.sourceFilters:SetPoint("TOPLEFT", view.search, "BOTTOMLEFT", 0, -gap)
+    view.sourceFilters:SetPoint("TOPRIGHT", matrixButton, "BOTTOMRIGHT", 0, -gap)
+    view.sourceFilters:SetHeight(controlHeight)
 
     local list = { rows = {} }
     view.list = list
     list.header = Theme:CreateMatrixHeader(left)
-    list.header:SetPoint("TOPLEFT", view.search, "BOTTOMLEFT", 0, -gap)
-    list.header:SetPoint("TOPRIGHT", matrixButton, "BOTTOMRIGHT", 0, -gap)
+    list.header:SetPoint("TOPLEFT", view.sourceFilters, "BOTTOMLEFT", 0, -gap)
+    list.header:SetPoint("TOPRIGHT", view.sourceFilters, "BOTTOMRIGHT", 0, -gap)
     list.scroll = Theme:CreateScrollFrame(left)
     list.scroll:SetPoint("TOPLEFT", list.header, "BOTTOMLEFT")
     list.scroll:SetPoint("BOTTOMRIGHT", left, "BOTTOMRIGHT")
@@ -294,8 +302,13 @@ function Page:RenderAccountPage(parent, context)
     view.roleWidth = width - view.listWidth
     view.left:SetWidth(view.listWidth)
     view.context = context
+    view.sourceFilters.kind:SetValue(self.sourceKind)
+    view.sourceFilters.evidence:SetValue(self.sourceEvidence)
     view.entries, view.professions = self:Snapshot(context)
     UpdateFilters(view)
     RefreshResults(view)
-    Matrix:RefreshDetails(view, view.entries, function(entry) self:OpenRecipeDetails(view, context, entry) end)
+    local function OpenDetails(entry, preferredCrafter) self:OpenRecipeDetails(view, context, entry, preferredCrafter) end
+    if not Addon.RecipeService:ApplyOpen(context, view.entries, OpenDetails) then
+        Matrix:RefreshDetails(view, view.entries, OpenDetails)
+    end
 end

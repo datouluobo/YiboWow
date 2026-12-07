@@ -32,7 +32,9 @@ local function Boot(saved,configure,defaultManifest,language)
     fire("ADDON_LOADED"); fire("PLAYER_LOGIN")
     e.YiboCraftingDB={sentinel="mists"}; e.YiboCraftingForeverDB=saved
     if configure then configure(e,c,d) end
+    local manifestVersion
     for line in io.lines("YiboCrafting/"..(defaultManifest and "YiboCrafting.toc" or "YiboCrafting_Forever.toc")) do
+        manifestVersion=manifestVersion or line:match("^## Version:%s*(%S+)")
         line=line:gsub("\r",""); if line:match("%.lua$") then load("YiboCrafting/"..line:gsub("\\","/"),"YiboCrafting") end
     end
     fire("ADDON_LOADED","YiboCrafting")
@@ -41,10 +43,10 @@ local function Boot(saved,configure,defaultManifest,language)
         error("timer loop")
     end
     if defaultManifest then fire("PLAYER_LOGIN") end
-    return e,c,e.YiboCrafting,fire,Flush,d
+    return e,c,e.YiboCrafting,fire,Flush,d,manifestVersion
 end
-local e,c,a,fire,flush,d=Boot()
-Check(a.initialized and a.VERSION=="0.3.2" and c:IsInitialized() and c:CheckAPIVersion(14),"Crafting and compatible Core target manifests start")
+local e,c,a,fire,flush,d,manifestVersion=Boot()
+Check(a.initialized and a.VERSION==manifestVersion and c:IsInitialized() and c:CheckAPIVersion(14),"Crafting and compatible Core target manifests start")
 Check(e.YiboCraftingDB.sentinel=="mists" and not e.YiboCraftingDB.characters,"Mists store untouched")
 Check(a.RecipeCatalog[165][1294289] and not a.RecipeCatalog.catalogVersion
     and not a.GoalTargets and not a.RecipeStateScanner,"only the Forever reference catalog is loaded")
@@ -121,9 +123,40 @@ Check(details:IsShown() and DetailContains(details,"厚皮") and DetailContains(
 local back = details:GetChildren()
 back:Fire("OnClick")
 Check(not details:IsShown() and Count()==1,"back returns to the same search results")
+local source = ui.sourceFilters
+Select(source.kind,"vendor")
+Select(source.evidence,"verified")
+Check(Count()==1,"the reputation vendor entry is verified")
+Select(source.evidence,"review")
+Check(Count()==0,"a verified vendor does not match a review filter")
+ui.search:SetValue("item:4381",true); flush()
+Check(Count()==1 and Entry(1).id==3952,"a separate reviewed vendor route is independently selectable")
+Select(source.evidence,"verified")
+Check(Count()==1 and Entry(1).id==3952,"a recipe may also have a verified route of the same type")
+Select(source.kind,"quest")
+Check(Count()==0,"evidence for a vendor does not qualify as verified quest evidence")
+Select(source.kind,"trainer")
+ui.search:SetValue("item:7189",true); flush()
+Check(Count()==0,"a trainer hint cannot pass the verified filter")
+Select(source.evidence,"review")
+Check(Count()==1 and Entry(1).id==8895,"an unverified trainer is a review lead")
+Select(source.evidence,"verified")
+Select(source.kind,"quest")
 ui.search:SetValue("暗纹面罩",true); flush()
 Check(Count()==1 and Entry(1).id==12086 and Cell(1,1)==a:T("UI.UNKNOWN_SYMBOL"),
-    "native recipe name is searchable and an owned unobserved recipe is unknown")
+    "verified quest search retains the unobserved recipe as unknown")
+Select(ui.learning,"account-unlearned")
+Check(Count()==0,"a verified acquisition route alone cannot prove the account has not learned a recipe")
+local savedQuestRecipe = {recipeID=12086, name="暗纹面罩", learned=false, observedAt=200000}
+a.Store.db.characters[e.TEST_GUID] = {professions={[197]={observedAt=200000, recipes={[12086]=savedQuestRecipe}}}}
+a:NotifyChanged(); flush()
+Check(Count()==1 and Entry(1).id==12086,"verified quest and explicit account-unlearned filters intersect")
+savedQuestRecipe.learned=true
+a:NotifyChanged(); flush()
+Check(Count()==0,"a learned recipe leaves the combined results")
+a.Store.db.characters[e.TEST_GUID] = nil
+Select(source.kind,nil)
+Select(source.evidence,nil)
 Select(ui.learning,"account-unknown")
 Check(Count()==1,"a catalog recipe without a character observation is unconfirmed for the account")
 Select(ui.learning,"all")
@@ -163,7 +196,7 @@ Check(Count()==1 and Entry(1).id==1002,"search matches recipe ID")
 Select(ui.profession,129)
 Check(Count()==0 and d.reads==filterReads,"profession filter does not rescan")
 c.AccountView.frame:Hide(); Check(c.AccountView:ShowPreview("crafting",e.Minimap),"filtered page opens Core preview")
-Check(Count()==2 and not ui.refresh:IsShown(),"preview has independent filters")
+Check(Count()==2 and not ui.refresh:IsShown() and not source:IsShown(),"preview has independent filters and omits the source toolbar")
 Check(Cell(1,1)==Status("LEARNED",true) and Cell(2,1)==Status("UNLEARNED",true),
     "preview uses the same explicitly learned and unlearned observations")
 ui.search:SetValue("1001",true); flush()

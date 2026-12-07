@@ -3,6 +3,7 @@
 
 import csv
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -64,6 +65,21 @@ def lua_array(values):
 def main():
     document = json.loads(CANDIDATES.read_text(encoding="utf-8"))
     localized_items = json.loads(ITEM_NAMES.read_text(encoding="utf-8"))["items"]
+    # The source review documents Tyranny's MoP vendor formula. The three
+    # replacement mappings below are read only when the teaching item was seen.
+    teaching_items = {1257682: 254315}
+    vendor_evidence = {1257682: "verified"}
+    # Same-target spell training tables and Fletcher's verified spell reward.
+    # See the recipe source filter implementation record for the evidence links.
+    trainer_verified = {3276, 6415, 18629}
+    quest_ids = {53056: 13571}
+    with REPLACEMENTS.open(encoding="utf-8-sig", newline="") as replacement_file:
+        for row in csv.DictReader(replacement_file):
+            spell_id = int(row["currentCandidateSpellID"])
+            item = re.match(r"游戏截图确认代表项：图样 (\d+) 教授", row["relationshipEvidence"])
+            vendor_evidence[spell_id] = "verified" if item else "review"
+            if item:
+                teaching_items[spell_id] = int(item[1])
     profession_ids = {profession["name"]: int(profession["skillLineID"])
                       for profession in document["professions"]}
     source_by_spell = {}
@@ -115,7 +131,10 @@ def main():
             categories = [int(category_id) for category_id in recipe.get("categoryIDs", [])]
             names = {item_id: localized_items[str(item_id)]["name_zhCN"]
                      for item_id in products if str(item_id) in localized_items}
-            recipes.append((spell_id, products, categories, evidence, names))
+            reagents = recipe.get("reagents", [])
+            materials = [(item["itemID"], item["quantity"]) for item in reagents
+                         if item["itemID"] > 0 and item["quantity"] > 0]
+            recipes.append((spell_id, products, categories, evidence, names, materials))
             included.add(spell_id)
         if recipes:
             profession_rows.append((profession_id, recipes))
@@ -250,16 +269,29 @@ def main():
     lines.extend(["    },", "    professions = {"])
     for profession_id, recipes in profession_rows:
         lines.append(f"    [{profession_id}] = {{")
-        for spell_id, products, categories, evidence, names in recipes:
+        for spell_id, products, categories, evidence, names, materials in recipes:
             evidence_text = "{" + ",".join(json.dumps(label) for label in evidence) + "}"
             names_text = "{" + ",".join(
                 f"[{int(item_id)}]={json.dumps(name, ensure_ascii=False)}"
                 for item_id, name in sorted(names.items())
             ) + "}"
+            details = ""
+            if materials:
+                details += ", materials = {" + ",".join(lua_array(pair) for pair in materials) + "}"
+            if spell_id in teaching_items:
+                details += f", teachingItemID = {teaching_items[spell_id]}"
+            if spell_id == 1257682:
+                details += ", honorCost = 4000"
+            if spell_id in vendor_evidence:
+                details += f', vendorEvidence = "{vendor_evidence[spell_id]}"'
+            if spell_id in trainer_verified:
+                details += ", trainerVerified = true"
+            if spell_id in quest_ids:
+                details += f", questID = {quest_ids[spell_id]}"
             lines.append(
                 f"        [{spell_id}] = {{ outputItemIDs = {lua_array(products)}, "
                 f"outputItemNames = {names_text}, categoryIDs = {lua_array(categories)}, "
-                f"evidence = {evidence_text} }},"
+                f"evidence = {evidence_text}{details} }},"
             )
         lines.append("    },")
     lines.extend(["} }", ""])
@@ -267,7 +299,7 @@ def main():
     OUTPUT.write_text("\n".join(lines), encoding="utf-8", newline="\n")
     item_to_recipes = {}
     for _, recipes in profession_rows:
-        for spell_id, products, _, _, _ in recipes:
+        for spell_id, products, _, _, _, _ in recipes:
             for item_id in products:
                 item_to_recipes.setdefault(item_id, set()).add(spell_id)
     index_lines = [

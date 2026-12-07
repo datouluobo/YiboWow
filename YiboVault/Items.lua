@@ -96,9 +96,30 @@ end
 Items._ValidateScope = ValidateScope
 Items._ResolveCharacters = ResolveCharacters
 
-local function SourceCoverage(locations)
+local function SourceCoverage(locations, source, bagIDs)
     local state = { locations = locations }
     if not next(locations) then state.status = "not-yet-scanned" end
+    if source == "bags" and bagIDs then
+        local locationCount = 0
+        for _ in pairs(locations) do locationCount = locationCount + 1 end
+        if locationCount ~= #bagIDs then
+            state.scanStatus = "partial"
+            return state
+        end
+        state.scanStatus = "complete"
+        for _, id in ipairs(bagIDs) do
+            local bag = locations[tostring(id)]
+            if not bag or not bag.completedScan then
+                state.scanStatus = "partial"
+                break
+            elseif bag.status == "stale" then
+                state.scanStatus = "stale"
+            elseif bag.status ~= "known" and bag.status ~= "known-empty" then
+                state.scanStatus = "partial"
+                break
+            end
+        end
+    end
     return state
 end
 
@@ -254,9 +275,10 @@ function Items:GetSourceState(source, scope, options)
         end
         return result
     end
+    local bagIDs = source == "bags" and Addon.GetBagIDs and Addon:GetBagIDs()
     for _, character in ipairs(ResolveCharacters(scope)) do
         local locations = Addon:GetCharacterCoverage(character.id, source)
-        result[character.id] = SourceCoverage(locations)
+        result[character.id] = SourceCoverage(locations, source, bagIDs)
     end
     return result
 end
@@ -305,12 +327,13 @@ function Items:Query(options)
         inTransitQuantity = 0, bySource = {},
     }
     local characters = ResolveCharacters(options.scope, not selectedSources["guild-bank"] or Addon.ResolveCurrentGuildBankKeys ~= nil)
+    local bagIDs = selectedSources.bags and Addon.GetBagIDs and Addon:GetBagIDs()
     for _, character in ipairs(characters) do
         for source in pairs(selectedSources) do
             if source ~= "guild-bank" then
                 local states = Addon:GetCharacterCoverage(character.id, source)
                 coverage[source] = coverage[source] or {}
-                coverage[source][character.id] = SourceCoverage(states)
+                coverage[source][character.id] = SourceCoverage(states, source, bagIDs)
                 for _, record in ipairs(Addon:GetCharacterRecords(character.id, source, requestedItemID)) do
                     local locationKey
                     if source == "bags" or source == "bank" then
@@ -386,7 +409,7 @@ end
 
 function Items:RegisterService()
     self.serviceDefinition = self.serviceDefinition or {
-        name = "vault.items", kind = "service", providerID = Addon.NAME .. ":inventory", version = { major = 1, minor = 2 },
+        name = "vault.items", kind = "service", providerID = Addon.NAME .. ":inventory", version = { major = 1, minor = 3 },
         methods = {
             Query = function(request) return Items:Query(request) end,
             GetPersonalCounts = function(request) return Items:GetPersonalCounts(request) end,

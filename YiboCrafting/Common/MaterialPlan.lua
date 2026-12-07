@@ -150,7 +150,7 @@ end
 function Plan:Configure(panel, back, options, sameRecipe)
     local row, materials = panel.materialControls, options.materials
     local previous = sameRecipe and panel.materialPlan
-    local crafter = previous and previous.crafter
+    local crafter = options.preferredCrafter or (previous and previous.crafter)
     local quantity = 1
     if previous then quantity = previous.quantity end
     self:Close(panel)

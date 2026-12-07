@@ -587,12 +587,13 @@ function Page.Create(parent)
     parent.buildsRoster.scroll:SetScrollChild(parent.buildsRoster.body)
     parent.buildsRoster.scroll:HookScript("OnSizeChanged", function(scroll) parent.buildsRoster.body:SetWidth(math.max(1, scroll:GetWidth())) end)
     parent.buildsRoster.rows = {}
-    parent.buildsCharacterPicker = Theme:CreateDropdown(parent, 240, {}, "character")
-    parent.buildsCharacterPicker:SetMenuPageSize(8)
-    parent.buildsCharacterPicker:SetOnValueChanged(function(id)
-        parent.buildsSelectedID = id
-        Page.Refresh(parent, parent.buildsContext)
-    end)
+    -- Roster ↔ character dropdown is the Core character choice
+    -- (adaptive-choice:2); the page draws only its roster rows.
+    parent.buildsCharacterPicker = Theme:CreateAdaptiveChoice(parent, { kind = "character", dropdownWidth = 240, menuPageSize = 8,
+        onSelect = function(id)
+            parent.buildsSelectedID = id
+            Page.Refresh(parent, parent.buildsContext)
+        end })
     parent.buildsCharacterPicker:Hide()
 
     parent.buildsMain = CreateFrame("Frame", nil, parent, "BackdropTemplate")
@@ -916,11 +917,12 @@ local function LearnedCraftRecipe(craft)
     return nil
 end
 
-local function CraftGemCandidates(socketType)
+local function CraftGemCandidates(socketType, accountProducts)
     local candidates = {}
     for itemID, craft in pairs(Addon.CraftSources or {}) do
         local subclassID = craft.gemSubclass
         if Addon.Gems:MatchesSocket(itemID, subclassID, socketType) then
+            if accountProducts then accountProducts[itemID] = true end
             local recipeID = LearnedCraftRecipe(craft)
             if recipeID then
                 local name = GetItemInfo and GetItemInfo(itemID)
@@ -1001,7 +1003,7 @@ local function ScrollMatchesSource(source, scrollSources, useSpells)
     return scrollSources[itemID] == 1
 end
 
-local function AugmentCandidates(slotID, item)
+local function AugmentCandidates(slotID, item, accountProducts)
     local candidates = {}
     if not CANDIDATE_SLOTS[slotID] then return candidates end
     local bagItems = BagApplyingItems()
@@ -1023,8 +1025,13 @@ local function AugmentCandidates(slotID, item)
             local bag = source.itemID and bagItems[source.itemID]
             local craft = source.itemID and Addon.CraftSources and Addon.CraftSources[source.itemID]
             local craftRecipe = craft and LearnedCraftRecipe(craft)
-            if (bag or craftRecipe) and not ScrollMatchesSource(source, scrollSources, useSpells) then
+            local matchingProduct = (bag or craftRecipe or accountProducts and source.itemID)
+                and ScrollMatchesSource(source, scrollSources, useSpells)
+            if not matchingProduct then
                 bag, craftRecipe = nil, nil
+            end
+            if accountProducts and matchingProduct and slotID ~= 11 and slotID ~= 12 then
+                accountProducts[source.itemID] = source.displayName or source.name or true
             end
             if slotID == 11 or slotID == 12 then bag, craftRecipe = nil, nil end
             if slotID == 6 then learned = false end
@@ -1042,6 +1049,7 @@ local function AugmentCandidates(slotID, item)
             or source.slotID ~= 6 and item.blacksmithSockets and item.blacksmithSockets.state == "base-missing"
         local target = Addon.ApplyTargets and Addon.ApplyTargets[source.spellID]
         if source.slotID == slotID and missing and TargetMatches(item, source, target) then
+            if accountProducts and source.itemID then accountProducts[source.itemID] = source.name or true end
             local bag = source.itemID and bagItems[source.itemID]
             local craft = source.itemID and Addon.CraftSources and Addon.CraftSources[source.itemID]
             local craftRecipe = craft and LearnedCraftRecipe(craft)
@@ -1073,7 +1081,9 @@ local function AugmentCandidates(slotID, item)
                     local learned = not effect.itemID and engineeringSkill
                         and engineeringSkill >= (profession and profession.requiredSkill or 0)
                         and RecipeLearned(source.spellID)
-                    if (bag or learned) and TargetMatches(item, source, application) then
+                    local applicable = (bag or learned or accountProducts and effect.itemID) and TargetMatches(item, source, application)
+                    if applicable and accountProducts and effect.itemID then accountProducts[effect.itemID] = effect.name or true end
+                    if applicable and (bag or learned) then
                         candidates[#candidates + 1] = {
                             enchantID = enchantID, name = effect.name or (Addon:T("UI.ENGINEERING_ENHANCEMENT_2") .. enchantID),
                             spellID = source.spellID, learned = learned, bag = bag, source = source,
@@ -1483,6 +1493,8 @@ local function RenderEquipmentDetail(parent, snapshot)
     detail.title:SetText(liveName or ((SLOT_LABELS[slotID] or Addon:T("UI.EQUIPMENT")) .. Addon:T("UI.EQUIPMENT_UPGRADES")))
     local bodyWidth = math.max(120, (detail.scroll:GetWidth() or detail:GetWidth() or 180) - 18)
     detail.body:SetWidth(bodyWidth)
+    local craftingLinks = Addon.CraftingLinks
+    local accountProducts = craftingLinks and craftingLinks:Resolve() and {}
     local y, used = -2, 0
     local function AddRow(label, link, onClick, color, visual)
         used = used + 1
@@ -1596,12 +1608,14 @@ local function RenderEquipmentDetail(parent, snapshot)
     if not isLive then AddRow(Addon:T("UI.VIEWING_A_SNAPSHOT_SWITCH_TO_CURRENT_EQUIPMENT_TO_PERFORM_ACTIONS")) end
     local gems = item.gems or {}
     for index, socket in ipairs(gems) do
+        local installedGemID = socket.itemLink and tonumber(socket.itemLink:match("item:(%d+)"))
+        if accountProducts and installedGemID then accountProducts[installedGemID] = socket.itemName or true end
         local label = tostring(index) .. ". " .. (SOCKET_LABELS[socket.socketType] or Addon:T("UI.UNKNOWN")) .. Addon:T("UI.SOCKET_2")
             .. (socket.itemName or (socket.itemLink and Addon:T("UI.SOCKETED") or Addon:T("UI.EMPTY")))
         AddRow(label, socket.itemLink)
         if isLive then
             local candidates = Addon.Gems:BagCandidates(socket.socketType)
-            local craftable = CraftGemCandidates(socket.socketType)
+            local craftable = CraftGemCandidates(socket.socketType, accountProducts)
             local pendingHere = pending and pending.socketIndex == index
             if #candidates == 0 and #craftable == 0 and not pendingHere then
                 AddRow(Addon:T("UI.NO_CONFIRMED_MATCHING_GEMS_IN_BAGS_OR_LEARNED_RECIPES"))
@@ -1646,7 +1660,10 @@ local function RenderEquipmentDetail(parent, snapshot)
     end
     if #gems == 0 then AddRow(Addon:T("UI.THIS_ITEM_HAS_NO_CONFIRMED_SOCKETS")) end
     local enchant = item.enchant
-    local leatherworking = LeatherworkingEnhancement(EnchantIDFromItem(item))
+    local enchantID = EnchantIDFromItem(item)
+    local installedSource = accountProducts and enchantID and Addon.EnchantCatalog[enchantID]
+    if installedSource and installedSource.itemID then accountProducts[installedSource.itemID] = true end
+    local leatherworking = LeatherworkingEnhancement(enchantID)
     if leatherworking then
         local name = leatherworking.name or (enchant and enchant.name) or Addon:T("UI.INSTALLED")
         AddRow(Addon:T("UI.LEATHERWORKING") .. " · " .. name, leatherworking.link or "item:" .. leatherworking.itemID,
@@ -1659,7 +1676,7 @@ local function RenderEquipmentDetail(parent, snapshot)
     if item.beltBuckle and item.beltBuckle.state == "base-missing" then AddRow(Addon:T("UI.NO_BELT_BUCKLE")) end
     if item.blacksmithSockets and item.blacksmithSockets.state == "base-missing" then AddRow(Addon:T("UI.NO_BLACKSMITH_SOCKET")) end
     if isLive then
-        local augments = AugmentCandidates(slotID, item)
+        local augments = AugmentCandidates(slotID, item, accountProducts)
         if #augments > 0 then AddRow(Addon:T("UI.AVAILABLE_ENCHANTS_AND_ENHANCEMENTS"), nil, nil, C.accent) end
         for _, candidate in ipairs(augments) do
             local selectedCandidate = candidate
@@ -1709,6 +1726,10 @@ local function RenderEquipmentDetail(parent, snapshot)
         end
     end
     for index = used + 1, #detail.rows do detail.rows[index]:Hide() end
+    if craftingLinks then
+        y = -craftingLinks:Render(detail.body, -y, bodyWidth, accountProducts,
+            parent.buildsContext, parent.buildsSelectedID)
+    end
     detail.body:SetHeight(math.max(1, -y + 2))
     if detail.scroll.SetContentHeight then detail.scroll:SetContentHeight(detail.body:GetHeight()) end
 end
@@ -2227,7 +2248,7 @@ local function LayoutMain(parent, characters)
     parent.buildsNarrowRoster = narrowRoster
     local picker = parent.buildsCharacterPicker
     picker:ClearAllPoints(); picker:SetPoint("TOPLEFT", parent, "TOPLEFT", inset.left, -inset.top)
-    picker:SetWidth(math.min(240, availableWidth - inset.left - inset.right))
+    parent.buildsPickerWidth = math.min(240, availableWidth - inset.left - inset.right)
     parent.buildsMain:ClearAllPoints()
     if narrowRoster then
         parent.buildsMain:SetPoint("TOPLEFT", picker, "BOTTOMLEFT", 0, -Theme.Space.xs)
@@ -2323,7 +2344,6 @@ function Page.Refresh(parent, context)
     parent.buildsSelectedID = selected and selected.id
     parent.buildsSelectedCharacter = selected
     local picker = parent.buildsCharacterPicker
-    picker:SetShown(parent.buildsNarrowRoster and selected ~= nil)
     if parent.buildsNarrowRoster and selected then
         local options = {}
         for _, character in ipairs(characters) do
@@ -2332,6 +2352,7 @@ function Page.Refresh(parent, context)
         end
         picker:SetOptions(options); picker:SetValue(selected.id)
     end
+    picker:Layout(parent.buildsPickerWidth, { compact = parent.buildsNarrowRoster and selected ~= nil })
     local rosterWidth = math.max(1, parent.buildsRoster.scroll:GetWidth() or 160)
     parent.buildsRoster.body:SetSize(rosterWidth, math.max(1, #characters * ROSTER_ROW_HEIGHT))
     parent.buildsRoster.scroll:SetContentHeight(parent.buildsRoster.body:GetHeight())
@@ -2353,7 +2374,7 @@ function Page.Refresh(parent, context)
         row.level:SetText(tostring(character.level or ""))
         Theme:BindTooltip(row, Core.Characters:FormatName(character, { realmMode = "full" }))
         row:SetState(character.id == parent.buildsSelectedID and "selected" or "default")
-        row:SetScript("OnClick", function() parent.buildsSelectedID = character.id; Addon.AccountPage.Refresh(parent, parent.buildsContext) end); row:Show()
+        row:SetScript("OnClick", function() parent.buildsCharacterPicker:Select(character.id) end); row:Show()
     end
     for index = #characters + 1, #parent.buildsRoster.rows do parent.buildsRoster.rows[index]:Hide() end
     if not selected then parent.buildsEmpty:Show(); parent.buildsRoster:Hide(); parent.buildsMain:Hide(); return end

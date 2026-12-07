@@ -179,6 +179,50 @@ function Matrix:StatusOptions(allValue)
     }
 end
 
+local sourceKinds = {
+    { id = "trainer", label = "SOURCE_TRAINER" },
+    { id = "vendor", label = "SOURCE_VENDOR" },
+    { id = "quest", label = "SOURCE_QUEST" },
+}
+
+function Matrix:CreateSourceFilters(parent, changed)
+    local row = CreateFrame("Frame", nil, parent)
+    local kinds = { { label = L("ALL_SOURCE_TYPES") } }
+    for _, kind in ipairs(sourceKinds) do kinds[#kinds + 1] = { value = kind.id, label = L(kind.label) } end
+    row.kind = Theme:CreateDropdown(row, nil, kinds)
+    row.evidence = Theme:CreateDropdown(row, nil, {
+        { label = L("ALL_SOURCE_EVIDENCE") },
+        { value = "verified", label = L("SOURCE_VERIFIED") },
+        { value = "review", label = L("SOURCE_REVIEW") },
+    })
+    local gap = Theme.Space.xs / 2
+    row.kind:SetPoint("LEFT")
+    row.kind:SetPoint("RIGHT", row, "CENTER", -gap, 0)
+    row.evidence:SetPoint("LEFT", row, "CENTER", gap, 0)
+    row.evidence:SetPoint("RIGHT")
+    for _, control in ipairs({ row.kind, row.evidence }) do
+        control:SetValue(nil)
+        control:SetOnValueChanged(changed)
+    end
+    row:HookScript("OnHide", function()
+        row.kind.menu:Hide()
+        row.evidence.menu:Hide()
+    end)
+    return row
+end
+
+local function MatchesSource(entry, state)
+    for _, kind in ipairs(sourceKinds) do
+        if not state.sourceKind or kind.id == state.sourceKind then
+            local verified, review = state.getSourceEvidence(entry, kind.id)
+            if (state.sourceEvidence ~= "review" and verified) or (state.sourceEvidence ~= "verified" and review) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
 function Matrix:Filter(entries, characters, state, getState, matchesCategory, matchesExtra)
     local result = {}
     local input = (state.search or ""):match("^%s*(.-)%s*$")
@@ -192,9 +236,11 @@ function Matrix:Filter(entries, characters, state, getState, matchesCategory, ma
             or tostring(entry.id):find(query, 1, true) or (matchesExtra and matchesExtra(entry, query))
     end
     local accountFilter = state.status and state.status:match("^account%-")
+    local sourceFilter = state.sourceKind or state.sourceEvidence
     for _, entry in ipairs(entries) do
         if (not state.profession or entry.professionID == state.profession)
-            and (not state.category or matchesCategory(entry, state.category)) and MatchesSearch(entry) then
+            and (not state.category or matchesCategory(entry, state.category))
+            and (not sourceFilter or MatchesSource(entry, state)) and MatchesSearch(entry) then
             local matches = not state.status
             if accountFilter then
                 matches = self:AccountState(entry, state.accountCharacters or characters, state.accountState or getState) == state.status

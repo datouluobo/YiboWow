@@ -18,11 +18,11 @@ function Addon:Initialize()
         end
     end
     for _, group in ipairs({ { core, "RegisterAddon", "Text" }, { core and core.Locale, "Get" },
-        { core and core.Characters, "GetCurrentID", "GetCurrent", "FormatName" },
-        { core and core.AccountView, "RegisterPage", "NotifyPageChanged", "Toggle", "GetColumnPageByWidth", "UpdateColumnPager", "GetScrollSurfaceWidth" },
-        { core and core.Entry, "RegisterBusinessEntry" }, { core and core.CharacterCleanup, "RegisterOwner" },
+        { core and core.Characters, "GetCurrentID", "GetCurrent", "Get", "FormatName" },
+        { core and core.AccountView, "RegisterPage", "NotifyPageChanged", "Toggle", "ShowPage", "GetSettings", "GetColumnPageByWidth", "UpdateColumnPager", "GetScrollSurfaceWidth" },
+        { core and core.Entry, "RegisterBusinessEntry" }, { core and core.CharacterCleanup, "RegisterOwner" }, { core and core.Client, "IsInCombat" },
         { core and core.ItemResolver, "GetInfo", "Parse", "Request" }, { core and core.Defaults, "Copy" }, { core and core.DataDomains, "Get" },
-        { core and core.Events, "Register", "Unregister" }, { core and core.Contracts, "Resolve", "Call" },
+        { core and core.Events, "Register", "Unregister" }, { core and core.Contracts, "Resolve", "Call", "Register", "NotifyChanged" },
         { core and core.UITheme, "CreateText", "CreateButton", "CreateCheckbox", "MeasureText", "CreateScrollFrame", "CreateInput", "AttachClearButton", "CreateDropdown", "ShowTooltip",
             "CreateMatrixHeader", "SetCharacterHeader", "GetPixelSize", "SetPixelAnchor", "ApplyPixelBackdrop", "ApplyPixelRule",
             "GetMatrixInsets", "GetCharacterMatrixColumnWidth", "GetIconTextColumnWidth", "CreateCurrentCharacterOutline", "UpdateCurrentCharacterColumnOutline",
@@ -43,6 +43,13 @@ function Addon:Initialize()
         Delete = function(character, _, context) return Addon.Store:Delete(character, context) end })
     if not ok then self:Print(err); return false end
     ok, err = self.AccountPage:Register(); if not ok then self:Print(err); return false end
+    ok, err = self.RecipeService:Register(self.RecipeCatalog, "products", function(id, recipe)
+        local character = self.Store.db.characters[id]
+        local profession = character and character.professions[recipe.professionID]
+        local observation = profession and profession.recipes[recipe.recipeID]
+        return observation and observation.learned
+    end)
+    if not ok then self:Print(err); return false end
     self.initialized, self._unsupportedEvents = true, {}
     core.Events:Register("DATA_DOMAIN_UPDATED",self,function(_,change)
         if change.domainID=="professions" and change.characterID==core.Characters:GetCurrentID() then

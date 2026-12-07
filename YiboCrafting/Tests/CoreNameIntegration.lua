@@ -49,12 +49,15 @@ YiboCore = {
     UITheme = theme,
     CheckAPIVersion = function(_, required) requestedAPI = required; return api >= required end,
     HasCapability = function(_, name) return name ~= "character-name-format" or capability end,
-    Characters = { FormatName = FormatName },
+    Characters = { FormatName = FormatName, Get = function() end },
+    Client = { IsInCombat = function() return false end },
     DataDomains = { Get = function() return { state = "known", data = { professions = { { id = 202 } } } } end },
     ItemResolver = { GetInfo = function() return {} end, Parse = function() end, Request = function() end },
     RegisterAddon = function(_, _, info) registrations = registrations + 1; assert(info.requiredAPI == 14); return true end,
     Print = function(_, message) printed = message end,
     AccountView = {
+        ShowPage = function() end,
+        GetSettings = function() return { pages = {} } end,
         GetScrollSurfaceWidth = function(_, context, parent) return context.surfaceAvailableWidth or 600 end,
         GetColumnPageByWidth = function(_, _, _, characters) return characters, {} end,
         UpdateColumnPager = function() end,
@@ -65,12 +68,16 @@ dofile("YiboCrafting/Tests/LoadLocale.lua")
 local readyCallbacks = {}
 YiboCore.Contracts.Resolve = function() end
 YiboCore.Contracts.Call = function() end
+YiboCore.Contracts.Register = function() return {} end
+YiboCore.Contracts.NotifyChanged = function() end
 YiboCore.Events.Unregister = function() end
 YiboCore.Events.Register = function(_, event, owner, callback) readyCallbacks[event] = function() return callback(owner) end end
 YiboCrafting.Store = { Initialize = function() writes = writes + 1; return {} end,
     GetRecipeState = function() return "unknown" end }
 YiboCrafting.AccountPage = { Register = function() return true end }
 YiboCrafting.Collector = { Scan = function() end }
+YiboCrafting.RecipeCatalog = { professions = {} }
+dofile("YiboCrafting/Common/RecipeService.lua")
 dofile("YiboCrafting/Bootstrap.lua")
 local function Reject()
     writes, registrations, printed = 0, 0, nil

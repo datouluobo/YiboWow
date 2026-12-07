@@ -47,6 +47,7 @@ end
 CreateFrame = Frame
 local theme=YiboCore.UITheme
 theme.Font={}; theme.Colors.panel={0,0,0,1}; theme.Colors.matrixLine={0,0,0,1}
+theme.Space={xs=4}
 theme.GetIconTextColumnWidth=function() return 100 end
 for _, key in ipairs({"CreateText","CreateInput","CreateDropdown","CreateButton","CreateScrollFrame"}) do theme[key]=Frame end
 theme.AttachClearButton=function() end

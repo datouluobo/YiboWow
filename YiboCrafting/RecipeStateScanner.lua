@@ -116,6 +116,7 @@ function Scanner:Start(reason, retryCount)
                 if not ok then stats.state, activeKey = "failed", nil; return end
                 job.committed = true
                 if changed then
+                    if Addon.RecipeService then Addon.RecipeService:NotifyChanged() end
                     if Addon.NotifyPageChanged then Addon:NotifyPageChanged() end
                     if Addon.GoalTargets then Addon.GoalTargets:RecipeStatesChanged(characterID, job.professionID) end
                 end

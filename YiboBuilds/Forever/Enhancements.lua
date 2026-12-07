@@ -97,7 +97,8 @@ local function Candidate(api, recipeID, guid)
             local craftable = Addon.Store:Plain(info.disabled) and info.disabled == false
                 and Addon.Store:Plain(info.craftable) and info.craftable == true
             local materials, needsNative = RequiredMaterials(schematic)
-            return {id=recipeID, name=info.name, guid=guid, materials=materials, needsNativeMaterials=needsNative,
+            local itemID = Addon.Store:Integer(schematic.outputItemID, 1, 2147483647) and schematic.outputItemID or nil
+            return {id=recipeID, name=info.name, guid=guid, materials=materials, needsNativeMaterials=needsNative, itemID=itemID,
                 ready=not not (defaults and craftable and type(count) == "number" and count >= 1
                     and type(api.CraftEnchant) == "function")}
         end
@@ -163,7 +164,7 @@ function Enhancements:GetInstalledSource(enchantID)
     local info = source.itemID and Addon.Core.ItemResolver:GetInfo(source.itemID)
     local fallback = source.itemID == 2304 and "FOREVER.LIGHT_ARMOR_KIT" or "FOREVER.ARMOR_KIT"
     local name = info and info.name or Addon:T(fallback)
-    return Addon:T("FOREVER.LEATHERWORKING_ENHANCEMENT", name), info and info.icon or source.icon
+    return Addon:T("FOREVER.LEATHERWORKING_ENHANCEMENT", name), info and info.icon or source.icon, source.itemID
 end
 
 function Enhancements:GetEnchantEffect(item, enchantID)

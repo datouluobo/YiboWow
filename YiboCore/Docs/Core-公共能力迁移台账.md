@@ -1,3 +1,7 @@
+2026-12-07 CAP-005／CAP-002／CAP-004／CAP-009 YiboBuilds 和 YiboCrafting 双端接入装备提升联动。Crafting 通过 Core `business-services:1` 注册 `crafting.recipes` 1.0，Builds 按契约版本发现并订阅服务变化。角色使用 Core 稳定 ID、可见范围和名称格式，入口使用 Core 账号导航与主题，新增中英文使用各插件 owner 资源。沿用 Builds API15、Crafting API14。双端实际清单和统一构建通过，实机待验，记部分接入。[契约与验收](../../YiboCrafting/Docs/Builds装备提升联动.md)
+
+2026-12-07 CAP-004／CAP-009 YiboCrafting MoP 1.3.3／Forever 0.3.3 工作树的来源类型与核实状态复用 Core 账号页下拉、控件样式及 owner 中英文资源。沿用 API14 和既有页面能力，来源语义由 Crafting 的目标目录提供。双端实际清单专项与统一构建通过，新控件待实机验收。[实施与验收](../../YiboCrafting/Docs/配方来源筛选.md)
+
 2026-12-07 CAP-001／004／014 角色列按内容测宽。Core API15 工作树为既有表头测宽添加 `compact` 选项，为既有变宽分页添加可选当前角色 ID。Crafting、Currency、NPCInteract 双端按角色测量显示宽度，沿用各自的 API／能力门槛并在启动时检查实际调用的方法。Reputation 双端恢复共用表头测宽和等宽分页，使用 `GetCharacterMatrixColumnWidth`、`FitRepeatedColumnWidth` 与 `GetColumnPage`。离线回放与统一构建预检通过，实机显示、翻页和悬停待验。 [接口](API-v5-业务插件接入指南.md)
 
 2026-12-06 CAP-005／CAP-002／CAP-004／CAP-009 YiboCrafting 双端在配方详情接入 Vault 库存。通过 Core `business-services:1` 发现 `vault.items` 1.1+ 及子能力，消费 1.3 的背包覆盖状态。Crafting 检查 Core API14、契约查找／调用和订阅清理方法，Vault 的 API15 门槛沿用。角色与份数使用 Core 下拉和数字输入，中英文显示由 Crafting owner 资源提供。晚注册、注销及库存更新通过 Core 事件刷新详情。双端真实清单中英文回放、Vault 计数及 Currency 联动回归通过，实机待验，记部分接入。[契约与验收](../../YiboCrafting/Docs/材料缺口与Vault联动.md)

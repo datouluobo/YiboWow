@@ -3,19 +3,21 @@ local Addon = _G.YiboBuilds or {}
 _G.YiboBuilds = Addon
 
 Addon.NAME = ADDON_NAME or "YiboBuilds"
-Addon.VERSION = "1.6.3"
-Addon.REQUIRED_CORE_API = 14
+Addon.VERSION = "1.6.5"
+Addon.REQUIRED_CORE_API = 15
 Addon.PAGE_ID = "builds"
 Addon.ICON = "Interface\\AddOns\\YiboBuilds\\Media\\YiboBuildsIcon"
 
 -- A bilingual bootstrap error is needed when the language service is unavailable.
-Addon.STARTUP_REQUIREMENTS = "YiboBuilds: 请升级 YiboCore 至 1.13.0 / API14 并启用所需能力。 / Upgrade YiboCore to 1.13.0 / API14 with the required capabilities."
+Addon.STARTUP_REQUIREMENTS = "YiboBuilds: 请升级至具备 API15 和所需能力的 YiboCore。 / Upgrade YiboCore to a version with API15 and the required capabilities."
 Addon.REQUIRED_CAPABILITIES = {
     ["localization"] = 1, ["character-name-format"] = 1, ["character-identity"] = 1,
     ["account-view"] = 2, ["account-entry"] = 2,
     ["character-cleanup"] = 2, ["business-providers"] = 1,
     ["business-item-actions"] = 1, ["characters"] = 1,
     ["pixel-line"] = 1, ["item-resolver"] = 1, ["basic-input"] = 1,
+    -- Roster ↔ character dropdown (Core character choice).
+    ["adaptive-choice"] = 2,
 }
 function Addon:HasCompatibleCore()
     if type(WOW_PROJECT_CAMELOT)=="number" and WOW_PROJECT_ID==WOW_PROJECT_CAMELOT then return false end
@@ -30,7 +32,7 @@ function Addon:HasCompatibleCore()
         and core.AccountView and core.Entry and core.Contracts and core.CharacterCleanup
         and core.BusinessItemActions and core.Defaults
         and core.ItemResolver and type(core.ItemResolver.GetInfo) == "function"
-        and theme and type(theme.CreateDropdown) == "function" and type(theme.ApplyPixelBackdrop) == "function"
+        and theme and type(theme.CreateDropdown) == "function" and type(theme.CreateAdaptiveChoice) == "function" and type(theme.ApplyPixelBackdrop) == "function"
         and theme.Geometry and type(theme.Geometry.characterRosterMinWidth) == "number"
         and type(theme.ApplyPixelRule) == "function" and type(theme.CreatePixelBorder) == "function"
 end

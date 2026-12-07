@@ -37,11 +37,11 @@ local function ObservedAt(entry, characterID)
     end
 end
 
-function Page:OpenRecipeDetails(parent, context, entry, getState)
+function Page:OpenRecipeDetails(parent, context, entry, getState, preferredCrafter)
     local details = Addon.RecipeDetails
     Matrix:OpenDetails(parent, entry, {
         context = context, getState = getState, observationText = ObservedAt,
-        materials = details:GetMaterials(entry), itemName = details.ItemName,
+        materials = details:GetMaterials(entry), itemName = details.ItemName, preferredCrafter = preferredCrafter,
         appendDetails = function(lines, unresolved, appendMaterials)
             local unlearned = {}
             for _, character in ipairs(context.characters) do
@@ -166,6 +166,7 @@ function Page:Create(parent)
     ui.learning = Theme:CreateDropdown(ui.toolbar, 126, Matrix:StatusOptions("all"))
     ui.learning:SetValue("all")
     for _, dropdown in ipairs({ui.character, ui.profession, ui.learning}) do dropdown:SetOnValueChanged(Changed) end
+    ui.sourceFilters = Matrix:CreateSourceFilters(parent, Changed)
     ui.footer = Theme:CreateText(parent, Theme.Font.assist, Theme.Colors.muted)
 end
 
@@ -202,6 +203,12 @@ local function Layout(parent, ui, context, summary)
     end
     ui.toolbar:SetHeight(Theme.Size.standard)
     top = top + step
+    ui.sourceFilters:SetShown(not context.preview)
+    if not context.preview then
+        ui.sourceFilters:SetPoint("TOPLEFT", inset, -top)
+        ui.sourceFilters:SetSize(math.min(300, width), Theme.Size.standard)
+        top = top + step
+    end
     ui.panel:SetPoint("TOPLEFT", inset, -top)
     ui.panel:SetPoint("BOTTOMRIGHT", -inset, inset + step)
     ui.footer:SetPoint("BOTTOMLEFT", inset, inset)
@@ -221,7 +228,8 @@ function Page:Refresh(parent, context)
     if ui.surface ~= surface then
         if ui.surface then
             ui.filters[ui.surface] = {search=ui.search:GetText(), character=ui.character.value,
-                profession=ui.profession.value, status=ui.learning.value}
+                profession=ui.profession.value, status=ui.learning.value,
+                sourceKind=ui.sourceFilters.kind.value, sourceEvidence=ui.sourceFilters.evidence.value}
         end
         local filters = ui.filters[surface]
         ui.surface = surface
@@ -229,6 +237,8 @@ function Page:Refresh(parent, context)
         ui.character:SetValue(filters.character or "all")
         ui.profession:SetValue(filters.profession or "all")
         ui.learning:SetValue(filters.status or "all")
+        ui.sourceFilters.kind:SetValue(filters.sourceKind)
+        ui.sourceFilters.evidence:SetValue(filters.sourceEvidence)
         ui.panel.scroll:SetVerticalScroll(0)
     end
     local observedOnly = context.preview or ui.observedOnly:GetChecked()
@@ -267,6 +277,9 @@ function Page:Refresh(parent, context)
         search = ui.search:GetText():match("^%s*(.-)%s*$"),
         status = status ~= "all" and status or nil,
         accountCharacters = context.characters,
+        sourceKind = not context.preview and ui.sourceFilters.kind.value,
+        sourceEvidence = not context.preview and ui.sourceFilters.evidence.value,
+        getSourceEvidence = Addon.RecipeDetails.GetSourceEvidence,
     }, RecipeState, nil, function(entry, query, itemID)
         return Addon.RecipeDetails:MatchesProduct(entry, query, itemID)
     end)
@@ -309,7 +322,10 @@ function Page:Refresh(parent, context)
         professionName = function(id) return professions[id] end,
         emptyText = #entries == 0 and self:Status() or Addon:T("FOREVER.NO_MATCH"),
     })
-    Matrix:RefreshDetails(parent, entries, function(entry) self:OpenRecipeDetails(parent, context, entry, RecipeState) end)
+    local function OpenDetails(entry, preferredCrafter) self:OpenRecipeDetails(parent, context, entry, RecipeState, preferredCrafter) end
+    if not Addon.RecipeService:ApplyOpen(context, entries, OpenDetails) then
+        Matrix:RefreshDetails(parent, entries, OpenDetails)
+    end
 end
 
 function Page:Register()

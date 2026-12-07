@@ -42,23 +42,35 @@ local domain = { state = "known", data = { professions = { { id = 197, name = "è
 YiboCore = {
     CheckAPIVersion = function() return true end,
     HasCapability = function() return true end,
-    ItemResolver = { GetInfo = function(_, id) return {name=GetItemInfo(id)} end },
+    ItemResolver = { GetInfo = function(_, id) return {name=GetItemInfo(id)} end,
+        Parse = function() end, Request = function() end },
+    Client = { IsInCombat = function() return false end },
+    Contracts = {
+        Resolve = function() end, Call = function() end,
+        Register = function() return {} end, NotifyChanged = function() end,
+    },
     RegisterAddon = function() return true end,
     Characters = {
         GetCurrentID = function() return "Player-test" end,
+        Get = function() end,
         FormatName = function(_, identity) return identity.name end,
     },
     DataDomains = { Get = function() return domain end },
     CharacterCleanup = { RegisterOwner = function(_, _, owner) cleanupOwner = owner; return true end },
-    Events = { Register = function(_, event, _, callback) if event == "CHARACTER_ID_CHANGED" then coreListener = callback end end },
+    Events = { Register = function(_, event, _, callback) if event == "CHARACTER_ID_CHANGED" then coreListener = callback end end,
+        Unregister = function() end },
     UITheme = {
         Colors = { text = {}, muted = {}, warning = {} },
         Table = { rowHeight = 28 },
         GetCharacterMatrixColumnWidth = function() return 80 end,
+        GetCharacterNameColor = function() return 1, 1, 1 end,
         CreateMatrixHeader = function() end,
         SetCharacterHeader = function() end,
     },
     AccountView = {
+        GetColumnPageByWidth = function() end,
+        ShowPage = function() end,
+        GetSettings = function() return { pages = {} } end,
         GetScrollSurfaceWidth = function(_, context, parent) return context.surfaceAvailableWidth or parent:GetWidth() end,
         RegisterPage = function(_, owner, definition)
             assert(owner == "YiboCrafting" and definition.id == "crafting")
@@ -75,6 +87,8 @@ dofile("YiboCrafting/Store.lua")
 dofile("YiboCrafting/Collector.lua")
 dofile("YiboCrafting/Common/RecipeProduct.lua")
 dofile("YiboCrafting/Common/RecipeMatrix.lua")
+dofile("YiboCrafting/Common/RecipeService.lua")
+YiboCrafting.RecipeCatalog = { professions = {} }
 dofile("YiboCrafting/Mists/AccountPage.lua")
 dofile("YiboCrafting/Bootstrap.lua")
 eventHandler(nil, "PLAYER_LOGIN")

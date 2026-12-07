@@ -2,6 +2,12 @@ local Addon = _G.YiboBuilds
 if not Addon:HasCompatibleCore() then return end
 local Core = _G.YiboCore
 Core.Locale:Register("YiboBuilds", "zh", {
+    ["CRAFTING.HEADING"] = "账号制造",
+    ["CRAFTING.MAKERS"] = "会做：%s",
+    ["CRAFTING.PRODUCT_ID"] = "物品 #%d",
+    ["CRAFTING.LIST_SEPARATOR"] = "、",
+    ["CRAFTING.VIEW_RECIPE"] = "查看配方",
+    ["CRAFTING.RECIPE_UNAVAILABLE"] = "配方详情暂时无法打开。",
     ["COMMAND.BAG_USE"] = " / 背包使用=",
     ["COMMAND.BLACKSMITH_ELIGIBLE"] = "锻造准入=",
     ["COMMAND.CAST"] = " / 施放=",

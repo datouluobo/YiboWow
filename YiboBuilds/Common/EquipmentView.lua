@@ -38,9 +38,10 @@ function View.CreateCharacterSelector(parent, title, onSelect)
     local body = CreateFrame("Frame", nil, scroll)
     scroll:SetScrollChild(body)
     scroll:HookScript("OnSizeChanged", function() body:SetWidth(math.max(1, scroll:GetWidth())) end)
-    local picker = theme:CreateDropdown(parent, 178, {}, "character")
-    picker:SetMenuPageSize(8)
-    picker:SetOnValueChanged(onSelect)
+    -- Roster ↔ character dropdown is the Core character choice
+    -- (adaptive-choice:2); this view draws only the roster rows.
+    local picker = theme:CreateAdaptiveChoice(parent, { kind = "character", dropdownWidth = 178, menuPageSize = 8,
+        onSelect = onSelect })
     roster.scroll, roster.body, roster.picker, roster.rows, roster.onSelect = scroll, body, picker, {}, onSelect
     return roster
 end
@@ -61,8 +62,7 @@ function View.RenderCharacterSelector(roster, parent, layout, characters, select
     local inset, width = layout.inset, layout.rosterWidth
     local picker = roster.picker
     roster:SetShown(width ~= nil and #characters > 0)
-    picker:SetShown(width == nil and #characters > 0)
-    if #characters == 0 then return end
+    if #characters == 0 then picker:Layout(178, { compact = true }); picker:Hide(); return end
     if not width then
         local entries = {}
         for index, character in ipairs(characters) do
@@ -72,8 +72,10 @@ function View.RenderCharacterSelector(roster, parent, layout, characters, select
         picker:SetPoint("TOPLEFT", parent, "TOPLEFT", inset.left, -inset.top)
         picker:SetOptions(entries)
         picker:SetValue(selected and selected.id)
+        picker:Layout(178, { compact = true })
         return
     end
+    picker:Layout(178, { compact = false })
     roster:ClearAllPoints()
     roster:SetPoint("TOPLEFT", parent, "TOPLEFT", inset.left, -inset.top)
     roster:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", inset.left, inset.bottom)
@@ -106,7 +108,7 @@ function View.RenderCharacterSelector(roster, parent, layout, characters, select
             end
             row:HookScript("OnLeave", HideName)
             row:SetScript("OnHide", HideName)
-            row:SetScript("OnClick", function(self) roster.onSelect(self.characterID) end)
+            row:SetScript("OnClick", function(self) roster.picker:Select(self.characterID) end)
             roster.rows[index] = row
         end
         row.characterID = character.id

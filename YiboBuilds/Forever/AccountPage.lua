@@ -2,6 +2,7 @@ local Addon,Core=_G.YiboBuilds,_G.YiboCore or {}
 local Page,Theme={},Core.UITheme; Addon.AccountPage=Page
 local EquipmentView = Addon.EquipmentView
 local minEquipmentWidth = 360
+local minDetailWidth = 280
 local slotKeys={"FOREVER.SLOT_HEAD","FOREVER.SLOT_NECK","FOREVER.SLOT_SHOULDER","FOREVER.SLOT_SHIRT","FOREVER.SLOT_CHEST","FOREVER.SLOT_WAIST","FOREVER.SLOT_LEGS","FOREVER.SLOT_FEET","FOREVER.SLOT_WRIST","FOREVER.SLOT_HANDS","FOREVER.SLOT_FINGER1","FOREVER.SLOT_FINGER2","FOREVER.SLOT_TRINKET1","FOREVER.SLOT_TRINKET2","FOREVER.SLOT_BACK","FOREVER.SLOT_MAINHAND","FOREVER.SLOT_OFFHAND","FOREVER.SLOT_RANGED","FOREVER.SLOT_TABARD"}
 local weaponSlots = { 16, 17, 18 }
 local slotOrder, slotPositions = EquipmentView.PaperDollSlots(weaponSlots)
@@ -99,7 +100,7 @@ end
 
 local function OpenEnhancement(parent, slot)
     parent.detailSlot = parent.detailSlot ~= slot and slot or nil
-    parent.jumpToDetail = parent.detailSlot ~= nil
+    parent.detailScroll:SetVerticalScroll(0)
     GameTooltip:Hide()
     Page:Refresh(parent, parent.context)
 end
@@ -329,7 +330,10 @@ function Page:Create(parent)
     parent.talentHeading:SetText(Addon:T("FOREVER.TALENTS"))
     parent.talentHeading:SetHeight(28)
     parent.talentHeading:Hide()
-    local detail = CreateFrame("Frame", nil, parent.content, "BackdropTemplate")
+    parent.detailScroll = Theme:CreateScrollFrame(parent)
+    parent.detailScroll:Hide()
+    local detail = CreateFrame("Frame", nil, parent.detailScroll, "BackdropTemplate")
+    parent.detailScroll:SetScrollChild(detail)
     parent.slotDetail = detail
     Theme:ApplyPixelBackdrop(detail)
     detail:SetBackdropColor(unpack(Theme.Colors.panel))
@@ -340,7 +344,6 @@ function Page:Create(parent)
     detail.close:SetPoint("TOPRIGHT", -12, -12)
     detail.close:SetScript("OnClick", function()
         parent.detailSlot = nil
-        parent.scroll:SetVerticalScroll(0)
         Page:Refresh(parent, parent.context)
     end)
     detail.slot = Theme:CreateText(detail, Theme.Font.assist, Theme.Colors.muted)
@@ -500,6 +503,8 @@ function Page:RefreshEquipmentPreview(parent, context)
     parent.roster.picker:Hide()
     parent.talentHeading:Hide()
     parent.slotDetail:Hide()
+    parent.detailScroll:Hide()
+    parent.scroll:Show()
     parent.collapseTalents:Hide()
     parent.status:Hide()
     parent.refresh:Hide()
@@ -634,7 +639,7 @@ function Page:RefreshEquipmentPreview(parent, context)
     parent.scroll:SetContentHeight(count * previewRowHeight)
 end
 
-local function RenderEnchantCandidates(detail, slot, item, current)
+local function RenderEnchantCandidates(detail, slot, item, current, context, characterID, installedProduct)
     local top = 100 + detail.effect:GetStringHeight()
     local candidates, unavailable
     if current then candidates, unavailable = Addon.Enhancements:GetCandidates(slot, item.itemLink) end
@@ -704,14 +709,23 @@ local function RenderEnchantCandidates(detail, slot, item, current)
         row:SetHeight(height)
         rowTop = rowTop + height + 6
     end
+    local height = top
     if current then
-        if count > 0 then return rowTop + 6 end
-        return top + 36 + detail.candidateStatus:GetStringHeight()
+        height = count > 0 and rowTop + 6 or top + 36 + detail.candidateStatus:GetStringHeight()
     end
-    return top
+    local craftingLinks = Addon.CraftingLinks
+    if craftingLinks then
+        local products = {}
+        if installedProduct then products[installedProduct] = true end
+        for _, candidate in ipairs(candidates or {}) do
+            if candidate.itemID then products[candidate.itemID] = candidate.name end
+        end
+        height = craftingLinks:Render(detail, height, detail:GetWidth(), products, context, characterID)
+    end
+    return height
 end
 
-local function LayoutMainControls(parent, layout, showFilter, showHeader)
+local function LayoutMainControls(parent, layout, showFilter, showHeader, detailReserve)
     local left, right = layout.left, -layout.inset.right
     local gap, step = Theme.Space.xxs, Theme.Size.standard + Theme.Space.xs
     local top = layout.inset.top
@@ -779,11 +793,12 @@ local function LayoutMainControls(parent, layout, showFilter, showHeader)
             top = top + height + Theme.Space.xxs
         end
     end
+    local mainRight = right - (detailReserve or 0)
     parent.header:SetPoint("TOPLEFT", left, -top)
-    parent.header:SetPoint("TOPRIGHT", right, -top)
+    parent.header:SetPoint("TOPRIGHT", mainRight, -top)
     parent.scroll:ClearAllPoints()
     parent.scroll:SetPoint("TOPLEFT", parent, "TOPLEFT", left, -(top + (showHeader and Theme.Size.standard or 0)))
-    parent.scroll:SetPoint("BOTTOMRIGHT", right, layout.inset.bottom)
+    parent.scroll:SetPoint("BOTTOMRIGHT", mainRight, layout.inset.bottom)
     return top
 end
 
@@ -829,8 +844,6 @@ function Page:Refresh(parent,context)
     parent.renderedCharacterID = id
     local surfaceWidth = context.surfaceAvailableWidth or parent:GetWidth()
     local scrollInset = Theme.Geometry.scrollbarGutter + Theme.Space.xxs
-    local layout = EquipmentView.GetMainLayout(surfaceWidth, minEquipmentWidth + scrollInset)
-    EquipmentView.RenderCharacterSelector(parent.roster, parent, layout, characters, character, context)
     parent.heading:SetShown(not character)
     local activeTab=not context.preview and parent.selectedTab or "equipment"
     local showTalents=activeTab=="talents"
@@ -867,45 +880,61 @@ function Page:Refresh(parent,context)
     parent.status:SetShown(saveState ~= nil or state ~= "known")
     parent.refresh:SetShown(not context.preview)
     parent.refresh:SetState(current and Addon.Scanner.inWorld and "default" or "disabled")
-    local width,columns,x,total=math.max(1,layout.width-scrollInset),{},0,0
     local fields,weights=context.fields or self:Fields(),{slot=1,item=3}
-    local canCombine = activeTab == "equipment" and character and width >= 810 and #fields == 2
     local detailItem = snapshot and parent.detailSlot and snapshot.slots[parent.detailSlot]
     local showDetail = detailItem and detailItem.itemID > 0
     if not showDetail then parent.detailSlot = nil end
+    local minSideWidth = minEquipmentWidth + minDetailWidth + Theme.Space.sm + scrollInset * 2
+    local layout = EquipmentView.GetMainLayout(surfaceWidth, showDetail and minSideWidth or minEquipmentWidth + scrollInset)
+    EquipmentView.RenderCharacterSelector(parent.roster, parent, layout, characters, character, context)
+    local width,columns,x,total=math.max(1,layout.width-scrollInset),{},0,0
+    local canCombine = activeTab == "equipment" and character and width >= 810 and #fields == 2
     local combined = canCombine and not parent.talentsCollapsed and not showDetail
     parent.collapseTalents:SetShown(not not (canCombine and not showDetail))
     parent.collapseTalents:SetText(Addon:T(combined and "FOREVER.HIDE_TALENTS" or "FOREVER.SHOW_TALENTS"))
-    local sideDetail = showDetail and width >= 740 and #fields == 2
+    local sideDetail = showDetail and layout.width >= minSideWidth
+    local detailOnly = showDetail and not sideDetail
     local gearWidth, treeLeft = width, 0
-    if combined or sideDetail then gearWidth, treeLeft = EquipmentView.SplitEquipmentPane(width) end
-    local showDoll = snapshot and activeTab=="equipment" and #fields == 2 and gearWidth >= minEquipmentWidth
-    local showHeader = not showDoll and not showTalents
+    local detailWidth, detailReserve = width, 0
+    if sideDetail then
+        local splitWidth = width - scrollInset
+        gearWidth = math.max(minEquipmentWidth, EquipmentView.SplitEquipmentPane(splitWidth))
+        detailWidth = splitWidth - gearWidth - Theme.Space.sm
+        detailReserve = detailWidth + scrollInset + Theme.Space.sm
+    elseif combined then
+        gearWidth, treeLeft = EquipmentView.SplitEquipmentPane(width)
+    end
+    local showDoll = not detailOnly and snapshot and activeTab=="equipment" and #fields == 2 and gearWidth >= minEquipmentWidth
+    local showHeader = not showDoll and not showTalents and not detailOnly
     parent.header:SetShown(showHeader)
     parent.talentSearch:SetShown(showTalents)
     parent.talentNext:Hide()
     parent.talentTreeHint:Hide()
-    local contentTop = LayoutMainControls(parent, layout, showTalents, showHeader)
+    parent.scroll:SetShown(not detailOnly)
+    local contentTop = LayoutMainControls(parent, layout, showTalents, showHeader, detailReserve)
     local viewportHeight = parent:GetHeight() - contentTop - layout.inset.bottom
     local dollHeight = EquipmentView.LayoutEquipmentPane(parent.doll, gearWidth, viewportHeight, parent.content, "TOPLEFT", 0)
-    local detailTop = sideDetail and 0 or (showDoll and dollHeight or #rows * 30) + 8
     local detail = parent.slotDetail
+    parent.detailScroll:SetShown(not not showDetail)
     detail:SetShown(not not showDetail)
     if showDetail then
         local slot = parent.detailSlot
         local name, icon, color = ItemDisplay(detailItem)
-        detail:ClearAllPoints()
-        detail:SetPoint("TOPLEFT", sideDetail and treeLeft or 0, -detailTop)
-        detail:SetWidth(sideDetail and width - treeLeft or width)
+        parent.detailScroll:ClearAllPoints()
+        parent.detailScroll:SetPoint("TOPLEFT", parent, "TOPLEFT",
+            sideDetail and (layout.left + gearWidth + scrollInset + Theme.Space.sm) or layout.left, -contentTop)
+        parent.detailScroll:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -layout.inset.right, layout.inset.bottom)
+        detail:SetWidth(detailWidth)
         detail.icon:SetTexture(icon)
         detail.slot:SetText(Addon:T(slotKeys[slot]))
         detail.item:SetText(name)
         detail.item:SetTextColor(unpack(color or Theme.Colors.text))
         local enchantID = Addon.Enhancements:Read(detailItem)
-        local title = Addon.Enhancements:GetInstalledSource(enchantID)
+        local title, _, installedProduct = Addon.Enhancements:GetInstalledSource(enchantID)
         detail.enchant:SetText(title or Addon:T("FOREVER.ENCHANT"))
         detail.effect:SetText(EnchantDisplay(detailItem, enchantID))
-        detail:SetHeight(RenderEnchantCandidates(detail, slot, detailItem, not not current))
+        detail:SetHeight(RenderEnchantCandidates(detail, slot, detailItem, not not current, context, id, installedProduct))
+        parent.detailScroll:SetContentHeight(detail:GetHeight())
     end
     if combined then talentSnapshot = Addon.Talents:Get(id, mode) end
     local talentMatches = showTalents and TalentMatches(talentSnapshot, parent.talentQuery) or nil
@@ -944,16 +973,12 @@ function Page:Refresh(parent,context)
     parent.activeTab=activeTab
     if not showDoll and parent.doll.model then parent.doll.model.snapshot = nil end
     for _,field in ipairs(fields) do total=total+(weights[field.id] or 1) end
-    for _,field in ipairs(fields) do local w=width*(weights[field.id] or 1)/math.max(1,total); columns[#columns+1]={id=field.id,x=x,width=math.max(1,w-8)}; x=x+w; parent.labels[field.id]:SetText(field.title) end
-    Layout(parent.header,parent.labels,columns); parent.content:SetWidth(width)
-    parent.renderedEquipment,parent.renderedRows,parent.columns,parent.rowWidth=equipment,rows,columns,width
-    local height = math.max((treeHeight or 0) + (combined and 40 or 0), showDoll and dollHeight or #rows * 30,
-        showDetail and (detailTop + detail:GetHeight()) or 0)
+    local rowWidth = sideDetail and gearWidth or width
+    for _,field in ipairs(fields) do local w=rowWidth*(weights[field.id] or 1)/math.max(1,total); columns[#columns+1]={id=field.id,x=x,width=math.max(1,w-8)}; x=x+w; parent.labels[field.id]:SetText(field.title) end
+    Layout(parent.header,parent.labels,columns); parent.content:SetWidth(rowWidth)
+    parent.renderedEquipment,parent.renderedRows,parent.columns,parent.rowWidth=equipment,rows,columns,rowWidth
+    local height = math.max((treeHeight or 0) + (combined and 40 or 0), showDoll and dollHeight or #rows * 30)
     parent.content:SetHeight(math.max(1,height)); parent.scroll:SetContentHeight(height)
-    if parent.jumpToDetail then
-        parent.jumpToDetail = nil
-        if showDetail then parent.scroll:SetVerticalScroll(math.min(detailTop, parent.scroll:GetVerticalScrollRange())) end
-    end
     if showTalents and parent.talentSearchJump then
         parent.talentSearchJump=nil
         parent.scroll:SetVerticalScroll(0)
@@ -968,7 +993,7 @@ function Page:Refresh(parent,context)
 end
 function Page:PaintRows(parent)
     if not parent.renderedRows or parent.context.preview then return end
-    if parent.showDoll or parent.showTree then
+    if parent.showDoll or parent.showTree or not parent.scroll:IsShown() then
         for _, row in ipairs(parent.rows) do row:Hide() end
         return
     end

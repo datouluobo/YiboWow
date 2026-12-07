@@ -1,11 +1,11 @@
 -- Minimal host for actual Builds modules and the real Core language service.
 local function Setup(language)
-    local state = { api = 14, ready = true, missing = nil, addonRegistrations = 0, ownerRegistrations = 0, pages = 0, entries = 0 }
+    local state = { api = 15, ready = true, missing = nil, addonRegistrations = 0, ownerRegistrations = 0, pages = 0, entries = 0 }
     CreateFrame = function() return { RegisterEvent = function() end, SetScript = function(self, _, fn) state.onEvent = fn end } end
     GetServerTime = function() return 1000 end
     YiboBuilds, YiboBuildsDB = nil, nil
     YiboCore = {
-        UITheme = { Colors = {}, Font = {}, Geometry = { characterRosterMinWidth = 930 }, CreateDropdown = function() end,
+        UITheme = { Colors = {}, Font = {}, Geometry = { characterRosterMinWidth = 930 }, CreateDropdown = function() end, CreateAdaptiveChoice = function() end,
             ApplyPixelBackdrop = function(_, frame) return frame end,
             ApplyPixelRule = function(_, texture) return texture end,
             CreatePixelBorder = function() return { SetColor = function() end, SetShown = function() end, SetSides = function() end } end,

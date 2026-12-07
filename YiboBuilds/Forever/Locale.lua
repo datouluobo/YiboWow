@@ -1,6 +1,12 @@
 local Core=_G.YiboCore
 if not (Core and Core.Locale and Core.Locale.Register) then return end
 Core.Locale:Register("YiboBuilds", "zh", {
+    ["CRAFTING.HEADING"] = "账号制造",
+    ["CRAFTING.MAKERS"] = "会做：%s",
+    ["CRAFTING.PRODUCT_ID"] = "物品 #%d",
+    ["CRAFTING.LIST_SEPARATOR"] = "、",
+    ["CRAFTING.VIEW_RECIPE"] = "查看配方",
+    ["CRAFTING.RECIPE_UNAVAILABLE"] = "配方详情暂时无法打开。",
     ["FOREVER.TITLE"] = "角色构筑",
     ["FOREVER.EQUIPMENT_SAVED"] = "构筑装备已保存",
     ["FOREVER.EQUIPMENT_PENDING"] = "构筑装备待保存",
@@ -82,7 +88,7 @@ Core.Locale:Register("YiboBuilds", "zh", {
     ["FOREVER.STALE"] = "显示上次装备快照。",
     ["FOREVER.ERROR"] = "装备读取失败或发生变化，保留上次快照。",
     ["FOREVER.UNKNOWN"] = "装备尚未采集；进入世界后刷新。",
-    ["FOREVER.CORE_REQUIRED"] = "请升级并启用具备 API14 及所需公共能力的 YiboCore 无限服版本后重载。",
+    ["FOREVER.CORE_REQUIRED"] = "请升级并启用具备 API15 及所需公共能力的 YiboCore 无限服版本后重载。",
     ["FOREVER.STORE_MISMATCH"] = "无限服构筑存档结构或范围不兼容，已保留数据并停止初始化。",
     ["FOREVER.WRONG_CLIENT"] = "此装备清单需要无限服客户端。",
     ["FOREVER.WRONG_MANIFEST"] = "请使用 YiboBuilds 无限服清单，然后重启客户端。",
@@ -107,6 +113,12 @@ Core.Locale:Register("YiboBuilds", "zh", {
     ["FOREVER.SLOT_TABARD"] = "战袍",
 })
 Core.Locale:Register("YiboBuilds", "en", {
+    ["CRAFTING.HEADING"] = "Account crafters",
+    ["CRAFTING.MAKERS"] = "Can craft: %s",
+    ["CRAFTING.PRODUCT_ID"] = "Item #%d",
+    ["CRAFTING.LIST_SEPARATOR"] = ", ",
+    ["CRAFTING.VIEW_RECIPE"] = "View recipe",
+    ["CRAFTING.RECIPE_UNAVAILABLE"] = "Recipe details are currently unavailable.",
     ["FOREVER.EQUIPMENT_SAVED"] = "Build gear saved",
     ["FOREVER.EQUIPMENT_PENDING"] = "Build gear awaiting save",
     ["FOREVER.EQUIPMENT_CHANGED"] = "Build gear changed",
@@ -188,7 +200,7 @@ Core.Locale:Register("YiboBuilds", "en", {
     ["FOREVER.STALE"] = "Showing the previous equipment snapshot.",
     ["FOREVER.ERROR"] = "Equipment could not be read consistently; previous snapshot kept.",
     ["FOREVER.UNKNOWN"] = "Equipment not captured; refresh after entering the world.",
-    ["FOREVER.CORE_REQUIRED"] = "Enable an updated YiboCore Forever build with API14 and the required capabilities, then reload.",
+    ["FOREVER.CORE_REQUIRED"] = "Enable an updated YiboCore Forever build with API15 and the required capabilities, then reload.",
     ["FOREVER.STORE_MISMATCH"] = "The Forever builds save schema or scope is incompatible. Data was kept; initialization stopped.",
     ["FOREVER.WRONG_CLIENT"] = "This equipment manifest requires Forever.",
     ["FOREVER.WRONG_MANIFEST"] = "Use the YiboBuilds Forever manifest, then restart the client.",

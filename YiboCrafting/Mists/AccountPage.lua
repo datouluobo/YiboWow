@@ -269,7 +269,21 @@ local function MatchesProduct(entry, query, exactID)
     end
 end
 
+local function CatalogRecipe(entry)
+    local profession = Addon.RecipeCatalog.professions[entry.professionID]
+    return profession and profession[entry.id]
+end
+
+local function SourceEvidence(entry, kind)
+    local recipe = CatalogRecipe(entry)
+    if not recipe then return end
+    if kind == "trainer" then return recipe.trainerVerified end
+    if kind == "quest" then return recipe.questID ~= nil end
+    return recipe.vendorEvidence == "verified", recipe.vendorEvidence == "review"
+end
+
 function Page:Filtered(entries, characters, state)
+    state.getSourceEvidence = SourceEvidence
     if state.status and state.status:match("^account%-") then
         local known = {}
         state.accountState = function(entry, id)
@@ -289,12 +303,11 @@ function Page:Filtered(entries, characters, state)
     return Matrix:Filter(entries, characters, state, RecipeState, MatchesCategory, MatchesProduct)
 end
 
-function Page:OpenRecipeDetails(parent, context, entry)
-    local profession = Addon.RecipeCatalog.professions[entry.professionID]
-    local recipe = profession and profession[entry.id]
+function Page:OpenRecipeDetails(parent, context, entry, preferredCrafter)
+    local recipe = CatalogRecipe(entry)
     local options = {
         context = context, crafters = self:CharactersForProfession(context.characters, entry.professionID),
-        getState = RecipeState, materials = recipe and recipe.materials,
+        getState = RecipeState, materials = recipe and recipe.materials, preferredCrafter = preferredCrafter,
         itemName = function(id, unresolved)
             local info = Core.ItemResolver:GetInfo(id)
             if unresolved and not info.name and info.state ~= "failed" then unresolved[id] = true end
@@ -304,10 +317,22 @@ function Page:OpenRecipeDetails(parent, context, entry)
     options.appendDetails = function(lines, unresolved, appendMaterials)
         appendMaterials()
         lines[#lines + 1] = { kind = "section", text = L("RECIPE_SOURCES") }
+        local firstSource = #lines + 1
         if recipe and recipe.teachingItemID then
             lines[#lines + 1] = L("RECIPE_TEACHING_ITEM", options.itemName(recipe.teachingItemID, unresolved))
-            if recipe.honorCost then lines[#lines + 1] = L("RECIPE_SOURCE_HONOR", recipe.honorCost) end
-        else lines[#lines + 1] = L("RECIPE_SOURCE_UNKNOWN") end
+        end
+        if recipe and recipe.vendorEvidence then
+            local label = recipe.honorCost and L("RECIPE_SOURCE_HONOR", recipe.honorCost) or L("SOURCE_VENDOR")
+            lines[#lines + 1] = L("SOURCE_EVIDENCE_LINE", label,
+                L(recipe.vendorEvidence == "verified" and "SOURCE_VERIFIED" or "SOURCE_REVIEW"))
+        end
+        if recipe and recipe.trainerVerified then
+            lines[#lines + 1] = L("SOURCE_EVIDENCE_LINE", L("SOURCE_TRAINER"), L("SOURCE_VERIFIED"))
+        end
+        if recipe and recipe.questID then
+            lines[#lines + 1] = L("SOURCE_EVIDENCE_LINE", L("SOURCE_QUEST_ID", recipe.questID), L("SOURCE_VERIFIED"))
+        end
+        if #lines < firstSource then lines[#lines + 1] = L("RECIPE_SOURCE_UNKNOWN") end
     end
     Matrix:OpenDetails(parent, entry, options)
 end
@@ -351,6 +376,11 @@ function Page:Create(parent, backToComparison)
     ui.category = Theme:CreateDropdown(ui.toolbar, 110)
     ui.character = Theme:CreateDropdown(ui.toolbar, 120, nil, "character")
     ui.status = Theme:CreateDropdown(ui.toolbar, 110)
+    ui.sourceFilters = Matrix:CreateSourceFilters(ui.toolbar, function()
+        self.sourceKind, self.sourceEvidence = ui.sourceFilters.kind.value, ui.sourceFilters.evidence.value
+        ui.matrix.scroll:SetVerticalScroll(0); ui.list.scroll:SetVerticalScroll(0)
+        Core.AccountView:NotifyPageChanged(ID)
+    end)
     ui.modeRecipe = Theme:CreateButton(ui.toolbar, 66, L("RECIPES"), "view")
     ui.modeProfession = Theme:CreateButton(ui.toolbar, 66, L("PROFESSIONS"), "view")
     for mode, button in pairs({ recipes = ui.modeRecipe, professions = ui.modeProfession }) do
@@ -418,25 +448,26 @@ function Page:Create(parent, backToComparison)
     ui.itemEvents = self:WatchProductNames(ui.search, function() return ui.state.search end, function() self:RenderResults(parent) end)
 end
 
-local function ToolbarHeight(context, mode, width, comparisonButtonWidth)
+local function ToolbarHeight(context, width)
+    if not context.preview then return 70 end
     local function Field(label, minimum) return math.max(minimum, Theme:GetIconTextColumnWidth(16, Theme.Font.body, label, 1)) end
-    local modes = context.preview and 0 or comparisonButtonWidth or math.max(66, Theme:GetIconTextColumnWidth(0, Theme.Font.body, L("PROFESSIONS"), 1)) * 2 + 4
-    local fields = Field(L("ALL_CHARACTERS"), 96) + (mode == "recipes" and Field(L("ALL_PROFESSIONS"), 88) or 0)
-        + Field(L("SELECT_PROFESSION"), 88) + Field(L("ACCOUNT_UNLEARNED"), 88) + modes + (mode == "recipes" and 34 or 28) + 12
+    local fields = Field(L("ALL_CHARACTERS"), 96) + Field(L("ALL_PROFESSIONS"), 88)
+        + Field(L("SELECT_PROFESSION"), 88) + Field(L("ACCOUNT_UNLEARNED"), 88) + 34 + 12
     return fields + 120 > width and 70 or 32
 end
 -- Profession names are shown in the recipe column header, not as rows.
 local function MatrixBodyHeight(entries)
     return #entries * H
 end
-local function MatrixFixedHeight(context, width, headerHeight, px, comparisonButtonWidth)
+local function MatrixFixedHeight(context, width, headerHeight, px)
     local inset = Theme:GetMatrixInsets(false)
-    return inset.top + inset.bottom + ToolbarHeight(context, "recipes", width, comparisonButtonWidth) + 5 + (headerHeight or 42) + 2 * px + 32
+    return inset.top + inset.bottom + ToolbarHeight(context, width) + 5 + (headerHeight or 42) + 2 * px + 32
 end
 function Page:GetMatrixEntries(context, entries, state, toolbarHeight)
     local characters = self:CharactersForProfession(context.characters, state.professionFilter)
     local filtered = self:Filtered(entries, characters, { search = state.search, profession = state.professionFilter,
-        category = state.category, character = state.character, status = state.status, accountCharacters = context.characters })
+        category = state.category, character = state.character, status = state.status, accountCharacters = context.characters,
+        sourceKind = not context.preview and self.sourceKind, sourceEvidence = not context.preview and self.sourceEvidence })
     if not context.preview then return filtered, #filtered, characters end
     local subset, used, last = {}, 0, nil
     local budget = math.max(H + 26, math.min(360, context.surfaceAvailableHeight or 360) - (toolbarHeight + 72 + 48))
@@ -461,7 +492,7 @@ function Page:GetMatrixSurfaceMetrics(context)
         local entries, professions, names = self:Snapshot(context)
         snapshot = { entries = entries, professions = professions, names = names }; context.craftingSurfaceSnapshot = snapshot
     end
-    local entries = self:GetMatrixEntries(context, snapshot.entries, state, ToolbarHeight(context, "recipes", width))
+    local entries = self:GetMatrixEntries(context, snapshot.entries, state, ToolbarHeight(context, width))
     local fixedHeight = MatrixFixedHeight(context, width, nil, px)
     return { minContentWidth = 760, naturalContentWidth = naturalWidth,
         minContentHeight = context.preview and 180 or 470,
@@ -481,6 +512,7 @@ function Page:Layout(parent, context, mode)
     local modeWidth = modeButtonWidth * 2 + 4
     ui.modeRecipe:SetShown(not context.preview and not ui.backToComparison)
     ui.modeProfession:SetShown(not context.preview)
+    ui.sourceFilters:SetShown(not context.preview)
     if ui.backToComparison then
         ui.comparisonButtonWidth = math.max(66, Theme:GetIconTextColumnWidth(0, Theme.Font.body, L("RECIPE_COMPARISON"), 1))
         ui.modeProfession:SetWidth(ui.comparisonButtonWidth)
@@ -511,12 +543,18 @@ function Page:Layout(parent, context, mode)
     if mode == "recipes" then ui.category:SetPoint("LEFT", ui.profession, "RIGHT", 4, 0)
     else ui.category:SetPoint("LEFT", ui.character, "RIGHT", 6, 0) end
     ui.status:ClearAllPoints(); ui.status:SetPoint("LEFT", ui.category, "RIGHT", 4, 0)
-    if ToolbarHeight(context, mode, width, ui.comparisonButtonWidth) > 32 then
+    if ToolbarHeight(context, width) > 32 then
         ui.toolbar:SetHeight(70)
-        ui.search:SetWidth(math.max(120, width - modeWidth - 24))
+        local sourceWidth = context.preview and 0 or math.min(300, math.max(150, width - modeWidth - 148))
+        ui.search:SetWidth(math.max(120, width - modeWidth - sourceWidth - 28))
         ui.search:ClearAllPoints(); ui.search:SetPoint("TOPLEFT", ui.toolbar, "TOPLEFT", 6, -2)
         ui.modeProfession:ClearAllPoints(); ui.modeProfession:SetPoint("TOPRIGHT", ui.toolbar, "TOPRIGHT", -2, -2)
         ui.character:ClearAllPoints(); ui.character:SetPoint("TOPLEFT", ui.toolbar, "TOPLEFT", 6, -38)
+        if not context.preview then
+            ui.sourceFilters:ClearAllPoints()
+            ui.sourceFilters:SetSize(sourceWidth, Theme.Size.standard)
+            ui.sourceFilters:SetPoint("TOPRIGHT", ui.backToComparison and ui.modeProfession or ui.modeRecipe, "TOPLEFT", -8, 0)
+        end
     end
     local contentTop = ui.toolbar
     ui.footer:ClearAllPoints(); ui.footer:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", inset.left, inset.bottom)
@@ -676,9 +714,10 @@ function Page:RenderMatrix(parent, context, entries, names)
     local showNames = not context.GetFieldVisible or context:GetFieldVisible("recipe-name")
     local showStates = not context.GetFieldVisible or context:GetFieldVisible("recipe-state")
     local hasFilter = ui.state.search ~= "" or ui.state.professionFilter or ui.state.category or ui.state.character or ui.state.status
+        or (not context.preview and (self.sourceKind or self.sourceEvidence))
     Matrix:Render(parent, panel, context, entries, characters, {
         pageKey = "characters", inlinePager = true,
-        fixedHeight = MatrixFixedHeight(context, ui.matrixWidth, 0, BorderPixel(panel), ui.comparisonButtonWidth),
+        fixedHeight = MatrixFixedHeight(context, ui.matrixWidth, 0, BorderPixel(panel)),
         showNames = showNames, showProfessions = showNames, showLearning = showStates,
         selectedKey = ui.state.selectedRecipe, getState = RecipeState,
         emptyText = hasFilter and L("EMPTY_FILTER") or L("EMPTY_CATALOG"),
@@ -867,6 +906,7 @@ function Page:RenderResults(parent)
     local filtered = self:Filtered(snapshot.entries, context.characters or {}, {
         search = ui.state.search, profession = mode == "recipes" and ui.state.professionFilter or nil,
         category = ui.state.category, character = ui.state.character, status = ui.state.status,
+        sourceKind = self.sourceKind, sourceEvidence = self.sourceEvidence,
         accountCharacters = snapshot.context.characters,
     })
     if mode == "recipes" then self:RenderMatrix(parent, context, filtered, snapshot.names)
@@ -877,7 +917,11 @@ end
 function Page:Refresh(parent, context)
     local ui = parent.crafting
     if context.preview then self.previewFilterState = ui.state
-    else self.filterState = ui.state end
+    else
+        self.filterState = ui.state
+        ui.sourceFilters.kind:SetValue(self.sourceKind)
+        ui.sourceFilters.evidence:SetValue(self.sourceEvidence)
+    end
     ui.searchGeneration = (ui.searchGeneration or 0) + 1
     local cached = context.craftingSurfaceSnapshot
     local entries, professionList, names
@@ -968,7 +1012,10 @@ function Page:Refresh(parent, context)
         ui.matrix.scroll:SetVerticalScroll(0); ui.list.scroll:SetVerticalScroll(0)
         self:RenderResults(parent)
     end)
-    Matrix:RefreshDetails(parent, entries, function(entry) self:OpenRecipeDetails(parent, context, entry) end)
+    local function OpenDetails(entry, preferredCrafter) self:OpenRecipeDetails(parent, context, entry, preferredCrafter) end
+    if not Addon.RecipeService:ApplyOpen(context, entries, OpenDetails) then
+        Matrix:RefreshDetails(parent, entries, OpenDetails)
+    end
 end
 
 function Page:Register()

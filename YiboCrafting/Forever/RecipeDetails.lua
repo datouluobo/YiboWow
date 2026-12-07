@@ -35,18 +35,22 @@ end
 local factions = { [92] = "FOREVER.GELKIS", [93] = "FOREVER.MAGRAM" }
 local standings = { [5] = "FOREVER.HONORED", [8] = "FOREVER.EXALTED" }
 
+local function Verified(text)
+    return Addon:T("UI.SOURCE_EVIDENCE_LINE", text, Addon:T("UI.SOURCE_VERIFIED"))
+end
+
 local function AddTeachingItem(lines, recipe, itemID, unresolved)
     lines[#lines + 1] = Addon:T("FOREVER.RECIPE_TEACHING_ITEM", ItemName(itemID, unresolved, true))
     for _, offer in ipairs(recipe.vendors or {}) do
         local item, npc, faction, standing, costItem, quantity = unpack(offer)
         if item == itemID then
-            lines[#lines + 1] = Addon:T("FOREVER.RECIPE_REPUTATION_VENDOR", VendorLocation(npc),
-                Addon:T(factions[faction]), Addon:T(standings[standing]), quantity, ItemName(costItem, unresolved))
+            lines[#lines + 1] = Verified(Addon:T("FOREVER.RECIPE_REPUTATION_VENDOR", VendorLocation(npc),
+                Addon:T(factions[faction]), Addon:T(standings[standing]), quantity, ItemName(costItem, unresolved)))
         end
     end
     for _, source in ipairs(recipe.itemVendorsVerified or {}) do
         if source[1] == itemID then
-            lines[#lines + 1] = Addon:T("FOREVER.RECIPE_VENDOR_SOURCE", VendorLocation(source[2]))
+            lines[#lines + 1] = Verified(Addon:T("FOREVER.RECIPE_VENDOR_SOURCE", VendorLocation(source[2])))
         end
     end
     for _, hint in ipairs(recipe.itemVendorsHints or {}) do
@@ -56,7 +60,7 @@ local function AddTeachingItem(lines, recipe, itemID, unresolved)
     end
     for _, source in ipairs(recipe.itemQuestsVerified or {}) do
         if source[1] == itemID then
-            lines[#lines + 1] = Addon:T("FOREVER.RECIPE_QUEST_SOURCE", source[2])
+            lines[#lines + 1] = Verified(Addon:T("FOREVER.RECIPE_QUEST_SOURCE", source[2]))
         end
     end
     for _, hint in ipairs(recipe.itemQuestsHints or {}) do
@@ -69,6 +73,16 @@ end
 local function CatalogRecipe(entry)
     local profession = Addon.RecipeCatalog[entry.professionID]
     return profession and profession[entry.id]
+end
+
+function Details.GetSourceEvidence(entry, kind)
+    local recipe = CatalogRecipe(entry)
+    if not recipe then return end
+    if kind == "trainer" then
+        return recipe.trainerVerified, recipe.trainerHints and not recipe.trainerVerified
+    end
+    if kind == "quest" then return recipe.itemQuestsVerified, recipe.itemQuestsHints end
+    return recipe.itemVendorsVerified or recipe.vendors, recipe.itemVendorsHints
 end
 
 function Details:MatchesProduct(entry, query, exactID)
@@ -120,10 +134,14 @@ function Details:AppendLines(lines, entry, unresolved, appendMaterials)
                 or Addon:T("FOREVER.RECIPE_SKILL_GRANT", recipe.grantSkill)
         end
         if recipe.trainerHints then
-            lines[#lines + 1] = Addon:T(recipe.trainerVerified and "FOREVER.RECIPE_TRAINER_SOURCE" or "FOREVER.RECIPE_TRAINER_HINT")
+            lines[#lines + 1] = recipe.trainerVerified and Verified(Addon:T("FOREVER.RECIPE_TRAINER_SOURCE"))
+                or Addon:T("FOREVER.RECIPE_TRAINER_HINT")
         end
     end
-    if appendMaterials and #lines < firstSource then lines[#lines + 1] = Addon:T("UI.RECIPE_SOURCE_UNKNOWN") end
+    local teachingCount = recipe and #(recipe.teachingItems or {}) or 0
+    if appendMaterials and #lines < firstSource + teachingCount then
+        lines[#lines + 1] = Addon:T("UI.RECIPE_SOURCE_UNKNOWN")
+    end
 end
 
 local function RenderRecipeDetails(row, unresolved)

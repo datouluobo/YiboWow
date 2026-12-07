@@ -1,9 +1,13 @@
-local Addon={NAME="YiboCrafting",VERSION="0.3.2",PAGE_ID="crafting"}
+local Addon={NAME="YiboCrafting",VERSION="0.3.3",PAGE_ID="crafting"}
 _G.YiboCrafting=Addon
 Addon.Frame=CreateFrame("Frame")
 function Addon:T(key,...) return _G.YiboCore.Locale:Get(self.NAME,key,...) end
 function Addon:Print(message) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff20e070[Yibo] YiboCrafting:|r "..tostring(message)) end end
-function Addon:NotifyChanged() if self.Core then self.Core.AccountView:NotifyPageChanged(self.PAGE_ID) end end
+function Addon:NotifyChanged()
+    if not self.Core then return end
+    self.RecipeService:NotifyChanged()
+    self.Core.AccountView:NotifyPageChanged(self.PAGE_ID)
+end
 function Addon:GetProfessionProfile()
     local id=self.Core and self.Core.Characters:GetCurrentID()
     return id and self.Core.DataDomains:Get(id,"professions")

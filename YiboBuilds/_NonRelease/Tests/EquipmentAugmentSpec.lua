@@ -118,6 +118,11 @@ assert(#available == 1 and available[1].enchantID == 4430 and available[1].craft
     "craftable scroll must resolve to the actual effect too")
 -- An independently learned direct enchant is not removed by scroll filtering.
 YiboBuilds.CraftSources = nil
+IsSpellKnown = function() return false end
+YiboBuilds.AccountPage:InvalidateRecipeCache()
+local accountProducts = {}
+assert(#candidates(10, glove, accountProducts) == 0 and accountProducts[74719],
+    "a matching scroll remains eligible for account lookup without creating a local apply action")
 IsSpellKnown = function(id) return id == 104416 end
 YiboBuilds.AccountPage:InvalidateRecipeCache()
 C_Item = nil

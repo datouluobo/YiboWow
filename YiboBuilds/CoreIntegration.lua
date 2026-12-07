@@ -89,6 +89,7 @@ function Integration:Initialize()
         text = Addon:T("UI.YIBO_CHARACTER_BUILDS"), icon = Addon.ICON, defaultMode = "none",
     })
     if not entry then return nil, entryError end
+    if Addon.CraftingLinks then Addon.CraftingLinks:Initialize() end
     if Addon.GoalTargets then
         local targets, targetError = Addon.GoalTargets:Initialize()
         if not targets then return nil, targetError end
