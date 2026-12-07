@@ -32,6 +32,7 @@ function Addon:Initialize()
         and type(Core.Characters.Get) == "function" and type(Core.DataDomains.Get) == "function"
         and type(Core.Events.Unregister) == "function"
         and type(Core.UITheme.CreateInput) == "function"
+        and type(Core.UITheme.CreateBusinessTabs) == "function"
         and type(Core.UITheme.GetCharacterNameColor) == "function"
         and type(Core.Characters.FormatName) == "function"
         and type(Core.UITheme.CreateMatrixHeader) == "function"

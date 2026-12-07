@@ -1,3 +1,5 @@
+2026-12-07 CAP-001／CAP-004／CAP-011 YiboCrafting 双端角色下拉、对照与详情按 Core 短名显示，角色与专业双向筛选沿用 Core 专业档案和各端配方快照。MoP 改用 Core `CreateBusinessTabs` 并在 API14 启动校验中补查该方法，Forever 单矩阵复用 Core 分页。双端专项离线通过，实机待验，记部分接入。[筛选与验收](../../YiboCrafting/Docs/配方来源筛选.md#2026-12-07-双端角色与专业筛选)
+
 2026-12-07 CAP-005／CAP-002／CAP-004／CAP-009 YiboBuilds 和 YiboCrafting 双端接入装备提升联动。Crafting 通过 Core `business-services:1` 注册 `crafting.recipes` 1.0，Builds 按契约版本发现并订阅服务变化。角色使用 Core 稳定 ID、可见范围和名称格式，入口使用 Core 账号导航与主题，新增中英文使用各插件 owner 资源。沿用 Builds API15、Crafting API14。双端实际清单和统一构建通过，实机待验，记部分接入。[契约与验收](../../YiboCrafting/Docs/Builds装备提升联动.md)
 
 2026-12-07 CAP-004／CAP-009 YiboCrafting MoP 1.3.3／Forever 0.3.3 工作树的来源类型与核实状态复用 Core 账号页下拉、控件样式及 owner 中英文资源。沿用 API14 和既有页面能力，来源语义由 Crafting 的目标目录提供。双端实际清单专项与统一构建通过，新控件待实机验收。[实施与验收](../../YiboCrafting/Docs/配方来源筛选.md)

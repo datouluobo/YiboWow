@@ -94,6 +94,7 @@ YiboCrafting = { NAME = "YiboCrafting", Store = { db = { settings = {}, characte
 dofile("YiboCrafting/Locales/Interface.lua"); dofile("YiboCrafting/Locales/Categories.lua")
 dofile("YiboCrafting/Common/RecipeProduct.lua")
 dofile("YiboCrafting/Common/RecipeMatrix.lua")
+dofile("YiboCrafting/Common/RecipeService.lua")
 dofile("YiboCrafting/Mists/AccountPage.lua")
 local crafting, recipes, snapshotReads = YiboCrafting.AccountPage, {}, 0
 for i = 1, 54 do recipes[i] = { id = i, key = "333:" .. i, professionID = 333, name = "Recipe " .. i, outputItemIDs = {}, categoryID = 1 } end
@@ -122,7 +123,7 @@ Check(snapshotReads == reads, "Crafting measurement reuses context snapshot")
 crafting.filterState.search = "not present"
 Check(crafting:GetMatrixSurfaceMetrics(Context()).scrollContentHeight == 0, "Crafting filters affect scroll height")
 crafting.filterState.search = ""
-local previewEntries = crafting:GetMatrixEntries({ preview = true, characters = roster, surfaceAvailableHeight = 250 }, recipes, crafting.filterState, 32)
+local previewEntries = crafting:GetMatrixEntries({ preview = true, characters = roster, surfaceAvailableHeight = 250 }, recipes, crafting.filterState)
 Check(#previewEntries < #recipes, "Crafting preview measures its density-limited subset")
 
 -- Legendary target columns and complete role rows.

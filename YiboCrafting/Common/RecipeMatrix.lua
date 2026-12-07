@@ -239,6 +239,7 @@ function Matrix:Filter(entries, characters, state, getState, matchesCategory, ma
     local sourceFilter = state.sourceKind or state.sourceEvidence
     for _, entry in ipairs(entries) do
         if (not state.profession or entry.professionID == state.profession)
+            and (not state.allowedProfessions or state.allowedProfessions[entry.professionID])
             and (not state.category or matchesCategory(entry, state.category))
             and (not sourceFilter or MatchesSource(entry, state)) and MatchesSearch(entry) then
             local matches = not state.status
@@ -258,11 +259,15 @@ function Matrix:Filter(entries, characters, state, getState, matchesCategory, ma
     return result
 end
 
+function Matrix:CharacterName(character)
+    return Core.Characters:FormatName(character, { nameMode = "short", realmMode = "omit" })
+end
+
 local function ManufacturerLines(entry, options)
     local lines = { { kind = "section", text = L("MANUFACTURERS") } }
     local context, names, manufacturers = options.context, {}, {}
     for _, character in ipairs(context.characters) do
-        names[character.id] = Core.Characters:FormatName(character, { realmMode = context.scope == "all" and "full" or "omit" })
+        names[character.id] = Matrix:CharacterName(character)
     end
     for _, character in ipairs(options.crafters or context.characters) do
         if options.getState(entry, character.id) == "learned" then
@@ -307,12 +312,14 @@ end
 
 function Matrix:OpenDetails(parent, entry, options)
     local plan = Addon.MaterialPlan
+    local host = parent.recipeDetailsHost or parent
+    local list = parent.recipeListSurface
     local panel = parent.recipeDetails
     if not panel then
-        panel = Panel(parent)
+        panel = Panel(host)
         parent.recipeDetails = panel
-        panel:SetAllPoints(parent)
-        panel:SetFrameStrata("DIALOG")
+        panel:SetAllPoints(host)
+        if not list then panel:SetFrameStrata("DIALOG") end
         panel:SetBackdropColor(unpack(C.bg))
         panel:EnableMouse(true)
         local inset, gap = Theme.Space.sm, Theme.Space.xs
@@ -339,8 +346,12 @@ function Matrix:OpenDetails(parent, entry, options)
             plan:Close(panel)
             panel.renderDetails = nil
             panel.entry, panel.detailLines = nil, nil
+            if list then
+                list:Show()
+                if parent.RestoreRecipeList and host:IsVisible() then parent:RestoreRecipeList() end
+            end
         end)
-        parent:HookScript("OnHide", function() panel:Hide() end)
+        host:HookScript("OnHide", function() panel:Hide() end)
     end
     local previous = panel.entry
     local sameRecipe = previous and previous.id == entry.id and previous.professionID == entry.professionID
@@ -350,6 +361,7 @@ function Matrix:OpenDetails(parent, entry, options)
     local makers, manufacturers, names = ManufacturerLines(entry, options)
     options.manufacturers, options.names = manufacturers, names
     plan:Configure(panel, panel.back, options, sameRecipe)
+    if list then list:Hide() end
     panel:Show()
     if not sameRecipe then
         GameTooltip:Hide()

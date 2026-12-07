@@ -56,11 +56,13 @@ local function Contains(text)
     end
 end
 assert(details:IsShown() and Contains("Alt") and Contains("74249") and Contains("254315"))
+assert(details:GetParent() ~= view and not view:IsShown() and not view.list.body:IsShown()
+    and not view.scroll:IsShown(), "details replace both columns and filters in the main view")
 page:RenderAccountPage(parent, context)
-assert(details:IsShown() and Contains("Alt"), "refresh keeps the selected recipe open")
+assert(details:IsShown() and Contains("Alt") and not view:IsShown(), "refresh keeps the base hidden behind details")
 local back = details:GetChildren()
 back:Fire("OnClick")
-assert(not details:IsShown() and #view.list.visibleItems == 1)
+assert(not details:IsShown() and view:IsShown() and #view.list.visibleItems == 1 and view.selectedEntry.id == spellID)
 assert(addon.Store:ApplyRecipeSpellSnapshot(alt.id, 333, {[spellID] = false}, version, 1))
 SelectStatus("account-unlearned")
 local source = view.sourceFilters
@@ -96,9 +98,78 @@ assert(#view.list.visibleItems == 1 and view.selectedEntry.id == 1224178)
 view.details:Fire("OnClick")
 assert(Contains(core.Locale:Get("YiboCrafting", "UI.SOURCE_REVIEW")))
 back:Fire("OnClick")
-view.matrixButton:Fire("OnClick")
+local tabs = parent.recipeTabs
+assert(tabs.activeID == "recipeComparison")
+tabs.buttons.recipeMatrix:Fire("OnClick")
 page:RenderAccountPage(parent, context)
+assert(parent.recipeTabs == tabs and tabs.activeID == "recipeMatrix")
 local matrix = parent.recipeMatrix.crafting
 assert(matrix.sourceFilters.kind.value == "vendor" and matrix.sourceFilters.evidence.value == "review")
 assert(#matrix.matrix.visibleItems == 51, "the matrix preserves the same reviewed vendor filter after switching views")
+local matrixView = parent.recipeMatrix
+matrix.matrix.rows[1].nameHit:Fire("OnClick", "LeftButton")
+local matrixDetails = matrixView.recipeDetails
+assert(matrixDetails:IsShown() and not matrixView:IsShown() and not matrix.matrix.header:IsShown())
+matrixDetails.back:Fire("OnClick")
+assert(not matrixDetails:IsShown() and matrixView:IsShown() and matrix.matrix.header:IsShown())
+
+local characters = {}
+for index = 1, 13 do
+    characters[index] = {id = "Preview-" .. index, name = "Crafter " .. index, realm = "Realm " .. (index % 2)}
+end
+local preview = { preview = true, characters = characters, scope = "all", surfaceAvailableWidth = 760,
+    surfaceAvailableHeight = 360, GetFieldVisible = context.GetFieldVisible }
+local function PreviewAt(width)
+    preview.surfaceAvailableWidth = width
+    local metrics = page:GetMatrixSurfaceMetrics(preview)
+    page:RenderAccountPage(parent, preview)
+    local ui = parent.recipePreview.crafting
+    local last, count = nil, 0
+    for _, cell in ipairs(ui.matrix.header.cells) do
+        if cell:IsShown() then last, count = cell, count + 1 end
+    end
+    local _, _, _, x = last:GetPoint(1)
+    assert(x + last:GetWidth() <= ui.matrix.contentWidth + 0.0001, "the last header fits the same viewport as the rows")
+    assert(metrics.scrollContentHeight == #ui.matrix.visibleItems * core.UITheme.Table.rowHeight)
+    assert(not ui.sourceFilters:IsShown() and not parent.recipePreview.recipeDetails)
+    return count, metrics
+end
+parent:SetSize(760, 360)
+local count = PreviewAt(760)
+assert(count < #characters, "constrained hover paginates instead of clipping character columns")
+parent:SetSize(1800, 360)
+local wideCount, wide = PreviewAt(1800)
+assert(wideCount == #characters and wide.naturalContentHeight == wide.scrollFixedHeight + wide.scrollContentHeight,
+    string.format("wide preview: %d columns, %g + %g used, %g preferred", wideCount,
+        wide.scrollFixedHeight, wide.scrollContentHeight, wide.naturalContentHeight))
+parent.recipePreview.crafting.search:InputText("item:" .. productID)
+for _ = 1, 6 do flush() end
+local _, filtered = PreviewAt(1800)
+assert(filtered.scrollContentHeight == core.UITheme.Table.rowHeight and filtered.naturalContentHeight < wide.naturalContentHeight,
+    "a short result does not reserve a full page of blank rows")
+
+assert(core.Characters:SetShortName(current.id, "Short"))
+assert(addon.Store:ApplyRecipeSpellSnapshot(alt.id, 129, {[3275] = true}, version, 1))
+local function Option(dropdown, value)
+    for _, option in ipairs(dropdown.options) do if option.value == value then return option end end
+end
+for _, isPreview in ipairs({false, true}) do
+    local surface = isPreview and preview or context
+    surface.characters = {current, alt}
+    local ui = isPreview and parent.recipePreview.crafting or matrix
+    ui.state.search = ""
+    page.sourceKind, page.sourceEvidence = nil, nil
+    ui.state.character, ui.state.professionFilter, ui.state.category = current.id, nil, nil
+    page:RenderAccountPage(parent, surface)
+    assert(#ui.profession.options == 2 and Option(ui.profession, 333) and not Option(ui.profession, 129))
+    assert(Option(ui.character, current.id).label == "Short" and Option(ui.character, alt.id).label == "Alt")
+    assert(not ui.matrix.header.cells[2]:IsShown() and #ui.matrix.visibleItems > 0)
+    for _, row in ipairs(ui.matrix.visibleItems) do assert(row.entry.professionID == 333) end
+    ui.state.character, ui.state.professionFilter = nil, 129
+    page:RenderAccountPage(parent, surface)
+    assert(not Option(ui.character, current.id) and Option(ui.character, alt.id), "profession filters roles in either surface")
+end
+tabs.buttons.recipeComparison:Fire("OnClick")
+page:RenderAccountPage(parent, context)
+assert(tabs.activeID == "recipeComparison" and parent.recipeTabs == tabs)
 print("RecipeLookup OK: actual Mists manifests, recipe sources and evidence, product links, account filters and details")

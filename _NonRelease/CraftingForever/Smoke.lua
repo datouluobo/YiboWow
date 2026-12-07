@@ -3,6 +3,8 @@ local checks=0
 local function Check(value,label) checks=checks+1; assert(value,label) end
 local function Boot(saved,configure,defaultManifest,language)
     local e,c,fire,_,load=BootCore(true,language and language.savedCore)
+    local methods = getmetatable(e.CreateFrame("Frame")).__index
+    methods.IsVisible = methods.IsShown
     if language then e.GetLocale=function() return language.client end end
     e.TEST_GUID="Player-Test-1"; e.GetServerTime=function() return 200000 end; e.IsLoggedIn=function() return true end
     e.C_Spell={GetSpellName=function(id) if id==12086 then return "暗纹面罩" end end}
@@ -120,9 +122,11 @@ local function DetailContains(view, text)
 end
 Check(details:IsShown() and DetailContains(details,"厚皮") and DetailContains(details,"凄凉之地")
     and DetailContains(details,a:T("UI.NO_CONFIRMED_MANUFACTURERS")),"click opens persistent material, source and manufacturer detail")
+Check(not panel.recipeListSurface:IsShown() and not ui.toolbar:IsShown() and not matrix.header:IsShown(),
+    "details replace the active main list and filters")
 local back = details:GetChildren()
 back:Fire("OnClick")
-Check(not details:IsShown() and Count()==1,"back returns to the same search results")
+Check(not details:IsShown() and panel.recipeListSurface:IsShown() and Count()==1,"back returns to the same search results")
 local source = ui.sourceFilters
 Select(source.kind,"vendor")
 Select(source.evidence,"verified")
@@ -265,6 +269,7 @@ for _, preview in ipairs({false, true}) do
         "full character name fits the matrix header on surface preview="..tostring(preview))
     Check(cell:GetWidth() == header:GetWidth(), "recipe cell and character header share the measured width")
 end
+local altSnapshot = a.Store.db.characters[alt.id]
 a.Store.db.characters[alt.id] = nil
 c.AccountView:HidePreview()
 a:NotifyChanged(); flush()
@@ -582,5 +587,29 @@ if arg and arg[1] then
     Check(hidden.recipeDetailEntry==nil and not hidden.icon:IsShown() and not hidden.iconHit:IsShown(),
         "hidden recipe column clears recycled tooltip, icon and hit target")
     Check(#realEnv.TEST_MESSAGES==0, "reconciled observations render without callback failures")
+end
+local function HasOption(dropdown, value)
+    for _, option in ipairs(dropdown.options) do if option.value == value then return option end end
+end
+Check(c.Characters:SetShortName(roster[1].id, "Short"), "uses a real Core short-name preference")
+a.Store.db.characters[alt.id] = altSnapshot
+for _, preview in ipairs({false, true}) do
+    RefreshSurface(preview, roster)
+    ui.search:SetValue("")
+    ui.learning:SetValue("all")
+    ui.character:SetValue(alt.id)
+    ui.profession:SetValue("all")
+    RefreshSurface(preview, roster)
+    Check(#ui.profession.options == 2 and HasOption(ui.profession, 197) and not HasOption(ui.profession, 129),
+        "offline character selection restricts the profession options")
+    Check(HasOption(ui.character, roster[1].id).label == "Short" and HasOption(ui.character, alt.id).label == "Alt",
+        "picker displays Core short names without realm suffixes")
+    Check(Count() > 0 and not matrix.header.cells[2]:IsShown(), "selected character uses one matrix column")
+    for index = 1, Count() do Check(Entry(index).professionID == 197, "filtered recipes belong to the selected character's profession") end
+    ui.character:SetValue("all")
+    ui.profession:SetValue(129)
+    RefreshSurface(preview, roster)
+    Check(HasOption(ui.character, roster[1].id) and not HasOption(ui.character, alt.id),
+        "profession selection restricts the character picker")
 end
 print("CraftingForever Smoke passed: "..checks.." checks (actual Core/Crafting manifests; simulated client/UI)")

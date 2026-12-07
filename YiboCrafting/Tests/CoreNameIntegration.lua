@@ -36,6 +36,7 @@ local theme = {
     GetCharacterMatrixColumnWidth = function() return 80 end,
     MeasureText = function() return 60 end,
     CreateText = function() return Frame() end,
+    CreateBusinessTabs = function() return Frame() end,
     CreateMatrixHeader = function() return Frame() end,
     ApplyPixelBackdrop = function(_, frame) return frame end,
     ApplyPixelRule = function(_, texture) return texture end,
@@ -146,7 +147,7 @@ detail.scroll, detail.rows = detail.characters, {row}
 parent.crafting.detail, parent.crafting.detailWidth = detail, 360
 page:RenderDetail(parent, context, entries[1], {})
 assert(formatted[#formatted].identity.id == character.id)
-assert(formatted[#formatted].options.nameMode == "original" and formatted[#formatted].options.realmMode == "full")
+assert(formatted[#formatted].options.nameMode == "short" and formatted[#formatted].options.realmMode == "omit")
 page:RenderDetail(parent, { scope = "realm:服务器", characters = { character } }, entries[1], {})
 assert(formatted[#formatted].options.realmMode == "omit")
 print("CoreNameIntegration OK: API/capability/method rejection and visible upgrade hint, initialization idempotence, shared header reuse and filtering")

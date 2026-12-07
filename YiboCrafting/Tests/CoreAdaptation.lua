@@ -72,7 +72,7 @@ assert(registered.GetPreviewFields()["recipe-name"]==true,"preview fields are re
 registered.SetPreviewFieldVisible("recipe-name",false);assert(refreshes==1)
 registered.SetPreviewFieldVisible("recipe-name",true)
 local metrics=registered.GetHoverMetrics({characters=chars,preview=true,surfaceAvailableHeight=300})
-assert(metrics.preferredHeight==348 and type(metrics.scrollContentHeight)=="number" and type(metrics.scrollFixedHeight)=="number")
+assert(metrics.preferredHeight==metrics.scrollContentHeight+metrics.scrollFixedHeight+48 and metrics.preferredHeight<=348)
 YiboCore.Locale.previewLanguage="en"
 local parent=Frame();Page:Create(parent)
 assert(parent.crafting.search.SetValue,"uses Core basic-input rather than a local EditBox implementation")
@@ -82,7 +82,7 @@ YiboCore.Locale.previewLanguage="en";Page:Refresh(parent,context)
 assert(select(2,Page:Snapshot(context))[1].name=="Enchanting","profession ID localization overrides native snapshot names")
 assert(parent.crafting.searchHint.text=="Recipe, product, item link or ID", "English search hint: "..tostring(parent.crafting.searchHint.text))
 assert(#parent.crafting.matrix.visibleItems<100,"hover is a bounded projection of the shared recipe snapshot")
-assert(not parent.crafting.modeProfession.shown,"hover cannot misleadingly switch to a hidden layout")
+assert(not parent.recipeTabs,"hover has no main-window tabs")
 local input=parent.crafting.search
 local composing=true
 input.IsInIMECompositionMode=function()return composing end

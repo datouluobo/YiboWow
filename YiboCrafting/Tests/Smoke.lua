@@ -64,6 +64,7 @@ YiboCore = {
         Table = { rowHeight = 28 },
         GetCharacterMatrixColumnWidth = function() return 80 end,
         GetCharacterNameColor = function() return 1, 1, 1 end,
+        CreateBusinessTabs = function() end,
         CreateMatrixHeader = function() end,
         SetCharacterHeader = function() end,
     },

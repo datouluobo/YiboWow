@@ -6,7 +6,7 @@
 ## Notes: Observed profession recipes and reference data. Requires Core Forever API 14 with compact layout.
 ## Notes-zhCN: 已观察的专业配方与参考资料，需要 Core 无限服 API14 和紧凑布局。
 ## Author: YiboSoft
-## Version: 0.3.3
+## Version: 0.3.4
 ## RequiredDeps: YiboCore
 ## SavedVariables: YiboCraftingForeverDB
 ## IconTexture: Interface\AddOns\YiboCrafting\Media\YiboCraftingIcon-128

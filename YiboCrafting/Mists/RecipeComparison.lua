@@ -50,7 +50,7 @@ local function RenderRoles(view, entry)
     local availableWidth = Core.AccountView:GetScrollSurfaceWidth({ surfaceAvailableWidth = view.roleWidth },
         view.right, #characters * rowHeight, view.listTop)
     for index, character in ipairs(characters) do
-        names[index] = Core.Characters:FormatName(character, { realmMode = context.scope == "all" and "full" or "omit" })
+        names[index] = Matrix:CharacterName(character)
         if showState then
             states[index] = Addon.Store:GetRecipeState(character.id, entry.professionID, entry.id)
             stateLabels[index] = statuses[states[index]] or statuses.unknown
@@ -196,15 +196,7 @@ local function CreateComparison(view)
             end
         end })
     view.search:SetPoint("TOPLEFT", view.profession, "BOTTOMLEFT", 0, -gap)
-    local matrixButton = Theme:CreateButton(left,
-        Theme:GetIconTextColumnWidth(0, Theme.Font.body, L("RECIPE_MATRIX"), 1), L("RECIPE_MATRIX"), "secondary")
-    view.matrixButton = matrixButton
-    matrixButton:SetPoint("TOPRIGHT", view.profession, "BOTTOMRIGHT", 0, -gap)
-    matrixButton:SetScript("OnClick", function()
-        Page.showRecipeMatrix = true
-        Addon:NotifyPageChanged()
-    end)
-    view.search:SetPoint("RIGHT", matrixButton, "LEFT", -gap, 0)
+    view.search:SetPoint("TOPRIGHT", view.profession, "BOTTOMRIGHT", 0, -gap)
     Theme:AttachClearButton(view.search, { OnClear = function() Search("") end })
     Page:WatchProductNames(view.search, function() return view.query end, function() RefreshResults(view) end)
     view.sourceFilters = Matrix:CreateSourceFilters(left, function()
@@ -212,7 +204,7 @@ local function CreateComparison(view)
         RefreshResults(view, true)
     end)
     view.sourceFilters:SetPoint("TOPLEFT", view.search, "BOTTOMLEFT", 0, -gap)
-    view.sourceFilters:SetPoint("TOPRIGHT", matrixButton, "BOTTOMRIGHT", 0, -gap)
+    view.sourceFilters:SetPoint("TOPRIGHT", view.search, "BOTTOMRIGHT", 0, -gap)
     view.sourceFilters:SetHeight(controlHeight)
 
     local list = { rows = {} }
@@ -270,31 +262,53 @@ local function CreateComparison(view)
         view.profession.menu:Hide()
         view.category.menu:Hide()
         view.status.menu:Hide()
+        view.search:ClearFocus()
     end)
 end
 
 function Page:RenderAccountPage(parent, context)
     local key = context.preview and "recipePreview" or (self.showRecipeMatrix and "recipeMatrix" or "recipeComparison")
+    if not context.preview and not parent.recipeTabs then
+        parent.recipeTabs = Theme:CreateBusinessTabs(parent, {
+            { id = "recipeComparison", title = L("RECIPE_COMPARISON") },
+            { id = "recipeMatrix", title = L("RECIPE_MATRIX") },
+        }, function(selected)
+            if parent.recipeTabs.activeID == selected then return end
+            self.showRecipeMatrix = selected == "recipeMatrix"
+            Addon:NotifyPageChanged()
+        end)
+    end
+    if parent.recipeTabs then
+        parent.recipeTabs:SetShown(not context.preview)
+        if not context.preview then parent.recipeTabs:SetActive(key) end
+    end
     for _, name in ipairs({"recipeComparison", "recipeMatrix", "recipePreview"}) do
-        if name ~= key and parent[name] then parent[name]:Hide() end
+        local view = parent[name]
+        if name ~= key and view then (view.recipeDetailsHost or view):Hide() end
     end
     if not parent[key] then
-        local child = CreateFrame("Frame", nil, parent)
-        child:SetAllPoints(parent)
-        parent[key] = child
+        local host = not context.preview and CreateFrame("Frame", nil, parent)
+        if host then
+            host:SetPoint("TOPLEFT", parent.recipeTabs, "BOTTOMLEFT", -Theme.Geometry.mainInset, -Theme.Space.xs)
+            host:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT")
+        end
+        local child = CreateFrame("Frame", nil, host or parent)
+        child:SetAllPoints(host or parent)
+        parent[key], child.recipeDetailsHost = child, host
+        child.recipeListSurface = host and child
         if key == "recipeMatrix" then
-            self:Create(child, function()
-                self.showRecipeMatrix = nil
-                Addon:NotifyPageChanged()
-            end)
+            self:Create(child, true)
+            child.RestoreRecipeList = function(view) self:RenderResults(view) end
         elseif context.preview then
             self:Create(child)
         else
             CreateComparison(child)
+            child.RestoreRecipeList = RefreshResults
         end
     end
     local view = parent[key]
-    view:Show()
+    if view.recipeDetailsHost then view.recipeDetailsHost:Show() end
+    view:SetShown(not (view.recipeDetails and view.recipeDetails:IsShown()))
     if key ~= "recipeComparison" then return self:Refresh(view, context) end
 
     local width = math.max(2, context.surfaceAvailableWidth - Theme.Space.xs * 2 - Theme.Space.sm)
