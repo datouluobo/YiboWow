@@ -533,7 +533,17 @@ do
     view.frame:Hide()
     Check(view:ShowPreview("characters", e.Minimap) and RestCell().trailingIcons[2].shown, "enabled hover column reuses the tent mark")
     local _, previewTip = RestCell()
-    Check(not previewTip or not previewTip:IsShown(), "hover preview has no interactive tent tooltip")
+    Check(previewTip and previewTip:IsShown(), "the rest cell has a hover target in the preview while the tent mark is shown")
+    previewTip:Fire("OnEnter")
+    Check(e.GameTooltip:IsOwned(previewTip) and e.GameTooltip.lines[2].text == "剩余时间 30:00",
+        "the preview shows the same tent countdown as the archive window")
+    e.NOW = BASE + 1
+    previewTip:Fire("OnUpdate", 1)
+    Check(e.GameTooltip.lines[2].text == "剩余时间 29:59", "the preview countdown ticks in place")
+    live.tent = false
+    dispatch("UNIT_AURA", "player"); runTimers()
+    Check(not previewTip:IsShown() and not e.GameTooltip:IsShown(), "the preview drops its hover target when the tent mark disappears")
+    e.NOW, live.tent = BASE, true
     view:HidePreview()
     view:Toggle("characters"); runTimers()
     revision = Revision()

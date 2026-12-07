@@ -613,8 +613,8 @@ local function RefreshCharacters(parent, context)
             local color = field.GetColor and field.GetColor(value, character)
             local r, g, b = color and color[1] or COLORS.muted[1], color and color[2] or COLORS.muted[2], color and color[3] or COLORS.muted[3]
             cell:SetTextColor(r, g, b)
-            -- Hover previews are not interactive; detail tooltips live in the window.
-            UpdateCellTooltip(row, fieldIndex, field, character, not preview and value or nil, x, width, rowHeight)
+            local showTooltip = not preview or (field.id == "character.resting" and value and value.data.tentDebuffIcon)
+            UpdateCellTooltip(row, fieldIndex, field, character, showTooltip and value or nil, x, width, rowHeight)
             cell:Show(); x = x + width
         end
         for fieldIndex = #fields + 1, #row.dynamicCells do

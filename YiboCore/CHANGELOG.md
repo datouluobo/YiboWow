@@ -1,5 +1,11 @@
 # YiboCore 更新日志
 
+## 0.15.1（无限服）· API15 — 2026-12-07
+
+- 修复角色档案紧凑预览里的帐篷减益提示。带绿色减益的角色可在「休息」整格查看剩余时间。
+
+English: The compact Character Archive preview now shows the camp tent cooldown when hovering over the Rest cell of a character with the debuff.
+
 ## 1.25.0（MoP）· API15 — 2026-12-07
 
 - 修复升级后角色档案的等级与双倍经验同步，并将双倍经验与休息状态分列。
