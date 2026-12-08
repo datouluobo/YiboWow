@@ -8,7 +8,8 @@ GetStablePetInfo = function(slot)
     if malformed then return nil, nil, 10, "family" end
     return nil, nil, 0, nil
 end
-local ns = { YBP_TARGET_OK = true }
+local ns = {}
+assert(loadfile("YiboBeastPaths/Mists/Target.lua"))("YiboBeastPaths", ns)
 assert(loadfile("YiboBeastPaths/Mists/OfflinePetReader.lua"))("YiboBeastPaths", ns)
 local sample, status = ns.ReadOfflinePets()
 assert(sample == nil and status == "unavailable")

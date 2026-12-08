@@ -13,9 +13,9 @@ for _, target in ipairs({ "Retail", "Mists" }) do
         end })
     end
     CreateFrame = function() local f = widget(); frames[#frames + 1] = f; return f end
-    UnitClass = function() return "Hunter", "HUNTER" end
-    local db = { visible = true }
-    YiboBeastPaths = { db = db }
+    local class = "HUNTER"
+    UnitClass = function() return class, class end
+    YiboBeastPaths, YiboBeastPathsDB = nil, nil
     local core = { ready = false, Characters = {}, CharacterCleanup = {}, AccountView = {},
         Entry = {}, Locale = {}, Events = {}, UITheme = { Font = { body = 12, assist = 10 },
             Colors = { text = {}, muted = {}, panel = {}, lineSoft = {} } } }
@@ -23,7 +23,7 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     function core:CheckAPIVersion(v) return v <= 14 end
     function core:IsInitialized() return self.ready end
     function core:HasCapability() return true end
-    function core:RegisterAddon() return {} end
+    function core:RegisterAddon() counts.addon = (counts.addon or 0) + 1; return {} end
     function core.Characters:GetCurrentID() return "id" end
     function core.Characters:GetCurrent() return {} end
     function core.Characters:GetAll() return {} end
@@ -42,6 +42,7 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     function core.Events:Register(_, _, callback) readyCallback = callback end
     function core.Events:Unregister() readyCallback = nil end
     function core.UITheme:CreateText() return widget() end
+    function core.UITheme:GetCharacterNameColor() return 1, 1, 1 end
     function core.UITheme:CreateScrollFrame() return widget() end
     function core.UITheme:CreateBusinessTabs(_, _, onSelect) local tabs = widget(); tabs.onSelect = onSelect; return tabs end
     function core.UITheme:CreateInput() return widget() end
@@ -74,11 +75,15 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     ns.ReadOfflinePets = function() reads = reads + 1; return { active = {}, stable = {}, completeness = "unverified" }, "unverified" end
     assert(loadfile("YiboBeastPaths/Common/OfflinePetRuntime.lua"))("YiboBeastPaths", ns)
     local runtime = frames[#frames]
+    runtime.callback(runtime, "ADDON_LOADED", "YiboCore")
+    check(YiboBeastPathsDB == nil and counts.page == 0)
     runtime.callback(runtime, "ADDON_LOADED", "YiboBeastPaths")
-    check(readyCallback ~= nil and counts.page == 0 and db.offlinePets == nil)
+    check(readyCallback ~= nil and counts.page == 0 and YiboBeastPathsDB == nil)
     runtime.callback(runtime, "PET_STABLE_SHOW")
     check(reads == 0 and readyCallback ~= nil)
     core.ready = true; readyCallback()
+    local db = YiboBeastPathsDB
+    check(type(db) == "table" and db.offlinePets == nil and db.visible == nil and YiboBeastPaths == nil)
     check(counts.page == 1 and counts.entry == 1 and counts.cleanup == 1 and reads == 1)
     check(ns.IsUnifiedPageReady())
     core.ready = false
@@ -86,12 +91,11 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     core.ready = true
     runtime.callback(runtime, "PLAYER_LOGIN")
     runtime.callback(runtime, "PET_STABLE_SHOW")
-    check(counts.page == 1 and counts.entry == 1 and db.offlinePets == nil)
+    check(counts.page == 1 and counts.entry == 1 and counts.addon == 1 and db.offlinePets == nil)
     check(captureOptions.Valid("id"))
-    local otherDB = YiboBeastPaths.db
-    YiboBeastPaths.db = {}
+    YiboBeastPathsDB = {}
     check(not captureOptions.Valid("id"))
-    YiboBeastPaths.db = otherDB
+    YiboBeastPathsDB = db
     queued = {}
     captureOptions.Schedule(function() end)
     check(lastDelay == 1.25 and #queued == 1)
@@ -136,19 +140,21 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     runtime.callback(runtime, "PET_STABLE_SHOW")
     check(record.lastAttempt.at == 199)
     WOW_PROJECT_ID = target == "Retail" and 1 or 19
-    check(YiboBeastPaths:OpenOfflinePets() and counts.shown)
-    local parent = widget()
-    counts.definition.Create(parent, { preview = false })
-    counts.definition.Refresh(parent, { characters = {} })
-    check(parent.headers and #parent.headers == 1 and rawget(parent, "maintenanceView") == nil)
-    check(rawget(parent, "businessTabs") == nil)
-    local preview = widget()
-    counts.definition.Create(preview, { preview = true })
-    counts.definition.Refresh(preview, { characters = {}, preview = true })
-    check(preview.lines and #preview.lines == 1 and rawget(preview, "businessTabs") == nil)
+    class = "MAGE"
+    local readsBefore = reads
+    runtime.callback(runtime, "PET_STABLE_SHOW")
+    check(reads == readsBefore)
+    SlashCmdList = {}
+    strtrim = function(text) return text:match("^%s*(.-)%s*$") end
+    assert(loadfile("YiboBeastPaths/Common/Commands.lua"))("YiboBeastPaths", ns)
+    SlashCmdList.YIBOBEASTPATHS(" stable ")
+    check(counts.shown and YiboBeastPaths == nil)
+    local rows = ns.OfflinePetPage.Project(db, target, {
+        { id = "mage", class = "MAGE" }, { id = "id", class = "HUNTER" },
+    }, function(character) return character.class end)
+    check(#rows == 1 and rows[1].stable.items[1].name == "old stable")
     db.offlinePets = "unknown future store"
-    check(YiboBeastPaths:OpenOfflinePets("maintenance") and db.offlinePets == "unknown future store")
-    counts.definition.Refresh(parent, { characters = {} })
+    check(ns.OpenOfflinePets("maintenance") and db.offlinePets == "unknown future store")
     check(counts.settings == "yibo-beastpaths-offline-pets")
 end
 print("OfflinePetRuntimeSpec: " .. checks .. " checks passed")

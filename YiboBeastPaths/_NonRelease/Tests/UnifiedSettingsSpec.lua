@@ -4,6 +4,8 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     env.WOW_PROJECT_MISTS_CLASSIC = 19
     fire("ADDON_LOADED"); fire("PLAYER_LOGIN"); flush()
     local ns = { YBP_TARGET_OK = true, IS_RETAIL = target == "Retail", IS_MISTS = target == "Mists" }
+    local targetChunk = assert(loadfile("YiboBeastPaths/" .. target .. "/Target.lua"))
+    setfenv(targetChunk, env); targetChunk("YiboBeastPaths", ns)
     env.YiboBeastPathsDebugDB = { ui = { activeTab = "calibrate", stepMove = .005, stepScale = .01,
         footprintListOffset = 0, exportView = "current" } }
     local ybp = { RefreshWorldMapButton = function() end, InitDebugDB = function() end }

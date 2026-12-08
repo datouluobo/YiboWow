@@ -1,11 +1,12 @@
 ## Interface: 120105
 ## Title: |cff20e070[Yibo]|r YiboBeastPaths - Hunter Pet Routes
+## Group: YiboCore
 ## Title-zhTW: |cff20e070[Yibo]|r YiboBeastPaths
 ## Title-zhCN: |cff20e070[Yibo]|r YiboBeastPaths - 隐兽寻踪
 ## Notes: World map route overlays for Pandaria hidden hunter pets.
 ## Notes-zhCN: 直接在世界地图显示潘达利亚隐藏猎人宠物路线图。
 ## Author: 天堂暴风
-## Version: 1.10.2
+## Version: 1.11.0
 ## IconTexture: Interface\AddOns\YiboBeastPaths\Media\YiboBeastPathsIcon-128
 ## SavedVariables: YiboBeastPathsDB, YiboBeastPathsDebugDB
 ## OptionalDeps: YiboCore
@@ -47,3 +48,4 @@ Common\OfflinePetPage.lua
 Common\OfflinePetRenderer.lua
 Retail\OfflinePetReader.lua
 Common\OfflinePetRuntime.lua
+Common\Commands.lua

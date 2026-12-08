@@ -1,7 +1,8 @@
 for _, target in ipairs({ "Retail", "Mists" }) do
     WOW_PROJECT_MAINLINE, WOW_PROJECT_MISTS_CLASSIC = 1, 19
     WOW_PROJECT_ID = target == "Retail" and 1 or 19
-    local ns = { YBP_TARGET_OK = true }
+    local ns = {}
+    assert(loadfile("YiboBeastPaths/" .. target .. "/Target.lua"))("YiboBeastPaths", ns)
     for _, name in ipairs({ "OfflinePetSnapshot", "OfflinePetCapture", "OfflinePetPage" }) do
         assert(loadfile("YiboBeastPaths/Common/" .. name .. ".lua"))("YiboBeastPaths", ns)
     end

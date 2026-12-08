@@ -67,11 +67,7 @@ local function ValidItems(items)
 end
 
 function Snapshot.CheckStore(root, target)
-    local matches = (target == "Retail" and type(_G.WOW_PROJECT_MAINLINE) == "number"
-            and _G.WOW_PROJECT_ID == _G.WOW_PROJECT_MAINLINE)
-        or (target == "Mists" and type(_G.WOW_PROJECT_MISTS_CLASSIC) == "number"
-            and _G.WOW_PROJECT_ID == _G.WOW_PROJECT_MISTS_CLASSIC)
-    if not matches then return false, "wrong-target" end
+    if target ~= ns.YBP_TARGET or not ns.IsExpectedClient() then return false, "wrong-target" end
     if type(root) ~= "table" then return false, "invalid-root" end
     local store = root.offlinePets
     if store == nil then return true end

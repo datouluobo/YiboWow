@@ -1,5 +1,6 @@
 WOW_PROJECT_ID, WOW_PROJECT_MISTS_CLASSIC, WOW_PROJECT_MAINLINE = 19, 19, 1
-local ns = { YBP_TARGET_OK = true }
+local ns = {}
+assert(loadfile("YiboBeastPaths/Mists/Target.lua"))("YiboBeastPaths", ns)
 assert(loadfile("YiboBeastPaths/Common/OfflinePetSnapshot.lua"))("YiboBeastPaths", ns)
 local S = ns.OfflinePetSnapshot
 assert(loadfile("YiboBeastPaths/Common/OfflinePetCoreGate.lua"))("YiboBeastPaths", ns)
@@ -148,7 +149,10 @@ assert(not S.Delete(root, "Mists", "id", { replay = true, deletedAt = 0 / 0 }))
 assert(S.Delete(root, "Mists", "id", {}))
 assert(root.offlinePets.characters.id == nil)
 for _, target in ipairs({ "Retail", "Mists" }) do
-    ns = { YBP_TARGET_OK = true }; assert(loadfile("YiboBeastPaths/Common/OfflinePetSnapshot.lua"))("YiboBeastPaths", ns)
+    WOW_PROJECT_ID = target == "Retail" and 1 or 19
+    ns = {}
+    assert(loadfile("YiboBeastPaths/" .. target .. "/Target.lua"))("YiboBeastPaths", ns)
+    assert(loadfile("YiboBeastPaths/Common/OfflinePetSnapshot.lua"))("YiboBeastPaths", ns)
     assert(loadfile("YiboBeastPaths/" .. target .. "/OfflinePetReader.lua"))("YiboBeastPaths", ns)
     WOW_PROJECT_ID, WOW_PROJECT_MAINLINE, WOW_PROJECT_MISTS_CLASSIC = 99, 1, 19
     local value, reason = ns.ReadOfflinePets()

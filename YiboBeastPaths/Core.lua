@@ -152,10 +152,7 @@ function YBP:TryInitializeMinimapIntegration()
     end
 end
 
-SLASH_YIBOBEASTPATHS1 = "/ybp"
-SlashCmdList.YIBOBEASTPATHS = function(msg)
-    msg = strtrim(msg or "")
-
+function ns.HandleRouteCommand(msg)
     if msg == "mmdebug" then
         if YBP.RefreshMinimapLayer then
             YBP:RefreshMinimapLayer(true)
@@ -177,11 +174,6 @@ SlashCmdList.YIBOBEASTPATHS = function(msg)
         else
             print(T("CORE_REQUIRED"))
         end
-        return
-    end
-
-    if msg == "stable" then
-        if YBP.OpenOfflinePets then YBP:OpenOfflinePets() end
         return
     end
 
@@ -215,7 +207,7 @@ end
 
 YBP:SetScript("OnEvent", function(self, event, arg1)
     if event == "ADDON_LOADED" then
-        if arg1 == addonName then
+        if arg1 == addonName and not self.db then
             if type(_G.YiboBeastPathsDB) ~= "table" then
                 _G.YiboBeastPathsDB = {}
             end

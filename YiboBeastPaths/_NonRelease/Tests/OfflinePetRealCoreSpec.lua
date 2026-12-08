@@ -16,9 +16,11 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     end
     fire("ADDON_LOADED"); fire("PLAYER_LOGIN"); flush()
     assert(core:IsInitialized())
-    assert(core:RegisterAddon("YiboBeastPaths", { requiredAPI = 14, version = "1.10.1" }))
-    local ns = { YBP_TARGET_OK = true, pets = { [10] = { mapID = 371 } },
+    assert(core:RegisterAddon("YiboBeastPaths", { requiredAPI = 14, version = "1.11.0" }))
+    local ns = { pets = { [10] = { mapID = 371 } },
         routeNodeTooltips = { [10] = { npcID = 50998 } } }
+    local targetChunk = assert(loadfile("YiboBeastPaths/" .. target .. "/Target.lua"))
+    setfenv(targetChunk, env); targetChunk("YiboBeastPaths", ns)
     env.C_Map = { GetMapInfo = function(id) if id == 371 then return { name = "Test map" } end end }
     for _, name in ipairs({ "OfflinePetSnapshot", "OfflinePetCoreGate", "OfflinePetPage", "OfflinePetRenderer" }) do
         local chunk = assert(loadfile("YiboBeastPaths/Common/" .. name .. ".lua"))
@@ -42,7 +44,11 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     assert(definition.settings and definition.settings.CreateSettingsPanel == ns.CreateMaintenanceSettingsPanel)
     local parent = env.CreateFrame("Frame")
     definition.Create(parent, { preview = false })
-    definition.Refresh(parent, { characters = { { id = "fixture", class = "HUNTER", name = "Hunter", realm = "Realm" } } })
+    local container = parent
+    definition.Refresh(container, { preview = true, characters = { { id = "fixture", class = "HUNTER", name = "Hunter", realm = "Realm" } } })
+    definition.Refresh(container, { characters = { { id = "fixture", class = "HUNTER", name = "Hunter", realm = "Realm" } } })
+    parent = container.ybpSurfaces.main
+    assert(not container.ybpSurfaces.preview:IsShown() and parent:IsShown())
     assert(parent.cards and #parent.cards >= 2)
     assert(parent.headers[1].text:match("OFFLINE_GROUP") and not parent.headers[1].text:match("UNVERIFIED"))
     assert(parent.cards[1].entry.pet.name == "Pet" and parent.cards[2].entry.pet.name == "Stable pet")
@@ -51,25 +57,25 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     parent.cards[1].model:Fire("OnModelLoaded")
     assert(parent.cards[1].model.cameraRefreshes == 2)
     local modelWrites = parent.cards[1].model.displayWrites
-    definition.Refresh(parent, { characters = { { id = "fixture", class = "HUNTER", name = "Hunter", realm = "Realm" } } })
+    definition.Refresh(container, { characters = { { id = "fixture", class = "HUNTER", name = "Hunter", realm = "Realm" } } })
     assert(parent.cards[1].model.displayWrites == modelWrites, "unchanged models must not reload")
     assert(not parent.cards[2].model:IsShown() and parent.cards[2].unknown:IsShown())
     assert(parent.cards[2].icon:IsShown() and not parent.cards[1].icon:IsShown())
     assert(parent.detail.info.text:find("STABLE_SOURCE_MAP_CATALOG Test map", 1, true))
     ns.routeNodeTooltips[11], ns.pets[11] = { npcID = 50998 }, { mapID = 999 }
-    definition.Refresh(parent, { characters = { { id = "fixture", class = "HUNTER", name = "Hunter", realm = "Realm" } } })
+    definition.Refresh(container, { characters = { { id = "fixture", class = "HUNTER", name = "Hunter", realm = "Realm" } } })
     assert(not parent.detail.info.text:find("STABLE_SOURCE_MAP_CATALOG", 1, true), "ambiguous catalog maps must remain unknown")
     ns.routeNodeTooltips[11], ns.pets[11] = nil, nil
     parent.cards[2]:Fire("OnClick")
-    definition.Refresh(parent, { characters = { { id = "fixture", class = "HUNTER", name = "Hunter", realm = "Realm" } } })
+    definition.Refresh(container, { characters = { { id = "fixture", class = "HUNTER", name = "Hunter", realm = "Realm" } } })
     assert(parent.detail.info.text:find("Stable pet", 1, true))
     assert(parent.detail.info.text:find("STABLE_SOURCE_MAP", 1, true))
     parent.familySelect.onValueChanged("Wolf")
-    definition.Refresh(parent, { characters = { { id = "fixture", class = "HUNTER", name = "Hunter", realm = "Realm" } } })
+    definition.Refresh(container, { characters = { { id = "fixture", class = "HUNTER", name = "Hunter", realm = "Realm" } } })
     assert(parent.cards[1].entry.pet.name == "Pet" and not parent.cards[2]:IsShown())
     parent.familySelect.onValueChanged("")
     parent.search:InputText("Stable")
-    definition.Refresh(parent, { characters = { { id = "fixture", class = "HUNTER", name = "Hunter", realm = "Realm" } } })
+    definition.Refresh(container, { characters = { { id = "fixture", class = "HUNTER", name = "Hunter", realm = "Realm" } } })
     assert(parent.cards[1].entry.pet.name == "Stable pet" and not parent.cards[2]:IsShown())
     assert(not parent.cards[1].model:IsShown() and parent.cards[1].model.displayID == nil and parent.cards[1].unknown:IsShown())
     parent.search:InputText("")
@@ -78,7 +84,7 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     for i = 1, 65 do many[i] = { slotID = i + 5, name = "Pet " .. i, family = "Cat", displayID = 100 + i } end
     root.offlinePets.characters.fixture.stable.items = many
     parent.scroll:SetHeight(300)
-    definition.Refresh(parent, { characters = { { id = "fixture", class = "HUNTER", name = "Hunter", realm = "Realm" } } })
+    definition.Refresh(container, { characters = { { id = "fixture", class = "HUNTER", name = "Hunter", realm = "Realm" } } })
     assert(#parent.cards < 30, "visible model pool must stay bounded")
     parent.scroll:SetVerticalScroll(1800)
     assert(parent.cards[1].entry.pet.slotID > 6, "scroll must rebind pooled cards")
@@ -94,22 +100,41 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     local preview = env.CreateFrame("Frame")
     definition.Create(preview, { preview = true })
     definition.Refresh(preview, { preview = true, characters = { { id = "fixture", class = "HUNTER", name = "Hunter", realm = "Realm" } } })
-    assert(parent.headers[1].text:find(preview.lines[2].text, 1, true) == 1 and not preview.businessTabs)
-    local previewCount, previewDetail = false, false
-    for _, line in ipairs(preview.lines) do
-        if line.text and line.text:find("OFFLINE_PET_COUNT", 1, true) then previewCount = true end
-        if line.text and line.text:find("OFFLINE_PET_DETAIL", 1, true) then previewDetail = true end
-    end
-    assert(previewCount and not previewDetail)
+    preview = preview.ybpSurfaces.preview
+    assert(preview.lines[1].text:find("Hunter", 1, true))
+    assert(preview.lines[2].text:find("OFFLINE_GROUP", 1, true))
+    assert(#preview.previewCells >= 2)
+    assert(preview.previewCells[1].entry.pet.name == "Pet")
+    assert(preview.previewCells[2].entry.pet.name == "Stable pet")
+    assert(preview.previewCells[1].model.displayID == 123)
+    assert(preview.previewCells[2].icon:IsShown())
     assert(root.offlinePets.characters.fixture.stable.items[1].name == "Stable pet")
     root.offlinePets.characters.other = ns.OfflinePetSnapshot.Copy(root.offlinePets.characters.fixture)
     root.offlinePets.characters.other.stable.items[1].name = "Other pet"
     local pair = { { id = "fixture", class = "HUNTER", name = "Hunter", realm = "Realm" },
         { id = "other", class = "HUNTER", name = "Other", realm = "Realm" } }
-    definition.Refresh(parent, { characters = pair })
+    definition.Refresh(container, { preview = true, characters = pair })
+    local sharedPreview = container.ybpSurfaces.preview
+    local hunterNames = 0
+    for _, line in ipairs(sharedPreview.lines) do
+        if line:IsShown() and line.text and (line.text:find("Hunter", 1, true) or line.text:find("Other", 1, true)) then hunterNames = hunterNames + 1 end
+    end
+    assert(hunterNames == 2, "preview must show every eligible hunter")
+    local originalPreviewItems = root.offlinePets.characters.fixture.stable.items
+    local previewMany = {}
+    for i = 1, 66 do previewMany[i] = { slotID = i + 5, name = "Preview " .. i, displayID = 100 + i } end
+    root.offlinePets.characters.fixture.stable.items = previewMany
+    sharedPreview.scroll:SetHeight(300)
+    definition.Refresh(container, { preview = true, characters = pair })
+    assert(#sharedPreview.previewCells < 30, "preview must reuse a bounded model pool")
+    sharedPreview.scroll:SetVerticalScroll(500)
+    assert(sharedPreview.previewCells[1].entry.pet.slotID > 6, "preview scroll must show later pets")
+    sharedPreview.scroll:SetVerticalScroll(0)
+    root.offlinePets.characters.fixture.stable.items = originalPreviewItems
+    definition.Refresh(container, { characters = pair })
     assert(#parent.characterSelect.options == 2)
     parent.characterSelect.onValueChanged("other")
-    definition.Refresh(parent, { characters = pair })
+    definition.Refresh(container, { characters = pair })
     local otherVisible = false
     for _, card in ipairs(parent.cards) do
         if card.entry and card.entry.pet.name == "Other pet" then otherVisible = true end
@@ -119,7 +144,7 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     local originalStore = root.offlinePets
     root.offlinePets = "unknown future store"
     assert(page:Start())
-    definition.Refresh(parent, { characters = {} })
+    definition.Refresh(container, { characters = {} })
     assert(parent.headers[1].text == "OFFLINE_STORE_INVALID")
     assert(root.offlinePets == "unknown future store")
     root.offlinePets = originalStore

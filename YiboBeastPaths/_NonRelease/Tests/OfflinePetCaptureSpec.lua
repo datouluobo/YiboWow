@@ -1,5 +1,6 @@
 WOW_PROJECT_ID, WOW_PROJECT_MISTS_CLASSIC, WOW_PROJECT_MAINLINE = 19, 19, 1
-local ns = { YBP_TARGET_OK = true }
+local ns = {}
+assert(loadfile("YiboBeastPaths/Mists/Target.lua"))("YiboBeastPaths", ns)
 assert(loadfile("YiboBeastPaths/Common/OfflinePetSnapshot.lua"))("YiboBeastPaths", ns)
 assert(loadfile("YiboBeastPaths/Common/OfflinePetCapture.lua"))("YiboBeastPaths", ns)
 local target, current, valid, scheduled, notifications = "Mists", "id", true, {}, 0

@@ -102,7 +102,7 @@ local function TryRegister()
     -- Initialize defaults before the early ADDON_LOADED registration so a new
     -- profile's visible page does not depend on PLAYER_LOGIN event ordering.
     if YBP.InitDebugDB then YBP:InitDebugDB() end
-    local addon, err = core:RegisterAddon(ADDON_ID, { requiredAPI = 14, version = "1.10.1" })
+    local addon, err = core:RegisterAddon(ADDON_ID, { requiredAPI = 14, version = "1.11.0" })
     if not addon then unavailableReason = err; return false end
     if not ns.OfflinePetPage then
         local settings, settingsErr = core:RegisterSettingsPanel(ADDON_ID, {
@@ -123,7 +123,7 @@ end
 function YBP:OpenCoreRouteMaintenance()
     if not TryRegister() then PrintUnavailable(); return false end
     if ns.OfflinePetPage then
-        if type(self.OpenOfflinePets) == "function" then return self:OpenOfflinePets("maintenance") end
+        if ns.OpenOfflinePets then return ns.OpenOfflinePets("maintenance") end
         PrintUnavailable(); return false
     end
     return _G.YiboCore.AccountView:ShowSettings("addon-settings:" .. SETTINGS_ID) ~= false

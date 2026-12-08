@@ -242,7 +242,7 @@ function ns.CreateOfflinePetRenderer(core, text)
                 .. "\n\n" .. text("STABLE_DETAIL_CAPTURE", captured) .. "\n\n" .. sourceMap(pet))
         else parent.detail.unknown:Hide(); parent.detail.info:SetText("") end
     end
-    function renderer.Create(parent, context)
+    local function createSurface(parent, context)
         if not (context and context.preview) then
             parent.characterSelect = theme:CreateDropdown(parent, 220, {}, "character")
             parent.characterSelect:SetPoint("TOPLEFT", parent, "TOPLEFT", theme.Geometry.mainInset, -theme.Geometry.mainInset)
@@ -261,9 +261,12 @@ function ns.CreateOfflinePetRenderer(core, text)
         parent.scroll:SetScrollChild(parent.content)
         parent.scroll:BindScrollbarGutter(parent.content)
         parent.lines = {}
-        if not (context and context.preview) then createMain(parent) end
+        if context and context.preview then
+            parent.previewCells = {}
+            parent.scroll:HookScript("OnVerticalScroll", function() if parent.renderVisible then parent.renderVisible() end end)
+        else createMain(parent) end
     end
-    function renderer.Refresh(parent, context, rows, showPets, invalidStore)
+    local function refreshSurface(parent, context, rows, showPets, invalidStore)
         local selected
         if not context.preview and parent.characterSelect then
             local options = {}
@@ -285,72 +288,108 @@ function ns.CreateOfflinePetRenderer(core, text)
             renderMain(parent, context, showPets ~= false and selected or nil, invalidStore)
             return
         end
-        local lines = {}
-        local function add(value, class) lines[#lines + 1] = { text = value, class = class } end
-        local function addGroup(label, group)
-            if type(group) ~= "table" or type(group.items) ~= "table" then
-                add(text("OFFLINE_UNKNOWN", label)); return
-            end
-            local captured = type(group.capturedAt) == "number" and date("%Y-%m-%d %H:%M", group.capturedAt) or "?"
-            add(text("OFFLINE_GROUP", label, captured))
-            if #group.items == 0 then
-                add(text(group.completeness == "unverified" and "OFFLINE_UNKNOWN", label) or text("OFFLINE_EMPTY"))
-            else
-                add(text("OFFLINE_PET_COUNT", tostring(#group.items)))
-            end
-            if context.preview then return end
-            for _, pet in ipairs(group.items) do
-                local name = type(pet.name) == "string" and pet.name ~= "" and pet.name or text("OFFLINE_UNNAMED")
-                local family = type(pet.family) == "string" and pet.family ~= "" and pet.family or text("OFFLINE_PET_FAMILY_UNKNOWN")
-                local level = type(pet.level) == "number" and pet.level > 0 and pet.level < math.huge
-                    and text("OFFLINE_PET_LEVEL", tostring(pet.level)) or text("OFFLINE_PET_LEVEL_UNKNOWN")
-                local icon = pet.icon
-                if type(icon) == "number" and icon > 0 and icon < math.huge and icon % 1 == 0 then
-                    icon = tostring(icon)
-                elseif type(icon) ~= "string" or icon == "" or icon:find("|", 1, true)
-                    or icon:find(":", 1, true) or icon:find("[%c]") then
-                    icon = nil
-                end
-                local prefix = icon and ("|T" .. icon .. ":18:18|t ") or "  "
-                add(prefix .. text("OFFLINE_PET_DETAIL", name, family, level))
-            end
-        end
-        if invalidStore then add(text("OFFLINE_STORE_INVALID"))
-        elseif #rows == 0 then add(text("OFFLINE_NO_DATA")) end
-        local displayed = not context.preview and parent.characterSelect and (selected and { selected } or {}) or rows
-        for _, row in ipairs(displayed) do
-            add(row.name, row.class)
-            if showPets ~= false then
-                local attempt = row.lastAttempt
-                if type(attempt) == "table" and attempt.status == "unavailable" then
-                    local when = type(attempt.at) == "number" and date("%Y-%m-%d %H:%M", attempt.at) or "?"
-                    add(text("OFFLINE_ATTEMPT_UNAVAILABLE", when))
-                end
-                addGroup(text("OFFLINE_ACTIVE"), row.active)
-                addGroup(text("OFFLINE_STABLE"), row.stable)
-            end
-        end
-        local width = core.AccountView:GetScrollSurfaceWidth(context, parent, #lines * 22, 0)
+        local width = core.AccountView:GetScrollSurfaceWidth(context, parent, 1000, 0)
         parent.content:SetWidth(width)
-        for i, value in ipairs(lines) do
-            local line = parent.lines[i]
+        local columns = math.max(1, math.min(5, math.floor((width - 8) / 100)))
+        local cellWidth = math.floor((width - 8) / columns)
+        local entries, headings, y = {}, {}, 0
+        local function heading(value, class)
+            headings[#headings + 1] = { text = value, class = class, y = y }
+            y = y + 22
+        end
+        local function group(label, data)
+            if not data then heading(text("OFFLINE_UNKNOWN", label)); return end
+            local captured = type(data.capturedAt) == "number" and date("%Y-%m-%d %H:%M", data.capturedAt) or "?"
+            heading(text("OFFLINE_GROUP", label, captured))
+            if #data.items == 0 then
+                heading(data.completeness == "complete" and text("OFFLINE_EMPTY") or text("OFFLINE_UNKNOWN", label))
+                return
+            end
+            for index, pet in ipairs(data.items) do
+                entries[#entries + 1] = { pet = pet, x = ((index - 1) % columns) * cellWidth,
+                    y = y + math.floor((index - 1) / columns) * 92 }
+            end
+            y = y + math.ceil(#data.items / columns) * 92
+        end
+        if invalidStore then heading(text("OFFLINE_STORE_INVALID"))
+        elseif #rows == 0 then heading(text("OFFLINE_NO_DATA")) end
+        for _, row in ipairs(rows) do
+            heading(row.name, row.class)
+            if showPets ~= false then
+                if row.lastAttempt and row.lastAttempt.status == "unavailable" then
+                    local when = type(row.lastAttempt.at) == "number" and date("%Y-%m-%d %H:%M", row.lastAttempt.at) or "?"
+                    heading(text("OFFLINE_ATTEMPT_UNAVAILABLE", when))
+                end
+                group(text("OFFLINE_ACTIVE"), row.active)
+                group(text("OFFLINE_STABLE"), row.stable)
+            end
+        end
+        for index, item in ipairs(headings) do
+            local line = parent.lines[index]
             if not line then
                 line = theme:CreateText(parent.content, theme.Font.body, theme.Colors.text, "LEFT")
-                parent.lines[i] = line
+                parent.lines[index] = line
             end
-            line:ClearAllPoints(); line:SetPoint("TOPLEFT", 8, -(i - 1) * 22)
-            line:SetWidth(math.max(1, width - 16)); line:SetText(value.text)
-            line:SetTextColor(theme:GetCharacterNameColor(value.class)); line:Show()
+            line:ClearAllPoints(); line:SetPoint("TOPLEFT", 4, -item.y)
+            line:SetWidth(width - 8); line:SetText(item.text)
+            line:SetTextColor(theme:GetCharacterNameColor(item.class)); line:Show()
         end
-        for i = #lines + 1, #parent.lines do parent.lines[i]:Hide() end
-        local height = math.max(1, #lines * 22)
-        parent.content:SetHeight(height); parent.scroll:SetContentHeight(height)
+        for index = #headings + 1, #parent.lines do parent.lines[index]:Hide() end
+        parent.content:SetHeight(math.max(1, y)); parent.scroll:SetContentHeight(y)
+        parent.renderVisible = function()
+            local offset, viewport = parent.scroll:GetVerticalScroll() or 0, parent.scroll:GetHeight() or 0
+            if viewport < 1 then viewport = 400 end
+            local used = 0
+            for _, entry in ipairs(entries) do
+                if entry.y + 92 >= offset - 92 and entry.y <= offset + viewport + 92 then
+                    used = used + 1
+                    local cell = parent.previewCells[used]
+                    if not cell then
+                        cell = CreateFrame("Frame", nil, parent.content)
+                        cell.model = makeModel(cell)
+                        if cell.model then cell.model:SetPoint("TOPLEFT", 2, -2); cell.model:SetPoint("BOTTOMRIGHT", -2, 22) end
+                        cell.unknown = theme:CreateText(cell, theme.Font.assist, theme.Colors.muted, "CENTER")
+                        cell.unknown:SetPoint("CENTER", cell, "CENTER", 0, 10)
+                        cell.unknown:SetText(text("STABLE_APPEARANCE_UNKNOWN"))
+                        cell.icon = cell:CreateTexture(nil, "ARTWORK")
+                        cell.icon:SetSize(36, 36); cell.icon:SetPoint("CENTER", cell, "CENTER", 0, 10)
+                        cell.name = theme:CreateText(cell, theme.Font.assist, theme.Colors.text, "CENTER")
+                        cell.name:SetPoint("BOTTOMLEFT", 2, 2); cell.name:SetPoint("BOTTOMRIGHT", -2, 2)
+                        parent.previewCells[used] = cell
+                    end
+                    cell.entry = entry
+                    cell:ClearAllPoints(); cell:SetPoint("TOPLEFT", entry.x + 4, -entry.y)
+                    cell:SetSize(cellWidth, 90); cell.name:SetText(petName(entry.pet))
+                    setModel(cell.model, cell.unknown, entry.pet, cell.icon); cell:Show()
+                end
+            end
+            for index = used + 1, #parent.previewCells do parent.previewCells[index]:Hide() end
+        end
+        parent.renderVisible()
+
+    end
+    function renderer.Create(parent, context)
+        parent.ybpSurfaces = {}
+    end
+    function renderer.Refresh(parent, context, rows, showPets, invalidStore)
+        local mode = context.preview and "preview" or "main"
+        local surface = parent.ybpSurfaces[mode]
+        if not surface then
+            surface = CreateFrame("Frame", nil, parent)
+            surface:SetAllPoints(parent)
+            createSurface(surface, context)
+            parent.ybpSurfaces[mode] = surface
+        end
+        for key, other in pairs(parent.ybpSurfaces) do
+            other:SetShown(key == mode)
+        end
+        refreshSurface(surface, context, rows, showPets, invalidStore)
     end
     function renderer.GetSurfaceMetrics(context)
         local count = #(context.characters or {})
         return { minContentWidth = context.preview and 320 or 440, naturalContentWidth = context.preview and 540 or 1100,
-            minContentHeight = context.preview and 120 or 400, naturalContentHeight = context.preview and 300 or 720,
-            scrollContentHeight = count * 88, scrollFixedHeight = 30 }
+            minContentHeight = context.preview and 120 or 400, naturalContentHeight = context.preview and 420 or 720,
+            scrollContentHeight = context.preview and 420 or count * 88, scrollFixedHeight = 30 }
     end
     return renderer
 end

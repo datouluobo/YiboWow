@@ -4,7 +4,7 @@ if not ns.YBP_TARGET_OK then return end
 -- Candidate bounds depend on the native UI and may be modified by other UI
 -- addons. An observation is never treated as complete without new evidence.
 ns.ReadOfflinePets = function()
-    if not (_G.WOW_PROJECT_MISTS_CLASSIC and _G.WOW_PROJECT_ID == _G.WOW_PROJECT_MISTS_CLASSIC) then
+    if not ns.IsExpectedClient() then
         return nil, "wrong-target"
     end
     local a, slots, pages = _G.NUM_PET_ACTIVE_SLOTS, _G.NUM_PET_STABLE_SLOTS, _G.NUM_PET_STABLE_PAGES

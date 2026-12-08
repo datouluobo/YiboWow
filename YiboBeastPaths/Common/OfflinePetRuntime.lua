@@ -1,46 +1,43 @@
 local addonName, ns = ...
-if not ns.YBP_TARGET_OK then return end
+if not ns.YBP_TARGET_OK or ns.OpenOfflinePets then return end
 
 local owner = "YiboBeastPaths"
 local frame = CreateFrame("Frame")
 local integration, integrationCore, waitingCore, lastReason, capture
+local savedVariablesLoaded
 local stableOpen, updatePending, stableGeneration = false, false, 0
 local function Ready() end
 
-local function CorrectTarget()
-    return (ns.YBP_TARGET == "Retail" and type(_G.WOW_PROJECT_MAINLINE) == "number"
-            and _G.WOW_PROJECT_ID == _G.WOW_PROJECT_MAINLINE)
-        or (ns.YBP_TARGET == "Mists" and type(_G.WOW_PROJECT_MISTS_CLASSIC) == "number"
-            and _G.WOW_PROJECT_ID == _G.WOW_PROJECT_MISTS_CLASSIC)
-end
-
 local function Start()
-    if not ns.YBP_TARGET_OK or not CorrectTarget() then return false end
+    if not ns.IsExpectedClient() then return false end
+    if not savedVariablesLoaded then lastReason = "not-ready"; return false end
     local core = _G.YiboCore
     local ready, reason = ns.CheckOfflinePetCore(core)
     if not ready then lastReason = reason; return false end
-    if not (ns.RegisterLocale(core) and _G.YiboBeastPaths and _G.YiboBeastPaths.db) then
+    if not ns.RegisterLocale(core) then
         lastReason = "not-ready"; return false
     end
-    local root = _G.YiboBeastPaths.db
+    -- Keep the existing SavedVariables root and offlinePets schema for both clients.
+    if _G.YiboBeastPathsDB == nil then _G.YiboBeastPathsDB = {} end
+    local root = _G.YiboBeastPathsDB
     local valid, err = ns.OfflinePetSnapshot.CheckStore(root, ns.YBP_TARGET)
     if not valid and err ~= "invalid-store" then lastReason = err; return false end
-    if not core:RegisterAddon(owner, { requiredAPI = 14, version = "1.10.1" }) then
-        lastReason = "upgrade"; return false
-    end
     if not integration or integrationCore ~= core then
+        if not core:RegisterAddon(owner, { requiredAPI = 14, version = "1.11.0" }) then
+            lastReason = "upgrade"; return false
+        end
         local function text(key, ...) return core.Locale:Get(owner, key, ...) end
         integrationCore = core
         integration = ns.OfflinePetPage.New(core, root, ns.YBP_TARGET,
             ns.CreateOfflinePetRenderer(core, text), text,
             function() if capture then capture:Invalidate() end end)
         ns.IsUnifiedPageReady = function()
-            return CorrectTarget() and _G.YiboCore == core and integration.active
+            return ns.IsExpectedClient() and _G.YiboCore == core and integration.active
                 and ns.CheckOfflinePetCore(core) == true
         end
         capture = ns.OfflinePetCapture.New({
             target = ns.YBP_TARGET,
-            Root = function() return _G.YiboBeastPaths and _G.YiboBeastPaths.db end,
+            Root = function() return root end,
             Now = function() return type(_G.time) == "function" and _G.time() or nil end,
             Read = function() return ns.ReadOfflinePets() end,
             SaveObservations = true,
@@ -50,8 +47,8 @@ local function Start()
             end,
             Notify = function() core.AccountView:NotifyPageChanged("yibo-beastpaths-offline-pets") end,
             Valid = function(id)
-                if not stableOpen or not CorrectTarget() or _G.YiboCore ~= core or not integration.active
-                    or not _G.YiboBeastPaths or _G.YiboBeastPaths.db ~= root
+                if not stableOpen or not ns.IsExpectedClient() or _G.YiboCore ~= core or not integration.active
+                    or _G.YiboBeastPathsDB ~= root
                     or not ns.CheckOfflinePetCore(core) then return false end
                 local _, class = UnitClass("player")
                 return class == "HUNTER" and core.Characters:GetCurrentID() == id
@@ -67,7 +64,7 @@ local function Start()
 end
 
 local function AttemptStableRead()
-    if not stableOpen or not CorrectTarget() or not Start() then return end
+    if not stableOpen or not Start() then return end
     local _, class = UnitClass("player")
     local characterID = integrationCore.Characters:GetCurrentID()
     if class == "HUNTER" and type(characterID) == "string" and characterID ~= "" then
@@ -93,7 +90,7 @@ local function QueueStableUpdate()
     if not ok then updatePending = false end
 end
 
-function _G.YiboBeastPaths:OpenOfflinePets(tab)
+function ns.OpenOfflinePets(tab)
     if Start() then
         if tab == "maintenance" then
             return integrationCore.AccountView:ShowSettings("yibo-beastpaths-offline-pets") ~= false
@@ -117,6 +114,7 @@ local function Watch()
 end
 
 frame:SetScript("OnEvent", function(_, event, name)
+    if event == "ADDON_LOADED" and name == addonName then savedVariablesLoaded = true end
     if event == "PLAYER_LOGIN" or (event == "ADDON_LOADED" and (name == addonName or name == "YiboCore")) then
         local wasActive = integration and integration.active
         if not Start() then Watch()

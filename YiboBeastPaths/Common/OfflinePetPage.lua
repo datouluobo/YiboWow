@@ -43,6 +43,7 @@ end
 function Page.New(core, root, target, renderer, text, invalidateCapture)
     local self = { active = false, cleanupRegistered = false, pageRegistered = false, entryRegistered = false }
     local owner, pageID = "YiboBeastPaths", "yibo-beastpaths-offline-pets"
+    local icon = "Interface\\AddOns\\YiboBeastPaths\\Media\\YiboBeastPathsIcon"
     local settingsPanel = ns.CreateMaintenanceSettingsPanel
     local function admitted(character)
         return #Page.Eligible(root, target, { character }) == 1
@@ -75,7 +76,7 @@ function Page.New(core, root, target, renderer, text, invalidateCapture)
         end
         if not self.pageRegistered then
             local page, err = core.AccountView:RegisterPage(owner, {
-                id = pageID, title = text(settingsPanel and "TITLE" or "OFFLINE_TITLE"), defaultEnabled = true,
+                id = pageID, title = text(settingsPanel and "TITLE" or "OFFLINE_TITLE"), icon = icon, defaultEnabled = true,
                 settings = settingsPanel and { CreateSettingsPanel = settingsPanel } or nil,
                 previewEnabled = true, scope = { mode = "realms" },
                 HasCharacterSnapshot = admitted,
@@ -118,7 +119,7 @@ function Page.New(core, root, target, renderer, text, invalidateCapture)
         end
         if not self.entryRegistered then
             local entry, err = core.Entry:RegisterBusinessEntry(owner, {
-                id = "ybp-offline-pets", pageID = pageID, text = text("OFFLINE_TITLE"),
+                id = "ybp-offline-pets", pageID = pageID, text = text("OFFLINE_TITLE"), icon = icon,
                 defaultChannels = { minimap = false, broker = false, builtinBar = false },
             })
             if not entry then

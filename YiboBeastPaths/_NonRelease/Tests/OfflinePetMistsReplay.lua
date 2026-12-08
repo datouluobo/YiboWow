@@ -30,7 +30,8 @@ C_PlayerInfo = { GetPetStableCreatureDisplayInfoID = function(index)
     local slot = sample.slots[index]
     return slot and slot.display and slot.display.values and slot.display.values[1]
 end }
-local ns = { YBP_TARGET_OK = true }
+local ns = {}
+assert(loadfile("YiboBeastPaths/Mists/Target.lua"))("YiboBeastPaths", ns)
 assert(loadfile("YiboBeastPaths/Mists/OfflinePetReader.lua"))("YiboBeastPaths", ns)
 local candidate, state = ns.ReadOfflinePets()
 if not candidate then

@@ -30,7 +30,7 @@ end
 
 -- Candidate reads cannot prove completeness; retain only scalar business fields.
 ns.ReadOfflinePets = function()
-    if not (_G.WOW_PROJECT_MAINLINE and _G.WOW_PROJECT_ID == _G.WOW_PROJECT_MAINLINE) then
+    if not ns.IsExpectedClient() then
         return nil, "wrong-target"
     end
     local api = _G.C_StableInfo or {}
