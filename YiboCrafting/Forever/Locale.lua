@@ -71,7 +71,7 @@ Core.Locale:Register("YiboCrafting", "en", {
     ["FOREVER.RECIPE_SKILL_GRANT"] = "Learned when this profession reaches skill %d",
     ["FOREVER.RECIPE_REPUTATION_VENDOR"] = "Sold by  %s (%s, %s), %d × %s",
     ["FOREVER.RECIPE_TRAINER_SOURCE"] = "Learning source: profession trainer",
-    ["FOREVER.RECIPE_TRAINER_HINT"] = "Learning source: profession trainer (needs review)",
+    ["FOREVER.RECIPE_TRAINER_HINT"] = "Possible source: profession trainer (needs review)",
     ["FOREVER.RECIPE_VENDOR_LOCATION"] = "%s - %s",
     ["FOREVER.RECIPE_VENDOR_MAP_UNKNOWN"] = "Map unconfirmed",
     ["FOREVER.RECIPE_VENDOR_NAME_UNKNOWN"] = "Vendor name unconfirmed (ID %d)",

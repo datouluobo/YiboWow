@@ -62,7 +62,7 @@ function Integration:Initialize()
     local registered, errorMessage = Core:RegisterAddon(Addon.NAME, { version = Addon.VERSION, requiredAPI = 13 })
     if not registered then Addon:NotifyIssue("core-register", Addon:T("CORE.REGISTER_FAILED", tostring(errorMessage))); return true end
     local panel, panelError = Core:RegisterSettingsPanel(Addon.NAME, {
-        id = Addon.NAME, title = Addon:T("SETTINGS.TITLE"), description = Addon:T("SETTINGS.DESCRIPTION"),
+        id = Addon.NAME, title = Addon:T("SETTINGS.TITLE"),
         icon = "Interface\\AddOns\\YiboAutoOpen\\Media\\YiboAutoOpenIcon",
         CreateSettingsPanel = function(parent, host) return Addon.Settings:CreatePanel(parent, host) end,
     })

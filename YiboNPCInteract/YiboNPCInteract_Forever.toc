@@ -6,7 +6,7 @@
 ## Notes-zhCN: NPC交互助手。管理账号和角色任务规则，在接取前提示命中任务。
 ## Notes-zhTW: NPC互動助手。管理帳號和角色任務規則，在接取前提示命中任務。
 ## Author: Reasonix
-## Version: 1.0.3
+## Version: 1.0.4
 ## IconTexture: Interface\AddOns\YiboNPCInteract\Media\YiboNPCInteractIcon-128
 ## SavedVariables: YiboNPCInteractForeverDB
 ## RequiredDeps: YiboCore

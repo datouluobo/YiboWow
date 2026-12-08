@@ -218,7 +218,7 @@ local function RegisterResources(Core)
         ["OFFLINE_CORE_UPGRADE"] = "Offline Stable requires an updated YiboCore.",
         ["OFFLINE_CORE_NOT_READY"] = "YiboCore is not ready. Offline Stable will retry when it is ready.",
         ["OFFLINE_STORE_INVALID"] = "Offline Stable data is not recognized. Existing data is preserved and reading has stopped.",
-        ["OFFLINE_ATTEMPT_UNVERIFIED"] = "The latest read (%s) could not be verified; showing the previous snapshot.",
+        ["OFFLINE_ATTEMPT_UNVERIFIED"] = "The latest read (%s) was not confirmed complete; showing the previous snapshot.",
         ["OFFLINE_ATTEMPT_UNAVAILABLE"] = "The latest read (%s) was unavailable; showing the previous snapshot.",
         ["CORE_NOT_READY"] = "YiboCore is not ready. Try route maintenance again shortly.",
         ["MAINTENANCE_UNAVAILABLE"] = "Route maintenance is unavailable.",

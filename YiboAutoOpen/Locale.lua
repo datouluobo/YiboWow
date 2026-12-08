@@ -46,7 +46,7 @@ local function Register(Core)
         ["ITEM.DROP_REQUIRED"] = "请从背包拖动物品到这里。",
         ["ITEM.EXISTS"] = "该物品已在目录中。",
         ["ITEM.EXISTS_MANUAL"] = "该物品已在目录中，但受游戏限制不会自动开启，请手动右键。",
-        ["ITEM.MANUAL"] = " · 仅手动开启（不会自动开启）",
+        ["ITEM.MANUAL"] = " · 仅手动开启",
         ["ITEM.MANUAL_SUFFIX"] = "：已在目录中，但受游戏限制不会自动开启，请手动右键。",
         ["ITEM.NOT_FOUND"] = "未找到物品，请使用物品链接或 ID。",
         ["ITEM.REMOVED"] = "已从目录删除：",
@@ -105,7 +105,7 @@ local function Register(Core)
         ["STATUS.SUMMARY"] = "当前状态：%s · 背包目录物品 %d 项 · 本次登录隔离 %d 项",
         ["TOOLTIP.NAMES"] = "重新请求目录物品名称。",
         ["TOOLTIP.PAUSE"] = "暂停后保留开包目录和设置。",
-        ["TOOLTIP.PAUSED"] = "自动开包已暂停，点击后重新扫描背包。",
+        ["TOOLTIP.PAUSED"] = "恢复自动开包并重新扫描背包。",
         ["TOOLTIP.REFRESH"] = "刷新目录",
         ["TOOLTIP.RETRY"] = "同时清除本次登录的失败隔离并重新扫描背包。",
     })
@@ -213,7 +213,7 @@ local function Register(Core)
         ["STATUS.SUMMARY"] = "Status: %s · %d catalog items in bags · %d quarantined this session",
         ["TOOLTIP.NAMES"] = "Request catalog item names again.",
         ["TOOLTIP.PAUSE"] = "Pausing keeps your opening catalog and settings.",
-        ["TOOLTIP.PAUSED"] = "Auto opening is paused. Click to scan your bags again.",
+        ["TOOLTIP.PAUSED"] = "Resume auto opening and rescan bags.",
         ["TOOLTIP.REFRESH"] = "Refresh catalog",
         ["TOOLTIP.RETRY"] = "Clear session failure quarantine and rescan bags.",
     })

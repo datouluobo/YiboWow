@@ -663,7 +663,7 @@ function UI:Initialize()
             return (character.level or 0)>=90 and (Addon.runtime.snapshotsByCharacter[character.id] or (store and store.snapshot))~=nil
         end,
         GetEligibleCharacters=function(characters) return UI:GetEligibleCharacters(characters) end,
-        settings={title=Addon:T("PAGE.TITLE"), description=Addon:T("PAGE.SETTINGS_DESCRIPTION"), CreateSettingsPanel=function(parent,host)
+        settings={title=Addon:T("PAGE.TITLE"), CreateSettingsPanel=function(parent,host)
             local section = parent.legendarySettingsSection
             if not section then
                 section = host.createSection(parent, Addon:T("PAGE.SETTINGS_SECTION"), parent:GetWidth(), 70)

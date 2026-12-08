@@ -92,7 +92,7 @@ function Integration:Initialize()
         },
         HasCharacterSnapshot = function(character) return Addon.Snapshot:GetCharacter(character.id) ~= nil end,
         GetEligibleCharacters = function(characters) local result = {}; for _, c in ipairs(characters or {}) do if Addon.Snapshot:GetCharacter(c.id) then result[#result + 1] = c end end; return result end,
-        settings = { title = Addon:T("PAGE.TITLE"), description = Addon:T("PAGE.SETTINGS_DESCRIPTION"), CreateSettingsPanel = function(parent, context) return Addon.Settings:CreatePanel(parent, context) end },
+        settings = { title = Addon:T("PAGE.TITLE"), CreateSettingsPanel = function(parent, context) return Addon.Settings:CreatePanel(parent, context) end },
         Create = Addon.AccountPage.Create, Refresh = Addon.AccountPage.Refresh,
         GetSurfaceMetrics = Addon.AccountPage.GetSurfaceMetrics,
         GetHoverMetrics = Addon.AccountPage.GetHoverMetrics,

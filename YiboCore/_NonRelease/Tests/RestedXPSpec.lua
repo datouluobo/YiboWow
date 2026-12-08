@@ -637,7 +637,7 @@ do
     c.Locale.language = "zh"
     local descriptor = c.Rested:Describe(offline)
     tooltip = table.concat(field.GetTooltip(descriptor, offline), "\n")
-    Check(tooltip:find("记录时剩余 28:55（离线暂停计时）", 1, true), "two hours offline do not consume the saved cooldown")
+    Check(tooltip:find("记录时剩余 28:55", 1, true), "offline tooltip preserves the remaining time at logout")
     live.tent = false
     live.now = e.NOW
     local _, relogged = Login("Forever", saved, live)

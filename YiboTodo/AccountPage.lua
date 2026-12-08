@@ -63,12 +63,13 @@ local function Release(pool, from)
 end
 
 local function ProjectTooltip(project)
-    local lines = { { kind = "pair", label = Addon:T("TOOLTIP.STATUS"), value = project.statusText or StatusText(project.state) or Addon:T("STATUS.INVALID") } }
-    if project.state == "actionable" then
+    local status = project.statusText or StatusText(project.state) or Addon:T("STATUS.INVALID")
+    local lines = { { kind = "pair", label = Addon:T("TOOLTIP.STATUS"), value = status } }
+    if project.state == "actionable" and status ~= Addon:T("STATUS.ACTIONABLE") and status ~= Addon:T("TOOLTIP.READY_NOW") then
         lines[#lines + 1] = { kind = "text", text = Addon:T("TOOLTIP.READY_NOW") }
     elseif project.state == "cooldown" then
         lines[#lines + 1] = { kind = "text", text = Addon:T("TOOLTIP.COOLDOWN") }
-    elseif project.state == "completed" then
+    elseif project.state == "completed" and status ~= Addon:T("STATUS.COMPLETED") and status ~= Addon:T("TOOLTIP.CYCLE_DONE") then
         lines[#lines + 1] = { kind = "text", text = Addon:T("TOOLTIP.CYCLE_DONE") }
     elseif project.state == "ready-to-turn-in" or project.state == "in-progress" then
         lines[#lines + 1] = { kind = "text", text = Addon:T("TOOLTIP.RETURN_TURN_IN") }

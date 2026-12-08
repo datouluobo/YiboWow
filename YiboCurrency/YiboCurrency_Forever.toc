@@ -5,7 +5,7 @@
 ## Notes: Current character money snapshot. Requires YiboCore API13.
 ## Notes-zhCN: 当前角色金币只读快照，需要 YiboCore API13。
 ## Author: YiboSoft
-## Version: 0.2.3
+## Version: 0.2.4
 ## IconTexture: Interface\AddOns\YiboCurrency\Media\YiboCurrencyIcon-128
 ## SavedVariables: YiboCurrencyForeverDB
 ## RequiredDeps: YiboCore

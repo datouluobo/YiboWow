@@ -3,7 +3,7 @@ local Core = _G.YiboCore
 Core.Locale:Register("YiboAltoBoss", "zh", {
     ["FOREVER.TITLE"] = "首领追踪",
     ["FOREVER.NPC_HINT"] = "输入 NPC ID。击杀标记由玩家手动添加和撤销。",
-    ["FOREVER.CUSTOM_EMPTY"] = "输入 NPC ID 添加。点击列表中的目标可填入 ID。",
+    ["FOREVER.CUSTOM_EMPTY"] = "点击列表中的目标可填入 ID。",
     ["FOREVER.ADD_TARGETS"] = "在设置中按 NPC ID 添加自定义目标。",
     ["FOREVER.NO_CHARACTERS"] = "当前范围没有可显示的角色记录。",
     ["FOREVER.NO_INSTANCE_DATA"] = "尚无已采集的副本进度。",
@@ -22,7 +22,7 @@ Core.Locale:Register("YiboAltoBoss", "zh", {
 Core.Locale:Register("YiboAltoBoss", "en", {
     ["FOREVER.TITLE"] = "AltoBoss",
     ["FOREVER.NPC_HINT"] = "Enter an NPC ID. Kill marks are added and cleared manually.",
-    ["FOREVER.CUSTOM_EMPTY"] = "Enter an NPC ID to add a target. Select a listed target to fill its ID.",
+    ["FOREVER.CUSTOM_EMPTY"] = "Select a listed target to fill its ID.",
     ["FOREVER.ADD_TARGETS"] = "Add custom targets by NPC ID in Settings.",
     ["FOREVER.NO_CHARACTERS"] = "There are no character records in this scope.",
     ["FOREVER.NO_INSTANCE_DATA"] = "No instance progress has been collected.",

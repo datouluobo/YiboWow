@@ -1,5 +1,5 @@
 local Addon = _G.YiboAutoOpen
-Addon.VERSION = "0.1.4"
+Addon.VERSION = "0.1.5"
 Addon.REQUIRED_CORE_API = 13
 Addon.Target = { id = "Forever", savedVariable = "YiboAutoOpenForeverDB", requireCore = true,
     supported = type(WOW_PROJECT_CAMELOT) == "number" and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT,

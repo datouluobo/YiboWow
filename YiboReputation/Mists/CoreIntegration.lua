@@ -77,7 +77,6 @@ function Integration:Initialize()
     ShowScopeBar = function() return true end,
     settings = {
         title = Addon:T("PAGE.TITLE"),
-        description = Addon:T("PAGE.DESCRIPTION"),
         CreateSettingsPanel = function(parent, context) return Addon:CreateSettingsPanel(parent, context) end,
     },
  })

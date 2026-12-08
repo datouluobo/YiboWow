@@ -2,7 +2,6 @@ if _G.YAB and _G.YAB.CoreReady == false then return end
 local Core = _G.YiboCore
 local YAB = _G.YAB
 local addonTitle = _G.YiboCore.Locale:Get("YiboAltoBoss", "UI.BOSS_TRACKER")
-local addonDescription = _G.YiboCore.Locale:Get("YiboAltoBoss", "UI.BOSS_TRACKER_OWNS_BOSS_KILLS_PHASE_OBSERVATIONS_RESPAWN_SAMPLES_AND_CUST")
 local characterRecordLabel = _G.YiboCore.Locale:Get("YiboAltoBoss", "UI.BOSS_TRACKER_CHARACTER_RECORDS")
 
 -- AltoBoss 的账号视图、预览和可选入口均由 YiboCore 承载；此处只保留业务数据适配。
@@ -251,7 +250,6 @@ function Integration:Initialize()
         defaultEnabled = true,
         settings = {
             title = addonTitle,
-            description = addonDescription,
             CreateSettingsPanel = function(parent, context)
                 if YAB.CreateCoreSettingsPanel then
                     return YAB.CreateCoreSettingsPanel(parent, context)

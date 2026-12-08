@@ -64,7 +64,7 @@ function Integration:Initialize()
             for _, character in ipairs(characters or {}) do if Addon.Snapshot:GetCharacter(character.id) then result[#result + 1] = character end end
             return result
         end,
-        settings = { title = Addon:T("UI.CHARACTER_BUILDS"), description = Addon:T("UI.CORE_MANAGES_PAGES_ENTRIES_CHARACTER_SCOPE_AND_PREVIEW_FIELDS_YIBOBUILDS_OW") },
+        settings = { title = Addon:T("UI.CHARACTER_BUILDS") },
         fields = Addon.AccountPage:GetFields(),
         GetPreviewFieldDefinitions = function() return Addon.AccountPage:GetPreviewFieldDefinitions() end,
         GetPreviewFields = function() return Core.Defaults:Copy(Addon:GetSettings().previewColumns) end,

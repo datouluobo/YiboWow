@@ -142,7 +142,7 @@ local function buildCalibrate(theme, tab)
         button.preset = key
     end
 
-    group = addGroup(theme, tab, T("WORLD_ROUTE"), T("WORLD_NOTE"))
+    group = addGroup(theme, tab, T("WORLD_ROUTE"))
     addPair(theme, group, T("LEFT"), T("RIGHT"), "offsetX")
     addPair(theme, group, T("UP"), T("DOWN"), "offsetY")
     addPair(theme, group, T("SMALLER"), T("LARGER"), "scale")
@@ -153,12 +153,12 @@ local function buildCalibrate(theme, tab)
     addButton(theme, group, T("FADE"), function() current(function(id) YBP:AdjustDebugValue(id, "opacity", -0.05) end) end)
     addButton(theme, group, T("OPAQUE"), function() current(function(id) YBP:AdjustDebugValue(id, "opacity", 0.05) end) end)
 
-    group = addGroup(theme, tab, T("START_NODE"), T("START_NOTE"))
+    group = addGroup(theme, tab, T("START_NODE"))
     addPair(theme, group, T("NODE_LEFT"), T("NODE_RIGHT"), "nodeX")
     addPair(theme, group, T("NODE_UP"), T("NODE_DOWN"), "nodeY")
     addPair(theme, group, T("NODE_SMALL"), T("NODE_LARGE"), "nodeScale")
 
-    group = addGroup(theme, tab, T("MINIMAP_ROUTE"), T("MINIMAP_NOTE"))
+    group = addGroup(theme, tab, T("MINIMAP_ROUTE"))
     addPair(theme, group, T("MM_LEFT"), T("MM_RIGHT"), "mmX")
     addPair(theme, group, T("MM_UP"), T("MM_DOWN"), "mmY")
     addPair(theme, group, T("MM_SMALL"), T("MM_LARGE"), "mmScale")
@@ -260,7 +260,7 @@ local function buildFootprints(theme, tab)
             confirm(T("CLEAR_CONFIRM"), function(id) YBP:ClearFootprintAnchors(id) end)
         end
     end, "danger")
-    group = addGroup(theme, tab, T("FOOTPRINT_LIST"), T("FOOTPRINT_NOTE"))
+    group = addGroup(theme, tab, T("FOOTPRINT_LIST"))
     tab.rows = {}
     for i = 1, 6 do
         local row = CreateFrame("Frame", nil, group.frame, "BackdropTemplate")

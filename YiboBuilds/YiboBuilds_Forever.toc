@@ -5,7 +5,7 @@
 ## Notes: Read-only equipment and invested talent snapshots for the current character. Requires YiboCore API15.
 ## Notes-zhCN: 当前角色装备与已投入天赋只读快照，需要 YiboCore API15。
 ## Author: YiboSoft
-## Version: 0.3.5
+## Version: 0.3.6
 ## IconTexture: Interface\AddOns\YiboBuilds\Media\YiboBuildsIcon-128
 ## SavedVariables: YiboBuildsForeverDB
 ## RequiredDeps: YiboCore

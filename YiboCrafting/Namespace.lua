@@ -1,5 +1,5 @@
 local Addon = {}
 _G.YiboCrafting = Addon
 Addon.NAME = "YiboCrafting"
-Addon.VERSION = "1.3.4"
+Addon.VERSION = "1.3.5"
 Addon.CLIENT_SUPPORTED = type(WOW_PROJECT_MISTS_CLASSIC) == "number" and WOW_PROJECT_ID == WOW_PROJECT_MISTS_CLASSIC

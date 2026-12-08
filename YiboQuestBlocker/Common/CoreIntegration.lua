@@ -88,7 +88,7 @@ function Integration:Initialize()
         SetPreviewFieldVisible = SetPreviewField,
         defaultEnabled = true,
         settings = {
-            title = YQB.T("PAGE.TITLE"), description = YQB.T("PAGE.DESCRIPTION"),
+            title = YQB.T("PAGE.TITLE"),
             CreateSettingsPanel = function(parent, context) return YQB.CreateSettingsPanel(parent, context) end,
         },
         Create = YQB.AccountPage.Create,

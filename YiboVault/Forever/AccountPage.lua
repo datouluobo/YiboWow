@@ -592,7 +592,6 @@ function Page:Register()
         end,
         settings = {
             title = Addon:T("TEXT.ITEM_OVERVIEW_70B215"),
-            description = Addon:T("TEXT.VAULT_ITEM_TOOLTIP_AND_CACHE_SETTINGS_03FFD9"),
             CreateSettingsPanel = function(parent, context) return Addon.Settings:CreatePanel(parent, context) end,
         },
         Create = function(parent) Page:Create(parent) end, Refresh = function(parent, context) Page:Refresh(parent, context) end,

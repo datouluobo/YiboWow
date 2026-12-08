@@ -92,11 +92,26 @@ def audit(addons: list[str]) -> dict:
               'unknownKeys': [], 'hardcoded': [], 'layoutReview': [], 'exceptions': [],
               'addons': {}, 'catalogReview': []}
     catalogs = {'YiboCore': {'zh': zh, 'en': en}}
+    # Settings resources are registered separately but loaded by every Core target.
+    for owner, language, body, _, _ in registrations((ROOT / 'YiboCore/Locales/SettingsLocale.lua').read_text(encoding='utf-8-sig')):
+        target = catalogs[owner][language]
+        for entry in ENTRY.finditer(body):
+            key, literal = entry.groups()
+            if key in target: result['duplicateKeys'].append(owner + ':' + key)
+            target[key] = json.loads(literal)
+    result['resources'] = len(zh)
+    result['missingEnglish'] = sorted(set(zh) - set(en))
+    result['extraEnglish'] = sorted(set(en) - set(zh))
     # Business catalogs use the same explicit registration contract. Dynamic
     # registrations remain covered by the runtime probe, not guessed here.
     for name in addons:
         if name == 'YiboCore':
             continue
+        registered = {}
+        toc_files = [set(shipped_paths) for shipped_paths in (
+            {toc.parent / line.strip().replace('\\', '/') for line in toc.read_text(encoding='utf-8-sig').splitlines()
+             if line.strip() and not line.strip().startswith('#') and line.strip().lower().endswith('.lua')}
+            for toc in (ROOT / name).glob('*.toc'))]
         for file in shipped(ROOT / name):
             if not file.exists():
                 continue
@@ -106,8 +121,22 @@ def audit(addons: list[str]) -> dict:
                 target = catalogs.setdefault(owner, {}).setdefault(language, {})
                 for entry in ENTRY.finditer(body):
                     key, literal = entry.groups()
-                    if key in target: result['duplicateKeys'].append(owner + ':' + key)
+                    previous = registered.setdefault((owner, language, key), [])
+                    if any(any(old in files and file in files for files in toc_files) for old in previous):
+                        result['duplicateKeys'].append(owner + ':' + key)
+                    previous.append(file)
                     target[key] = json.loads(literal)
+            # Some catalogs register local zh/en tables rather than inline tables.
+            for language in ('zh', 'en'):
+                if not re.search(r'Core\.Locale:Register\(\s*"' + re.escape(name) + r'"\s*,\s*"' + language + r'"\s*,\s*' + language + r'\s*\)', masked):
+                    continue
+                table = re.search(r'local\s+' + language + r'\s*=\s*\{(.*?)\n\}', masked, re.S)
+                if table:
+                    target = catalogs.setdefault(name, {}).setdefault(language, {})
+                    for entry in ENTRY.finditer(table.group(1)):
+                        key, literal = entry.groups()
+                        if key in target: result['duplicateKeys'].append(name + ':' + key)
+                        target[key] = json.loads(literal)
     for owner, resources in catalogs.items():
         if owner == 'YiboCore':
             continue
@@ -143,7 +172,8 @@ def audit(addons: list[str]) -> dict:
             for match in REFERENCE.finditer(code):
                 key = match[1] or match[2]
                 localized += 1
-                if key not in zh:
+                owner_catalog = catalogs.get(name if match[2] else 'YiboCore', {}).get('zh', {})
+                if key not in owner_catalog:
                     result['unknownKeys'].append({'path': relative, 'line': code.count('\n', 0, match.start()) + 1, 'key': key})
             for match in OWNER_REFERENCE.finditer(code):
                 owner, key = match.groups()
@@ -153,7 +183,8 @@ def audit(addons: list[str]) -> dict:
             for match in ADDON_REFERENCE.finditer(code):
                 key = match[1]
                 localized += 1
-                if key not in catalogs.get(name, {}).get('zh', {}):
+                dynamic_prefix = code[match.end():].lstrip().startswith('..')
+                if key not in catalogs.get(name, {}).get('zh', {}) and not (dynamic_prefix and any(k.startswith(key) for k in catalogs.get(name, {}).get('zh', {}))):
                     result['unknownKeys'].append({'path': relative, 'line': code.count('\n', 0, match.start()) + 1, 'key': name + ':' + key})
             for token in TOKEN.finditer(source):
                 literal = token[0]
