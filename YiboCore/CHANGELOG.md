@@ -1,5 +1,13 @@
 # YiboCore 更新日志
 
+## 1.26.0（MoP）/ 0.16.0（无限服）· API15 — 2026-12-08
+
+- 角色档案新增可选的「骑术」列。MoP 显示档位简称，悬停显示全名和数值；无限服显示技能等级。读数按角色保存，满档后直接沿用存档。
+- MoP 新增可选的「飞行许可」列，使用原生图标分别展示寒冷天气飞行、飞行大师执照、四风的智慧和云端翔龙骑术。修正 MoP 种族头像的图集名称。
+- 金币列按当前视图压缩。只要有非零余额不足 1 金，各角色就显示完整金额；所有非零余额至少 1 金时只显示金币。
+
+English: The optional Riding column shows abbreviated tiers in MoP and skill values in Forever. MoP also gets an optional Flight Permits column with individual game icons and corrected race portraits. The gold column displays the full balance whenever a visible character has a nonzero balance under one gold, and shows gold only when every positive balance is at least one gold.
+
 ## 1.25.1（MoP）/ 0.15.2（无限服）/ 0.13.2（正式服）· API15 — 2026-12-08
 
 - 角色档案显示种族与职业图标，调整数字颜色、间距和列宽；等级小数反映经验进度，满级显示整数，装等大于 50 保留一位小数。

@@ -10,7 +10,7 @@ Core._private.target = {
     rulesetState = "unknown",
     events = { "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_LEVEL_UP", "PLAYER_GUILD_UPDATE",
         "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "PLAYERBANKSLOTS_CHANGED", "SKILL_LINES_CHANGED",
-        "PLAYER_EQUIPMENT_CHANGED", "PLAYER_SPECIALIZATION_CHANGED", "ZONE_CHANGED_NEW_AREA",
+        "PLAYER_EQUIPMENT_CHANGED", "PLAYER_SPECIALIZATION_CHANGED", "ZONE_CHANGED_NEW_AREA", "QUEST_LOG_UPDATE",
         "PLAYER_REGEN_ENABLED", "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED" },
     -- Game features of this client (`target-features:1`). true = present,
     -- false = absent, "unverified" = not yet confirmed (treated as absent).
@@ -30,6 +30,8 @@ Core._private.target = {
         ["reagent-bank"] = false,
         ["transmog"] = true,
         ["mount-journal"] = true,
+        ["riding-ranks"] = true,
+        ["riding-flight-permits"] = true,
         ["pet-battles"] = true,
         ["specializations"] = true,
         ["talents.tiered"] = true,

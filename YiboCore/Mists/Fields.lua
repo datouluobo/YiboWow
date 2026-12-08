@@ -1,4 +1,10 @@
 local Core = _G.YiboCore
+
+function Core._private.ArchiveRaceAtlas(race, sex)
+    if race == "scourge" then race = "undead" end
+    return "raceicon-" .. race .. "-" .. sex
+end
+
 -- Secondary profession columns of this target. Each column is gated by a
 -- target feature (Mists/Target.lua) and identified by its skill-line ID.
 Core._private.secondaryProfessions = {

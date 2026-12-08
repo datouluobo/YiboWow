@@ -65,7 +65,9 @@ Register({ id = "character.appearance", consumer = "character-archive", domain =
     Format = function(value)
         local icons = {}
         if value.raceFile and (value.sex == 2 or value.sex == 3) then
-            local atlas = "raceicon128-" .. string.lower(value.raceFile) .. (value.sex == 2 and "-male" or "-female")
+            local race, sex = string.lower(value.raceFile), value.sex == 2 and "male" or "female"
+            local resolveAtlas = Core._private.ArchiveRaceAtlas
+            local atlas = resolveAtlas and resolveAtlas(race, sex) or "raceicon128-" .. race .. "-" .. sex
             if C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas) then
                 icons[#icons + 1] = "|A:" .. atlas .. ":16:16|a"
             end
@@ -96,6 +98,49 @@ Register({ id = "character.level", consumer = "character-archive", domain = "ide
         if not data or data.level ~= value or not data.xp or not data.xpMax or data.xpMax <= 0 then return tostring(value) end
         return string.format("%d.%d", value, math.min(9, math.floor(data.xp * 10 / data.xpMax)))
     end })
+Register({ id = "character.riding", consumer = "character-archive", domain = "riding", requires = "riding-ranks",
+    titleKey = "CORE.RIDING", order = 35, width = 60, gapAfter = 12, defaultVisible = false, defaultPreviewVisible = false,
+    Read = function(_, data)
+        if data and (data.skillRank ~= nil or data.northrend ~= nil or data.oldWorld ~= nil
+            or data.pandaria ~= nil or data.cloudSerpent ~= nil) then return data end
+    end,
+    Format = function(value)
+        if not value or value.skillRank == nil then return "—" end
+        local getName = Core._private.GetArchiveRidingRankName
+        return (getName and getName(value.skillRank, true)) or tostring(value.skillRank)
+    end,
+    GetTooltip = function(value)
+        local rank = value.skillRank
+        local getName = Core._private.GetArchiveRidingRankName
+        local name = rank and getName and getName(rank)
+        local detail = name and Core:Text("CORE.RIDING_NAMED_RANK", name, rank)
+            or rank ~= nil and tostring(rank) or Core:Text("CORE.UNKNOWN")
+        local lines = { Core:Text("CORE.RIDING_DETAIL", detail) }
+        if value.northrend == nil and value.oldWorld == nil and value.pandaria == nil and value.cloudSerpent == nil then return lines end
+        for _, license in ipairs({
+            { "northrend", "CORE.RIDING_NORTHREND" }, { "oldWorld", "CORE.RIDING_OLD_WORLD" },
+            { "pandaria", "CORE.RIDING_PANDARIA" }, { "cloudSerpent", "CORE.RIDING_CLOUD_SERPENT" },
+        }) do
+            local learned = value[license[1]]
+            local status = learned == nil and "CORE.UNKNOWN" or learned and "CORE.RIDING_LEARNED" or "CORE.RIDING_UNLEARNED"
+            lines[#lines + 1] = Core:Text(license[2], Core:Text(status))
+        end
+        return lines
+    end })
+
+local permitStatusText = {
+    learned = "CORE.RIDING_LEARNED",
+    available = "CORE.RIDING_PERMIT_AVAILABLE",
+    unknown = "CORE.RIDING_PERMIT_UNKNOWN",
+}
+Register({ id = "character.flight-permits", consumer = "character-archive", domain = "riding", requires = "riding-flight-permits",
+    titleKey = "CORE.RIDING_PERMITS", order = 36, gapAfter = 12, defaultVisible = false, defaultPreviewVisible = false,
+    Read = Core._private.ReadArchiveFlightPermits or function() end,
+    Format = function() return "" end,
+    GetTooltip = function(slot)
+        return { Core:Text(slot.label, Core:Text(permitStatusText[slot.status])) }
+    end })
+
 Register({ id = "character.item-level", consumer = "character-archive", domain = "equipment", requires = "item-level", titleKey = "CORE.ITEM_LEVEL", order = 20, width = 50, gapAfter = 12, defaultVisible = true, defaultPreviewVisible = true,
     Read = function(character, data) return data and data.itemLevel or Profile(character).itemLevel end,
     Format = function(value) return (value and value > 0) and string.format(value > 50 and "%.1f" or "%.0f", value) or "—" end })

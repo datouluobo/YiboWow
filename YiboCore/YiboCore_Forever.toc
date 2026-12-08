@@ -5,7 +5,7 @@
 ## Notes: Forever account framework: full character names, profession profiles, isolated saves and shared windows/settings.
 ## Notes-zhCN: 无限服账号框架：完整角色姓名、专业档案、独立存档与统一窗口和设置。
 ## Author: YiboSoft
-## Version: 0.15.2
+## Version: 0.16.0
 ## IconTexture: Interface\AddOns\YiboCore\Media\YiboCoreIcon-128
 ## SavedVariables: YiboCoreForeverDB
 ## OptionalDeps: LibDataBroker-1.1
@@ -55,6 +55,8 @@ Data\Domains\Rested.lua
 Forever\Equipment.lua
 Forever\Professions.lua
 Forever\Fields.lua
+Common\Riding.lua
+Forever\Riding.lua
 Data\Fields\CharacterArchive.lua
 Data\AddonCatalog.lua
 Runtime\AddonStatus.lua

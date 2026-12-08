@@ -1,7 +1,7 @@
 local Core = _G.YiboCore
 
 -- Loaded only by the Forever manifest. Shared code consumes policy, not product IDs.
-Core.VERSION = "0.15.2"
+Core.VERSION = "0.16.0"
 Core._private.target = {
     id = "Forever",
     savedVariable = "YiboCoreForeverDB",
@@ -34,6 +34,8 @@ Core._private.target = {
         ["reagent-bank"] = "unverified",
         ["transmog"] = true,
         ["mount-journal"] = "unverified",
+        ["riding-ranks"] = true,
+        ["riding-flight-permits"] = false,
         ["pet-battles"] = "unverified",
         ["specializations"] = "unverified",
         ["talents.tiered"] = false,

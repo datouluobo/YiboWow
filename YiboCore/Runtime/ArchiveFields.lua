@@ -90,24 +90,25 @@ end
 
 function Archive:GetMoneyParts(value, zeroSlot)
     local gold = math.floor(value / 10000)
-    if gold > 0 then return { gold .. MONEY_ICONS[1] } end
     if value == 0 then
         if zeroSlot then return { [zeroSlot] = "0" .. MONEY_ICONS[zeroSlot] } end
         return {}
     end
-    local silver, copper = math.floor(value / 100), math.floor(value % 100)
+    local silver, copper = math.floor(value / 100) % 100, math.floor(value % 100)
     return {
+        [1] = gold > 0 and gold .. MONEY_ICONS[1] or nil,
         [2] = silver > 0 and silver .. MONEY_ICONS[2] or nil,
         [3] = copper > 0 and copper .. MONEY_ICONS[3] or nil,
     }
 end
 
-function Archive:FormatValue(character, field, snapshot)
+function Archive:FormatValue(character, field, snapshot, moneyDisplay)
     local value, state = self:GetCell(character, field, snapshot)
     if value == nil then return "?", nil end
-    local parts = self:GetMoneyParts(value, 1)
+    local parts = self:GetMoneyParts(value, moneyDisplay and moneyDisplay.zeroSlot or 1)
     local visible = {}
-    for index = 1, #MONEY_ICONS do
+    local last = moneyDisplay and moneyDisplay.goldOnly and 1 or #MONEY_ICONS
+    for index = 1, last do
         if parts[index] then visible[#visible + 1] = parts[index] end
     end
     -- Offline values are the character's last recorded amount by definition;

@@ -11,6 +11,7 @@ local Settings = Helpers.Settings
 local ARCHIVE_CELL_INSET = Theme.Space.xxs
 local ITEM_LEVEL_FIELD = "character.item-level"
 local LEVEL_FIELD = "character.level"
+local FLIGHT_PERMITS_FIELD = "character.flight-permits"
 local RESTED_XP_FIELD = "character.rested-xp"
 local LOCATION_FIELD = "character.zone"
 local ARCHIVE_SECTIONS = {
@@ -368,8 +369,47 @@ end
 
 local STATUS_ICON_SIZE = 16
 local STATUS_ICON_STEP = STATUS_ICON_SIZE + Theme.Table.iconTextGap
-local MONEY_SLOT_COUNT = 3
-local MONEY_GAP = Theme.Table.iconTextGap
+local FLIGHT_PERMIT_WIDTH = STATUS_ICON_SIZE + STATUS_ICON_STEP * 3
+
+local function UpdateFlightPermits(row, cell, field, permits, x)
+    if not permits and not cell.flightPermits then return end
+    local targets = cell.flightPermits or {}
+    cell.flightPermits = targets
+    for index = 1, 4 do
+        local permit = permits and permits[index]
+        local target = targets[index]
+        if permit and permit.status ~= "blocked" then
+            if not target then
+                target = CreateTooltipTarget(row)
+                target:SetSize(STATUS_ICON_SIZE, STATUS_ICON_SIZE)
+                target.texture = row:CreateTexture(nil, "ARTWORK")
+                target.texture:SetSize(STATUS_ICON_SIZE, STATUS_ICON_SIZE)
+                target.unknown = AddText(row, "GameFontNormalSmall", Theme.Font.body, COLORS.muted)
+                target.unknown:SetText("?")
+                targets[index] = target
+            end
+            local offset = x + (cell:GetWidth() - FLIGHT_PERMIT_WIDTH) / 2 + (index - 1) * STATUS_ICON_STEP
+            target:ClearAllPoints()
+            target:SetPoint("LEFT", row, "LEFT", offset, 0)
+            target.texture:ClearAllPoints()
+            target.texture:SetPoint("LEFT", row, "LEFT", offset, 0)
+            target.unknown:ClearAllPoints()
+            target.unknown:SetPoint("CENTER", row, "LEFT", offset + STATUS_ICON_SIZE / 2, 0)
+            local showIcon = permit.status ~= "unknown" and permit.texture ~= nil
+            target.texture:SetTexture(showIcon and permit.texture or nil)
+            target.texture:SetDesaturated(permit.status == "available")
+            target.texture:SetShown(showIcon)
+            target.unknown:SetShown(not showIcon)
+            target.GetTooltip, target.value = field.GetTooltip, permit
+            target:Show()
+            if GameTooltip:IsOwned(target) and GameTooltip:IsShown() then ShowCellTooltip(target) end
+        elseif target then
+            target.texture:Hide()
+            target.unknown:Hide()
+            target:Hide()
+        end
+    end
+end
 
 local function ArchiveColumnAlignment(field)
     if field.id == "character.identity" or field.id == LOCATION_FIELD then return "LEFT" end
@@ -470,67 +510,21 @@ local function ArchiveCharacters(context)
 end
 
 local function MeasureMoneyColumn(field, characters, snapshot)
-    local archive, slots = Core.ArchiveFields, {}
-    local lastSlot, hasZero
+    local archive = Core.ArchiveFields
+    local lowest
     for _, character in ipairs(characters) do
         local value = archive:GetCell(character, field, snapshot)
-        if value == 0 then
-            hasZero = true
-        elseif value then
-            local parts = archive:GetMoneyParts(value)
-            for index = 1, MONEY_SLOT_COUNT do
-                if parts[index] then
-                    slots[index] = math.max(slots[index] or 0, Theme:MeasureText(Theme.Font.body, parts[index]))
-                    lastSlot = math.max(lastSlot or 1, index)
-                end
-            end
-        end
+        if value and value > 0 then lowest = math.min(lowest or value, value) end
     end
-    if hasZero then
-        lastSlot = lastSlot or 1
-        local zero = archive:GetMoneyParts(0, lastSlot)[lastSlot]
-        slots[lastSlot] = math.max(slots[lastSlot] or 0, Theme:MeasureText(Theme.Font.body, zero))
+    local display = {
+        goldOnly = lowest and lowest >= 10000,
+        zeroSlot = lowest and (lowest < 100 and 3 or lowest < 10000 and 2 or 1) or 1,
+    }
+    local values = {}
+    for index, character in ipairs(characters) do
+        values[index] = archive:FormatValue(character, field, snapshot, display)
     end
-    local width = 0
-    for index = 1, MONEY_SLOT_COUNT do
-        if slots[index] then
-            width = width + (width > 0 and MONEY_GAP or 0) + slots[index]
-        end
-    end
-    local padding = Theme.Geometry.compactColumnInset * 2 + Theme.Geometry.compactColumnTolerance
-    return math.max(Theme:GetCompactColumnWidth(field.title, { "?" }), width + padding), slots, lastSlot
-end
-
-local function UpdateMoneyCell(row, cell, value, layout)
-    local regions = cell.moneyParts
-    if not (layout and value ~= nil) then
-        for _, region in pairs(regions or {}) do region:Hide() end
-        return
-    end
-    regions = regions or {}
-    cell.moneyParts = regions
-    local parts = Core.ArchiveFields:GetMoneyParts(value, layout.lastSlot)
-    local rightInset = Theme.Geometry.compactColumnInset
-    for index = MONEY_SLOT_COUNT, 1, -1 do
-        local width, region = layout.slots[index], regions[index]
-        if parts[index] then
-            if not region then
-                region = AddText(row, "GameFontNormalSmall", Theme.Font.body, COLORS.muted)
-                region:SetJustifyH("RIGHT")
-                region:SetWordWrap(false)
-                regions[index] = region
-            end
-            region:ClearAllPoints()
-            region:SetPoint("RIGHT", cell, "RIGHT", -rightInset, 0)
-            region:SetWidth(width)
-            region:SetText(parts[index])
-            region:Show()
-        elseif region then
-            region:Hide()
-        end
-        if width then rightInset = rightInset + width + MONEY_GAP end
-    end
-    cell:SetText("")
+    return Theme:GetCompactColumnWidth(field.title, values), display
 end
 
 local function GetArchiveColumnWidths(fields, characters, snapshot)
@@ -539,9 +533,10 @@ local function GetArchiveColumnWidths(fields, characters, snapshot)
     snapshot = snapshot or (Core.ArchiveFields and Core.ArchiveFields:Read(characters, fields))
     for fieldIndex, field in ipairs(fields) do
         if field.formatKind == "money" then
-            local width, slots, lastSlot = MeasureMoneyColumn(field, characters, snapshot)
-            widths[field] = width
-            moneyLayouts[field] = { slots = slots, lastSlot = lastSlot }
+            widths[field], moneyLayouts[field] = MeasureMoneyColumn(field, characters, snapshot)
+        elseif field.id == FLIGHT_PERMITS_FIELD then
+            local padding = Theme.Geometry.compactColumnInset * 2 + Theme.Geometry.compactColumnTolerance
+            widths[field] = math.max(Theme:GetCompactColumnWidth(ArchiveHeaderText(field), {}), FLIGHT_PERMIT_WIDTH + padding)
         else
             local values, iconWidth = {}, 0
             for index, character in ipairs(characters) do
@@ -711,21 +706,28 @@ local function RefreshCharacters(parent, context)
                 Theme:ApplyTextStyle(cell, fontSize)
                 cell.archiveFontSize = fontSize
             end
-            local text, value = ArchiveFieldText(character, field, providerSnapshot)
+            local moneyDisplay = moneyLayouts[field]
+            local text, value
+            if moneyDisplay then
+                text, value = Core.ArchiveFields:FormatValue(character, field, providerSnapshot, moneyDisplay)
+            else
+                text, value = ArchiveFieldText(character, field, providerSnapshot)
+            end
             cell:SetText(text)
+            UpdateFlightPermits(row, cell, field, field.id == FLIGHT_PERMITS_FIELD and value or nil, x + ARCHIVE_CELL_INSET)
             UpdateTrailingIcons(row, cell, field, value, trailingLayouts[field])
-            UpdateMoneyCell(row, cell, value, moneyLayouts[field])
             cell:SetJustifyH(moneyLayouts[field] and "RIGHT" or ArchiveColumnAlignment(field))
             local color = ArchiveCellColor(field, value, character, itemLevelMean, maxLevel)
             cell:SetTextColor(unpack(color or COLORS.muted))
-            local showTooltip = not preview or (field.id == "character.resting" and value and value.data.tentDebuffIcon)
-            UpdateCellTooltip(row, fieldIndex, field, character, showTooltip and value or nil, x, width, rowHeight)
+            local showTooltip = not preview or field.id == "character.riding"
+                or (field.id == "character.resting" and value and value.data.tentDebuffIcon)
+            UpdateCellTooltip(row, fieldIndex, field, character, showTooltip and field.id ~= FLIGHT_PERMITS_FIELD and value or nil, x, width, rowHeight)
             cell:Show(); x = x + width
         end
         for fieldIndex = #fields + 1, #row.dynamicCells do
             local cell = row.dynamicCells[fieldIndex]
+            UpdateFlightPermits(row, cell)
             UpdateTrailingIcons(row, cell)
-            UpdateMoneyCell(row, cell)
             cell:Hide()
         end
         for fieldIndex, tip in pairs(row.tipFrames or {}) do
@@ -792,13 +794,21 @@ AccountView._pages.characters = Core.Locale:Bind(function() return {
 
 -- Refresh an open archive after its live facts change.
 Core.Events:Register("DATA_DOMAIN_UPDATED", AccountView._pages, function(_, payload)
-    if payload and (payload.domainID == "rested" or payload.domainID == "location") then
+    if payload and (payload.domainID == "rested" or payload.domainID == "location" or payload.domainID == "riding") then
         AccountView:NotifyPageChanged("characters")
     end
 end)
 Core.Events:Register("PLAYER_LEVEL_UP", AccountView._pages, function()
     AccountView:NotifyPageChanged("characters")
 end)
+if Core.Target:Has("riding-flight-permits") then
+    for _, event in ipairs({ "BAG_UPDATE_DELAYED", "QUEST_LOG_UPDATE" }) do
+        Core.Events:Register(event, AccountView._pages, function()
+            local field = Core.Fields._definitions[FLIGHT_PERMITS_FIELD]
+            if ArchiveFieldVisible(field, false) then AccountView:NotifyPageChanged("characters") end
+        end)
+    end
+end
 
 Helpers.ArchiveSettings = ArchiveSettings
 Helpers.SetArchiveLevelFilter = SetArchiveLevelFilter

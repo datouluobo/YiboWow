@@ -66,8 +66,9 @@ for _, forever in ipairs({ true, false }) do
                 end,
             } }))
         local archiveFields = core.Fields:GetByConsumer("character-archive")
-        local expectedOrder = { "character.identity", "character.item-level", "character.level", "character.rested-xp",
+        local expectedOrder = { "character.identity", "character.appearance", "character.item-level", "character.level", "character.riding", "character.rested-xp",
             "character.resting", "character.zone", "character.money", "character.profession-primary", "character.profession-secondary" }
+        if not forever then table.insert(expectedOrder, 6, "character.flight-permits") end
         for index, id in ipairs(expectedOrder) do
             assert(archiveFields[index].id == id, "archive field order: expected " .. id)
         end
@@ -98,35 +99,52 @@ for _, forever in ipairs({ true, false }) do
             end
             return cells
         end
-        local cells = VisibleMoneyCells(frame)
         local currentName = core.Characters:DisplayName(core.Characters:GetCurrent(), { realmMode = "full" })
-        local cell = assert(cells[currentName])
-        local theme = core.UITheme
-        local parts = cell.moneyParts
-        local moneyWidth = parts[2]:GetWidth() + parts[3]:GetWidth() + theme.Table.iconTextGap
-            + theme.Geometry.compactColumnInset * 2 + theme.Geometry.compactColumnTolerance
-        assert(cell:GetWidth() == moneyWidth and not parts[1], "only silver and copper contribute to the width")
-        assert(frame.listHeader.dynamicCells[index]:GetWidth() == moneyWidth, "money header and rows share one width")
-        local copper = cells.Copper.moneyParts[3]
-        local zero = cells.Other.moneyParts[3]
-        assert(copper.points[1][4] == parts[3].points[1][4] and zero.points[1][4] == parts[3].points[1][4],
-            "copper aligns across mixed amounts, copper-only amounts, and zero")
-        assert(copper:GetWidth() == parts[3]:GetWidth() and zero:GetText():match("^0|T"), "copper slots share a width and zero follows the rightmost coin")
+        local gold = "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t"
+        local silver = "|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t"
+        local copper = "|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t"
+        local cells = VisibleMoneyCells(frame)
+        local earlyWidth = cells[currentName]:GetWidth()
+        assert(cells[currentName]:GetText() == "42" .. silver .. " 14" .. copper)
+        assert(cells.Copper:GetText() == "9" .. copper and cells.Other:GetText() == "0" .. copper)
+
         money.Other = 10000000
         core.AccountView:RefreshPage(); flush()
         cells = VisibleMoneyCells(frame)
-        local gold = cells.Other.moneyParts[1]
-        assert(gold:IsShown() and not cells.Other.moneyParts[3]:IsShown(), "a gold-only row uses the gold slot")
-        assert(cells[currentName]:GetWidth() == moneyWidth + gold:GetWidth() + theme.Table.iconTextGap,
-            "gold widens the column only while a visible row has gold")
-        assert(cells[currentName].moneyParts[3].points[1][4] == copper.points[1][4],
-            "adding gold keeps copper at the right edge")
-        money.Other = 0
+        assert(cells.Other:GetText() == "1000" .. gold, "a gold-only amount leaves no empty slots")
+        local theme = core.UITheme
+        local width = theme:GetCompactColumnWidth("Gold", { "42" .. silver .. " 14" .. copper, "1000" .. gold })
+        assert(cells.Other:GetWidth() == width, "width follows the widest rendered row, not the sum of denomination widths")
+
+        money.Other = 21381
+        core.AccountView:RefreshPage(); flush()
+        local mixed = "2" .. gold .. " 13" .. silver .. " 81" .. copper
+        assert(VisibleMoneyCells(frame).Other:GetText() == mixed, "mixed gold, silver and copper render together")
         core.AccountView.frame:Hide()
         assert(core.AccountView:ShowPreview("characters"))
         local preview = core.AccountView.frame.instances.characters
-        assert(preview.listHeader.dynamicCells[index]:GetWidth() == moneyWidth
-            and VisibleMoneyCells(preview)[currentName]:GetWidth() == moneyWidth, "hover preview reclaims the unused gold width")
+        assert(VisibleMoneyCells(preview).Other:GetText() == mixed, "preview shows the same mixed balance")
+
+        money[e.TEST_GUID], money.Copper, money.Other = 81, 9, 0
+        assert(core.AccountView:ShowPreview("characters", nil, true))
+        local early = VisibleMoneyCells(preview)[currentName]
+        assert(early:GetText() == "81" .. copper and early:GetWidth() < earlyWidth, "copper-only balances use a narrower column")
+
+        money[e.TEST_GUID], money.Copper, money.Other = 21381, 781, 20081
+        assert(core.AccountView:ShowPreview("characters", nil, true))
+        cells = VisibleMoneyCells(preview)
+        assert(cells[currentName]:GetText() == mixed and cells.Copper:GetText() == "7" .. silver .. " 81" .. copper,
+            "a silver balance keeps copper visible for every character")
+        assert(cells.Other:GetText() == "2" .. gold .. " 81" .. copper, "the missing silver denomination leaves no gap")
+        local mixedWidth = cells[currentName]:GetWidth()
+
+        money.Copper, money.Other = 10000, 0
+        assert(core.AccountView:ShowPreview("characters", nil, true))
+        cells = VisibleMoneyCells(preview)
+        assert(cells[currentName]:GetText() == "2" .. gold and cells.Copper:GetText() == "1" .. gold,
+            "all positive balances at or above one gold show only gold")
+        assert(cells.Other:GetText() == "0" .. gold and cells[currentName]:GetWidth() < mixedWidth,
+            "the gold-only layout is narrower even with a zero balance")
     end
 end
 print("PASS: dual-target recipient picker, native name, realm scope, attachment transit and history; archive money width")
