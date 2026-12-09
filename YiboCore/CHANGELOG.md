@@ -1,5 +1,12 @@
 # YiboCore 更新日志
 
+## 1.26.1（MoP）/ 0.16.1（无限服）/ 0.13.3（正式服）· API15 — 2026-12-09
+
+- 精简中英文的账号窗口、入口、快捷操作与排序说明，并修正系统排序设置的导航路径。
+- 角色档案的离线帐篷提示显示记录时的剩余时间。
+
+English: Shortened the bilingual help for the account window, launcher, shortcuts, and sorting. Corrected the navigation path to system sorting settings. The offline camp tent tooltip shows the remaining time from the last recorded snapshot.
+
 ## 1.26.0（MoP）/ 0.16.0（无限服）· API15 — 2026-12-08
 
 - 角色档案新增可选的「骑术」列。MoP 显示档位简称，悬停显示全名和数值；无限服显示技能等级。读数按角色保存，满档后直接沿用存档。
