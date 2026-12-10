@@ -734,6 +734,7 @@ local function SortPages(left, right)
     if (left.order or 100) ~= (right.order or 100) then
         return (left.order or 100) < (right.order or 100)
     end
+    if not left.internal and not right.internal then return left.id < right.id end
     return left.title < right.title
 end
 
@@ -1610,13 +1611,17 @@ function AccountView:CreateFrame()
     return frame
 end
 
+local UNGROUPED_NAVIGATION = { title = "NAV.OTHER" }
+-- Group by the player's purpose. See Docs/UI视觉系统与页面准则.md for placement rules.
 local NAVIGATION_GROUPS = {
-    { title = "NAV.ACCOUNT", pages = { overview = true, characters = true },
-        addons = { YiboBuilds = true, YiboBeastPaths = true } },
-    { title = "NAV.PROGRESS", addons = { YiboAltoBoss = true, YiboLegendary = true, YiboMounts = true,
-        YiboQuestBlocker = true, YiboReputation = true, YiboTaskHub = true, YiboTodo = true } },
+    { title = "NAV.ACCOUNT", pages = { "overview", "characters" },
+        addons = { YiboBuilds = true, YiboRoster = true } },
+    { title = "NAV.ACTIONS", addons = { YiboQuestBlocker = true, YiboTaskHub = true, YiboTodo = true } },
+    { title = "NAV.PROGRESS", addons = { YiboAltoBoss = true, YiboLegacy = true, YiboLegendary = true, YiboReputation = true } },
     { title = "NAV.RESOURCES", addons = { YiboCrafting = true, YiboCurrency = true, YiboMail = true, YiboVault = true } },
-    { title = "NAV.HELP", pages = { help = true, about = true }, addons = {} },
+    { title = "NAV.COLLECTIONS", addons = { YiboBeastPaths = true, YiboMounts = true } },
+    UNGROUPED_NAVIGATION,
+    { title = "NAV.HELP", pages = { "help", "about" } },
 }
 
 local NAVIGATION_ICONS = {
@@ -1627,10 +1632,13 @@ local NAVIGATION_ICONS = {
 }
 
 local function NavigationGroup(page)
-    for index, group in ipairs(NAVIGATION_GROUPS) do
-        if (group.pages and group.pages[page.id]) or group.addons[page.addonName] then return index end
+    for _, group in ipairs(NAVIGATION_GROUPS) do
+        if group.addons and group.addons[page.addonName] then return group end
+        for _, pageID in ipairs(group.pages or {}) do
+            if pageID == page.id then return group end
+        end
     end
-    return 3
+    return UNGROUPED_NAVIGATION
 end
 
 local function NavigationIcon(page, settings)
@@ -1660,20 +1668,22 @@ local function NavigationPages(activePageID)
         table.sort(businessSettings, function(left, right) return left.addonName < right.addonName end)
         for _, item in ipairs(businessSettings) do pages[#pages + 1] = item end
     else
-        local groups = {
-            { AccountView._pages.overview, AccountView._pages.characters },
-            {},
-            {},
-            { AccountView._pages.help, AccountView._pages.about },
-        }
+        local groups = {}
+        for _, group in ipairs(NAVIGATION_GROUPS) do
+            local groupPages = {}
+            for _, pageID in ipairs(group.pages or {}) do
+                groupPages[#groupPages + 1] = AccountView._pages[pageID]
+            end
+            groups[group] = groupPages
+        end
         for _, page in ipairs(AccountView._pageOrder) do
             if not page.internal and PageEnabled(page) then
                 local group = groups[NavigationGroup(page)]
                 group[#group + 1] = page
             end
         end
-        for _, group in ipairs(groups) do
-            for _, page in ipairs(group) do pages[#pages + 1] = page end
+        for _, group in ipairs(NAVIGATION_GROUPS) do
+            for _, page in ipairs(groups[group]) do pages[#pages + 1] = page end
         end
     end
     return pages
@@ -1700,7 +1710,7 @@ local function NavigationLayout(pageID, windowHeight)
             local group = NavigationGroup(page)
             if group ~= lastGroup then
                 if lastGroup then y = y + Theme.Space.sm end
-                headings[#headings + 1] = { title = Core:Text(NAVIGATION_GROUPS[group].title), y = y }
+                headings[#headings + 1] = { title = Core:Text(group.title), y = y }
                 y = y + Theme.Font.assist + Theme.Space.xxs
                 lastGroup = group
             end

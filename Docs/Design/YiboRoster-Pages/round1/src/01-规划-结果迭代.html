@@ -1,0 +1,104 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body>
+<div id="main">
+  <div class="tabs">
+    <div class="seg"><span class="on">规划</span><span>起名</span><span>已保存</span></div>
+    <span class="sum">无限服 · 联盟 · <b>9</b> 名角色（已有 <b>7</b> ＋ 新增 <b>2</b>）· 第 <b>3</b> 轮</span>
+    <span class="grow"></span>
+    <span class="btn">方案：未命名 <span class="mut">v</span></span><span class="btn">刷新角色</span>
+  </div>
+  <div class="split">
+    <!-- 条件 -->
+    <div class="cond">
+      <div class="ph">条件<span class="m">· 硬性 6 条 · 偏好 4 条</span><span class="grow"></span><span class="btn ghost" style="font-size:11.5px">清空</span></div>
+      <div class="cbody">
+        <div class="sec">
+          <div class="sh">范围</div>
+          <div class="r">阵营 <span class="dd">联盟</span> 新增角色 <span class="num"><i>-</i><b>2</b><i>+</i></span></div>
+          <div class="r"><span class="cb on"></span>纳入已有角色 <span class="dd">7 / 7</span></div>
+          <div class="r"><span class="cb"></span>不改动已有角色<span class="mut" style="font-size:11px">（关：可逐格锁定）</span></div>
+        </div>
+        <div class="sec">
+          <div class="sh">必须满足<span class="tag">不满足的方案直接剔除</span></div>
+          <div class="cnd"><span class="must">必须</span>定位 <span class="dd">坦克</span> 至少 <span class="num"><b>1</b></span> 人<span class="del">×</span></div>
+          <div class="cnd"><span class="must">必须</span>单刷 <span class="dd">能刷精英</span> 至少 <span class="num"><b>3</b></span> 人<span class="del">×</span></div>
+          <div class="cnd"><span class="must">必须</span>专业 <span class="dd">侏儒工程</span> 至少 <span class="num"><b>1</b></span> 人<span class="del">×</span></div>
+          <div class="cnd"><span class="must">必须</span>专业 <span class="dd">地精工程</span> 至少 <span class="num"><b>1</b></span> 人<span class="del">×</span></div>
+          <div class="cnd"><span class="must">必须</span>供料 <span class="dd">采矿 → 工程/锻造</span> 账号内满足<span class="del">×</span></div>
+          <div class="cnd"><span class="must">必须</span>供料 <span class="dd">剥皮 → 制皮</span> 账号内满足<span class="del">×</span></div>
+          <div class="add">＋ 添加条件：<span class="dd">条件类型</span></div>
+        </div>
+        <div class="sec">
+          <div class="sh">偏好排序<span class="tag">靠前的优先满足</span></div>
+          <div class="pref"><span class="n">1</span>少换已有专业<span class="ar">▲▼</span></div>
+          <div class="pref"><span class="n">2</span>附魔分解按护甲组分配<span class="ar">▲▼</span></div>
+          <div class="pref"><span class="n">3</span>账号内自给自足<span class="yield">让步 1 处</span><span class="ar" style="margin-left:6px">▲▼</span></div>
+          <div class="pref"><span class="n">4</span>覆盖更多专业分支<span class="ar">▲▼</span></div>
+          <div class="add">＋ 添加偏好（最多 5 条）</div>
+        </div>
+      </div>
+      <div class="cfoot"><span class="btn pri big">重新生成</span><span class="mut" style="font-size:11.5px">锁定 11 格 · 必须改 2 格</span></div>
+    </div>
+
+    <!-- 结果 -->
+    <div class="right">
+      <div class="box" style="position:relative">
+        <div class="planbar">
+          <div class="seg sm"><span class="on">主方案</span><span>备选 A</span><span>备选 B</span></div>
+          <span class="stat"><span class="dot okb"></span>必须 <b>6/6</b> 满足</span>
+          <span class="stat"><span class="dot amb"></span>改动现状 <b>3</b> 处</span>
+          <span class="stat">偏好让步 <b class="am">1</b> 处</span>
+          <span class="grow"></span>
+          <span class="btn">全部不在意</span><span class="btn pri">保存方案</span>
+        </div>
+        <table>
+          <tr><th>角色</th><th>种族</th><th>职业</th><th>天赋方向</th><th>定位</th><th>单刷</th><th>专业 1</th><th>专业 2</th></tr>
+          <tr><td><span class="nm" style="color:var(--dr)">天堂暴风 · 乘风归</span></td><td><span class="cell fixed">暗夜精灵</span></td><td><span class="cell fixed">德鲁伊</span></td><td><span class="cell lock">野性战斗</span></td><td>坦克</td><td class="ok">精英</td><td><span class="cell lock">附魔</span></td><td><span class="cell lock">制皮 · 部族</span></td></tr>
+          <tr class="sel"><td><span class="nm" style="color:var(--hu)">天堂猎影 · 踏苍茫</span></td><td><span class="cell fixed">矮人</span></td><td><span class="cell fixed">猎人</span></td><td><span class="cell lock">野兽控制</span></td><td>输出</td><td class="ok">精英</td><td><span class="cell lock">工程 · 地精</span></td><td><span class="cell chg">附魔<span class="was"><s>原：采矿</s></span></span></td></tr>
+          <tr><td><span class="nm" style="color:var(--ro)">天堂阴影 · 入深林</span></td><td><span class="cell fixed">德莱尼</span></td><td><span class="cell fixed">潜行者</span></td><td><span class="cell">战斗</span></td><td>输出</td><td class="mut">日常</td><td><span class="cell chg">采矿<span class="was"><s>原：草药学</s></span></span></td><td><span class="cell lock">工程 · 地精</span></td></tr>
+          <tr><td><span class="nm" style="color:var(--sh)">天堂图腾 · 渡潮生</span></td><td><span class="cell fixed">德莱尼</span></td><td><span class="cell fixed">萨满</span></td><td><span class="cell">增强</span></td><td>输出</td><td class="mut">日常</td><td><span class="cell lock">制皮 · 龙鳞</span></td><td><span class="cell chg">剥皮<span class="was"><s>原：附魔</s></span></span></td></tr>
+          <tr><td><span class="nm" style="color:var(--wa)">天堂雷霆 · 春山醒</span></td><td><span class="cell fixed">人类</span></td><td><span class="cell fixed">战士</span></td><td><span class="cell lock">防护</span></td><td>坦克</td><td class="mut">日常</td><td><span class="cell lock">工程 · 侏儒</span></td><td><span class="cell lock">锻造 · 护甲</span></td></tr>
+          <tr><td><span class="nm" style="color:var(--pa)">天堂闪光 · 拾流萤</span></td><td><span class="cell fixed">矮人</span></td><td><span class="cell fixed">圣骑士</span></td><td><span class="cell lock">惩戒</span></td><td>输出</td><td class="mut">日常</td><td><span class="cell">草药学</span></td><td><span class="cell">附魔</span></td></tr>
+          <tr><td><span class="nm" style="color:var(--ma)">天堂暴雨 · 枕雨声</span></td><td><span class="cell fixed">侏儒</span></td><td><span class="cell fixed">法师</span></td><td><span class="cell">冰霜</span></td><td>输出</td><td class="ok">精英</td><td><span class="cell lock">裁缝</span></td><td><span class="cell lock">附魔</span></td></tr>
+          <tr><td><span class="nm" style="color:var(--pr)">新角色 1</span><span class="new">新</span></td><td><span class="cell">人类</span></td><td><span class="cell lock">牧师</span></td><td><span class="cell">暗影</span></td><td>输出</td><td class="mut">日常</td><td><span class="cell">裁缝</span></td><td><span class="cell">炼金术</span></td></tr>
+          <tr><td><span class="nm" style="color:var(--wl)">新角色 2</span><span class="new">新</span></td><td><span class="cell">侏儒</span></td><td><span class="cell">术士</span></td><td><span class="cell">痛苦</span></td><td>输出</td><td class="ok">精英</td><td><span class="cell lock">工程 · 侏儒</span></td><td><span class="cell must">采矿<span class="ex">已排除 2</span></span></td></tr>
+        </table>
+        <div class="legend">
+          <span class="lg"><span class="cell lock">值</span>锁定</span>
+          <span class="lg"><span class="cell must">值</span>必须改</span>
+          <span class="lg"><span class="cell">值</span>不在意（插件决定）</span>
+          <span class="lg"><span class="cell fixed">值</span>不可更改</span>
+          <span class="lg"><span class="cell chg">值</span>改动了现状</span>
+          <span class="grow"></span><span>点击格子切换状态</span>
+        </div>
+        <!-- 格子弹出 -->
+        <div class="pop" style="right:150px;top:318px">
+          <div class="pt">新角色 2 · 专业 2 · 当前「采矿」</div>
+          <div class="seg"><span>锁定</span><span class="on">必须改</span><span>不在意</span></div>
+          <div class="exl">已排除（再生成时不会选）：<br><span>采矿 <i>×</i></span><span>草药学 <i>×</i></span><span class="mut" style="background:none;border:0">清空</span></div>
+        </div>
+      </div>
+      <div class="bottom">
+        <div class="box">
+          <div class="ph">推荐理由<span class="m">· 天堂猎影 · 踏苍茫</span></div>
+          <div class="why">
+            <div class="w"><span class="k">天赋方向</span><span class="rs">锁定：野兽控制，单刷档「能刷精英」</span></div>
+            <div class="w"><span class="k">工程 · 地精</span><span class="rs">锁定，地精工程覆盖由此角色满足</span></div>
+            <div class="w"><span class="k">附魔</span><span class="rs">锁甲组附魔给单刷档最高的猎人，可分解自刷的拾绑装备</span><span class="src">偏好 2</span></div>
+            <div class="w"><span class="k">放弃采矿</span><span class="rs">潜行者改学采矿后接手供矿，供料闭环仍满足</span><span class="src">必须 5</span></div>
+          </div>
+        </div>
+        <div class="box">
+          <div class="ph">交接顺序<span class="m">· 3 处改动 · 5 步</span></div>
+          <div class="step"><span class="no">1</span>潜行者：放弃草药学，学采矿<span class="dep">供矿就位前猎人保留采矿</span></div>
+          <div class="step"><span class="no">2</span>潜行者：采矿练到可供工程用矿</div>
+          <div class="step"><span class="no">3</span>猎人：放弃采矿，学附魔<span class="dep">依赖 2</span></div>
+          <div class="step"><span class="no">4</span>萨满：放弃附魔，学剥皮<span class="dep">依赖 3（附魔已接手）</span></div>
+          <div class="step"><span class="no">5</span>建角：新角色 1 牧师、新角色 2 术士</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot">图中角色与专业为示例数据 · 职业不可更改 · 无限服已有角色不可改种族</div>
+</div>
+<script src="frame.js"></script><script>yiboFrame({target:'forever'})</script>
+</body></html>

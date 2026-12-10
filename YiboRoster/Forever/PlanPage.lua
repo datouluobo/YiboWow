@@ -1,0 +1,545 @@
+local name, Addon = ...
+-- Page controller (round2 design): a header line with the Core business
+-- tabs 规划 / 起名 / 已保存, the page summary, the plan dropdown and 保存方案;
+-- then three blocks top-down: 条件 (summary rows 范围 / 必须 / 偏好 with a
+-- fixed label column), 结果 (primary / A / B, stats, regenerate, table or
+-- suggestion cards) and 详情 (reasons and handoff). Only the result block
+-- grows with the height. Narrow surfaces drop race / role / solo columns,
+-- merge the preferences into one chip and the detail panes into tabs; the
+-- table pages rows through the Core pager. No horizontal scrolling.
+local Model, W = Addon.Model, Addon.Widgets
+local Page = {}
+Addon.Page = Page
+Addon.pageID = "roster"
+-- Page and entry icon (Media/YiboRosterIcon.tga, 64px; design record Docs/Design/YiboRoster-Logo).
+Addon.ICON = "Interface\\AddOns\\YiboRoster\\Media\\YiboRosterIcon"
+
+local TABS = { "plan", "names", "saved" }
+local TAB_KEYS = { plan = "tabPlan", names = "tabNames", saved = "tabSaved" }
+Page.COMPACT_BELOW = 940
+Page.DETAIL_MIN = 120
+Page.RESULT_MIN = W.PANE_HEAD_H + W.TABLE_HEAD_H + W.ROW_H + W.LEGEND_H
+
+local function T(key, ...) return Addon:T(key, ...) end
+local function Theme() return Addon.core.UITheme end
+local function Color(c) return c[1], c[2], c[3], c[4] or 1 end
+local NEW_PLAN = "__new"
+
+Page.tab = "plan"
+
+function Page.SelectTab(tab)
+    Page.tab = tab
+    if Addon.CellEditor then Addon.CellEditor.Close() end
+    if Addon.ConditionEditor and Addon.ConditionEditor.open then Addon.ConditionEditor.open = false end
+    Addon.Notify()
+end
+
+-------------------------------------------------------------------------------
+-- Creation
+-------------------------------------------------------------------------------
+
+local function CreatePane(parent)
+    local theme = Theme()
+    local pane = W.Panel(parent)
+    pane.head = CreateFrame("Frame", nil, pane)
+    pane.head:SetHeight(W.PANE_HEAD_H)
+    pane.head:SetPoint("TOPLEFT"); pane.head:SetPoint("TOPRIGHT")
+    pane.head.rule = theme:CreatePixelRule(pane.head, "horizontal", { color = theme.Colors.lineSoft })
+    pane.head.rule:SetPoint("BOTTOMLEFT"); pane.head.rule:SetPoint("BOTTOMRIGHT")
+    return pane
+end
+
+local function Dot(parent)
+    local dot = parent:CreateTexture(nil, "ARTWORK")
+    dot:SetSize(8, 8)
+    return dot
+end
+
+local function CreatePage(page)
+    local theme = Theme()
+    page.main = CreateFrame("Frame", nil, page)
+    page.main:SetAllPoints()
+    local main = page.main
+    local tabs = {}
+    for _, id in ipairs(TABS) do tabs[#tabs + 1] = { id = id, title = T(TAB_KEYS[id]), width = 72 } end
+    page.tabs = theme:CreateBusinessTabs(main, tabs, Page.SelectTab)
+    page.summary = W.Text(main, theme.Font.assist, theme.Colors.muted)
+    page.planPicker = theme:CreateDropdown(main, 200, {})
+    page.planPicker:SetMenuPageSize(10)
+    page.save = W.Button(main, T("savePlan"), "primary")
+    page.save:SetScript("OnClick", function() Addon.Session.Save() end)
+
+    -- Conditions
+    page.cond = CreatePane(main)
+    page.cond.title = W.Text(page.cond.head, theme.Font.body)
+    page.cond.title:SetPoint("LEFT", 12, 0)
+    page.cond.meta = W.Text(page.cond.head, theme.Font.assist, theme.Colors.muted)
+    page.cond.edit = W.Button(page.cond.head, T("editConditions"))
+    page.cond.edit:SetScript("OnClick", function()
+        if Addon.ConditionEditor.IsOpen() then Addon.ConditionEditor.Close() else Addon.ConditionEditor.Open() end
+    end)
+    page.cond.undo = W.Button(page.cond.head, T("undoAccept"))
+    page.cond.undo:SetScript("OnClick", function() Addon.Session.UndoAccept() end)
+    page.cond.labels = {}
+    for i, key in ipairs({ "rowScope", "rowMust", "rowPrefer" }) do
+        page.cond.labels[i] = W.Text(page.cond, theme.Font.assist, theme.Colors.muted)
+        page.cond.labels[i].key = key
+    end
+    page.cond.chips = W.Pool(page.cond, W.Chip)
+
+    -- Result
+    page.result = CreatePane(main)
+    page.result.segment = theme:CreateAdaptiveChoice(page.result.head, { height = theme.Size.standard,
+        onSelect = function(value) Addon.Session.SetView(value) end })
+    page.result.stats = {}
+    for i = 1, 3 do
+        local stat = CreateFrame("Frame", nil, page.result.head)
+        stat:SetHeight(W.PANE_HEAD_H)
+        stat.dot = Dot(stat)
+        stat.dot:SetPoint("LEFT", 0, 0)
+        stat.text = W.Text(stat, theme.Font.assist, theme.Colors.muted)
+        page.result.stats[i] = stat
+    end
+    page.result.note = W.Text(page.result.head, theme.Font.assist, theme.Colors.muted)
+    page.result.run = W.Button(page.result.head, T("regenerate"), "primary")
+    page.result.run:SetScript("OnClick", function() Addon.Session.Generate() end)
+    page.result.cancel = W.Button(page.result.head, T("cancel"))
+    page.result.cancel:SetScript("OnClick", function() Addon.Session.Cancel() end)
+    page.result.grid = Addon.Grid.Create(page.result)
+    page.result.suggestions = Addon.Suggestions.Create(page.result)
+    page.result.message = W.Text(page.result, theme.Font.body, theme.Colors.muted)
+    page.result.message:SetWordWrap(true)
+
+    page.detail = Addon.Detail.Create(main)
+
+    -- Other tabs
+    page.saved = Addon.SavedList.Create(main)
+    page.names = W.Panel(main)
+    page.names.title = W.Text(page.names, theme.Font.body)
+    page.names.title:SetPoint("TOPLEFT", 16, -16)
+    page.names.text = W.Text(page.names, theme.Font.assist, theme.Colors.muted)
+    page.names.text:SetPoint("TOPLEFT", 16, -44)
+    page.names.text:SetWordWrap(true)
+    Page.instance = page
+end
+
+-------------------------------------------------------------------------------
+-- Header line
+-------------------------------------------------------------------------------
+
+local function SummaryText(short)
+    local S = Addon.Session
+    local plan = S.GetPlan()
+    local counts = S.Counts()
+    local base
+    if short then
+        base = T("summaryShort", Addon.Format.Faction(plan.faction), counts.total)
+    else
+        base = T("summary", T("targetForever"), Addon.Format.Faction(plan.faction), counts.total, counts.existing, counts.new)
+    end
+    local round = S.state.round or 0
+    if round > 0 and not short then base = T("summaryRound", base, round) end
+    return base
+end
+
+local function PlanOptions()
+    local S = Addon.Session
+    local options = {}
+    for _, item in ipairs(Addon.Data.ListPlans(Addon.db)) do
+        options[#options + 1] = { value = item.id, label = item.entry.name or item.id }
+    end
+    if not S.state.planID then
+        table.insert(options, 1, { value = "__draft", label = T("planDraft") })
+    end
+    options[#options + 1] = { value = NEW_PLAN, label = T("newPlan") }
+    return options
+end
+
+local function LayoutHeader(page, x, y, width)
+    local theme, S = Theme(), Addon.Session
+    local tabsWidth = 0
+    for _, id in ipairs(TABS) do tabsWidth = tabsWidth + page.tabs.buttons[id]:GetWidth() end
+    page.tabs:ClearAllPoints(); page.tabs:SetPoint("TOPLEFT", page.main, "TOPLEFT", x, -y)
+    page.tabs:SetSize(tabsWidth, theme.Size.action)
+    page.tabs:SetActive(Page.tab)
+    local planTab = Page.tab == "plan"
+    -- Right: plan dropdown and save.
+    local saveWidth = W.FitButton(page.save, T("savePlan"))
+    page.save:ClearAllPoints(); page.save:SetPoint("TOPRIGHT", page.main, "TOPLEFT", x + width, -(y + 2))
+    page.save:SetShown(planTab)
+    W.SetEnabled(page.save, planTab and not S.IsSolving())
+    local options = PlanOptions()
+    page.planPicker:SetOptions(options)
+    local current = S.state.planID or "__draft"
+    page.planPicker:SetValue(current)
+    local label = S.state.planName or T("planDraft")
+    if S.state.dirty and S.state.planID then label = T("planDraftDirty", label) end
+    page.planPicker:SetText(label)
+    page.planPicker:SetOnValueChanged(function(value)
+        if value == NEW_PLAN then S.NewDraft(); Addon.Notify()
+        elseif value ~= "__draft" and value ~= S.state.planID then S.Load(value) end
+    end)
+    local pickerWidth = math.min(240, math.max(140, W.Measure(theme.Font.body, label) + 40))
+    page.planPicker:SetSize(pickerWidth, theme.Size.standard)
+    page.planPicker:ClearAllPoints()
+    page.planPicker:SetPoint("TOPRIGHT", page.main, "TOPLEFT", x + width - (planTab and (saveWidth + theme.Space.xs) or 0), -(y + 2))
+    page.planPicker:SetShown(planTab)
+    W.SetEnabled(page.planPicker, not S.IsSolving())
+    local rightWidth = planTab and (saveWidth + pickerWidth + theme.Space.xs) or 0
+    local room = width - tabsWidth - rightWidth - theme.Space.sm * 2
+    local text = SummaryText(false)
+    if W.Measure(theme.Font.assist, text) > room then text = SummaryText(true) end
+    page.summary:SetShown(W.Measure(theme.Font.assist, text) <= room)
+    page.summary:SetText(text)
+    page.summary:ClearAllPoints(); page.summary:SetPoint("TOPLEFT", page.main, "TOPLEFT", x + tabsWidth + theme.Space.sm, -y)
+    page.summary:SetSize(math.max(1, room), theme.Size.action)
+    return y + theme.Size.action + theme.Space.xs
+end
+
+-------------------------------------------------------------------------------
+-- Conditions summary
+-------------------------------------------------------------------------------
+
+local function ScopeChips(plan, highlight)
+    local S, C = Addon.Session, W.Colors()
+    local counts = S.Counts()
+    local eligible = 0
+    for _, info in ipairs(S.state.roster or {}) do
+        if info.eligible and info.faction == plan.faction then eligible = eligible + 1 end
+    end
+    local open = function() Addon.ConditionEditor.Open() end
+    local hl = highlight and highlight.scope
+    local items = {
+        { Addon.Format.Faction(plan.faction), { onClick = open } },
+        { T("chipExisting", counts.existing - counts.missing, eligible), { onClick = open, highlight = hl } },
+        { T("chipNew", counts.new), { onClick = open, highlight = hl } },
+    }
+    local allowed = 0
+    for _ in pairs(plan.options.allowChange or {}) do allowed = allowed + 1 end
+    if plan.options.keepExisting then
+        items[#items + 1] = { T("chipKeepExisting"), { onClick = open, highlight = hl } }
+        if allowed > 0 then items[#items + 1] = { T("chipAllowSome", allowed), { onClick = open, highlight = hl } } end
+    else
+        items[#items + 1] = { T("chipAllowExisting"), { onClick = open } }
+    end
+    return items
+end
+
+local function MustChips(plan, highlight)
+    local C = W.Colors()
+    local items = {}
+    local open = function() Addon.ConditionEditor.Open() end
+    for i, c in ipairs(plan.constraints) do
+        local text = Addon.Format.Constraint(plan, c)
+        local hl = highlight and highlight.constraints[i]
+        if c.disabled then
+            items[#items + 1] = { text, { tag = T("chipRemoved"), tagColor = C.muted, muted = true, onClick = open, highlight = hl } }
+        else
+            items[#items + 1] = { text, { tag = T("mustTag"), border = hl and C.accent or C.red, onClick = open, highlight = hl } }
+        end
+    end
+    items[#items + 1] = { T("addCondition"), { dashed = true, onClick = open } }
+    return items
+end
+
+local function PreferChips(plan, merged)
+    local C = W.Colors()
+    local open = function() Addon.ConditionEditor.Open() end
+    if #plan.preferences == 0 then return { { T("noPreferences"), { muted = true, onClick = open } } } end
+    if merged then
+        local parts = {}
+        for _, name in ipairs(plan.preferences) do parts[#parts + 1] = Addon.Format.PreferenceShort(name) end
+        return { { table.concat(parts, T("prefJoin")), { tag = "1", tagColor = C.accent, onClick = open } } }
+    end
+    local items = {}
+    for i, name in ipairs(plan.preferences) do
+        items[#items + 1] = { Addon.Format.Preference(name), { tag = tostring(i), tagColor = C.accent, onClick = open } }
+    end
+    return items
+end
+
+local function LayoutConditions(page, x, y, width, compact)
+    local theme, S = Theme(), Addon.Session
+    local plan = S.GetPlan()
+    local pane = page.cond
+    pane:ClearAllPoints(); pane:SetPoint("TOPLEFT", page.main, "TOPLEFT", x, -y)
+    pane:SetWidth(width)
+    local counts = S.Counts()
+    pane.title:SetText(T("conditions"))
+    pane.title:SetWidth(W.Measure(theme.Font.body, T("conditions")))
+    pane.meta:SetText(T("conditionsMeta", counts.active, counts.preferences))
+    pane.meta:ClearAllPoints(); pane.meta:SetPoint("LEFT", pane.title, "RIGHT", 10, 0)
+    local editWidth = W.FitButton(pane.edit, T("editConditions"))
+    pane.edit:ClearAllPoints(); pane.edit:SetPoint("RIGHT", pane.head, "RIGHT", -10, 0)
+    pane.edit:SetState(Addon.ConditionEditor.IsOpen() and "selected" or "default")
+    local undo = S.state.lastAccept ~= nil
+    pane.undo:SetShown(undo)
+    local undoWidth = 0
+    if undo then
+        undoWidth = W.FitButton(pane.undo, T("undoAccept")) + 8
+        pane.undo:ClearAllPoints(); pane.undo:SetPoint("RIGHT", pane.edit, "LEFT", -8, 0)
+        W.SetEnabled(pane.undo, not S.IsSolving())
+    end
+    pane.meta:SetWidth(math.max(10, width - pane.title:GetWidth() - editWidth - undoWidth - 50))
+    -- Rows with a fixed label column.
+    local labelWidth = 0
+    for _, label in ipairs(pane.labels) do
+        label:SetText(T(label.key))
+        labelWidth = math.max(labelWidth, W.Measure(theme.Font.assist, T(label.key)))
+    end
+    labelWidth = labelWidth + 16
+    local chipX = 12 + labelWidth
+    local chipWidth = width - chipX - 12
+    local highlight = S.state.highlight
+    local prefer = PreferChips(plan, false)
+    local merged = compact or W.ChipsWidth(prefer) > chipWidth
+    if merged then prefer = PreferChips(plan, true) end
+    local rows = { ScopeChips(plan, highlight), MustChips(plan, highlight), prefer }
+    pane.chips:Begin()
+    local cy = W.PANE_HEAD_H + 6
+    for i, items in ipairs(rows) do
+        local label = pane.labels[i]
+        label:ClearAllPoints(); label:SetPoint("TOPLEFT", pane, "TOPLEFT", 12, -cy)
+        label:SetSize(labelWidth, W.CHIP_H)
+        local used = W.FlowChips(pane.chips, pane, chipX, cy, chipWidth, items)
+        cy = cy + used + 6
+    end
+    local height = cy + 4
+    pane:SetHeight(height)
+    return y + height + theme.Space.xs
+end
+
+-------------------------------------------------------------------------------
+-- Result block
+-------------------------------------------------------------------------------
+
+local function SetStat(stat, text, dotColor)
+    local theme = Theme()
+    stat.text:SetText(text)
+    stat.dot:SetShown(dotColor ~= nil)
+    if dotColor then stat.dot:SetColorTexture(Color(dotColor)) end
+    stat.text:ClearAllPoints(); stat.text:SetPoint("LEFT", stat, "LEFT", dotColor and 14 or 0, 0)
+    local w = W.Measure(theme.Font.assist, text)
+    stat.text:SetWidth(w)
+    stat:SetWidth(w + (dotColor and 14 or 0))
+    return stat:GetWidth()
+end
+
+function Addon.OnProgress()
+    local page = Page.instance
+    if not (page and page.result and page:IsShown()) then return end
+    local S = Addon.Session
+    page.result.note:SetText(T("solving", math.floor((S.state.progress or 0) * 100)))
+end
+
+local function LayoutResultHead(page, width, view, compact)
+    local theme, S, C = Theme(), Addon.Session, W.Colors()
+    local pane = page.result
+    local result = S.state.result
+    local solving = S.IsSolving()
+    -- Right: run / cancel.
+    local runLabel = result and T("regenerate") or T("generate")
+    local runWidth = W.FitButton(pane.run, runLabel)
+    pane.run:ClearAllPoints(); pane.run:SetPoint("RIGHT", pane.head, "RIGHT", -10, 0)
+    pane.run:SetShown(not solving)
+    W.SetEnabled(pane.run, #S.GetPlan().characters > 0)
+    local cancelWidth = W.FitButton(pane.cancel, T("cancel"))
+    pane.cancel:ClearAllPoints(); pane.cancel:SetPoint("RIGHT", pane.head, "RIGHT", -10, 0)
+    pane.cancel:SetShown(solving)
+    local right = width - 10 - (solving and cancelWidth or runWidth) - 12
+    -- Left: segmented primary / A / B when there is a result.
+    local left = 10
+    local options = {}
+    if view then
+        options[#options + 1] = { value = "primary", label = T("segPrimary") }
+        if result.plans.altA then options[#options + 1] = { value = "altA", label = T("segAltA") } end
+        if result.plans.altB then options[#options + 1] = { value = "altB", label = T("segAltB") } end
+    end
+    pane.segment:SetShown(#options > 0)
+    if #options > 0 then
+        pane.segment:SetOptions(options)
+        pane.segment:SetValue(S.state.view or "primary")
+        pane.segment:ClearAllPoints(); pane.segment:SetPoint("LEFT", pane.head, "LEFT", left, 0)
+        local _, used = pane.segment:Layout(math.max(80, right - left - 200))
+        left = left + used + 12
+    end
+    for _, stat in ipairs(pane.stats) do stat:Hide() end
+    local note, noteColor
+    if solving then
+        note, noteColor = T("solving", math.floor((S.state.progress or 0) * 100)), C.text
+    elseif view then
+        local counts = S.Counts()
+        local items = {
+            { T("statMust", view.constraints.met, view.constraints.total), C.ok },
+            { T("statChanges", S.ChangeCount(view)), C.amber },
+            { T("statStates", counts.locks, counts.musts), nil },
+        }
+        local sx = left
+        for i, item in ipairs(items) do
+            local stat = pane.stats[i]
+            local w = SetStat(stat, item[1], item[2])
+            if sx + w > right then break end
+            stat:ClearAllPoints(); stat:SetPoint("LEFT", pane.head, "LEFT", sx, 0)
+            stat:Show()
+            sx = sx + w + 16
+        end
+        left = sx
+        if S.state.stale then note, noteColor = T("stale"), C.amber
+        elseif result.truncated then note, noteColor = T("truncated"), C.muted
+        elseif #options == 1 then note, noteColor = T("noAlternatives"), C.muted end
+    elseif S.state.message then
+        note, noteColor = S.state.message, C.muted
+    elseif not result then
+        note, noteColor = T("draftHint"), C.muted
+    end
+    pane.note:SetShown(note ~= nil)
+    if note then
+        pane.note:SetText(note); pane.note:SetTextColor(Color(noteColor))
+        pane.note:ClearAllPoints(); pane.note:SetPoint("LEFT", pane.head, "LEFT", left, 0)
+        pane.note:SetWidth(math.max(10, right - left))
+    end
+end
+
+local function LayoutResult(page, x, y, width, height, compact)
+    local S = Addon.Session
+    local pane = page.result
+    pane:ClearAllPoints(); pane:SetPoint("TOPLEFT", page.main, "TOPLEFT", x, -y)
+    pane:SetSize(width, height)
+    local result = S.state.result
+    local view = S.GetView()
+    LayoutResultHead(page, width, view, compact)
+    local bodyY, bodyH = W.PANE_HEAD_H, height - W.PANE_HEAD_H
+    local infeasible = result and result.status == "infeasible"
+    local failed = result and (result.status == "invalid" or result.status == "error")
+    pane.grid:SetShown(not infeasible and not failed)
+    pane.suggestions:SetShown(infeasible == true)
+    pane.message:SetShown(failed == true)
+    if infeasible then
+        pane.suggestions:ClearAllPoints(); pane.suggestions:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, -bodyY)
+        Addon.Suggestions.Render(pane.suggestions, { plan = S.GetPlan(), result = result, width = width, height = bodyH })
+        Addon.core.AccountView:UpdateColumnPager(pane.grid.legend, Addon.pageID, "rows", nil, pane.grid.pagerAnchor)
+    elseif failed then
+        local detail = result.error
+        if result.status == "invalid" then
+            local codes = {}
+            for _, e in ipairs(result.errors or {}) do codes[#codes + 1] = e.code end
+            detail = table.concat(codes, T("listJoin"))
+            pane.message:SetText(T("invalidPlan", detail))
+        else
+            pane.message:SetText(T("solveError", tostring(detail)))
+        end
+        pane.message:ClearAllPoints(); pane.message:SetPoint("TOPLEFT", pane, "TOPLEFT", 12, -(bodyY + 12))
+        pane.message:SetSize(width - 24, 60)
+        Addon.core.AccountView:UpdateColumnPager(pane.grid.legend, Addon.pageID, "rows", nil, pane.grid.pagerAnchor)
+    else
+        pane.grid:ClearAllPoints(); pane.grid:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, -bodyY)
+        Addon.Grid.Render(pane.grid, { width = width, height = bodyH, compact = compact, plan = S.GetPlan(),
+            view = view, pageID = Addon.pageID })
+    end
+end
+
+-------------------------------------------------------------------------------
+-- Refresh
+-------------------------------------------------------------------------------
+
+local function Geometry(context, page)
+    local theme = Theme()
+    local inset = theme.Geometry.mainInset
+    local width = math.max(1, (tonumber(context.surfaceAvailableWidth) or page:GetWidth()) - inset * 2)
+    local height = math.max(1, (tonumber(context.surfaceAvailableHeight) or page:GetHeight()) - inset * 2)
+    return inset, width, height
+end
+
+local function RosterSignature(characters)
+    local ids = {}
+    for i, character in ipairs(characters or {}) do ids[i] = tostring(character.id) end
+    return table.concat(ids, "\31")
+end
+
+local function RefreshPage(page, context)
+    -- Core reuses this page frame for the entry hover (context.preview); the
+    -- main blocks and the editor overlays stay hidden while it is shown.
+    page.main:SetShown(not context.preview)
+    if context.preview then
+        for _, editor in ipairs({ Addon.CellEditor, Addon.ConditionEditor }) do
+            if editor.frame then editor.frame:Hide() end
+        end
+        Addon.EntryHover.Render(page, context)
+        return
+    end
+    if page.hover then page.hover:Hide() end
+    local S = Addon.Session
+    local signature = RosterSignature(context.characters)
+    if not S.IsSolving() and (Addon.rosterDirty or signature ~= Page.rosterSignature or not S.GetPlan()) then
+        S.RefreshRoster(context.characters)
+        Page.rosterSignature, Addon.rosterDirty = signature, nil
+    end
+    local theme = Theme()
+    local inset, width, height = Geometry(context, page)
+    local compact = width < Page.COMPACT_BELOW
+    local x, top = inset, inset
+    local y = LayoutHeader(page, x, top, width)
+    local planTab = Page.tab == "plan"
+    for _, frame in ipairs({ page.cond, page.result, page.detail }) do frame:SetShown(planTab) end
+    page.saved:SetShown(Page.tab == "saved")
+    page.names:SetShown(Page.tab == "names")
+    local bottom = top + height
+    if Page.tab == "saved" then
+        page.saved:ClearAllPoints(); page.saved:SetPoint("TOPLEFT", page.main, "TOPLEFT", x, -y)
+        Addon.SavedList.Render(page.saved, width, math.max(1, bottom - y))
+    elseif Page.tab == "names" then
+        page.names:ClearAllPoints(); page.names:SetPoint("TOPLEFT", page.main, "TOPLEFT", x, -y)
+        page.names:SetSize(width, math.max(80, math.min(140, bottom - y)))
+        page.names.title:SetText(T("comingSoon"))
+        page.names.text:SetText(T("namesPlaceholder")); page.names.text:SetWidth(width - 32)
+    end
+    if not planTab then
+        Addon.core.AccountView:UpdateColumnPager(page.result.grid.legend, Addon.pageID, "rows", nil, page.result.grid.pagerAnchor)
+        Addon.ConditionEditor.Render(page)
+        Addon.CellEditor.Render(page)
+        return
+    end
+    local editorTop = y
+    y = LayoutConditions(page, x, y, width, compact)
+    -- Result grows; detail keeps its height unless the window is very short.
+    local gap = theme.Space.xs
+    local remaining = bottom - y
+    local detailHeight = math.max(Page.DETAIL_MIN, math.min(Addon.Detail.HEIGHT, remaining - Page.RESULT_MIN - gap))
+    local resultHeight = math.max(Page.RESULT_MIN, remaining - detailHeight - gap)
+    Page.fixedHeight = (y - top) + detailHeight + gap
+    LayoutResult(page, x, y, width, resultHeight, compact)
+    y = y + resultHeight + gap
+    page.detail:ClearAllPoints(); page.detail:SetPoint("TOPLEFT", page.main, "TOPLEFT", x, -y)
+    local S2 = Addon.Session
+    Addon.Detail.Render(page.detail, { width = width, height = detailHeight, plan = S2.GetPlan(), view = S2.GetView(),
+        selected = S2.state.selected })
+    Addon.ConditionEditor.Render(page, x, editorTop, width, math.max(200, bottom - editorTop))
+    Addon.CellEditor.Render(page)
+end
+
+-------------------------------------------------------------------------------
+-- Registration
+-------------------------------------------------------------------------------
+
+function Addon.RegisterPage()
+    local core, Hover = Addon.core, Addon.EntryHover
+    return core.AccountView:RegisterPage(name, {
+        id = Addon.pageID, title = T("title"), icon = Addon.ICON, defaultEnabled = true,
+        -- Entry hover (EntryHover.lua): hover-only columns in settings.previewColumns.
+        previewEnabled = true,
+        GetHoverMetrics = Hover.GetHoverMetrics,
+        GetPreviewFieldDefinitions = Hover.GetPreviewFieldDefinitions,
+        GetPreviewFields = Hover.GetPreviewFields,
+        SetPreviewFieldVisible = Hover.SetPreviewFieldVisible,
+        ResetPreviewFields = Hover.ResetPreviewFields,
+        settings = { title = T("title"), CreateSettingsPanel = function(parent, host) return Addon.Settings.CreatePanel(parent, host) end },
+        Create = function(page) CreatePage(page) end,
+        Refresh = RefreshPage,
+        -- The page fills the surface; it only asks for vertical room when
+        -- the fixed blocks plus a minimal table do not fit (never width).
+        GetSurfaceMetrics = function()
+            local fixed = Page.fixedHeight or 360
+            return { minContentWidth = 0, minContentHeight = fixed + Page.RESULT_MIN + Theme().Geometry.mainInset * 2 }
+        end,
+    })
+end

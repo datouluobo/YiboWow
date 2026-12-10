@@ -1,0 +1,519 @@
+-- Offline UI smoke for YiboRoster Forever. Run from the workspace root:
+--   "C:\Program Files (x86)\Lua\5.1\lua.exe" YiboRoster/Tests/UISmoke.lua
+-- Reuses the workspace frame fixture and the real Core Theme / Input, with a
+-- minimal Core double (same pattern as YiboLegacy/_NonRelease/Replay.lua).
+-- Loads every file of YiboRoster_Forever.toc, fires PLAYER_LOGIN, opens the
+-- page, generates, switches cell states, accepts suggestions, saves, renames,
+-- loads, deletes and checks the startup guards. The entry part checks one
+-- idempotent registration with only the built-in bar on by default, the
+-- hover in zh/en for no plan / partly done / not scanned / not created, and
+-- (against the real Forever Core manifest) left click and hover routing.
+-- It proves "no Lua error and the key flows run"; it does not prove visual layout.
+TEST_MESSAGES, TEST_TIMERS = {}, {}
+dofile("_NonRelease/CoreForever/FrameFixture.lua")
+
+local passed, failed = 0, 0
+local function Check(condition, message)
+    if condition then passed = passed + 1 else failed = failed + 1; print("FAIL " .. message) end
+end
+
+debugprofilestop = function() return os.clock() * 1000 end
+StaticPopup_Show = function(id) local dialog = StaticPopupDialogs[id]; if dialog and dialog.OnAccept then dialog.OnAccept() end end
+YES, NO = "Yes", "No"
+RAID_CLASS_COLORS.HUNTER = { r = 0.67, g = 0.83, b = 0.45 }
+
+-------------------------------------------------------------------------------
+-- Core double
+-------------------------------------------------------------------------------
+
+local CHARACTERS = {
+    { id = "Player-1-A", name = "Druid", class = "DRUID", faction = "Alliance", raceFile = "NightElf",
+        profs = { { id = 165 }, { id = 393 } } },                 -- leatherworking + skinning
+    { id = "Player-1-B", name = "Hunter", class = "HUNTER", faction = "Alliance", raceFile = "Dwarf",
+        profs = { { id = 202 }, { id = 186 } } },                 -- engineering + mining
+    { id = "Player-1-C", name = "Paladin", class = "PALADIN", faction = "Alliance", raceFile = "Human" },  -- not scanned
+    { id = "Player-1-D", name = "Orc", class = "WARRIOR", faction = "Horde", raceFile = "Orc", profs = {} },
+}
+local byID = {}
+for _, c in ipairs(CHARACTERS) do byID[c.id] = c end
+
+local locale, language = {}, "zh"
+local registrations, cleanupOwner, pageDef, notified = 0, nil, nil, 0
+local entryRegistrations, entryDef = 0, nil
+local missingCapability, coreAPI = nil, 15
+local columnPages = {}
+local core
+core = {
+    CheckAPIVersion = function(_, api) return api <= coreAPI end,
+    IsInitialized = function() return true end,
+    HasCapability = function(_, capability) return capability ~= missingCapability end,
+    Capabilities = { Register = function() end },
+    Client = { ReadPhysicalScreenSize = function() return 1920, 1080 end },
+    Locale = {
+        Register = function(_, _, lang, messages) locale[lang] = messages end,
+        Get = function(_, owner, key, ...)
+            assert(owner == "YiboRoster", "owner " .. tostring(owner))
+            return string.format(assert(locale[language][key], "missing key " .. key), ...)
+        end,
+        Bind = function(_, factory) return setmetatable({}, { __index = function(_, key) return factory()[key] end }) end,
+    },
+    Text = function(_, key) return key end,
+    Characters = {
+        GetCurrentID = function() return "Player-1-A" end,
+        Get = function(_, id) local c = byID[id]; return c and { id = c.id, name = c.name, class = c.class, faction = c.faction } end,
+        DisplayName = function(_, c) return c and c.name or "?" end,
+        GetDisplayColor = function() return 1, 1, 1 end,
+        InvalidateAllCache = function() end,
+    },
+    DataDomains = { Get = function(_, id, domain)
+        local c = byID[id]
+        if not c then return nil end
+        if domain == "identity" then return { state = "known", data = { raceFile = c.raceFile, faction = c.faction } } end
+        if domain == "professions" and c.profs then
+            return { state = "known", data = { primaryProfessions = c.profs, professions = c.profs } }
+        end
+        return nil
+    end },
+    CharacterCleanup = { RegisterOwner = function(_, _, definition) cleanupOwner = definition; return true end },
+    Target = { GetProfessionSlots = function() return { primary = 2, secondary = 5 } end },
+    AccountView = {
+        RegisterPage = function(_, _, definition) pageDef = definition; return definition end,
+        NotifyPageChanged = function() notified = notified + 1 end,
+        Toggle = function(_, id) assert(id == "roster") end,
+        GetColumnPage = function(_, pageID, key, columns, available, fixed, width)
+            local capacity = math.max(1, math.floor((available - fixed) / width + 0.0001))
+            local pages = math.max(1, math.ceil(#columns / capacity))
+            local page = math.min(columnPages[pageID .. key] or 1, pages)
+            local first = (page - 1) * capacity + 1
+            local visible = {}
+            for i = first, math.min(#columns, first + capacity - 1) do visible[#visible + 1] = columns[i] end
+            return visible, { page = page, pages = pages, first = first, last = first + #visible - 1, total = #columns }
+        end,
+        UpdateColumnPager = function() end,
+        GetColumnPagerWidth = function() return 120 end,
+    },
+    Entry = { RegisterBusinessEntry = function(_, addonName, definition)
+        assert(addonName == "YiboRoster")
+        entryRegistrations, entryDef = entryRegistrations + 1, definition
+        return { id = definition.id }
+    end },
+    Events = { Register = function(_, name, _, callback) if name == "DATA_DOMAIN_UPDATED" then DOMAIN_CALLBACK = callback end end },
+    RegisterAddon = function() registrations = registrations + 1; return true end,
+}
+YiboCore = core
+dofile("YiboCore/UI/Theme.lua")
+dofile("YiboCore/UI/Input.lua")
+
+local function Load(project)
+    WOW_PROJECT_CAMELOT, WOW_PROJECT_ID = 18, project
+    local addon = {}
+    for path in io.lines("YiboRoster/YiboRoster_Forever.toc") do
+        if path:match("%.lua$") then assert(loadfile("YiboRoster/" .. path))("YiboRoster", addon) end
+    end
+    return addon
+end
+
+-------------------------------------------------------------------------------
+-- Startup guards
+-------------------------------------------------------------------------------
+
+local wrong = Load(19)
+Check(not wrong.startup and YiboRosterForeverDB == nil, "wrong target stops before any registration")
+
+YiboRosterForeverDB = { schema = 2, plans = {} }
+local bad = Load(18)
+bad.startup:Fire("OnEvent", "PLAYER_LOGIN")
+Check(registrations == 0 and YiboRosterForeverDB.schema == 2, "bad store is left untouched and nothing registers")
+
+YiboRosterForeverDB = nil
+missingCapability = "profession-profile"
+local old = Load(18)
+old.startup:Fire("OnEvent", "PLAYER_LOGIN")
+Check(registrations == 0 and YiboRosterForeverDB == nil, "missing Core capability stops before writing")
+-- The entry capability is checked with the others: an older Core stops with
+-- the upgrade prompt instead of registering a page without its entry.
+TEST_MESSAGES = {}
+missingCapability = "account-entry"
+old = Load(18)
+old.startup:Fire("OnEvent", "PLAYER_LOGIN")
+Check(registrations == 0 and entryRegistrations == 0 and YiboRosterForeverDB == nil, "missing account-entry stops before writing")
+local prompted = false
+for _, message in ipairs(TEST_MESSAGES) do if tostring(message):find("YiboCore", 1, true) then prompted = true end end
+Check(prompted, "missing account-entry prints the upgrade prompt")
+missingCapability = nil
+
+-------------------------------------------------------------------------------
+-- Normal start
+-------------------------------------------------------------------------------
+
+local Addon = Load(18)
+Addon.startup:Fire("OnEvent", "PLAYER_LOGIN")
+Addon.startup:Fire("OnEvent", "PLAYER_LOGIN")
+Check(registrations == 1, "single initialisation")
+Check(pageDef and pageDef.id == "roster", "page registered")
+Check(entryRegistrations == 1 and entryDef.id == "yrs" and entryDef.pageID == "roster", "entry registered once")
+Check(entryDef.defaultChannels.builtinBar == false and entryDef.defaultChannels.minimap == false
+    and entryDef.defaultChannels.broker == false, "every entry channel is off by default")
+Check(Addon.RegisterEntry() == Addon.entry and entryRegistrations == 1, "repeated entry registration is a no-op")
+-- Icon (2026-12-10): page and entry share the addon's own Media texture, which must exist on disk.
+local ICON = "Interface\\AddOns\\YiboRoster\\Media\\YiboRosterIcon"
+Check(pageDef.icon == ICON and entryDef.icon == ICON, "page and entry use the YiboRoster icon")
+do
+    local tga = io.open("YiboRoster/Media/YiboRosterIcon.tga", "rb")
+    Check(tga ~= nil, "default icon texture exists")
+    if tga then tga:close() end
+end
+Check(pageDef.previewEnabled == true and type(pageDef.GetHoverMetrics) == "function", "page offers the entry hover")
+Check(type(YiboRosterForeverDB) == "table" and YiboRosterForeverDB.schema == 1, "store created with schema 1")
+Check(SLASH_YIBOROSTER1 == "/yrs" and type(SlashCmdList.YIBOROSTER) == "function", "slash /yrs")
+SlashCmdList.YIBOROSTER()
+
+local S = Addon.Session
+local page = CreateFrame("Frame", nil, UIParent)
+page:SetSize(1240, 820)
+local context = { characters = {}, surfaceAvailableWidth = 1240, surfaceAvailableHeight = 820, preview = false }
+for _, c in ipairs(CHARACTERS) do context.characters[#context.characters + 1] = core.Characters:Get(c.id) end
+pageDef.Create(page, context)
+local function Render(width, height)
+    context.surfaceAvailableWidth, context.surfaceAvailableHeight = width or 1240, height or 820
+    pageDef.Refresh(page, context)
+end
+Render()
+
+-- Entry hover (Core builds it with context.preview on the same page frame).
+local H = Addon.EntryHover
+local previewContext = { characters = context.characters, preview = true }
+local function Hover()
+    pageDef.Refresh(page, previewContext)
+    return page.hover, page.hover.lastModel
+end
+local function RowText(hover, key)
+    for _, row in ipairs(hover.rows.items) do
+        if row:IsShown() and row.data.key == key then
+            local cells = {}
+            for i, cell in ipairs(row.cells) do cells[i] = cell:IsShown() and cell:GetText() or nil end
+            return cells
+        end
+    end
+end
+for _, lang in ipairs({ "zh", "en" }) do
+    language = lang
+    local hover, model = Hover()
+    Check(model.empty and hover.message:IsShown() and hover.message:GetText() == Addon:T("hoverEmpty"),
+        lang .. " hover without any plan shows the guide text")
+    Check(not page.main:IsShown() and not hover.scroll:IsShown(), lang .. " hover hides the page and the table")
+    local metrics = H.GetHoverMetrics(previewContext)
+    Check(metrics.preferredWidth >= H.MIN_WIDTH and metrics.preferredHeight > 0, lang .. " empty hover metrics")
+end
+language = "zh"
+Render()
+Check(page.main:IsShown() and not page.hover:IsShown(), "main page restored after the hover")
+
+local plan = S.GetPlan()
+Check(plan.faction == "Alliance" and #plan.characters == 3, "alliance roster imported")
+local paladin = Addon.Model.GetCharacter(plan, "Player-1-C")
+Check(paladin.profUnknown == true and paladin.current.prof1 == nil, "unscanned professions stay unknown")
+local druid = Addon.Model.GetCharacter(plan, "Player-1-A")
+Check(druid.current.race == "NIGHTELF" and druid.current.prof1 == "leatherworking", "race and profession mapped")
+
+-- Generate (time-boxed driver).
+local pageRef = Addon.Page.instance
+pageRef.result.run:Fire("OnClick")
+Check(S.IsSolving(), "solver started")
+pageRef.result.run:Fire("OnClick")
+S.RunToCompletion()
+Render()
+Check(S.state.result and S.state.result.status == "ok", "primary plan generated")
+Check(S.state.round == 1, "round counted")
+
+-- Cell editor: open on a cell, mark "must change", pick a value.
+local grid = pageRef.result.grid
+local row = grid.rows.items[1]
+local profCell
+for _, cell in ipairs(row.cells) do if cell.field == "prof1" then profCell = cell end end
+profCell:Fire("OnClick")
+Render()
+local editor = Addon.CellEditor.frame
+Check(editor and editor:IsShown(), "cell editor opens")
+local key, field = Addon.CellEditor.key, Addon.CellEditor.field
+local before = S.DisplayValue(key, field)
+editor.states[2]:Fire("OnClick")
+Check(plan.state[key][field] == "must" and Addon.Model.IsExcluded(plan, key, field, before), "must change excludes value")
+Render()
+Check(S.state.stale, "edit marks result stale")
+editor.excluded.items[1].button:Fire("OnClick")
+Check(not Addon.Model.IsExcluded(plan, key, field, before), "exclusion restored")
+editor.states[1]:Fire("OnClick")
+Check(plan.state[key][field] == "lock", "lock")
+local choice = editor.pick.options[2] and editor.pick.options[2].value
+editor.pick.onValueChanged(choice)
+Check(plan.characters[1].fields[field] == choice or Addon.Model.GetCharacter(plan, key).fields[field] == choice, "picked value locked")
+editor.states[3]:Fire("OnClick")
+Check(plan.state[key][field] == nil, "don't care")
+-- Current talent direction (manual).
+Addon.CellEditor.Open(key, "build", profCell)
+Render()
+editor.current.onValueChanged("DRUID.feral")
+Check(YiboRosterForeverDB.settings.currentBuilds[key] == "DRUID.feral", "current build saved")
+editor.close:Fire("OnClick")
+
+-- Condition editor: add every kind of constraint.
+pageRef.cond.edit:Fire("OnClick")
+Render()
+local ce = Addon.ConditionEditor.frame
+Check(ce and ce:IsShown(), "condition editor opens")
+for _, kind in ipairs({ "role", "solo", "soloFor", "profession", "feed", "includeClass", "excludeClass", "excludeRace", "buildFor" }) do
+    ce.kind.onValueChanged(kind)
+    Render()
+    ce.add:Fire("OnClick")
+    Render()
+end
+Check(#plan.constraints == 9, "nine constraint kinds added (" .. #plan.constraints .. ")")
+ce.prefAdd.onValueChanged("selfSufficient")
+Render()
+Check(#plan.preferences == 3, "preference added")
+S.MovePreference(3, -1)
+Check(plan.preferences[2] == "selfSufficient", "preference moved")
+ce.newStepper.plus:Fire("OnClick")
+Check(plan.options.newCount == 1, "new character added")
+ce.keep:Fire("OnClick")
+Check(plan.options.keepExisting, "keep existing on")
+-- Remove the fiddly constraints so the next run is easy to make infeasible.
+while #plan.constraints > 0 do S.RemoveConstraint(1) end
+S.AddConstraint({ kind = "role", role = "tank", min = 4 })
+S.AddConstraint({ kind = "excludeClass", class = "PRIEST" })
+ce.done:Fire("OnClick")
+Render()
+
+-- Infeasible -> suggestions.
+pageRef.result.run:Fire("OnClick")
+S.RunToCompletion()
+Render()
+Check(S.state.result.status == "infeasible", "infeasible detected")
+local list = S.GetSuggestions()
+Check(#list > 0, "suggestions offered (" .. #list .. ")")
+local cards = pageRef.result.suggestions.cards
+Check(cards.used == #list, "suggestion cards rendered")
+cards.items[1].check:Fire("OnClick")
+Render()
+local count = S.SelectionEstimate()
+Check(count == 1, "suggestion selected")
+for i = 2, #list do
+    if list[i].exclusiveGroup and list[i].exclusiveGroup == list[1].exclusiveGroup then
+        Check(S.IsSuggestionBlocked(i), "exclusive suggestion greyed")
+    end
+end
+pageRef.result.suggestions.footer.accept:Fire("OnClick")
+S.RunToCompletion()
+Render()
+Check(S.state.lastAccept ~= nil and S.state.highlight ~= nil, "accept recorded with highlight")
+Check(pageRef.cond.undo:IsShown(), "undo offered")
+pageRef.cond.undo:Fire("OnClick")
+Render()
+Check(S.state.lastAccept == nil and S.GetPlan().constraints[1].min == 4, "undo restored conditions")
+S.RemoveConstraint(1)
+pageRef.result.run:Fire("OnClick")
+S.RunToCompletion()
+Render()
+Check(S.state.result.status == "ok", "feasible again")
+
+-- Alternatives and narrow layout.
+local view = S.state.result.plans
+if view.altA then S.SetView("altA"); Render(); Check(S.state.view == "altA", "alternative A") end
+Render(900, 640)
+Check(#grid.columns == 5, "narrow layout drops race / role / solo (" .. #grid.columns .. ")")
+Check(not Addon.Detail.tab or Addon.Page.instance.detail.tabs:IsShown(), "narrow detail uses tabs")
+Render(1240, 820)
+Check(#grid.columns == 8, "wide layout has eight columns")
+
+-- Save, rename, load, delete.
+pageRef.save:Fire("OnClick")
+local id = S.state.planID
+Check(id and YiboRosterForeverDB.plans[id] and YiboRosterForeverDB.plans[id].result, "plan saved with result")
+Addon.Page.SelectTab("saved")
+Render()
+local savedRow = pageRef.saved.rows.items[1]
+savedRow.rename:Fire("OnClick")
+Render()
+savedRow.input:SetText("Main")
+savedRow.apply:Fire("OnClick")
+Check(YiboRosterForeverDB.plans[id].name == "Main", "renamed")
+S.NewDraft()
+Render()
+savedRow.load:Fire("OnClick")
+Render()
+Check(S.state.planID == id and Addon.Page.tab == "plan", "loaded back to plan tab")
+Addon.Page.SelectTab("names")
+Render()
+Addon.Page.SelectTab("plan")
+
+-- Character deletion marks saved rows.
+cleanupOwner.Delete({ id = "Player-1-B", name = "Hunter" })
+local savedPlan = YiboRosterForeverDB.plans[id].plan
+local hunter = Addon.Model.GetCharacter(savedPlan, "Player-1-B")
+Check(hunter and hunter.missing == true, "deleted character marked, not dropped")
+Check(cleanupOwner.Inspect({ id = "Player-1-A" }).hasData == true, "cleanup inspect")
+byID["Player-1-B"] = nil
+table.remove(context.characters, 2)
+Render()
+pageRef.result.run:Fire("OnClick")
+S.RunToCompletion()
+Render()
+Check(S.state.result.status == "ok", "solving with a deleted row")
+
+-- Domain update re-reads the roster.
+byID["Player-1-C"].profs = { { id = 171 }, { id = 182 } }
+DOMAIN_CALLBACK(nil, { domainID = "professions", characterID = "Player-1-C" })
+Render()
+Check(Addon.Model.GetCharacter(S.GetPlan(), "Player-1-C").current.prof1 == "alchemy", "profession update applied")
+
+-- Settings: data and cache.
+local host = { createSection = function(parent, _, width, height)
+    local section = CreateFrame("Frame", nil, parent); section:SetSize(width, height); return section
+end, refreshPanel = function() end }
+local panelParent = CreateFrame("Frame", nil, UIParent)
+panelParent:SetWidth(600)
+pageDef.settings.CreateSettingsPanel(panelParent, host)
+panelParent.rosterData.clear:Fire("OnClick")
+Check(next(YiboRosterForeverDB.plans) == nil, "clear all saved plans")
+
+-- Entry hover with a plan: one row per plan character, target professions
+-- and the handoff steps still open against the live Core profession profile.
+byID["Player-1-B"] = CHARACTERS[2]
+table.insert(context.characters, 2, core.Characters:Get("Player-1-B"))
+Render()
+S.NewDraft()
+Render()
+S.PickValue("Player-1-A", "prof1", "leatherworking")   -- druid keeps leatherworking + skinning
+S.PickValue("Player-1-A", "prof2", "skinning")
+S.PickValue("Player-1-B", "prof1", "alchemy")          -- hunter: engineering -> alchemy, keeps mining
+S.PickValue("Player-1-B", "prof2", "mining")
+S.SetNewCount(1)
+S.Generate(); S.RunToCompletion()
+Check(S.state.result and S.state.result.status == "ok", "hover plan generated")
+byID["Player-1-C"].profs = nil                          -- paladin professions not scanned
+local newKey
+for _, char in ipairs(S.GetPlan().characters) do if not char.existing then newKey = char.key end end
+local function CheckPlanHover(lang, planName)
+    language = lang
+    if type(planName) == "function" then planName = planName() end
+    local hover, model = Hover()
+    Check(not model.empty and hover.title:GetText() == Addon:T("hoverPlanTitle", planName), lang .. " hover plan name " .. planName)
+    Check(#model.rows == 4 and hover.rows.used == 4, lang .. " one hover row per plan character")
+    local druid, hunter = RowText(hover, "Player-1-A"), RowText(hover, "Player-1-B")
+    local paladin, new = RowText(hover, "Player-1-C"), RowText(hover, newKey)
+    -- Same values as the page table (Session.DisplayValue), formatted alike.
+    local loaded = S.GetPlan() and S.state.planID or S.state.result
+    if loaded then
+        local expected = Addon.Format.Node(S.DisplayValue("Player-1-A", "prof1")) .. Addon:T("hoverProfJoin")
+            .. Addon.Format.Node(S.DisplayValue("Player-1-A", "prof2"))
+        Check(druid[2] == expected, lang .. " targets match the page (" .. tostring(druid[2]) .. ")")
+    end
+    Check(druid[2]:find(Addon.Format.Node("skinning"), 1, true) ~= nil, lang .. " targets listed")
+    Check(druid[3] == Addon:T("hoverDone"), lang .. " learned targets count as done")
+    Check(hunter[3] == Addon:T("hoverPending", 1), lang .. " unlearned target is one pending step")
+    Check(paladin[3] == Addon:T("notScanned"), lang .. " unscanned professions are neither done nor pending")
+    Check(new[1] == Addon:T("newCharacter", 1) and new[3] == Addon:T("hoverNotCreated"), lang .. " new character not created")
+    Check(model.pending == 1 and hover.summary:GetText() == Addon:T("hoverSummary", 3, 1, 1), lang .. " summary counts")
+    local metrics = H.GetHoverMetrics(previewContext)
+    Check(metrics.scrollContentHeight == 4 * H.ROW_H and metrics.preferredHeight > metrics.scrollContentHeight,
+        lang .. " hover metrics cover every row")
+end
+local function DraftName() return Addon:T("planDraft") end
+CheckPlanHover("zh", DraftName)
+CheckPlanHover("en", DraftName)
+language = "zh"
+Render()
+pageRef.save:Fire("OnClick")
+local savedName = YiboRosterForeverDB.plans[S.state.planID].name
+CheckPlanHover("zh", savedName)
+-- Next session: nothing loaded yet, the hover falls back to the saved plan.
+S.NewDraft()
+CheckPlanHover("zh", savedName)
+CheckPlanHover("en", savedName)
+-- Preview columns follow settings.previewColumns.
+Check(pageDef.SetPreviewFieldVisible("targets", false) and pageDef.GetPreviewFields().targets == false
+    and pageDef.GetPreviewFields().pending == true, "preview column hidden")
+local hoverFrame = Hover()
+Check(RowText(hoverFrame, "Player-1-B")[2] == Addon:T("hoverPending", 1) and RowText(hoverFrame, "Player-1-B")[3] == nil,
+    "hidden column dropped from the hover")
+pageDef.ResetPreviewFields()
+Check(pageDef.GetPreviewFields().targets == true, "preview columns reset to defaults")
+Check(#pageDef.GetPreviewFieldDefinitions() == 2, "two hover-only column definitions")
+language = "zh"
+Render()
+Check(page.main:IsShown() and not page.hover:IsShown(), "page restored after the plan hover")
+byID["Player-1-C"].profs = { { id = 171 }, { id = 182 } }
+
+-- English resources render the same flows.
+language = "en"
+Render(1000, 700)
+Addon.Page.SelectTab("saved"); Render()
+Addon.Page.SelectTab("plan"); Render()
+Check(true, "english render")
+
+-------------------------------------------------------------------------------
+-- Real Core (Forever manifest, isolated environment): the actual Entry and
+-- AccountView register the entry, open the page on left click and build the
+-- hover on this page; a reload-style second init registers nothing twice.
+-------------------------------------------------------------------------------
+
+do
+    local Boot = dofile("_NonRelease/CoreRetailR2/Harness.lua")
+    local env, realCore, event, flush = Boot("Forever", nil, nil, function(e)
+        e.GetRealmName = function() return "" end
+        e.TEST_GUID = "Player-1-A"
+    end)
+    event("ADDON_LOADED"); event("PLAYER_LOGIN"); event("PLAYER_ENTERING_WORLD"); flush()
+    Check(realCore:IsInitialized(), "real Core initialized")
+    -- The harness environment falls back to _G; give it its own empty store.
+    rawset(env, "YiboRosterForeverDB", { schema = 1, plans = {} })
+    local roster = {}
+    for path in io.lines("YiboRoster/YiboRoster_Forever.toc") do
+        path = path:gsub("\r", "")
+        if path:match("%.lua$") then
+            local chunk = assert(loadfile("YiboRoster/" .. path)); setfenv(chunk, env); chunk("YiboRoster", roster)
+        end
+    end
+    roster.startup.scripts.OnEvent(roster.startup, "PLAYER_LOGIN")
+    roster.startup.scripts.OnEvent(roster.startup, "PLAYER_LOGIN")
+    Check(roster.initialized == true, "real Core: roster initialized")
+    local entries = 0
+    for id, entry in pairs(realCore.Entry.businessEntries) do if entry.addonName == "YiboRoster" then entries = entries + 1 end end
+    Check(entries == 1 and realCore.Entry.businessEntries.yrs ~= nil, "real Core: one entry")
+    local channels = realCore.Entry:GetEntryChannels("yrs")
+    Check(channels.builtinBar == false and channels.minimap == false and channels.broker == false,
+        "real Core: every channel is off by default")
+    Check(select(1, roster.RegisterEntry()) == roster.entry, "real Core: second registration returns the first entry")
+    local function OnBar()
+        for _, item in ipairs(realCore.Entry:GetBuiltinBarEntries()) do if item.id == "yrs" then return true end end
+        return false
+    end
+    Check(not OnBar(), "real Core: entry not on the built-in bar by default")
+    -- The player turns the built-in bar channel on in 设置 › 页面与入口.
+    Check(realCore.Entry:SetEntryChannel("yrs", "builtinBar", true), "real Core: player enables the built-in bar")
+    Check(OnBar(), "real Core: entry listed for the built-in bar once enabled")
+    -- Left click opens the roster page in the unified window.
+    Check(realCore.Entry:HandleEntryClick("yrs", "LeftButton"), "real Core: left click handled")
+    local view = realCore.AccountView
+    Check(view.frame and view.frame:IsShown() and view.activePageID == "roster", "real Core: left click opens the roster page")
+    view.frame:Hide()
+    -- Hover: Core builds the preview on the roster page frame.
+    local anchor = env.CreateFrame("Button", nil, env.UIParent); anchor:SetSize(24, 24)
+    Check(realCore.Entry:ShowEntryPreview("yrs", anchor, "builtinBar"), "real Core: hover accepted")
+    flush()
+    local instance = view.frame.instances.roster
+    Check(view.frame.preview and instance and instance.hover and instance.hover:IsShown()
+        and instance.hover.lastModel.empty == true, "real Core: hover shows the no-plan guide")
+    realCore.Entry:CloseEntryPreview()
+    -- Hover-only preview columns appear in Core 字段与悬停.
+    local defs = view._pages.roster.GetPreviewFieldDefinitions()
+    Check(#defs == 2 and view._pages.roster.GetPreviewFields().pending == true, "real Core: preview columns registered")
+end
+
+-- Missing keys between languages.
+for key in pairs(locale.zh) do Check(locale.en[key] ~= nil, "en has " .. key) end
+for key in pairs(locale.en) do Check(locale.zh[key] ~= nil, "zh has " .. key) end
+
+print(string.format("UISmoke: %d passed, %d failed", passed, failed))
+if failed > 0 then os.exit(1) end

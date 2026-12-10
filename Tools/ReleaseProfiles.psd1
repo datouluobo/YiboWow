@@ -158,7 +158,7 @@
                     CurseForgeFlavor = 'retail'
                     CurseForgeVersionNames = @('12.1.5')
                     LuaVersion = '5.1'
-                    ValidationState = 'retail-r4-installation-recovery-verified-ybp183-settings-observed'
+                    ValidationState = 'retail-0.13.4-sidebar-offline-pass-client-pending-20261210'
                 }
                 Mists = @{
                     SourceToc = 'YiboCore_Mists.toc'
@@ -167,7 +167,7 @@
                     CurseForgeFlavor = 'mists'
                     CurseForgeVersionNames = @('5.5.4')
                     LuaVersion = '5.1'
-                    ValidationState = 'existing-mists-baseline'
+                    ValidationState = 'mists-1.26.2-sidebar-offline-pass-client-pending-20261210'
                 }
                 Forever = @{
                     SourceToc = 'YiboCore_Forever.toc'
@@ -177,7 +177,7 @@
                     CurseForgeFlavor = 'forever'
                     CurseForgeVersionNames = @('1.60.1')
                     LuaVersion = '5.1'
-                    ValidationState = 'forever-0.12.2-client-pending'
+                    ValidationState = 'forever-0.16.2-sidebar-offline-pass-client-pending-20261210'
                 }
             }
         }
@@ -391,6 +391,26 @@
                     CurseForgeVersionNames = @('1.60.1')
                     LuaVersion = '5.1'
                     ValidationState = 'forever-shared-matrix-offline-pass-client-pending-20261127'
+                }
+            }
+        }
+        YiboRoster = @{
+            VersionFile = 'Forever/Bootstrap.lua'
+            VersionPattern = '^Addon\.VERSION\s*=\s*"([^"]+)"'
+            RequiredCoreFile = 'Forever/Bootstrap.lua'
+            RequiredCorePattern = '^Addon\.REQUIRED_CORE_API\s*=\s*(\d+)'
+            VersionIncludesAPI = $false
+            ResourceDirectories = @('Media')
+            ExtraFiles = @()
+            Targets = @{
+                Forever = @{
+                    SourceToc = 'YiboRoster_Forever.toc'
+                    LoadToc = 'YiboRoster.toc'
+                    Interfaces = @(16001)
+                    CurseForgeFlavor = 'forever'
+                    CurseForgeVersionNames = @('1.60.1')
+                    LuaVersion = '5.1'
+                    ValidationState = 'forever-0.1.1-client-pending-20261210'
                 }
             }
         }

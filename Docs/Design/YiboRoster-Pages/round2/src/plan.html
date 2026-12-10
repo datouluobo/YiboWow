@@ -1,0 +1,218 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>
+/* 颜色取自 YiboCore/UI/Theme.lua；字号取 Theme.Font：title18 / section16 / body16 / assist14 / meta12 */
+:root{
+  --bg:rgb(17,19,22);--chrome:rgb(34,39,43);--nav:rgb(23,27,30);--panel:rgb(29,32,37);--toolbar:rgb(45,50,55);
+  --row:rgb(22,25,29);--alt:rgb(30,34,38);--sel:rgb(37,62,64);--line:rgba(92,102,110,.85);--soft:rgba(79,89,97,.54);
+  --text:rgb(230,245,247);--muted:rgb(171,184,194);--accent:rgb(110,217,189);--amber:rgb(255,199,64);--red:rgb(255,107,92);
+  --ok:rgb(60,190,80);--dangerbg:rgb(43,19,23);
+  --sp:8px;--rowh:36px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif;font-size:16px;color:var(--text);
+  background:radial-gradient(circle at 30% 20%,#3b4a3a,#1d241e 70%);padding:16px;height:100vh}
+.win{height:100%;background:var(--bg);border:1px solid var(--line);display:flex;flex-direction:column;box-shadow:0 10px 40px #000a}
+.title{height:40px;flex:none;background:var(--chrome);display:flex;align-items:center;padding:0 12px;gap:10px;border-bottom:1px solid var(--soft)}
+.logo{width:14px;height:14px;border:2px solid var(--accent);transform:rotate(45deg)}
+.title .t{font-size:18px}
+.g1{flex:1}
+.btn{height:30px;background:var(--toolbar);border:1px solid var(--line);padding:0 14px;font-size:14px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--text)}
+.btn.pri{background:rgb(22,70,62);border-color:var(--accent)}
+.btn .v{color:var(--muted);font-size:12px}
+.x{color:var(--muted);font-size:18px;padding:0 4px}
+.body{flex:1;display:flex;min-height:0}
+.nav{width:158px;flex:none;background:var(--nav);border-right:1px solid var(--soft);padding:6px 0;display:flex;flex-direction:column}
+.nav .gp{color:var(--muted);font-size:12px;padding:8px 12px 3px}
+.nav .i{display:flex;align-items:center;gap:8px;height:27px;padding:0 12px;font-size:14px;white-space:nowrap}
+.nav .q{width:16px;height:16px;border:1px solid #000;flex:none}
+.nav .i.on{background:var(--sel);box-shadow:inset 2px 0 var(--accent)}
+.nav .fold{margin-top:auto;color:var(--muted);font-size:14px;padding:8px 12px;border-top:1px solid var(--soft)}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp);padding:10px 12px}
+
+/* 页签行 */
+.tabs{display:flex;align-items:center;gap:10px;flex:none}
+.seg{display:flex;border:1px solid var(--line);flex:none}
+.seg span{height:30px;display:flex;align-items:center;padding:0 16px;background:var(--toolbar);border-right:1px solid var(--line);font-size:14px}
+.seg span:last-child{border-right:0}
+.seg span.on{background:var(--sel);box-shadow:inset 0 -2px var(--accent)}
+.sum{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sum b{color:var(--text);font-weight:normal}
+
+/* 面板 */
+.pane{background:var(--panel);border:1px solid var(--soft);display:flex;flex-direction:column;min-width:0}
+.ph{height:36px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px;border-bottom:1px solid var(--soft)}
+.ph .h{font-size:16px}
+.ph .m{color:var(--muted);font-size:14px;white-space:nowrap}
+
+/* 条件条：一行 = 一类，标签列固定宽度对齐 */
+.conds{padding:6px 12px 8px}
+.crow{display:flex;align-items:flex-start;gap:10px;min-height:30px;padding-top:3px}
+.crow .k{width:64px;flex:none;color:var(--muted);font-size:14px;line-height:28px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{height:28px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;background:var(--row);border:1px solid var(--soft);font-size:14px;white-space:nowrap}
+.chip .n{color:var(--accent);font-size:12px}
+.chip.must{border-color:rgba(255,107,92,.55)}
+.chip.must::before{content:"必须";font-size:12px;color:var(--red)}
+.chip.add{border-style:dashed;color:var(--accent)}
+.arrow{color:var(--muted);font-size:12px;align-self:center}
+
+/* 结果表：固定列宽，每格左侧 16px 状态槽 → 值左对齐成一条线 */
+.res{flex:1;min-height:0;overflow:hidden}
+.pager{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
+.pager span.b{border:1px solid var(--line);background:var(--toolbar);color:var(--text);padding:0 7px;height:22px;display:inline-flex;align-items:center}
+.stats{display:flex;gap:16px;font-size:14px;color:var(--muted);white-space:nowrap}
+.stats b{color:var(--text);font-weight:normal}
+.dot{display:inline-block;width:8px;height:8px;margin-right:6px;vertical-align:1px}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+col.c-name{width:18%}col.c-race{width:11%}col.c-cls{width:9%}col.c-build{width:15%}col.c-role{width:7%}col.c-solo{width:7%}col.c-p{width:16.5%}
+th{height:32px;color:var(--muted);font-weight:normal;font-size:14px;text-align:left;padding:0 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{height:var(--rowh);padding:0 10px;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--soft)}
+tr:nth-child(odd) td{background:var(--row)} tr:nth-child(even) td{background:var(--alt)}
+tr.sel td{background:var(--sel)} tr.sel td:first-child{box-shadow:inset 3px 0 var(--accent)}
+.c{display:flex;align-items:center;gap:6px;min-width:0}
+.c .s{width:16px;height:16px;flex:none;display:flex;align-items:center;justify-content:center}
+.c .val{overflow:hidden;text-overflow:ellipsis}
+.lock .s::before,.fix .s::before{content:"";width:11px;height:12px;background:var(--accent);
+  clip-path:polygon(12% 42%,12% 22%,30% 4%,70% 4%,88% 22%,88% 42%,100% 42%,100% 100%,0 100%,0 42%,30% 42%,30% 26%,70% 26%,70% 42%)}
+.fix{color:var(--muted)} .fix .s::before{background:var(--muted);opacity:.6}
+.mustc .s{border:1.5px solid var(--red);color:var(--red);font-size:11px;line-height:1}
+.mustc .s::before{content:"✕"}
+.mustc .val{color:var(--red)}
+.was{font-size:12px;color:var(--amber);border:1px solid rgba(255,199,64,.6);padding:0 4px;flex:none}
+.exn{font-size:12px;color:var(--red);flex:none}
+.new{font-size:12px;color:var(--bg);background:var(--accent);padding:0 4px;flex:none}
+.ok{color:var(--ok)} .mu{color:var(--muted)}
+.legend{margin-top:auto;height:34px;flex:none;display:flex;align-items:center;gap:18px;padding:0 12px;border-top:1px solid var(--soft);color:var(--muted);font-size:12px;white-space:nowrap}
+.legend .c{gap:5px}
+
+/* 详情：宽窗并排两栏，窄窗合成页签 */
+.detail{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp);flex:none;height:170px}
+.list{padding:4px 12px;overflow:hidden}
+.li{display:grid;grid-template-columns:96px 1fr auto;gap:10px;align-items:baseline;padding:4px 0;border-bottom:1px dashed var(--soft);font-size:14px}
+.li .k{color:var(--muted)} .li .src{color:var(--muted);font-size:12px}
+.st{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:center;padding:3px 0;border-bottom:1px dashed var(--soft);font-size:14px}
+.st .no{width:20px;height:20px;border:1px solid var(--accent);color:var(--accent);font-size:12px;display:flex;align-items:center;justify-content:center}
+.st .dep{color:var(--muted);font-size:12px}
+.tabsm{display:none}
+.foot{flex:none;display:flex;align-items:center;color:var(--muted);font-size:12px;gap:12px}
+
+/* ===== 窄窗（Core 窗口缩小）===== */
+body.narrow .nav{width:44px}
+body.narrow .nav .gp,body.narrow .nav .i span:not(.q),body.narrow .nav .fold span{display:none}
+body.narrow .nav .i{justify-content:center;padding:0}
+body.narrow .nav .fold{text-align:center;padding:8px 0}
+body.narrow .sum .opt{display:none}
+body.narrow .crow .k{width:44px}
+body.narrow .pf{display:none}
+body.narrow .chip.pfsum{display:inline-flex}
+body.narrow col.c-name{width:26%} body.narrow col.c-cls{width:12%} body.narrow col.c-build{width:18%} body.narrow col.c-p{width:22%}
+body.narrow .hideN{display:none}
+body.narrow .stats .opt{display:none}
+body.narrow .detail{grid-template-columns:1fr;height:166px}
+body.narrow .detail .pane.second{display:none}
+body.narrow .detail .ph .h.single{display:none}
+body.narrow .tabsm{display:flex}
+body.narrow .legend .opt{display:none}
+.chip.pfsum{display:none}
+</style></head>
+<body>
+<div class="win">
+  <div class="title"><span class="logo"></span><span class="t">YiboCore v0.16.1 · 阵容规划</span><span class="g1"></span>
+    <span class="btn">角色排序：跟随系统 <span class="v">v</span></span><span class="btn">设置</span><span class="x">×</span></div>
+  <div class="body">
+    <div class="nav" id="nav"></div>
+    <div class="main">
+
+      <div class="tabs">
+        <div class="seg"><span class="on">规划</span><span>起名</span><span>已保存</span></div>
+        <span class="sum">无限服 · 联盟 · <b>9</b> 名角色<span class="opt">（已有 7 ＋ 新增 2）· 第 3 轮</span></span>
+        <span class="g1"></span>
+        <span class="btn">九角色主号 <span class="v">v</span></span>
+        <span class="btn pri">保存方案</span>
+      </div>
+
+      <div class="pane">
+        <div class="ph"><span class="h">条件</span><span class="m">必须 5 · 偏好 3</span><span class="g1"></span><span class="btn">编辑条件</span></div>
+        <div class="conds">
+          <div class="crow"><span class="k">范围</span><div class="chips">
+            <span class="chip">联盟</span><span class="chip">已有角色 7/7</span><span class="chip">新增 2</span><span class="chip">允许改动已有角色</span></div></div>
+          <div class="crow"><span class="k">必须</span><div class="chips">
+            <span class="chip must">坦克 ≥ 1</span><span class="chip must">能刷精英 ≥ 3</span><span class="chip must">侏儒工程 ≥ 1</span><span class="chip must">地精工程 ≥ 1</span><span class="chip must">采矿、剥皮账号内供料</span><span class="chip add">＋ 条件</span></div></div>
+          <div class="crow"><span class="k">偏好</span><div class="chips">
+            <span class="chip pf"><span class="n">1</span>少换已有专业</span><span class="arrow pf">›</span>
+            <span class="chip pf"><span class="n">2</span>附魔按护甲组</span><span class="arrow pf">›</span>
+            <span class="chip pf"><span class="n">3</span>覆盖更多分支</span>
+            <span class="chip pfsum"><span class="n">1</span>少换专业 › 附魔按护甲 › 覆盖分支</span></div></div>
+        </div>
+      </div>
+
+      <div class="pane res">
+        <div class="ph">
+          <div class="seg"><span class="on">主方案</span><span>备选 A</span><span>备选 B</span></div>
+          <div class="stats"><span><span class="dot" style="background:var(--ok)"></span>必须 <b>5/5</b></span><span><span class="dot" style="background:var(--amber)"></span>改动现状 <b>3</b></span><span class="opt">锁定 <b>11</b> · 必须改 <b>1</b></span></div>
+          <span class="g1"></span><span class="btn pri">重新生成</span>
+        </div>
+        <table>
+          <colgroup><col class="c-name"><col class="c-race hideN"><col class="c-cls"><col class="c-build"><col class="c-role hideN"><col class="c-solo hideN"><col class="c-p"><col class="c-p"></colgroup>
+          <tr><th>角色</th><th class="hideN">种族</th><th>职业</th><th>天赋方向</th><th class="hideN">定位</th><th class="hideN">单刷</th><th>专业 1</th><th>专业 2</th></tr>
+          <tr><td style="color:#FF7C0A">天堂暴风 · 乘风归</td><td class="hideN"><div class="c fix"><span class="s"></span><span class="val">暗夜精灵</span></div></td><td><div class="c fix"><span class="s"></span><span class="val">德鲁伊</span></div></td><td><div class="c lock"><span class="s"></span><span class="val">野性战斗</span></div></td><td class="hideN">坦克</td><td class="hideN ok">精英</td><td><div class="c lock"><span class="s"></span><span class="val">附魔</span></div></td><td><div class="c lock"><span class="s"></span><span class="val">制皮 · 部族</span></div></td></tr>
+          <tr class="sel"><td style="color:#AAD372">天堂猎影 · 踏苍茫</td><td class="hideN"><div class="c fix"><span class="s"></span><span class="val">矮人</span></div></td><td><div class="c fix"><span class="s"></span><span class="val">猎人</span></div></td><td><div class="c lock"><span class="s"></span><span class="val">野兽控制</span></div></td><td class="hideN">输出</td><td class="hideN ok">精英</td><td><div class="c lock"><span class="s"></span><span class="val">工程 · 地精</span></div></td><td><div class="c"><span class="s"></span><span class="val">附魔</span><span class="was">原 采矿</span></div></td></tr>
+          <tr><td style="color:#FFF468">天堂阴影 · 入深林</td><td class="hideN"><div class="c fix"><span class="s"></span><span class="val">德莱尼</span></div></td><td><div class="c fix"><span class="s"></span><span class="val">潜行者</span></div></td><td><div class="c"><span class="s"></span><span class="val">战斗</span></div></td><td class="hideN">输出</td><td class="hideN mu">日常</td><td><div class="c"><span class="s"></span><span class="val">采矿</span><span class="was">原 草药</span></div></td><td><div class="c lock"><span class="s"></span><span class="val">工程 · 地精</span></div></td></tr>
+          <tr><td style="color:#0070DD">天堂图腾 · 渡潮生</td><td class="hideN"><div class="c fix"><span class="s"></span><span class="val">德莱尼</span></div></td><td><div class="c fix"><span class="s"></span><span class="val">萨满</span></div></td><td><div class="c"><span class="s"></span><span class="val">增强</span></div></td><td class="hideN">输出</td><td class="hideN mu">日常</td><td><div class="c lock"><span class="s"></span><span class="val">制皮 · 龙鳞</span></div></td><td><div class="c"><span class="s"></span><span class="val">剥皮</span><span class="was">原 附魔</span></div></td></tr>
+          <tr><td style="color:#C69B6D">天堂雷霆 · 春山醒</td><td class="hideN"><div class="c fix"><span class="s"></span><span class="val">人类</span></div></td><td><div class="c fix"><span class="s"></span><span class="val">战士</span></div></td><td><div class="c lock"><span class="s"></span><span class="val">防护</span></div></td><td class="hideN">坦克</td><td class="hideN mu">日常</td><td><div class="c lock"><span class="s"></span><span class="val">工程 · 侏儒</span></div></td><td><div class="c lock"><span class="s"></span><span class="val">锻造 · 护甲</span></div></td></tr>
+          <tr><td style="color:#F48CBA">天堂闪光 · 拾流萤</td><td class="hideN"><div class="c fix"><span class="s"></span><span class="val">矮人</span></div></td><td><div class="c fix"><span class="s"></span><span class="val">圣骑士</span></div></td><td><div class="c lock"><span class="s"></span><span class="val">惩戒</span></div></td><td class="hideN">输出</td><td class="hideN mu">日常</td><td><div class="c"><span class="s"></span><span class="val">草药学</span></div></td><td><div class="c"><span class="s"></span><span class="val">附魔</span></div></td></tr>
+          <tr><td style="color:#3FC7EB">天堂暴雨 · 枕雨声</td><td class="hideN"><div class="c fix"><span class="s"></span><span class="val">侏儒</span></div></td><td><div class="c fix"><span class="s"></span><span class="val">法师</span></div></td><td><div class="c"><span class="s"></span><span class="val">冰霜</span></div></td><td class="hideN">输出</td><td class="hideN ok">精英</td><td><div class="c lock"><span class="s"></span><span class="val">裁缝</span></div></td><td><div class="c lock"><span class="s"></span><span class="val">附魔</span></div></td></tr>
+          <tr><td><div class="c"><span class="val">新角色 1</span><span class="new">新</span></div></td><td class="hideN"><div class="c"><span class="s"></span><span class="val">人类</span></div></td><td><div class="c lock"><span class="s"></span><span class="val">牧师</span></div></td><td><div class="c"><span class="s"></span><span class="val">暗影</span></div></td><td class="hideN">输出</td><td class="hideN mu">日常</td><td><div class="c"><span class="s"></span><span class="val">裁缝</span></div></td><td><div class="c"><span class="s"></span><span class="val">炼金术</span></div></td></tr>
+          <tr><td><div class="c"><span class="val">新角色 2</span><span class="new">新</span></div></td><td class="hideN"><div class="c"><span class="s"></span><span class="val">侏儒</span></div></td><td><div class="c"><span class="s"></span><span class="val">术士</span></div></td><td><div class="c"><span class="s"></span><span class="val">痛苦</span></div></td><td class="hideN">输出</td><td class="hideN ok">精英</td><td><div class="c lock"><span class="s"></span><span class="val">工程 · 侏儒</span></div></td><td><div class="c mustc"><span class="s"></span><span class="val">采矿</span><span class="exn">排除 2</span></div></td></tr>
+        </table>
+        <div class="legend">
+          <span class="c lock"><span class="s"></span>锁定</span>
+          <span class="c mustc"><span class="s"></span><span style="color:var(--muted)">必须改</span></span>
+          <span class="c"><span class="s" style="border:1px dashed var(--soft)"></span>不在意</span>
+          <span class="c fix"><span class="s"></span>不可更改</span>
+          <span><span class="was">原 …</span> 改动了现状</span>
+          <span class="g1"></span><span class="opt">示例数据 · 点格子切换状态</span>
+          <span class="pager">主表 <b id="pg" style="font-weight:normal;color:var(--text)">1-9 / 9</b> <span class="b">‹</span><span class="b">›</span></span>
+        </div>
+      </div>
+
+      <div class="detail">
+        <div class="pane">
+          <div class="ph">
+            <div class="seg tabsm"><span class="on">推荐理由</span><span>交接顺序 5</span></div>
+            <span class="h single">推荐理由</span><span class="m">天堂猎影 · 踏苍茫</span></div>
+          <div class="list">
+            <div class="li"><span class="k">附魔</span><span>锁甲组附魔给单刷档最高的猎人，可分解自刷的拾绑装备</span><span class="src">偏好 2</span></div>
+            <div class="li"><span class="k">放弃采矿</span><span>潜行者改学采矿后接手供矿，供料仍在账号内</span><span class="src">必须 5</span></div>
+            <div class="li"><span class="k">工程 · 地精</span><span>锁定；地精工程由此角色满足</span><span class="src">必须 4</span></div>
+            <div class="li"><span class="k">野兽控制</span><span>锁定；单刷档「能刷精英」</span><span class="src">必须 2</span></div>
+          </div>
+        </div>
+        <div class="pane second">
+          <div class="ph"><span class="h">交接顺序</span><span class="m">3 处改动 · 5 步</span></div>
+          <div class="list">
+            <div class="st"><span class="no">1</span><span>潜行者：放弃草药学，学采矿</span><span class="dep">猎人暂留采矿</span></div>
+            <div class="st"><span class="no">2</span><span>潜行者：采矿练到可供工程用矿</span><span class="dep"></span></div>
+            <div class="st"><span class="no">3</span><span>猎人：放弃采矿，学附魔</span><span class="dep">在 2 之后</span></div>
+            <div class="st"><span class="no">4</span><span>萨满：放弃附魔，学剥皮</span><span class="dep">在 3 之后</span></div>
+            <div class="st"><span class="no">5</span><span>建角：新角色 1 牧师、新角色 2 术士</span><span class="dep"></span></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<script>
+const groups=[['账号与角色',[['概览','#2d8f80'],['角色档案','#7a4a2a'],['角色构筑','#3a6fb0'],['阵容规划','#6ed9bd',1]]],
+ ['目标与进度',[['首领追踪','#2d8f80'],['NPC交互','#3a6fb0'],['声望总览','#2d8f80']]],
+ ['资源与物品',[['专业制造','#2d8f80'],['货币总览','#2d8f80'],['传承助手','#2d8f80'],['邮件助手','#2d8f80'],['物品总览','#2d8f80']]],
+ ['帮助与信息',[['帮助','#b03030'],['关于','#8a5a3a']]]];
+let h='';for(const[g,it]of groups){h+=`<div class="gp">${g}</div>`;for(const[n,c,on]of it)h+=`<div class="i${on?' on':''}"><span class="q" style="background:${c}"></span><span>${n}</span></div>`}
+h+=`<div class="fold">«<span>  收起侧栏</span></div>`;document.getElementById('nav').innerHTML=h;
+if(location.hash==='#narrow'){document.body.classList.add('narrow');document.querySelector('.fold').innerHTML='»';
+ document.querySelectorAll('.hideN').forEach(e=>e.remove());
+ const rows=[...document.querySelectorAll('table tr')].slice(1);rows.forEach((r,i)=>{if(i>=5)r.remove()});
+ document.getElementById('pg').textContent='1-5 / 9';}
+</script>
+</body></html>

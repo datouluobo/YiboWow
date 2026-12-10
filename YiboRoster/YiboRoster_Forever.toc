@@ -1,0 +1,30 @@
+## Interface: 16001
+## Title: |cff20e070[Yibo]|r YiboRoster - Roster
+## Title-zhCN: |cff20e070[Yibo]|r YiboRoster - 阵容规划
+## Title-zhTW: |cff20e070[Yibo]|r YiboRoster - 陣容規劃
+## Author: YiboSoft
+## Version: 0.1.1
+## IconTexture: Interface\AddOns\YiboRoster\Media\YiboRosterIcon-128
+## RequiredDeps: YiboCore
+## Group: YiboCore
+## SavedVariables: YiboRosterForeverDB
+## X-Yibo-Target: Forever
+
+Forever/Locales/Resources.lua
+Common/Model.lua
+Common/Engine.lua
+Forever/Catalog.lua
+Forever/Data.lua
+Forever/Format.lua
+Forever/Session.lua
+Forever/Widgets.lua
+Forever/ResultGrid.lua
+Forever/CellEditor.lua
+Forever/ConditionEditor.lua
+Forever/Suggestions.lua
+Forever/DetailPanel.lua
+Forever/SavedList.lua
+Forever/Settings.lua
+Forever/PlanPage.lua
+Forever/EntryHover.lua
+Forever/Bootstrap.lua

@@ -1,0 +1,191 @@
+{
+  "source": "Docs/Design/YiboRoster-Logo/round4/YR-M2n-1024.png",
+  "files": [
+    "YiboRosterIcon-16.png",
+    "YiboRosterIcon-16.tga",
+    "YiboRosterIcon-24.png",
+    "YiboRosterIcon-32.png",
+    "YiboRosterIcon-32.tga",
+    "YiboRosterIcon-64.png",
+    "YiboRosterIcon-64.tga",
+    "YiboRosterIcon-128.png",
+    "YiboRosterIcon-128.tga",
+    "YiboRosterIcon-512.png",
+    "YiboRosterIcon-512.tga",
+    "YiboRosterIcon-1024.png",
+    "YiboRosterIcon-1024.tga",
+    "YiboRosterIcon-master.png",
+    "YiboRosterIcon.png",
+    "YiboRosterIcon.tga",
+    "YiboRosterLogo.png",
+    "YiboRosterLogo.tga"
+  ],
+  "checks": [
+    {
+      "file": "YiboRosterIcon-16.png",
+      "w": 16,
+      "h": 16,
+      "channels": 4,
+      "edgeAlphaMax": 0,
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "file": "YiboRosterIcon-24.png",
+      "w": 24,
+      "h": 24,
+      "channels": 4,
+      "edgeAlphaMax": 0,
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "file": "YiboRosterIcon-32.png",
+      "w": 32,
+      "h": 32,
+      "channels": 4,
+      "edgeAlphaMax": 0,
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "file": "YiboRosterIcon-64.png",
+      "w": 64,
+      "h": 64,
+      "channels": 4,
+      "edgeAlphaMax": 0,
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "file": "YiboRosterIcon-128.png",
+      "w": 128,
+      "h": 128,
+      "channels": 4,
+      "edgeAlphaMax": 0,
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "file": "YiboRosterIcon-512.png",
+      "w": 512,
+      "h": 512,
+      "channels": 4,
+      "edgeAlphaMax": 0,
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "file": "YiboRosterIcon-1024.png",
+      "w": 1024,
+      "h": 1024,
+      "channels": 4,
+      "edgeAlphaMax": 0,
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "file": "YiboRosterIcon-master.png",
+      "w": 312,
+      "h": 312,
+      "channels": 4,
+      "edgeAlphaMax": 0,
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "file": "YiboRosterIcon.png",
+      "w": 128,
+      "h": 128,
+      "channels": 4,
+      "edgeAlphaMax": 0,
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "file": "YiboRosterLogo.png",
+      "w": 1024,
+      "h": 1024,
+      "channels": 4,
+      "edgeAlphaMax": 0,
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "tga": "YiboRosterIcon-16.tga",
+      "size": 16,
+      "bytes": 1068,
+      "ok": true,
+      "edgeAlphaMax": 0
+    },
+    {
+      "tga": "YiboRosterIcon-32.tga",
+      "size": 32,
+      "bytes": 4140,
+      "ok": true,
+      "edgeAlphaMax": 0
+    },
+    {
+      "tga": "YiboRosterIcon-64.tga",
+      "size": 64,
+      "bytes": 16428,
+      "ok": true,
+      "edgeAlphaMax": 0
+    },
+    {
+      "tga": "YiboRosterIcon-128.tga",
+      "size": 128,
+      "bytes": 65580,
+      "ok": true,
+      "edgeAlphaMax": 0
+    },
+    {
+      "tga": "YiboRosterIcon-512.tga",
+      "size": 512,
+      "bytes": 1048620,
+      "ok": true,
+      "edgeAlphaMax": 0
+    },
+    {
+      "tga": "YiboRosterIcon-1024.tga",
+      "size": 1024,
+      "bytes": 4194348,
+      "ok": true,
+      "edgeAlphaMax": 0
+    },
+    {
+      "tga": "YiboRosterIcon.tga",
+      "size": 64,
+      "bytes": 16428,
+      "ok": true,
+      "edgeAlphaMax": 0
+    },
+    {
+      "tga": "YiboRosterLogo.tga",
+      "size": 512,
+      "bytes": 1048620,
+      "ok": true,
+      "edgeAlphaMax": 0
+    }
+  ]
+}

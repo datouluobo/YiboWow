@@ -1,5 +1,12 @@
 # YiboCore 更新日志
 
+## 1.26.2（MoP）/ 0.16.2（无限服）/ 0.13.4（正式服）· API15 — 2026-12-10
+
+- 账号主窗口按页面用途归组，业务页在组内按插件技术名排序，空组自动隐藏。侧栏展开和收起使用相同顺序。
+- 阵容规划注册到「账号与角色」组，页面由 YiboRoster 注册后显示。
+
+English: The account sidebar groups pages by purpose, sorts business pages within each group by addon name, and hides empty groups. Expanded and collapsed navigation use the same order. YiboRoster appears under Account & Characters when it registers its page.
+
 ## 1.26.1（MoP）/ 0.16.1（无限服）/ 0.13.3（正式服）· API15 — 2026-12-09
 
 - 精简中英文的账号窗口、入口、快捷操作与排序说明，并修正系统排序设置的导航路径。
