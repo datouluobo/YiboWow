@@ -38,6 +38,11 @@ local zh = {
     ["chipAllowExisting"] = "允许改动已有角色",
     ["chipAllowSome"] = "其中 %d 名允许改动",
     ["addCondition"] = "+ 条件",
+    -- Compressed condition summary (vertical budget)
+    ["chipMore"] = "+%d 条",
+    ["chipMoreTitle"] = "另有 %d 条未显示（点击编辑条件）",
+    ["condSummaryLine"] = "范围 %s · 必须 %d 条 · 偏好 %d 条",
+    ["detailCollapsedHint"] = "点击页签展开",
     ["noConditions"] = "（无）",
     ["prefJoin"] = " › ",
     ["notIncluded"] = "%s（角色未纳入）",
@@ -375,6 +380,11 @@ local en = {
     ["chipAllowExisting"] = "Existing may change",
     ["chipAllowSome"] = "%d may change",
     ["addCondition"] = "+ Condition",
+    -- Compressed condition summary (vertical budget)
+    ["chipMore"] = "+%d more",
+    ["chipMoreTitle"] = "%d more not shown (click to edit conditions)",
+    ["condSummaryLine"] = "Scope %s · %d required · %d preferred",
+    ["detailCollapsedHint"] = "Click a tab to expand",
     ["noConditions"] = "(none)",
     ["prefJoin"] = " > ",
     ["notIncluded"] = "%s (not included)",

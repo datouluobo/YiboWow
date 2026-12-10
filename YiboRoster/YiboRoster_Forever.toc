@@ -3,7 +3,7 @@
 ## Title-zhCN: |cff20e070[Yibo]|r YiboRoster - 阵容规划
 ## Title-zhTW: |cff20e070[Yibo]|r YiboRoster - 陣容規劃
 ## Author: YiboSoft
-## Version: 0.1.1
+## Version: 0.1.2
 ## IconTexture: Interface\AddOns\YiboRoster\Media\YiboRosterIcon-128
 ## RequiredDeps: YiboCore
 ## Group: YiboCore

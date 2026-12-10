@@ -7,6 +7,16 @@ local name, Addon = ...
 -- grows with the height. Narrow surfaces drop race / role / solo columns,
 -- merge the preferences into one chip and the detail panes into tabs; the
 -- table pages rows through the Core pager. No horizontal scrolling.
+--
+-- Vertical budget (2026-12-10, Page.Budget): the result table is the main
+-- task. When the height does not hold min(characters, MIN_ROWS) rows, the
+-- other blocks are compressed in a fixed order and the first stage that
+-- fits wins: conditions one line per row (+n chip) -> conditions one summary
+-- line -> detail at its minimum (tabs + 3 lines, inner scroll) -> detail
+-- tabs only (click a tab to peek as an overlay). Only then the whole page
+-- scrolls through Core (GetSurfaceMetrics.minContentHeight). The stage is
+-- a pure function of the viewport height and the content, so it cannot
+-- flip between two modes, and a taller window restores in reverse order.
 local Model, W = Addon.Model, Addon.Widgets
 local Page = {}
 Addon.Page = Page
@@ -17,8 +27,17 @@ Addon.ICON = "Interface\\AddOns\\YiboRoster\\Media\\YiboRosterIcon"
 local TABS = { "plan", "names", "saved" }
 local TAB_KEYS = { plan = "tabPlan", names = "tabNames", saved = "tabSaved" }
 Page.COMPACT_BELOW = 940
-Page.DETAIL_MIN = 120
-Page.RESULT_MIN = W.PANE_HEAD_H + W.TABLE_HEAD_H + W.ROW_H + W.LEGEND_H
+-- Vertical budget constants (the only place to tune them).
+Page.MIN_ROWS = 6                                  -- guaranteed result rows: min(characters, MIN_ROWS)
+Page.RESULT_CHROME = W.PANE_HEAD_H + W.TABLE_HEAD_H + W.LEGEND_H
+Page.RESULT_MIN = Page.RESULT_CHROME + W.ROW_H
+Page.STAGES = {                                    -- compression order, first that fits wins
+    { cond = "full", detail = "full" },
+    { cond = "line", detail = "full" },
+    { cond = "summary", detail = "full" },
+    { cond = "summary", detail = "min" },
+    { cond = "summary", detail = "collapsed" },
+}
 
 local function T(key, ...) return Addon:T(key, ...) end
 local function Theme() return Addon.core.UITheme end
@@ -238,7 +257,7 @@ local function MustChips(plan, highlight)
             items[#items + 1] = { text, { tag = T("mustTag"), border = hl and C.accent or C.red, onClick = open, highlight = hl } }
         end
     end
-    items[#items + 1] = { T("addCondition"), { dashed = true, onClick = open } }
+    items[#items + 1] = { T("addCondition"), { dashed = true, onClick = open, extra = true } }
     return items
 end
 
@@ -258,16 +277,60 @@ local function PreferChips(plan, merged)
     return items
 end
 
-local function LayoutConditions(page, x, y, width, compact)
+local function LabelWidth()
+    local theme, width = Theme(), 0
+    for _, key in ipairs({ "rowScope", "rowMust", "rowPrefer" }) do
+        width = math.max(width, W.Measure(theme.Font.assist, T(key)))
+    end
+    return width + 16
+end
+
+-- Chip rows of the full / line modes (same items in both).
+local function ConditionRows(plan, width, compact, highlight)
+    local chipWidth = width - (12 + LabelWidth()) - 12
+    local prefer = PreferChips(plan, false)
+    if compact or W.ChipsWidth(prefer) > chipWidth then prefer = PreferChips(plan, true) end
+    return { ScopeChips(plan, highlight), MustChips(plan, highlight), prefer }, chipWidth
+end
+
+-- Height of the conditions pane in a mode, without touching frames.
+-- full: rows wrap; line: one line per row (+n chip); summary: head only.
+function Page.ConditionsHeight(mode, width, compact)
+    if mode == "summary" then return W.PANE_HEAD_H end
+    if mode == "line" then return W.PANE_HEAD_H + 6 + 3 * (W.CHIP_H + 6) + 4 end
+    local plan = Addon.Session.GetPlan()
+    local rows, chipWidth = ConditionRows(plan, width, compact, nil)
+    local cy = W.PANE_HEAD_H + 6
+    for _, items in ipairs(rows) do cy = cy + W.FlowHeight(items, chipWidth) + 6 end
+    return cy + 4
+end
+
+local function SummaryLine(plan, counts)
+    local parts = {}
+    for _, item in ipairs(ScopeChips(plan, nil)) do parts[#parts + 1] = item[1] end
+    return T("condSummaryLine", table.concat(parts, T("listJoin")), counts.active, counts.preferences)
+end
+
+local function MoreChip(n, hidden)
+    local lines = {}
+    for _, item in ipairs(hidden) do lines[#lines + 1] = item[1] end
+    return { T("chipMore", n), { muted = false, onClick = function() Addon.ConditionEditor.Open() end,
+        tooltip = #lines > 0 and T("chipMoreTitle", n) or nil, tooltipLines = lines } }
+end
+
+local function LayoutConditions(page, x, y, width, compact, mode)
     local theme, S = Theme(), Addon.Session
     local plan = S.GetPlan()
     local pane = page.cond
+    mode = mode or "full"
     pane:ClearAllPoints(); pane:SetPoint("TOPLEFT", page.main, "TOPLEFT", x, -y)
     pane:SetWidth(width)
+    pane.mode = mode
     local counts = S.Counts()
+    local summary = mode == "summary"
     pane.title:SetText(T("conditions"))
     pane.title:SetWidth(W.Measure(theme.Font.body, T("conditions")))
-    pane.meta:SetText(T("conditionsMeta", counts.active, counts.preferences))
+    pane.meta:SetText(summary and SummaryLine(plan, counts) or T("conditionsMeta", counts.active, counts.preferences))
     pane.meta:ClearAllPoints(); pane.meta:SetPoint("LEFT", pane.title, "RIGHT", 10, 0)
     local editWidth = W.FitButton(pane.edit, T("editConditions"))
     pane.edit:ClearAllPoints(); pane.edit:SetPoint("RIGHT", pane.head, "RIGHT", -10, 0)
@@ -281,28 +344,29 @@ local function LayoutConditions(page, x, y, width, compact)
         W.SetEnabled(pane.undo, not S.IsSolving())
     end
     pane.meta:SetWidth(math.max(10, width - pane.title:GetWidth() - editWidth - undoWidth - 50))
-    -- Rows with a fixed label column.
-    local labelWidth = 0
-    for _, label in ipairs(pane.labels) do
-        label:SetText(T(label.key))
-        labelWidth = math.max(labelWidth, W.Measure(theme.Font.assist, T(label.key)))
-    end
-    labelWidth = labelWidth + 16
-    local chipX = 12 + labelWidth
-    local chipWidth = width - chipX - 12
-    local highlight = S.state.highlight
-    local prefer = PreferChips(plan, false)
-    local merged = compact or W.ChipsWidth(prefer) > chipWidth
-    if merged then prefer = PreferChips(plan, true) end
-    local rows = { ScopeChips(plan, highlight), MustChips(plan, highlight), prefer }
     pane.chips:Begin()
+    pane.hiddenChips = 0
+    for _, label in ipairs(pane.labels) do label:SetShown(not summary) end
+    if summary then
+        pane:SetHeight(W.PANE_HEAD_H)
+        return y + W.PANE_HEAD_H + theme.Space.xs
+    end
+    -- Rows with a fixed label column.
+    local labelWidth = LabelWidth()
+    for _, label in ipairs(pane.labels) do label:SetText(T(label.key)) end
+    local chipX = 12 + labelWidth
+    local rows, chipWidth = ConditionRows(plan, width, compact, S.state.highlight)
     local cy = W.PANE_HEAD_H + 6
     for i, items in ipairs(rows) do
         local label = pane.labels[i]
         label:ClearAllPoints(); label:SetPoint("TOPLEFT", pane, "TOPLEFT", 12, -cy)
         label:SetSize(labelWidth, W.CHIP_H)
-        local used = W.FlowChips(pane.chips, pane, chipX, cy, chipWidth, items)
-        cy = cy + used + 6
+        if mode == "line" then
+            pane.hiddenChips = pane.hiddenChips + W.LineChips(pane.chips, pane, chipX, cy, chipWidth, items, MoreChip)
+            cy = cy + W.CHIP_H + 6
+        else
+            cy = cy + W.FlowChips(pane.chips, pane, chipX, cy, chipWidth, items) + 6
+        end
     end
     local height = cy + 4
     pane:SetHeight(height)
@@ -500,21 +564,66 @@ local function RefreshPage(page, context)
         return
     end
     local editorTop = y
-    y = LayoutConditions(page, x, y, width, compact)
-    -- Result grows; detail keeps its height unless the window is very short.
     local gap = theme.Space.xs
-    local remaining = bottom - y
-    local detailHeight = math.max(Page.DETAIL_MIN, math.min(Addon.Detail.HEIGHT, remaining - Page.RESULT_MIN - gap))
-    local resultHeight = math.max(Page.RESULT_MIN, remaining - detailHeight - gap)
-    Page.fixedHeight = (y - top) + detailHeight + gap
-    LayoutResult(page, x, y, width, resultHeight, compact)
-    y = y + resultHeight + gap
+    local budget = Page.Budget(bottom - y, width, compact)
+    Page.layout = budget
+    y = LayoutConditions(page, x, y, width, compact, budget.cond)
+    LayoutResult(page, x, y, width, budget.resultHeight, compact)
+    y = y + budget.resultHeight + gap
     page.detail:ClearAllPoints(); page.detail:SetPoint("TOPLEFT", page.main, "TOPLEFT", x, -y)
     local S2 = Addon.Session
-    Addon.Detail.Render(page.detail, { width = width, height = detailHeight, plan = S2.GetPlan(), view = S2.GetView(),
-        selected = S2.state.selected })
+    Addon.Detail.Render(page.detail, { width = width, height = budget.detailHeight, plan = S2.GetPlan(), view = S2.GetView(),
+        selected = S2.state.selected, mode = budget.detail,
+        -- The peek overlay may cover the table up to its head, never the page header.
+        peekMax = budget.detailHeight + budget.resultHeight - W.PANE_HEAD_H })
     Addon.ConditionEditor.Render(page, x, editorTop, width, math.max(200, bottom - editorTop))
     Addon.CellEditor.Render(page)
+end
+
+-- Result rows that fit a result pane of this height.
+function Page.RowsFor(resultHeight)
+    return math.max(0, math.floor((resultHeight - Page.RESULT_CHROME) / W.ROW_H + 0.0001))
+end
+
+-- Vertical budget below the header line. available: height for conditions,
+-- result and detail (two block gaps included). The goal is every character
+-- without a pager, so a stage is "enough" when it holds all of them: the
+-- first such stage of Page.STAGES wins and nothing more is compressed.
+-- When even the last stage cannot hold everyone, it is used and the Core
+-- pager pages by the rows that fit, which are at least min(characters,
+-- MIN_ROWS). When it cannot hold that minimum either, the result pane keeps
+-- MIN_ROWS rows and scroll = true (Core scrolls the whole page through
+-- GetSurfaceMetrics.minContentHeight). The stage only depends on the
+-- height and the content, and never decreases as the height grows, so a
+-- taller window restores the blocks in reverse order and nothing flips.
+function Page.Budget(available, width, compact)
+    local gap = Theme().Space.xs
+    local count = #(Addon.Session.GetPlan().characters)
+    local need = math.max(1, math.min(count, Page.MIN_ROWS))
+    local all = math.max(1, count)
+    local b
+    for index in ipairs(Page.STAGES) do
+        b = Page.StageLayout(index, available, width, compact)
+        if b.rows >= all then return b end
+    end
+    if b.rows >= need then return b end
+    b.resultHeight = Page.RESULT_CHROME + need * W.ROW_H
+    b.rows, b.scroll = need, true
+    b.contentHeight = b.condHeight + b.resultHeight + b.detailHeight + gap * 2
+    return b
+end
+
+-- Heights of one compression stage for the available height.
+function Page.StageLayout(index, available, width, compact)
+    local gap = Theme().Space.xs
+    local stage = Page.STAGES[index]
+    local count = #(Addon.Session.GetPlan().characters)
+    local cond = Page.ConditionsHeight(stage.cond, width, compact)
+    local detail = Addon.Detail.HeightFor(stage.detail)
+    local result = available - cond - detail - gap * 2
+    return { stage = index, cond = stage.cond, detail = stage.detail, condHeight = cond, detailHeight = detail,
+        resultHeight = result, rows = Page.RowsFor(result), need = math.max(1, math.min(count, Page.MIN_ROWS)),
+        scroll = false }
 end
 
 -------------------------------------------------------------------------------
@@ -535,11 +644,24 @@ function Addon.RegisterPage()
         settings = { title = T("title"), CreateSettingsPanel = function(parent, host) return Addon.Settings.CreatePanel(parent, host) end },
         Create = function(page) CreatePage(page) end,
         Refresh = RefreshPage,
-        -- The page fills the surface; it only asks for vertical room when
-        -- the fixed blocks plus a minimal table do not fit (never width).
+        -- The page fills the surface and never asks for width. It asks for
+        -- height only when the fully compressed blocks plus min(characters,
+        -- MIN_ROWS) rows do not fit; Core then scrolls the whole page
+        -- vertically. Independent of the current height, so no feedback loop.
         GetSurfaceMetrics = function()
-            local fixed = Page.fixedHeight or 360
-            return { minContentWidth = 0, minContentHeight = fixed + Page.RESULT_MIN + Theme().Geometry.mainInset * 2 }
+            return { minContentWidth = 0, minContentHeight = Page.MinContentHeight() }
         end,
     })
+end
+
+-- Smallest plan-tab content (last stage, MIN_ROWS rows) with page insets.
+function Page.MinContentHeight()
+    local theme = Theme()
+    if Page.tab ~= "plan" or not (Addon.Session and Addon.Session.GetPlan()) then return 0 end
+    local count = #Addon.Session.GetPlan().characters
+    local need = math.max(1, math.min(count, Page.MIN_ROWS))
+    local last = Page.STAGES[#Page.STAGES]
+    local header = theme.Size.action + theme.Space.xs
+    return theme.Geometry.mainInset * 2 + header + Page.ConditionsHeight(last.cond, 0, true)
+        + Addon.Detail.HeightFor(last.detail) + theme.Space.xs * 2 + Page.RESULT_CHROME + need * W.ROW_H
 end

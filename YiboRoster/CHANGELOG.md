@@ -1,5 +1,11 @@
 # YiboRoster 更新日志
 
+## 0.1.2（Forever）· 2026-12-10
+
+- 修复：窗口较矮、条件较多时，结果表只剩 1 行并分成很多页。现在结果表优先：至少显示 min(角色数, 6) 行，空间不够时依次压缩条件摘要（每类一行、放不下的收为“+n 条”，再不够收为一行总摘要）和详情区（先降到 3 行并在内部滚动，再收为只剩页签，点页签临时展开）。全部压缩后仍放不下时，整页纵向滚动，不再把表格切成一行一页。窗口变高时按相反顺序恢复。
+
+English: Fixed the result table shrinking to a single row split over many pages in short windows. The table now keeps at least six rows (or every character if fewer). Conditions and details compress first, and the page scrolls only as a last resort.
+
 ## 0.1.1（Forever）· 2026-12-10
 
 - 首发候选。规划现有和未来角色的阵容，比较备选方案，锁定或排除选择，处理条件冲突并安排专业交接。支持命名保存方案。

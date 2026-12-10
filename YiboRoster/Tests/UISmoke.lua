@@ -451,6 +451,181 @@ Render(1000, 700)
 Addon.Page.SelectTab("saved"); Render()
 Addon.Page.SelectTab("plan"); Render()
 Check(true, "english render")
+language = "zh"
+
+-------------------------------------------------------------------------------
+-- Vertical budget (2026-12-10 feedback: a short Core window left one table
+-- row split over 7 pages). Window sizes are converted to the content
+-- surface with the Core shell (navigation 140 + borders, title bar 38 +
+-- borders). Characters 7 / 12, conditions 3 / 11, preferences 4.
+-------------------------------------------------------------------------------
+
+do
+    local P, D = Addon.Page, Addon.Detail
+    local theme = core.UITheme
+    local SHELL_W, SHELL_H = theme.Geometry.navigation + theme.Geometry.shellBorder * 2 + 1,
+        theme.Geometry.titleBar + theme.Geometry.shellBorder * 2
+    local function Window(w, h) Render(w - SHELL_W, h - SHELL_H) end
+    local function Setup(characters, conditions)
+        S.NewDraft()
+        S.SetNewCount(characters - 3)
+        local kinds = {
+            { kind = "role", role = "tank", min = 1 }, { kind = "excludeClass", class = "PRIEST" },
+            { kind = "includeClass", class = "MAGE", min = 1 }, { kind = "role", role = "healer", min = 1 },
+            { kind = "excludeClass", class = "ROGUE" }, { kind = "includeClass", class = "HUNTER", min = 1 },
+            { kind = "role", role = "dps", min = 2 }, { kind = "excludeClass", class = "WARLOCK" },
+            { kind = "includeClass", class = "PALADIN", min = 1 }, { kind = "excludeRace", race = "HUMAN" },
+            { kind = "excludeClass", class = "SHAMAN" },
+        }
+        for i = 1, conditions do S.AddConstraint(kinds[i]) end
+        for _, name in ipairs({ "fewerChanges", "coverage", "selfSufficient", "enchantByArmor" }) do S.AddPreference(name) end
+        Check(#S.GetPlan().characters == characters and #S.GetPlan().constraints == conditions,
+            "budget fixture " .. characters .. " characters / " .. conditions .. " conditions")
+    end
+    local function Visible() return grid.rows.used end
+    local function NoOverflow(label, width)
+        local inner = width - theme.Geometry.mainInset * 2
+        local ok = pageRef.cond:GetWidth() <= inner and pageRef.result:GetWidth() <= inner and pageRef.detail:GetWidth() <= inner
+            and grid:GetWidth() <= inner
+        for _, chip in ipairs(pageRef.cond.chips.items) do
+            if chip.shown then
+                local _, _, _, cx = chip:GetPoint(1)
+                if cx + chip:GetWidth() > inner - 12 + 0.5 then ok = false end
+            end
+        end
+        Check(ok, label .. " no horizontal overflow")
+    end
+    local heights = { 420, 500, 590, 700, 900 }
+    for _, w in ipairs({ 1000, 1400 }) do
+        for _, characters in ipairs({ 7, 12 }) do
+            for _, conditions in ipairs({ 3, 11 }) do
+                Setup(characters, conditions)
+                local need = math.min(characters, P.MIN_ROWS)
+                local stages = {}
+                for _, h in ipairs(heights) do
+                    local label = string.format("%dx%d %d chars %d conds", w, h, characters, conditions)
+                    Window(w, h)
+                    local b = P.layout
+                    local surface = h - SHELL_H
+                    -- Order: the chosen stage is the first that holds everyone,
+                    -- else the last one (paging at >= minimum) or the last + scroll.
+                    local available = surface - theme.Geometry.mainInset * 2 - (theme.Size.action + theme.Space.xs)
+                    local expected, lastRows
+                    for i = 1, #P.STAGES do
+                        local s = P.StageLayout(i, available, w - SHELL_W - theme.Geometry.mainInset * 2,
+                            w - SHELL_W - theme.Geometry.mainInset * 2 < P.COMPACT_BELOW)
+                        if not expected and s.rows >= characters then expected = i end
+                        lastRows = s.rows
+                    end
+                    local scroll = not expected and lastRows < need
+                    expected = expected or #P.STAGES
+                    Check(b.stage == expected and b.scroll == scroll,
+                        label .. " compression stage " .. tostring(b.stage) .. " expected " .. tostring(expected))
+                    -- Earlier stages really could not hold everyone (compress only when needed).
+                    for i = 1, b.stage - 1 do
+                        local s = P.StageLayout(i, available, w - SHELL_W - theme.Geometry.mainInset * 2,
+                            w - SHELL_W - theme.Geometry.mainInset * 2 < P.COMPACT_BELOW)
+                        Check(s.rows < characters, label .. " stage " .. i .. " was not enough")
+                    end
+                    Check(pageRef.cond.mode == b.cond and D.mode == b.detail, label .. " blocks follow the stage")
+                    if b.scroll then
+                        -- Core gives the page minContentHeight and scrolls it.
+                        local min = pageDef.GetSurfaceMetrics().minContentHeight
+                        Check(min > surface, label .. " asks Core for page scrolling (" .. min .. ")")
+                        Render(w - SHELL_W, math.max(surface, min))
+                        Check(P.layout.stage == #P.STAGES and not P.layout.scroll, label .. " scrolled page fits the minimum")
+                    else
+                        Check(pageDef.GetSurfaceMetrics().minContentHeight <= surface, label .. " no page scrolling")
+                    end
+                    local info = grid.pageInfo
+                    Check(Visible() >= need, label .. " visible rows " .. Visible() .. " >= " .. need)
+                    Check(info.pages == 1 or (info.last - info.first + 1) >= need,
+                        label .. " no page with fewer than the minimum rows")
+                    if info.pages == 1 then Check(Visible() == characters, label .. " all characters without paging") end
+                    NoOverflow(label, w - SHELL_W)
+                    stages[#stages + 1] = P.layout.stage
+                end
+                -- Taller never compresses more; restoring the height restores
+                -- the blocks in reverse order and to the same stages.
+                for i = 2, #stages do
+                    Check(stages[i] <= stages[i - 1], string.format("%d wide %d/%d: taller window restores (%d -> %d)",
+                        w, characters, conditions, stages[i - 1], stages[i]))
+                end
+                for i = #heights, 1, -1 do
+                    Window(w, heights[i])
+                    if P.layout.scroll then Render(w - SHELL_W, pageDef.GetSurfaceMetrics().minContentHeight) end
+                    Check(P.layout.stage == stages[i], string.format("%dx%d %d/%d: same stage on the way back (no flip)",
+                        w, heights[i], characters, conditions))
+                end
+            end
+        end
+    end
+    -- Screenshot case: default-sized window with 7 characters and 11
+    -- conditions no longer gives one row on 7 pages.
+    Setup(7, 11)
+    Window(800, 544)
+    Check(Visible() >= 6 and grid.pageInfo.pages <= 2, "default window: at least six rows (" .. Visible() .. ")")
+    Check(pageRef.cond.mode ~= "full", "default window: conditions compressed first")
+    -- Screenshot content surface (about 790 x 410): fully compressed, six
+    -- rows, and Core scrolls the page by the small remainder.
+    Render(790, 410)
+    Check(P.layout.stage == #P.STAGES and P.layout.scroll and pageDef.GetSurfaceMetrics().minContentHeight == 434,
+        "screenshot size: compressed, page scroll to 434")
+    Render(790, 434)
+    Check(Visible() == 6 and grid.pageInfo.pages == 2 and grid.pageInfo.last - grid.pageInfo.first + 1 == 6,
+        "screenshot size: six rows per page instead of one")
+    -- Line mode: overflowing chips collapse into one "+n" chip that opens the editor.
+    local found
+    for h = 420, 900, 10 do
+        Window(1000, h)
+        if P.layout.cond == "line" then found = h; break end
+    end
+    if found then
+        local more
+        for _, chip in ipairs(pageRef.cond.chips.items) do
+            if chip.shown and chip.label:GetText() == Addon:T("chipMore", pageRef.cond.hiddenChips) then more = chip end
+        end
+        Check(pageRef.cond.hiddenChips > 0 and more ~= nil, "line mode shows the +n chip")
+        if more then
+            more:Fire("OnClick")
+            Check(Addon.ConditionEditor.IsOpen(), "+n chip opens the condition editor")
+            Addon.ConditionEditor.Close(); Render(1000 - SHELL_W, found - SHELL_H)
+        end
+    else
+        Check(false, "a height with the one-line condition mode exists")
+    end
+    -- Summary mode: one line with the counts, no chips.
+    Window(1000, 500)
+    Check(pageRef.cond.mode == "summary" and pageRef.cond.chips.used == 0
+        and pageRef.cond.meta:GetText() == Addon:T("condSummaryLine",
+            table.concat({ Addon.Format.Faction(S.GetPlan().faction), Addon:T("chipExisting", 3, 3), Addon:T("chipNew", 4),
+                Addon:T("chipAllowExisting") }, Addon:T("listJoin")), 11, 4), "summary line with counts")
+    -- Collapsed detail: a tab click peeks above the header without taking rows.
+    Window(1000, 420)
+    if D.mode == "collapsed" then
+        local rows = Visible()
+        pageRef.detail.tabs.buttons.handoff:Fire("OnClick")
+        Render(1000 - SHELL_W, math.max(420 - SHELL_H, pageDef.GetSurfaceMetrics().minContentHeight))
+        Check(pageRef.detail.peeking == true and Addon.Detail.peek == true, "collapsed detail peeks on tab click")
+        Check(pageRef.detail.paneHeight > Addon.Detail.HeightFor("collapsed") and Visible() == rows,
+            "peek does not take table rows")
+        pageRef.detail.tabs.buttons.handoff:Fire("OnClick")
+        Render(1000 - SHELL_W, math.max(420 - SHELL_H, pageDef.GetSurfaceMetrics().minContentHeight))
+        Check(not pageRef.detail.peeking, "second tab click closes the peek")
+    else
+        Check(false, "420 high window collapses the detail")
+    end
+    -- Taller window: detail and condition rows come back.
+    Window(1400, 900)
+    Check(pageRef.cond.mode == "full" and D.mode == "full" and not pageRef.detail.peeking, "tall window restores everything")
+    -- Detail minimum: three lines, scrolling inside when longer.
+    Check(Addon.Detail.HeightFor("min") == 36 + 4 + 3 * Addon.Detail.LINE_H + 4, "detail minimum is tabs + three lines")
+    -- English keys of the compressed modes.
+    language = "en"
+    Window(1000, 500)
+    Check(pageRef.cond.meta:GetText():find("required", 1, true) ~= nil, "english summary line")
+    language = "zh"
+end
 
 -------------------------------------------------------------------------------
 -- Real Core (Forever manifest, isolated environment): the actual Entry and

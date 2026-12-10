@@ -195,6 +195,68 @@ function Widgets.FlowChips(pool, anchor, x, y, width, items)
     return #items > 0 and (cy + Widgets.CHIP_H) or Widgets.CHIP_H
 end
 
+-- Width Chip:Set gives an item (same formula), capped at maxWidth.
+function Widgets.ChipWidth(item, maxWidth)
+    local theme, opts = Theme(), item[2] or {}
+    local w = 20 + Widgets.Measure(theme.Font.assist, item[1])
+    if opts.tag then w = w + Widgets.Measure(theme.Font.meta, opts.tag) + 6 end
+    if maxWidth and w > maxWidth then w = maxWidth end
+    return w
+end
+
+-- Height FlowChips would use for items, without creating frames (layout budget).
+function Widgets.FlowHeight(items, width)
+    local gap, cx, cy = 6, 0, 0
+    for _, item in ipairs(items) do
+        local w = Widgets.ChipWidth(item, width)
+        if cx > 0 and cx + w > width then cx, cy = 0, cy + Widgets.CHIP_H + gap end
+        cx = cx + w + gap
+    end
+    return #items > 0 and (cy + Widgets.CHIP_H) or Widgets.CHIP_H
+end
+
+-- One line of chips that never wraps. When the items do not fit, the tail is
+-- replaced by one overflow chip built by more(n, hiddenItems); items with
+-- opts.extra (the "+ condition" chip) are dropped then and not counted.
+-- Returns the number of hidden counted items.
+function Widgets.LineChips(pool, anchor, x, y, width, items, more)
+    local gap = 6
+    local total = 0
+    for i, item in ipairs(items) do total = total + Widgets.ChipWidth(item, width) + (i > 1 and gap or 0) end
+    local shown, hidden = items, {}
+    local counted = {}
+    for _, item in ipairs(items) do
+        if not (item[2] and item[2].extra) then counted[#counted + 1] = item end
+    end
+    -- A single chip (e.g. merged preferences) is truncated instead.
+    if total > width and #counted <= 1 then shown = counted end
+    if total > width and #counted > 1 then
+        local k, used = 0, 0
+        for i = 1, #counted do
+            local w = Widgets.ChipWidth(counted[i], width)
+            local rest = #counted - i
+            local overflow = rest > 0 and (gap + Widgets.ChipWidth(more(rest, {}), width)) or 0
+            if used + (i > 1 and gap or 0) + w + overflow > width then break end
+            used, k = used + (i > 1 and gap or 0) + w, i
+        end
+        shown = {}
+        for i = 1, k do shown[i] = counted[i] end
+        for i = k + 1, #counted do hidden[#hidden + 1] = counted[i] end
+        if #hidden > 0 then shown[#shown + 1] = more(#hidden, hidden) end
+    end
+    local cx = 0
+    for _, item in ipairs(shown) do
+        local chip = pool:Take()
+        local opts = item[2] or {}
+        opts.maxWidth = math.max(20, width - cx)
+        local w = chip:Set(item[1], opts)
+        chip:ClearAllPoints()
+        chip:SetPoint("TOPLEFT", anchor, "TOPLEFT", x + cx, -y)
+        cx = cx + w + gap
+    end
+    return #hidden
+end
+
 -- Natural single-line width of chips (for wrap decisions).
 function Widgets.ChipsWidth(items)
     local theme, total = Theme(), 0
