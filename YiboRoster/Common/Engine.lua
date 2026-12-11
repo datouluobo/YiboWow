@@ -28,7 +28,7 @@ Engine.DEFAULTS = {
 -- Suggestion ordering (product doc §6.2): smaller rank = smaller change.
 Engine.SUGGESTION_RANK = {
     relaxMin = 1, lowerTier = 1, unexclude = 2, unlock = 3,
-    allowChange = 4, allowPaidRace = 4, removeConstraint = 5, addCharacter = 6,
+    allowChange = 4, allowPaidRace = 4, relaxPolicy = 4, removeConstraint = 5, addCharacter = 6,
 }
 
 local function MergeOptions(opts)
@@ -60,6 +60,14 @@ local function NewContext(plan, catalog, opts)
                 table.insert(ctx.buildFor[c.char], c.build)
             elseif c.kind == "soloFor" then
                 ctx.soloFor[c.char] = math.max(ctx.soloFor[c.char] or 0, c.tier or 0)
+            end
+        end
+    end
+    for _, list in ipairs({ plan.constraints or {}, plan.preferences or {} }) do
+        for _, c in ipairs(list) do
+            if type(c) == "table" and c.kind == "count" and not c.disabled
+                and (c.match.kind == "race" or (c.filter and c.filter.kind == "race")) then
+                ctx.searchRaces = true
             end
         end
     end
@@ -118,12 +126,14 @@ end
 local function BuildDomain(ctx, char)
     local state, value = Model.GetCellState(ctx.plan, ctx.catalog, char.key, "build")
     local locked = IsLockedState(state) and value or nil
+    local protected = Model.IsProtected(ctx.plan, char, "build") and char.current and char.current.build
     local required = ctx.buildFor[char.key]
     local tier = ctx.soloFor[char.key] or 0
     local list = {}
     for _, classId in ipairs(ClassDomain(ctx, char)) do
         for _, build in ipairs(ctx.index.buildsByClass[classId] or {}) do
-            local ok = (locked == nil or build.id == locked) and (build.solo or 0) >= tier
+            local ok = (locked == nil or build.id == locked) and (not protected or build.id == protected)
+                and (build.solo or 0) >= tier
                 and not Model.IsExcluded(ctx.plan, char.key, "build", build.id)
             if ok and required then
                 for _, id in ipairs(required) do
@@ -202,24 +212,50 @@ end
 local function ProfDomain(ctx, char)
     local index, k = ctx.index, ctx.slots
     local candidates, reqs = ProfCandidateNodes(ctx, char)
+    local _, _, slotLocks = ProfRequirements(ctx, char)
     local out, pick, usedRoot = {}, {}, {}
+    local policy = ctx.plan.options.protection or {}
+    local keepEmpty = char.existing and policy.empty == "preserve" and not char.profUnknown
+    local minimum = policy.empty == "allow" and 0 or k
+    local keepRoot = Model.IsProtected(ctx.plan, char, "profession")
+    local keepBranch = Model.IsProtected(ctx.plan, char, "branch")
+    if keepEmpty then
+        for slot, field in ipairs(ctx.profFields) do
+            if not char.current[field] then
+                if slotLocks[slot] then return {} end
+                k = k - 1
+            end
+        end
+        minimum = k
+    end
     local function Recurse(start, depth)
-        if depth > k then
-            for _, req in ipairs(reqs) do
-                local hit = false
-                for i = 1, k do
-                    if Model.IsUnder(index, pick[i], req) then
-                        hit = true
-                        break
+        if depth > minimum then
+            local nodes = {}
+            for i = 1, depth - 1 do nodes[i] = pick[i] end
+            local value = MakeProfValue(index, nodes)
+            if keepRoot or keepBranch then
+                for _, field in ipairs(ctx.profFields) do
+                    local current = char.current[field]
+                    if current then
+                        local root = index.nodes[current].root
+                        local target = value.roots[root]
+                        if (not target and Model.IsProtected(ctx.plan, char, "profession", field))
+                            or (root ~= current and target ~= current and Model.IsProtected(ctx.plan, char, "branch", field)) then
+                            value = nil
+                            break
+                        end
                     end
                 end
-                if not hit then return end
             end
-            local nodes = {}
-            for i = 1, k do nodes[i] = pick[i] end
-            table.insert(out, MakeProfValue(index, nodes))
-            return
+            if value then
+                for _, req in ipairs(reqs) do
+                    local target = value.roots[index.nodes[req].root]
+                    if not target or not Model.IsUnder(index, target, req) then value = nil; break end
+                end
+            end
+            if value then table.insert(out, value) end
         end
+        if depth > k then return end
         for i = start, #candidates do
             local id = candidates[i]
             local root = index.nodes[id].root
@@ -246,10 +282,11 @@ local function ProfCost(index, current, fields, nodes)
             best = acc
             return
         end
-        for j = 1, #nodes do
+        for j = 1, k do
             if not used[j] then
                 used[j] = true
-                Recurse(slot + 1, acc + Model.ProfSlotCost(index, current[fields[slot]], nodes[j]))
+                local from, to = current[fields[slot]], nodes[j]
+                Recurse(slot + 1, acc + (from and not to and 2 or Model.ProfSlotCost(index, from, to)))
                 used[j] = nil
             end
         end
@@ -262,11 +299,62 @@ end
 -- Problem
 -------------------------------------------------------------------------------
 
+local function MatchPart(match, value)
+    if match.kind == "profession" then return value.closure[match.value] == true end
+    if match.kind == "role" then return value.build.role == match.value end
+    if match.kind == "class" then return value.build.class == match.value end
+    if match.kind == "race" then return value.race == match.value end
+    return (value.build.solo or 0) >= match.value
+end
+
+local function CountTargets(P, c)
+    local targets = {}
+    for ci, ch in ipairs(P.chars) do
+        if Model.CountIncludes(c, ch.char) then
+            local t = { ci = ci, build = {}, profs = {} }
+            for _, var in ipairs({ ch.vb, ch.vp }) do
+                local matchSet = t[var.kind]
+                local any, all = false, #var.domain > 0
+                for _, value in ipairs(var.domain) do
+                    local function Match(match)
+                        return (match.kind == "profession") ~= (var.kind == "profs") or MatchPart(match, value)
+                    end
+                    if Match(c.match) and (not c.filter or Match(c.filter)) then
+                        matchSet[value], any = true, true
+                    else
+                        all = false
+                    end
+                end
+                t[var.kind .. "Any"], t[var.kind .. "All"] = any, all
+            end
+            targets[#targets + 1] = t
+        end
+    end
+    return targets
+end
+
+local function CountRange(targets, assigned, hits)
+    local low, high = 0, 0
+    for _, t in ipairs(targets) do
+        local entry = assigned and assigned[t.ci]
+        local b, p = entry and entry.b, entry and entry.p
+        if (b and t.build[b] or not b and t.buildAll) and (p and t.profs[p] or not p and t.profsAll) then
+            low = low + 1
+            if hits then hits[#hits + 1] = t.ci end
+        end
+        if (b and t.build[b] or not b and t.buildAny) and (p and t.profs[p] or not p and t.profsAny) then
+            high = high + 1
+        end
+    end
+    return low, high
+end
+
 local function BuildProblem(plan, catalog, opts)
     local ctx = NewContext(plan, catalog, opts)
     local index = ctx.index
     local P = { ctx = ctx, chars = {}, vars = {}, empty = {}, counting = {}, feeds = {},
-        prefs = plan.preferences or {}, profFields = ctx.profFields }
+        prefs = plan.preferences or {}, profFields = ctx.profFields, counts = {}, goals = {},
+        policy = plan.options.protection or {} }
 
     for _, a in ipairs(ctx.active) do
         local c = a.c
@@ -300,13 +388,15 @@ local function BuildProblem(plan, catalog, opts)
         local bvals, classes = {}, {}
         for _, build in ipairs(builds) do
             local races = RaceDomain(ctx, char, build.class)
-            local race = races[1]
-            table.insert(bvals, {
-                build = build, race = race,
-                cost = (ch.existing and current.build and current.build ~= build.id) and 1 or 0,
-                paid = (ch.existing and current.race and race ~= current.race) and 1 or 0,
-                stable = (ch.fields.build == build.id) and 1 or 0,
-            })
+            for ri = 1, ctx.searchRaces and #races or 1 do
+                local race = races[ri]
+                table.insert(bvals, {
+                    build = build, race = race,
+                    cost = (ch.existing and current.build and current.build ~= build.id) and 1 or 0,
+                    paid = (ch.existing and current.race and race ~= current.race) and 1 or 0,
+                    stable = (ch.fields.build == build.id) and 1 or 0,
+                })
+            end
             classes[build.class] = true
         end
         local onlyClass
@@ -326,6 +416,20 @@ local function BuildProblem(plan, catalog, opts)
         if #pvals == 0 then table.insert(P.empty, { char = char.key, field = "prof" }) end
         for _, value in ipairs(pvals) do
             value.cost = ch.existing and ProfCost(index, current, P.profFields, value.nodes) or 0
+            value.rootsChanged, value.branchesChanged, value.changed = 0, 0, false
+            if ch.existing then
+                local oldCount = 0
+                for _, field in ipairs(P.profFields) do
+                    local old = current[field]
+                    if old then
+                        oldCount = oldCount + 1
+                        local new = value.roots[index.nodes[old].root]
+                        if not new then value.rootsChanged = value.rootsChanged + 1
+                        elseif new ~= old then value.branchesChanged = value.branchesChanged + 1 end
+                    end
+                end
+                value.changed = oldCount ~= #value.nodes or value.rootsChanged > 0 or value.branchesChanged > 0
+            end
             local stable = 0
             for _, field in ipairs(P.profFields) do
                 local previous = ch.fields[field]
@@ -340,6 +444,16 @@ local function BuildProblem(plan, catalog, opts)
         ch.vp = { kind = "profs", ci = ci, domain = pvals }
         table.insert(P.vars, ch.vb)
         table.insert(P.vars, ch.vp)
+    end
+
+    for _, a in ipairs(ctx.active) do
+        if a.c.kind == "count" then
+            local low, high = Model.CountBounds(a.c)
+            P.counts[#P.counts + 1] = { index = a.index, c = a.c, low = low, high = high, targets = CountTargets(P, a.c) }
+        end
+    end
+    for i, pref in ipairs(P.prefs) do
+        if type(pref) == "table" then P.goals[i] = CountTargets(P, pref) end
     end
 
     -- Static satisfaction tables for pruning.
@@ -429,6 +543,20 @@ local function Feasible(P, S)
             end
         end
     end
+    for _, rule in ipairs(P.counts) do
+        local low, high = CountRange(rule.targets, S.assign)
+        if high < rule.low or low > rule.high then return false end
+    end
+    if P.policy.maxCharacters or P.policy.maxProfessions then
+        local characters, professions = 0, 0
+        for _, entry in ipairs(S.assign) do
+            local b, p = entry.b, entry.p
+            if (b and (b.cost > 0 or b.paid > 0)) or (p and p.changed) then characters = characters + 1 end
+            professions = professions + (p and p.rootsChanged or 0)
+        end
+        if characters > (P.policy.maxCharacters or math.huge)
+            or professions > (P.policy.maxProfessions or math.huge) then return false end
+    end
     return true
 end
 
@@ -447,9 +575,25 @@ local function HeuristicTuple(P, S, var, value)
         end
     end
     local t, placed = {}, false
-    for _, pref in ipairs(P.prefs) do
+    for i, pref in ipairs(P.prefs) do
         local h = 0
-        if pref == "fewerChanges" then
+        if P.goals[i] then
+            local entry = S.assign[var.ci]
+            local key = var.kind == "build" and "b" or "p"
+            entry[key] = value
+            local low, high = CountRange(P.goals[i], S.assign)
+            entry[key] = nil
+            local target = math.min(high, math.max(low, pref.amount))
+            h = -Model.CountDistance(pref, pref.op == "more" and high or target)
+            table.insert(t, h)
+            h = -Model.CountDistance(pref, low)
+        elseif pref == "fewerProfessions" then
+            h = -(value.rootsChanged or 0)
+        elseif pref == "fewerBranches" then
+            h = -(value.branchesChanged or 0)
+        elseif pref == "fewerBuilds" then
+            h = var.kind == "build" and -value.cost or 0
+        elseif pref == "fewerChanges" then
             h = -value.cost
         elseif var.kind == "profs" then
             if pref == "coverage" then
@@ -524,7 +668,7 @@ end
 -- step budget runs out, so the search is interruptible and resumable.
 local function Search(job, P, limits)
     local result = { solutions = {}, iterations = 0, truncated = false }
-    if #P.empty > 0 then return result end
+    if #P.empty > 0 or (#P.counts > 0 and #Engine.CountConflicts(P.ctx.plan) > 0) then return result end
     local S = NewSearchState(P)
     if not Feasible(P, S) then return result end
     local n, stop = #P.order, false
@@ -568,17 +712,24 @@ local PREF_VALUE = {
     selfSufficient = function(sc) return sc.selfSufficient end,
     enchantByArmor = function(sc) return sc.enchantByArmor end,
     fewerPaidRace = function(sc) return -sc.fewerPaidRace end,
+    fewerProfessions = function(sc) return -sc.fewerProfessions end,
+    fewerBranches = function(sc) return -sc.fewerBranches end,
+    fewerBuilds = function(sc) return -sc.fewerBuilds end,
 }
 
 local function ScoreSolution(P, sol)
     local index = P.ctx.index
     local sc = { fewerChanges = 0, coverage = 0, selfSufficient = 0, enchantByArmor = 0, fewerPaidRace = 0 }
+    sc.fewerProfessions, sc.fewerBranches, sc.fewerBuilds = 0, 0, 0
     local closure, roots, groups = {}, {}, {}
     local nRoots, nNodes = 0, 0
     for ci = 1, #P.chars do
         local bv, pv = sol.b[ci], sol.p[ci]
         sc.fewerChanges = sc.fewerChanges + bv.cost + pv.cost
         sc.fewerPaidRace = sc.fewerPaidRace + bv.paid
+        sc.fewerProfessions = sc.fewerProfessions + pv.rootsChanged
+        sc.fewerBranches = sc.fewerBranches + pv.branchesChanged
+        sc.fewerBuilds = sc.fewerBuilds + bv.cost
         for node in pairs(pv.closure) do
             if not closure[node] then
                 closure[node] = true
@@ -611,14 +762,24 @@ local function ScoreSolution(P, sol)
     return sc
 end
 
+local function SolutionAssignments(sol)
+    local assigned = {}
+    for ci, b in ipairs(sol.b) do assigned[ci] = { b = b, p = sol.p[ci] } end
+    return assigned
+end
+
 local function RankSolutions(P, solutions)
     local ranked = {}
     for i, sol in ipairs(solutions) do
         local sc = ScoreSolution(P, sol)
         local key = {}
-        for _, pref in ipairs(P.prefs) do
+        local assigned = next(P.goals) and SolutionAssignments(sol)
+        for j, pref in ipairs(P.prefs) do
             local fn = PREF_VALUE[pref]
-            if fn then table.insert(key, fn(sc)) end
+            if fn then table.insert(key, fn(sc))
+            elseif P.goals[j] then
+                table.insert(key, -Model.CountDistance(pref, CountRange(P.goals[j], assigned)))
+            end
         end
         ranked[i] = { sol = sol, scores = sc, key = key }
     end
@@ -681,7 +842,7 @@ local function AlignSlots(P, ch, pv)
     local _, _, slotLocks = ProfRequirements(P.ctx, ch.char)
     local result, used = {}, {}
     for i = 1, #fields do
-        if slotLocks[i] then
+        if slotLocks[i] and not (P.policy.empty == "preserve" and ch.existing and not ch.current[fields[i]]) then
             for _, id in ipairs(pv.nodes) do
                 if not used[id] and Model.IsUnder(index, id, slotLocks[i]) then
                     result[i] = id
@@ -705,7 +866,7 @@ local function AlignSlots(P, ch, pv)
         end
     end
     for i = 1, #fields do
-        if not result[i] then
+        if not result[i] and not (P.policy.empty == "preserve" and ch.existing and not ch.current[fields[i]]) then
             for _, id in ipairs(pv.nodes) do
                 if not used[id] then
                     result[i] = id
@@ -759,7 +920,7 @@ local function PairSlots(index, fields, current, row)
     for i = 1, n do
         local a, b = from[i], to[bestPerm[i]]
         if a ~= b then
-            table.insert(pairsOut, { from = a, to = b, cost = b and Model.ProfSlotCost(index, a, b) or 0 })
+            table.insert(pairsOut, { from = a, to = b, cost = b and Model.ProfSlotCost(index, a, b) or 2 })
         end
     end
     return pairsOut
@@ -1047,6 +1208,16 @@ local function Materialize(P, entry)
             end
         end
     end
+    out.countResults, out.goalResults, out.preferenceScores = {}, {}, entry.key
+    local assigned = SolutionAssignments(sol)
+    local function Record(targets, condition)
+        local hits = {}
+        local count = CountRange(targets, assigned, hits)
+        for i, ci in ipairs(hits) do hits[i] = P.chars[ci].key end
+        return { hits = hits, count = count, distance = Model.CountDistance(condition, count) }
+    end
+    for _, rule in ipairs(P.counts) do out.countResults[rule.index] = Record(rule.targets, rule.c) end
+    for i, targets in pairs(P.goals) do out.goalResults[i] = Record(targets, P.prefs[i]) end
     BuildReasons(P, out)
     out.handoff = BuildHandoff(P, out)
     return out
@@ -1056,6 +1227,8 @@ end
 -- Diagnosis and suggestions
 -------------------------------------------------------------------------------
 
+local UnknownBaseline
+
 local function CheckPlan(job, plan, ops)
     local trial = Model.Copy(plan)
     local added
@@ -1064,6 +1237,7 @@ local function CheckPlan(job, plan, ops)
         if op.op == "addCharacter" then added = inverse.char end
     end
     local P = BuildProblem(trial, job.catalog, job.opts)
+    if #UnknownBaseline(P) > 0 then return { feasible = false } end
     local res = Search(job, P, { maxSolutions = job.opts.checkSolutions, maxIterations = job.opts.checkIterations })
     job.diagnosisIterations = job.diagnosisIterations + res.iterations
     if #res.solutions == 0 then return { feasible = false, truncated = res.truncated } end
@@ -1091,7 +1265,14 @@ local function Relaxations(job, P)
         if not c.disabled then
             local group = "constraint:" .. i
             local target = { kind = "constraint", index = i }
-            if (c.kind == "role" or c.kind == "solo" or c.kind == "profession" or c.kind == "includeClass")
+            if c.kind == "count" and c.scope ~= "character" and c.op == "atLeast" and c.amount > 1 then
+                local variants = {}
+                for n = c.amount - 1, 1, -1 do
+                    variants[#variants + 1] = { args = { from = c.amount, to = n },
+                        ops = { { op = "setConstraint", index = i, field = "amount", value = n } } }
+                end
+                Push("relaxMin", target, variants, group)
+            elseif (c.kind == "role" or c.kind == "solo" or c.kind == "profession" or c.kind == "includeClass")
                 and (c.min or 1) > 1 then
                 local variants = {}
                 for m = (c.min or 1) - 1, 1, -1 do
@@ -1167,6 +1348,32 @@ local function Relaxations(job, P)
             Push("allowPaidRace", { kind = "option", field = "allowPaidRaceChange" },
                 { { args = {}, ops = { { op = "setOption", field = "allowPaidRaceChange", value = true } } } })
         end
+    end
+    local policy = P.policy
+    for _, field in ipairs({ "build", "profession", "branch" }) do
+        if policy[field] then
+            for _, ch in ipairs(P.chars) do
+                if Model.IsProtected(plan, ch.char, field) then
+                    Push("relaxPolicy", { kind = "protection", field = field, char = ch.key },
+                        { { args = {}, ops = { { op = "setProtection", field = field, char = ch.key, value = true } } } })
+                end
+            end
+        end
+    end
+    for _, field in ipairs({ "maxCharacters", "maxProfessions" }) do
+        if policy[field] then
+            local maximum = #P.chars * (field == "maxProfessions" and #P.profFields or 1)
+            local variants = {}
+            for n = policy[field] + 1, maximum do
+                variants[#variants + 1] = { args = { from = policy[field], to = n },
+                    ops = { { op = "setProtection", field = field, value = n } } }
+            end
+            if #variants > 0 then Push("relaxPolicy", { kind = "protection", field = field }, variants) end
+        end
+    end
+    if policy.empty == "preserve" then
+        Push("relaxPolicy", { kind = "protection", field = "empty" },
+            { { args = {}, ops = { { op = "setProtection", field = "empty", value = "allow" } } } })
     end
     Push("addCharacter", { kind = "newCount" },
         { { args = { from = plan.options.newCount or 0, to = (plan.options.newCount or 0) + 1 },
@@ -1293,13 +1500,81 @@ function Job:Tick(result, limits)
     end
 end
 
+function Engine.CountConflicts(plan)
+    local list = {}
+    local constraints = plan.constraints or {}
+    for i, entry in ipairs(constraints) do
+        local c = not entry.disabled and Model.AsCount(entry)
+        if c then
+            local low, high = Model.CountBounds(c)
+            local available = 0
+            for _, char in ipairs(plan.characters) do
+                if Model.CountIncludes(c, char) then available = available + 1 end
+            end
+            if entry.kind == "count" and c.scope == "character" and available == 0 then
+                list[#list + 1] = { kind = "countMissing", index = i }
+            elseif entry.kind == "count" and low > available then
+                list[#list + 1] = { kind = "countScope", index = i, actual = available }
+            end
+            for j = 1, i - 1 do
+                local previous = constraints[j]
+                local other = not previous.disabled and Model.AsCount(previous)
+                if other and (entry.kind == "count" or previous.kind == "count")
+                    and (other.scope or "all") == (c.scope or "all")
+                    and c.char == other.char and c.match.kind == other.match.kind and c.match.value == other.match.value
+                    and ((not c.filter and not other.filter) or (c.filter and other.filter
+                        and c.filter.kind == other.filter.kind and c.filter.value == other.filter.value)) then
+                    local min, max = Model.CountBounds(other)
+                    if low > max or min > high then
+                        list[#list + 1] = { kind = "countOverlap", index = i, other = j }
+                    end
+                end
+            end
+        end
+    end
+    return list
+end
+
+UnknownBaseline = function(P)
+    local conflicts = {}
+    local policy = P.policy
+    for _, ch in ipairs(P.chars) do
+        local char = ch.char
+        if ch.existing then
+            if char.profUnknown and (policy.maxCharacters or policy.maxProfessions or policy.empty == "preserve"
+                or Model.IsProtected(P.ctx.plan, char, "profession") or Model.IsProtected(P.ctx.plan, char, "branch")) then
+                conflicts[#conflicts + 1] = { kind = "unknownBaseline", char = char.key, field = "profession" }
+            end
+            if not ch.current.build and (policy.maxCharacters or Model.IsProtected(P.ctx.plan, char, "build")) then
+                conflicts[#conflicts + 1] = { kind = "unknownBaseline", char = char.key, field = "build" }
+            end
+        end
+    end
+    return conflicts
+end
+
 local function Run(job)
     local plan, catalog, opts = job.plan, job.catalog, job.opts
     local valid, errors = Model.Validate(plan, catalog, opts)
     if not valid then return { status = "invalid", errors = errors, iterations = 0 } end
     job.phase = "search"
     local P = BuildProblem(plan, catalog, opts)
-    local res = Search(job, P, { maxSolutions = opts.maxSolutions, maxIterations = opts.maxIterations })
+    local unknown = UnknownBaseline(P)
+    if #unknown > 0 then return { status = "infeasible", conflicts = unknown, suggestions = {}, iterations = 0 } end
+    local references = Engine.CountConflicts(plan)
+    for _, rule in ipairs(P.counts) do
+        local low, high = CountRange(rule.targets)
+        if low > rule.high or high < rule.low then
+            local hits = {}
+            for _, target in ipairs(rule.targets) do
+                if target.buildAll and target.profsAll then hits[#hits + 1] = P.chars[target.ci].key end
+            end
+            references[#references + 1] = { kind = "countCandidates", index = rule.index,
+                low = low, high = high, hits = hits }
+        end
+    end
+    local res = #references == 0 and Search(job, P, { maxSolutions = opts.maxSolutions,
+        maxIterations = opts.maxIterations }) or { solutions = {} }
     if #res.solutions > 0 then
         local ranked = RankSolutions(P, res.solutions)
         local picks = PickDiverse(P, ranked, 3)
@@ -1311,9 +1586,10 @@ local function Run(job)
     end
     job.phase = "diagnose"
     local diag = Diagnose(job, P)
+    for _, ref in ipairs(diag.conflicts) do references[#references + 1] = ref end
     return {
-        status = "infeasible", truncated = res.truncated or diag.truncated, iterations = job.iterations,
-        conflicts = diag.conflicts, suggestions = diag.suggestions,
+        status = "infeasible", truncated = res.truncated or diag.truncated, searchLimited = res.truncated,
+        iterations = job.iterations, conflicts = references, suggestions = diag.suggestions,
     }
 end
 
@@ -1464,6 +1740,8 @@ function Engine.CheckCellCandidates(plan, catalog, charKey, field, opts)
     elseif field == "build" then
         for _, build in ipairs(BuildDomain(ctx, char)) do Add(build.id) end
     elseif Model.IsProfField(field) then
+        if ctx.plan.options.protection and ctx.plan.options.protection.empty == "preserve"
+            and char.existing and not char.profUnknown and not char.current[field] then return 0, {} end
         local _, _, slotLocks = ProfRequirements(ctx, char)
         local slot = tonumber(string.match(field, "%d+"))
         for _, value in ipairs(ProfDomain(ctx, char)) do

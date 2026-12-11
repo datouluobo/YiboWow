@@ -257,18 +257,69 @@ editor.current.onValueChanged("DRUID.feral")
 Check(YiboRosterForeverDB.settings.currentBuilds[key] == "DRUID.feral", "current build saved")
 editor.close:Fire("OnClick")
 
--- Condition editor: add every kind of constraint.
+-- Condition editor: add every kind of constraint and edit the structured rules.
 pageRef.cond.edit:Fire("OnClick")
 Render()
 local ce = Addon.ConditionEditor.frame
 Check(ce and ce:IsShown(), "condition editor opens")
-for _, kind in ipairs({ "role", "solo", "soloFor", "profession", "feed", "includeClass", "excludeClass", "excludeRace", "buildFor" }) do
+for _, kind in ipairs({ "role", "solo", "soloFor", "profession", "feed", "includeClass", "race", "excludeClass", "excludeRace", "buildFor" }) do
     ce.kind.onValueChanged(kind)
     Render()
+    if not ce.first.value then
+        ce.first.onValueChanged(ce.first.options[1].value)
+        Render()
+    end
     ce.add:Fire("OnClick")
     Render()
 end
-Check(#plan.constraints == 9, "nine constraint kinds added (" .. #plan.constraints .. ")")
+Check(#plan.constraints == 10, "ten condition categories added (" .. #plan.constraints .. ")")
+ce.rows.items[1].edit:Fire("OnClick")
+Render()
+ce.mode.onValueChanged("soft")
+Render()
+ce.operator.onValueChanged("exactly")
+Render()
+ce.scope.onValueChanged("new")
+Render()
+ce.filterKind.onValueChanged("solo")
+Render()
+ce.filterValue.onValueChanged(2)
+Render()
+ce.add:Fire("OnClick")
+Render()
+local goal = plan.preferences[3]
+Check(goal.scope == "new" and goal.op == "exactly" and goal.filter.value == 2, "edited hard condition becomes a filtered soft goal")
+Check(#plan.constraints == 9, "converted condition removed from hard list")
+S.RemovePreference(3)
+ce.emptyMode.onValueChanged("preserve")
+Render()
+Check(plan.options.protection.empty == "preserve", "empty slot policy selected")
+ce.budgets[1].plus:Fire("OnClick")
+Render()
+Check(plan.options.protection.maxCharacters == 0, "zero budget distinct from unlimited")
+ce.budgets[1].minus:Fire("OnClick")
+ce.emptyMode.onValueChanged("fill")
+Render()
+Check(plan.options.protection.maxCharacters == nil and plan.options.protection.empty == nil, "change rules restored to defaults")
+S.AddConstraint({ kind = "count", match = { kind = "role", value = "tank" }, amount = 1, op = "atLeast", scope = "new" })
+Render()
+local scopeMessage = Addon.Format.Ref(plan, { kind = "countScope", index = #plan.constraints, actual = 0 })
+local foundMessage
+for _, label in ipairs(ce.labels.items) do
+    if label:IsShown() and label:GetText() == scopeMessage then foundMessage = true end
+end
+Check(foundMessage and scopeMessage:find("0", 1, true), "empty selected scope conflict shown before generating")
+local lastCondition = #plan.constraints
+ce.rows.items[lastCondition].toggle:Fire("OnClick")
+Render()
+local stillConflicts
+for _, ref in ipairs(Addon.Engine.CountConflicts(plan)) do
+    if ref.index == lastCondition then stillConflicts = true end
+end
+Check(plan.constraints[lastCondition].disabled and not stillConflicts, "disabling empty scope removes its conflict")
+ce.rows.items[lastCondition].toggle:Fire("OnClick")
+Render()
+Check(not plan.constraints[lastCondition].disabled, "hard condition re-enabled")
 ce.prefAdd.onValueChanged("selfSufficient")
 Render()
 Check(#plan.preferences == 3, "preference added")
@@ -343,6 +394,31 @@ Render()
 savedRow.load:Fire("OnClick")
 Render()
 Check(S.state.planID == id and Addon.Page.tab == "plan", "loaded back to plan tab")
+Check(not next(S.GetPlan().options.protection or {}), "existing saved plan has no active protection policy")
+S.NewDraft()
+local draft = S.GetPlan()
+local first = draft.characters[1]
+S.SetCountRule({ kind = "count", match = { kind = "class", value = first.current.class },
+    op = "exactly", amount = 1, scope = "character", char = first.key }, false)
+S.SetProtection("empty", "allow")
+S.Generate()
+S.RunToCompletion()
+Check(S.GetView().countResults[1].hits[1] == first.key, "result records the specified character")
+local p1id = S.Save()
+S.NewDraft()
+Check(S.Load(p1id) and S.GetPlan().options.protection.empty == "allow", "new condition and opt-in policy survive save/load")
+Check(S.GetView().countResults[1].count == 1, "saved condition retains impact evidence")
+for _, lang in ipairs({ "zh", "en" }) do
+    language = lang
+    local loaded = S.GetPlan()
+    local text = Addon.Format.CountResult(loaded, S.GetView().countResults[1])
+    Check(text:find(Addon.Format.CharacterPlain(loaded, first.key), 1, true) ~= nil, lang .. " result shows matching character")
+    local ref = { kind = "countCandidates", index = 1, low = 0, high = 0, hits = {} }
+    Check(Addon.Format.Ref(loaded, ref):find("0", 1, true) ~= nil, lang .. " conflict shows attainable count")
+end
+language = "zh"
+S.Delete(p1id)
+Check(S.Load(id), "original saved plan still loads")
 Addon.Page.SelectTab("names")
 Render()
 Addon.Page.SelectTab("plan")

@@ -107,7 +107,7 @@ local function SolveCopy()
         if char.missing then
             Model.RemoveCharacter(copy, char.key)
             for _, c in ipairs(copy.constraints) do
-                if c.char == char.key then c.disabled = true end
+                if c.char == char.key and c.kind ~= "count" then c.disabled = true end
             end
         end
     end
@@ -325,8 +325,15 @@ end
 
 local function RemoveCharacterConstraints(key)
     local plan = S.plan
+    for _, pref in ipairs(plan.preferences) do
+        if type(pref) == "table" and pref.char == key then pref.targetRemoved = true end
+    end
     for i = #plan.constraints, 1, -1 do
-        if plan.constraints[i].char == key then table.remove(plan.constraints, i) end
+        local c = plan.constraints[i]
+        if c.char == key then
+            if c.kind == "count" then c.targetRemoved = true
+            else table.remove(plan.constraints, i) end
+        end
     end
 end
 
@@ -400,6 +407,35 @@ function Session.SetKeepExisting(keep)
     Changed()
 end
 
+function Session.SetProtection(field, value, char)
+    if S.job then return end
+    Model.ApplyOp(S.plan, { op = "setProtection", field = field, value = value, char = char })
+    Changed()
+end
+
+function Session.SetCountRule(c, soft, source)
+    if S.job then return false end
+    local plan = S.plan
+    local previousIndex
+    if source then
+        for i, rule in ipairs(source.soft and plan.preferences or plan.constraints) do
+            if rule == source.rule then previousIndex = i; break end
+        end
+        if not previousIndex then return false end
+    end
+    if soft and not (source and source.soft) and #plan.preferences >= Model.MAX_PREFERENCES then return false end
+    local destination = soft and plan.preferences or plan.constraints
+    if source and source.soft == soft then
+        destination[previousIndex] = c
+    else
+        if source then table.remove(source.soft and plan.preferences or plan.constraints, previousIndex) end
+        destination[#destination + 1] = c
+    end
+    S.lastAccept = nil
+    Changed()
+    return true
+end
+
 function Session.AddConstraint(c)
     if type(c) ~= "table" or not Model.CONSTRAINT_KINDS[c.kind] then return false end
     table.insert(S.plan.constraints, c)
@@ -432,7 +468,7 @@ function Session.AvailablePreferences()
     local list, used = {}, {}
     for _, name in ipairs(S.plan.preferences) do used[name] = true end
     local paid = Catalog().rules and Catalog().rules.raceChangeForExisting == "paid"
-    for _, name in ipairs({ "fewerChanges", "coverage", "selfSufficient", "enchantByArmor", "fewerPaidRace" }) do
+    for _, name in ipairs({ "fewerChanges", "fewerProfessions", "fewerBranches", "fewerBuilds", "coverage", "selfSufficient", "enchantByArmor", "fewerPaidRace" }) do
         if not used[name] and (name ~= "fewerPaidRace" or paid) then list[#list + 1] = name end
     end
     return list
@@ -579,8 +615,8 @@ end
 
 local function StoredResult()
     local result = S.result
-    if not (result and result.status == "ok") then return nil end
-    return { status = "ok", truncated = result.truncated, plans = Model.Copy(result.plans), view = S.view, round = S.round }
+    if not (result and result.status == "ok") or S.stale then return nil end
+    return { status = "ok", truncated = result.truncated, solutionsFound = result.solutionsFound, plans = Model.Copy(result.plans), view = S.view, round = S.round }
 end
 
 function Session.Save()
@@ -617,7 +653,8 @@ function Session.Load(id)
     S.sugSelected, S.lastAccept, S.highlight, S.selected = {}, nil, nil, nil
     local stored = entry.result
     if type(stored) == "table" and stored.status == "ok" and type(stored.plans) == "table" and stored.plans.primary then
-        S.result = { status = "ok", truncated = stored.truncated, plans = Model.Copy(stored.plans) }
+        S.result = { status = "ok", truncated = stored.truncated, solutionsFound = stored.solutionsFound,
+            plans = Model.Copy(stored.plans) }
         S.view = stored.plans[stored.view] and stored.view or "primary"
         S.round = stored.round or 1
     else

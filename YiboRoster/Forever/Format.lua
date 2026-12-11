@@ -96,6 +96,21 @@ end
 function Format.Constraint(plan, c)
     local kind = c.kind
     local min = c.min or 1
+    if kind == "count" then
+        local function Match(match)
+            if match.kind == "role" then return Format.Role(match.value) end
+            if match.kind == "solo" then return T("tierChip" .. match.value) end
+            if match.kind == "class" then return Format.Class(match.value) end
+            if match.kind == "race" then return Format.Race(match.value) end
+            return Format.Node(match.value)
+        end
+        local scope = c.scope == "character" and (c.targetName or Format.CharacterPlain(plan, c.char))
+            or T("scope_" .. (c.scope or "all"))
+        local label = Match(c.match)
+        if c.filter then label = T("matchBoth", label, Match(c.filter)) end
+        local countText = c.op == "more" and T("count_more", label) or T("count_" .. c.op, label, c.amount)
+        return T("countMode", scope, countText)
+    end
     if kind == "role" then return T("cRole", Format.Role(c.role), min) end
     if kind == "solo" then return T("cSolo", T("tierChip" .. math.max(1, c.tier or 1)), min) end
     if kind == "soloFor" then return T("cSoloFor", Format.CharacterPlain(plan, c.char), T("tierChip" .. math.max(1, c.tier or 1))) end
@@ -113,8 +128,21 @@ function Format.ConstraintKind(kind)
     return T("kind_" .. kind)
 end
 
-function Format.Preference(name) return T("pref_" .. name) end
-function Format.PreferenceShort(name) return T("prefShort_" .. name) end
+function Format.Preference(name)
+    if type(name) == "table" then return Format.Constraint(Addon.Session.GetPlan(), name) end
+    return T("pref_" .. name)
+end
+function Format.PreferenceShort(name)
+    return type(name) == "table" and Format.Preference(name) or T("prefShort_" .. name)
+end
+
+function Format.CountResult(plan, record)
+    local names = {}
+    for _, key in ipairs(record.hits) do names[#names + 1] = Format.CharacterPlain(plan, key) end
+    local text = T("countMatches", record.count, #names > 0 and table.concat(names, T("listJoin")) or T("countNoMatch"))
+    if record.distance > 0 then text = T("countMode", text, T("countDistance", record.distance)) end
+    return text
+end
 
 function Format.Source(source)
     local kind, number = string.match(tostring(source or ""), "^(%a+):(%d+)$")
@@ -164,7 +192,24 @@ function Format.StepAfter(step)
 end
 
 function Format.Ref(plan, ref)
-    if ref.kind == "constraint" then
+    if ref.kind == "countMissing" or ref.kind == "countScope" or ref.kind == "countOverlap" or ref.kind == "countCandidates" then
+        local c = Format.Constraint(plan, plan.constraints[ref.index])
+        if ref.kind == "countScope" then return T(ref.kind, c, ref.actual) end
+        if ref.kind == "countOverlap" then return T(ref.kind, c, Format.Constraint(plan, plan.constraints[ref.other])) end
+        if ref.kind == "countCandidates" then
+            local text = T(ref.kind, c, ref.low, ref.high)
+            local names = {}
+            for _, key in ipairs(ref.hits) do names[#names + 1] = Format.CharacterPlain(plan, key) end
+            if #names > 0 then text = T("countMode", text, T("countForced", table.concat(names, T("listJoin")))) end
+            return text
+        end
+        return T(ref.kind, c)
+    elseif ref.kind == "unknownBaseline" then
+        return T(ref.kind, Format.CharacterPlain(plan, ref.char), T("policy_" .. ref.field))
+    elseif ref.kind == "protection" then
+        return ref.char and T("policyException", Format.CharacterPlain(plan, ref.char), T("policy_" .. ref.field))
+            or T("policyRelax", T("policy_" .. ref.field))
+    elseif ref.kind == "constraint" then
         local c = plan.constraints[ref.index]
         return c and Format.Constraint(plan, c) or tostring(ref.index)
     elseif ref.kind == "cell" then
@@ -197,6 +242,10 @@ end
 function Format.SuggestionPart(plan, s)
     local target, args = s.target or {}, s.args or {}
     local kind = s.kind
+    if kind == "relaxPolicy" then
+        if args.to then return T("policyBudgetTo", T("policy_" .. target.field), args.to) end
+        return Format.Ref(plan, target)
+    end
     if kind == "relaxMin" then
         return T("sug_relaxMin", Format.Ref(plan, target), args.to or 1)
     elseif kind == "lowerTier" then

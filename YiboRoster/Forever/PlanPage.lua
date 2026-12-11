@@ -241,6 +241,16 @@ local function ScopeChips(plan, highlight)
     else
         items[#items + 1] = { T("chipAllowExisting"), { onClick = open } }
     end
+    local policy = plan.options.protection or {}
+    for _, key in ipairs({ "build", "profession", "branch" }) do
+        if policy[key] then items[#items + 1] = { T("policy_" .. key), { onClick = open } } end
+    end
+    if policy.empty then items[#items + 1] = { T("empty_" .. policy.empty), { onClick = open } } end
+    for _, key in ipairs({ "maxCharacters", "maxProfessions" }) do
+        if policy[key] then
+            items[#items + 1] = { T("countMode", T("policy_" .. key), tostring(policy[key])), { onClick = open } }
+        end
+    end
     return items
 end
 
@@ -450,7 +460,10 @@ local function LayoutResultHead(page, width, view, compact)
         left = sx
         if S.state.stale then note, noteColor = T("stale"), C.amber
         elseif result.truncated then note, noteColor = T("truncated"), C.muted
-        elseif #options == 1 then note, noteColor = T("noAlternatives"), C.muted end
+        elseif #options == 1 then note, noteColor = T("noAlternatives"), C.muted
+        elseif result.solutionsFound and (next(view.countResults or {}) or next(view.goalResults or {})) then
+            note, noteColor = T("searchCandidates", result.solutionsFound), C.muted
+        end
     elseif S.state.message then
         note, noteColor = S.state.message, C.muted
     elseif not result then

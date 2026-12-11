@@ -61,7 +61,7 @@ end
 
 T.Fixtures = assert(loadfile(Path("Tests/Fixtures.lua")))(T)
 
-local specs = { "ModelSpec.lua", "RosterSpec.lua", "StateSpec.lua", "InfeasibleSpec.lua", "TargetSpec.lua" }
+local specs = { "ModelSpec.lua", "RosterSpec.lua", "StateSpec.lua", "InfeasibleSpec.lua", "TargetSpec.lua", "ConditionSpec.lua" }
 for _, file in ipairs(specs) do
     print("== " .. file)
     local chunk, err = loadfile(Path("Tests/" .. file))

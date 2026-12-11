@@ -72,7 +72,7 @@ function Suggestions.Render(view, opts)
     local width, height = opts.width, opts.height
     view:SetSize(width, height)
     local busy = S.IsSolving()
-    view.title:SetText(T("infeasibleTitle"))
+    view.title:SetText(T(result.searchLimited and "searchNoResult" or "infeasibleTitle"))
     view.title:ClearAllPoints(); view.title:SetPoint("TOPLEFT", view, "TOPLEFT", 12, -8); view.title:SetWidth(width - 24)
     local y = 34
     local conflicts = ConflictText(plan, result)

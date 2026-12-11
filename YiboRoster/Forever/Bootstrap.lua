@@ -1,5 +1,5 @@
 local name, Addon = ...
-Addon.VERSION = "0.1.2"
+Addon.VERSION = "0.2.0"
 -- API15: adaptive-choice:1 (result segments, faction choice) and
 -- character-display-name:1 (row names) are API15 capabilities.
 Addon.REQUIRED_CORE_API = 15

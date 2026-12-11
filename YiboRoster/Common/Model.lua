@@ -12,10 +12,11 @@ Model.MAX_PREFERENCES = 5
 Model.IDENTITY_FIELDS = { "race", "class", "build" }
 Model.PREFERENCES = {
     fewerChanges = true, coverage = true, selfSufficient = true, enchantByArmor = true, fewerPaidRace = true,
+    fewerProfessions = true, fewerBranches = true, fewerBuilds = true,
 }
 Model.CONSTRAINT_KINDS = {
     role = true, solo = true, soloFor = true, profession = true, feed = true,
-    includeClass = true, excludeClass = true, excludeRace = true, buildFor = true,
+    includeClass = true, excludeClass = true, excludeRace = true, buildFor = true, count = true,
 }
 Model.ROLES = { tank = true, healer = true, dps = true }
 Model.CELL_STATES = { lock = true, must = true }
@@ -206,6 +207,48 @@ local function CopyFields(source)
     return fields
 end
 
+local LEGACY_COUNTS = {
+    role = { "role", "role" }, solo = { "solo", "tier" }, profession = { "profession", "node" },
+    includeClass = { "class", "class" }, excludeClass = { "class", "class" }, excludeRace = { "race", "race" },
+}
+
+function Model.AsCount(condition)
+    if condition.kind == "count" then return condition end
+    local spec = LEGACY_COUNTS[condition.kind]
+    if not spec then return nil end
+    local excludes = condition.kind == "excludeClass" or condition.kind == "excludeRace"
+    return { kind = "count", match = { kind = spec[1], value = condition[spec[2]] },
+        op = excludes and "atMost" or "atLeast", amount = excludes and 0 or (condition.min or 1) }
+end
+
+function Model.CountIncludes(condition, char)
+    if char.missing or condition.targetRemoved then return false end
+    local scope = condition.scope
+    return scope == nil or scope == "all"
+        or (scope == "existing" and char.existing == true)
+        or (scope == "new" and not char.existing)
+        or (scope == "character" and char.key == condition.char)
+end
+
+function Model.CountBounds(condition)
+    local op = condition.op or "atLeast"
+    return (op == "atMost" and 0 or condition.amount),
+        (op == "atLeast" or op == "more") and math.huge or condition.amount
+end
+
+function Model.CountDistance(condition, hits)
+    if condition.op == "more" then return -hits end
+    local low, high = Model.CountBounds(condition)
+    return math.max(0, low - hits, hits - high)
+end
+
+function Model.IsProtected(plan, char, field, slot)
+    local policy = plan.options.protection
+    if not (char.existing and policy and policy[field]) then return false end
+    local exceptions = (policy.exceptions or {})[char.key] or {}
+    return not exceptions[field] and not (slot and exceptions[field .. ":" .. slot])
+end
+
 function Model.GetCharacter(plan, key)
     for i, char in ipairs(plan.characters) do
         if char.key == key then return char, i end
@@ -384,6 +427,17 @@ function Model.ApplyOp(plan, op)
         local old = plan.options.allowChange[op.char]
         plan.options.allowChange[op.char] = op.value
         return { op = "allowChange", char = op.char, value = old }
+    elseif kind == "setProtection" then
+        local policy = plan.options.protection or {}
+        plan.options.protection = policy
+        if op.char then
+            policy.exceptions = policy.exceptions or {}
+            policy.exceptions[op.char] = policy.exceptions[op.char] or {}
+            policy = policy.exceptions[op.char]
+        end
+        local old = policy[op.field]
+        policy[op.field] = op.value
+        return { op = "setProtection", field = op.field, char = op.char, value = old }
     elseif kind == "setOption" then
         local old = plan.options[op.field]
         plan.options[op.field] = op.value
@@ -412,7 +466,10 @@ function Model.AdoptResult(plan, resultPlan)
         local char = Model.GetCharacter(plan, key)
         if char then
             for _, field in ipairs(CHARACTER_FIELDS) do
-                if values[field] ~= nil then char.fields[field] = values[field] end
+                if values[field] ~= nil or (Model.IsProfField(field) and plan.options.protection
+                    and plan.options.protection.empty) then
+                    char.fields[field] = values[field]
+                end
             end
         end
     end
@@ -437,6 +494,26 @@ function Model.Validate(plan, catalog, opts)
     local slots = (opts and opts.professionSlots) or Model.DEFAULT_SLOTS
     if plan.target ~= catalog.target then Fail("targetMismatch") end
     if not index.factions[plan.faction] then Fail("unknownFaction") end
+    local policy = plan.options and plan.options.protection
+    if policy ~= nil then
+        if type(policy) ~= "table" then
+            Fail("invalidProtection")
+        else
+            for _, key in ipairs({ "maxCharacters", "maxProfessions" }) do
+                local n = policy[key]
+                if n ~= nil and (type(n) ~= "number" or n < 0 or n % 1 ~= 0) then Fail("invalidProtection") end
+            end
+            if policy.empty and policy.empty ~= "allow" and policy.empty ~= "preserve" then Fail("invalidProtection") end
+            if policy.exceptions ~= nil then
+                if type(policy.exceptions) ~= "table" then Fail("invalidProtection")
+                else
+                    for _, exception in pairs(policy.exceptions) do
+                        if type(exception) ~= "table" then Fail("invalidProtection") end
+                    end
+                end
+            end
+        end
+    end
     local seen = {}
     for _, char in ipairs(plan.characters or {}) do
         local key = char.key
@@ -478,10 +555,28 @@ function Model.Validate(plan, catalog, opts)
             end
         end
     end
+    local function ValidCount(c, soft)
+        local function ValidMatch(match)
+            if type(match) ~= "table" then return false end
+            local kind, value = match.kind, match.value
+            return (kind == "role" and Model.ROLES[value])
+                or (kind == "solo" and (value == 1 or value == 2))
+                or (kind == "class" and index.classes[value])
+                or (kind == "race" and index.races[value])
+                or (kind == "profession" and index.nodes[value])
+        end
+        return ValidMatch(c.match) and (c.filter == nil or ValidMatch(c.filter))
+            and (c.scope == nil or c.scope == "all" or c.scope == "existing" or c.scope == "new"
+                or (c.scope == "character" and type(c.char) == "string"))
+            and (c.op == "atLeast" or c.op == "atMost" or c.op == "exactly" or (soft and c.op == "more"))
+            and type(c.amount) == "number" and c.amount >= 0 and c.amount % 1 == 0
+    end
     for i, c in ipairs(plan.constraints or {}) do
         local kind = c.kind
         if not Model.CONSTRAINT_KINDS[kind] then
             Fail("unknownConstraint", { index = i })
+        elseif kind == "count" and not ValidCount(c) then
+            Fail("constraintCount", { index = i })
         elseif kind == "role" and not Model.ROLES[c.role] then
             Fail("constraintRole", { index = i })
         elseif (kind == "solo" or kind == "soloFor") and not (type(c.tier) == "number" and c.tier >= 0 and c.tier <= 2) then
@@ -505,9 +600,13 @@ function Model.Validate(plan, catalog, opts)
     if #prefs > Model.MAX_PREFERENCES then Fail("tooManyPreferences") end
     local prefSeen = {}
     for i, name in ipairs(prefs) do
-        if not Model.PREFERENCES[name] then Fail("unknownPreference", { index = i }) end
-        if prefSeen[name] then Fail("duplicatePreference", { index = i }) end
-        prefSeen[name] = true
+        if type(name) == "table" then
+            if name.kind ~= "count" or not ValidCount(name, true) then Fail("constraintCount", { index = i }) end
+        else
+            if not Model.PREFERENCES[name] then Fail("unknownPreference", { index = i }) end
+            if prefSeen[name] then Fail("duplicatePreference", { index = i }) end
+            prefSeen[name] = true
+        end
     end
     return #errors == 0, errors
 end
