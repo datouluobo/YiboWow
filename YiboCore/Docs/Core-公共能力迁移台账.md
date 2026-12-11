@@ -120,6 +120,8 @@
 
 2026-12-10 CAP-004／CAP-011：YiboRoster Forever 0.1.0 工作树注册 Core 独立入口 `yrs`，部分接入，待实机。按同日修订的 AGENTS.md「统一入口与账号视图」，新业务插件必须注册入口，默认只开内置条；此前已注册的入口保持原默认。Roster 新增检查 `account-entry:2`、`settings-workbench:2`，悬停按规划类插件规则显示，接入细节见 CAP-004 表。Core 代码未改动。
 
+2026-12-10 CAP-022 新增 Core 能力 `charts:1`（API15 不变，Core 工作树，未发布）：`Theme.Colors.chart` 图表 token、分类登记（预登记共享域 `transmog-source`），以及指标卡、迷你走势、条形列表、柱线、构成条、热力矩阵 6 种控件，三端清单在 `UI/Theme.lua` 后加载 `UI/Charts.lua`。`ChartsSpec` 234 项、`AdaptiveChoiceSpec` 回归 72 项离线通过，实机待验。分享卡片未实现。接口见 [API-v15-数据图表](API-v15-数据图表.md)。
+
 2026-12-09 新插件 YiboRoster Forever 0.1.0 接入（部分接入，待实机）：最低 API15，检查 `localization:1`、`characters:1`、`character-display-name:1`、`character-cleanup:1`、`account-view:2`、`data-domains:1`、`profession-profile:1`、`target-features:1`、`events:1`、`pixel-line:1`、`adaptive-choice:1`、`basic-input:1` 及实际调用的方法，不满足时写库前停止。复用 CAP-001 显示名、CAP-004 账号页面／行分页（借用列分页接口）／设置工作台「数据与缓存」、CAP-007 角色 ID 关联、CAP-009 owner 中英文资源、CAP-010 清理所有者（删除角色时把已保存方案中的行标为“角色已不存在”）、CAP-011 专业档案、CAP-016 自适应单选、CAP-019 主专业位数。未注册入口，CAP-002 仅用于方案重命名输入，CAP-003／005／008 不适用。待 Core 支持：行分页接口。UI 冒烟 657 项与引擎 1221 项离线通过。[实现记录](../../YiboRoster/产品讨论与开发方向.md#12-实现记录forever-010)
 
 2026-11-26 YiboBuilds 护甲片来源补齐。Forever 0.3.1 和 Mists 1.6.1 的角标、悬停或详情复用 CAP-003 ItemResolver 和 CAP-009 owner 语言。MoP 在 API14 下新增 `item-resolver:1` 和已使用方法检查，Forever 保持既有能力门槛。Forever 轻型显示有客户端确认，扩展目录及 MoP 新展示通过离线回归，待客户端验收。 [双端来源与验收](../../YiboBuilds/Docs/Forever-当前角色装备最小适配与验收.md#2026-11-26-双端护甲片来源目录)
@@ -315,6 +317,7 @@ YiboMounts 1.0.0 已按 API13 接入 `localization:1` 和 API v6 独立设置注
 | CAP-018 | 双倍经验快照、校准日志与离线估算（只读） | API 15。无限服 0.13.3 提供 `rested-xp:2`，MoP 和正式服提供 `rested-xp:1`。离线通过，未发布 | Core 角色档案；无业务插件消费 | 无限服待实机对照，MoP 和正式服待积累及分析样本 |
 | CAP-021 | 统一角色排序解析 | 工作树已实现；API 15 / `character-order:1`，Core 1.21.0／0.11.0／0.10.0，schema 12，`CharacterOrderSpec` 2154 项通过，未发布 | Core 已接入；YiboMail 1.5.3／0.4.14 已接入（收件人＝系统排序）；YiboVault 兼容接口、结果一致 | 业务插件新增角色排序读取时触及即接入 `Apply`；实机待验 |
 
+| CAP-022 | 数据图表（token、分类登记、6 种控件） | 工作树已实现；API 15 / `charts:1`，三端离线 234 项通过，未发布；分享卡片未实现 | YiboTransmog Forever 0.1.0（工作树）：总览页使用全部 6 种控件，并登记私有分类域 `YiboTransmog.armor`；角色页用条形列表画可用数横条。代码完成，PagesSpec 131 项离线通过（加载真实 `UI/Charts.lua`），未实机 | 三端实机待验；YiboTransmog 实机验证后补证据 |
 ### 当前插件最低版本与依赖基线
 
 
@@ -799,6 +802,7 @@ Core 状态：**已提供（1.12.0 / API v13 起，语言服务仍兼容；当�
 | YiboTodo | 部分接入（适用区域代码未完成） | 工作树 1.3.0，最低 API13；`Locale.lua` 注册 zh/en，并接入页面注册元数据、统一升级／初始化错误、摘要、空页面、设置标题和命令帮助。业务数据和游戏动态名称保留来源原值 | `_NonRelease/Localization/Todo-API13-Report.md`：0 未知 key、0 参数差异；275 个硬编码候选暂缓，待原版英文客户端处理；语言客户端验收待该客户端 / 2026-10-12 |
 | YiboVault | 部分接入（适用区域代码完成） | 工作树要求 YiboCore 1.12.0 / API13 与 `localization:1`；TOC 注册 zh/en 资源，页面、设置、入口、Tooltip、状态／错误与固定目录文本经 Core Locale。动态游戏名称、历史快照与玩家自定义文本保持原文 | `Vault-Core13-Report.md`：0 硬编码候选、缺失英文、未知 key、格式差异；中英文客户端、手动语言模式与登录验收验收完成 / 2026-10-12；客户端验收完成：用户确认 2026-10-16 |
 
+| YiboTransmog | 部分接入（客户端未验收） | Forever 0.1.0 数据层：要求 API15 与 `localization:1`，owner `YiboTransmog` 注册 zh/en 资源；启动诊断、状态、分类／护甲／来源／原因标签均走 `Core.Locale:Get`。Core 不可用时只输出一句固定英文诊断（与 Reputation Forever 同样的启动回退）。动态物品名保持 API 原文 | `Tools/Check-Localization.py --addon YiboTransmog`：0 硬编码候选；ForeverBootSpec 中英文状态输出与无缺失 key 离线通过；中英文客户端待验 / 2026-12-10 |
 证据：[实施与验收记录](../../Docs/Core系列中英文客户端适配-实施与验收记录.md)，`_NonRelease/Localization/{Core-Report,Workspace-Report}.md`。字符串数不是加权区域覆盖度。后续新增/修改区域触发接入；达到单插件收尾条件时固定能力基线并集中验证。Core 间接给旧业务页面提供英文壳，不等于该业务已接入语言服务。
 
 2026-11-26 CAP-009：YiboAutoOpen 确认开包成功的详细提示复用现有双语资源入口（Mists 独立模式沿用本地资源例外，Core 路径维持 API13／localization:1）。YiboLegendary 的 `/yle test` 结果与 YiboQuestBlocker 的播报设置标签继续使用各自 owner 的中英文资源（API14／localization:1）。任务屏蔽开关复用 CAP-004 工作台与 Core 复选框，保存到既有 `filters.reportChat`。离线覆盖双语命令结果、开包模式与设置开关，客户端待验。其它提示、能力最低版本及接入状态沿用历史记录。
@@ -1231,6 +1235,7 @@ Core 在 API14 下提供 `account-compact-layout:2`，包含试点的 v1 测宽�
 | YiboRoster | 部分接入 | Forever 0.1.1 用 `Target:GetProfessionSlots().primary` 决定主专业格数（传给引擎 `professionSlots`）；启动检查 `target-features:1`。实机待验 | 2026-12-09 |
 | 其余插件 | 待评估 | 目前没有真实需求 | 2026-12-04 |
 
+| YiboTransmog | 部分接入 | Forever 0.1.0 数据层：启动检查 `target-features:1`，`Target:Has("transmog")` 为假时在写库前停止。ForeverBootSpec 离线通过，实机待验 | 2026-12-10 |
 ## CAP-020 业务插件可用性门控 `addon-availability:1`
 
 - Core 已实现（同上版本）：`Core.Addons:IsSupported`／`IsConnected`／`IsAvailable`／`IsInstalled`／`MayHoldData`／`DeclareFeature`／`IsFeatureAvailable`，并在契约注册或注销时触发 `ADDON_AVAILABILITY_CHANGED`。同批 `business-item-actions:4` 新增 `IsAvailable()`。通用规则已写入 AGENTS.md「业务插件存在性与目标功能门控」。

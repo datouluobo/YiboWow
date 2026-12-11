@@ -318,6 +318,8 @@ Core.Locale:Register("YiboCore", "en", {
     ["CORE.DRAG_AN_ITEM_HERE_FROM_YOUR_BAGS"] = "Drag an item here from your bags.",
     ["CORE.INVALID_ITEM_DROP"] = "Invalid item drop.",
     ["CORE.UNKNOWN"] = "Unknown",
+    ["CORE.CHART_OTHER"] = "Other",
+    ["CORE.CHART_TOTAL"] = "Total",
     ["CORE.NOT_SYNCED"] = "Not synced",
     ["CORE.UNAVAILABLE"] = "Unavailable",
     ["CORE.EXPIRED"] = "Expired",

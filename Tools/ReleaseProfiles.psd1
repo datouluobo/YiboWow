@@ -177,7 +177,7 @@
                     CurseForgeFlavor = 'forever'
                     CurseForgeVersionNames = @('1.60.1')
                     LuaVersion = '5.1'
-                    ValidationState = 'forever-0.16.3-discovery-offline-pass-client-pending-20261211'
+                    ValidationState = 'forever-0.16.4-charts-client-pending-20261212'
                 }
             }
         }

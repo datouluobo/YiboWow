@@ -46,6 +46,24 @@ Theme.Colors = {
     blocked = { 0.17, 0.075, 0.09, 0.98 },
 }
 
+-- Chart tokens (`charts:1`, UI guideline 16).  Categorical slots c1..c8 are
+-- assigned per category key through Theme:RegisterChartCategory, never by
+-- rank.  The ramp is the accent hue at five opacities; up/down reuse the
+-- accent and warning hues so red stays reserved for danger.
+do
+    local accent, warning = Theme.Colors.accent, Theme.Colors.warning
+    local function RGB(r, g, b) return { r / 255, g / 255, b / 255, 1 } end
+    local function Ramp(alpha) return { accent[1], accent[2], accent[3], alpha } end
+    Theme.Colors.chart = {
+        c1 = RGB(94, 200, 176), c2 = RGB(232, 170, 70), c3 = RGB(92, 150, 220), c4 = RGB(170, 130, 220),
+        c5 = RGB(226, 118, 100), c6 = RGB(170, 200, 90), c7 = RGB(214, 120, 170), c8 = RGB(190, 170, 130),
+        other = RGB(120, 130, 138), unknown = RGB(82, 90, 98),
+        ramp1 = Ramp(0.20), ramp2 = Ramp(0.35), ramp3 = Ramp(0.50), ramp4 = Ramp(0.68), ramp5 = Ramp(0.85),
+        up = { accent[1], accent[2], accent[3], 1 },
+        down = { warning[1], warning[2], warning[3], 1 },
+    }
+end
+
 Theme.StatusText = Core.Locale:Bind(function() return {
     empty = "—",
     unknown = Core:Text("CORE.UNKNOWN"),

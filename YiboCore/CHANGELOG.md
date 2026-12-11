@@ -1,5 +1,12 @@
 # YiboCore 更新日志
 
+## 0.16.4（无限服）· API15 — 2026-12-12
+
+- 提供 `charts:1` 公共图表能力，供幻化助手的总览和角色页使用。
+- 幻化助手注册后显示在账号窗口的「收藏与图鉴」组。
+
+English: Adds the shared `charts:1` capability and lists YiboTransmog under Collections when it registers its page.
+
 ## 1.26.2（MoP）/ 0.16.2（无限服）/ 0.13.4（正式服）· API15 — 2026-12-10
 
 - 账号主窗口按页面用途归组，业务页在组内按插件技术名排序，空组自动隐藏。侧栏展开和收起使用相同顺序。

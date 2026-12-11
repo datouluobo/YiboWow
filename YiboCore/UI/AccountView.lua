@@ -1619,7 +1619,7 @@ local NAVIGATION_GROUPS = {
     { title = "NAV.ACTIONS", addons = { YiboQuestBlocker = true, YiboTaskHub = true, YiboTodo = true } },
     { title = "NAV.PROGRESS", addons = { YiboAltoBoss = true, YiboLegacy = true, YiboLegendary = true, YiboReputation = true } },
     { title = "NAV.RESOURCES", addons = { YiboCrafting = true, YiboCurrency = true, YiboMail = true, YiboVault = true } },
-    { title = "NAV.COLLECTIONS", addons = { YiboBeastPaths = true, YiboMounts = true } },
+    { title = "NAV.COLLECTIONS", addons = { YiboBeastPaths = true, YiboMounts = true, YiboTransmog = true } },
     UNGROUPED_NAVIGATION,
     { title = "NAV.HELP", pages = { "help", "about" } },
 }

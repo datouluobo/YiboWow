@@ -58,6 +58,7 @@ Util\LevelFilter.lua
 Util\CharacterSort.lua
 Util\CharacterOrder.lua
 UI\Theme.lua
+UI\Charts.lua
 UI\FriendPresence.lua
 UI\Input.lua
 UI\ItemConfirmation.lua

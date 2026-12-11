@@ -318,6 +318,8 @@ Core.Locale:Register("YiboCore", "zh", {
     ["CORE.DRAG_AN_ITEM_HERE_FROM_YOUR_BAGS"] = "请从背包拖动物品到这里。",
     ["CORE.INVALID_ITEM_DROP"] = "无效物品拖放。",
     ["CORE.UNKNOWN"] = "未知",
+    ["CORE.CHART_OTHER"] = "其他",
+    ["CORE.CHART_TOTAL"] = "合计",
     ["CORE.NOT_SYNCED"] = "未同步",
     ["CORE.UNAVAILABLE"] = "不可用",
     ["CORE.EXPIRED"] = "已过期",
