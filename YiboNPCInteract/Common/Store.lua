@@ -60,6 +60,7 @@ function YQB.InitializeStore()
     -- 服务直达 (plan §3, C4/C12): its own switch, on by default; only a
     -- missing value becomes true.
     if type(runtime.serviceShortcut) ~= "boolean" then runtime.serviceShortcut = true end
+    if type(runtime.autoSingleDialogue) ~= "boolean" then runtime.autoSingleDialogue = true end
     YQB.MigrateAutomationOrder(runtime)
     -- Attached panel expansion default (plan §3.1 item 5).
     local panel = type(db.settings.panel) == "table" and db.settings.panel or {}
@@ -252,7 +253,7 @@ function YQB.IsAutoTurnInEnabled() return not YQB.IsProcessingPaused() and db.se
 function YQB.IsServiceShortcutEnabled() return not YQB.IsProcessingPaused() and db.settings.runtime.serviceShortcut == true end
 
 local PROCESSING_KEYS = { autoReject = true, autoAbandon = true, paused = true, autoAccept = true, autoTurnIn = true,
-    serviceShortcut = true }
+    serviceShortcut = true, autoSingleDialogue = true }
 
 local PANEL_STATES = { open = true, closed = true, last = true }
 

@@ -17,12 +17,13 @@ YQB.BlockingOptions = {
     { key = "reportChat", label = "SETTINGS.REPORT_CHAT", tooltip = "SETTINGS.REPORT_CHAT_TOOLTIP", filter = true },
 }
 
--- NPC automation (plan §3, C8/C12): three independent account-wide switches;
--- 服务直达 is on by default, the quest switches off.
+-- Account-wide automation switches. Service shortcuts and single dialogue
+-- are on by default; quest automation is off.
 YQB.AutomationOptions = {
     { key = "autoAccept", label = "SETTINGS.AUTO_ACCEPT", tooltip = "SETTINGS.AUTOMATION_HELP" },
     { key = "autoTurnIn", label = "SETTINGS.AUTO_TURN_IN", tooltip = "SETTINGS.AUTOMATION_HELP" },
     { key = "serviceShortcut", label = "SETTINGS.SERVICE_SHORTCUT", tooltip = "SETTINGS.SERVICE_SHORTCUT_HELP" },
+    { key = "autoSingleDialogue", label = "SETTINGS.AUTO_SINGLE_DIALOGUE", tooltip = "SETTINGS.AUTO_SINGLE_DIALOGUE_HELP" },
 }
 
 YQB.PanelDefaultOptions = {
@@ -199,8 +200,7 @@ local function OptionFor(key)
     end
 end
 
--- The three switches as Core checkboxes, kept in section.checks in the
--- order of YQB.AutomationOptions (accept, turn-in, 服务直达).
+-- Keep the Core checkboxes in the order of YQB.AutomationOptions.
 local function AutomationToggles(section, panel)
     section.checks = section.checks or {}
     for index, option in ipairs(YQB.AutomationOptions) do
@@ -228,6 +228,15 @@ local function LayoutAutomationOrder(section, panel, context, width, top)
     local columns = groupWidth <= columnWidth and 2 or 1
     local slotWidth = columns == 2 and columnWidth or innerWidth
     local rowHeight = Theme.Size.standard + Theme.Space.xxs
+
+    local dialogue = toggles.autoSingleDialogue
+    dialogue.label:SetText(YQB.T(OptionFor("autoSingleDialogue").label))
+    dialogue:SetChecked(OptionChecked(OptionFor("autoSingleDialogue")))
+    dialogue:ClearAllPoints()
+    dialogue:SetPoint("TOPLEFT", section, "TOPLEFT", SECTION_INSET, -top)
+    dialogue:SetWidth(innerWidth)
+    dialogue:Show()
+    top = top + rowHeight + Theme.Space.xs
 
     -- Heading line: 自动化优先级（1 最高） on the left, the 服务直达 switch on
     -- the right; the switch drops below the heading when both do not fit.

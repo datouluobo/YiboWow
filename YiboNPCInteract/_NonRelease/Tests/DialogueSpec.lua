@@ -396,10 +396,32 @@ local function Run(client)
     env.LeaPlusDB.AutomateGossip = "Off"
     check(yni.AutoQuest.GetDialogueYield() == nil, "Leatrix Plus with automate gossip off does not take over")
     env.TEST_LOADED["Leatrix_Plus"], env.LeaPlusDB = nil, nil
-    -- Single plain dialogue needs a priority list; unknown services never open.
-    s.Menu({ Opt(510, "告诉我关于这里的事", GOSSIP) })
-    s.Open()
-    check(#env.TEST_CALLS == 0, "single plain dialogue without a priority list: nothing")
+    local singleDialogue = { Opt(510, "告诉我关于这里的事", GOSSIP) }
+    s.Set("serviceShortcut", false)
+    env.TEST_NEXT_LAYER = { Opt(513, "请继续", GOSSIP) }
+    s.Menu(singleDialogue); s.Open()
+    check(s.Calls() == "SelectOption:510" and env.TEST_OPTIONS[1].id == 513,
+        "single plain dialogue opens with service shortcuts off and leaves the next layer manual")
+    s.Close()
+    s.Set("serviceShortcut", true)
+    s.Menu(singleDialogue); s.Open(NPC_A, true)
+    check(s.Calls() == "", "Shift keeps single dialogue manual")
+    s.Close()
+    s.Set("paused", true)
+    s.Menu(singleDialogue); s.Open()
+    check(s.Calls() == "", "pause keeps single dialogue manual")
+    s.Close()
+    s.Set("paused", false)
+    env.TEST_LOADED["Leatrix_Plus"], env.LeaPlusDB = true, { AutomateGossip = "On" }
+    s.Menu(singleDialogue); s.Open()
+    check(s.Calls() == "", "third-party auto dialogue takes precedence")
+    s.Close()
+    env.TEST_LOADED["Leatrix_Plus"], env.LeaPlusDB = nil, nil
+    s.Menu({ Opt(510, "带标记的对话", GOSSIP, { flags = 1 }) }); s.Open()
+    check(s.Calls() == "", "flagged dialogue stays manual")
+    s.Close()
+    s.Menu(singleDialogue, { { id = 601, title = "Offer" } }); s.Open()
+    check(s.Calls() == "", "a quest alongside one dialogue keeps the menu open")
     s.Close()
     s.Menu({ Opt(511, "带我去战场", 132051) })
     s.Open()
@@ -569,6 +591,7 @@ local function Run(client)
     for _, case in ipairs({
         { options = { vendor }, shortcut = true, result = ",SelectOption:550" },
         { options = { vendor, Opt(549, "闲聊", GOSSIP) }, shortcut = true, result = "" },
+        { options = { Opt(549, "闲聊", GOSSIP) }, shortcut = true, result = "" },
         { options = { Opt(548, "银行", BANKER) }, shortcut = true, result = "" },
         { options = { vendor }, shortcut = false, result = "" },
     }) do
@@ -587,6 +610,10 @@ local function Run(client)
     s.Menu({ Opt(551, "看看你的商品", VENDOR) }, { { id = 811, title = "Blocked A" } })
     s.Open(NPC_C)
     check(#env.TEST_CALLS == 0, "blocked quest + shop without a priority list: menu left")
+    s.Close()
+    s.Menu(singleDialogue, { { id = 811, title = "Blocked A" } })
+    s.Open(NPC_C)
+    check(s.Calls() == "", "a blocked quest still counts as another menu item")
     s.Close()
     -- Only entry: accept on a blocked quest -> nothing.
     AddQuest("npc:3003", "accept", 811)
@@ -839,6 +866,30 @@ local function Run(client)
         and automation.orderHeading:GetText() == "自动化优先级（1 最高）"
         and OrderItems(automation) == "turnIn,accept,vendor,banker,auction,trainer,taxi,binder"
         and Order() == "turnIn,accept", "settings show one automation priority list: quests first, then the six services")
+    local dialogueToggle = checks and checks[4]
+    check(dialogueToggle and dialogueToggle:IsShown() and dialogueToggle:GetChecked()
+        and dialogueToggle.label:GetText() == "自动选择单条对话", "single dialogue switch is visible and on by default")
+    if dialogueToggle then
+        nextSession.Click(dialogueToggle)
+        nextSession.Menu(singleDialogue); nextSession.Open(NPC_D)
+        check(nextSession.Calls() == "" and not dialogueToggle:GetChecked(), "switching off leaves a lone dialogue open")
+        nextSession.Close()
+        nextSession.Menu(SHOP); nextSession.Open(NPC_D)
+        check(nextSession.Calls() == "SelectOption:501", "service shortcuts still work with single dialogue off")
+        nextSession.Close()
+        nextSession.Menu(THREE); nextSession.Open(NPC_B)
+        check(nextSession.Calls() == "SelectOption:522", "saved NPC priorities still work with single dialogue off")
+        nextSession.Close()
+        local restored = Session(Boot(client, Harness.Copy(nextSession.env[StoreName(client)])))
+        restored.Menu(singleDialogue); restored.Open(NPC_D)
+        check(restored.Calls() == "" and restored.yni.GetRuntimeSettings().autoSingleDialogue == false,
+            "single dialogue remains off after reloading saved settings")
+        restored.Close()
+        nextSession.Click(dialogueToggle)
+        nextSession.Menu(singleDialogue); nextSession.Open(NPC_D)
+        check(nextSession.Calls() == "SelectOption:510" and dialogueToggle:GetChecked(), "switching back on selects the lone dialogue")
+        nextSession.Close()
+    end
     local orderRows = automation and automation.orderRows or {}
     local turnInRow, acceptRow, shopRow, bankRow = orderRows.turnIn, orderRows.accept, orderRows.vendor, orderRows.banker
     check(turnInRow and turnInRow.dropdown.value == 1 and acceptRow.dropdown.value == 2 and shopRow.dropdown.value == 0
@@ -1037,7 +1088,7 @@ local function Run(client)
     check(m.Calls() == TURN(970) .. "," .. TAKE(971) .. ",SelectOption:950",
         "quest chain reopening the list: turn-in, follow-up accept, then the shop, once each (" .. m.Calls() .. ")")
     m.Close()
-    -- Single-option gossip: a lone shop ranked or not opens; a lone chat line never.
+    -- Single-option gossip: the service order leaves the dialogue default available.
     SetOrder({ "vendor", "turnIn", "accept" })
     MixedMenu({ SHOP_M })
     m.Open(NPC_A)
@@ -1045,7 +1096,7 @@ local function Run(client)
     m.Close()
     MixedMenu({ CHAT_M })
     m.Open(NPC_A)
-    check(m.Calls() == "", "lone chat line: nothing")
+    check(m.Calls() == "SelectOption:" .. CHAT_M.id, "lone chat line opens")
     m.Close()
 
     -- Per-NPC overrides rank quest steps against services (交付任务/接取任务).
@@ -1179,7 +1230,7 @@ local function Run(client)
     legacy.Set("serviceShortcut", true)
     legacy.Menu({ { name = "Tell me more.", type = "gossip" } })
     legacy.Open(NPC_A)
-    check(#legacy.env.TEST_CALLS == 0, "legacy client: plain gossip untouched")
+    check(legacy.Calls() == "SelectGossipOption:1", "legacy client: single plain gossip selected by index")
     legacy.Close()
     check(not s.handle.errorReported and #env.TEST_ERRORS == 0 and #legacy.env.TEST_ERRORS == 0 and #kept.env.TEST_ERRORS == 0,
         "no render or Lua errors")

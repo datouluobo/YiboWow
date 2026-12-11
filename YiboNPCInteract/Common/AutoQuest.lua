@@ -620,7 +620,7 @@ local function HandleList(kind)
     Trace("LIST", { kind == "gossip" and "KIND_GOSSIP" or "KIND_GREETING" }, #available, #active,
         { questOnly and "QUEST_ONLY" or "MIXED" })
     -- Rule 2: the NPC's priority list; the first entry that can run decides
-    -- alone.  When none can, only the single-service rule may still apply.
+    -- alone.  When none can, continue with the account order and menu defaults.
     local key = YQB.NPCCatalog.KeyForGUID(current.guid)
     local list = key and YQB.NPCChoices.GetList(key) or {}
     if #list > 0 and HandlePriority(current, kind, list, available, active, options) then return end
@@ -672,9 +672,14 @@ local function HandleList(kind)
         end
     end
     if serviceGate then return end
-    -- Rule 4: no ranked item ran.  An unranked service opens by the
-    -- single-service default rule once the menu has no quests.
+    -- No ranked item ran. Apply the default dialogue and service rules.
     if options and quests == 0 and #options > 0 then
+        if #options == 1 and options[1].autoDialogue and not current.questHandled
+            and YQB.GetRuntimeSettings().autoSingleDialogue then
+            local reason, detail = DialogueBlocked(current, false)
+            if reason then return Trace("OPTION_PLAIN_SKIP", { reason, detail }) end
+            return ChooseOption(current, options[1], "OPTION_PLAIN")
+        end
         local service, services, others = nil, 0, 0
         for _, option in ipairs(options) do
             if YQB.NPCChoices.SERVICES[option.type] then
@@ -692,7 +697,6 @@ local function HandleList(kind)
             if reason then return Trace("SERVICE_SKIP", { reason, detail }) end
             return ChooseOption(current, service, "SERVICE_OPEN")
         end
-        if #options == 1 and services == 0 and others == 0 then return Trace("OPTION_PLAIN") end
         if services + others > 0 then Trace("SERVICE_NOT_SINGLE", services, others) end
     end
     if quests == 0 then

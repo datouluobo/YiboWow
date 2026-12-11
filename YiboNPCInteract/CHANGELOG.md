@@ -1,5 +1,11 @@
 # YiboNPCInteract 更新日志（原 YiboQuestBlocker）
 
+## MoP 4.0.7／无限 1.0.5（2026-12-12）
+
+- 「NPC 自动化」新增「自动选择单条对话」，默认开启。NPC 菜单只有一条普通对话且没有任务时自动选择一次。按住 Shift、暂停或有其它插件接管自动对话时保留菜单。此开关独立于「服务直达」。
+
+English: Under NPC Automation, "Auto-select single dialogue" is on by default. It selects the sole plain dialogue option when the NPC menu has no quests. Hold Shift to keep the menu open. Pausing or letting another addon handle dialogue also skips the selection. The service shortcut setting is independent.
+
 ## MoP 4.0.5／无限 1.0.3（2026-12-07，实机待验）
 
 - 任务屏蔽矩阵按角色名称分别测宽。短名列收窄，较长名称只占用自身列的宽度。

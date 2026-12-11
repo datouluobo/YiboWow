@@ -708,8 +708,7 @@ local function Run(client)
     for _, row in ipairs(view.frame.instances.settings.rows) do
         if row.yqbSettings and row.yqbSettings:IsShown() then settings = row.yqbSettings end
     end
-    -- Step 5 (intentional): a third checkbox 服务直达.
-    check(settings and settings.automationSection and #settings.automationSection.checks == 3
+    check(settings and settings.automationSection and #settings.automationSection.checks == 4
         and settings.panelSection and settings.panelSection.dropdown, "settings render automation and panel sections")
     if settings then
         local checks = settings.automationSection.checks

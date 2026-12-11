@@ -41,8 +41,7 @@ YQB.NPCChoices = Choices
 --     (type list "banker, battlemaster, binder, gossip, ..., taxi, trainer,
 --     unlearn, vendor"); no installed addon names it.
 --   * DialogueUI UITemplates.lua:402 notes Classic trainers may report the
---     plain gossip icon 132053; such an option reads as 对话 and is never
---     opened by 服务直达 (conservative).
+--     plain gossip icon 132053; such an option reads as 对话.
 --   * Weapon master (2026-12-02, MoP 吴平 <武器大师> reported as 其它服务):
 --     no installed source (DialogueUI GossipData/*, UITemplates, NDui
 --     QuickQuest, Leatrix Plus, !Pig, Questie) names a weapon-master gossip
@@ -129,7 +128,7 @@ local function Native(name)
 end
 
 -- The gossip options as the client shows them (unfiltered), each
--- { id = gossipOptionID?, text, type, index, legacy }; nil when unreadable.
+-- { id = gossipOptionID?, text, type, index, legacy, autoDialogue }; nil when unreadable.
 -- C_GossipInfo.GetOptions is preferred; the legacy GetGossipOptions()
 -- (text, type pairs) is the fallback.
 function Choices.ReadOptions()
@@ -141,10 +140,12 @@ function Choices.ReadOptions()
         for position, option in ipairs(list) do
             if type(option) == "table" then
                 local id = tonumber(option.gossipOptionID)
+                local kind = Choices.Classify(option)
                 result[#result + 1] = {
                     id = id and id > 0 and id or nil,
                     text = type(option.name) == "string" and option.name or "",
-                    type = Choices.Classify(option),
+                    type = kind,
+                    autoDialogue = kind == "gossip" and Plain(option),
                     index = tonumber(option.orderIndex) or position,
                     -- Client values as reported, for the /yni debug trace.
                     raw = { id = option.gossipOptionID, icon = option.icon, type = option.type, flags = option.flags,
@@ -160,12 +161,14 @@ function Choices.ReadOptions()
     if not values[1] then return nil end
     local result = {}
     for position = 2, #values, 2 do
-        local text, kind = values[position], values[position + 1]
+        local text, rawType = values[position], values[position + 1]
+        local kind = Choices.Classify({ type = rawType })
         result[#result + 1] = {
             text = type(text) == "string" and text or "",
-            type = Choices.Classify({ type = kind }),
+            type = kind,
+            autoDialogue = kind == "gossip",
             index = position / 2, legacy = true,
-            raw = { type = kind },
+            raw = { type = rawType },
         }
     end
     return result
