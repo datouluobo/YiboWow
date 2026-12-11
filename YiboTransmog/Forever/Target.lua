@@ -1,0 +1,63 @@
+local _, Addon = ...
+
+-- Loaded first by YiboTransmog_Forever.toc. Declares the Forever target identity,
+-- its save name and the capability table (多版本幻化规则与分层设计.md §6).
+-- Shared code reads this table only; it never checks product IDs itself.
+-- Values: true = present, false = absent, "unverified" = not yet confirmed
+-- (treated as absent until a probe confirms it).
+local Target = {
+    id = "Forever",
+    -- Manifest Interface (must equal `## Interface` of YiboTransmog_Forever.toc).
+    -- Per Docs/多版本目标与发行标识规范.md §2.1 the Interface number is a
+    -- compatibility declaration, not the runtime identity; the runtime gate is
+    -- WOW_PROJECT_ID == WOW_PROJECT_CAMELOT (see Target:IsClient).
+    interface = 16001,
+    savedVariable = "YiboTransmogForeverDB",
+    capabilities = {
+        totals = false,                 -- native totals inflated (T0), never shown
+        uncollectedList = false,        -- native UI hides uncollected
+        sets = false,                   -- one hidden set only (T0)
+        setVariants = false,
+        illusions = "unverified",
+        achievements = false,
+        sourceDrops = "unverified",     -- T5 deferred
+        unlockOnLoot = true,            -- grey/white loot unlocks immediately (T2)
+        conditionalCollect = "unverified",
+        ownArmorOnly = false,
+        questChoicesAllUnlock = true,   -- T3
+        anyArmorCollectable = true,     -- official + T3/T6
+    },
+}
+Addon.Target = Target
+
+function Target:IsClient()
+    return type(WOW_PROJECT_CAMELOT) == "number" and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT
+end
+
+-- Runtime product ID recorded in the save scope (nil when unreadable).
+function Target:GetProjectID()
+    return type(WOW_PROJECT_ID) == "number" and WOW_PROJECT_ID or nil
+end
+
+-- Chat output used by Namespace:Print; also works before Core is ready.
+function Target:Output(text)
+    if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(text) end
+end
+
+function Target:Has(capability)
+    return self.capabilities[capability] == true
+end
+
+-- "present" / "absent" / "unverified" / "unknown" (not declared).
+function Target:GetCapabilityState(capability)
+    local value = self.capabilities[capability]
+    if value == true then return "present" elseif value == false then return "absent"
+    elseif value == "unverified" then return "unverified" end
+    return "unknown"
+end
+
+function Target:GetCapabilities()
+    local copy = {}
+    for key, value in pairs(self.capabilities) do copy[key] = value end
+    return copy
+end

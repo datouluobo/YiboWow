@@ -1,0 +1,260 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>
+/* 颜色取自 YiboCore/UI/Theme.lua；字号取 Theme.Font：title18 / section16 / body16 / assist14 / meta12 */
+:root{
+  --bg:rgb(17,19,22);--chrome:rgb(34,39,43);--nav:rgb(23,27,30);--panel:rgb(29,32,37);--toolbar:rgb(45,50,55);
+  --row:rgb(22,25,29);--alt:rgb(30,34,38);--sel:rgb(37,62,64);--line:rgba(92,102,110,.85);--soft:rgba(79,89,97,.54);
+  --text:rgb(230,245,247);--muted:rgb(171,184,194);--accent:rgb(110,217,189);--amber:rgb(245,179,64);--red:rgb(255,107,92);
+  --blue:rgb(92,150,220);--violet:rgb(170,130,220);--ok:rgb(60,190,80);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif;font-size:16px;color:var(--text);
+  background:radial-gradient(circle at 30% 20%,#3b4a3a,#1d241e 70%);padding:16px;height:100vh}
+.win{height:100%;background:var(--bg);border:1px solid var(--line);display:flex;flex-direction:column;box-shadow:0 10px 40px #000a}
+.title{height:40px;flex:none;background:var(--chrome);display:flex;align-items:center;padding:0 12px;gap:10px;border-bottom:1px solid var(--soft)}
+.logo{width:14px;height:14px;border:2px solid var(--accent);transform:rotate(45deg)}
+.title .t{font-size:18px}
+.g1{flex:1}
+.btn{height:30px;background:var(--toolbar);border:1px solid var(--line);padding:0 14px;font-size:14px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--text)}
+.btn.pri{background:rgb(22,70,62);border-color:var(--accent)}
+.btn .v{color:var(--muted);font-size:12px}
+.btn .k{color:var(--muted)}
+.x{color:var(--muted);font-size:18px;padding:0 4px}
+.body{flex:1;display:flex;min-height:0}
+.nav{width:158px;flex:none;background:var(--nav);border-right:1px solid var(--soft);padding:6px 0;display:flex;flex-direction:column}
+.nav .gp{color:var(--muted);font-size:12px;padding:8px 12px 3px}
+.nav .i{display:flex;align-items:center;gap:8px;height:27px;padding:0 12px;font-size:14px;white-space:nowrap}
+.nav .q{width:16px;height:16px;border:1px solid #000;flex:none}
+.nav .i.on{background:var(--sel);box-shadow:inset 2px 0 var(--accent)}
+.nav .fold{margin-top:auto;color:var(--muted);font-size:14px;padding:8px 12px;border-top:1px solid var(--soft)}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;padding:10px 12px}
+
+.tools{display:flex;align-items:center;gap:10px;flex:none}
+.seg{display:flex;border:1px solid var(--line);flex:none}
+.seg span{height:30px;display:flex;align-items:center;padding:0 14px;background:var(--toolbar);border-right:1px solid var(--line);font-size:14px}
+.seg span:last-child{border-right:0}
+.seg span.on{background:var(--sel);box-shadow:inset 0 -2px var(--accent)}
+.lbl{color:var(--muted);font-size:14px}
+.stamp{color:var(--muted);font-size:12px;white-space:nowrap}
+
+/* KPI */
+.kpis{display:grid;grid-template-columns:1.25fr 1fr 1fr 1.35fr;gap:8px;flex:none}
+.kpi{background:var(--panel);border:1px solid var(--soft);padding:10px 14px;height:92px;display:flex;flex-direction:column;justify-content:space-between}
+.kpi .h{color:var(--muted);font-size:14px;display:flex;justify-content:space-between}
+.kpi .n{font-size:34px;line-height:1;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+.kpi .n small{font-size:14px;color:var(--muted);margin-left:8px;letter-spacing:0}
+.kpi .s{color:var(--muted);font-size:12px;display:flex;gap:12px;white-space:nowrap}
+.kpi .s b{color:var(--text);font-weight:normal}
+.up{color:var(--accent)}
+.kpi .item{font-size:16px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.ic{width:26px;height:26px;border:1px solid;flex:none;background:#2a2f35}
+
+/* panes */
+.grid{display:grid;gap:8px;min-height:0}
+.r3{grid-template-columns:1.55fr 1fr 1fr;flex:none;height:232px}
+.r4{grid-template-columns:1.5fr 1.12fr .95fr;flex:1}
+.pane{background:var(--panel);border:1px solid var(--soft);display:flex;flex-direction:column;min-width:0;min-height:0}
+.ph{height:36px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px;border-bottom:1px solid var(--soft)}
+.ph .h{font-size:16px}
+.ph .m{color:var(--muted);font-size:14px;white-space:nowrap}
+.mini{display:flex;border:1px solid var(--line)}
+.mini span{font-size:12px;padding:2px 8px;background:var(--toolbar);border-right:1px solid var(--line);color:var(--muted)}
+.mini span:last-child{border-right:0}
+.mini span.on{background:var(--sel);color:var(--text)}
+.pb{flex:1;min-height:0;padding:8px 12px;position:relative;overflow:hidden}
+svg text{font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif}
+
+/* donut legend */
+.donut{display:flex;align-items:center;gap:14px;height:100%}
+.leg{display:flex;flex-direction:column;gap:7px;font-size:14px;flex:1;min-width:0}
+.leg div{display:grid;grid-template-columns:10px 1fr auto;gap:8px;align-items:center;white-space:nowrap}
+.leg i{width:10px;height:10px;display:block}
+.leg .c{font-variant-numeric:tabular-nums}
+.leg .unk{color:var(--muted)}
+
+/* character bars */
+.chars{display:flex;flex-direction:column;gap:6px;padding-top:0}
+.ch{display:grid;grid-template-columns:18px 92px 1fr 40px;gap:8px;align-items:center;font-size:14px;white-space:nowrap}
+.ch .ci{width:18px;height:18px;border:1px solid #000}
+.ch .bar{height:12px;background:var(--row);position:relative}
+.ch .bar i{position:absolute;left:0;top:0;bottom:0;display:block}
+.ch .v{text-align:right;font-variant-numeric:tabular-nums}
+.ch.sel .nm{box-shadow:inset 0 -1px var(--accent)}
+.ch .lv{color:var(--muted);font-size:12px;margin-left:4px}
+.note{color:var(--muted);font-size:12px;position:absolute;left:12px;right:12px;bottom:8px;white-space:nowrap}
+
+/* heatmap */
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+th{height:24px;color:var(--muted);font-weight:normal;font-size:14px;text-align:center;border-bottom:1px solid var(--line)}
+th:first-child{text-align:left;width:64px}
+th:last-child{width:56px;text-align:right}
+td{height:27px;font-size:14px;text-align:center;font-variant-numeric:tabular-nums;border:2px solid var(--panel)}
+td:first-child{text-align:left;color:var(--muted);border-left:0}
+td:last-child{text-align:right;color:var(--text);padding-right:2px}
+td.z{color:rgba(171,184,194,.45)}
+td.span{color:var(--text)}
+
+/* weapons */
+.wp{display:grid;grid-template-columns:repeat(2,1fr);column-gap:18px;row-gap:10px}
+.w{display:grid;grid-template-columns:64px 1fr 26px;gap:8px;align-items:center;font-size:14px;white-space:nowrap}
+.w .k{color:var(--muted)}
+.w .bar{height:10px;background:var(--row);position:relative}
+.w .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);opacity:.85;display:block}
+.w .v{text-align:right;font-variant-numeric:tabular-nums}
+.w.z .v{color:rgba(171,184,194,.45)}
+.wh{color:var(--muted);font-size:12px;margin:2px 0 6px;display:flex;justify-content:space-between}
+
+/* recent */
+.rc{display:flex;flex-direction:column}
+.ri{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--soft)}
+.ri .ic{width:28px;height:28px}
+.ri .nm{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri .sub{font-size:12px;color:var(--muted)}
+.ri .t{font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}
+.tag{font-size:12px;border:1px solid var(--soft);padding:0 4px;margin-right:4px;color:var(--muted)}
+.q2{color:#1eff00}.q3{color:#4d9cff}.q1{color:#f2f2f2}.q0{color:#9d9d9d}.q4{color:#b971f5}
+</style></head>
+<body>
+<div class="win">
+  <div class="title"><span class="logo"></span><span class="t">YiboTransmog v0.1.0 · 幻化收藏</span><span class="g1"></span>
+    <span class="btn">角色排序：跟随系统 <span class="v">v</span></span><span class="btn">设置</span><span class="x">×</span></div>
+  <div class="body">
+    <div class="nav" id="nav"></div>
+    <div class="main">
+
+      <div class="tools">
+        <span class="lbl">可用于</span>
+        <span class="btn">全账号 <span class="v">v</span></span>
+        <span class="lbl" style="margin-left:6px">护甲</span>
+        <div class="seg"><span class="on">全部</span><span>布甲</span><span>皮甲</span><span>锁甲</span><span>板甲</span></div>
+        <span class="lbl" style="margin-left:6px">来源</span>
+        <span class="btn">全部来源 <span class="v">v</span></span>
+        <span class="g1"></span>
+        <span class="stamp">统计于 12-10 13:52 · 外观已入藏即计入，不含隐藏外观</span>
+        <span class="btn pri">分享卡片</span>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi"><div class="h"><span>账号已收集外观</span><span class="up">↑ 本月 +118</span></div>
+          <div class="n">346<small>护甲 237 · 武器 109</small></div>
+          <div class="s"><span>来源 <b>412</b> 个</span><span>已解锁分类 <b>25</b> / 27</span></div></div>
+        <div class="kpi"><div class="h"><span>今日新增</span><span>较昨日 <span class="up">+2</span></span></div>
+          <div class="n up">+5</div>
+          <div class="s"><span>任务 <b>3</b></span><span>拾取 <b>2</b></span></div></div>
+        <div class="kpi"><div class="h"><span>本周新增</span><span>连续 <b style="color:var(--text);font-weight:normal">6</b> 天有入藏</span></div>
+          <div class="n">+23</div>
+          <div class="s"><span>日均 <b>3.8</b></span><span>最多 <b>周二 +8</b></span></div></div>
+        <div class="kpi"><div class="h"><span>最近入藏</span><span>13:41</span></div>
+          <div class="item"><span class="ic" style="border-color:#1eff00"></span><span class="q2">殉道者的护甲</span></div>
+          <div class="s"><span>胸部 · 锁甲</span><span>任务奖励「十倍奉还」</span><span>天堂暴风</span></div></div>
+      </div>
+
+      <div class="grid r3">
+        <div class="pane">
+          <div class="ph"><span class="h">入藏趋势</span><span class="m">柱：每日新增 · 线：累计</span><span class="g1"></span>
+            <div class="mini"><span>7 天</span><span class="on">30 天</span><span>全部</span></div></div>
+          <div class="pb"><svg id="trend" width="100%" height="100%"></svg></div>
+        </div>
+        <div class="pane">
+          <div class="ph"><span class="h">来源构成</span><span class="m">按外观的首个已收集来源</span></div>
+          <div class="pb"><div class="donut"><svg id="donut" width="150" height="150" viewBox="0 0 150 150"></svg><div class="leg" id="leg"></div></div></div>
+        </div>
+        <div class="pane">
+          <div class="ph"><span class="h">各角色可用</span><span class="m">点选即按该角色过滤</span></div>
+          <div class="pb"><div class="chars" id="chars"></div>
+            <div class="note">灰条：账号已收集但该角色暂不能用（护甲 / 武器 / 等级）</div></div>
+        </div>
+      </div>
+
+      <div class="grid r4">
+        <div class="pane">
+          <div class="ph"><span class="h">护甲部位</span><span class="m">237 · 颜色越深收集越多</span><span class="g1"></span>
+            <div class="mini"><span class="on">数量</span><span>本周新增</span></div></div>
+          <div class="pb" style="padding-top:4px"><table id="heat"></table></div>
+        </div>
+        <div class="pane">
+          <div class="ph"><span class="h">武器与副手</span><span class="m">109</span><span class="g1"></span>
+            <div class="mini"><span class="on">按数量</span><span>按类型</span></div></div>
+          <div class="pb" style="padding-top:6px"><div class="wh"><span>单手与副手</span><span>双手与远程</span></div><div class="wp" id="wp"></div></div>
+        </div>
+        <div class="pane">
+          <div class="ph"><span class="h">最近入藏</span><span class="g1"></span><span class="m">全部 →</span></div>
+          <div class="pb" style="padding-top:2px"><div class="rc" id="rc"></div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<script>
+const C=getComputedStyle(document.documentElement),v=n=>C.getPropertyValue(n).trim();
+// nav
+const groups=[['账号与角色',[['概览','#2d8f80'],['角色档案','#7a4a2a'],['角色构筑','#3a6fb0']]],
+ ['目标与进度',[['首领追踪','#2d8f80'],['传承助手','#2d8f80'],['声望总览','#2d8f80']]],
+ ['资源与物品',[['专业制造','#2d8f80'],['货币总览','#2d8f80'],['邮件助手','#2d8f80'],['物品总览','#2d8f80']]],
+ ['收藏与图鉴',[['坐骑收藏','#3a6fb0'],['猎人宠物','#8a5a3a'],['幻化收藏','#6ed9bd',1]]],
+ ['帮助与信息',[['帮助','#b03030'],['关于','#8a5a3a']]]];
+let h='';for(const[g,it]of groups){h+=`<div class="gp">${g}</div>`;for(const[n,c,on]of it)h+=`<div class="i${on?' on':''}"><span class="q" style="background:${c}"></span><span>${n}</span></div>`}
+h+=`<div class="fold">«  收起侧栏</div>`;document.getElementById('nav').innerHTML=h;
+
+// trend: 30 days
+const daily=[2,0,4,1,3,6,2,0,1,5,7,3,2,4,0,1,3,8,2,5,4,6,1,3,8,2,4,3,2,5];
+const W=document.getElementById('trend').clientWidth,H=document.getElementById('trend').clientHeight;
+let base=228,cum=[];daily.forEach(d=>{base+=d;cum.push(base)});
+const pl=30,pr=40,pt=10,pb=22,iw=W-pl-pr,ih=H-pt-pb,maxD=10,minC=220,maxC=350;
+let s='';
+for(let k=0;k<=2;k++){const y=pt+ih*k/2;s+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="${v('--soft')}" stroke-dasharray="2 4"/>`;
+ s+=`<text x="${pl-6}" y="${y+4}" fill="${v('--muted')}" font-size="12" text-anchor="end">${maxD-k*maxD/2}</text>`;
+ s+=`<text x="${W-pr+6}" y="${y+4}" fill="${v('--muted')}" font-size="12">${maxC-k*(maxC-minC)/2}</text>`;}
+const bw=iw/daily.length;
+daily.forEach((d,i)=>{const bh=ih*d/maxD,x=pl+i*bw+bw*.2;const today=i===daily.length-1;
+ s+=`<rect x="${x}" y="${pt+ih-bh}" width="${bw*.6}" height="${bh}" fill="${today?v('--accent'):'rgba(110,217,189,.38)'}"/>`;});
+const pts=cum.map((c,i)=>`${pl+i*bw+bw/2},${pt+ih-ih*(c-minC)/(maxC-minC)}`).join(' ');
+s+=`<polyline points="${pts}" fill="none" stroke="${v('--amber')}" stroke-width="2"/>`;
+const lx=pl+(daily.length-1)*bw+bw/2,ly=pt+ih-ih*(cum.at(-1)-minC)/(maxC-minC);
+s+=`<circle cx="${lx}" cy="${ly}" r="3.5" fill="${v('--amber')}"/><text x="${lx-6}" y="${ly-8}" fill="${v('--text')}" font-size="12" text-anchor="end">346</text>`;
+[['11-11',0],['11-21',10],['12-01',20],['今天',29]].forEach(([t,i])=>s+=`<text x="${pl+i*bw+bw/2}" y="${H-4}" fill="${v('--muted')}" font-size="12" text-anchor="middle">${t}</text>`);
+s+=`<text x="${pl+18*bw+bw/2}" y="${pt+ih-ih*.8-6}" fill="${v('--text')}" font-size="12" text-anchor="middle">+8</text>`;
+document.getElementById('trend').innerHTML=s;
+
+// donut: source types (native TransmogSource)
+const src=[['任务',158,v('--accent')],['世界掉落',96,v('--amber')],['商人',52,v('--blue')],['专业制造',21,v('--violet')],['副本首领',11,v('--red')],['未知',8,'rgb(95,104,112)']];
+const tot=src.reduce((a,b)=>a+b[1],0);let a0=-Math.PI/2,d='';const R=66,r=44,cx=75,cy=75;
+src.forEach(([n,c,col])=>{const a1=a0+2*Math.PI*c/tot,lg=a1-a0>Math.PI?1:0,g=.012;
+ const p=(ang,rad)=>`${cx+rad*Math.cos(ang)},${cy+rad*Math.sin(ang)}`;
+ d+=`<path d="M${p(a0+g,R)} A${R},${R} 0 ${lg} 1 ${p(a1-g,R)} L${p(a1-g,r)} A${r},${r} 0 ${lg} 0 ${p(a0+g,r)}Z" fill="${col}"/>`;a0=a1;});
+d+=`<text x="75" y="73" fill="${v('--text')}" font-size="22" text-anchor="middle">346</text><text x="75" y="93" fill="${v('--muted')}" font-size="12" text-anchor="middle">外观</text>`;
+document.getElementById('donut').innerHTML=d;
+document.getElementById('leg').innerHTML=src.map(([n,c,col])=>`<div class="${n==='未知'?'unk':''}"><i style="background:${col}"></i><span>${n}</span><span class="c">${c}</span></div>`).join('');
+
+// per-character usable (druid/paladin numbers from T6 sample 48/49; others illustrative)
+const chars=[['天堂闪光','#f58cba',8,283],['天堂暴风','#ff7d0a',27,250,1],['天堂之影','#fff569',19,214],['天堂寒冰','#69ccf0',14,188],['天堂猎手','#abd473',11,201],['天堂月影','#9482c9',6,152]];
+document.getElementById('chars').innerHTML=chars.map(([n,c,lv,u,cur])=>`<div class="ch"><span class="ci" style="background:${c}"></span>
+ <span class="nm" style="color:${c}">${n}<span class="lv">${lv}</span></span>
+ <span class="bar"><i style="width:100%;background:rgba(171,184,194,.16)"></i><i style="width:${u/346*100}%;background:${c};opacity:.8"></i></span><span class="v">${u}</span></div>`).join('');
+
+// heatmap: slots × armor (account counts from T6, hidden visual excluded)
+const cols=['布甲','皮甲','锁甲','板甲','通用'];
+const rows=[['头部',[0,1,0,0,2]],['肩部',[1,1,1,0,2]],['背部',[null,null,null,null,25],1],['胸部',[13,14,5,0,3]],['衬衣',[null,null,null,null,9],1],['战袍',[null,null,null,null,2],1],
+ ['护腕',[9,7,4,0,1]],['手部',[12,10,7,0,2]],['腰部',[5,12,7,0,2]],['腿部',[20,12,7,0,2]],['脚部',[20,8,9,0,2]]];
+let t=`<tr><th>部位</th>${cols.map(c=>`<th>${c}</th>`).join('')}<th>合计</th></tr>`;
+const cell=n=>{if(n===0)return`<td class="z">0</td>`;const a=Math.min(1,.12+n/22*.8);return`<td style="background:rgba(110,217,189,${a.toFixed(2)});color:${a>.55?'#0b1a17':v('--text')}">${n}</td>`};
+rows.forEach(([nm,vals,span])=>{const sum=vals.reduce((x,y)=>x+(y||0),0);
+ if(span){const n=vals[4];const a=Math.min(1,.12+n/22*.8);t+=`<tr><td>${nm}</td><td colspan="5" class="span" style="background:linear-gradient(90deg,rgba(110,217,189,${a.toFixed(2)}) ${Math.min(100,n/25*100)}%,rgba(22,25,29,1) 0);text-align:left;padding-left:10px;color:${a>.55?'#0b1a17':v('--text')}">${n}<span style="color:${a>.55?'#0b1a17':v('--muted')};font-size:12px;margin-left:8px">所有职业通用</span></td><td>${sum}</td></tr>`;}
+ else t+=`<tr><td>${nm}</td>${vals.map(cell).join('')}<td>${sum}</td></tr>`;});
+t+=`<tr><td style="border-top:1px solid ${v('--line')}">合计</td>${[80,65,40,0,52].map(n=>`<td style="border-top:1px solid ${v('--line')};color:${n?v('--text'):'rgba(171,184,194,.45)'}">${n}</td>`).join('')}<td style="border-top:1px solid ${v('--line')}">237</td></tr>`;
+document.getElementById('heat').innerHTML=t;
+
+// weapons (account counts from T6)
+const L=[['单手锤',16],['盾牌',15],['单手剑',8],['匕首',7],['副手物品',7],['单手斧',3],['魔杖',2],['拳套',0]];
+const Rr=[['双手锤',15],['法杖',11],['弓',10],['双手斧',5],['枪械',5],['双手剑',4],['长柄武器',1],['弩',0]];
+let wh='';for(let i=0;i<8;i++)for(const [n,c] of [L[i],Rr[i]])wh+=`<div class="w${c?'':' z'}"><span class="k">${n}</span><span class="bar"><i style="width:${c/16*100}%"></i></span><span class="v">${c}</span></div>`;
+document.getElementById('wp').innerHTML=wh;
+
+// recent
+const rec=[['殉道者的护甲','q2','#1eff00','胸部 · 锁甲','任务','13:41'],['悲伤腰带','q2','#1eff00','腰部 · 皮甲','任务','13:41'],['悔恨苦修带','q2','#1eff00','腰部 · 板甲','任务','13:41'],
+ ['无力短剑','q0','#9d9d9d','匕首','拾取','12:06'],['至高皮靴','q3','#4d9cff','脚部 · 皮甲','任务','昨天'],['狗头人的锄头','q1','#f2f2f2','双手锤','拾取','昨天'],['守望者的法衣','q2','#1eff00','胸部 · 布甲','任务','12-08']];
+document.getElementById('rc').innerHTML=rec.map(([n,q,b,sub,tg,tm])=>`<div class="ri"><span class="ic" style="border-color:${b}"></span>
+ <div style="min-width:0"><div class="nm ${q}">${n}</div><div class="sub"><span class="tag">${tg}</span>${sub}</div></div><span class="t">${tm}</span></div>`).join('');
+</script>
+</body></html>

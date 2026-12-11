@@ -1,0 +1,35 @@
+## Interface: 16001
+## Title: |cff20e070[Yibo]|r YiboTransmog - Transmog Collection
+## Title-zhCN: |cff20e070[Yibo]|r YiboTransmog - 幻化助手
+## Title-zhTW: |cff20e070[Yibo]|r YiboTransmog - 幻化助手
+## Notes: Account-wide transmog collection progress. Requires YiboCore API15.
+## Notes-zhCN: 账号幻化收藏进度，需要 YiboCore API15。
+## Author: YiboSoft
+## Version: 0.2.0
+## IconTexture: Interface\AddOns\YiboTransmog\Media\YiboTransmogIcon-128
+## SavedVariables: YiboTransmogForeverDB
+## RequiredDeps: YiboCore
+## Group: YiboCore
+## LoadOnDemand: 0
+## X-Yibo-Target: Forever
+
+Forever/Target.lua
+Common/Namespace.lua
+Locales/zhCN.lua
+Locales/enUS.lua
+Common/Model.lua
+Forever/CraftedItems.lua
+Forever/Catalog.lua
+Forever/Rules.lua
+Forever/Collection.lua
+Common/Store.lua
+Common/Index.lua
+Common/Journal.lua
+Common/Stats.lua
+Common/CharacterUsage.lua
+Common/Pages/Page.lua
+Common/Pages/Overview.lua
+Common/Pages/Collection.lua
+Common/Pages/Characters.lua
+Common/Pages/Journal.lua
+Forever/Bootstrap.lua

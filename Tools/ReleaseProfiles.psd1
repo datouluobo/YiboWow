@@ -414,6 +414,26 @@
                 }
             }
         }
+        YiboTransmog = @{
+            VersionFile = 'Common/Namespace.lua'
+            VersionPattern = '^Addon\.VERSION\s*=\s*"([^"]+)"'
+            RequiredCoreFile = 'Common/Namespace.lua'
+            RequiredCorePattern = '^Addon\.REQUIRED_CORE_API\s*=\s*(\d+)'
+            VersionIncludesAPI = $false
+            ResourceDirectories = @('Media')
+            ExtraFiles = @()
+            Targets = @{
+                Forever = @{
+                    SourceToc = 'YiboTransmog_Forever.toc'
+                    LoadToc = 'YiboTransmog.toc'
+                    Interfaces = @(16001)
+                    CurseForgeFlavor = 'forever'
+                    CurseForgeVersionNames = @('1.60.1')
+                    LuaVersion = '5.1'
+                    ValidationState = 'forever-0.2.0-client-pending-20261212'
+                }
+            }
+        }
         YiboTaskHub = @{
             VersionFile = 'Namespace.lua'
             VersionPattern = '^Addon\.VERSION\s*=\s*"([^"]+)"'

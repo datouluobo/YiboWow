@@ -1,0 +1,6 @@
+## Interface: 16001
+## Title: |cff20e070[Yibo]|r YiboTransmog - Transmog Collection
+## Title-zhCN: |cff20e070[Yibo]|r YiboTransmog - 幻化助手
+## Title-zhTW: |cff20e070[Yibo]|r YiboTransmog - 幻化助手
+## X-Yibo-Target: Hint
+Common/TocHint.lua
