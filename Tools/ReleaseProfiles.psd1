@@ -158,7 +158,7 @@
                     CurseForgeFlavor = 'retail'
                     CurseForgeVersionNames = @('12.1.5')
                     LuaVersion = '5.1'
-                    ValidationState = 'retail-0.13.4-sidebar-offline-pass-client-pending-20261210'
+                    ValidationState = 'retail-0.13.5-discovery-offline-pass-client-pending-20261211'
                 }
                 Mists = @{
                     SourceToc = 'YiboCore_Mists.toc'
@@ -167,7 +167,7 @@
                     CurseForgeFlavor = 'mists'
                     CurseForgeVersionNames = @('5.5.4')
                     LuaVersion = '5.1'
-                    ValidationState = 'mists-1.26.2-sidebar-offline-pass-client-pending-20261210'
+                    ValidationState = 'mists-1.26.3-discovery-offline-pass-client-pending-20261211'
                 }
                 Forever = @{
                     SourceToc = 'YiboCore_Forever.toc'
@@ -177,7 +177,7 @@
                     CurseForgeFlavor = 'forever'
                     CurseForgeVersionNames = @('1.60.1')
                     LuaVersion = '5.1'
-                    ValidationState = 'forever-0.16.2-sidebar-offline-pass-client-pending-20261210'
+                    ValidationState = 'forever-0.16.3-discovery-offline-pass-client-pending-20261211'
                 }
             }
         }

@@ -2,6 +2,11 @@
 local Core = _G.YiboCore
 Core.Locale:Register("YiboCore", "en", {
     ["CORE.ITEM_BAG_SEARCH_UNAVAILABLE"] = "Bags could not be read. Try again when they are available.",
+    ["CORE.DISCOVERY.DOWNLOAD"] = "Copy the link to download and install",
+    ["CORE.DISCOVERY.NO_LINK"] = "No download link available",
+    ["CORE.DISCOVERY.ENABLE"] = "Enable the addon and reload",
+    ["CORE.DISCOVERY.CONNECT"] = "Check addon and Core versions, then reload",
+    ["CORE.DISCOVERY.UNKNOWN"] = "Check the addon status and reload",
     ["CORE.ADDON_STATUS_UNAVAILABLE"] = "Addon status is temporarily unavailable",
     ["CORE.ADDON_VERSION_UNAVAILABLE"] = "Installed; version unavailable",
     ["CORE.ADDON_INSTALLED_VERSION"] = "Installed %s",

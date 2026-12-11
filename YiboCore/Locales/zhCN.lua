@@ -2,6 +2,11 @@
 local Core = _G.YiboCore
 Core.Locale:Register("YiboCore", "zh", {
     ["CORE.ITEM_BAG_SEARCH_UNAVAILABLE"] = "暂时无法读取随身背包，请稍后重试。",
+    ["CORE.DISCOVERY.DOWNLOAD"] = "复制链接下载并安装",
+    ["CORE.DISCOVERY.NO_LINK"] = "暂无下载链接",
+    ["CORE.DISCOVERY.ENABLE"] = "请在插件列表启用后重载",
+    ["CORE.DISCOVERY.CONNECT"] = "请检查插件及 Core 版本并重载",
+    ["CORE.DISCOVERY.UNKNOWN"] = "请检查插件状态后重载",
     ["CORE.ADDON_STATUS_UNAVAILABLE"] = "暂时无法读取插件状态",
     ["CORE.ADDON_VERSION_UNAVAILABLE"] = "已安装，版本暂不可用",
     ["CORE.ADDON_INSTALLED_VERSION"] = "本机 %s",

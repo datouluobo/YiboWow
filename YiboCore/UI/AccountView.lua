@@ -1682,8 +1682,23 @@ local function NavigationPages(activePageID)
                 group[#group + 1] = page
             end
         end
+        for _, addon in ipairs(Core.AddonCatalog or {}) do
+            local pageID = addon.accountPageID
+            if pageID and not AccountView._pages[pageID] and Settings().pages[pageID] ~= false then
+                local status = Core.AddonStatus:Get(addon.name, addon.installName)
+                local page = { id = pageID, addonName = addon.name, title = addon.title, icon = addon.icon,
+                    discovery = true, discoveryState = status.state }
+                local group = groups[NavigationGroup(page)]
+                group[#group + 1] = page
+            end
+        end
         for _, group in ipairs(NAVIGATION_GROUPS) do
-            for _, page in ipairs(groups[group]) do pages[#pages + 1] = page end
+            local groupPages, businessPages = groups[group], {}
+            local fixedCount = #(group.pages or {})
+            for index = fixedCount + 1, #groupPages do businessPages[#businessPages + 1] = groupPages[index] end
+            table.sort(businessPages, SortPages)
+            for index = 1, fixedCount do pages[#pages + 1] = groupPages[index] end
+            for _, page in ipairs(businessPages) do pages[#pages + 1] = page end
         end
     end
     return pages
@@ -1920,7 +1935,9 @@ function AccountView:RefreshNavigation()
             hover:SetColorTexture(1, 1, 1, 0.055)
             button:SetHighlightTexture(hover)
             button:SetScript("OnClick", function(self)
-                if self.settingsTargetID then AccountView:SelectSettingsTarget(self.settingsTargetID)
+                if self.discoveryAddon then
+                    AccountView:ShowPage("about", { discoveryAddon = self.discoveryAddon, discoveryState = self.discoveryState })
+                elseif self.settingsTargetID then AccountView:SelectSettingsTarget(self.settingsTargetID)
                 else AccountView:ShowPage(self.pageID) end
             end)
             frame.navButtons[index] = button
@@ -1951,7 +1968,11 @@ function AccountView:RefreshNavigation()
             button.navigationLabelInset = labelInset
         end
         button.pageID, button.settingsTargetID = page.id, page.settingsTargetID
+        button.discoveryAddon, button.discoveryState = page.discovery and page.addonName or nil, page.discoveryState
+        local statusKeys = { missing = "CORE.NOT_INSTALLED", connected = "CORE.ADDON_REGISTERED", ["installed-disabled"] = "CORE.INSTALLED_DISABLED",
+            ["enabled-not-connected"] = "CORE.ENABLED_NOT_CONNECTED", unavailable = "CORE.ADDON_STATUS_UNAVAILABLE" }
         local title = page.title
+        if page.discovery then title = title .. " · " .. Core:Text(statusKeys[page.discoveryState] or "CORE.UNKNOWN_STATUS") end
         button.icon:SetTexture(icon)
         button.icon:SetShown(icon ~= nil)
         button.label:SetShown(not layout.compact)
@@ -1964,7 +1985,7 @@ function AccountView:RefreshNavigation()
         local selected = not page.coreHeading and (page.settingsTargetID and self:NormalizeSettingsTarget(self.settingsTargetPageID) == page.settingsTargetID
             or self.activePageID == page.id)
         button.marker:SetShown(selected)
-        button.label:SetTextColor(unpack(selected and COLORS.accent or (page.coreHeading and COLORS.muted or COLORS.text)))
+        button.label:SetTextColor(unpack(selected and COLORS.accent or ((page.coreHeading or page.discovery) and COLORS.muted or COLORS.text)))
         if selected then button:SetBackdropColor(unpack(COLORS.selected))
         else button:SetBackdropColor(0, 0, 0, 0) end
         button:Show()
@@ -2215,6 +2236,10 @@ function AccountView:ShowPage(pageID, options)
     local previousPages = pagerSettings and Copy(pagerSettings.columnPages[page.id])
     local previousStructures = pagerSettings and Copy(pagerSettings.columnPageStructures[page.id])
     CallPage(instance, page, Core:Text("CORE.REFRESH"), context)
+    if page.id == "about" and options.discoveryAddon and instance.ShowAddon then
+        instance:ShowAddon(options.discoveryAddon, options.discoveryState)
+        options.discoveryAddon, options.discoveryState = nil, nil
+    end
     if pagerSettings and self.frame.columnPagerFooter:IsShown() then
         -- Measure with the full pane first. A visible footer can reduce row
         -- capacity and introduce a scrollbar. Only the final slice should

@@ -250,6 +250,7 @@ local function CreateAbout(parent)
                 end
                 for _, row in ipairs(rows) do
                     row:ClearAllPoints(); row:SetPoint("TOPLEFT", 0, -y); row:SetPoint("TOPRIGHT", 0, -y)
+                    row.aboutOffset = y
                     y = y + row:GetHeight() + Theme.Space.xxs
                 end
                 y = y + Theme.Space.md - Theme.Space.xxs
@@ -259,6 +260,19 @@ local function CreateAbout(parent)
         container.content:SetHeight(math.max(contentHeight, container.scroll:GetHeight() or 1))
         container.scroll:SetContentHeight(contentHeight)
         container.scroll:RefreshScrollbar()
+    end
+    parent.ShowAddon = function(container, name, state)
+        local row = container.addonRowsByName[name]
+        if not row then return end
+        local hints = { missing = row.linkButton and "CORE.DISCOVERY.DOWNLOAD" or "CORE.DISCOVERY.NO_LINK",
+            ["installed-disabled"] = "CORE.DISCOVERY.ENABLE", ["enabled-not-connected"] = "CORE.DISCOVERY.CONNECT",
+            unavailable = "CORE.DISCOVERY.UNKNOWN", connected = "CORE.DISCOVERY.CONNECT" }
+        local hint = hints[state]
+        if hint then row.description:SetText(row.description:GetText() .. " · " .. Core:Text(hint)) end
+        if state == "missing" and row.linkButton and not row.linkOpen then SetAboutLinkOpen(container, row)
+        else container:LayoutAboutContent() end
+        container.scroll:SetVerticalScroll(math.min(row.aboutOffset or 0,
+            math.max(0, container.content:GetHeight() - container.scroll:GetHeight())))
     end
     parent.content:SetWidth(GetContentWidth(parent.scroll))
     parent:LayoutAboutContent()

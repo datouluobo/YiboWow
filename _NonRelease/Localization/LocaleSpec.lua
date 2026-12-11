@@ -54,7 +54,12 @@ for _, test in ipairs({
     Equal(core:HasCapability("localization", 2), false)
     Equal(core.AccountView._pages.settings.title, english and "Settings" or "设置", "static page metadata")
     Equal(core.Fields._definitions["character.level"].title, english and "Level" or "等级", "field metadata")
-    Equal(core.Resources:Get("money").title, english and "Gold" or "金币", "resource metadata")
+    -- The static gold resource was retired (Data/Resources/Economy.lua is not in the
+    -- TOC; Currency owns money). Any resource that is registered must localize.
+    Equal(core.Resources:Get("money"), nil, "retired gold resource stays unregistered")
+    for _, resource in ipairs(core.Resources:GetAll()) do
+        Equal(type(resource.title) == "string" and resource.title ~= "", true, "resource metadata")
+    end
     Equal(core.AddonCatalog[1].title, english and "Boss Tracker" or "首领追踪", "catalog")
     Equal(core.UITheme.StatusText.error, english and "Error" or "错误", "status labels")
     Equal(core.AccountView._internal.SORT_LABELS.name, english and "Character name" or "角色名称", "captured label table")

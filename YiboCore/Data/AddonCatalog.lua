@@ -6,6 +6,7 @@ Core.AddonCatalog = Core.Locale:Bind(function()
     local addons = {
     {
         name = "YiboAltoBoss",
+        accountPageID = { Mists = "alto-boss", Forever = "alto-custom" },
         supportedTargets = { Mists = true, Forever = true },
         title = Core:Text("CORE.BOSS_TRACKER"),
         relation = "core-child",
@@ -15,6 +16,7 @@ Core.AddonCatalog = Core.Locale:Bind(function()
     },
     {
         name = "YiboBuilds",
+        accountPageID = "builds",
         supportedTargets = { Mists = true, Forever = true },
         title = Core:Text("CORE.CHARACTER_BUILDS"),
         relation = "core-child",
@@ -24,6 +26,7 @@ Core.AddonCatalog = Core.Locale:Bind(function()
     },
     {
         name = "YiboCurrency",
+        accountPageID = "currency",
         supportedTargets = { Mists = true, Forever = true },
         title = Core:Text("CORE.CURRENCY_MANAGER"),
         relation = "core-child",
@@ -33,6 +36,7 @@ Core.AddonCatalog = Core.Locale:Bind(function()
     },
     {
         name = "YiboCrafting",
+        accountPageID = "crafting",
         supportedTargets = { Mists = true, Forever = true },
         title = Core:Text("CORE.CRAFTING"),
         relation = "core-child",
@@ -42,6 +46,7 @@ Core.AddonCatalog = Core.Locale:Bind(function()
     },
     {
         name = "YiboLegacy",
+        accountPageID = "legacy",
         supportedTargets = { Forever = true },
         title = Core:Text("CORE.LEGACY_PROGRESS"),
         relation = "core-child",
@@ -51,6 +56,7 @@ Core.AddonCatalog = Core.Locale:Bind(function()
     },
     {
         name = "YiboLegendary",
+        accountPageID = "legendary",
         supportedTargets = { Mists = true },
         title = Core:Text("CORE.LEGENDARY_PATHS"),
         relation = "core-child",
@@ -71,6 +77,7 @@ Core.AddonCatalog = Core.Locale:Bind(function()
     },
     {
         name = "YiboTodo",
+        accountPageID = "todo",
         supportedTargets = { Mists = true },
         title = Core:Text("CORE.ACCOUNT_TO_DO"),
         relation = "core-child",
@@ -80,6 +87,7 @@ Core.AddonCatalog = Core.Locale:Bind(function()
     },
     {
         name = "YiboVault",
+        accountPageID = "vault-items",
         supportedTargets = { Mists = true, Forever = true },
         title = Core:Text("CORE.ITEM_OVERVIEW"),
         relation = "core-child",
@@ -89,6 +97,7 @@ Core.AddonCatalog = Core.Locale:Bind(function()
     },
     {
         name = "YiboMail",
+        accountPageID = "mail-inbox",
         supportedTargets = { Mists = true, Forever = true },
         title = Core:Text("CORE.MAIL_ASSISTANT"),
         relation = "core-child",
@@ -98,6 +107,7 @@ Core.AddonCatalog = Core.Locale:Bind(function()
     },
     {
         name = "YiboReputation",
+        accountPageID = "reputation",
         supportedTargets = { Mists = true, Forever = true },
         title = Core:Text("CORE.REPUTATION_PATHS"),
         relation = "core-child",
@@ -116,6 +126,7 @@ Core.AddonCatalog = Core.Locale:Bind(function()
     },
     {
         name = "YiboBeastPaths",
+        accountPageID = "yibo-beastpaths-offline-pets",
         supportedTargets = { Mists = true, Retail = true },
         title = Core:Text("CORE.BEAST_PATHS"),
         relation = "optional-core",
@@ -134,7 +145,7 @@ Core.AddonCatalog = Core.Locale:Bind(function()
     },
     }
     addons[#addons + 1] = {
-        name = "YiboTaskHub", supportedTargets = { Mists = true },
+        name = "YiboTaskHub", accountPageID = "taskhub", supportedTargets = { Mists = true },
         title = Core:Text("CORE.ACTION_HUB"), relation = "core-child",
         icon = "Interface\\AddOns\\YiboTaskHub\\Media\\YiboTaskHubIcon-128",
         description = Core:Text("CORE.TASK_HUB_SOURCE_TARGETS"),
@@ -151,6 +162,7 @@ Core.AddonCatalog = Core.Locale:Bind(function()
             if policy.titleKey then addon.title = Core:Text(policy.titleKey) end
             if policy.descriptionKey then addon.description = Core:Text(policy.descriptionKey) end
             addon.relation = policy.relation or addon.relation
+            if type(addon.accountPageID) == "table" then addon.accountPageID = addon.accountPageID[target.id] end
             if not Core.Client:ReadAddon(addon.installName or addon.name).installed then
                 addon.icon = "Interface\\AddOns\\YiboCore\\Media\\YiboCoreIcon"
             end

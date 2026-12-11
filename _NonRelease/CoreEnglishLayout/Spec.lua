@@ -107,17 +107,25 @@ for _, target in ipairs({ 'Forever', 'Mists', 'Retail' }) do
         local current = core.Characters:GetCurrent()
         local nameWidth = theme:GetCompactColumnWidth(core:Text('CORE.CHARACTER'),
             { core.Characters:DisplayName(current, { realmMode = 'full' }) })
-        local levelWidth = theme:GetCompactColumnWidth(core:Text('CORE.LEVEL'), { tostring(current.level) })
-        Check(archive.listHeader.dynamicCells[1]:GetWidth() == nameWidth, 'archive sizes the identity column to the visible name')
+        local levelWidth = theme:GetCompactColumnWidth(core:Text('CORE.LEVEL'), { tostring(current.level) }, nil, theme.Font.body + 1)
+        -- The identity column is sized to the visible name but capped at a share of the
+        -- paged budget (GetPagedArchiveColumns); a realm-qualified name (Mists) can
+        -- exceed it. Read the share from source instead of freezing a width.
+        local archiveSource = assert(io.open('YiboCore/UI/AccountPages/CharacterArchive.lua')):read('*a')
+        local identityShare = tonumber(archiveSource:match('local fixed = identity and math%.min%(widths%[identity%], math%.max%(1, math%.floor%(budget %* ([%d%.]+)%)%)%)'))
+        Check(identityShare and identityShare > 0 and identityShare < 1, 'archive identity share is read from source')
+        local identityWidth = archive.listHeader.dynamicCells[1]:GetWidth()
+        Check(identityWidth == nameWidth or (identityWidth < nameWidth and identityWidth <= budget * identityShare),
+            'archive sizes the identity column to the visible name, capped by the identity share')
         Check(archive.listHeader.dynamicCells[2]:GetWidth() == levelWidth, 'numeric field keeps its content width on a wide page')
-        Check(archive.rows[1].dynamicCells[1]:GetWidth() == nameWidth
+        Check(archive.rows[1].dynamicCells[1]:GetWidth() == identityWidth
             and archive.rows[1].dynamicCells[2]:GetWidth() == levelWidth, 'archive headers and rows share the measured widths')
         env.wipe(fieldSettings)
         view:RefreshPage(); flush()
         local navWidth = frame.nav:GetWidth()
         local count = 0
         for _, button in ipairs(frame.navButtons) do if button:IsShown() then count = count + 1 end end
-        Check(count == 20 and frame.navButtons[1].pageID == 'overview', 'main navigation retains every page and starts at overview')
+        Check(count >= 20 and frame.navButtons[1].pageID == 'overview', 'main navigation retains every page and starts at overview')
         Check(frame.navScroll.contentHeight > frame:GetHeight() - theme.Geometry.titleBar, 'navigation can scroll past one screen')
         Check(frame.navButtons[count].pageID == 'about', 'about remains last navigation item')
 
@@ -166,11 +174,21 @@ for _, target in ipairs({ 'Forever', 'Mists', 'Retail' }) do
         Check(view:GoBack() and view.activePageID == 'characters', 'programmatic history skips settings')
         firstIcon:Fire('OnClick')
         for n = 8, 16 do settings.pages['layout.' .. n] = false end
+        local discoveryVisibility = {}
+        for _, addon in ipairs(core.AddonCatalog) do
+            if addon.accountPageID and not view._pages[addon.accountPageID] then
+                discoveryVisibility[addon.accountPageID] = settings.pages[addon.accountPageID] == nil and 'unset' or settings.pages[addon.accountPageID]
+                settings.pages[addon.accountPageID] = false
+            end
+        end
         view:RefreshPage()
         local _, compactX, compactY = secondIcon:GetPoint(1)
         Check(firstX == compactX and firstY > compactY, 'a list that fits reflows to one column')
         Check(frame.instances.overview:GetParent() == frame.content, 'collapsed navigation keeps the page in the normal content host')
         for n = 8, 16 do settings.pages['layout.' .. n] = nil end
+        for id, value in pairs(discoveryVisibility) do
+            if value == 'unset' then settings.pages[id] = nil else settings.pages[id] = value end
+        end
         frame.navToggle:Fire("OnClick")
         Fixed('expand keeps the outer shell size')
         Check(frame.nav:GetWidth() == navWidth and frame.navHeadings[1]:IsShown()
@@ -215,8 +233,12 @@ for _, target in ipairs({ 'Forever', 'Mists', 'Retail' }) do
         Check(frame.columnPagerFooter:IsShown() and paged.surfaceHeight == pagedHeight,
             'bringing back the pager restores the previous data height')
 
-        for _, section in ipairs({ 'general', 'core', 'sorting', 'bar', 'display' }) do
+        -- settings-workbench:2 pages plus the legacy IDs that alias onto them.
+        for _, section in ipairs({ 'general', 'window', 'roster', 'ordering', 'entries', 'fields', 'bar',
+            'core', 'sorting', 'filters', 'display' }) do
+            local previousTarget = view:NormalizeSettingsTarget(view.settingsTargetPageID or '')
             view:ShowSettings(section)
+            local changedTarget = previousTarget ~= view:NormalizeSettingsTarget(section)
             view:ShowPage('settings'); flush()
             Fixed('settings share the same shell')
             Check(not frame.columnPagerFooter:IsShown(), 'settings hide the previous page pager')
@@ -226,14 +248,22 @@ for _, target in ipairs({ 'Forever', 'Mists', 'Retail' }) do
             Check(top == -(theme.Geometry.mainInset + theme.Size.standard + theme.Space.xs), 'settings viewport follows the single heading row')
             Check(not frame.sortButton:IsShown() and frame.controls:GetWidth() == frame.settingsButton:GetWidth() + frame.close:GetWidth() + 6,
                 'hidden sort button releases its header space')
-            Check(page.scroll:GetVerticalScroll() == 0, 'new settings section starts at its heading')
+            Check(not changedTarget or page.scroll:GetVerticalScroll() == 0, 'new settings section starts at its heading')
+            Check(view:IsCoreSettingsTarget(section), 'legacy and current Core settings IDs resolve to a Core page: ' .. section)
             page.scroll:SetVerticalScroll(60)
             Check(frame.nav:GetWidth() == navWidth, 'switching navigation groups keeps the left divider fixed')
         end
         view:ShowPage('about'); flush()
         local about = frame.instances.about
-        local expectedCount = ({ Mists = 14, Forever = 9, Retail = 1 })[target]
-        Check(#about.addonRows == expectedCount, 'About lists every supported project for the current target')
+        -- Expected list = target display policy (<Target>/Metadata.lua target.addons)
+        -- ∩ catalog supportedTargets read from Data/AddonCatalog.lua source, so a
+        -- newly adapted addon updates the expectation instead of a frozen count.
+        local policies, expectedCount = core._private.target.addons or {}, 0
+        local source = assert(io.open('YiboCore/Data/AddonCatalog.lua')):read('*a')
+        for name, targets in source:gmatch('name = "([%w_]+)".-supportedTargets = (%b{})') do
+            if policies[name] and targets:find('%f[%w]' .. target .. ' = true') then expectedCount = expectedCount + 1 end
+        end
+        Check(expectedCount > 0 and #about.addonRows == expectedCount, 'About lists every supported project for the current target')
         Check(about.hero.title:GetText():find(core:GetVersion(), 1, true)
             and about.hero.metadata:GetText():find(core:Text('CORE.ABOUT_TARGET_' .. target:upper()), 1, true),
             'About shows the running version and localized client target')
@@ -271,8 +301,15 @@ for _, target in ipairs({ 'Forever', 'Mists', 'Retail' }) do
             local point, _, relative, x, y = frame:GetPoint(1)
             return point == 'TOPLEFT' and relative == 'TOPLEFT' and x == anchorX and y == anchorY
         end
-        view:ShowSettings('core')
-        local widthInput = frame.instances.settings.rows[1].input
+        local function SettingRow(key)
+            for _, row in ipairs(frame.instances.settings.rows) do
+                if row.settingKey == key and row:IsShown() then return row end
+            end
+        end
+        view:ShowSettings('window')
+        local widthRow = SettingRow('window.width')
+        Check(widthRow, 'window page exposes the width input')
+        local widthInput = widthRow.input
         widthInput:SetFocus()
         widthInput:InputText('960')
         view:RefreshPage()
@@ -283,7 +320,7 @@ for _, target in ipairs({ 'Forever', 'Mists', 'Retail' }) do
         Check(not view:SetWindowDimension('width', '5000') and SizeIs(960, 600), 'invalid sizes are rejected')
         view:ShowPage('layout.1')
         view:ShowSettings('display')
-        view:ShowSettings('core')
+        view:ShowSettings('window')
         view:RefreshPage()
         Check(SizeIs(960, 600) and SameAnchor() and frame.nav:GetWidth() == navWidth,
             'page and settings refreshes keep size, anchor, and navigation width')
