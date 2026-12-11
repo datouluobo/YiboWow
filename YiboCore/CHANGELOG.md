@@ -1,5 +1,11 @@
 # YiboCore 更新日志
 
+## 1.26.4（MoP）· API15 — 2026-12-12
+
+- 提供 `charts:1` 公共图表能力，包括统一图表配色和六种图表控件。
+
+English: Adds the shared `charts:1` capability, including chart colors and six chart widgets.
+
 ## 0.16.4（无限服）· API15 — 2026-12-12
 
 - 提供 `charts:1` 公共图表能力，供幻化助手的总览和角色页使用。

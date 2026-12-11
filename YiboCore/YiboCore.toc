@@ -1,7 +1,7 @@
 ## Interface: 50504, 16001, 120105
-## Title: |cff20e070[Yibo]|r YiboCore
-## Title-zhCN: |cff20e070[Yibo]|r 多角色总管
-## Title-zhTW: |cff20e070[Yibo]|r 多角色總管
-## Version: 1.26.3
+## Title: |cff20e070[Yibo]|r YiboCore - Character Hub
+## Title-zhCN: |cff20e070[Yibo]|r YiboCore - 角色中枢
+## Title-zhTW: |cff20e070[Yibo]|r YiboCore - 角色中樞
+## Version: 1.26.4
 ## X-Yibo-Target: Hint
 Common\TocHint.lua

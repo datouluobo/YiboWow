@@ -167,7 +167,7 @@
                     CurseForgeFlavor = 'mists'
                     CurseForgeVersionNames = @('5.5.4')
                     LuaVersion = '5.1'
-                    ValidationState = 'mists-1.26.3-discovery-offline-pass-client-pending-20261211'
+                    ValidationState = 'mists-1.26.4-charts-client-pending-20261212'
                 }
                 Forever = @{
                     SourceToc = 'YiboCore_Forever.toc'
