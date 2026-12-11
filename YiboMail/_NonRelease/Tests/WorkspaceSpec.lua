@@ -184,7 +184,8 @@ assert(#risk:GetMails(context, { kind = "returned" }) == 1 and risk:MailDetail({
 assert(Addon.ViewModel:Expiry(Mail("", {}, 0)) == "期限未知")
 local history = Addon.HistoryModel:Query(context, { days = 90 })
 assert(#history == 3 and history[1].character.id == "C" and history[1].result == "已发送 · 在途")
-assert(Addon.HistoryModel:Content(history[1]):find("整封COD", 1, true))
+-- Expected wording comes from the locale resource (UI.TEXT_0356), not a frozen copy of the text.
+assert(Addon.HistoryModel:Content(history[1]):find(Addon:T("UI.TEXT_0356"), 1, true), "whole-mail COD history uses the localized COD label")
 local actual = Addon.HistoryModel:Query(context, { kind = "collected", search = "100" })
 assert(#actual == 1 and actual[1].items[1].quantity == 1, "Actual collection must not repeat the original whole mail")
 assert(#Addon.HistoryModel:Query(context, { kind = "collected", search = "900" }) == 0)
@@ -248,12 +249,15 @@ Click(root.ownerRows[3]); assert(inbox.character == "A" and root.total == 2 and 
 Click(root.items); assert(root.total == 2)
 assert(not root.tableHeader:IsShown() and root.tiles[1].count:GetText() == "11" and root.tiles[1]:GetWidth() == 42)
 root.tiles[1]:Fire("OnEnter")
+-- Source-line labels come from the locale resources the tooltip itself uses (UI.TEXT_0608 / UI.TEXT_0005).
+local mailboxLabel = Addon:T("UI.TEXT_0608")
+local senderLabel = (Addon:T("UI.TEXT_0005"):gsub("^[%s·]+", ""))
 local sourceLines = {}
 for _, line in ipairs(GameTooltip.lines) do
-    if line.text and line.text:find("发件人：", 1, true) then sourceLines[#sourceLines + 1] = line end
+    if line.text and line.text:find(senderLabel, 1, true) then sourceLines[#sourceLines + 1] = line end
 end
 assert(GameTooltip.link == "item:100" and #sourceLines == 3)
-assert(sourceLines[1].text:find("邮箱：", 1, true) and sourceLines[1].text:find("Alpha", 1, true) and sourceLines[1].text:find("发件人：Sender", 1, true))
+assert(sourceLines[1].text:find(mailboxLabel, 1, true) and sourceLines[1].text:find("Alpha", 1, true) and sourceLines[1].text:find(senderLabel .. "Sender", 1, true))
 assert(sourceLines[1].text:find("×2", 1, true) and sourceLines[2].text:find("×4", 1, true) and sourceLines[3].text:find("×5", 1, true))
 for _, line in ipairs(sourceLines) do
     assert(line.wrap == false and not line.text:find("\n", 1, true), "Each source must occupy a single line")
@@ -264,7 +268,7 @@ local sameNameLines = Addon.CacheUI:AttachmentTooltip(sameNameGroup)
 assert(sameNameLines[4]:find("One", 1, true) and sameNameLines[5]:find("Two", 1, true), "Sources retain each mailbox's realm even with identical display names")
 root.tiles[2]:Fire("OnEnter")
 local sourceCount = 0
-for _, line in ipairs(GameTooltip.lines) do if line.text and line.text:find("发件人：", 1, true) then sourceCount = sourceCount + 1 end end
+for _, line in ipairs(GameTooltip.lines) do if line.text and line.text:find(senderLabel, 1, true) then sourceCount = sourceCount + 1 end end
 assert(sourceCount == 1, "Pooled item tooltips must clear the previous item's sources")
 Click(root.tiles[1]); assert(inbox.detail.type == "item")
 Click(root.detailRows[2]); assert(inbox.detail.type == "mail" and inbox.detailReturn.type == "item")

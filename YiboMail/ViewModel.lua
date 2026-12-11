@@ -165,22 +165,24 @@ function View:GetMails(context, options)
 end
 function View:GetGroupsFromEntries(entries, options)
     local groups, result = {}, {}
+    local separate = options and options.attachmentView == "separate"
     for _, entry in ipairs(entries or {}) do
         if (tonumber(entry.mail.money) or 0) > 0 and (tonumber(entry.mail.cod) or 0) == 0 then
-            local group = groups.money
+            local identity = separate and self:ActionID(entry.character.id, entry.key, "money") or "money"
+            local group = groups[identity]
             if not group then
-                group = { id = "money", money = true, item = { name = Addon:T("UI.TEXT_0617"), texture = "Interface\\Icons\\INV_Misc_Coin_01" },
-                    quantity = 0, sources = {}, expiresAtEstimate = entry.mail.expiresAtEstimate }
-                groups.money = group; result[#result + 1] = group
+                group = { id = identity, money = true, item = { name = Addon:T("UI.TEXT_0617"), texture = "Interface\\Icons\\INV_Misc_Coin_01" },
+                    quantity = 0, sources = {}, expiresAtEstimate = entry.mail.expiresAtEstimate, separate = separate }
+                groups[identity] = group; result[#result + 1] = group
             end
             group.quantity = group.quantity + entry.mail.money
             group.expiresAtEstimate = math.min(group.expiresAtEstimate or math.huge, entry.mail.expiresAtEstimate or math.huge)
             group.sources[#group.sources + 1] = { entry = entry, money = entry.mail.money }
         end
         for _, item in ipairs(entry.mail.attachments) do
-            local identity = item.variantKey
+            local identity = separate and self:ActionID(entry.character.id, entry.key, item.attachmentIndex) or item.variantKey
             if not groups[identity] then
-                groups[identity] = { id = identity, item = item, quantity = 0, sources = {}, expiresAtEstimate = entry.mail.expiresAtEstimate }
+                groups[identity] = { id = identity, item = item, quantity = 0, sources = {}, expiresAtEstimate = entry.mail.expiresAtEstimate, separate = separate }
                 result[#result + 1] = groups[identity]
             end
             local group = groups[identity]; group.quantity = group.quantity + item.quantity
@@ -188,7 +190,7 @@ function View:GetGroupsFromEntries(entries, options)
             group.sources[#group.sources + 1] = { entry = entry, item = item }
         end
     end
-    if not options or options.sort ~= "inbox" then
+    if not separate and (not options or options.sort ~= "inbox") then
         table.sort(result, function(a, b)
             if a.expiresAtEstimate ~= b.expiresAtEstimate then return a.expiresAtEstimate < b.expiresAtEstimate end
             return tostring(a.id) < tostring(b.id)

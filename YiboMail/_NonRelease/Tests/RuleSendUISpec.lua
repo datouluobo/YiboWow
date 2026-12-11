@@ -99,6 +99,7 @@ A.NativeUI:Install(); A.NativeUI:Install()
 assert(not A.NativeUI.installed and A.NativeUI.waitingForMailbox and showHooks == 1 and not U.root)
 MailFrame.shown = true
 MailFrame.numTabs, MailFrame.selectedTab = 2, 1
+A.Compose:WriteDraftFields({ recipient = '', subject = '', body = '' })
 U:Install(); U:Open(); assert(U.active and U.root:IsShown() and not SendMailMailButton:IsShown())
 assert(MailFrame.numTabs == 2 and MailFrame.selectedTab == 1 and secureCalls == 1)
 local savedTarget, savedNativeRecipient, savedMatch, savedState = A.Target, A.Compose.NativeRecipient, C.match, C.state
@@ -129,77 +130,80 @@ C.scope = savedScope
 A.Compose:WriteDraftFields(draft)
 U:SetActive(false)
 A.Target, A.Compose.NativeRecipient, C.match, C.state = savedTarget, savedNativeRecipient, savedMatch, savedState
-U:SetActive(false); assert(not U.root:IsShown() and SendMailMailButton:IsShown())
--- Exercise every directed transition, including native page 2's early return.
+U:SetActive(false); assert(not U.root:IsShown() and U.action:IsShown() and not SendMailMailButton:IsShown())
 local N, oldRefreshInbox = A.NativeUI, A.NativeUI.RefreshInbox
 N.inbox = { mode = 'mail', scroll = CreateFrame('Frame'), filter = { menu = CreateFrame('Frame') }, menu = { menu = CreateFrame('Frame') } }
 N.RefreshInbox = function() end
 local nativeChanges = 0
+N.activePage = 1
 InboxFrame:Show(); SendMailFrame:Hide()
-SendMailNameEditBox:SetText('Draft-Realm'); SendMailSubjectEditBox:SetText('Draft subject')
 function MailFrameTab_OnClick(_, page)
     if MailFrame.selectedTab == page then return end
     nativeChanges = nativeChanges + 1
     MailFrame.selectedTab = page
     InboxFrame:SetShown(page == 1); SendMailFrame:SetShown(page == 2)
 end
-local tabs = { 'mail', 'items', 'send', 'rules' }
-local labels = { '收件箱', '附件箱', '发件箱', '规则寄' }
+local tabs = { 'mail', 'items', 'send' }
+local labels = { '收件箱', '附件箱', '寄件' }
 local function ClickTab(key)
     local tab = N.mailboxTabs[key]; tab:GetScript('OnClick')(tab)
 end
+local function ClickMode(key)
+    local tab = N.send.modeTabs.buttons[key]; tab:GetScript('OnClick')(tab)
+end
 for index, key in ipairs(tabs) do
     local tab = N.mailboxTabs[key]
-    assert(tab:GetWidth() == (MailFrame:GetWidth() - 6) / 4 and tab:GetHeight() == A.Core.UITheme.Size.compact and tab.kind == 'secondary')
+    assert(tab:GetWidth() == (MailFrame:GetWidth() - 4) / 3 and tab:GetHeight() == A.Core.UITheme.Size.compact and tab.kind == 'secondary')
     assert(tab.label:GetText() == labels[index])
     assert(tab.points[1][2] == MailFrame and tab.points[1][3] == 'BOTTOMLEFT')
     assert(tab.points[1][4] == (index - 1) * (tab:GetWidth() + 2) and tab.points[1][5] == 0)
 end
 local originalMailboxWidth = MailFrame:GetWidth()
 MailFrame:SetWidth(412); MailFrame.hooks.OnSizeChanged(MailFrame)
-assert(N.mailboxTabs.rules.points[1][4] + N.mailboxTabs.rules:GetWidth() == 412)
-assert(N.mailboxTabs.mail.points[1][4] == 0)
+assert(N.mailboxTabs.send.points[1][4] + N.mailboxTabs.send:GetWidth() == 412)
 MailFrame:SetWidth(originalMailboxWidth); N:LayoutMailboxTabs()
 assert(not MailFrameTab1:IsShown() and not MailFrameTab2:IsShown())
-N:InstallMailboxTabs(); assert(N.mailboxTabs.rules == U.tab)
+N:InstallMailboxTabs(); assert(not N.mailboxTabs.rules and N.send.modeTabs.buttons.rules == U.tab)
+A.db.settings.inbox.composeMode = 'manual'
 for _, from in ipairs(tabs) do
     for _, to in ipairs(tabs) do
         ClickTab(from)
-        local previousChanges = nativeChanges
         ClickTab(to)
-        local page = (to == 'send' or to == 'rules') and 2 or 1
+        local page = to == 'send' and 2 or 1
         assert(N.activePage == page and MailFrame.selectedTab == page)
-        assert(U.active == (to == 'rules') and U.root:IsShown() == (to == 'rules'))
-        assert(N.send.recipientField.shown and N.send.subjectField.shown == (to ~= 'rules'))
-        assert(SendMailNameEditBox.shown == (to ~= 'rules') and SendMailSubjectEditBox.shown == (to ~= 'rules'))
-        assert(MailEditBox.shown == (to ~= 'rules') and not MailEditBoxScrollBar.shown)
-        assert(modernBody.shown == (to ~= 'rules'))
-        assert(SendMailNameEditBox:GetText() == 'Draft-Realm' and SendMailSubjectEditBox:GetText() == 'Draft subject')
-        assert(N.send.favoritesPanel:GetHeight() == MailFrame:GetHeight())
-        assert(U.status:GetHeight() == 20 and U.action:GetHeight() == A.Core.UITheme.Size.compact)
-        assert(U.recipient.shown == (to == 'rules'))
-        assert(N.mailboxTabs[to].indicator.shown)
-        assert(SendMailMailButton:IsShown() == (to == 'send'))
+        assert(N.mailboxTabs[to].indicator.shown and not SendMailMailButton:IsShown())
         assert(InboxFrame:IsShown() == (page == 1) and SendMailFrame:IsShown() == (page == 2))
-        if to == 'mail' or to == 'items' then assert(N.inbox.mode == to) end
+        assert(U.action:IsShown() == (page == 2))
         for _, key in ipairs(tabs) do assert(N.mailboxTabs[key].state == (key == to and 'selected' or 'default')) end
-        if from == 'rules' and to == 'send' then assert(nativeChanges == previousChanges) end
     end
 end
 N:SelectMailboxTab('items'); N:SelectMailboxTab('send'); N:SelectMailboxTab('items')
 N:RestoreBrowsePage(); assert(N.inbox.mode == 'items' and N.mailboxTabs.items.state == 'selected')
 N:SelectMailboxTab('send'); assert(not MailEditBoxScrollBar:IsShown())
 bodyScrollRange = 120; N:RefreshBodyScrollBar(); assert(MailEditBoxScrollBar:IsShown())
-N:SelectMailboxTab('rules'); assert(not MailEditBoxScrollBar:IsShown())
-N:SelectMailboxTab('send'); assert(MailEditBoxScrollBar:IsShown())
+local pageChanges, action = nativeChanges, U.action
+ClickMode('rules')
+assert(U.active and SendMailSubjectEditBox:IsShown() and not MailEditBox:IsShown() and not MailEditBoxScrollBar:IsShown())
+assert(N.send.modeTabs.points[1][2] == N.send.subjectField and U.action == action and U.action:IsShown())
+ClickMode('manual')
+assert(not U.active and SendMailSubjectEditBox:IsShown() and MailEditBox:IsShown() and MailEditBoxScrollBar:IsShown())
+assert(nativeChanges == pageChanges and U.action == action and U.action:IsShown())
+SendMailNameEditBox:SetText('Draft-Realm'); SendMailSubjectEditBox:SetText('Draft subject'); modernBody:SetText('Draft body')
+ClickMode('rules'); ClickTab('items')
+assert(not U.active and N.mailboxTabs.send.state == 'selected' and nativeChanges == pageChanges)
+assert(SendMailNameEditBox:GetText() == 'Draft-Realm' and SendMailSubjectEditBox:GetText() == 'Draft subject' and modernBody:GetText() == 'Draft body')
+A.Compose:WriteDraftFields({ recipient = '', subject = '', body = '' })
 bodyScrollRange = 0; N:RefreshBodyScrollBar(); assert(not MailEditBoxScrollBar:IsShown())
 N.inbox, N.RefreshInbox = nil, oldRefreshInbox
-print('PASS: four aligned navigation tabs; all 16 transitions; compose fields restored with intact drafts; full-height shortcuts; compact rule footer; attachment-page restoration')
+print('PASS: three mailbox tabs; shared inner modes, native page, subject, action and attachment geometry; conflicting navigation preserves the manual draft')
 local parent = CreateFrame('Frame', nil, UIParent); parent:SetWidth(900)
 local business, cache = CreateFrame('Frame', nil, parent), CreateFrame('Frame', nil, parent)
 local host = { availableHeight = 500 }; host.refreshPanel = function() return S:Host(parent, host, business, cache, parent:GetWidth(), 376) end
 assert(host.refreshPanel() == 420)
-S:OpenTab('rules'); assert(S.panel:IsShown() and not business:IsShown() and not cache:IsShown())
+assert(not S.panel)
+U:OpenSettings(nil, 'First-Realm')
+host.refreshPanel()
+assert(S.panel:IsShown() and not business:IsShown() and not cache:IsShown() and S.draft.recipient == 'First-Realm')
 S:Edit(); local p = S.panel
 p.item:SetValue('1'); p.item:Resolve('select'); assert(S.draft.itemID == 1)
 p.target:SetValue('First-Realm', true); p.save:GetScript('OnClick')(p.save)
@@ -405,11 +409,41 @@ function ClearCursor() held = false end
 function CursorHasItem() return held end
 A.Recipients:SetShortcut(1, 'First-Realm'); A.NativeUI:RefreshFavoriteButtons()
 local shortcut = A.NativeUI.send.favoriteButtons[1]
-U.active = true; Click(shortcut); assert(not held and A.confirmation)
+U.active = true
+local rulePlus = shortcut.rulePlus
+local rail = A.NativeUI.send.favoritesPanel
+local cursorUpdate = rail:GetScript('OnUpdate')
+assert(rulePlus:GetAlpha() == 0.55)
+cursorUpdate(rail)
+assert(rulePlus:GetAlpha() == 1 and rulePlus.state == 'default')
+rulePlus.hooks.OnEnter(rulePlus); assert(rulePlus.state == 'selected')
+rulePlus.hooks.OnLeave(rulePlus); assert(rulePlus.state == 'default' and rulePlus:GetAlpha() == 1)
+rulePlus.hooks.OnEnter(rulePlus); assert(rulePlus.state == 'selected')
+rulePlus.hooks.OnHide(rulePlus); assert(rulePlus.state == 'default')
+rulePlus.hooks.OnEnter(rulePlus)
+shortcut.rulePlus:GetScript('OnReceiveDrag')(shortcut.rulePlus)
+assert(not held and A.confirmation and rulePlus.state == 'default' and rulePlus:GetAlpha() == 0.55)
+cursorUpdate(rail)
+held = true; cursorUpdate(rail); assert(rulePlus:GetAlpha() == 1)
+held = false; cursorUpdate(rail); assert(rulePlus:GetAlpha() == 0.55)
+rulePlus.hooks.OnEnter(rulePlus); assert(rulePlus.state == 'default')
 A.confirmation.OnAccept()
 local found
 for _, rule in ipairs(A.SendRules:List()) do if rule.itemID == 2 then found = rule end end
 assert(found and found.recipient == 'First-Realm')
+local originalShowSettings = A.Core.AccountView.ShowSettings
+A.Core.AccountView.ShowSettings = function(_, page)
+    assert(page == 'mail-inbox')
+    host.refreshPanel()
+end
+S.dirty = nil
+for _, rulesActive in ipairs({ true, false }) do
+    U:SetActive(rulesActive)
+    local revision = A.db.sendRuleRevision
+    Click(shortcut.rulePlus)
+    assert(S.tab == 'rules' and not S.editID and S.draft.recipient == 'First-Realm' and A.db.sendRuleRevision == revision)
+end
+A.Core.AccountView.ShowSettings = originalShowSettings
 -- Native drop stages one exact cursor stack and attempts at most one send.
 A.Recipients:SetShortcut(1, 'Second-Other'); A.NativeUI:RefreshFavoriteButtons()
 U.active = false; held = true
@@ -418,7 +452,7 @@ local dropped, attempts = {}, 0
 A.Compose.GetAttachments = function() return dropped end
 function ClickSendMailItemButton() dropped = { { itemID = 2, quantity = 3, slot = 1 } }; held = false end
 SendMailMailButton:SetScript('OnClick', function() attempts = attempts + 1; A.Compose.pendingSend = { recipient = SendMailNameEditBox:GetText() } end)
-Click(shortcut)
+shortcut:GetScript('OnReceiveDrag')(shortcut)
 assert(attempts == 1 and dropped[1].quantity == 3 and A.Compose.pendingSend.recipient == 'Second-Other')
 held = true; Click(shortcut)
 assert(held and attempts == 1 and SendMailNameEditBox:GetText() == 'Second-Other', 'Rejected click placement must not fall through to ordinary shortcut sending')
@@ -518,7 +552,7 @@ SendMailAttachment1:SetScript('OnClick', slotClick); SendMailAttachment1:SetScri
 local slotItem = true
 local savedGetSendMailItem = GetSendMailItem
 GetSendMailItem = function(index) if slotItem and index == 1 then return 'Ore', 100, 12345, 20 end end
-N:SelectMailboxTab('send'); N:LayoutBasicSend()
+N:SelectMailboxTab('send'); U:SetActive(false); N:LayoutBasicSend()
 assert(parchment:GetAlpha() == 0 and sendDecoration:GetAlpha() == 0 and attachmentArt:GetAlpha() == 0)
 assert(not SendStationeryBackgroundLeft:IsShown() and not SendStationeryBackgroundRight:IsShown())
 assert(not SendMailMoneyInset:IsShown() and not SendMailMoneyBg:IsShown() and not SendMailMoneyFrame:IsShown())
@@ -530,9 +564,9 @@ assert(SendMailMoneyGold:GetText() == '1234' and SendMailMoneyGold.nativeBorder:
 assert(SendMailSendMoneyButton.yiboMailRadio.mark:IsShown() and not SendMailCODButton.yiboMailRadio.mark:IsShown())
 SendMailSendMoneyButton.checked, SendMailCODButton.checked = false, true
 N:LayoutSendMoney(); assert(SendMailCODButton.yiboMailRadio.mark:IsShown() and not SendMailSendMoneyButton.yiboMailRadio.mark:IsShown())
-N:SelectMailboxTab('rules'); assert(not MailEditBox.yiboMailBodySurface:IsShown() and not SendMailMoneyGold.yiboMailInput:IsShown())
+U:SetActive(true); assert(not MailEditBox.yiboMailBodySurface:IsShown() and not SendMailMoneyGold.yiboMailInput:IsShown())
 assert(skin:IsShown())
-N:SelectMailboxTab('send'); assert(MailEditBox.yiboMailBodySurface:IsShown() and SendMailMoneyGold:GetText() == '1234')
+U:SetActive(false); assert(MailEditBox.yiboMailBodySurface:IsShown() and SendMailMoneyGold:GetText() == '1234')
 slotItem = false; N:RefreshSend(); assert(not skin.icon:IsShown() and skin.count:GetText() == '' and SendMailAttachment1.yiboMailAttachment == skin)
 GetSendMailItem = savedGetSendMailItem
 print('PASS: unskinned compose art suppressed; themed body, attachment quantity/empty states, input values and radio state; native slot scripts retained; rule visibility and modal layering')
@@ -544,7 +578,7 @@ for index = 2, 16 do
     _G['SendMailAttachment' .. index]:SetShown(index <= 7)
 end
 for _, tab in ipairs({ 'send', 'rules', 'send' }) do
-    N:SelectMailboxTab(tab)
+    U:SetActive(tab == 'rules')
     for index = 1, 16 do
         local slot = _G['SendMailAttachment' .. index]
         assert(slot:IsShown() == (index <= 12))
@@ -560,8 +594,8 @@ for _, tab in ipairs({ 'send', 'rules', 'send' }) do
     N:RefreshSend()
     for index = 8, 12 do assert(_G['SendMailAttachment' .. index]:IsShown()) end
     local geometry = N:SendRegionLayout()
-    assert(SendMailMoney.points[1][5] == geometry.controlsBottom + A.Core.UITheme.Size.compact + 4 and geometry.controlsBottom > 42 + 2 * SendMailAttachment1:GetHeight() + 4)
-    assert(SendMailCODButton.points[1][5] == geometry.controlsBottom + 4)
+    assert(SendMailMoney.points[1][5] == geometry.controlsBottom + A.Core.UITheme.Size.compact + 24 and geometry.controlsBottom > 42 + 2 * SendMailAttachment1:GetHeight() + 4)
+    assert(SendMailCODButton.points[1][5] == geometry.controlsBottom + 24)
     assert(MailEditBox.points[2][2] == MailFrame and MailEditBox.points[2][5] > geometry.controlsBottom + A.Core.UITheme.Size.compact)
     if tab == 'rules' then
         assert(U.recipient:GetParent() == N.send.recipientField and U.recipient:GetWidth() == SendMailNameEditBox:GetWidth())
@@ -609,27 +643,27 @@ local showConfirmation, shownConfirmation = A.Core.ItemConfirmation.Show, nil
 A.Core.ItemConfirmation.Show = function(_, options) shownConfirmation = options; return {} end
 local revision = A.db.sendRuleRevision
 GetCursorInfo = function() return 'item', 502 end
-U:Drop({ address = 'Batch-Realm' })
+U:DropRule({ address = 'Batch-Realm' })
 assert(not shownConfirmation and A.db.sendRuleRevision == revision and C.notice:find('该规则已存在', 1, true))
-U:Drop({ address = 'Changed-Realm' })
+U:DropRule({ address = 'Changed-Realm' })
 assert(shownConfirmation and shownConfirmation.text:find('更新整条规则', 1, true) and A.db.sendRuleRevision == revision)
 shownConfirmation = nil
-U:Drop({ address = 'Foreign-Other' })
+U:DropRule({ address = 'Foreign-Other' })
 assert(not shownConfirmation and A.db.sendRuleRevision == revision and C.notice == A:T('UI.TEXT_0091'))
 -- A foreign existing rule must report the realm mismatch before duplicate lookup.
 local _, foreignRule = A.SendRules:Save({ kind = 'item', itemID = 502, recipient = 'Foreign-Other' })
 assert(foreignRule); revision = A.db.sendRuleRevision
-U:Drop({ address = 'Foreign-Other' })
+U:DropRule({ address = 'Foreign-Other' })
 assert(not shownConfirmation and A.db.sendRuleRevision == revision and C.notice == A:T('UI.TEXT_0091'))
 assert(A.db.sendRules[batchRule.id].recipient == 'Batch-Realm' and A.db.sendRules[foreignRule].recipient == 'Foreign-Other')
 local getCurrent = A.Core.Characters.GetCurrent
 A.Core.Characters.GetCurrent = function() return { id = 'a', name = 'A', realm = '' } end
-U:Drop({ address = 'Batch-Realm' })
+U:DropRule({ address = 'Batch-Realm' })
 assert(not shownConfirmation and A.db.sendRuleRevision == revision and C.notice == A:T('UI.TEXT_0281'))
 A.Core.Characters.GetCurrent = getCurrent
-U:Drop({ address = 'Batch-r e a l m' })
+U:DropRule({ address = 'Batch-r e a l m' })
 assert(not shownConfirmation and C.notice:find('该规则已存在', 1, true), 'Realm comparison ignores case and whitespace')
-U:Drop({ address = 'Changed-Realm' })
+U:DropRule({ address = 'Changed-Realm' })
 assert(shownConfirmation and shownConfirmation.IsCurrent())
 A.Core.Characters.GetCurrent = function() return { id = 'a', name = 'A', realm = 'Other' } end
 assert(not shownConfirmation.IsCurrent())
@@ -645,7 +679,7 @@ local ok, message = A.SendRules:Save({ kind = 'item', itemIDs = { 502 }, recipie
 assert(not ok and message:find('该规则已存在', 1, true))
 print('PASS: realm validation precedes duplicate lookup; cross-realm and missing-realm drops cannot mutate rules; normalized same-realm duplicates and confirmation realm recheck')
 
-N:SelectMailboxTab('rules')
+U:SetActive(true)
 SendMailNameEditBox:SetText('Batch-Realm'); C.notice = '请核对收件人和附件，再点击发送。'; U:Refresh()
 assert(U.recipient:IsShown() and U.recipient.value:GetText():find('Batch', 1, true) and U.status:GetText() == C.notice)
 assert(not U.recipient.value:GetText():find('Realm', 1, true), 'Same-realm recipient stays compact')
@@ -654,9 +688,9 @@ assert(U.recipient.value:GetText():find('Batch', 1, true) and U.status:GetText()
 SendMailNameEditBox:SetText(string.rep('LongTarget', 10) .. '-Other'); U:Refresh()
 assert(U.recipient.value:GetText():find('-Other', 1, true) and U.recipient:GetHeight() == A.Core.UITheme.Size.standard)
 assert(U.status.points[1][2] == MailFrame and U.status:GetWidth() == MailFrame:GetWidth() - 16 and SendMailAttachment9.points[1][5] == 42)
-assert(U.root.points[1][2] == N.send.recipientField and U.root.points[1][3] == 'BOTTOMLEFT', 'Rule list begins below the shared recipient field')
+assert(U.root.points[1][2] == N.send.modeTabs and U.root.points[1][3] == 'BOTTOMLEFT', 'Rule list begins below the shared recipient field')
 SendMailNameEditBox:SetText(''); U:Refresh(); assert(U.recipient.value:GetText() == '待装填')
-N:SelectMailboxTab('send'); assert(not U.recipient:IsShown() and SendMailAttachment9.points[1][5] == 42)
+U:SetActive(false); assert(not U.recipient:IsShown() and SendMailAttachment9.points[1][5] == 42)
 print('PASS: shared top recipient field with compose geometry, class/same-realm labels and full-address tooltip; full-width status; manage button in spare attachment row; empty draft and compose-tab lifecycle')
 
 local _, extraRule = A.SendRules:Save({ kind = 'item', itemID = 505, recipient = 'Batch-Realm' })
@@ -670,7 +704,7 @@ local bagItems = A.Compose.BagItems; A.Compose.BagItems = function() return A.Co
 dropped = {}; held = false
 SendMailFrameLockSendMail:Hide()
 C.packet, C.owned, C.skipped, C.state, C.scope = nil, nil, {}, 'idle', nil
-N:SelectMailboxTab('rules'); U.root.scroll:SetWidth(360); C:Scan(); U:Refresh()
+U:SetActive(true); U.root.scroll:SetWidth(360); C:Scan(); U:Refresh()
 local function GroupRow(address)
     for _, row in ipairs(U.root.rows) do if row:IsShown() and row.entry.recipient == address then return row end end
 end
@@ -700,6 +734,9 @@ C.Select = function(_, scope) selected = scope; return true end
 Click(group.items.itemButtons[1]); assert(selected.kind == 'recipient' and selected.value == A.Recipients:Key('Batch-Realm'))
 C.Select = select
 local groupedRevision = A.db.sendRuleRevision
+SendMailFrameLockSendMail:Hide(); SendMailCODButton.checked = false
+dropped = {}; held = false
+A.Compose:WriteDraftFields({ recipient = '', subject = '', body = '' })
 Click(group.skip); group = GroupRow('Batch-Realm')
 assert(C.skipped[batchRule.id] and C.skipped[extraRule] and not C.skipped[otherRule] and group.skip.label:GetText() == '恢复')
 assert(#C.match.items == 1 and A.db.sendRuleRevision == groupedRevision)
@@ -721,22 +758,28 @@ print('PASS: Core scrollbar gutter appears only for overflow; cards regain full 
 local savedInbox, savedRefreshInbox = N.inbox, N.RefreshInbox
 N.inbox = { mode = 'mail', scroll = CreateFrame('Frame'), filter = { menu = CreateFrame('Frame') }, menu = { menu = CreateFrame('Frame') } }
 N.RefreshInbox = function() end
-for _, tab in ipairs({ 'rules', 'send', 'items', 'mail' }) do
+SendMailFrameLockSendMail:Hide()
+dropped, held, A.Compose.pendingSend = {}, false, nil
+GetCursorInfo = function() end
+SendMailCODButton.checked = false
+A.Compose:WriteDraftFields({ recipient = '', subject = '', body = '' })
+C:OnEvent('MAIL_CLOSED')
+for _, state in ipairs({ 'rules', 'manual', 'items', 'mail' }) do
+    local tab = (state == 'rules' or state == 'manual') and 'send' or state
     N:SelectMailboxTab(tab)
+    if tab == 'send' then ClickMode(state) end
     assert(A.db.settings.inbox.tab == tab)
     local savedSettings = A.Copy(A.db.settings.inbox)
     MailFrame:Hide(); U:SetActive(false); N:RememberBrowsePage()
     C:OnEvent('MAIL_CLOSED'); assert(not next(C.skipped) and C.state == 'idle')
-    assert(A.db.settings.inbox.tab == tab, 'Closing the shared native send page retains the logical tab')
-    -- Reopen can show a native page before the deferred preference restore.
+    assert(A.db.settings.inbox.tab == tab)
     MailFrame:Show(); N.restorePagePending = true; N:RememberBrowsePage(1)
     assert(A.db.settings.inbox.tab == tab)
     N:RestoreBrowsePage()
-    assert(N.mailboxTabs[tab].state == 'selected' and U.active == (tab == 'rules'))
-    assert(U.recipient:IsShown() == (tab == 'rules') and SendMailMailButton:IsShown() == (tab == 'send'))
-    -- Reload discards runtime rule mode but keeps the SavedVariables snapshot.
+    assert(N.mailboxTabs[tab].state == 'selected' and U.active == (state == 'rules'))
+    assert(U.recipient:IsShown() == (state == 'rules') and not SendMailMailButton:IsShown())
     A.db.settings.inbox = savedSettings; U:SetActive(false); N.activePage = 1
-    N:RestoreBrowsePage(); assert(N.mailboxTabs[tab].state == 'selected' and U.active == (tab == 'rules'))
+    N:RestoreBrowsePage(); assert(N.mailboxTabs[tab].state == 'selected' and U.active == (state == 'rules'))
 end
 A.db.settings.inbox = { page = 2 }; N:RestoreBrowsePage(); assert(N.mailboxTabs.send.state == 'selected')
 A.db.settings.inbox = { page = 1, mode = 'items' }; N.inbox.mode = 'items'; N:RestoreBrowsePage(); assert(N.mailboxTabs.items.state == 'selected')
@@ -751,10 +794,11 @@ N:RestoreBrowsePageWhenShown(); assert(N.restorePagePending and deferredRestore 
 N:RememberBrowsePage(1); MailFrame:Hide(); deferredRestore()
 assert(not N.restorePagePending and A.db.settings.inbox.tab == 'rules' and not U.active)
 MailFrame:Show(); N:RestoreBrowsePageWhenShown(); deferredRestore()
-assert(U.active and N.mailboxTabs.rules.state == 'selected' and not N.restorePagePending)
+assert(U.active and N.mailboxTabs.send.state == 'selected' and not N.restorePagePending)
+assert(A.db.settings.inbox.tab == 'send' and A.db.settings.inbox.composeMode == 'rules')
 C_Timer = savedTimer
 N.inbox, N.RefreshInbox = savedInbox, savedRefreshInbox
-print('PASS: all four logical tabs persist across close/reopen and runtime reset; deferred initial/show restore ignores transient native pages and skips closed mailbox; old/invalid records and unavailable rule page restore safely')
+print('PASS: legacy rule tab maps to Send / Rules; both modes and all mailbox tabs persist across close and reload')
 
 local mailboxWidth, attachmentLimit = MailFrame:GetWidth(), ATTACHMENTS_MAX_SEND
 for _, width in ipairs({ 340, 412 }) do
@@ -762,7 +806,7 @@ for _, width in ipairs({ 340, 412 }) do
     N:SelectMailboxTab('send')
     local fieldWidth, fieldHeight = N.send.recipientField:GetWidth(), N.send.recipientField:GetHeight()
     local address = SendMailNameEditBox:GetText()
-    N:SelectMailboxTab('rules'); U:Refresh()
+    U:SetActive(true); U:Refresh()
     assert(N.send.recipientField:GetWidth() == fieldWidth and N.send.recipientField:GetHeight() == fieldHeight)
     assert(N.send.recipientField.points[1][4] == 8 and N.send.recipientField.points[1][5] == -6)
     assert(width - 8 - U.root.manage:GetWidth() >= SendMailAttachment12.points[1][4] + SendMailAttachment12:GetWidth())
@@ -775,7 +819,7 @@ for _, width in ipairs({ 340, 412 }) do
     assert(SendMailNameEditBox:GetText() == address)
 end
 ATTACHMENTS_MAX_SEND = 16; N:LayoutBasicSend()
-assert(U.root.manage.points[1][5] == N:SendRegionLayout().controlsBottom and U.status:GetWidth() == MailFrame:GetWidth() - 110)
+assert(U.root.manage.points[1][5] == N:SendRegionLayout().controlsBottom and U.status:GetWidth() == MailFrame:GetWidth() - 180)
 ATTACHMENTS_MAX_SEND = attachmentLimit; MailFrame:SetWidth(mailboxWidth); N:LayoutBasicSend()
 print('PASS: narrow/wide rule page retains exact compose recipient field; management control fits the spare row, opens Core rules and preserves draft; full attachment rows keep the control in available status space')
 
@@ -784,35 +828,90 @@ dropped, held, A.Compose.pendingSend = {}, false, nil
 SendMailCODButton.checked = false
 C:OnEvent('MAIL_CLOSED')
 SendMailSubjectEditBox:SetText(''); modernBody:SetText('')
-N:SelectMailboxTab('rules')
+U:SetActive(true)
 assert(not U.undo:IsEnabled())
-N:SelectMailboxTab('send')
 dropped = { { itemID = 2, quantity = 3, slot = 1 } }
-N:SelectMailboxTab('rules')
+U:Refresh()
 assert(U.undo:IsEnabled(), 'Manual attachments without rule ownership must allow undo')
+local manualRevision, manualScope = A.db.sendRuleRevision, C.scope
+local manualAttachment = dropped[1]
+local previousCursorInfo = GetCursorInfo
+GetCursorInfo = function() end
+for _, target in ipairs({ 'Mists', 'Forever' }) do
+    local before = attempts
+    A.Target = { id = target }
+    dofile('YiboMail/' .. target .. '/Compose.lua')
+    Click(shortcut)
+    local expected = target == 'Forever' and 'Second' or 'Second-Other'
+    assert(attempts == before + 1 and A.Compose.pendingSend.recipient == expected,
+        target .. ': one shortcut click sends already attached manual items to the clicked recipient (' ..
+        tostring(A.Compose.pendingSend and A.Compose.pendingSend.recipient or C.notice) .. ')')
+    assert(dropped[1] == manualAttachment and C.scope == manualScope and not C.owned and not C.packet
+        and A.db.sendRuleRevision == manualRevision and U.active)
+    Click(shortcut)
+    assert(attempts == before + 1 and dropped[1] == manualAttachment, 'A pending manual send prevents a second attempt')
+    A.Compose.pendingSend = nil
+end
+A.Target = savedTarget
+dofile('YiboMail/Mists/Compose.lua')
+GetCursorInfo = previousCursorInfo
+SendMailSubjectEditBox:SetText('')
+print('PASS: manual attachments on Rule Send bypass rule selection and send once through the native shortcut in both targets')
 local undoSlot = ClickSendMailItemButton
 ClickSendMailItemButton = function(_, clear) assert(clear); dropped = {} end
 Click(U.undo); assert(#dropped == 0 and not U.undo:IsEnabled())
+do
+    ClickMode('manual')
+    SendMailMailButton:SetEnabled(true)
+    U:RefreshManualAction()
+    local oldCopper = MoneyInputFrame_GetCopper
+    MoneyInputFrame_GetCopper = function() return 123456 end
+    SendMailCODButton.checked = true
+    A.Compose:WriteDraftFields({ recipient = 'First-Realm', subject = 'Manual subject', body = 'Manual body' })
+    dropped = { { itemID = 2, quantity = 3, slot = 1 } }
+    ClickMode('rules')
+    local draft = A.Compose:ReadDraftFields()
+    assert(not U.active and draft.subject == 'Manual subject' and draft.body == 'Manual body')
+    assert(draft.copper == 123456 and draft.cod and #dropped == 1 and U.status:GetText() == A:T('RULE.FINISH_MANUAL_DRAFT'))
+    local before = attempts
+    C:OnEvent('SECURE_TRANSFER_CONFIRM_SEND_MAIL')
+    Click(U.action); assert(attempts == before and A.Compose:ReadDraftFields().recipient == 'First-Realm')
+    C:OnEvent('SECURE_TRANSFER_CANCEL')
+    Click(U.action); Click(U.action)
+    assert(attempts == before + 1 and A.Compose.pendingSend.recipient == 'First-Realm')
+    assert(#dropped == 1 and A.Compose:ReadDraftFields().body == 'Manual body')
+    MoneyInputFrame_GetCopper = oldCopper
+    SendMailCODButton.checked = false
+    dropped, A.Compose.pendingSend = {}, nil
+    A.Compose:WriteDraftFields({ recipient = '', subject = '', body = '' })
+    ClickMode('rules')
+    assert(U.active)
+end
 dropped = { { itemID = 2, quantity = 3, slot = 1 } }
 C.state, C.owned, C.packet = 'ready', A.Copy(dropped), { { recipient = 'Batch-Realm', ruleID = batchRule.id, itemID = 2, quantity = 3 } }
 C.fingerprint = C:Fingerprint()
-N:SelectMailboxTab('send')
+ClickMode('manual')
+assert(U.active and C.state == 'ready' and C.notice == A:T('RULE.FINISH_LOADED_DRAFT'))
+local recipient, before = SendMailNameEditBox:GetText(), attempts
+Click(shortcut)
+assert(attempts == before and SendMailNameEditBox:GetText() == recipient and C.owned and #dropped == 1)
 dropped[1].quantity = 1
-N:SelectMailboxTab('rules')
+U:SetActive(true)
 assert(C.state == 'invalid' and U.undo:IsEnabled() and U.action:IsEnabled())
 Click(U.undo); assert(C.state == 'idle' and not C.owned and #dropped == 0)
 C.state, C.owned, C.packet = 'invalid', {}, { { recipient = 'Batch-Realm', ruleID = batchRule.id, itemID = 2, quantity = 3 } }
-N:SelectMailboxTab('send'); N:SelectMailboxTab('rules')
+U:SetActive(true)
 assert(C.state == 'idle' and not C.owned and not C.packet, 'Reentering with a cleared draft releases stale ownership: ' .. tostring(C.state) .. '/' .. tostring(C.owned) .. '/' .. tostring(C.packet))
 ClickSendMailItemButton = undoSlot
 print('PASS: real compose/rule transitions expose manual-attachment undo, detect changed stacks without events, and release stale cleared plans')
 
 -- English controls use their real label widths on the 340px native surface.
 A.Core.Locale.language = 'en'
-N:SelectMailboxTab('rules'); shownConfirmation = nil
+U:SetActive(true); shownConfirmation = nil
 A.Core.ItemConfirmation.Show = function(_, options) shownConfirmation = options; return {} end
 revision = A.db.sendRuleRevision
-U:Drop({ address = 'Foreign-Other' })
+GetCursorInfo = function() return 'item', 502 end
+U:DropRule({ address = 'Foreign-Other' })
 assert(not shownConfirmation and A.db.sendRuleRevision == revision and C.notice == 'Different realm; not available to this character')
 A.Core.ItemConfirmation.Show = showConfirmation
 MailFrame:SetWidth(340)
@@ -820,7 +919,7 @@ N.send.recipientField.label:SetText(A:T('UI.TEXT_0332'))
 N.send.subjectField.label:SetText(A:T('UI.TEXT_0100'))
 SendMailSendMoneyButton.Text = CreateFrame('Frame', nil, SendMailSendMoneyButton)
 SendMailCODButton.Text = CreateFrame('Frame', nil, SendMailCODButton)
-N:SelectMailboxTab('send'); N:LayoutBasicSend()
+N:SelectMailboxTab('send'); U:SetActive(false); N:LayoutBasicSend()
 local recipientField = N.send.recipientField
 assert(recipientField.label:GetWidth() >= A.Core.UITheme:MeasureText(A.Core.UITheme.Font.body, 'Recipient'))
 assert(SendMailNameEditBox.points[1][4] >= 8 + recipientField.label:GetWidth() + 8)
@@ -830,8 +929,13 @@ assert(codRadio.Text:GetText() == 'Cash on delivery', 'Retain the recognizable d
 assert(codRadio.points[1][4] >= sendRadio.points[1][4] + 18 + 4 + sendRadio.Text:GetWidth() + 8)
 assert(codRadio.points[1][4] + 18 + 4 + codRadio.Text:GetWidth() <= MailFrame:GetWidth() - 8)
 assert(SendMailMoney.points[1][5] >= codRadio.points[1][5] + codRadio:GetHeight() + 4)
-for id, key in pairs({ mail = 'UI.TEXT_0344', items = 'UI.TEXT_0635', send = 'UI.TEXT_0179', rules = 'MAILBOX.RULES' }) do
+for id, key in pairs({ mail = 'UI.TEXT_0344', items = 'UI.TEXT_0635', send = 'MAILBOX.SEND' }) do
     local tab = N.mailboxTabs[id]
+    tab:SetText(A:T(key))
+    assert(tab:GetWidth() >= A.Core.UITheme:MeasureText(A.Core.UITheme.Font.body, tab.label:GetText()) + 20)
+end
+for id, key in pairs({ rules = 'MAILBOX.RULES', manual = 'MAILBOX.MANUAL' }) do
+    local tab = N.send.modeTabs.buttons[id]
     tab:SetText(A:T(key))
     assert(tab:GetWidth() >= A.Core.UITheme:MeasureText(A.Core.UITheme.Font.body, tab.label:GetText()) + 20)
 end

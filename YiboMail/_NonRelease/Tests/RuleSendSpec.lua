@@ -57,6 +57,9 @@ A.FEATURES.account = false
 dofile('YiboMail/Recipients.lua'); dofile('YiboMail/Common/RecipientRuntime.lua'); A.Recipients:Initialize()
 dofile('YiboMail/Compose.lua'); dofile('YiboMail/Common/ComposeRuntime.lua'); dofile('YiboMail/'..target..'/Compose.lua'); dofile('YiboMail/SendRules.lua'); dofile('YiboMail/Common/RuleCategories.lua'); dofile('YiboMail/RuleSendController.lua')
 local R, C = A.SendRules, A.RuleSendController
+local function SelectRecipient(address)
+    return C:Select({ kind = 'recipient', value = A.Recipients:Key(address) })
+end
 R:Initialize(); assert(A.db.rules[9] and #R:List() == 1); R:Initialize(); assert(#R:List() == 1)
 local _, multi = R:Save({ kind = 'item', itemIDs = { 20, 21, 20 }, recipient = 'Multi-Realm' })
 assert(multi and #A.db.sendRules[multi].itemIDs == 2 and R:HasItem(A.db.sendRules[multi], 21))
@@ -113,18 +116,20 @@ A.Compose:Install()
 local beforeRuleClicks = A.Copy(bags)
 PickupContainerItem(0, 2); ClickSendMailItemButton(1)
 SendMailSubjectEditBox:SetText('manual attachment subject')
-local detach = ClickSendMailItemButton
-ClickSendMailItemButton = function() end
 assert(not C:Select({ kind = 'rule', value = category }) and #A.Compose:GetAttachments() == 1 and sends == 0)
-ClickSendMailItemButton = detach
+assert(SendMailSubjectEditBox:GetText() == 'manual attachment subject')
+assert(C:Undo()); SendMailSubjectEditBox:SetText('')
 local warehouseAddress = target == 'Forever' and 'Warehouse' or 'Warehouse-Realm'
 local smithAddress = target == 'Forever' and 'Smith' or 'Smith-Realm'
 assert(C:Select({ kind = 'rule', value = category }) and SendMailNameEditBox:GetText() == warehouseAddress)
 for _, attachment in ipairs(A.Compose:GetAttachments()) do assert(attachment.itemID ~= 2) end
 assert(C:Select({ kind = 'rule', value = item }) and C.state == 'ready' and sends == 0)
-SendMailSubjectEditBox:SetText('manually changed staged draft')
 assert(C:Select({ kind = 'rule', value = category }) and C.state == 'ready' and sends == 0)
+SendMailSubjectEditBox:SetText('Custom subject')
+C:OnEvent('MAIL_SEND_INFO_UPDATE')
+assert(C.state == 'ready' and SendMailNameEditBox:GetText() == warehouseAddress)
 assert(C:Select({ kind = 'rule', value = category }) and C.state == 'sending' and sends == 1)
+assert(A.Compose.pendingSend.subject == 'Custom subject' and A.Compose.pendingSend.recipient == warehouseAddress)
 assert(not C:Select({ kind = 'rule', value = category }) and sends == 1)
 attached = {}; SendMailSubjectEditBox:SetText('')
 A.Compose:OnEvent('MAIL_SEND_SUCCESS'); C:OnEvent('MAIL_SEND_SUCCESS')
@@ -132,34 +137,33 @@ A.Compose:OnEvent('MAIL_SEND_SUCCESS'); C:OnEvent('MAIL_SEND_SUCCESS')
 sends, histories = 0, {}
 bags = beforeRuleClicks
 C:OnEvent('MAIL_CLOSED')
-assert(C:Contact('Warehouse-Realm')); assert(C.state == 'ready' and #A.Compose:GetAttachments() == 2 and sends == 0)
+assert(SelectRecipient('Warehouse-Realm')); assert(C.state == 'ready' and #A.Compose:GetAttachments() == 2 and sends == 0)
 assert(SendMailNameEditBox:GetText() == warehouseAddress)
-assert(C:Contact('Warehouse-Realm')); assert(C.state == 'sending' and sends == 1)
-assert(not C:Primary() and not C:Contact('Smith-Realm') and sends == 1)
+assert(SelectRecipient('Warehouse-Realm')); assert(C.state == 'sending' and sends == 1)
+assert(not C:Primary() and not SelectRecipient('Smith-Realm') and sends == 1)
 attached = {}; SendMailSubjectEditBox:SetText('')
 A.Compose:OnEvent('MAIL_SEND_SUCCESS'); C:OnEvent('MAIL_SEND_SUCCESS')
 assert(#histories == 1 and histories[1].state == 'in-transit' and #histories[1].ruleIDs > 0)
 assert(C:Primary() and C.state == 'ready' and #A.Compose:GetAttachments() == 1 and sends == 1)
 -- Switching target stages that target, without sending the previous packet.
-assert(C:Contact('Smith-Realm')); assert(sends == 1 and SendMailNameEditBox:GetText() == smithAddress)
-local originalSubject = SendMailSubjectEditBox:GetText()
-SendMailSubjectEditBox:SetText('edited'); assert(not C:Send() and sends == 1)
+assert(SelectRecipient('Smith-Realm')); assert(sends == 1 and SendMailNameEditBox:GetText() == smithAddress)
+SendMailSubjectEditBox:SetText('edited')
 assert(C:Undo() and SendMailSubjectEditBox:GetText() == 'edited' and #A.Compose:GetAttachments() == 0)
 SendMailSubjectEditBox:SetText('')
 assert(C:Skip(item)); match = C:Scan(); assert(not match.byRule[item])
 assert(C:Skip(item, true)); assert(C.match.byRule[item])
 local warehouseKey = A.Recipients:Key('Warehouse-Realm')
 local quantityBeforeGroupSkip = C.match.groups[warehouseKey].quantity
-assert(C:Contact('Warehouse-Realm') and #A.Compose:GetAttachments() > 0)
+assert(SelectRecipient('Warehouse-Realm') and #A.Compose:GetAttachments() > 0)
 assert(C:Skip({ category, item }) and #A.Compose:GetAttachments() == 0)
 assert(C.skipped[category] and C.skipped[item] and not C.match.groups[warehouseKey] and C.match.byRule[herb])
 assert(C:Skip({ category, item }, true) and C.match.groups[warehouseKey].quantity == quantityBeforeGroupSkip)
 C.state = 'sending'; assert(not C:Skip({ category, item }) and not next(C.skipped)); C.state = 'idle'
 print('PASS: batch skip returns staged attachments once, excludes/restores selected rules and preserves other rules; sending guard prevents partial batch mutation')
-assert(not C:Contact('Nobody-Realm') and #A.Compose:GetAttachments() == 0 and sends == 1)
-assert(C:Contact('Smith-Realm')); assert(C:Send()); A.Compose:OnEvent('MAIL_FAILED'); C:OnEvent('MAIL_FAILED')
+assert(not SelectRecipient('Nobody-Realm') and #A.Compose:GetAttachments() == 0 and sends == 1)
+assert(SelectRecipient('Smith-Realm')); assert(C:Send()); A.Compose:OnEvent('MAIL_FAILED'); C:OnEvent('MAIL_FAILED')
 assert(C.state == 'invalid' and sends == 2); assert(not C:Primary() and sends == 2)
-assert(C:Undo()); assert(C:Contact('Smith-Realm')); assert(C:Send()); clock = clock + 16; C:Tick()
+assert(C:Undo()); assert(SelectRecipient('Smith-Realm')); assert(C:Send()); clock = clock + 16; C:Tick()
 assert(C.state == 'invalid' and not C:Primary() and sends == 3)
 A.Compose:OnEvent('MAIL_CLOSED'); C:OnEvent('MAIL_CLOSED'); assert(not next(C.skipped) and C.state == 'idle')
 -- Recipient gates affect matching without rewriting independent rule settings.
@@ -173,7 +177,7 @@ R:Initialize(); assert(not R:IsRecipientEnabled('Warehouse-Realm'))
 R:SetEnabled(category, false); R:SetRecipientEnabled('Warehouse-Realm', true)
 match = C:Scan(); assert(not match.byRule[category] and A.db.sendRules[category].enabled == false)
 R:SetEnabled(category, true); match = C:Scan(); assert(#match.items == 5)
-assert(C:Contact('Warehouse-Realm') and C.state == 'ready')
+assert(SelectRecipient('Warehouse-Realm') and C.state == 'ready')
 R:SetRecipientEnabled('Warehouse-Realm', false)
 assert(C.state == 'invalid' and not C:Send() and sends == 3, 'Master disable invalidates an already staged rule packet')
 print('PASS: recipient gate persists, filters matching, preserves disabled individual rules, and prevents sending stale staged packets')
@@ -200,7 +204,7 @@ assert(not A.db.sendBlacklist.senders.a and A.db.sendBlacklist.senders.renamed a
 assert(R:SetBlockedSender(current.id, false)); assert(#C:Scan().items == 5)
 current.id = 'a'
 C:Undo(); attached = {}; SendMailSubjectEditBox:SetText(''); modernBody:SetText('')
-assert(C:Contact('Warehouse-Realm') and C.state == 'ready')
+assert(SelectRecipient('Warehouse-Realm') and C.state == 'ready')
 R:SetBlockedSender(current.id, true)
 assert(C.state == 'invalid' and not C:Send() and sends == 3)
 R:SetBlockedSender(current.id, false)
@@ -219,7 +223,7 @@ assert(allianceRule and hordeRule)
 match = C:Scan(); assert(#match.items == 1 and match.byRule[allianceRule] and not match.byRule[hordeRule] and #match.conflicts == 0)
 current.faction = 'Horde'; match = C:Scan()
 assert(match.byRule[hordeRule] and not match.byRule[allianceRule])
-current.faction = 'Alliance'; assert(C:Contact('Smith-Realm') and C.state == 'ready')
+current.faction = 'Alliance'; assert(SelectRecipient('Smith-Realm') and C.state == 'ready')
 current.faction = 'Horde'; assert(not C:Send() and sends == 3 and C.state == 'invalid')
 assert(C:Undo()); current.faction = 'Alliance'
 assert(A.Recipients:SetFaction('Smith-Realm', 'Horde'))
@@ -274,7 +278,7 @@ current.realm, current.faction = 'Realm', 'Alliance'
 A.db.sendRules = {}; bags = { { id = 30, quantity = 2 } }
 assert(R:Save({ kind = 'item', itemID = 30, recipient = 'Local-Realm' }))
 assert(A.Recipients:SetFaction('Local-Realm', 'Alliance'))
-assert(C:Contact('Local-Realm') and C.state == 'ready')
+assert(SelectRecipient('Local-Realm') and C.state == 'ready')
 local beforeRealmChange = sends
 current.realm = 'Other'
 assert(not C:Send() and sends == beforeRealmChange, 'Server must be rechecked immediately before native send')
@@ -310,12 +314,12 @@ C:OnEvent('MAIL_CLOSED'); attached, cursor = {}, nil
 SendMailSubjectEditBox:SetText(''); SendMailBodyEditBox:SetText('')
 bags = { { id = 30, quantity = 2 }, { id = 31, quantity = 4 } }
 local recoverySends = sends
-assert(C:Contact('Local-Realm') and C.state == 'ready')
+assert(SelectRecipient('Local-Realm') and C.state == 'ready')
 PickupContainerItem(0, 2); ClickSendMailItemButton(2)
 C:OnEvent('MAIL_SEND_INFO_UPDATE')
 assert(C.state == 'invalid' and not C:Send() and sends == recoverySends)
 assert(C:Undo() and #A.Compose:GetAttachments() == 0 and not C.owned and C.state == 'idle')
-assert(C:Contact('Local-Realm') and C.state == 'ready')
+assert(SelectRecipient('Local-Realm') and C.state == 'ready')
 -- Returning to the rule page must detect edits even without an attachment event.
 SendMailNameEditBox:SetText('Other-Realm'); C:ReconcileDraft()
 assert(C.state == 'invalid' and sends == recoverySends)
@@ -325,7 +329,7 @@ PickupContainerItem(0, 1); ClickSendMailItemButton(1)
 assert(not C.owned and C:Undo() and #A.Compose:GetAttachments() == 0)
 assert(SendMailSubjectEditBox:GetText() == 'my subject' and SendMailBodyEditBox:GetText() == 'my body')
 SendMailSubjectEditBox:SetText(''); SendMailBodyEditBox:SetText('')
-assert(C:Contact('Local-Realm'))
+assert(SelectRecipient('Local-Realm'))
 ClickSendMailItemButton(1, true); SendMailSubjectEditBox:SetText('')
 C:OnEvent('MAIL_SEND_INFO_UPDATE')
 assert(C.state == 'idle' and not C.owned and not C.packet and not C.fingerprint)
@@ -335,7 +339,7 @@ ClickSendMailItemButton = function() end
 assert(not C:Undo() and #A.Compose:GetAttachments() == 1 and C.owned)
 ClickSendMailItemButton = blockedDetach
 assert(C:Undo() and #A.Compose:GetAttachments() == 0)
-assert(C:Contact('Local-Realm'))
+assert(SelectRecipient('Local-Realm'))
 -- A player can send a staged packet from compose instead of the rule button.
 attached = {}; SendMailSubjectEditBox:SetText('')
 C:OnEvent('MAIL_SEND_SUCCESS')
@@ -345,7 +349,7 @@ print('PASS: edited attachments recover through undo; page-entry reconciliation;
 
 C:OnEvent('MAIL_CLOSED'); attached = {}; bags = { { id = 30, quantity = 2 } }
 SendMailNameEditBox:SetText(''); SendMailSubjectEditBox:SetText(''); SendMailBodyEditBox:SetText('')
-assert(C:Contact('Local-Realm') and C.state == 'ready')
+assert(SelectRecipient('Local-Realm') and C.state == 'ready')
 local deletedID, deletionSends = C.packet[1].ruleID, sends
 assert(R:Delete(deletedID))
 assert(C.state == 'invalid' and not C.match.byRule[deletedID] and #C.match.items == 0)
@@ -366,7 +370,7 @@ if target == 'Forever' then
         C:OnEvent('SECURE_TRANSFER_CONFIRM_SEND_MAIL')
     end
     assert(R:Save({ kind = 'item', itemID = 30, recipient = 'Local-Realm' }))
-    assert(C:Contact('Local-Realm') and C.state == 'ready')
+    assert(SelectRecipient('Local-Realm') and C.state == 'ready')
     local firstAttempt = sends + 1
     assert(C:Send() and sends == firstAttempt and C.waitingNativeConfirmation)
     local _, enabled = C:ButtonState()

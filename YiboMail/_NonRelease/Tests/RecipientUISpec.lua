@@ -59,7 +59,9 @@ function methods:SetVerticalScroll(v) self.offset = v end
 function CreateFrame(_, _, parent) return Frame(parent) end
 
 function methods:SetClampedToScreen() end
-function methods:RegisterEvent() end
+function methods:RegisterEvent(event)
+    assert(event ~= "CURSOR_UPDATE", "Current Classic clients reject the removed cursor event")
+end
 function methods:SetFocus() self.focused = true end
 function methods:ClearFocus() self.focused = false end
 function methods:HighlightText() end

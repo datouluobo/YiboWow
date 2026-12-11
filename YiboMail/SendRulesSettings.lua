@@ -21,7 +21,7 @@ function S:ConfirmLeave(action)
     Addon.Core.ItemConfirmation:Show({ text = Addon:T("UI.TEXT_0274"),
         OnAccept = function() S.dirty = nil; action() end })
 end
-function S:Edit(id, recipient)
+function S:Edit(id, recipient, duringRender)
     self:ConfirmLeave(function()
         S.editID, S.editing = id, true
         S.draft = id and Addon.Copy(Addon.db.sendRules[id]) or { kind = "item", enabled = true, excluded = {}, characters = {}, recipient = "" }
@@ -30,7 +30,9 @@ function S:Edit(id, recipient)
         S.inlineRecipient = id and S.draft.recipient or recipient
         S.focusRecipient = S.inlineRecipient and Addon.Recipients:Key(S.inlineRecipient) or nil
         if S.focusRecipient then S.collapsed[S.focusRecipient] = false end
-        S.dirty, S.notice, S.more, S.factionEdit, S.deleteNotice = nil, nil, false, nil, nil; S.syncDraft = true; S:Refresh()
+        S.dirty, S.notice, S.more, S.factionEdit, S.deleteNotice = nil, nil, false, nil, nil
+        S.syncDraft = true
+        if not duringRender then S:Refresh() end
     end)
 end
 function S:OpenTab(tab)
@@ -83,6 +85,8 @@ function S:RenderRuleDelete(cache, width)
 end
 function S:Host(parent, host, business, cache, width, businessHeight)
     self.host, self.parent = host, parent
+    Addon.db.settings.sendRuleCollapsed = Addon.db.settings.sendRuleCollapsed or {}
+    self.collapsed = Addon.db.settings.sendRuleCollapsed
     local t = Theme()
     if not parent.mailSettingsTabs then
         parent.mailSettingsTabs = t:CreateBusinessTabs(parent, {
@@ -103,16 +107,16 @@ function S:Host(parent, host, business, cache, width, businessHeight)
         left = left + tabWidth
     end
     if self.requestedTab then
-        local tab, id = self.requestedTab, self.requestedRule
-        self.requestedTab, self.requestedRule = nil, nil
+        local tab, id, recipient = self.requestedTab, self.requestedRule, self.requestedRecipient
+        self.requestedTab, self.requestedRule, self.requestedRecipient = nil, nil, nil
         if self.dirty then
-            self:ConfirmLeave(function() S.tab = tab; if id then S:Edit(id) else S:Refresh() end end)
+            self:ConfirmLeave(function()
+                S.tab = tab
+                if id or recipient then S:Edit(id, recipient) else S:Refresh() end
+            end)
         else
             self.tab = tab
-            if id and Addon.db.sendRules[id] then
-                self.editID, self.draft, self.editing, self.syncDraft = id, Addon.Copy(Addon.db.sendRules[id]), true, true
-                self.inlineRecipient = self.draft.recipient; self.focusRecipient = Addon.Recipients:Key(self.inlineRecipient)
-            end
+            if recipient or id and Addon.db.sendRules[id] then S:Edit(id, recipient, true) end
         end
     end
     self.tab = self.tab or "business"
@@ -181,9 +185,6 @@ end
 function S:Create(parent)
     local t, p = Theme(), CreateFrame("Frame", nil, parent); self.panel = p
     self.filterState, self.filterKind = "all", "all"
-    Addon.db.settings = Addon.db.settings or {}
-    Addon.db.settings.sendRuleCollapsed = Addon.db.settings.sendRuleCollapsed or {}
-    self.collapsed = Addon.db.settings.sendRuleCollapsed
     p.list, p.editor = CreateFrame("Frame", nil, p), CreateFrame("Frame", nil, p)
     p.rows, p.excludes = {}, {}
     local function Button(owner, text, callback)

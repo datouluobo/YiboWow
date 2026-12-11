@@ -56,9 +56,7 @@ end
 -- Shared widgets are reused by both mailbox surfaces.
 Native.inboxWidgets = { Text, InboxButton, Surface, Tooltip, PixelBackdrop, PixelInset }
 function Native:MailboxTabs()
-    local tabs = { { "mail", Addon:T("UI.TEXT_0344") }, { "items", Addon:T("UI.TEXT_0635") }, { "send", Addon:T("UI.TEXT_0179") } }
-    if Addon.FEATURES.rules then tabs[#tabs + 1] = { "rules", Addon:T("MAILBOX.RULES") } end
-    return tabs
+    return { { "mail", Addon:T("UI.TEXT_0344") }, { "items", Addon:T("UI.TEXT_0635") }, { "send", Addon:T("MAILBOX.SEND") } }
 end
 function Native:InstallMailboxTabs()
     if self.mailboxTabs or not MailFrameTab1 or not MailFrameTab2 then return end
@@ -105,17 +103,17 @@ end
 function Native:RefreshMailboxTabs()
     if not self.mailboxTabs then return end
     self:LayoutMailboxTabs()
-    local key = Addon.RuleSendUI and Addon.RuleSendUI.active and "rules"
-        or (self.activePage == 2 and "send" or (self.inbox and self.inbox.mode == "items" and "items" or "mail"))
+    local key = self.activePage == 2 and "send" or (self.inbox and self.inbox.mode == "items" and "items" or "mail")
     for name, tab in pairs(self.mailboxTabs) do tab:SetState(name == key and "selected" or "default") end
 end
 function Native:SelectMailboxTab(key)
-    if key ~= "mail" and key ~= "items" and key ~= "send" and key ~= "rules" then return end
+    if key ~= "mail" and key ~= "items" and key ~= "send" then return end
+    local rules = Addon.RuleSendUI
+    if self.activePage == 2 and key ~= "send" and not self.restoringPage and rules and rules.root then
+        local err = rules:DraftConflict()
+        if err then rules:ShowNotice(err); return end
+    end
     if key ~= "mail" then self:CancelReturnConfirmation() end
-    if key == "rules" and (not Addon.RuleSendUI or not Addon.RuleSendUI.root) then return end
-    -- Rules and compose share native page 2. Always leave rule mode explicitly,
-    -- even when Blizzard skips its page handler because page 2 is selected.
-    if Addon.RuleSendUI then Addon.RuleSendUI:SetActive(false) end
     if self.inbox and (key == "mail" or key == "items") then
         local changed = self.inbox.mode ~= key
         self.inbox.mode, self.inbox.notice = key, nil
@@ -125,16 +123,16 @@ function Native:SelectMailboxTab(key)
         end
         self.inbox.filter.menu:Hide(); self.inbox.menu.menu:Hide()
     end
-    local page = (key == "send" or key == "rules") and 2 or 1
-    if type(MailFrameTab_OnClick) == "function" then
+    local page = key == "send" and 2 or 1
+    if (page == 1 or self.activePage ~= 2 or self.restoringPage) and type(MailFrameTab_OnClick) == "function" then
         if securecallfunction then securecallfunction(MailFrameTab_OnClick, nil, page)
         else MailFrameTab_OnClick(nil, page) end
     end
     self:RememberBrowsePage(page, key)
-    if key == "rules" then
-        Addon.RuleSendUI:SetActive(true)
-        Addon.RuleSendController:Scan(); Addon.RuleSendUI:Refresh()
-    elseif page == 1 then self:RefreshInbox() end
+    if rules and rules.root then
+        rules:SetActive(page == 2 and Addon.db.settings.inbox.composeMode == "rules")
+    end
+    if page == 1 then self:RefreshInbox() end
     self:RefreshMailboxTabs()
 end
 function Native:SetMailRecipient(address)
@@ -144,6 +142,17 @@ function Native:SetMailRecipient(address)
     if type(_G.SendMailFrame_Update) == "function" then _G.SendMailFrame_Update() end
     SendMailNameEditBox:ClearFocus()
     return SendMailNameEditBox:GetText() == address
+end
+function Native:SendCurrentDraft(requireEnabled)
+    if Addon.Compose.EnsureSubject then Addon.Compose:EnsureSubject() end
+    local button = _G.SendMailMailButton or _G.SendMailSendButton
+    if not button then Addon:Print(Addon:T("UI.TEXT_0174")); return end
+    if type(_G.SendMailFrame_Update) == "function" then _G.SendMailFrame_Update() end
+    if requireEnabled and not button:IsEnabled() then Addon:Print(Addon:T("UI.TEXT_0172")); return end
+    -- The shared action is visible while Blizzard's original control still owns native confirmation.
+    local onClick = button:GetScript("OnClick")
+    if type(onClick) == "function" then onClick(button, "LeftButton")
+    else button:Click("LeftButton") end
 end
 function Native:RememberInboxFilters()
     if not self.inbox or self.applyingPreferences or not Addon:GetInboxPreferences().rememberFilters then return end
@@ -162,18 +171,19 @@ function Native:RememberBrowsePage(page, tab)
     local settings = Addon.db.settings.inbox or {}
     Addon.db.settings.inbox = settings
     settings.page = self.activePage or 1
-    if tab == "mail" or tab == "items" or tab == "send" or tab == "rules" then settings.tab = tab end
+    if tab == "mail" or tab == "items" or tab == "send" then settings.tab = tab end
     if self.inbox and (self.inbox.mode == "mail" or self.inbox.mode == "items") then settings.mode = self.inbox.mode end
 end
 function Native:RestoreBrowsePage()
     local settings = Addon.db.settings.inbox or {}
     local tab = settings.tab
-    if tab ~= "mail" and tab ~= "items" and tab ~= "send" and tab ~= "rules" then
+    if tab == "rules" then
+        settings.composeMode, tab = "rules", "send"
+    elseif tab ~= "mail" and tab ~= "items" and tab ~= "send" then
         tab = settings.page == 2 and "send" or (self.inbox and self.inbox.mode == "items" and "items" or "mail")
     end
-    if tab == "rules" and (not Addon.RuleSendUI or not Addon.RuleSendUI.root) then tab = "send" end
-    local page = (tab == "send" or tab == "rules") and 2 or 1
-    self.activePage = page
+    local page = tab == "send" and 2 or 1
+    Addon.db.settings.inbox = settings
     self.restoringPage = true
     self:SelectMailboxTab(tab)
     self.restoringPage = nil
@@ -203,6 +213,8 @@ function Native:ApplyInboxPreferences(deferWhileOpen)
     self.inbox.options = { search = options and options.search or "", kind = options and options.kind or prefs.kind,
         sort = savedSort or options and options.sort or prefs.sort }
     self.inbox.search:SetText(self.inbox.options.search); self.inbox.filter:SetValue(self.inbox.options.kind)
+    local view = Addon.db.settings.inbox and Addon.db.settings.inbox.attachmentView
+    self.inbox.attachmentView:SetValue(view == "separate" and "separate" or "grouped")
     self.applyingPreferences = nil
     self:RefreshInbox()
 end
@@ -225,6 +237,10 @@ function Native:RaiseDropdown(control)
     control.menu:SetFrameStrata(parent:GetFrameStrata())
     control.menu:SetFrameLevel(parent:GetFrameLevel() + 30)
     for _, button in ipairs(control.menu.buttons) do button:SetFrameLevel(control.menu:GetFrameLevel() + 1) end
+end
+local function SetRulePlusAppearance(button, hasItem, hovered)
+    button:SetAlpha(hasItem and 1 or 0.55)
+    button:SetState(hasItem and hovered and "selected" or "default")
 end
 function Native:CreateBasicSend()
     local panel = CreateFrame("Frame", nil, SendMailFrame); self.send = panel
@@ -275,40 +291,32 @@ function Native:CreateBasicSend()
                 control.suppressShortcutClick = nil; return
             end
             if mouseButton == "RightButton" then Addon.RecipientUI:Open(control, control.slot); return end
-            -- A picked-up item uses the same route as a drag release. Always
-            -- stop here, including failed drops, so this click cannot also send
-            -- an existing draft or execute a rule contact action.
+            -- A cursor item uses the same route as drag release, even when placement fails.
             if mouseButton == "LeftButton" and GetCursorInfo and GetCursorInfo() == "item" then
                 if Addon.RuleSendUI then Addon.RuleSendUI:Drop(control.contact) end
                 return
             end
             local contact = control.contact
             if not contact then return end
-            if Addon.RuleSendUI and Addon.RuleSendUI.active then
-                local ok, err = Addon.RuleSendController:Contact(contact.address)
-                if not ok then Addon.RuleSendController.notice = err end
-                Addon.RuleSendUI:Refresh(); return
-            end
-            if not SendMailNameEditBox then return end
-            Native:SetMailRecipient(contact.address)
-            local hasAttachments = Addon.Compose and #Addon.Compose:GetAttachments() > 0
-            local hasMoney = Addon.Compose and Addon.Compose.HasSendMoney and Addon.Compose:HasSendMoney()
-            if hasAttachments or hasMoney then
-                if Addon.Compose.EnsureSubject then Addon.Compose:EnsureSubject() end
-                local sendButton = _G.SendMailMailButton or _G.SendMailSendButton
-                if not sendButton then Addon:Print(Addon:T("UI.TEXT_0174")); return end
-                -- Recompute the native button state after changing the recipient, then
-                -- run its Blizzard click handler directly. Button:Click() ignores a
-                -- disabled button, which made the first favorite click only fill the
-                -- recipient and required a second click to send.
-                if type(_G.SendMailFrame_Update) == "function" then _G.SendMailFrame_Update() end
-                local onClick = sendButton:GetScript("OnClick")
-                if type(onClick) == "function" then
-                    onClick(sendButton, "LeftButton")
-                else
-                    sendButton:Click("LeftButton")
+            local controller = Addon.RuleSendController
+            if controller then
+                local ok, err = controller:Guard()
+                if not ok then Addon:Print(err); return end
+                if controller.owned then
+                    if controller.state == "ready" and Addon.Recipients:Key(controller.packet[1].recipient) == Addon.Recipients:Key(contact.address) then
+                        ok, err = controller:Send()
+                    else
+                        ok, err = nil, Addon:T("RULE.FINISH_LOADED_DRAFT")
+                    end
+                    if not ok then Addon.RuleSendUI:ShowNotice(err) end
+                    return
                 end
             end
+            if Native:SetMailRecipient(contact.address) and (#Addon.Compose:GetAttachments() > 0
+                or Addon.Compose.HasSendMoney and Addon.Compose:HasSendMoney()) then
+                Native:SendCurrentDraft(false)
+            end
+            if Addon.RuleSendUI then Addon.RuleSendUI:Refresh() end
         end)
         button:SetScript("OnReceiveDrag", function(control)
             if Addon.RuleSendUI then Addon.RuleSendUI:Drop(control.contact) end
@@ -322,12 +330,13 @@ function Native:CreateBasicSend()
             -- replacement count. Parenthesize it so the tooltip receives only
             -- the escaped string as its first argument.
             GameTooltip:SetText((Addon.Recipients:Escape(Addon.Compose:NativeRecipient(contact.address))))
-            if Addon.RuleSendUI and Addon.RuleSendUI.active then
-                local c = Addon.RuleSendController
-                local ready = c.state == "ready" and c.packet and Addon.Recipients:Key(c.packet[1].recipient) == Addon.Recipients:Key(contact.address)
-                GameTooltip:AddLine(ready and Addon:T("UI.TEXT_0146") or Addon:T("UI.TEXT_0451"), 0.55, 0.78, 0.78, true)
-                GameTooltip:AddLine(Addon:T("UI.TEXT_0318"), 0.55, 0.78, 0.78, true)
-            else GameTooltip:AddLine(Addon:T("UI.TEXT_0319"), 0.55, 0.78, 0.78, true) end
+            local c = Addon.RuleSendController
+            local hint = "UI.TEXT_0319"
+            if c and c.owned then
+                local ready = c.state == "ready" and Addon.Recipients:Key(c.packet[1].recipient) == Addon.Recipients:Key(contact.address)
+                hint = ready and "UI.TEXT_0146" or "RULE.FINISH_LOADED_DRAFT"
+            elseif #Addon.Compose:GetAttachments() > 0 then hint = "RULE.SEND_MANUAL_ATTACHMENTS" end
+            GameTooltip:AddLine(Addon:T(hint), 0.55, 0.78, 0.78, true)
             GameTooltip:AddLine(Addon:T("UI.TEXT_0244"), 0.55, 0.78, 0.78, true)
             GameTooltip:Show()
         end)
@@ -336,7 +345,49 @@ function Native:CreateBasicSend()
             local hit = Addon.RuleSendUI and Addon.RuleSendUI.active and contact and c and c.match and c.match.groups[Addon.Recipients:Key(contact.address)]
             control:SetBackdropBorderColor(unpack(hit and theme.Colors.accent or theme.Colors.lineSoft)); GameTooltip:Hide()
         end)
+        if Addon.FEATURES.rules then
+            local plus = theme:CreateButton(button, 18, "+", "secondary")
+            plus:SetSize(18, 18); plus:SetPoint("BOTTOMRIGHT")
+            plus:SetFrameLevel(button:GetFrameLevel() + 2)
+            plus:SetScript("OnClick", function()
+                if not button.contact then return end
+                if GetCursorInfo and GetCursorInfo() == "item" then Addon.RuleSendUI:DropRule(button.contact)
+                else Addon.RuleSendUI:OpenSettings(nil, button.contact.address) end
+                SetRulePlusAppearance(plus, GetCursorInfo and GetCursorInfo() == "item")
+            end)
+            plus:SetScript("OnReceiveDrag", function()
+                Addon.RuleSendUI:DropRule(button.contact)
+                SetRulePlusAppearance(plus, GetCursorInfo and GetCursorInfo() == "item")
+            end)
+            Tooltip(plus, Addon:T("RULE.ADD_FOR_RECIPIENT"), Addon:T("UI.TEXT_0318"))
+            plus:HookScript("OnEnter", function(control)
+                SetRulePlusAppearance(control, GetCursorInfo and GetCursorInfo() == "item", true)
+            end)
+            plus:HookScript("OnLeave", function(control)
+                SetRulePlusAppearance(control, GetCursorInfo and GetCursorInfo() == "item")
+            end)
+            plus:HookScript("OnShow", function(control)
+                local hasItem = GetCursorInfo and GetCursorInfo() == "item"
+                SetRulePlusAppearance(control, hasItem, hasItem and control:IsMouseOver())
+            end)
+            plus:HookScript("OnHide", function(control) SetRulePlusAppearance(control, false) end)
+            SetRulePlusAppearance(plus, false)
+            plus:Hide()
+            button.rulePlus = plus
+        end
         panel.favoriteButtons[index] = button
+    end
+    if Addon.FEATURES.rules then
+        local lastHasItem
+        panel.favoritesPanel:SetScript("OnUpdate", function()
+            local hasItem = GetCursorInfo and GetCursorInfo() == "item"
+            if hasItem == lastHasItem then return end
+            lastHasItem = hasItem
+            for _, button in ipairs(panel.favoriteButtons) do
+                local plus = button.rulePlus
+                if plus:IsShown() then SetRulePlusAppearance(plus, hasItem, hasItem and plus:IsMouseOver()) end
+            end
+        end)
     end
     panel.favoriteToggle = InboxButton(panel, theme.Size.standard, "<", function()
         panel.favoritesExpanded = not panel.favoritesExpanded
@@ -552,12 +603,13 @@ function Native:RefreshFavoriteButtons()
         button:SetBackdropBorderColor(unpack(selected and Addon.Core.UITheme.Colors.text or hit and Addon.Core.UITheme.Colors.accent or Addon.Core.UITheme.Colors.lineSoft))
         if button.hitLabel == nil then
             button.hitLabel = Addon.Core.UITheme:CreateText(button, Addon.Core.UITheme.Font.assist, Addon.Core.UITheme.Colors.text, "RIGHT")
-            button.hitLabel:SetPoint("BOTTOMRIGHT", -2, 2)
+            button.hitLabel:SetPoint("TOPRIGHT", -2, -2)
         end
         button.hitLabel:SetText(selected and Addon:T("UI.TEXT_0182") or hit and tostring(hit.quantity) or "")
         local rows, columns = Addon:GetShortcutLayout()
         button:SetShown(panel.favoritesExpanded and index <= rows * columns)
         button.emptyMark:SetShown(contact == nil)
+        if button.rulePlus then button.rulePlus:SetShown(contact ~= nil) end
         if contact then
             local coords = contact.class and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[contact.class]
             if contact.icon then
@@ -577,7 +629,7 @@ function Native:RefreshFavoriteButtons()
 end
 function Native:LayoutBasicSend()
     local panel = self.send
-    if not panel or Addon.FEATURES.sendAssist or not MailFrame or not SendMailNameEditBox then return end
+    if not self.readySend or Addon.FEATURES.sendAssist or not MailFrame or not SendMailNameEditBox then return end
     local theme = Addon.Core.UITheme
     local frameWidth = MailFrame:GetWidth()
     local fieldWidth = math.max(170, frameWidth - 124)
@@ -647,7 +699,7 @@ function Native:LayoutBasicSend()
         sendButton:SetPoint("RIGHT", cancelButton, "LEFT", -6, 0)
     end
     panel.balance:ClearAllPoints(); panel.balance:SetPoint("BOTTOMLEFT", MailFrame, "BOTTOMLEFT", 8, 8)
-    panel.balance:SetSize(math.max(60, frameWidth - (Addon.RuleSendUI and Addon.RuleSendUI.active and 276 or 194)), theme.Size.compact)
+    panel.balance:SetSize(math.max(60, frameWidth - 226), theme.Size.compact)
     panel.balance:SetFont(STANDARD_TEXT_FONT, theme.Font.assist, "")
     self:LayoutSendMoney()
     self:LayoutSendAttachments()
@@ -761,7 +813,7 @@ function Native:SendRegionLayout()
     local bottom = 42
     return { columns = columns, gap = gap, count = count, rows = rows, size = size,
         attachmentBottom = bottom, controlsBottom = bottom + rows * size + (rows - 1) * gap + 8,
-        moneyHeight = Addon.Core.UITheme.Size.compact * 2 + 4 }
+        moneyHeight = Addon.Core.UITheme.Size.compact * 2 + 4 + (self.send.modeTabs and 20 or 0) }
 end
 function Native:LayoutSendAttachments()
     local layout = self:SendRegionLayout()
@@ -781,11 +833,11 @@ function Native:LayoutSendAttachments()
         if button then button:Hide() end
     end
     if SendMailScrollFrame and SendMailAttachment1 then
-        SendMailScrollFrame:ClearAllPoints(); SendMailScrollFrame:SetPoint("TOPLEFT", MailFrame, "TOPLEFT", 8, -82)
+        SendMailScrollFrame:ClearAllPoints(); SendMailScrollFrame:SetPoint("TOPLEFT", self.send.modeTabs or self.send.subjectField, "BOTTOMLEFT", 0, -6)
         SendMailScrollFrame:SetPoint("BOTTOMRIGHT", MailFrame, "BOTTOMRIGHT", -8, layout.controlsBottom + layout.moneyHeight + 10)
     end
     if _G.MailEditBox and SendMailAttachment1 then
-        MailEditBox:ClearAllPoints(); MailEditBox:SetPoint("TOPLEFT", MailFrame, "TOPLEFT", 8, -82)
+        MailEditBox:ClearAllPoints(); MailEditBox:SetPoint("TOPLEFT", self.send.modeTabs or self.send.subjectField, "BOTTOMLEFT", 0, -6)
         MailEditBox:SetPoint("BOTTOMRIGHT", MailFrame, "BOTTOMRIGHT", -8, layout.controlsBottom + layout.moneyHeight + 10)
     end
 end
@@ -814,7 +866,7 @@ function Native:StyleSendAttachment(button, index)
 end
 function Native:LayoutSendMoney()
     local theme = Addon.Core.UITheme
-    local bottom = self:SendRegionLayout().controlsBottom
+    local bottom = self:SendRegionLayout().controlsBottom + (self.send.modeTabs and 20 or 0)
     local money = _G.SendMailMoney
     if money then
         if money:GetParent() ~= self.send then money:SetParent(self.send) end
@@ -882,7 +934,7 @@ function Native:RefreshSendBalance()
 end
 function Native:RefreshBasicSend()
     local panel = self.send
-    if not panel or not panel:IsShown() or self.refreshingSend then return end
+    if not self.readySend or not panel:IsShown() or self.refreshingSend then return end
     self.refreshingSend = true
     self:LayoutBasicSend()
     panel.contacts:SetText("")
@@ -892,7 +944,10 @@ function Native:RefreshBasicSend()
 end
 function Native:RefreshSend()
     self:RefreshBasicSend()
-    if Addon.RuleSendUI then Addon.RuleSendUI:Refresh() end
+    if Addon.RuleSendUI then
+        Addon.RuleSendUI:Refresh()
+        Addon.RuleSendUI:RefreshManualAction()
+    end
 end
 local function StyleNativeActionButton(button, primary, labelKey)
     if not button then return end
@@ -1054,8 +1109,8 @@ function Native:OnEvent(event, itemID, success)
             self.send.notice = Addon:T("UI.TEXT_0184")
             if self.send.status then self.send.status:SetText(Addon:T("UI.TEXT_0183")) end
         end
-    elseif event == "MAIL_FAILED" and self.send and self.send.status then
-        self.send.status:SetText(Addon:T("UI.TEXT_0188"))
+    elseif event == "MAIL_FAILED" and self.send then
+        self.send.notice = Addon:T("UI.TEXT_0188")
     end
     if not self.installed then return end
     if event == "MAIL_INBOX_UPDATE" or event == "MAIL_SUCCESS" or event == "MAIL_SHOW" or event == "MAIL_FAILED" then

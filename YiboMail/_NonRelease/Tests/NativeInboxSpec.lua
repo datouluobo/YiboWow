@@ -105,6 +105,7 @@ TakeInboxItem = function(index, slot) assert(index == 1); calls = calls + 1; tak
 GetContainerNumFreeSlots = function() return 10, 0 end
 local stubView = Addon.ViewModel
 dofile("YiboMail/ViewModel.lua")
+local realView = Addon.ViewModel
 dofile("YiboMail/CacheUI.lua")
 function methods:GetStringWidth() return #(self.text or "") * 7 end
 function methods:GetStringHeight() return math.max(1, math.ceil(self:GetStringWidth() / math.max(1, self:GetWidth()))) * 14 end
@@ -447,3 +448,56 @@ do
     native.RefreshInbox, native.RefreshSend = inboxRefresh, sendRefresh
 end
 print('PASS: attachment tiles/textures remain mounted; scan rechecks retain appearance but block collection; new groups/errors/stale states reset gray; removed/hidden groups unmount; send/bag events skip inbox redraw')
+
+do
+    local savedRecords, savedInbox = Addon.db.byCharacter, Addon.Copy(Addon.db.settings.inbox)
+    local savedState, savedMails, savedGroups = Addon.Items.GetState, Addon.ViewModel.GetMails, Addon.ViewModel.GetGroupsFromEntries
+    local savedMode, savedOptions, savedView = panel.mode, Addon.Copy(panel.options), panel.attachmentView.value
+    local old, newest = Addon.Copy(mail), Addon.Copy(mail)
+    old.inboxIndex, old.subject, old.expiresAtEstimate = 2, 'Old mail', 10000
+    newest.inboxIndex, newest.subject, newest.expiresAtEstimate = 1, 'New mail', 20000
+    old.state, newest.state, old.cod, newest.cod = 'observed', 'observed', 0, 0
+    old.attachments, newest.attachments = { first }, { first, Addon.Copy(first) }
+    newest.attachments[2].attachmentIndex = 2
+    old.money, newest.money = 20, 30
+    Addon.db.byCharacter = { [current.id] = { visibleKeys = { 'old', 'new' }, records = { old = old, new = newest } } }
+    Addon.Items.GetState = function() return { status = 'known', currentCount = 2, totalCount = 2 } end
+    Addon.ViewModel.GetMails, Addon.ViewModel.GetGroupsFromEntries = realView.GetMails, realView.GetGroupsFromEntries
+    panel.mode, panel.options.search, panel.options.sort, panel.options.kind = 'items', '', 'expiry', 'all'
+    native:RememberInboxSort()
+    queue.state, queue.pending, panel.keepTilesDuringQueue = 'idle', nil, nil
+    native:RefreshInbox()
+    assert(panel.attachmentView:IsShown() and panel.filter.points[1][2] == panel.attachmentView)
+    assert(#panel.tiles[1].mailGroup.sources + #panel.tiles[2].mailGroup.sources == 5)
+    assert(not panel.tiles[3] or not panel.tiles[3]:IsShown())
+    assert(panel.attachmentView.label:GetText() == "|cff20e070Group|r/Split")
+    Click(panel.attachmentView)
+    assert(panel.attachmentView.value == 'separate' and Addon.db.settings.inbox.attachmentView == 'separate')
+    assert(panel.attachmentView.label:GetText() == "Group/|cff20e070Split|r")
+    assert(panel.tiles[1].mailGroup.money and panel.tiles[1].mailGroup.quantity == 30)
+    assert(panel.tiles[2].mailGroup.sources[1].entry.key == 'new' and panel.tiles[2].mailGroup.item.attachmentIndex == 1)
+    assert(panel.tiles[3].mailGroup.sources[1].entry.key == 'new' and panel.tiles[3].mailGroup.item.attachmentIndex == 2)
+    assert(panel.tiles[4].mailGroup.money and panel.tiles[4].mailGroup.quantity == 20)
+    assert(panel.tiles[5].mailGroup.sources[1].entry.key == 'old' and #panel.tiles[5].mailGroup.sources == 1)
+    local prepare = queue.Prepare
+    queue.Prepare = function(_, selection) assert(next(selection) == 'old:1' and next(selection, 'old:1') == nil) end
+    Click(panel.tiles[5])
+    queue.Prepare = prepare
+    panel.keepTilesDuringQueue = true
+    native:OnCollected('old:1', { characterID = current.id, mailKey = 'old', signature = old.signature, slot = 1, item = first })
+    assert(panel.tiles[2]:IsShown() and not panel.tiles[5]:IsShown(), 'Identical mail signatures must not remove a different source tile')
+    panel.keepTilesDuringQueue = nil
+    panel.options.search = 'old mail'; native:RefreshInbox()
+    assert(panel.tiles[1].mailGroup.sources[1].entry.key == 'old' and not panel.tiles[3]:IsShown())
+    native:ApplyInboxPreferences()
+    assert(panel.attachmentView.value == 'separate' and not panel.attachmentView:IsShown() and panel.filter.points[1][2] == panel.close)
+    panel.mode = 'items'; native:RefreshInbox()
+    Click(panel.attachmentView)
+    assert(Addon.db.settings.inbox.attachmentView == 'grouped' and panel.options.sort == 'expiry')
+    Addon.db.byCharacter, Addon.db.settings.inbox = savedRecords, savedInbox
+    Addon.Items.GetState, Addon.ViewModel.GetMails, Addon.ViewModel.GetGroupsFromEntries = savedState, savedMails, savedGroups
+    panel.mode, panel.options = savedMode, savedOptions
+    panel.attachmentView:SetValue(savedView)
+    native:RefreshInbox()
+end
+print('PASS: attachment view toolbar, native mail and slot order, separate gold amounts, exact collection, search, and persisted mode')

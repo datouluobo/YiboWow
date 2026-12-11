@@ -18,7 +18,8 @@ function C:Guard(allowCursor)
     if Addon.Queue.pending or Addon.Queue.state == "running" then return nil, Addon:T("UI.TEXT_0534") end
     if Addon.Compose:IsSendLocked() then return nil, Addon:T("UI.TEXT_0521") end
     if not allowCursor and Addon.Compose:HasCursorItem() then return nil, Addon:T("UI.TEXT_0527") end
-    if Addon.Compose.pendingSend or self.state == "sending" or self.state == "filling" then return nil, Addon:T("UI.TEXT_0551") end
+    if Addon.Compose.pendingSend or self.waitingNativeConfirmation or (Addon.NativeUI and Addon.NativeUI.moneyConfirmPending)
+        or self.state == "sending" or self.state == "filling" then return nil, Addon:T("UI.TEXT_0551") end
     return true
 end
 function C:DraftEmpty()
@@ -28,7 +29,8 @@ function C:DraftEmpty()
 end
 function C:Fingerprint()
     local draft = Addon.Compose:ReadDraftFields()
-    local values = { draft.recipient, draft.subject, draft.body, draft.copper, draft.cod and 1 or 0 }
+    -- The subject remains editable after loading. The recipient and contents identify the packet.
+    local values = { draft.recipient, draft.body, draft.copper, draft.cod and 1 or 0 }
     for _, item in ipairs(Addon.Compose:GetAttachments()) do
         values[#values + 1] = Addon.Encode({ item.slot, item.itemLink or item.itemID, item.quantity })
     end
@@ -87,6 +89,7 @@ end
 function C:Select(scope)
     if self.state == "ready" and self.scope and self.scope.kind == scope.kind and self.scope.value == scope.value then return self:Send() end
     local ok, err = self:Guard(); if not ok then return nil, err end
+    if not self.owned and not self:DraftEmpty() then return nil, Addon:T("RULE.FINISH_MANUAL_DRAFT") end
     local draft = Addon.Compose:ReadDraftFields()
     if not draft.hasSubject or not draft.hasBody then return nil, Addon:T("UI.TEXT_0262") end
     local attachments = Addon.Compose:GetAttachments()
@@ -206,11 +209,14 @@ function C:WatchSendResult()
 end
 
 function C:NativeConfirmationClosed()
-    if not self.waitingNativeConfirmation or self.state ~= "sending" then return end
+    if not self.waitingNativeConfirmation then return end
     local function Resume()
-        if not self.waitingNativeConfirmation or self.state ~= "sending" then return end
-        self.waitingNativeConfirmation, self.notice = nil, Addon:T("UI.TEXT_0421")
-        self:WatchSendResult(); self:Changed()
+        if not self.waitingNativeConfirmation then return end
+        self.waitingNativeConfirmation = nil
+        if self.state == "sending" then
+            self.notice = Addon:T("UI.TEXT_0421")
+            self:WatchSendResult(); self:Changed()
+        end
     end
     -- The native frame can hide before our handler receives the cancellation event.
     if C_Timer and C_Timer.After then C_Timer.After(0, Resume) else Resume() end
@@ -226,12 +232,8 @@ function C:Primary()
     end
     return self:Fill(true)
 end
-function C:Contact(address)
-    local key = Addon.Recipients:Key(address)
-    if self.state == "ready" and self.packet and Addon.Recipients:Key(self.packet[1].recipient) == key then return self:Send() end
-    return self:Select({ kind = "recipient", value = key })
-end
 function C:Skip(id, restore)
+    if not self.owned and not self:DraftEmpty() then return nil, Addon:T("RULE.FINISH_MANUAL_DRAFT") end
     local ok, err = self:Undo(); if not ok then return nil, err end
     for _, ruleID in ipairs(type(id) == "table" and id or { id }) do self.skipped[ruleID] = not restore or nil end
     self.scope, self.state = nil, "idle"; self:Scan(); self:Changed(); return true
@@ -255,12 +257,14 @@ function C:AfterCollection()
 end
 
 function C:OnEvent(event, itemID)
+    if event == "MAIL_SEND_SUCCESS" or event == "MAIL_FAILED" then self.waitingNativeConfirmation = nil end
     if event == "MAIL_CLOSED" then
         self.sendTicket, self.waitingNativeConfirmation = nil, nil
         self.state, self.skipped, self.scope, self.owned, self.packet, self.fingerprint = "idle", {}, nil, nil, nil, nil
         self.match, self.notice, self.dirty, self.scanDirty = nil, nil, nil, nil
-        self.draftFields = nil
-    elseif event == "MAIL_SEND_SUCCESS" and (self.state == "sending" or self.owned) then
+        self.draftFields, self.sentPacket = nil, nil
+    elseif event == "MAIL_SEND_SUCCESS" then
+        self.sentPacket = self.state == "sending" or self.sentPacket
         self.sendTicket, self.waitingNativeConfirmation = nil, nil
         self.state, self.owned, self.fingerprint, self.packet = "idle", nil, nil, nil
         self.draftFields = nil
@@ -268,13 +272,13 @@ function C:OnEvent(event, itemID)
     elseif (event == "MAIL_FAILED" or event == "ADDON_ACTION_BLOCKED") and self.state == "sending" then
         self.sendTicket, self.waitingNativeConfirmation = nil, nil
         self.state, self.notice = "invalid", Addon:T("UI.TEXT_0189")
-    elseif event == "SECURE_TRANSFER_CONFIRM_SEND_MAIL" and self.state == "sending" then
+    elseif event == "SECURE_TRANSFER_CONFIRM_SEND_MAIL" then
         self.sendTicket, self.waitingNativeConfirmation = nil, true
-        self.notice = Addon:T("RULE.NATIVE_CONFIRMATION")
+        if self.state == "sending" then self.notice = Addon:T("RULE.NATIVE_CONFIRMATION") end
     elseif event == "SECURE_TRANSFER_CANCEL" and self.waitingNativeConfirmation then
         self.sendTicket, self.waitingNativeConfirmation = nil, nil
         Addon.Compose.pendingSend = nil
-        self.state, self.notice = "ready", Addon:T("RULE.NATIVE_CANCELLED")
+        if self.state == "sending" then self.state, self.notice = "ready", Addon:T("RULE.NATIVE_CANCELLED") end
     elseif event == "BAG_UPDATE_DELAYED" or event == "GET_ITEM_INFO_RECEIVED" then
         -- Rule matching is a mailbox operation. Ordinary looting must not scan
         -- every bag and repeatedly copy Core character snapshots in the background.
@@ -299,5 +303,5 @@ function C:ButtonState()
     if self.state == "invalid" then return Addon:T("UI.TEXT_0614"), true end
     local count = self.scope and self.scope.address and #self:ScopeItems() or #(self.match and self.match.items or {})
     if count == 0 and self.match and self.match.pending > 0 then return Addon:T("UI.TEXT_0614"), true end
-    return count > 0 and (self.notice and Addon:T("UI.TEXT_0208") or Addon:T("UI.TEXT_0209")) or Addon:T("UI.TEXT_0248"), count > 0
+    return count > 0 and (self.sentPacket and Addon:T("UI.TEXT_0208") or Addon:T("UI.TEXT_0209")) or Addon:T("UI.TEXT_0248"), count > 0
 end

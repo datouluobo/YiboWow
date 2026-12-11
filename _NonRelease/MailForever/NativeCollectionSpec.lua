@@ -29,8 +29,16 @@ end)
 assert(mail.initialized and mail.FEATURES.collect and not mail.NativeUI.installed)
 fire("PLAYER_ENTERING_WORLD"); box.open=true;e.MailFrame:Show();fire("MAIL_SHOW");flush()
 assert(mail.NativeUI.installed and mail.NativeUI.inbox:IsShown(),"Forever installs shared inbox on mailbox show")
-assert(mail.NativeUI.mailboxTabs.mail and mail.NativeUI.mailboxTabs.items and mail.NativeUI.mailboxTabs.send
-    and mail.NativeUI.mailboxTabs.rules,"implemented navigation is exposed")
+local native, rules = mail.NativeUI, mail.RuleSendUI
+assert(native.mailboxTabs.mail and native.mailboxTabs.items and native.mailboxTabs.send and not native.mailboxTabs.rules)
+native:SelectMailboxTab("send")
+local modes = native.send.modeTabs
+assert(modes:IsShown() and modes.buttons.rules and modes.buttons.manual and rules.action:IsShown())
+modes.buttons.rules:GetScript("OnClick")(modes.buttons.rules)
+assert(rules.active and e.SendMailSubjectEditBox:IsShown() and not e.SendMailBodyEditBox:IsShown() and rules.action:IsShown())
+modes.buttons.manual:GetScript("OnClick")(modes.buttons.manual)
+assert(not rules.active and e.SendMailSubjectEditBox:IsShown() and e.SendMailBodyEditBox:IsShown() and rules.action:IsShown())
+native:SelectMailboxTab("mail")
 assert(mail.NativeUI.inbox.used>0,"actual scanner snapshot renders in native rows")
 assert(e.SendMailMailButton:GetScript("OnClick")==e.originalSendHandler
     and not mail.NativeUI.moneyConfirmationInstalled,"Forever retains native money-transfer confirmation")

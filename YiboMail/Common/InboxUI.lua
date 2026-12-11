@@ -78,7 +78,7 @@ function Native:InboxMenuAction(value)
         if queue.state == "running" then queue:Pause(Addon:T("UI.TEXT_0461")) else panel.notice = Addon:T("UI.TEXT_0271") end
     elseif value == "delete-empty" and panel.mode == "mail" then
         self:ReturnSelectedMail(true)
-    elseif value == "sort" then
+    elseif value == "sort" and (panel.mode ~= "items" or panel.attachmentView.value ~= "separate") then
         panel.options.sort = panel.options.sort == "expiry" and "inbox" or "expiry"
         self:RememberInboxSort()
         panel.scroll:SetVerticalScroll(0); panel.notice = panel.options.sort == "expiry" and Addon:T("UI.TEXT_0249") or Addon:T("UI.TEXT_0250")
@@ -159,6 +159,28 @@ function Native:CreateInbox()
     if Addon.FEATURES.currencyAttachments then table.insert(kindOptions, 3, { value = "currency", label = Addon:T("ATTACHMENT.CURRENCY_FILTER") }) end
     panel.filter:SetOptions(kindOptions)
     panel.filter:SetValue("all"); panel.filter:SetOnValueChanged(function(value) panel.options.kind = value; Native:RememberInboxFilters(); Native:RefreshInbox() end)
+    local grouped, separate = Addon:T("ATTACHMENT.VIEW_GROUPED"), Addon:T("ATTACHMENT.VIEW_SEPARATE")
+    local viewWidth = theme:MeasureText(theme.Font.body, grouped .. "/" .. separate) + 20
+    panel.attachmentView = InboxButton(panel, viewWidth, "", function(control)
+        local value = control.value == "separate" and "grouped" or "separate"
+        local settings = Addon.db.settings.inbox or {}
+        Addon.db.settings.inbox = settings
+        settings.attachmentView = value
+        control:SetValue(value)
+        panel.filter.menu:Hide(); panel.menu.menu:Hide()
+        panel.notice = nil
+        panel.scroll:SetVerticalScroll(0)
+        Native:RefreshInbox()
+    end)
+    panel.attachmentView:SetHeight(height); panel.attachmentView:SetPoint("RIGHT", panel.close, "LEFT", -6, 0)
+    function panel.attachmentView:SetValue(value)
+        self.value = value
+        self:SetText(value == "separate" and (grouped .. "/|cff20e070" .. separate .. "|r")
+            or ("|cff20e070" .. grouped .. "|r/" .. separate))
+    end
+    panel.attachmentView:SetValue("grouped")
+    Tooltip(panel.attachmentView, Addon:T("ATTACHMENT.VIEW_HINT"))
+    panel.attachmentView:Hide()
     panel.scroll = Addon.Core.UITheme:CreateScrollFrame(panel); panel.scroll:SetPoint("TOPLEFT", 8, -height - 14); panel.scroll:SetPoint("BOTTOMRIGHT", -8, theme.Size.compact + 20)
     panel.scroll:SetFrameLevel(panel:GetFrameLevel() + 2)
     panel.content = CreateFrame("Frame", nil, panel.scroll); panel.content:SetSize(1, 1); panel.scroll:SetScrollChild(panel.content)
@@ -195,7 +217,10 @@ function Native:CreateInbox()
     end)
     panel.menu:SetOnValueChanged(function(value) Native:InboxMenuAction(value) end)
     panel:SetScript("OnShow", function() Native:SuppressInboxContent(); Native:RefreshInbox() end)
-    panel:SetScript("OnHide", function() Native:CancelReturnConfirmation(); panel.filter.menu:Hide(); panel.menu.menu:Hide(); Native:SetInboxShell(false) end)
+    panel:SetScript("OnHide", function()
+        Native:CancelReturnConfirmation(); panel.filter.menu:Hide(); panel.menu.menu:Hide()
+        Native:SetInboxShell(false)
+    end)
     self.readyInbox = true
 end
 function Native:Row(data)
@@ -643,7 +668,9 @@ function Native:ItemTile(group, index, columns, size)
                 local subject = mail.subject and mail.subject ~= "" and (" · " .. mail.subject) or ""
                 GameTooltip:AddLine(View:Escape((mail.sender or "") .. subject .. " · " .. View:Money(source.money) .. " · " .. View:Expiry(mail)), red, green, blue, false)
             end
-            if (control.eligibleCount or eligible) > 0 then GameTooltip:AddLine(Addon:T("UI.TEXT_0067"), 0.25, 0.9, 0.75, true) end
+            if not group.separate and (control.eligibleCount or eligible) > 0 then
+                GameTooltip:AddLine(Addon:T("UI.TEXT_0067"), 0.25, 0.9, 0.75, true)
+            end
             GameTooltip:Show()
             return
         end
@@ -657,6 +684,16 @@ function Native:ItemTile(group, index, columns, size)
             GameTooltip:SetHyperlink("item:" .. tostring(group.item.itemID))
         end
         if GameTooltip:NumLines() == 0 then GameTooltip:SetText(group.item.name or Addon:T("UI.TEXT_0624")) end
+        if group.separate then
+            local source = group.sources[1]
+            local mail = source.entry.mail
+            local red, green, blue = View:ExpiryColor(mail)
+            local subject = mail.subject ~= "" and mail.subject or Addon:T("UI.TEXT_0363")
+            GameTooltip:AddLine(View:Escape(mail.sender .. " · " .. subject), red, green, blue, true)
+            GameTooltip:AddLine(Addon:T("UI.TEXT_0631") .. source.item.attachmentIndex .. " · " .. View:Expiry(mail))
+            GameTooltip:Show()
+            return
+        end
         local mailSources, orderedSources, seenMails, mailCount = {}, {}, {}, 0
         for _, source in ipairs(group.sources) do
             local mail = source.entry.mail
@@ -718,6 +755,7 @@ function Native:RefreshInboxProgress()
     panel.collect:SetEnabled(false)
     panel.collect:SetState("disabled")
     panel.returnMail:SetEnabled(false); panel.returnMail:SetState("disabled")
+    panel.attachmentView:SetEnabled(false); panel.attachmentView:SetState("disabled")
     self:LayoutInboxFooter()
     for _, row in ipairs(panel.rows or {}) do if row:IsShown() then row.check:SetEnabled(false) end end
     -- A mounted list skips the normal refresh, so refresh its menu availability
@@ -849,6 +887,15 @@ function Native:RefreshInbox(observation)
     end
     if Addon.Queue.state ~= "running" then panel.keepTilesDuringQueue = nil end
     self.refreshingInbox = true
+    local attachmentView = panel.attachmentView
+    local isAttachments = panel.mode == "items"
+    local separate = isAttachments and attachmentView.value == "separate"
+    if attachmentView:IsShown() ~= isAttachments then
+        attachmentView:SetShown(isAttachments)
+        panel.filter:ClearAllPoints(); panel.filter:SetPoint("RIGHT", isAttachments and attachmentView or panel.close, "LEFT", -6, 0)
+    end
+    local canSwitch = Addon.Queue.state ~= "running" and not Addon.Queue.pending
+    attachmentView:SetEnabled(canSwitch); attachmentView:SetState(canSwitch and "default" or "disabled")
     -- A removed group shifts every later pool slot. Carry appearance by item
     -- identity before overwriting those slots, never by the old tile index.
     panel.previousTileAvailability = {}
@@ -869,18 +916,20 @@ function Native:RefreshInbox(observation)
         panel.expanded = expanded
     end
     local allMails = panel.mode == "mail" and View:GetMails(context, { sort = panel.options.sort }) or nil
+    local displayOptions = separate and { sort = "inbox", search = panel.options.search, kind = panel.options.kind,
+        attachmentView = "separate" } or panel.options
     local visibleMails
     if panel.mode == "mail" and panel.options.search == "" and (panel.options.kind == nil or panel.options.kind == "all") then
         visibleMails = allMails
     else
-        visibleMails = View:GetMails(context, panel.options)
+        visibleMails = View:GetMails(context, displayOptions)
     end
     if panel.mode == "mail" then
         self:ReadDisplayedMails(visibleMails)
         for _, entry in ipairs(visibleMails) do self:EntryRows(entry) end
     else
-        local groups = View.GetGroupsFromEntries and View:GetGroupsFromEntries(visibleMails, panel.options)
-            or View:GetGroups(context, panel.options)
+        local groups = View.GetGroupsFromEntries and View:GetGroupsFromEntries(visibleMails, displayOptions)
+            or View:GetGroups(context, displayOptions)
         local displayed = {}
         for _, group in ipairs(groups) do
             for _, source in ipairs(group.sources) do displayed[#displayed + 1] = source.entry end
@@ -966,7 +1015,7 @@ function Native:RefreshInbox(observation)
     end
     options[#options + 1] = { value = "clear", label = panel.mode == "mail" and Addon:T("UI.TEXT_0443") or Addon:T("UI.TEXT_0444") }
     options[#options + 1] = { value = "pause", label = Addon:T("UI.TEXT_0379") }
-    options[#options + 1] = { value = "sort", label = Addon:T("UI.TEXT_0151") }
+    if not separate then options[#options + 1] = { value = "sort", label = Addon:T("UI.TEXT_0151") } end
     if Addon.FEATURES.account then options[#options + 1] = { value = "account", label = Addon:T("UI.TEXT_0568") } end
     panel.menu:SetOptions(options)
     self:RaiseDropdown(panel.menu)
@@ -995,7 +1044,7 @@ function Native:OnCollected(id, action)
             for index = #group.sources, 1, -1 do
                 local source = group.sources[index]
                 local sameMail = source.entry.character.id == action.characterID
-                    and (source.entry.key == action.mailKey or source.entry.mail.signature == action.signature)
+                    and (source.entry.key == action.mailKey or not group.separate and source.entry.mail.signature == action.signature)
                 local sameItem = action.slot ~= "money" and source.item and action.item
                     and source.item.attachmentIndex == action.slot
                     and source.item.variantKey == action.item.variantKey
@@ -1018,6 +1067,7 @@ function Native:OnCollected(id, action)
             if GameTooltip and GameTooltip.GetOwner and GameTooltip:GetOwner() == tile then
                 GameTooltip:Hide()
             end
+            if group.separate then self:ReleaseInboxTile(tile) end
             return
         end
     end
