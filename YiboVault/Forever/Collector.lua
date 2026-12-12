@@ -14,10 +14,15 @@ local function Number(value, minimum, maximum)
     end
     return value
 end
+function Addon:GetGatheringBagID()
+    local reagent = Enum and Enum.BagIndex and Enum.BagIndex.ReagentBag
+    if reagent == 5 then return reagent end
+end
+
 function Addon:GetBagIDs()
     local ids = { 0, 1, 2, 3, 4 }
-    local reagent = Enum and Enum.BagIndex and Enum.BagIndex.ReagentBag
-    if type(reagent) == "number" and reagent == 5 then ids[#ids + 1] = reagent end
+    local reagent = self:GetGatheringBagID()
+    if reagent then ids[#ids + 1] = reagent end
     return ids
 end
 
@@ -61,7 +66,7 @@ local function Current()
     if not character then error("current-character-unavailable") end
     return character
 end
-local function StageContainers(source, ids)
+local function StageContainers(source, ids, tabIcons)
     local character, staged, total = Current(), {}, 0
     for _, bag in ipairs(ids) do
         local minimum = (source == "bank" or bag == 0) and 1 or 0
@@ -80,6 +85,11 @@ local function StageContainers(source, ids)
             end
         end
         local capacity = { totalSlots = count }
+        if tabIcons then
+            capacity.icon = tabIcons[bag]
+        elseif bag > 0 and count > 0 then
+            capacity.icon = Addon.BagCapacity:ReadEquippedIcon(C_Container.ContainerIDToInventoryID, bag)
+        end
         if C_Container and type(C_Container.GetContainerNumFreeSlots) == "function" and count > 0 then
             local free, family = C_Container.GetContainerNumFreeSlots(bag)
             capacity.freeSlots = Number(free, 0, count)
@@ -106,7 +116,7 @@ local function StageBank()
     if type(tabs) ~= "table" or #tabs ~= count then error("incomplete-bank-tabs") end
     -- A first free tab can still be initializing; no tabs is not an empty bank.
     if count == 0 then return nil, "awaiting-bank-tabs" end
-    local allowed, ids, seen = {}, {}, {}
+    local allowed, ids, seen, icons = {}, {}, {}, {}
     for key, id in pairs(Enum.BagIndex or {}) do
         if type(key) == "string" and key:match("^CharacterBankTab_%d+$") then allowed[Number(id, 1, 1000)] = true end
     end
@@ -115,9 +125,10 @@ local function StageBank()
         local id = Number(tab.ID, 1, 1000)
         if tab.bankType ~= bankType or not allowed[id] or seen[id] then error("invalid-character-bank-tab") end
         seen[id], ids[#ids + 1] = true, id
+        icons[id] = Addon.BagCapacity:IconFileID(tab.icon)
     end
     table.sort(ids)
-    local staged, reason, character = StageContainers("bank", ids)
+    local staged, reason, character = StageContainers("bank", ids, icons)
     -- Recheck access and tab identity before replacing any saved location.
     if not Addon._bankOpen or Read(C_Bank.CanViewBank, bankType) ~= true then return nil, "bank-closed" end
     local after = Read(C_Bank.FetchPurchasedBankTabData, bankType)

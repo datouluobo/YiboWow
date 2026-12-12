@@ -320,27 +320,26 @@ function StoragePage:LayoutChrome(page)
     local left = compact and inset or (page.ownerWidth or OWNER_WIDTH) + inset + Theme.Space.sm + Theme.Geometry.scrollbarGutter
     local searchTop = compact and (inset + Theme.Size.standard + rowGap) or inset
     page.owners:SetShown(not compact)
-    if compact and page.ownerOptions then
-        local picker = page.ownerPicker
-        if not picker then
-            picker = Theme:CreateDropdown(page, 240, {}, "character")
-            page.ownerPicker = picker
-            picker:SetMenuPageSize(8)
-            picker:SetOnValueChanged(function(value)
+    -- Owner list ↔ owner dropdown is the Core character choice
+    -- (adaptive-choice:2); this page draws only its own roster rows.
+    local picker = page.ownerPicker
+    if not picker then
+        picker = Theme:CreateAdaptiveChoice(page, { kind = "character", dropdownWidth = 240, menuPageSize = 8,
+            onSelect = function(value)
                 page.browse:SelectOwner(value, true)
                 if page.explicitGuildKey ~= value then page.explicitGuildKey = nil end
                 page.grid:SetVerticalScroll(0)
                 self:Refresh(page, page.context)
-            end)
-        end
-        local pickerWidth = math.min(240, math.max(1, width - inset * 2 - page.showHidden:GetWidth() - Theme.Space.sm))
-        picker:SetWidth(pickerWidth)
-        picker:ClearAllPoints(); picker:SetPoint("TOPLEFT", inset, -inset)
-        picker:SetOptions(page.ownerOptions); picker:SetValue(page.selectedOwner)
-        picker:SetShown(#page.ownerOptions > 0)
+            end })
+        page.ownerPicker = picker
+    end
+    picker:SetOptions(page.ownerOptions or {}); picker:SetValue(page.selectedOwner)
+    picker:ClearAllPoints(); picker:SetPoint("TOPLEFT", inset, -inset)
+    local pickerWidth = math.min(240, math.max(1, width - inset * 2 - page.showHidden:GetWidth() - Theme.Space.sm))
+    picker:Layout(pickerWidth, { compact = compact and page.ownerOptions ~= nil })
+    if compact and page.ownerOptions then
         page.showHidden:ClearAllPoints(); page.showHidden:SetPoint("LEFT", picker, "RIGHT", Theme.Space.sm, 0)
     else
-        if page.ownerPicker then page.ownerPicker:Hide() end
         page.showHidden:ClearAllPoints(); page.showHidden:SetPoint("TOPLEFT", inset, -inset)
     end
     local detailWidth = math.max(1, width - left - inset)
@@ -378,6 +377,9 @@ function StoragePage:LayoutChrome(page)
         Layout:PlaceTabs(page.areaButtons, tabs, page.area, page.header, buttonWidth, columns, gap, height, rowGap)
     end
     local top = rowGap + rows * height + math.max(0, rows - 1) * gap + rowGap
+    local occupancyHeight = Layout:PlaceOccupancy(page, page.occupancyLabels or {}, left,
+        searchTop + page.search:GetHeight() + rowGap + page.header:GetHeight() + top, detailWidth)
+    if occupancyHeight > 0 then top = top + occupancyHeight + rowGap end
     page.transitMoney:ClearAllPoints()
     page.transitMoney:SetPoint("TOPLEFT", page.header, "BOTTOMLEFT", 8, -top)
     page.transitMoney:SetPoint("RIGHT", page.header, "RIGHT", -8, 0)
@@ -677,10 +679,12 @@ function StoragePage:Refresh(host, context)
     end
     local bagArea = selected and selected.entry and selected.entry.bags
     local bankArea = selected and selected.entry and selected.entry.bank
-    page.bagCapacity:SetText(bagArea and (Addon:T("TEXT.BAGS_CBB611") .. CapacityText(bagArea)) or "")
-    page.bankCapacity:SetText(bankArea and (Addon:T("TEXT.PERSONAL_BANK_32E155") .. CapacityText(bankArea)) or "")
-    page.composition:SetText(bagArea and CompositionText(bagArea) or
-        (selected and selected.guildKey and CapacityText(area) or ""))
+    local containerSource = not searching and (page.area == "bags" or page.area == "bank")
+    page.occupancyLabels = Addon.BagCapacity:OccupancyLabels(containerSource and area, page.area)
+    page.bagCapacity:SetText(not containerSource and bagArea and (Addon:T("TEXT.BAGS_CBB611") .. CapacityText(bagArea)) or "")
+    page.bankCapacity:SetText(not containerSource and bankArea and (Addon:T("TEXT.PERSONAL_BANK_32E155") .. CapacityText(bankArea)) or "")
+    page.composition:SetText(not containerSource and (bagArea and CompositionText(bagArea) or
+        (selected and selected.guildKey and CapacityText(area))) or "")
     self:LayoutChrome(page)
 
     local group = selected and groups[selected.key]

@@ -2,6 +2,13 @@ local Core = _G.YiboCore
 if Core and Core.Locale and type(Core.Locale.Register) == "function" then
     Core.Locale:Register("YiboVault", "zh", {
         ["CAPACITY.TOTAL_FREE"] = "%s总空位 %d / %d",
+        ["CAPACITY.OCCUPIED"] = "%s/%d",
+        ["CAPACITY.OCCUPIED_TOTAL"] = "合计 %s",
+        ["CAPACITY.OCCUPIED_KNOWN_TOTAL"] = "已知合计 %s",
+        ["CAPACITY.GATHERING_BAG"] = "采集包 %s",
+        ["CAPACITY.GATHERING_HERBS"] = "草药包 %s",
+        ["CAPACITY.GATHERING_MINING"] = "矿石包 %s",
+        ["CAPACITY.GATHERING_LEATHER"] = "皮革包 %s",
         ["CAPACITY.GENERAL"] = "空位",
         ["CAPACITY.ARROWS"] = "箭矢",
         ["CAPACITY.BULLETS"] = "弹药",
@@ -58,7 +65,6 @@ if Core and Core.Locale and type(Core.Locale.Register) == "function" then
         ["GUILD.SELECT_TAB"] = "公会银行分栏",
         ["GUILD.TAB_SELECTION"] = "公会分栏：%s",
         ["GUILD.TAB_UNSCANNED"] = "%s（未扫描）",
-        ["GUILD.TAB_STALE"] = "%s（历史快照）",
         ["FOREVER.ALL_GUILD_TABS"] = "全部页签",
         ["FOREVER.ALL_CONTAINERS"] = "全部容器",
         ["FOREVER.CONTAINER_NUMBER"] = "容器 %d",

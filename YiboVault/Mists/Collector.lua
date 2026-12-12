@@ -50,7 +50,13 @@ local function ScanContainer(source, bagID)
         end
         if freeOK and type(bagType) == "number" then reportedType = bagType end
     end
-    if slotCount > 0 then capacity.bagType = Addon.BagCapacity:ResolveContainerType(bagID, reportedType, #records) end
+    if slotCount > 0 then
+        capacity.bagType = Addon.BagCapacity:ResolveContainerType(bagID, reportedType, #records)
+        if bagID > 0 then
+            local inventorySlot = C_Container and C_Container.ContainerIDToInventoryID or ContainerIDToInventoryID
+            capacity.icon = Addon.BagCapacity:ReadEquippedIcon(inventorySlot, bagID)
+        end
+    end
     if slotCount > 0 and type(GetBagName) == "function" then
         local nameOK, bagName = pcall(GetBagName, bagID)
         if nameOK and type(bagName) == "string" and bagName ~= "" then capacity.bagName = bagName end

@@ -3,6 +3,32 @@ local Layout = {}
 local GRID_OVERSCAN_ROWS, GRID_MINIMUM_VISIBLE_ROWS = 2, 6
 Addon.StorageLayout = Layout
 
+function Layout:PlaceOccupancy(parent, labels, left, top, availableWidth, accentIndex)
+    local theme = Addon.Core.UITheme
+    local cells = parent.occupancyCells or {}
+    parent.occupancyCells = cells
+    local height, gap = 24, theme.Space.sm
+    local x, y = 0, 0
+    for index, label in ipairs(labels) do
+        local cell = cells[index]
+        if not cell then
+            cell = theme:CreateText(parent, theme.Font.assist, theme.Colors.text)
+            cells[index] = cell
+        end
+        local width = theme:MeasureText(theme.Font.assist, label) + 2
+        if x > 0 and x + width > availableWidth then x, y = 0, y + height end
+        cell:ClearAllPoints()
+        cell:SetPoint("TOPLEFT", parent, "TOPLEFT", left + x, -top - y)
+        cell:SetSize(width, height)
+        cell:SetText(label)
+        cell:SetTextColor(unpack(index == accentIndex and theme.Colors.accent or theme.Colors.text))
+        cell:Show()
+        x = x + width + gap
+    end
+    for index = #labels + 1, #cells do cells[index]:Hide() end
+    return #labels > 0 and y + height or 0
+end
+
 function Layout:GridColumns(width, size, gap, inset)
     local usable = math.max(size, width - 2 * inset)
     return math.max(1, math.floor((usable + gap) / (size + gap)))
@@ -102,18 +128,22 @@ end
 function Layout:ShowGuildTabDropdown(dropdown, tabs, selected, width)
     local theme = _G.YiboCore.UITheme
     local options, label, preferred = {}, Addon:T("GUILD.SELECT_TAB"), 160
+    local stale
     for _, tab in ipairs(tabs) do
         local caption = tab.label
-        if not tab.enabled then caption = Addon:T("GUILD.TAB_UNSCANNED", caption)
-        elseif tab.stale then caption = Addon:T("GUILD.TAB_STALE", caption) end
+        if not tab.enabled then caption = Addon:T("GUILD.TAB_UNSCANNED", caption) end
         options[#options + 1] = { value = tab.id, label = caption, disabled = not tab.enabled }
-        if tab.id == selected then label = Addon:T("GUILD.TAB_SELECTION", caption) end
+        if tab.id == selected then
+            label = Addon:T("GUILD.TAB_SELECTION", caption)
+            stale = tab.stale
+        end
     end
     preferred = math.max(preferred, theme:MeasureText(theme.Font.body, label) + 30)
     dropdown:SetWidth(math.min(width, preferred))
     dropdown:SetOptions(options)
     dropdown:SetValue(selected)
     dropdown:SetText(label)
+    dropdown.label:SetTextColor(unpack(stale and theme.Colors.muted or theme.Colors.text))
     dropdown:Show()
 end
 

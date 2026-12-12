@@ -2,8 +2,8 @@ local Addon = _G.YiboVault or {}
 _G.YiboVault = Addon
 
 Addon.NAME = "YiboVault"
-Addon.RELEASE_VERSION = "1.5.3"
-Addon.REQUIRED_CORE_API = 14
+Addon.RELEASE_VERSION = "1.6.0"
+Addon.REQUIRED_CORE_API = 15
 Addon.SCHEMA_VERSION = 1
 Addon.API_VERSION = 1
 Addon.VERSION = Addon.RELEASE_VERSION .. "-api" .. Addon.API_VERSION

@@ -25,6 +25,9 @@ function Addon:CheckCoreRequirements()
         and core:HasCapability("account-entry", 2)
         and core:HasCapability("account-surface-budget", 2)
         and core:HasCapability("pixel-line", 1)
+        -- Owner roster ↔ character dropdown (Core character choice).
+        and core:HasCapability("adaptive-choice", 2)
+        and core.UITheme and type(core.UITheme.CreateAdaptiveChoice) == "function"
         and core.Characters and type(core.Characters.GetCurrent) == "function"
         and type(core.Characters.GetCurrentID) == "function"
         and type(core.Characters.GetAllCached) == "function"

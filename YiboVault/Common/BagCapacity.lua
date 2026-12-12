@@ -16,6 +16,19 @@ local function ValidMask(value)
     return type(value) == "number" and value >= 0 and value % 1 == 0
 end
 
+function Capacity:ReadEquippedIcon(inventorySlot, bagID)
+    if type(inventorySlot) ~= "function" or type(GetInventoryItemTexture) ~= "function" then return end
+    local slotOK, slot = pcall(inventorySlot, bagID)
+    if not slotOK or type(slot) ~= "number" or slot <= 0 then return end
+    local iconOK, icon = pcall(GetInventoryItemTexture, "player", slot)
+    if iconOK then return self:IconFileID(icon) end
+end
+
+function Capacity:IconFileID(icon)
+    if not (type(issecretvalue) == "function" and issecretvalue(icon))
+        and type(icon) == "number" and icon > 0 then return icon end
+end
+
 function Capacity:Format(area)
     if not area or not area.totalSlots then return "" end
     local prefix = area.completeCapacity and "" or Addon:T("TEXT.KNOWN_A96951")
@@ -23,6 +36,44 @@ function Capacity:Format(area)
         return Addon:T("CAPACITY.TOTAL_FREE", prefix, area.freeSlots, area.totalSlots)
     end
     return Addon:T("TEXT.S_TOTAL_SLOTS_D_E4410B", prefix, area.totalSlots)
+end
+
+local gatheringLabels = {
+    HERBS = "CAPACITY.GATHERING_HERBS",
+    MINING = "CAPACITY.GATHERING_MINING",
+    LEATHER = "CAPACITY.GATHERING_LEATHER",
+}
+
+function Capacity:OccupancyLabels(area, source, gatheringBagID)
+    local labels = {}
+    if not area or not area.totalSlots then return labels end
+    local usedSlots, allKnown, gatheringIndex = 0, true
+    for _, location in ipairs(area.locations) do
+        local cap = location.capacity
+        if cap and cap.totalSlots and cap.totalSlots > 0 then
+            local used = cap.freeSlots and (cap.totalSlots - cap.freeSlots) or location.recordCount
+            if used and used >= 0 and used <= cap.totalSlots then
+                usedSlots = usedSlots + used
+            else
+                used, allKnown = nil, false
+            end
+            local id = tonumber(location.locationKey)
+            local icon = cap.icon or (id == 0 and "Interface/Icons/INV_Misc_Bag_08")
+                or (cap.bagType == 32 and "Interface/Icons/INV_Misc_Bag_CenarionHerbBag")
+                or (source == "bank" and "Interface/Icons/INV_Misc_Bag_10" or "Interface/Icons/INV_Misc_Bag_09")
+            local ratio = Addon:T("CAPACITY.OCCUPIED", used or "?", cap.totalSlots)
+            if gatheringBagID and id == gatheringBagID then
+                gatheringIndex = #labels + 1
+                local key = gatheringLabels[families[cap.bagType]] or "CAPACITY.GATHERING_BAG"
+                ratio = Addon:T(key, ratio)
+            end
+            labels[#labels + 1] = ("|T%s:18:18|t %s"):format(icon, ratio)
+        end
+    end
+    local key = area.capacityLocations == #area.locations and "CAPACITY.OCCUPIED_TOTAL"
+        or "CAPACITY.OCCUPIED_KNOWN_TOTAL"
+    labels[#labels + 1] = Addon:T(key, Addon:T("CAPACITY.OCCUPIED", allKnown and usedSlots or "?", area.totalSlots))
+    return labels, gatheringIndex
 end
 
 function Capacity:Group(area, areaID)

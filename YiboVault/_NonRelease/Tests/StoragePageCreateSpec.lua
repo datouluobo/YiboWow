@@ -70,6 +70,7 @@ function theme:CreateCheckbox()
 end
 function theme:CreateDropdown()
     local dropdown = Widget()
+    dropdown.label = Widget()
     function dropdown:SetOptions(options) self.options = options end
     function dropdown:SetValue(value) self.value = value end
     function dropdown:SetOnValueChanged(callback) self.onValueChanged = callback end
@@ -79,6 +80,31 @@ function theme:CreateDropdown()
     return dropdown
 end
 function theme:CreateScrollFrame() return Widget() end
+-- adaptive-choice:2 (character kind) with the stub dropdown: the same
+-- list ↔ dropdown contract as Core (value, callback, compact decision).
+function theme:CreateAdaptiveChoice(_, settings)
+    local control = Widget()
+    control.dropdown = theme:CreateDropdown()
+    control.options, control.mode = {}, "list"
+    function control:SetOptions(options) self.options = options or {}; self.dropdown:SetOptions(self.options) end
+    function control:SetValue(value) self.value = value; self.dropdown:SetValue(value) end
+    function control:Select(value, option)
+        self:SetValue(value)
+        if settings.onSelect then settings.onSelect(value, option) end
+    end
+    control.dropdown:SetOnValueChanged(function(value, option) control:Select(value, option) end)
+    function control:Layout(width, layoutOptions)
+        local compact = layoutOptions and layoutOptions.compact
+        self.mode = compact and "dropdown" or "list"
+        local show = compact and #self.options > 0
+        self.shown = show == true; self.dropdown.shown = self.shown
+        return self.mode, show and width or 0, show and 30 or 0
+    end
+    function control:SetShown(value) self.shown = value end
+    function control:Show() self.shown = true end
+    function control:Hide() self.shown = false end
+    return control
+end
 function theme:CreateInput(_, options)
     local input = Widget('EditBox')
     input.placeholder, input.clearButton = Widget(), Widget()
@@ -296,17 +322,21 @@ local narrowContext = setmetatable({ surfaceAvailableWidth = 540 }, { __index = 
 YiboVault.StoragePage:Refresh(host, narrowContext)
 assert(page.ownerPicker.shown and not page.owners.shown and page.ownerPicker.value == "guild-1",
     "compact warehouse retains the selected owner in its dropdown")
+assert(page.ownerPicker.mode == "dropdown", "compact warehouse uses the Core character choice in dropdown mode")
 assert(page.storageStatus.shown and page.storageStatus.text == YiboVault:T("TEXT.LAST_CACHED_E8E0E4"),
     "the storage header identifies the cached state independently of the owner name")
 local guildMenu = page.guildTabDropdown
 assert(guildMenu.shown and guildMenu.value == "tab:2" and guildMenu.options[1].disabled and not guildMenu.options[2].disabled,
     "narrow guild view shows one selector with the selected and unscanned tabs")
+assert(guildMenu.text == YiboVault:T("GUILD.TAB_SELECTION", guildMenu.options[2].label)
+    and guildMenu.label.textColor[1] == theme.Colors.muted[1], "the cached selected tab uses its plain title and muted text")
 guildMenu.onValueChanged(guildMenu.options[1].value, guildMenu.options[1])
 assert(page.area == "tab:2" and guildMenu.value == "tab:2", "unscanned tabs cannot replace the selected source")
 YiboVault.StoragePage:Refresh(host, wideContext)
 assert(not guildMenu.shown and page.areaButtons[2].state == "selected", "widening restores the selected tab")
 assert(not page.ownerPicker.shown and page.owners.shown and page.selectedOwner == "guild-1",
     "widening restores the selected owner in its roster")
+assert(page.ownerPicker.mode == "list", "wide warehouse is in list mode")
 page.ownerRows[3].scripts.OnClick(page.ownerRows[3])
 page.areaButtons[3].scripts.OnClick()
 assert(page.selectedOwner == "two" and page.area == "bank", "bank is selected before searching")

@@ -3,7 +3,7 @@ local count = 0
 local function Check(value, message) count = count + 1; assert(value, message) end
 local env, core, vault = Boot(nil, nil, nil, false)
 local capacity = vault.BagCapacity
-local area = { freeSlots = 25, totalSlots = 70, locations = {
+local area = { freeSlots = 25, totalSlots = 70, capacityLocations = 5, locations = {
     { capacity = { totalSlots = 28, freeSlots = 14, bagType = 0 } },
     { capacity = { totalSlots = 22, freeSlots = 0, bagType = 0 } },
     { capacity = { totalSlots = 4, freeSlots = 0, bagType = 0 } },
@@ -17,6 +17,21 @@ local records = { { itemID = 42, quantity = 3 } }
 local slots = vault.StoragePage:BuildSlots(records, "bank", area.freeSlots, groups)
 Check(#slots == 3 and slots[1] == records[1] and slots[2].emptySlots == 14 and slots[3].emptySlots == 11, "one summary tile per restriction, records unchanged")
 Check(area.freeSlots == 25 and #area.locations == 5, "grouping does not alter snapshots")
+local occupied = capacity:OccupancyLabels(area, "bank")
+Check(#occupied == 6 and occupied[1]:match(" 14/28$") and occupied[5]:match("CenarionHerbBag:18:18|t 1/12$")
+    and occupied[6] == "合计 45/70", "bank occupation preserves individual general and herb containers")
+local legacy = capacity:OccupancyLabels({ totalSlots = 12, capacityLocations = 1, locations = {
+    { locationKey = "0", recordCount = 3, capacity = { totalSlots = 12 } },
+    { locationKey = "1" },
+} }, "bags")
+Check(#legacy == 2 and legacy[1]:match(" 3/12$") and legacy[2] == "已知合计 3/12",
+    "older snapshots use the occupied slot count and label incomplete totals")
+local header = env.CreateFrame("Frame")
+local fullHeight = vault.StorageLayout:PlaceOccupancy(header, occupied, 0, 0, 1000)
+local narrowHeight = vault.StorageLayout:PlaceOccupancy(header, occupied, 0, 0, 200)
+Check(narrowHeight > fullHeight, "narrow summaries wrap complete icon and ratio groups")
+Check(vault.StorageLayout:PlaceOccupancy(header, {}, 0, 0, 200) == 0 and not header.occupancyCells[1]:IsShown(),
+    "switching away hides reused summary labels")
 local repeated = capacity:Group({ locations = {
     { capacity = { totalSlots = 12, freeSlots = 3, bagType = 32 } },
     { capacity = { totalSlots = 16, freeSlots = 8, bagType = 32 } },

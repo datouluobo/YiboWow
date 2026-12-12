@@ -2,10 +2,13 @@ local BootCore = dofile("_NonRelease/CoreForever/Harness.lua")
 local checks = 0
 local function Check(ok, label) checks = checks + 1; assert(ok, label) end
 local function LoadManifest(load, addon, toc)
+    local manifestVersion
     for line in io.lines(addon .. "/" .. toc) do
         line = line:gsub("\r", "")
+        manifestVersion = manifestVersion or line:match("^## Version:%s*(%S+)")
         if line:match("%.lua$") then load(addon .. "/" .. line:gsub("\\", "/"), addon) end
     end
+    return manifestVersion
 end
 local function Boot(saved, coreSaved, configure, forever)
     if forever == nil then forever = true end
@@ -20,6 +23,7 @@ local function Boot(saved, coreSaved, configure, forever)
     local data = { bags = { [0] = { [1] = { itemID = 6948, stackCount = 1 }, [2] = { itemID = 42, stackCount = 3 } },
         [1] = { [1] = { itemID = 43, stackCount = 1 } } }, equipment = { [7] = 271666, [16] = 3661 }, reads = 0 }
     env.C_Container = {
+        ContainerIDToInventoryID = function(bag) return bag == 1 and 31 end,
         GetContainerNumSlots = function(bag)
             Check(bag >= 0 and bag <= 5, "no bank container scanned")
             if data.fail then error("simulated container error") end
@@ -35,6 +39,9 @@ local function Boot(saved, coreSaved, configure, forever)
             return count
         end,
     }
+    env.GetInventoryItemTexture = function(unit, slot)
+        if unit == "player" and slot == 31 then return 133633 end
+    end
     env.GetInventoryItemID = function(unit, slot)
         Check(unit == "player" and slot >= 1 and slot <= 19, "equipment scope bounded")
         return data.equipment[slot]
@@ -52,12 +59,12 @@ local function Boot(saved, coreSaved, configure, forever)
         end
     end
     if configure then configure(env, core, load, event) end
-    LoadManifest(load, "YiboVault", forever and "YiboVault_Forever.toc" or "YiboVault_Mists.toc")
+    local manifestVersion = LoadManifest(load, "YiboVault", forever and "YiboVault_Forever.toc" or "YiboVault_Mists.toc")
     event("ADDON_LOADED", "YiboVault")
-    return env, core, env.YiboVault, event, Flush, data
+    return env, core, env.YiboVault, event, Flush, data, manifestVersion
 end
-local env, core, vault, event, flush, data = Boot()
-Check(vault.initialized and vault.VERSION == "0.9.1-api1", "Vault initialized on actual Core")
+local env, core, vault, event, flush, data, manifestVersion = Boot()
+Check(vault.initialized and manifestVersion and vault.VERSION == manifestVersion, "Vault initialized on actual Core")
 Check(env.YiboVaultDB.sentinel == "mists" and not env.YiboVaultDB.byCharacter, "MoP saved table untouched")
 Check(vault.Items:HasCapability("source.bags", 1) and vault.Items:HasCapability("source.bank", 1), "honest source capabilities")
 Check(not vault.GuildBank and not vault.MailItems and not vault.AuctionHouse, "unsupported modules not loaded")
@@ -93,7 +100,11 @@ Check(core.AccountView.activePageID == "vault-items", "window opens through Core
 local page = core.AccountView.frame.instances["vault-items"]
 Check(#page.renderedRecords == 3 and page.renderedStatus == "known", "bag rows visible")
 Check(page.rosterScroll:IsShown() and page.grid[1]:IsShown(), "main workspace uses roster and item grid")
-Check(page.capacity:IsShown() and #page.freeGroups > 0, "storage displays known capacity and grouped free slots")
+Check(not page.status:IsShown() and not page.capacity:IsShown() and #page.freeGroups > 0,
+    "bag occupancy replaces the status and duplicate capacity lines while retaining grouped free slots")
+Check(page.occupancyCells[1]:GetText():match(" 2/3$") and page.occupancyCells[2]:GetText() == "|T133633:18:18|t 1/1"
+    and page.occupancyCells[3]:GetText() == vault:T("CAPACITY.OCCUPIED_TOTAL", "3/4"),
+    "bag summary shows the scanned icon and occupied slots, irrespective of stack sizes")
 local definition
 for _, candidate in ipairs(core.AccountView:GetRegisteredPages()) do
     if candidate.id == "vault-items" then definition = candidate end
@@ -104,6 +115,8 @@ Check(env.GameTooltip.link=="item:"..page.grid[1].record.itemID and env.GameTool
 page.grid[1]:Fire("OnLeave")
 Check(page.container:IsShown(), "multiple scanned bag containers expose a selector")
 page.container.menu.buttons[3]:Fire("OnClick"); flush()
+Check(page.occupancyCells[3]:GetText() == vault:T("CAPACITY.OCCUPIED_TOTAL", "3/4"),
+    "container filtering leaves the page total intact")
 Check(#page.renderedRecords==1 and page.grid[1].record.location.container==1, "container selection filters the grid")
 
 -- Exercise the real viewport renderer, scroll hook and cell reuse without a native scan.
@@ -111,6 +124,8 @@ do
     local host = env.CreateFrame("Frame", nil, env.UIParent)
     vault.AccountPage:Create(host)
     host.scroll:SetSize(235, 160)
+    -- Refresh normally publishes the usable grid width; this fixture paints directly.
+    host.gridWidth = host.scroll:GetWidth()
     local records = {}
     for index = 1, 400 do
         local record = vault.Copy(page.renderedRecords[1])
@@ -361,7 +376,7 @@ do
     Check(not wrongVault.initialized and not wrong.YiboVaultDB, "forced default manifest cannot write on Forever")
 end
 do
-    local bank = { open = false, tabs = { { ID = 101, bankType = 73 }, { ID = 102, bankType = 73 } },
+    local bank = { open = false, tabs = { { ID = 101, bankType = 73, icon = 134400 }, { ID = 102, bankType = 73 } },
         items = { [101] = { [1] = { itemID = 9001, stackCount = 8 } }, [102] = { [2] = { itemID = 9002, stackCount = 2 } } }, reads = 0 }
     local function Configure(e)
         e.Enum.BankType = { Character = 73, Account = 99 }
@@ -418,6 +433,10 @@ do
     detail = currency.CustomItems:GetVaultDetails(e.TEST_GUID, 9001)
     Check(detail[2].count == 8 and detail[2].fresh, "real service returns only the tracked item's bank total")
     Check(panel.renderedStatus == "known" and #panel.renderedRecords == 2 and panel.refresh.state == "default", "bank source displayed through actual Core page")
+    Check(not panel.status:IsShown() and panel.occupancyCells[1]:GetText() == "|T134400:18:18|t 1/2"
+        and panel.occupancyCells[2]:GetText():match(" 1/2$")
+        and panel.occupancyCells[3]:GetText() == v:T("CAPACITY.OCCUPIED_TOTAL", "2/4"),
+        "bank summary reflects the selected character's bank tabs")
     Check(panel.grid[1].locationText:match("101"), "bank location uses actual container ID")
     c.AccountView:HidePreview(); c.AccountView:Toggle("vault-items")
     local before = bank.reads
@@ -461,9 +480,22 @@ do
     bank.open = false; fire("BANKFRAME_CLOSED"); drain()
     Check(panel.renderedStatus == "stale" and #panel.renderedRecords == 2, "closed bank keeps previous snapshot with stale status")
     c.AccountView:Toggle("currency"); drain()
-    local token = c.AccountView.frame.instances.currency.currencyMain.itemRows[1]
-    token:Fire("OnEnter")
-    Check(e.GameTooltip.lines[2].value == "3" and e.GameTooltip.lines[4].value == currency:T("FOREVER.CUSTOM_STALE", "11"),
+    local token = c.AccountView.frame.instances.currency.currencyRows
+    -- Currency Forever 0.2.1+: item details live on the character cell of the shared matrix row;
+    -- history is marked on the bank label rather than wrapping the value.
+    local tokenLines
+    for _, row in ipairs(token) do
+        if row:IsShown() and row.entry and row.entry.itemID == 9001 then
+            for _, hit in pairs(row.goalHits or {}) do
+                hit:Fire("OnEnter")
+                local first = e.GameTooltip.lines and e.GameTooltip.lines[1]
+                if first and first.text == currency:T("FOREVER.CUSTOM_ITEM_LABEL", row.entry.title, "9001") then tokenLines = e.GameTooltip.lines end
+            end
+        end
+    end
+    local bankLine = tokenLines and tokenLines[4]
+    Check(tokenLines and tokenLines[2].value == "3" and bankLine.value == "11"
+        and bankLine.label:find(currency:T("FOREVER.HISTORICAL_BALANCE"), 1, true),
         "real Currency tooltip shows independent carried and historical bank counts")
     c.AccountView:Toggle("vault-items"); drain()
     local bankReads = bank.reads
@@ -769,9 +801,17 @@ do
         "guild tabs use buttons and keep the all-tabs view")
     Check(panel.guildTabs[2].tabKey == 1 and panel.guildTabs[3].tabKey == 3 and #panel.guildTabs == 3,
         "only authorized, collected tab buttons exist")
-    v.AccountPage:Refresh(panel, { characters = { c.Characters:GetCurrent() }, surfaceAvailableWidth = 400 })
-    local _, _, _, tabX, tabY = panel.guildTabs[3]:GetPoint(1)
-    Check(tabX == 0 and tabY == -34, "guild tabs wrap within the narrow workspace")
+    local narrowWidth = 400
+    v.AccountPage:Refresh(panel, { characters = { c.Characters:GetCurrent() }, surfaceAvailableWidth = narrowWidth })
+    -- Since 0.9.1 guild tabs never wrap: they share one row, or switch to the tab dropdown when they cannot fit.
+    local oneRow, rowRight = true, 0
+    for index, tab in ipairs(panel.guildTabs) do
+        local _, _, _, tabX, tabY = tab:GetPoint(1)
+        oneRow = oneRow and tab:IsShown() and tabY == 0 and tabX == rowRight
+        rowRight = rowRight + tab:GetWidth()
+    end
+    Check(oneRow and rowRight <= narrowWidth and not (panel.guildTabDropdown and panel.guildTabDropdown:IsShown()),
+        "guild tabs fit one row within the narrow workspace")
     local beforeQueries = bank.queries
     panel.guildTabs[3]:Fire("OnClick"); drain()
     Check(panel.guildTabs[3].state == "selected" and #panel.renderedRecords == 1 and panel.grid[1].record.location.tabID == 3,
@@ -843,6 +883,42 @@ do
     Check(sv:InspectCharacter({ id = se.TEST_GUID }).hasData, "cleanup owner reports guild observer cache")
     Check(sv:DeleteCharacter({ id = se.TEST_GUID }) and not sv.db.byGuild[key] and sv.db.byGuild.foreign, "character cleanup removes only its own guild observer snapshots")
     Check(#e.TEST_MESSAGES == 0 and #se.TEST_MESSAGES == 1, "only expected manual-wait feedback; no hidden guild callback errors")
+end
+do
+    local family, equipped = 32, true
+    local e, c, v, fire, settle = Boot(nil, nil, function(client)
+        local slots = client.C_Container.GetContainerNumSlots
+        local freeSlots = client.C_Container.GetContainerNumFreeSlots
+        client.C_Container.GetContainerNumSlots = function(id)
+            if id == 5 then return equipped and 4 or 0 end
+            return slots(id)
+        end
+        client.C_Container.GetContainerNumFreeSlots = function(id)
+            if id == 5 then return 4, family end
+            return freeSlots(id)
+        end
+    end)
+    fire("PLAYER_ENTERING_WORLD"); settle()
+    e.SlashCmdList.YIBOVAULT("open"); settle()
+    local panel = c.AccountView.frame.instances["vault-items"]
+    for _, bag in ipairs({
+        { 32, "CAPACITY.GATHERING_HERBS" }, { 1024, "CAPACITY.GATHERING_MINING" },
+        { 8, "CAPACITY.GATHERING_LEATHER" }, { 33554432, "CAPACITY.GATHERING_BAG" },
+    }) do
+        family = bag[1]
+        fire("BAG_UPDATE_DELAYED"); settle()
+        local special = panel.occupancyCells[3]
+        Check(special:GetText():match("|t (.+)$") == v:T(bag[2], "0/4")
+            and special.textColor[1] == c.UITheme.Colors.accent[1]
+            and panel.occupancyCells[4]:GetText() == v:T("CAPACITY.OCCUPIED_TOTAL", "3/8"),
+            "the dedicated slot is highlighted and labeled by family even when empty")
+    end
+    equipped = false
+    fire("BAG_UPDATE_DELAYED"); settle()
+    Check(panel.occupancyCells[3]:GetText() == v:T("CAPACITY.OCCUPIED_TOTAL", "3/4")
+        and panel.occupancyCells[3].textColor[1] == c.UITheme.Colors.text[1]
+        and not panel.occupancyCells[4]:IsShown(),
+        "removing the bag drops the row entry and resets the reused total color")
 end
 print("VaultForever Smoke passed: " .. checks .. " checks (actual Core/Vault manifests, simulated client)")
 return Boot

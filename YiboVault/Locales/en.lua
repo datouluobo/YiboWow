@@ -2,6 +2,13 @@ local Core = _G.YiboCore
 if Core and Core.Locale and type(Core.Locale.Register) == "function" then
     Core.Locale:Register("YiboVault", "en", {
         ["CAPACITY.TOTAL_FREE"] = "%s total free: %d / %d",
+        ["CAPACITY.OCCUPIED"] = "%s/%d",
+        ["CAPACITY.OCCUPIED_TOTAL"] = "Total %s",
+        ["CAPACITY.OCCUPIED_KNOWN_TOTAL"] = "Known total %s",
+        ["CAPACITY.GATHERING_BAG"] = "Gathering bag %s",
+        ["CAPACITY.GATHERING_HERBS"] = "Herb bag %s",
+        ["CAPACITY.GATHERING_MINING"] = "Mining bag %s",
+        ["CAPACITY.GATHERING_LEATHER"] = "Leatherworking bag %s",
         ["CAPACITY.GENERAL"] = "Free",
         ["CAPACITY.ARROWS"] = "Arr.",
         ["CAPACITY.BULLETS"] = "Ammo",
@@ -58,7 +65,6 @@ if Core and Core.Locale and type(Core.Locale.Register) == "function" then
         ["GUILD.SELECT_TAB"] = "Guild bank tab",
         ["GUILD.TAB_SELECTION"] = "Guild tab: %s",
         ["GUILD.TAB_UNSCANNED"] = "%s (unscanned)",
-        ["GUILD.TAB_STALE"] = "%s (last snapshot)",
         ["FOREVER.ALL_GUILD_TABS"] = "All tabs",
         ["FOREVER.ALL_CONTAINERS"] = "All containers",
         ["FOREVER.CONTAINER_NUMBER"] = "Container %d",

@@ -1,7 +1,9 @@
+-- Missing-target hint (Docs/多版本目标与发行标识规范.md §2.2). Loaded only by the
+-- source default TOC before Core or any language service exists.
 local messages = {
-    en = { TOC_TARGET_MISSING = "|cff20e070[Yibo]|r YiboVault: No supported target TOC was selected. Install the matching client package." },
-    zh = { TOC_TARGET_MISSING = "|cff20e070[Yibo]|r YiboVault：未选择适用的目标 TOC，请安装匹配客户端的插件包。" },
+    zh = "|cff20e070[Yibo]|r 物品总览：未选择适用的目标 TOC，请安装匹配客户端的插件包。",
+    en = "|cff20e070[Yibo]|r Item Overview: No supported target TOC was selected. Install the matching client package.",
 }
 local locale = GetLocale and GetLocale() or "enUS"
 local language = (locale == "zhCN" or locale == "zhTW") and "zh" or "en"
-if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(messages[language].TOC_TARGET_MISSING) end
+if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(messages[language]) end

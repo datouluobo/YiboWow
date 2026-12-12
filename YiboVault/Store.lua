@@ -57,7 +57,7 @@ end
 local function SameCapacity(left, right)
     if left == nil or right == nil then return left == right end
     return left.totalSlots == right.totalSlots and left.freeSlots == right.freeSlots
-        and left.bagType == right.bagType and left.bagName == right.bagName
+        and left.bagType == right.bagType and left.bagName == right.bagName and left.icon == right.icon
 end
 
 local function SameFields(left, right)

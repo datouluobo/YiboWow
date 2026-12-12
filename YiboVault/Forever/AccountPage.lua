@@ -176,7 +176,7 @@ local function PaintRoster(parent, owners, selected)
         end
         local picker = parent.ownerPicker
         picker:SetOptions(options); picker:SetValue(selected and selected.id)
-        picker:SetShown(#options > 0)
+        picker:Layout(nil, { compact = true })
         return
     end
     local height = #owners * 36
@@ -433,19 +433,19 @@ function Page:Refresh(parent, context)
     parent.rosterScroll:SetShown(not compact)
     parent.showHidden:SetWidth(rosterWidth)
     parent.showHidden:ClearAllPoints()
+    -- Roster ↔ character dropdown is the Core character choice
+    -- (adaptive-choice:2); the page keeps its own roster rows.
+    local picker = parent.ownerPicker
+    if not picker then
+        picker = Theme:CreateAdaptiveChoice(parent, { kind = "character", dropdownWidth = 240, menuPageSize = 8,
+            onSelect = function(id) SelectOwner(parent, id) end })
+        parent.ownerPicker = picker
+    end
+    picker:ClearAllPoints(); picker:SetPoint("TOPLEFT", inset, -inset)
+    picker:Layout(math.min(240, math.max(1, width - inset * 2 - rosterWidth - Theme.Space.sm)), { compact = compact })
     if compact then
-        local picker = parent.ownerPicker
-        if not picker then
-            picker = Theme:CreateDropdown(parent, 240, {}, "character")
-            parent.ownerPicker = picker
-            picker:SetMenuPageSize(8)
-            picker:SetOnValueChanged(function(id) SelectOwner(parent, id) end)
-        end
-        picker:SetWidth(math.min(240, math.max(1, width - inset * 2 - rosterWidth - Theme.Space.sm)))
-        picker:ClearAllPoints(); picker:SetPoint("TOPLEFT", inset, -inset)
         parent.showHidden:SetPoint("LEFT", picker, "RIGHT", Theme.Space.sm, 0)
     else
-        if parent.ownerPicker then parent.ownerPicker:Hide() end
         parent.showHidden:SetPoint("TOPLEFT", inset, -inset)
     end
     local usable = math.max(1, width - left - inset)
@@ -514,6 +514,13 @@ function Page:Refresh(parent, context)
     local status
     if offline then status = HasCompletedSource(id, source) and "stale" or (source == "bank" and "bank_pending" or "pending")
     else status = self:Status(source, id or current) end
+    local containerSource = not searching and (source == "bags" or source == "bank")
+    local containerArea = containerSource and Addon.Items:GetSourceCapacity(source, id)
+    local actionWidth = usable - parent.refresh:GetWidth() - Theme.Space.sm
+    local gatheringBagID = source == "bags" and Addon:GetGatheringBagID()
+    local labels, gatheringIndex = Addon.BagCapacity:OccupancyLabels(containerArea, source, gatheringBagID)
+    local occupancyHeight = Layout:PlaceOccupancy(parent, labels, left, actionTop, actionWidth, gatheringIndex)
+    parent.status:SetShown(occupancyHeight == 0)
     if searching and #records > 0 then
         parent.status:SetText(Addon:T("FOREVER.SEARCH_COUNT", #records))
     elseif searching then
@@ -532,18 +539,22 @@ function Page:Refresh(parent, context)
     local guildCoverage = result.coverage["guild-bank"]
     local guildKey, tabs
     if guildCoverage then guildKey, tabs = next(guildCoverage) end
-    local selectorTop = actionTop + (searching and parent.status:GetHeight() or parent.refresh:GetHeight()) + rowGap + moneyHeight
+    local actionHeight = searching and parent.status:GetHeight() or math.max(parent.refresh:GetHeight(), occupancyHeight)
+    local selectorTop = actionTop + actionHeight + rowGap + moneyHeight
     parent.guildTabAnchor:ClearAllPoints()
     parent.guildTabAnchor:SetPoint("TOPLEFT", left, -selectorTop)
     local selected, selectorHeight
     parent.gridRecords, selected, selectorHeight = SelectContainer(parent, records, source, searching, id, tabs and tabs.locations, usable)
     parent.container:SetPoint("TOPLEFT", left, -selectorTop)
-    local area = not searching and Addon.Items:GetSourceCapacity(source, id, selected, guildKey)
+    local area = containerArea
+    if not searching and (not containerSource or selected ~= "all") then
+        area = Addon.Items:GetSourceCapacity(source, id, selected, guildKey)
+    end
     parent.freeGroups = Addon.BagCapacity:Group(area, source)
     parent.capacity:ClearAllPoints()
     parent.capacity:SetPoint("TOPLEFT", left, -(selectorTop + (selectorHeight > 0 and selectorHeight + rowGap or 0)))
     parent.capacity:SetText(Addon.BagCapacity:Format(area))
-    parent.capacity:SetShown(area and area.totalSlots ~= nil or false)
+    parent.capacity:SetShown(not containerSource and area and area.totalSlots ~= nil or false)
     local gridTop = selectorTop + (selectorHeight > 0 and selectorHeight + rowGap or 0)
     if parent.capacity:IsShown() then gridTop = gridTop + parent.capacity:GetHeight() + Theme.Space.xxs end
     parent.gridWidth = usable

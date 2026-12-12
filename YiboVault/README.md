@@ -1,6 +1,6 @@
 # YiboVault
 
-当前开发版本为 Mists `1.4.0-api1`、Forever `0.8.0-api1`，最低 Core API14。本轮拍卖时间及在途金币仍待双端实机验收。[更新日志](CHANGELOG.md)
+当前源码版本为 Mists `1.6.0-api1` 和 Forever `0.10.0-api1`，需要 Core API15 和 `adaptive-choice:2`（Core Mists 1.18.0／Forever 0.8.0 起）。按目标和版本查阅验收及发布状态。[更新日志](CHANGELOG.md) · [无限服验收台账](../Docs/无限服适配与发布验收台账.md)
 
 2026-10-30：[性能修复](../Docs/其它插件-性能修复-2026-10-30.md)将 Mists 悬停范围与当前角色定位改为既有轻量身份；物品/公会/在途查询和存档保持，最低 API13 / character-identity:1 不变。离线通过，新字节实机待验。
 
@@ -35,7 +35,7 @@ YiboVault 是 Yibo 系列的账号物品缓存与查询服务。首轮实现顺�
 - [Public API v1 契约](../Docs/YiboVault-Mail-API-v1-契约.md)
 - [阶段 0 客户端验证记录](_NonRelease/Docs/Stage0-客户端验证记录.md)
 - [阶段 0 契约烟雾测试](_NonRelease/Tests/Stage0ContractSpec.lua)
-- [阶段 0 非发布客户端探针（按需诊断）](../_NonRelease/YiboStage0Probe/README.md)
+- [非发布探针索引（按需查找诊断工具）](../Docs/非发布探针索引.md)
 - [Core API v6 增量接入指南](../YiboCore/Docs/API-v6-业务插件增量接入指南.md)
 - [阶段 1 客户端首轮验证记录](_NonRelease/Docs/Stage1-客户端首轮验证.md)
 - [仓储视图与物品悬停规则](Docs/仓储视图与物品悬停规则.md)
