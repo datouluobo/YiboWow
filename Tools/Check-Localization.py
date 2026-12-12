@@ -26,6 +26,7 @@ EXCEPTIONS = {
     'YiboQuestBlocker/Common/TocHint.lua': 'Missing-target hint uses client language before Core can initialize.',
     'YiboNPCInteract/Common/TocHint.lua': 'Missing-target hint uses client language before Core can initialize.',
     'YiboCore/Data/Domains/Professions.lua': 'Client-native profession aliases; stable skill-line IDs own identity.',
+    'YiboHunterPets/Forever/Data.lua': 'Generated catalog: per-locale beast (pfQuest) and family (client DB2) names keyed by stable NPC and family IDs; the display picks the column for the session language.',
     'YiboMail/SendRules.lua': 'Native item-category markers used only to recognize obsolete client categories; never displayed.',
     'YiboReputation/Bootstrap.lua': 'Bilingual upgrade prompt used only when Core.Locale is unavailable; the normal startup path uses owner resources.',
     'YiboReputation/Friendship.lua': 'Native client friendship labels used only to recognize older snapshot values; rendered fallback labels use owner resources.',

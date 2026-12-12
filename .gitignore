@@ -8,6 +8,7 @@ tmp/
 *.log
 *.tmp
 *.bak
+/YiboHunterPets/_NonRelease/Tools/cache/
 
 # YQB local test packages and unpacked addon copies
 /_NonRelease/YQB-MigrationFixtures/*.zip

@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: |cff20e070[Yibo]|r YiboHunterPets - Hunter Pet Almanac
+## Title-zhCN: |cff20e070[Yibo]|r YiboHunterPets - 猎宠图志
+## Title-zhTW: |cff20e070[Yibo]|r YiboHunterPets - 獵寵圖誌
+## X-Yibo-Target: Hint
+
+Common/TocHint.lua

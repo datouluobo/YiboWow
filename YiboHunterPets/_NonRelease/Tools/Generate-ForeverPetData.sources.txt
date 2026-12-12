@@ -1,0 +1,26 @@
+Generate-ForeverPetData.py sources (rewritten on every run)
+Client build      1.60.1.71309 (wago.tools DB2: SpellLevels, SkillLineAbility, SpellEffect, CreatureFamily, SkillLine)
+Tamed             https://github.com/moody/Tamed @ 15315ad395ad54e7667f2989cde0eb8bb647fc51
+AllTheThings      https://github.com/ATTWoWAddon/AllTheThings @ 380dbfa790e72e9ae974fbd88166408f275feddf
+pfQuest           https://github.com/shagu/pfQuest @ 104f35678ca39ab1fb78b655f815cc7016f5e0c8
+
+Learning families where Tamed learned_by differs from the client skill lines (Tamed kept):
+  claw 1: Tamed ('bear', 'birdofprey', 'carrionbird', 'cat', 'crab', 'crocolisk', 'raptor', 'scorpid') / client ('bear', 'birdofprey', 'carrionbird', 'cat', 'crab', 'raptor', 'scorpid')
+  claw 2: Tamed ('bear', 'birdofprey', 'carrionbird', 'cat', 'crab', 'crocolisk', 'raptor', 'scorpid') / client ('bear', 'birdofprey', 'carrionbird', 'cat', 'crab', 'raptor', 'scorpid')
+  claw 3: Tamed ('bear', 'birdofprey', 'carrionbird', 'cat', 'crab', 'crocolisk', 'raptor', 'scorpid') / client ('bear', 'birdofprey', 'carrionbird', 'cat', 'crab', 'raptor', 'scorpid')
+  claw 4: Tamed ('bear', 'birdofprey', 'carrionbird', 'cat', 'crab', 'crocolisk', 'raptor', 'scorpid') / client ('bear', 'birdofprey', 'carrionbird', 'cat', 'crab', 'raptor', 'scorpid')
+  claw 5: Tamed ('bear', 'birdofprey', 'carrionbird', 'cat', 'crab', 'crocolisk', 'raptor', 'scorpid') / client ('bear', 'birdofprey', 'carrionbird', 'cat', 'crab', 'raptor', 'scorpid')
+  claw 6: Tamed ('bear', 'birdofprey', 'carrionbird', 'cat', 'crab', 'crocolisk', 'raptor', 'scorpid') / client ('bear', 'birdofprey', 'carrionbird', 'cat', 'crab', 'raptor', 'scorpid')
+  claw 7: Tamed ('bear', 'birdofprey', 'carrionbird', 'cat', 'crab', 'crocolisk', 'raptor', 'scorpid') / client ('bear', 'birdofprey', 'carrionbird', 'cat', 'crab', 'raptor', 'scorpid')
+  claw 8: Tamed ('bear', 'birdofprey', 'carrionbird', 'cat', 'crab', 'crocolisk', 'raptor', 'scorpid') / client ('bear', 'birdofprey', 'carrionbird', 'cat', 'crab', 'raptor', 'scorpid')
+  cower 1: Tamed ('bat', 'birdofprey', 'cat', 'tallstrider') / client all
+  cower 2: Tamed ('bat', 'birdofprey', 'cat', 'tallstrider') / client all
+  cower 3: Tamed ('bat', 'birdofprey', 'cat', 'tallstrider') / client all
+  cower 4: Tamed ('bat', 'birdofprey', 'cat', 'tallstrider') / client all
+  cower 5: Tamed ('bat', 'birdofprey', 'cat', 'tallstrider') / client all
+  cower 6: Tamed ('bat', 'birdofprey', 'cat', 'tallstrider') / client all
+  dive 1: Tamed ('bat', 'birdofprey', 'carrionbird', 'windserpent') / client ('birdofprey', 'carrionbird', 'windserpent')
+  screech 1: Tamed ('bat', 'birdofprey', 'carrionbird') / client ('carrionbird',)
+  screech 2: Tamed ('bat', 'birdofprey', 'carrionbird') / client ('carrionbird',)
+  screech 3: Tamed ('bat', 'birdofprey', 'carrionbird') / client ('carrionbird',)
+  screech 4: Tamed ('bat', 'birdofprey', 'carrionbird') / client ('carrionbird',)

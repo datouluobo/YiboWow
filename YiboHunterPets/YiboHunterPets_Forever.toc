@@ -1,0 +1,20 @@
+## Interface: 16001
+## Title: |cff20e070[Yibo]|r YiboHunterPets - Hunter Pet Almanac
+## Title-zhCN: |cff20e070[Yibo]|r YiboHunterPets - 猎宠图志
+## Title-zhTW: |cff20e070[Yibo]|r YiboHunterPets - 獵寵圖誌
+## Author: YiboSoft
+## Version: 1.0.1
+## RequiredDeps: YiboCore
+## Group: YiboCore
+## SavedVariables: YiboHunterPetsForeverDB
+## X-Yibo-Target: Forever
+
+Forever/Locales/Resources.lua
+Forever/Data.lua
+Forever/PetSkills.lua
+Forever/Tracking.lua
+Forever/View.lua
+Forever/Maps.lua
+Forever/Page.lua
+Forever/Tooltip.lua
+Forever/Bootstrap.lua

@@ -27,6 +27,26 @@
         }
     }
     Addons = @{
+        YiboHunterPets = @{
+            VersionFile = 'Forever/Bootstrap.lua'
+            VersionPattern = '^Addon\.VERSION\s*=\s*"([^"]+)"'
+            RequiredCoreFile = 'Forever/Bootstrap.lua'
+            RequiredCorePattern = '^Addon\.REQUIRED_CORE_API\s*=\s*(\d+)'
+            VersionIncludesAPI = $false
+            ResourceDirectories = @()
+            ExtraFiles = @('NOTICE.txt')
+            Targets = @{
+                Forever = @{
+                    SourceToc = 'YiboHunterPets_Forever.toc'
+                    LoadToc = 'YiboHunterPets.toc'
+                    Interfaces = @(16001)
+                    CurseForgeFlavor = 'forever'
+                    CurseForgeVersionNames = @('1.60.1')
+                    LuaVersion = '5.1'
+                    ValidationState = 'forever-1.0.1-client-pending'
+                }
+            }
+        }
         YiboLegacy = @{
             VersionFile = 'Forever/Bootstrap.lua'
             VersionPattern = '^Addon\.VERSION\s*=\s*"([^"]+)"'
