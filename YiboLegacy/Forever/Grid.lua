@@ -167,7 +167,9 @@ local function PaintCell(cell, model, width, height, options)
     cell:ClearAllPoints()
     cell:SetPoint("TOPLEFT", cell:GetParent(), "TOPLEFT", options.x, 0)
     cell:SetSize(math.max(1, width), height)
-    local color = model.nearest and colors.warning or Grid.Color(model.state)
+    local exploration = model.unit == "places"
+    local nearest = model.nearest == true and (not exploration or model.ratio > 0)
+    local color = nearest and colors.warning or Grid.Color(model.state)
     local justify = options.justify or (model.lines and "LEFT") or "CENTER"
     cell.text:ClearAllPoints()
     cell.text:SetJustifyH(justify)
@@ -180,29 +182,49 @@ local function PaintCell(cell, model, width, height, options)
         cell.text:SetText(table.concat(model.lines, "\n"))
     else
         cell.text:SetPoint("TOPLEFT", inset, 0); cell.text:SetPoint("BOTTOMRIGHT", -inset, textBottom)
-        cell.text:SetText(model.text or "")
+        cell.text:SetText(not exploration and model.text or "")
     end
     if model.class then cell.text:SetTextColor(theme:GetCharacterNameColor(model.class)) else Paint(cell.text, color) end
     if model.nodes then cell.text:SetText("") end
     PaintNodes(cell, model.nodes, width, inset)
-    -- Progress bar under the value: accent while in progress, amber on the
-    -- closest character, and a full accent bar for a reached goal so 已达成
-    -- reads as complete at a glance. 3 units tall, on a soft track.
     local done = model.state == "done" and model.ratio ~= nil
     local showBar = (model.state == "progress" and model.ratio ~= nil) or done
-    cell.barBack:SetShown(showBar); cell.bar:SetShown(showBar)
-    if showBar then
+    cell.barBack:SetShown(showBar and not exploration)
+    cell.bar:SetShown(showBar)
+    if exploration and done then
+        if not cell.check then
+            cell.check = cell:CreateTexture(nil, "OVERLAY")
+            cell.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+            cell.check:SetSize(14, 14)
+            cell.check:SetPoint("RIGHT", -inset, 0)
+        end
+        cell.check:Show()
+    elseif cell.check then
+        cell.check:Hide()
+    end
+    if exploration then
+        local barWidth = math.max(1, width - inset * 2 - 18)
+        local color = nearest and colors.warning or colors.accent
+        local fill = math.max(1, barWidth * model.ratio)
+        if model.ratio == 0 then
+            color, fill = colors.lineSoft, math.min(9, barWidth)
+        end
+        cell.bar:ClearAllPoints()
+        cell.bar:SetPoint(model.ratio == 0 and "CENTER" or "LEFT", model.ratio == 0 and -9 or inset, 0)
+        cell.bar:SetSize(fill, model.ratio == 0 and 2 or 4)
+        cell.bar:SetColorTexture(color[1], color[2], color[3], color[4] or 1)
+    elseif showBar then
         local barWidth = math.max(1, width - inset * 2)
         cell.barBack:ClearAllPoints(); cell.barBack:SetPoint("BOTTOMLEFT", inset, 3); cell.barBack:SetSize(barWidth, 3)
         cell.barBack:SetColorTexture(colors.lineSoft[1], colors.lineSoft[2], colors.lineSoft[3], colors.lineSoft[4])
         cell.bar:ClearAllPoints(); cell.bar:SetPoint("BOTTOMLEFT", inset, 3)
         cell.bar:SetSize(math.max(1, barWidth * math.min(1, model.ratio)), 3)
-        local barColor = model.nearest and colors.warning or colors.accent
+        local barColor = nearest and colors.warning or colors.accent
         cell.bar:SetColorTexture(barColor[1], barColor[2], barColor[3], done and 0.7 or 1)
     end
     -- The amber marker is a shape as well as a colour (PRODUCT.md principle 4).
-    cell.marker:SetShown(model.nearest == true)
-    if model.nearest then cell.marker:SetColorTexture(colors.warning[1], colors.warning[2], colors.warning[3], 1) end
+    cell.marker:SetShown(nearest and not exploration)
+    if nearest and not exploration then cell.marker:SetColorTexture(colors.warning[1], colors.warning[2], colors.warning[3], 1) end
     local count = (model.segments and model.segments[2]) or (model.pips and #model.pips) or 0
     Marks(cell, count)
     if count > 0 then
@@ -242,7 +264,6 @@ local function GetRow(grid, index)
     row.icon:SetSize(Grid.ICON, Grid.ICON)
     row.label = theme:CreateText(row, theme.Font.body, theme.Colors.text)
     row.text = theme:CreateText(row, theme.Font.body, theme.Colors.text)
-    row.sub = theme:CreateText(row, theme.Font.assist, theme.Colors.muted)
     row.chevron = theme:CreateText(row, theme.Font.body, theme.Colors.muted, "RIGHT")
     row.chevron:SetText("›")
     row.cells, row.dims = {}, {}
@@ -285,7 +306,7 @@ local function Columns(grid, model, context, width, options)
         local minimum = Measure(theme.Font.assist, T("state_unconfirmed"))
         for _, row in ipairs(model.rows) do
             for _, cell in pairs(row.cells or {}) do
-                local text = (cell.lines or cell.nodes) and "" or cell.text or ""
+                local text = (cell.lines or cell.nodes or cell.unit == "places") and "" or cell.text or ""
                 minimum = math.max(minimum, Measure(theme.Font.assist, text))
                 for _, line in ipairs(cell.lines or {}) do minimum = math.max(minimum, Measure(theme.Font.assist, line)) end
                 for _, node in ipairs(cell.nodes or {}) do
@@ -310,6 +331,73 @@ local function HeaderCell(grid, index)
     return header
 end
 
+local function LayoutExplorationDetail(grid, data, width)
+    local theme = Addon.core.UITheme
+    local detail = grid.detail
+    if not detail then
+        detail = CreateFrame("Frame", nil, grid.body)
+        detail:SetFrameLevel(grid.body:GetFrameLevel() + 2)
+        detail.title = theme:CreateText(detail, theme.Font.body, theme.Colors.text)
+        detail.summary = theme:CreateText(detail, theme.Font.assist, theme.Colors.muted)
+        detail.locations = theme:CreateText(detail, theme.Font.assist, theme.Colors.text)
+        detail.date = theme:CreateText(detail, theme.Font.assist, theme.Colors.muted)
+        detail.tiles = {}
+        grid.detail = detail
+    end
+    local inset, gap = theme.Space.md, theme.Space.md
+    local contentWidth = math.max(1, width - inset * 2)
+    local art = data.mapArt
+    local stacked = art and contentWidth < 440
+    local mapWidth, mapHeight = 0, 0
+    if art then
+        mapWidth = math.min(248, 170 * art.width / art.height, stacked and contentWidth or contentWidth * 0.38)
+        mapHeight = mapWidth * art.height / art.width
+    end
+    local textWidth = art and not stacked and contentWidth - mapWidth - gap or contentWidth
+    local top = inset
+    local function Line(fontString, value)
+        fontString:SetShown(value ~= nil and value ~= "")
+        if not value or value == "" then return end
+        fontString:ClearAllPoints()
+        fontString:SetPoint("TOPLEFT", detail, "TOPLEFT", inset, -top)
+        fontString:SetWidth(textWidth)
+        fontString:SetHeight(0)
+        fontString:SetWordWrap(true)
+        fontString:SetNonSpaceWrap(true)
+        fontString:SetText(value)
+        local height = math.ceil(fontString:GetStringHeight())
+        fontString:SetHeight(height)
+        top = top + height + theme.Space.xs
+    end
+    Line(detail.title, data.text)
+    Line(detail.summary, data.summary)
+    Line(detail.locations, data.locations)
+    Line(detail.date, data.completedOn)
+    local count = art and #art.textures or 0
+    if art then
+        local scale = mapWidth / art.width
+        local left = stacked and inset or width - inset - mapWidth
+        local mapTop = stacked and top or inset
+        for index, textureID in ipairs(art.textures) do
+            local tile = detail.tiles[index] or detail:CreateTexture(nil, "ARTWORK")
+            detail.tiles[index] = tile
+            local x = (index - 1) % art.columns * art.tileWidth
+            local y = math.floor((index - 1) / art.columns) * art.tileHeight
+            local tileWidth = math.min(art.tileWidth, art.width - x)
+            local tileHeight = math.min(art.tileHeight, art.height - y)
+            tile:ClearAllPoints()
+            tile:SetPoint("TOPLEFT", detail, "TOPLEFT", left + x * scale, -mapTop - y * scale)
+            tile:SetSize(tileWidth * scale, tileHeight * scale)
+            tile:SetTexture(textureID)
+            tile:SetTexCoord(0, tileWidth / art.tileWidth, 0, tileHeight / art.tileHeight)
+            tile:Show()
+        end
+        top = math.max(top, mapTop + mapHeight)
+    end
+    for index = count + 1, #detail.tiles do detail.tiles[index]:Hide() end
+    return math.ceil(top + inset)
+end
+
 -- model: { labelTitle, columns, characters, rows, footer, dimColumns, emptyText }
 -- options: { pageKey, width, height, context, pagerParent, pagerAnchor, onAction }
 function Grid.Render(grid, model, options)
@@ -319,14 +407,24 @@ function Grid.Render(grid, model, options)
     local rowHeight = theme.Table.rowHeight
     local footerHeight = model.footer and rowHeight or 0
     local headerHeight = #(model.characters or {}) > 0 and theme:GetCharacterHeaderHeight(context) or theme.Table.headerHeight
-    local bodyHeight = 0
+    local bodyHeight, expanded = 0, nil
+    if grid.detail then grid.detail:Hide() end
     for _, row in ipairs(model.rows) do
-        row.height = row.height or (row.kind == "band" and theme.Table.groupHeight)
-            or (row.kind == "detail" and theme.Size.double) or (row.kind == "subband" and 22) or rowHeight
-        bodyHeight = bodyHeight + row.height
+        if row.kind == "detail" then
+            expanded = row
+        else
+            row.height = row.height or (row.kind == "band" and theme.Table.groupHeight)
+                or (row.kind == "subband" and 22) or rowHeight
+            bodyHeight = bodyHeight + row.height
+        end
     end
+    local detailHeight = expanded and LayoutExplorationDetail(grid, expanded, options.width) or 0
     grid:SetSize(options.width, options.height)
-    local width = view:GetScrollSurfaceWidth({ surfaceAvailableWidth = options.width }, grid, bodyHeight, headerHeight + footerHeight)
+    local width = view:GetScrollSurfaceWidth({ surfaceAvailableWidth = options.width }, grid, bodyHeight + detailHeight, headerHeight + footerHeight)
+    if expanded then
+        expanded.height = width == options.width and detailHeight or LayoutExplorationDetail(grid, expanded, width)
+        bodyHeight = bodyHeight + expanded.height
+    end
     local layout = Columns(grid, model, context, width, options)
     grid.layout = layout
     -- Header strip.
@@ -368,6 +466,11 @@ function Grid.Render(grid, model, options)
         row:ClearAllPoints(); row:SetPoint("TOPLEFT", grid.body, "TOPLEFT", 0, -top)
         row:SetSize(math.max(1, width), model_row.height)
         Grid.PaintRow(row, model_row, layout, model, options, index, characterX)
+        if model_row == expanded then
+            grid.detail:ClearAllPoints()
+            grid.detail:SetAllPoints(row)
+            grid.detail:Show()
+        end
         theme:ApplyDataColumnTints(row, model_row.kind == "row" and columnWidths or {}, model_row.height, characterX)
         row:Show()
         top = top + model_row.height
@@ -389,7 +492,7 @@ function Grid.Render(grid, model, options)
 end
 
 local function HideRowParts(row)
-    row.icon:Hide(); row.label:Hide(); row.text:Hide(); row.sub:Hide(); row.chevron:Hide()
+    row.icon:Hide(); row.label:Hide(); row.text:Hide(); row.chevron:Hide()
     for _, cell in ipairs(row.cells) do cell:Hide() end
     for _, dim in ipairs(row.dims) do dim:Hide() end
 end
@@ -400,14 +503,17 @@ function Grid.PaintRow(row, data, layout, model, options, index, characterX)
     HideRowParts(row)
     row.action = nil
     theme:ClearTooltip(row)
-    local width, height = row:GetWidth(), data.height
+    local height = data.height
+    if data.kind == "detail" then
+        row:SetBackdropColor(unpack(colors.selected))
+        return
+    end
     if data.kind ~= "row" then
         -- Section rows follow the Core table section style (toolbar fill,
         -- body text, whole row as the hit target) instead of carrying a
         -- separate button; a category link shows only a muted chevron.
         local more = data.kind == "more"
-        local fill = data.kind == "detail" and colors.selected
-            or ((data.kind == "subband" or more) and theme:GetDataRowColor(index) or colors.toolbar)
+        local fill = (data.kind == "subband" or more) and theme:GetDataRowColor(index) or colors.toolbar
         row:SetBackdropColor(fill[1], fill[2], fill[3], fill[4] or 1)
         local linked = data.link and options.onAction
         local left = theme.Table.cellPadding + (more and 12 or 0)
@@ -418,9 +524,9 @@ function Grid.PaintRow(row, data, layout, model, options, index, characterX)
             left = left + Grid.ICON + theme.Table.iconTextGap + 2
         end
         row.text:ClearAllPoints()
-        row.text:SetPoint("TOPLEFT", left, data.kind == "detail" and -4 or 0)
-        row.text:SetPoint("TOPRIGHT", linked and -(theme.Table.cellPadding + 16) or -theme.Table.cellPadding, data.kind == "detail" and -4 or 0)
-        row.text:SetHeight(data.kind == "detail" and 20 or height)
+        row.text:SetPoint("TOPLEFT", left, 0)
+        row.text:SetPoint("TOPRIGHT", linked and -(theme.Table.cellPadding + 16) or -theme.Table.cellPadding, 0)
+        row.text:SetHeight(height)
         theme:ApplyTextStyle(row.text, (data.kind == "subband" or more) and theme.Font.assist or theme.Font.body)
         row.text:SetText(data.text or "")
         local color = data.kind == "notice" and colors.warning
@@ -428,11 +534,6 @@ function Grid.PaintRow(row, data, layout, model, options, index, characterX)
             or ((data.muted or data.kind == "subband") and colors.muted or colors.text)
         Paint(row.text, color)
         row.text:Show()
-        if data.sub then
-            row.sub:ClearAllPoints(); row.sub:SetPoint("BOTTOMLEFT", theme.Table.cellPadding, 4)
-            row.sub:SetPoint("BOTTOMRIGHT", -theme.Table.cellPadding, 4); row.sub:SetHeight(16)
-            row.sub:SetText(data.sub); row.sub:Show()
-        end
         if linked then
             row.chevron:ClearAllPoints(); row.chevron:SetPoint("RIGHT", -theme.Table.cellPadding, 0)
             row.chevron:SetSize(12, height); row.chevron:Show()
@@ -467,6 +568,7 @@ function Grid.PaintRow(row, data, layout, model, options, index, characterX)
     else Paint(row.label, (data.indent or data.earned) and colors.muted or colors.text) end
     row.label:Show()
     local challenge = data.challenge
+    local completedOn = data.region and Addon.View.ExplorationDate(data.region.completedOn)
     if data.itemID then
         -- Reward rows show the game's own item tooltip.
         row.item = { itemID = data.itemID, name = data.label }
@@ -476,11 +578,14 @@ function Grid.PaintRow(row, data, layout, model, options, index, characterX)
     if challenge then
         local lines = {}
         if challenge.description and challenge.description ~= "" then lines[#lines + 1] = challenge.description end
+        if challenge.areas and challenge.completedOn then lines[#lines + 1] = Addon.View.ExplorationDate(challenge.completedOn) end
         if options.canOpen then lines[#lines + 1] = { text = T("clickOpen"), color = colors.muted } end
         theme:BindTooltip(row, challenge.title, lines)
         if options.onAction and options.canOpen then
             row.action = function() options.onAction({ kind = "challenge", challenge = challenge }) end
         end
+    elseif completedOn then
+        theme:BindTooltip(row, data.region.name, { completedOn })
     end
     local slot, x = 0, layout.label
     local function Next(model_cell, cellWidth, extra)
@@ -506,12 +611,16 @@ function Grid.PaintRow(row, data, layout, model, options, index, characterX)
                 if model_cell.expandKey and options.onAction then
                     local key = model_cell.expandKey
                     action = function() options.onAction({ kind = "expand", key = key }) end
-                    tooltip = { title = T(model_cell.selected and "collapse" or "expand") }
+                end
+                if model_cell.unit == "places" then
+                    local lines = { Addon.View.ExplorationSummary(model_cell) }
+                    if model_cell.state == "done" and completedOn then lines[#lines + 1] = completedOn end
+                    if action then lines[#lines + 1] = T(model_cell.selected and "collapse" or "expand") end
+                    tooltip = { title = Addon.View.Name(character), lines = lines }
                 elseif model_cell.at then
                     tooltip = { title = Addon.View.Name(character), lines = { T("lastSeen", Addon.View.FormatTime(model_cell.at)) } }
                 end
-                local cell = Next(model_cell, layout.characterWidth, { action = action, tooltip = tooltip })
-                if model_cell.selected then cell.text:SetTextColor(colors.text[1], colors.text[2], colors.text[3]) end
+                Next(model_cell, layout.characterWidth, { action = action, tooltip = tooltip })
             end
         end
     end

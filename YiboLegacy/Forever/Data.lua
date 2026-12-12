@@ -8,6 +8,19 @@ Addon.challengeGroups = { "class", "profession", "adventure", "dungeon", "raid",
 local groupOrder = {}
 for index, group in ipairs(Addon.challengeGroups) do groupOrder[group] = index end
 
+-- Exploration achievement ID to Forever UiMapID. Criterion assets are not UiMapIDs.
+local explorationMaps = {
+    [760] = 1416, [761] = 1417, [765] = 1418, [766] = 1419, [775] = 1428,
+    [777] = 1430, [627] = 1426, [778] = 1431, [771] = 1423, [776] = 1429,
+    [772] = 1424, [773] = 1425, [779] = 1432, [780] = 1433, [62354] = 2548,
+    [774] = 1427, [769] = 1421, [781] = 1434, [782] = 1435, [768] = 1420,
+    [770] = 1422, [802] = 1436, [841] = 1437, [845] = 1440, [852] = 1447,
+    [750] = 1413, [844] = 1439, [848] = 1443, [728] = 1411, [850] = 1445,
+    [853] = 1448, [849] = 1444, [855] = 1450, [62356] = 2482, [736] = 1412,
+    [63684] = 2652, [856] = 1451, [847] = 1442, [851] = 1446, [842] = 1438,
+    [846] = 1441, [854] = 1449, [857] = 1452,
+}
+
 local classChallenges = {
     DRUID = {61502, 61503, 61504}, HUNTER = {61989, 61992, 61993},
     MAGE = {61994, 61995, 61996}, PALADIN = {61997, 61998, 61999},
@@ -44,11 +57,14 @@ local function ReadChallenges(currencyID)
         categories[category] = parent
         local count = math.max(GetCategoryNumAchievements(category) or 0, GetCategoryNumAchievements(category, true) or 0)
         for index = 1, count do
-            local id, name, _, completed, _, _, _, description, _, icon = GetAchievementInfo(category, index)
+            local id, name, _, completed, month, day, year, description, _, icon = GetAchievementInfo(category, index)
             if id and not byID[id] then
                 local row = { id = id, title = name, completed = completed, description = description,
                     category = category, ordinal = index, icon = icon,
                     points = C_Traits.GetTraitCurrencyForAchievement(currencyID, id), criteria = {} }
+                if completed and month and month > 0 and day and day > 0 and year and year > 0 then
+                    row.completedOn = { year = year + 2000, month = month, day = day }
+                end
                 byID[id] = row
                 if (row.points or 0) > 0 then list[#list + 1] = row end
                 for criterion = 1, GetAchievementNumCriteria(id) or 0 do
@@ -83,6 +99,7 @@ local function ReadExploration(row, byID, observed, explorer, parentName)
         elseif criterion.kind == 43 and criterion.asset and criterion.name then
             if not region then
                 region = { id = row.id, name = row.title, parentName = parentName, completed = row.completed, areas = {} }
+                region.mapID, region.completedOn = explorationMaps[row.id], row.completedOn
                 explorer.regions[#explorer.regions + 1] = region
                 observed[row.id] = {}
             end
@@ -92,6 +109,19 @@ local function ReadExploration(row, byID, observed, explorer, parentName)
             if type(criterion.done) == "boolean" then observed[row.id][criterion.asset] = criterion.done end
         end
     end
+end
+
+function Addon.ExplorationMapArt(mapID)
+    if not (mapID and C_Map and C_Map.GetMapArtLayers and C_Map.GetMapArtLayerTextures) then return end
+    local layers = C_Map.GetMapArtLayers(mapID)
+    local layer = layers and layers[1]
+    if not (layer and layer.layerWidth > 0 and layer.layerHeight > 0 and layer.tileWidth > 0 and layer.tileHeight > 0) then return end
+    local textures = C_Map.GetMapArtLayerTextures(mapID, 1)
+    local columns = math.ceil(layer.layerWidth / layer.tileWidth)
+    local rows = math.ceil(layer.layerHeight / layer.tileHeight)
+    if not textures or #textures ~= rows * columns then return end
+    return { width = layer.layerWidth, height = layer.layerHeight, tileWidth = layer.tileWidth,
+        tileHeight = layer.tileHeight, columns = columns, textures = textures }
 end
 
 local function ReadTraits(constants, currencyID, earned)

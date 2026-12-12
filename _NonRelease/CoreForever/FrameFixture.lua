@@ -12,7 +12,7 @@ local function Frame(parent)
     if parent then parent.children[#parent.children + 1] = frame end
     return frame
 end
-for _, name in ipairs({ "SetJustifyV", "SetWordWrap", "SetVertexColor", "SetTextInsets", "SetBackdrop", "EnableMouse", "SetJustifyH",
+for _, name in ipairs({ "SetJustifyV", "SetWordWrap", "SetNonSpaceWrap", "SetVertexColor", "SetTextInsets", "SetBackdrop", "EnableMouse", "SetJustifyH",
     "SetAutoFocus", "SetMaxLetters", "SetNumeric", "SetAlpha", "SetClipsChildren", "EnableMouseWheel", "SetOrientation", "SetValueStep", "SetObeyStepOnDrag", "RegisterForClicks", "SetTexture", "SetDesaturated", "SetOwner", "SetHyperlink", "AddLine",
     "Raise", "ClearFocus", "SetColorTexture", "SetToplevel", "SetBackdropColor", "SetBackdropBorderColor", "SetTexCoord" }) do methods[name] = function() end end
 function methods:SetAllPoints(target) self.allPoints = target or self.parent end

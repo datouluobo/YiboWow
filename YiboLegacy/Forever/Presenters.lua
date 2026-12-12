@@ -84,6 +84,23 @@ function View.MatchChallenge(challenge, query)
     return false
 end
 
+local function ExplorationCell(done, total, missing)
+    if done == nil then return Cell("unscanned") end
+    local complete = done >= total
+    return Cell(complete and "done" or "progress", T("progress", done, total),
+        { ratio = complete and 1 or done / total, remaining = total - done, unit = "places",
+            missing = missing, done = done, total = total })
+end
+
+function View.ExplorationSummary(cell)
+    if cell.remaining > 0 then return T("explorationRemaining", cell.done, cell.total, cell.remaining) end
+    return T("explorationComplete", cell.done, cell.total)
+end
+
+function View.ExplorationDate(completedOn)
+    if completedOn then return T("explorationDate", completedOn.year, completedOn.month, completedOn.day) end
+end
+
 -- One character's own progress on one challenge. Kinds whose attribution has
 -- not been verified in the client return "unconfirmed", never a guess.
 function View.ChallengeCell(challenge, character, now)
@@ -95,13 +112,13 @@ function View.ChallengeCell(challenge, character, now)
     -- Another class's milestone is not applicable: leave the cell empty
     -- instead of filling most of the row with dashes.
     if rule and class and class ~= rule.class then return Cell("na", "") end
-    local current, goal, _, timestamp, state = Addon.CharacterProgress(challenge, character.id)
+    local current, goal, missing, timestamp, state = Addon.CharacterProgress(challenge, character.id)
+    if challenge.areas then return ExplorationCell(current, goal, missing) end
     if state == "unlearned" then return Cell("unlearned") end
     if not current then return Cell("unscanned") end
-    local unit = rule and "level" or (challenge.areas and "places" or "skill")
+    local unit = rule and "level" or "skill"
     if current >= goal then return Cell("done", nil, { ratio = 1, at = timestamp }) end
     local extra = { ratio = current / goal, remaining = goal - current, unit = unit, at = timestamp }
-    if unit == "places" then return Cell("progress", T("placesLeft", goal - current), extra) end
     return Cell("progress", T("progress", current, goal), extra)
 end
 
@@ -321,11 +338,7 @@ function View.Professions(account, characters, state)
 end
 
 local function RegionCell(explorer, region, character)
-    local done, total, missing, timestamp = Addon.CharacterProgress(explorer, character.id, region)
-    if not done then return Cell("unscanned") end
-    if done >= total then return Cell("done", nil, { at = timestamp }) end
-    return Cell("progress", T("placesLeft", total - done),
-        { ratio = done / total, remaining = total - done, missing = missing, done = done, total = total, at = timestamp })
+    return ExplorationCell(Addon.CharacterProgress(explorer, character.id, region))
 end
 
 -- 挑战·冒险: explorer region comparison with inline missing locations for one
@@ -351,12 +364,11 @@ function View.Adventure(account, characters, state)
                         continent = region.parentName
                         if continent then regionRows[#regionRows + 1] = { kind = "subband", text = continent } end
                     end
-                    local label = T("regionLabel", region.name, #region.areas)
                     regionRows[#regionRows + 1] = { kind = "row", region = region, cells = cells, earned = region.completed,
-                        label = region.completed and T("exploredSuffix", label) or label }
+                        label = T("regionLabel", region.name, #region.areas) }
                     for _, character in ipairs(characters) do
                         local cell = cells[character.id]
-                        if cell.missing and #cell.missing > 0 then
+                        if cell.missing then
                             cell.expandKey = { region = region.id, character = character.id }
                             local expanded = state.expanded
                             if expanded and expanded.region == region.id and expanded.character == character.id then
@@ -364,8 +376,11 @@ function View.Adventure(account, characters, state)
                                 local names = {}
                                 for _, area in ipairs(cell.missing) do names[#names + 1] = area.name end
                                 regionRows[#regionRows + 1] = { kind = "detail",
-                                    text = T("missingList", region.name, View.Name(character), #names, table.concat(names, T("listSeparator"))),
-                                    sub = T("exploredAt", cell.done, cell.total, View.FormatTime(cell.at, now) or "") }
+                                    text = T("explorationDetail", region.name, View.Name(character)),
+                                    summary = View.ExplorationSummary(cell),
+                                    locations = table.concat(names, T("listSeparator")),
+                                    completedOn = cell.state == "done" and View.ExplorationDate(region.completedOn) or nil,
+                                    mapArt = Addon.ExplorationMapArt(region.mapID) }
                             end
                         end
                     end
@@ -578,7 +593,9 @@ function View.Hover(account, characters)
             if explorer and not explorer.completed then
                 for _, region in ipairs(explorer.regions or {}) do
                     local cell = RegionCell(explorer, region, row.character)
-                    if cell.state == "progress" then Consider(cell.ratio, T("closest", region.name, cell.text)) end
+                    if cell.state == "progress" then
+                        Consider(cell.ratio, T("closest", region.name, T("placesLeft", cell.remaining)))
+                    end
                 end
             end
         end

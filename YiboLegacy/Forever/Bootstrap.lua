@@ -1,5 +1,5 @@
 local name, Addon = ...
-Addon.VERSION = "0.1.6"
+Addon.VERSION = "0.2.0"
 -- API15 for `adaptive-choice:1` (challenge categories: tabs or dropdown).
 -- `character-header-icon:1` marks Core 0.8.0, which also registers newly
 -- created Forever characters when GetRealmName() returns "" (build 71139).

@@ -175,7 +175,10 @@ local druid, druidGoal = addon.CharacterProgress(byID[62382], "druid")
 assert(paladin and druid and druid > paladin and goal == druidGoal)
 local elwynn
 for _, region in ipairs(byID[62382].regions) do if region.id == 776 then elwynn = region; break end end
-assert(elwynn and #elwynn.areas == 12)
+assert(elwynn and #elwynn.areas == 12 and elwynn.mapID == 1429)
+for _, region in ipairs(byID[62382].regions) do assert(region.mapID, region.name) end
+local redridgeDate = assert(addon.account.byID[780].completedOn)
+assert(redridgeDate.year == 2026 and redridgeDate.month == 12 and redridgeDate.day == 1)
 local function CheckElwynn(id, expectedCount, crystalLakeMissing)
     local done, total, missing = addon.CharacterProgress(byID[62382], id, elwynn)
     assert(done == expectedCount and total == 12 and #missing == total - done)
@@ -292,19 +295,28 @@ assert(leatherRow.cells.rogue.state == "unscanned")
 assert(FindRow(professions, T("prof2937")).cells.druid.state == "unlearned")
 
 -- 冒险: region comparison and inline missing locations for one character.
+C_Map.GetMapArtLayers = function(id)
+    if id == 1429 then return { { layerWidth = 400, layerHeight = 320, tileWidth = 256, tileHeight = 256 } } end
+end
+C_Map.GetMapArtLayerTextures = function(id, layer)
+    assert(id == 1429 and layer == 1)
+    return { 11001, 11002, 11003, 11004 }
+end
 local adventure = View.Adventure(addon.account, characters, { showAll = false, query = "艾尔文森林" })
 local elwynnRow = assert(FindRow(adventure, "艾尔文森林"))
-assert(elwynnRow.cells.druid.text == T("placesLeft", 5) and elwynnRow.cells.paladin.text == T("placesLeft", 9))
+assert(elwynnRow.label == T("regionLabel", elwynn.name, 12))
+assert(elwynnRow.cells.druid.text == T("progress", 7, 12) and elwynnRow.cells.paladin.text == T("progress", 3, 12))
 assert(elwynnRow.cells.druid.nearest and not elwynnRow.cells.paladin.nearest)
 assert(elwynnRow.cells.rogue.state == "unscanned" and not FindRow(adventure, "赤脊山"))
 local expanded = View.Adventure(addon.account, characters, { showAll = false, query = "艾尔文森林",
     expanded = { region = 776, character = "druid" } })
 local detail
 for _, row in ipairs(expanded.rows) do if row.kind == "detail" then detail = row end end
-assert(detail and detail.text:find("水晶湖", 1, true) and detail.text:find("Druid", 1, true))
+assert(detail and detail.locations:find("水晶湖", 1, true) and detail.text:find("Druid", 1, true))
+assert(detail.mapArt.textures[4] == 11004 and detail.summary == T("explorationRemaining", 7, 12, 5))
 local paladinDetail = View.Adventure(addon.account, characters, { showAll = false, query = "艾尔文森林",
     expanded = { region = 776, character = "paladin" } })
-for _, row in ipairs(paladinDetail.rows) do if row.kind == "detail" then assert(not row.text:find("水晶湖", 1, true)) end end
+for _, row in ipairs(paladinDetail.rows) do if row.kind == "detail" then assert(not row.locations:find("水晶湖", 1, true)) end end
 local lord = FindRow(View.Adventure(addon.account, characters, state), byID[62054].title)
 -- No per-character data: a single merged cell instead of one per character.
 assert(lord and lord.merged and not lord.cells)
@@ -378,9 +390,9 @@ assert(View.MatchChallenge(byID[62382], "艾尔文森林") and not View.MatchCha
 local view = CreateFrame("Frame", nil, UIParent)
 view:SetSize(1100, 620)
 accountPage.Create(view)
-local function Render(preview, list)
+local function Render(preview, list, width)
     accountPage.Refresh(view, { characters = list or characters, preview = preview,
-        surfaceAvailableWidth = 1100, surfaceAvailableHeight = 620 })
+        surfaceAvailableWidth = width or 1100, surfaceAvailableHeight = 620 })
 end
 local function Rows(grid)
     local found = {}
@@ -461,15 +473,39 @@ Render(false)
 local elwynnRendered = assert(FindRendered(view.grid, "艾尔文森林"))
 local druidCell
 for _, cell in ipairs(elwynnRendered.cells) do
-    if cell.shown and cell.text:GetText() == T("placesLeft", 5) then druidCell = cell end
+    if cell.shown and cell.tooltipTitle == View.Name(characters[1]) then druidCell = cell end
 end
-assert(druidCell and druidCell.marker.shown)
+assert(druidCell and not druidCell.marker.shown and druidCell.text:GetText() == "")
+assert(not druidCell.barBack.shown and druidCell.bar.shown and druidCell.bar:GetHeight() == 4)
+assert(druidCell.bar:GetPoint(1) == "LEFT" and druidCell.bar:GetWidth() < druidCell:GetWidth())
+assert(druidCell.tooltipLines[1] == T("explorationRemaining", 7, 12, 5) and druidCell.tooltipLines[2] == T("expand"))
 druidCell:Fire("OnClick")
 Render(false)
-assert(FindRendered(view.grid, "水晶湖"))
+local detailPanel = view.grid.detail
+assert(detailPanel:IsShown() and detailPanel.locations:GetText():find("水晶湖", 1, true))
+assert(detailPanel.tiles[4]:IsShown() and detailPanel.tiles[4]:GetTexture() == 11004)
+assert(detailPanel.allPoints:GetHeight() >= detailPanel.tiles[1]:GetHeight() + detailPanel.tiles[3]:GetHeight())
+local wideMapX, wideMapY = select(4, detailPanel.tiles[1]:GetPoint(1))
+Render(false, nil, 420)
+local narrowMapX, narrowMapY = select(4, detailPanel.tiles[1]:GetPoint(1))
+assert(narrowMapX < wideMapX and narrowMapY < wideMapY and detailPanel.tiles[4]:IsShown())
+Render(false)
 druidCell:Fire("OnClick")
 Render(false)
-assert(not FindRendered(view.grid, "水晶湖"))
+assert(not detailPanel:IsShown())
+view.search:SetValue("奥特兰克山脉")
+Render(false)
+local alteracRendered = assert(FindRendered(view.grid, "奥特兰克山脉"))
+local paladinCell
+for _, cell in ipairs(alteracRendered.cells) do
+    if cell.shown and cell.tooltipTitle == View.Name(characters[2]) then paladinCell = cell end
+end
+assert(paladinCell and not paladinCell.barBack.shown and paladinCell.bar:GetHeight() == 2 and not paladinCell.marker.shown)
+assert(paladinCell.tooltipLines[1] == T("explorationRemaining", 0, 15, 15))
+paladinCell:Fire("OnClick")
+Render(false)
+assert(detailPanel:IsShown() and not detailPanel.tiles[1]:IsShown())
+assert(detailPanel.summary:GetText() == T("explorationRemaining", 0, 15, 15))
 view.search:SetValue("")
 -- Pending/all toggle persists inside the challenge tab.
 Choose("class")
