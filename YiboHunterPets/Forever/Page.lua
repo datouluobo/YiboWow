@@ -1,6 +1,6 @@
 local name, Addon = ...
 local T = Addon.Text
-local icon = "Interface\\Icons\\Ability_Hunter_BeastTaming"
+local icon = "Interface\\AddOns\\YiboHunterPets\\Media\\YiboHunterPetsIcon"
 
 -- Main window: one table of all 152 ranks grouped by ability, with filters.
 -- Hover preview: tracked items grouped by hunter. Both read Tracking/View state.

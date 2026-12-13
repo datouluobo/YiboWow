@@ -33,7 +33,7 @@
             RequiredCoreFile = 'Forever/Bootstrap.lua'
             RequiredCorePattern = '^Addon\.REQUIRED_CORE_API\s*=\s*(\d+)'
             VersionIncludesAPI = $false
-            ResourceDirectories = @()
+            ResourceDirectories = @('Media')
             ExtraFiles = @('NOTICE.txt')
             Targets = @{
                 Forever = @{
@@ -43,7 +43,7 @@
                     CurseForgeFlavor = 'forever'
                     CurseForgeVersionNames = @('1.60.1')
                     LuaVersion = '5.1'
-                    ValidationState = 'forever-1.0.1-client-pending'
+                    ValidationState = 'forever-1.0.2-client-pending'
                 }
             }
         }

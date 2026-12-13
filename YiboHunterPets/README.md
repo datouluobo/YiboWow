@@ -1,10 +1,12 @@
 # 猎宠图志 / Hunter Pet Almanac
 
+![猎宠图志 Logo](Media/YiboHunterPetsLogo.png)
+
 [当前改版进度](Docs/改版进度.md)
 
 技术名 `YiboHunterPets`，三端统一显示名「猎宠图志」（繁中「獵寵圖誌」）／Hunter Pet Almanac。Mists 和 Retail 的路线功能沿用「隐兽寻踪」／Beast Paths，由 YiboBeastPaths 改名承接，尚未实施。详见[产品与多端实施方案](../Docs/猎人宠物助手-产品与多端实施方案.md)。
 
-## Forever 1.0.1（F4 界面定稿）
+## Forever 1.0.2
 
 用 `/ypt` 或在 Core「目标与进度」侧栏中打开。猎人角色登录后自动建档；其他职业也能打开，查看各猎人的记录。
 

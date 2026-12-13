@@ -1,5 +1,5 @@
 local name, Addon = ...
-Addon.VERSION = "1.0.1"
+Addon.VERSION = "1.0.2"
 Addon.REQUIRED_CORE_API = 15
 
 if type(WOW_PROJECT_CAMELOT) ~= "number" or WOW_PROJECT_ID ~= WOW_PROJECT_CAMELOT or Addon.startup then return end
