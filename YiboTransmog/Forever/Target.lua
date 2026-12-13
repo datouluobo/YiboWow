@@ -7,6 +7,7 @@ local _, Addon = ...
 -- (treated as absent until a probe confirms it).
 local Target = {
     id = "Forever",
+    wrongClientText = "BOOT.WRONG_CLIENT",
     -- Manifest Interface (must equal `## Interface` of YiboTransmog_Forever.toc).
     -- Per Docs/多版本目标与发行标识规范.md §2.1 the Interface number is a
     -- compatibility declaration, not the runtime identity; the runtime gate is

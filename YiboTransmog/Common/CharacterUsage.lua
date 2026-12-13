@@ -26,9 +26,11 @@ function CharacterUsage:Compute(character)
             row.categories[visual.c] = cell
         end
         cell.owned, row.owned = cell.owned + 1, row.owned + 1
-        if visual.cc == true then
+        local usable = visual.cc
+        if Addon.Target.characterUsableFlag then usable = visual.cu end
+        if usable == true then
             cell.usable, row.usable = cell.usable + 1, row.usable + 1
-        elseif visual.cc == false then
+        elseif usable == false then
             local reason = Rules:UnusableReason(Catalog:GetKind(visual.c), visual.a, character)
             cell.unusable[reason] = (cell.unusable[reason] or 0) + 1
         else

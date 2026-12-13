@@ -5,6 +5,7 @@ Core.Locale:Register("YiboTransmog", "zh", {
     ["CACHE.LABEL"] = "幻化角色可用数与入藏记录",
 
     ["BOOT.WRONG_CLIENT"] = "此幻化助手清单需要无限服客户端。",
+    ["BOOT.WRONG_CLIENT_MISTS"] = "此幻化助手清单需要熊猫人之谜怀旧服客户端。",
     ["BOOT.CORE_REQUIRED"] = "请升级至 API%d 且支持语言服务、角色身份、缓存清理和目标功能声明的 YiboCore，然后重载。幻化助手已停止初始化。",
     ["BOOT.TARGET_NO_TRANSMOG"] = "YiboCore 未声明当前客户端支持幻化，幻化助手已停止初始化。",
     ["BOOT.STORE_MISMATCH"] = "幻化助手存档结构或客户端范围不兼容（%s），已保留数据并停止初始化。",

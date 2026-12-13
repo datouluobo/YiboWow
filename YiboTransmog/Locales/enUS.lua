@@ -5,6 +5,7 @@ Core.Locale:Register("YiboTransmog", "en", {
     ["CACHE.LABEL"] = "Transmog usable counts and collection log",
 
     ["BOOT.WRONG_CLIENT"] = "This Transmog Collection manifest requires the Forever client.",
+    ["BOOT.WRONG_CLIENT_MISTS"] = "This Transmog Collection manifest requires Mists of Pandaria Classic.",
     ["BOOT.CORE_REQUIRED"] = "Upgrade YiboCore to API%d with language, character identity, cache cleanup and target feature support, then reload. Transmog Collection has stopped initializing.",
     ["BOOT.TARGET_NO_TRANSMOG"] = "YiboCore does not declare transmog for this client. Transmog Collection has stopped initializing.",
     ["BOOT.STORE_MISMATCH"] = "Transmog Collection saved data has an incompatible structure or client scope (%s). The data was kept and initialization stopped.",

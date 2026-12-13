@@ -143,8 +143,12 @@ local function Evaluate(visual, ids, has, categoryID, sourceToVisual, visualID)
         local id = ids[index]
         local value = has(id)
         if value == true then
-            if not permanent and checkConditional and Collection:IsSourceConditional(id) == true then
+            local temporary
+            if not permanent and checkConditional then temporary = Collection:IsSourceConditional(id) end
+            if temporary == true then
                 conditional = conditional or id
+            elseif not permanent and checkConditional and Addon.Target.explicitSourceState and temporary == nil then
+                unknown = true
             else
                 permanent = permanent or id
                 count = count + 1
@@ -196,7 +200,7 @@ function Index:Build(reason)
     self.job = {
         reason = reason, lists = lists, order = order, failed = failed, total = total, done = 0,
         categoryIndex = 1, rowIndex = 1, has = has, started = clock,
-        visuals = {}, packed = {}, sourceToVisual = {}, categories = {}, dirty = {},
+        visuals = {}, packed = {}, sourceToVisual = {}, categories = {}, dirty = {}, seen = {},
         mode = (total <= self.SYNC_LIMIT) and "sync" or "budgeted",
     }
     for _, categoryID in ipairs(order) do self.job.categories[categoryID] = NewCategory(categoryID) end
@@ -235,12 +239,15 @@ function Index:Step(budgetMs, countLimit)
         local rows, category = job.lists[categoryID], job.categories[categoryID]
         while job.rowIndex <= #rows do
             local row = rows[job.rowIndex]
-            local visual = { c = categoryID, h = row.isHideVisual == true, cc = row.isCollected, cu = row.isUsable }
-            local ids = Collection:GetAppearanceSourceIDs(row.visualID)
-            Evaluate(visual, ids, job.has, categoryID, job.sourceToVisual, row.visualID)
-            local code = Pack(row.visualID, visual)
-            if code then job.packed[#job.packed + 1] = code else job.visuals[row.visualID] = visual end
-            Tally(category, visual, 1)
+            if not job.seen[row.visualID] then
+                job.seen[row.visualID] = true
+                local visual = { c = categoryID, h = row.isHideVisual == true, cc = row.isCollected, cu = row.isUsable }
+                local ids = Collection:GetAppearanceSourceIDs(row.visualID)
+                Evaluate(visual, ids, job.has, categoryID, job.sourceToVisual, row.visualID)
+                local code = Pack(row.visualID, visual)
+                if code then job.packed[#job.packed + 1] = code else job.visuals[row.visualID] = visual end
+                Tally(category, visual, 1)
+            end
             job.rowIndex, job.done, processed = job.rowIndex + 1, job.done + 1, processed + 1
             if countLimit and processed >= countLimit then return false end
             if started and processed % self.CLOCK_STRIDE == 0 then

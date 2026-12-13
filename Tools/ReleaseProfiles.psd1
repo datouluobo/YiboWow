@@ -454,6 +454,16 @@
             ResourceDirectories = @('Media')
             ExtraFiles = @()
             Targets = @{
+                Mists = @{
+                    VersionFile = 'Mists/Bootstrap.lua'
+                    SourceToc = 'YiboTransmog_Mists.toc'
+                    LoadToc = 'YiboTransmog.toc'
+                    Interfaces = @(50504)
+                    CurseForgeFlavor = 'mists'
+                    CurseForgeVersionNames = @('5.5.4')
+                    LuaVersion = '5.1'
+                    ValidationState = 'mists-0.1.0-source-client-accepted-20261213'
+                }
                 Forever = @{
                     SourceToc = 'YiboTransmog_Forever.toc'
                     LoadToc = 'YiboTransmog.toc'

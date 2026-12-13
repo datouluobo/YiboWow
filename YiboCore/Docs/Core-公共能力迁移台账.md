@@ -1249,7 +1249,7 @@ Core 在 API14 下提供 `account-compact-layout:2`，包含试点的 v1 测宽�
 | YiboRoster | 部分接入 | Forever 0.1.1 用 `Target:GetProfessionSlots().primary` 决定主专业格数（传给引擎 `professionSlots`）；启动检查 `target-features:1`。实机待验 | 2026-12-09 |
 | 其余插件 | 待评估 | 目前没有真实需求 | 2026-12-04 |
 
-| YiboTransmog | 部分接入 | Forever 0.1.0 数据层：启动检查 `target-features:1`，`Target:Has("transmog")` 为假时在写库前停止。ForeverBootSpec 离线通过，实机待验 | 2026-12-10 |
+| YiboTransmog | 部分接入 | Forever 与 Mists 共用启动契约。均在写库前检查 Core 就绪、API15 和 `target-features:1`，然后以 `Target:Has("transmog")` 检查目标功能；同一注册入口复用账号页面、图表、角色、清理和语言能力。MistsBootSpec 与 ForeverBootSpec 离线通过，Mists 源码联接获用户实机确认，工作树 Forever 加载链改动待实机 | 2026-12-13 |
 ## CAP-020 业务插件可用性门控 `addon-availability:1`
 
 - Core 已实现（同上版本）：`Core.Addons:IsSupported`／`IsConnected`／`IsAvailable`／`IsInstalled`／`MayHoldData`／`DeclareFeature`／`IsFeatureAvailable`，并在契约注册或注销时触发 `ADDON_AVAILABILITY_CHANGED`。同批 `business-item-actions:4` 新增 `IsAvailable()`。通用规则已写入 AGENTS.md「业务插件存在性与目标功能门控」。

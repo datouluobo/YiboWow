@@ -211,7 +211,7 @@ end
 -- Temporary (trade/refund window) entries become permanent silently; this
 -- re-reads their native state. Returns the number of changed entries.
 -- Entries whose source is no longer owned are revoked (missed REMOVED event).
-function Journal:ReconcileTemporary()
+function Journal:ReconcileTemporary(requireRemovalEvent)
     local journal = DB()
     if not journal then return 0 end
     local Collection, SOURCE = Addon.Collection, Addon.Model.SOURCE
@@ -226,7 +226,7 @@ function Journal:ReconcileTemporary()
                     entry.newAppearance = false
                 end
                 changed = changed + 1
-            elseif state == SOURCE.NONE then
+            elseif state == SOURCE.NONE and not requireRemovalEvent then
                 table.remove(journal.entries, index); changed = changed + 1
             end
         end

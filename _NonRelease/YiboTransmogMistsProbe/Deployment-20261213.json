@@ -1,0 +1,20 @@
+{
+  "Date": "2026-12-13",
+  "Source": "D:\\Development\\YiboWow\\_NonRelease\\YiboTransmogMistsProbe",
+  "Install": "D:\\Program\\World of Warcraft\\_classic_\\Interface\\AddOns\\YiboTransmogMistsProbe",
+  "LinkType": "Junction",
+  "Target": "D:\\Development\\YiboWow\\_NonRelease\\YiboTransmogMistsProbe",
+  "Version": "0.1.0",
+  "Command": "/ytmm",
+  "Interface": 50504,
+  "ClientBuild": "5.5.4.71317 (.build.info wow_classic cn, 2026-12-13)",
+  "SHA256": {
+    "YiboTransmogMistsProbe.toc": "FB5AF6339649819EF2CB984E4ACC5D0A586E0EBA1483739AB751442B73874113",
+    "Locale.lua": "0EB5E70863BE83C4A5DE617482AACC18EB401A76586D0164BCEFF7F24C1BCF2B",
+    "Probe.lua": "2BDA33691D1A87C03F357F3FF4A9A9729334D58547862542CC5EC505FACABCE1"
+  },
+  "Scope": "Read-only Mists transmog API inventory, category/set counts, account-level algorithm per category, item/bag/quest rows, automatic watch timeline for obtained equippable items (has/permanent/conditional, binding, trade/refund timers), collection chat lines vs SOURCE_ADDED/REMOVED; GetQuestReward post-hook records the chosen index only; no setters, no business store writes",
+  "OfflineCheck": "luac -p Probe.lua Locale.lua; ProbeSpec.lua 27 passed (basic sampling commands, report text, watch/chat/event path, idempotent load, wrong client and unknown schema stop without writes)",
+  "ClientRun": "2026-12-13 on 5.5.4.71317 zhCN, project 19: samples 1–9 recovered from probe SavedVariables, including API inventory, repeated paladin classification scans, one BoE binding gain, and automatic logout capture. Conditional collection, removal and second-class comparisons remain pending.",
+  "History": "2026-12-13 first junction. No WowClassic process at link time; a Wow process (other client) was running. Full MoP client restart required before the probe is listed."
+}

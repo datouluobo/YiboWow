@@ -1,0 +1,10 @@
+## Interface: 50504
+## Title: |cff20e070[Yibo]|r YiboTransmogMistsProbe
+## Notes: Non-release read-only Mists transmog API inventory, collection, unlock-path and event evidence.
+## Notes-zhCN: 非发布只读 Mists 幻化接口清单、收藏、入藏路径与事件取证。
+## Author: YiboSoft
+## Version: 0.1.0
+## SavedVariables: YiboTransmogMistsProbeDB
+
+Locale.lua
+Probe.lua

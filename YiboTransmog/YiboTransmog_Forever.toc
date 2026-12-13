@@ -19,8 +19,10 @@ Locales/zhCN.lua
 Locales/enUS.lua
 Common/Model.lua
 Forever/CraftedItems.lua
+Common/Catalog.lua
 Forever/Catalog.lua
 Forever/Rules.lua
+Common/NativeCollection.lua
 Forever/Collection.lua
 Common/Store.lua
 Common/Index.lua
@@ -32,4 +34,5 @@ Common/Pages/Overview.lua
 Common/Pages/Collection.lua
 Common/Pages/Characters.lua
 Common/Pages/Journal.lua
+Common/Bootstrap.lua
 Forever/Bootstrap.lua
