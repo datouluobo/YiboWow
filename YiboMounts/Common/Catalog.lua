@@ -1,16 +1,12 @@
 local _, NS = ...
 
+-- Query protocol over the catalog the target manifest loaded before this file
+-- (NS.Data). Client-specific spell ID aliases come from the target
+-- (NS.Target.spellIDAliases); Common defines no client IDs of its own.
 local data = NS.Data or {}
 local mounts = data.mounts or {}
 local mountKeyBySpellID = data.mountKeyBySpellID or {}
-
--- MoP Classic can report the modern journal spell ID for Celestial Steed
--- while its supported tooltip record is keyed by the original spell ID.
--- Keep this client alias in runtime lookup without admitting the excluded
--- journal record into the player-facing catalogue.
-local spellIDAliases = {
-    [1239372] = 75614,
-}
+local spellIDAliases = NS.Target and NS.Target.spellIDAliases or {}
 
 NS.Catalog = {}
 

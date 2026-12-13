@@ -13,6 +13,9 @@ local TYPE_KEYS = {
     holiday = "SOURCE_HOLIDAY",
     event = "SOURCE_EVENT",
     promotion = "SOURCE_PROMOTION",
+    china_exclusive = "SOURCE_CHINA_EXCLUSIVE",
+    legacy_reward = "SOURCE_LEGACY_REWARD",
+    pvp_vendor = "SOURCE_PVP_VENDOR",
     store = "SOURCE_STORE",
     auction_house = "SOURCE_AUCTION_HOUSE",
     crafted = "SOURCE_CRAFTED",
@@ -91,6 +94,12 @@ function NS.SourceFormatter:FormatSource(record, source)
 
     local pathText = Join(path, NS:L("PATH_SEPARATOR"))
     if pathText == "" then return nil, nil end
+    -- CN-only acquisition channels (NetEase/雷火 bundles, game-time gifts,
+    -- CN store exclusives) are a catalog dimension foreign databases miss.
+    -- The flag is hand-maintained; see Docs/数据Schema.md.
+    if source.category == "cn_exclusive" then
+        pathText = NS:L("SOURCE_CN_EXCLUSIVE") .. NS:L("PATH_SEPARATOR") .. pathText
+    end
     local primary = sourceLabel .. NS:L("SOURCE_LABEL_SEPARATOR") .. pathText
 
     local requirements = source.requirements or {}
@@ -108,7 +117,9 @@ function NS.SourceFormatter:FormatSource(record, source)
     end
 
     if requirements.reputation and requirements.reputation.standing then
-        table.insert(conditions, NS:L("STANDING_" .. requirements.reputation.standing))
+        local standing = NS:L("STANDING_" .. requirements.reputation.standing)
+        local faction = NS:GetLocalizedText(requirements.reputation.factionName)
+        table.insert(conditions, faction and (faction .. " " .. standing) or standing)
     end
 
     local costs = {}

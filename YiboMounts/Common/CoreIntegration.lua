@@ -1,5 +1,8 @@
 local _, NS = ...
 
+-- Optional YiboCore API13 / localization:1 integration (settings panel and
+-- Core language service). Target-agnostic: Core is discovered via _G.YiboCore
+-- and plain chat output goes through NS.Target:Output.
 local Core = _G.YiboCore
 local Integration = {}
 NS.CoreIntegration = Integration
@@ -9,11 +12,12 @@ local SETTINGS_ID = "mounts"
 local function WarnUnavailable()
     if Integration.warned then return end
     Integration.warned = true
-    local message = NS:L("CORE_REQUIRED")
+    -- A target without standalone source tooltips names its own notice key.
+    local message = NS:L(NS.Target.coreRequiredKey or "CORE_REQUIRED")
     if Core and type(Core.Print) == "function" then
         Core:Print(message)
-    elseif DEFAULT_CHAT_FRAME and type(DEFAULT_CHAT_FRAME.AddMessage) == "function" then
-        DEFAULT_CHAT_FRAME:AddMessage("|cff20e070[Yibo]|r YiboMounts: " .. message)
+    else
+        NS.Target:Output("|cff20e070[Yibo]|r YiboMounts: " .. message)
     end
 end
 

@@ -1,2 +1,3 @@
 _NonRelease/**/__pycache__/
 *.pyc
+_NonRelease/Data/att-cache/

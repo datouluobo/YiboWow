@@ -1,4 +1,6 @@
 local _, NS = ...
+-- Run directly (no namespace from RunLuaSmokeTests.lua): load the addon from its TOC.
+if type(NS) ~= "table" then NS = dofile("YiboMounts/_NonRelease/Tests/LoadAddon.lua") end
 
 local FakeTooltip = {
     unit = "player",
@@ -95,7 +97,7 @@ function CollectionTooltip:AddLine(text) table.insert(self.lines, text) end
 function CollectionTooltip:Show() end
 NS.Tooltip:ApplySpellID(CollectionTooltip, 127170, "OnTooltipSetHyperlink", "hyperlink")
 Expect(#CollectionTooltip.lines, 3, "non-journal tooltip appends account collection status")
-Expect(CollectionTooltip.lines[3], "Collection: Collected", "collected status uses the localized status label")
+Expect(CollectionTooltip.lines[3], "Collected", "collected status is the bare localized status word")
 
 local UncollectedTooltip = { lines = {}, spellID = 127170 }
 function UncollectedTooltip:GetUnit() return nil, nil end
@@ -105,7 +107,7 @@ function UncollectedTooltip:Show() end
 C_MountJournal.GetMountInfoByID = function() return "Astral Cloud Serpent", 127170, nil, nil, nil, nil, nil, nil, nil, nil, false end
 NS.Tooltip:ApplySpellID(UncollectedTooltip, 127170, "OnTooltipSetHyperlink", "hyperlink")
 Expect(#UncollectedTooltip.lines, 3, "uncollected status is shown when enabled")
-Expect(UncollectedTooltip.lines[3], "Collection: Not collected", "uncollected status uses the localized status label")
+Expect(UncollectedTooltip.lines[3], "Not collected", "uncollected status is the bare localized status word")
 
 local FactionTooltip = { lines = {}, spellID = 127170 }
 function FactionTooltip:GetUnit() return nil, nil end
@@ -118,7 +120,7 @@ C_MountJournal.GetMountInfoByID = function(id)
 end
 C_MountJournal.GetMountIDs = function() return { 478, 479 } end
 NS.Tooltip:ApplySpellID(FactionTooltip, 127170, "OnTooltipSetHyperlink", "hyperlink")
-Expect(FactionTooltip.lines[3], "Collection: Collected", "collection state resolves the current faction journal entry by spell ID")
+Expect(FactionTooltip.lines[3], "Collected", "collection state resolves the current faction journal entry by spell ID")
 
 local HiddenFactionTooltip = { lines = {}, spellID = 127170 }
 function HiddenFactionTooltip:GetUnit() return nil, nil end

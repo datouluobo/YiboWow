@@ -1,7 +1,8 @@
 local _, NS = ...
+-- Mists collection adapter (C_MountJournal). NS.CLIENT_SUPPORTED comes from
+-- Mists/Target.lua, which the target manifest loads first.
 local State = {}
 NS.CollectionState = State
-NS.CLIENT_SUPPORTED = type(WOW_PROJECT_MISTS_CLASSIC) == "number" and WOW_PROJECT_ID == WOW_PROJECT_MISTS_CLASSIC
 
 local function CurrentFaction()
     if type(UnitFactionGroup) ~= "function" then return nil end
@@ -36,6 +37,16 @@ end
 
 function State:Invalidate()
     self.index = nil
+end
+
+-- Resolves a mount hyperlink's journal ID to its spell ID for Common/Tooltip.
+-- Deliberately ungated (no client/Core check), as the original inline lookup.
+function State:GetJournalSpellID(mountJournalID)
+    if C_MountJournal and type(C_MountJournal.GetMountInfoByID) == "function" then
+        local _, journalSpellID = C_MountJournal.GetMountInfoByID(mountJournalID)
+        if type(journalSpellID) == "number" then return journalSpellID end
+    end
+    return nil
 end
 
 function State:Initialize()

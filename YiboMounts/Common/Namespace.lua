@@ -1,8 +1,13 @@
 local ADDON_NAME, NS = ...
 
+-- Shared namespace. The target manifest loads its Target.lua first; this file
+-- reads only NS.Target (version, interface, savedVariable, GetClientLocale)
+-- and never checks product IDs or calls client APIs itself.
+local Target = assert(NS.Target, "YiboMounts target identity must load before Common/Namespace.lua")
+
 NS.NAME = ADDON_NAME
-NS.VERSION = "1.0.4"
-NS.INTERFACE = 50504
+NS.VERSION = Target.version
+NS.INTERFACE = Target.interface
 NS.Locale = NS.Locale or {}
 NS.DefaultSettings = {
     collectionStatus = {
@@ -23,10 +28,12 @@ local function ApplyDefaults(target, defaults)
 end
 
 function NS:EnsureDB()
-    YiboMountsDB = YiboMountsDB or {}
-    ApplyDefaults(YiboMountsDB, { version = 1, settings = self.DefaultSettings })
-    YiboMountsDB.version = math.max(tonumber(YiboMountsDB.version) or 0, 1)
-    return YiboMountsDB
+    local name = self.Target.savedVariable
+    local db = _G[name] or {}
+    _G[name] = db
+    ApplyDefaults(db, { version = 1, settings = self.DefaultSettings })
+    db.version = math.max(tonumber(db.version) or 0, 1)
+    return db
 end
 
 function NS:GetSettings()
@@ -38,7 +45,7 @@ function NS:GetLocaleTable()
         and _G.YiboCore.Locale and _G.YiboCore.Locale.GetLanguage then
         return _G.YiboCore.Locale:GetLanguage() == "zh" and self.Locale.zhCN or self.Locale.enUS or {}
     end
-    local locale = GetLocale and GetLocale() or "enUS"
+    local locale = self.Target:GetClientLocale()
     if locale == "zhTW" then locale = "zhCN" end
     return self.Locale[locale] or self.Locale.enUS or {}
 end

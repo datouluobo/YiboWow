@@ -1,0 +1,99 @@
+{
+  "mounts": [
+    {
+      "mountKey": "forever-1309208",
+      "status": "verified",
+      "bucket": "china_exclusive",
+      "sources": [
+        {
+          "sourceID": "cn-heroic",
+          "type": "china_exclusive",
+          "region": "CN",
+          "channel": "bundle",
+          "priority": 100,
+          "active": true,
+          "availability": "unknown",
+          "evidence": "https://wow.blizzard.cn/forever/",
+          "path": [
+            {
+              "kind": "custom",
+              "labels": {
+                "zhCN": "天裔英雄礼包",
+                "enUS": "Heroic Pack"
+              }
+            }
+          ]
+        },
+        {
+          "sourceID": "cn-epic",
+          "type": "china_exclusive",
+          "region": "CN",
+          "channel": "bundle",
+          "priority": 100,
+          "active": true,
+          "availability": "unknown",
+          "evidence": "https://wow.blizzard.cn/forever/",
+          "path": [
+            {
+              "kind": "custom",
+              "labels": {
+                "zhCN": "天裔史诗礼包",
+                "enUS": "Epic Pack"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "mountKey": "forever-1309405",
+      "status": "verified",
+      "bucket": "china_exclusive",
+      "sources": [
+        {
+          "sourceID": "cn-epic",
+          "type": "china_exclusive",
+          "region": "CN",
+          "channel": "bundle",
+          "priority": 100,
+          "active": true,
+          "availability": "unknown",
+          "evidence": "https://wow.blizzard.cn/forever/",
+          "path": [
+            {
+              "kind": "custom",
+              "labels": {
+                "zhCN": "天裔史诗礼包",
+                "enUS": "Epic Pack"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "mountKey": "forever-1302661",
+      "status": "verified",
+      "bucket": "official",
+      "sources": [
+        {
+          "sourceID": "forever-legacy-spectral-bear",
+          "type": "legacy_reward",
+          "priority": 100,
+          "active": true,
+          "availability": "unknown",
+          "evidence": "https://wow.blizzard.cn/news/24307383/",
+          "path": [
+            {
+              "kind": "custom",
+              "labels": {
+                "enUS": "Legacy Reward Track",
+                "zhCN": "传承奖励路线"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

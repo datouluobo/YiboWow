@@ -20,8 +20,8 @@
 
 ```text
 YiboMounts/
-├─ Data/
-│  └─ MountCatalog.generated.lua       # 发布运行时生成物
+├─ Mists/Data/
+│  └─ MountCatalog.generated.lua       # Mists 发布运行时生成物（2026-12-12 起由 Data/ 移入，见多目标分层记录）
 └─ _NonRelease/
    ├─ _NonRelease/Data/
    │  ├─ mounts.schema.json            # 机器可读 JSON Schema
@@ -46,7 +46,7 @@ python YiboMounts/_NonRelease/Tools/sync_mount_catalog_md.py export --catalog Yi
 
 # 导入人工编辑，生成游戏目录后再 export 一次以规范化表格
 python YiboMounts/_NonRelease/Tools/sync_mount_catalog_md.py import --catalog YiboMounts/_NonRelease/Data/mounts.json --inventory _NonRelease/YiboMountsProbe/Samples/mount-inventory.json --document YiboMounts/_NonRelease/Data/mount-source-catalog.md
-python YiboMounts/_NonRelease/Tools/generate_mount_catalog.py --input YiboMounts/_NonRelease/Data/mounts.json --output YiboMounts/Data/MountCatalog.generated.lua --channel alpha
+python YiboMounts/_NonRelease/Tools/generate_mount_catalog.py --input YiboMounts/_NonRelease/Data/mounts.json --output YiboMounts/Mists/Data/MountCatalog.generated.lua --channel alpha
 ```
 
 维护目录优先于自动整理结果。每次准备写入该 Markdown 前，必须先运行 `check`：
@@ -231,6 +231,24 @@ python YiboMounts/_NonRelease/Tools/extract_local_mount_facts.py `
 - 小写 kebab-case ASCII。
 - 用于 `primarySourceID` 引用，不作为跨坐骑全局标识。
 
+### 5.1.1 `category`（可选）
+
+来源上的可选标记，不是来源类型。当前只允许 `cn_exclusive`（国服特有）：网易／雷火活动、点卡充值赠送、国服商城独占等 ATT 与外站通常没收录的渠道。格式化器把它渲染成路径最前面的一段（语言键 `SOURCE_CN_EXCLUSIVE`）。
+
+这个标记只能手工维护（写在 Forever 的 `forever-mounts-overrides.json`，或 Mists 维护表里），生成器不得从 ATT 自动推断。详见 `Docs/Forever-0.1.0-实施记录.md` 的 2026-12-13 一节。
+
+### 5.1.2 `npc`（可选，供以后按 NPC 浏览）
+
+商人／NPC 来源可带：
+
+```json
+"npc": { "id": 3362, "nameEn": "Ogunaro Wolfrunner", "nameZh": null, "nameZhGap": true }
+```
+
+- `nameEn` 取自资料库英文名；`nameZh` 只在有可靠中文名时填写。
+- 只有英文名时 `nameZh` 为空且 `nameZhGap` 为 true，表示本地化缺口。不得编造中文名。
+- 玩家可见的路径文字仍走 `path` 节点；`npc` 是给以后“按 NPC／阵营／来源类型浏览未拥有坐骑”用的结构化字段，当前没有对应界面。
+
 ### 5.2 `type`
 
 V1 枚举：
@@ -247,6 +265,7 @@ V1 枚举：
 | `holiday` | Holiday / 节日 | 节日活动 > NPC |
 | `event` | Event / 活动 | 活动 > 来源 |
 | `promotion` | Promotion / 推广 | 活动或推广名称 |
+| `pvp_vendor` | PvP Vendor / PvP 商人 | PvP 军需官（2026-12-13 Forever 目录新增；与普通商人分开，供以后按来源类型浏览） |
 | `store` | Store / 商城 | 商城渠道 |
 | `auction_house` | Auction House / 拍卖行 | 黑市拍卖行或玩家拍卖行 |
 | `crafted` | Crafted / 制造 | 专业 > 配方或制造物 |
@@ -377,7 +396,7 @@ V1 枚举：
 
 - 条件对象只保存获取所必需的事实。
 - `notes` 是维护者核验资料，不进入 Tooltip，可以记录必要的版本差异与证据摘要，但不得写成长攻略。
-- `tooltipNote` 是唯一允许进入 Tooltip 的自由文本字段；只用于无法结构化但对获取判断必要的短说明，每种语言不得超过 24 个字符。
+- `tooltipNote` 是唯一允许进入 Tooltip 的自由文本字段；只用于无法结构化但对获取判断必要的短说明，每种语言不得超过 80 个字符（2026-12-13 由 24 放宽：Forever 目录需要写明“网易/雷火 388 档礼包，当前是否仍可获得未确认”这类状态，24 个字符装不下。仍禁止写成攻略）。
 - `price` 是维护表导入的人工可读价格补充（例如兑换价格、暂未映射稳定货币 ID 的价格）；优先用于 Tooltip 显示。
 - 金钱统一保存铜币整数，不保存 `10,000 Gold` 这类最终显示文本；已具备稳定 ID 的价格应同时或优先使用 `costs`。
 - 货币和物品成本使用稳定 ID 与数量。

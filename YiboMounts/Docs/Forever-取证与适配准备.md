@@ -10,7 +10,7 @@
 
 ## 本轮交付与集中测试
 
-新增独立 [YiboProgressForeverProbe 0.1.0](../../_NonRelease/YiboProgressForeverProbe/README.md)。打开原生坐骑收藏后执行 `/ypg mounts`；每页最多100条，后续页使用 `/ypg mounts 2`，特定对象使用 `/ypg mount <mountID>`。报告保留目录、原始信息元组、来源/描述、观察者GUID、build、时钟与最近收藏事件，未固定任何元组位置的业务解释。
+新增独立 [YiboProgressForeverProbe 0.1.0 (探针 TOC)](../../_NonRelease/YiboProgressForeverProbe/YiboProgressForeverProbe.toc)。打开原生坐骑收藏后执行 `/ypg mounts`；每页最多100条，后续页使用 `/ypg mounts 2`，特定对象使用 `/ypg mount <mountID>`。报告保留目录、原始信息元组、来源/描述、观察者GUID、build、时钟与最近收藏事件，未固定任何元组位置的业务解释。
 
 首批目标至少需要以下实机证据：
 
@@ -50,3 +50,21 @@
 
 
 2026-10-26 B04天蓝傲爪原生使用条件补证：用户文字反馈鼠标放在名称上没有提示，但所附F:/Temp/User/codex-clipboard-19cc4663-6f50-4922-b483-f015a578560b.png左上角实际可见天蓝傲爪原生提示：3秒施法时间、召唤和解散一只可骑乘的傲爪、红字“需要中级骑术”；召唤按钮灰显，当前角色14级。登记此对象原生骑术要求与当前不可用提示已取得，与先前同角色info第5位false相符；截图未证明骑术是唯一限制，不从等级推定完整规则，字段业务语义仍限本对象候选对照。原生来源文字、明确未收藏对象、第二对象资格、共享范围、变化事件及恢复仍待，B04不判全部验收完成或Mounts可发布。保留两页136ID及两个对象的既有证据，不重复采样、不要求购买／学习骑术。下一步进入B05，先打开原生背包与Core仓储背包页取得同屏当前数量／位置基线，再分步移动／拆分／合并与装备对照；恢复仍统一B15。此次仅补文档证据，未改运行代码、客户端或存档。
+
+## 2026-12-12 多目标分层（阶段 1，仅 Mists）
+
+已按 §十二 完成前两步：MoP 逻辑收拢到 `Mists/`，共享协议抽到 `Common/`。源码默认 `YiboMounts.toc` 改为缺目标提示，Mists 实际清单为 `YiboMounts_Mists.toc`（1.0.5，内部目录分层，无功能变化）。目录、法术 ID 别名、光环读取、收藏 API 和 GameTooltip 挂钩都在 `Mists/`；`Common/` 只消费 `NS.Target`、`NS.Data`、`NS.AuraTooltip`、`NS.CollectionState`、`NS.TooltipHooks` 契约。存档身份不变，未建 Forever TOC、目录或构建配置。迁移单元、覆盖安装、离线结果及 Forever 需实现的接口见 [多目标分层-实施记录](多目标分层-实施记录.md)。Mists 实机回归待测。
+
+## 2026-12-12 Forever 0.1.0（阶段 2）
+
+依据上述证据实现了 Forever 目标 0.1.0：根据原生坐骑收藏显示收藏状态（字段 11 仍为候选证据）。来源目录为空，因为来源文字为空字符串；没有沿用 MoP 数据。光环形态、受限值、`NEW_MOUNT_ADDED`、链接格式、共享范围都按未知处理。代码完成、离线通过、实机待测，详见 [Forever 0.1.0 实施记录](Forever-0.1.0-实施记录.md)。
+
+## 2026-12-13 实机反馈与来源取证
+
+用户截图显示，点击聊天中的 [天蓝傲爪] 打开的是 ItemRefTooltip，其它插件在其中写出「SpellID 1309208」，所以链接为 `spell:` 格式（单一样本，候选）。他人坐骑光环能产生状态行（光环读取为候选）。Forever 0.1.1 会在客户端提供非空来源文字时显示原文；目前只知道两只已拥有样本坐骑的来源为空，其它坐骑待取证。取证步骤：在无限客户端启用 `YiboProgressForeverProbe` 0.1.1，打开坐骑收藏后执行 `/ypg mountsources`，聊天会输出「共 N 个坐骑，M 个有非空来源」；然后 `/reload`，`WTF/Account/<账号>/SavedVariables/YiboProgressForeverProbe.lua` 中最新的 `kind="mountsources"` 样本就是全量记录。详见 [Forever 实施记录 §9](Forever-0.1.0-实施记录.md)。
+
+## 2026-12-13 来源样本与 ATT 覆盖报告
+
+样本来自 probe 0.1.1 `/ypg mountsources`，session 5，build 1.60.1／71346／16001，project 18，zhCN，10 级战士。`GetMountIDs` 与 `GetNumMounts` 都返回 139。139 只坐骑的来源文字和描述**全部为空**。`sourceType` 只有 spell 470 为 3、30174 为 9，其余都是 0；isCollected 只有 mountID 3111 和 3130 为 true，与之前的结果一致。wago 同 build 的 Mount 表中来源和描述也为空。因此在这个 build 上，0.1.1「客户端来源文字原样显示」的路径没有效果：代码保留，但不能作为来源依据。去掉身份信息的摘要见 [2026-12-13-mountsources-summary.json](../../_NonRelease/YiboProgressForeverProbe/Samples/2026-12-13-mountsources-summary.json)（139 行，不含 GUID 和事件负载；原始 Lua 只按字面解析，没有执行）。
+
+ATT 报告用工具 [att_forever_mount_report.py](../_NonRelease/Tools/att_forever_mount_report.py) 生成，ATT 固定在 `715ebd74ac58b852ee6fe3d1162e8c69843ad45a`（`db/Camelot`，MIT），wago build 为 1.60.1.71346。结果见 [forever-att-coverage-report.md](../_NonRelease/Data/forever-att-coverage-report.md) 和同目录的 JSON。按 spellID 对照：ATT 覆盖 86 只，其中 9 只有多个来源，主要是多个阵营商人；缺失 53 只；ATT 有而客户端没有的为 0。已覆盖的以区域商人为主（声望商人 59 只、普通商人 15 只）。缺失的包括：Forever 新增但 ATT 未收录 20 只；经典旧世已移除 13 只；从未实装 12 只；ZG、AQ40 和鬼灵熊在 ATT 源码中已写但被注释掉 7 只；未归类 1 只。本轮没有改动运行代码或 Forever 目录，ATT 数据也不会原样放进发布包。下一步由用户决定是否、以及如何用该报告生成 Forever 来源目录。

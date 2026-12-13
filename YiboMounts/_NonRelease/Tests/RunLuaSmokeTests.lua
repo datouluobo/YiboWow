@@ -15,16 +15,16 @@ local function Load(relativePath)
     chunk("YiboMounts", namespace)
 end
 
-Load("Namespace.lua")
-Load("Locale/enUS.lua")
-Load("Locale/zhCN.lua")
-Load("Data/MountCatalog.generated.lua")
-Load("Catalog.lua")
-Load("SourceFormatter.lua")
-Load("Mists/AuraTooltip.lua")
-Load("Mists/CollectionState.lua")
-Load("Tooltip.lua")
-Load("CoreIntegration.lua")
+-- Runtime file list and order come from the Mists target TOC. Bootstrap and
+-- Commands are skipped (event frame / slash registration are covered by
+-- _NonRelease/OtherPluginsFix20261030/MountsManifestSpec.lua).
+local SKIPPED = { ["Mists/Bootstrap.lua"] = true, ["Mists/Commands.lua"] = true }
+local toc = assert(io.open(root .. "/YiboMounts_Mists.toc", "r"))
+for line in toc:lines() do
+    local path = line:gsub("\r", ""):match("^%s*(.-)%s*$"):gsub("\\", "/")
+    if path ~= "" and not path:find("^#") and not SKIPPED[path] then Load(path) end
+end
+toc:close()
 Load("_NonRelease/Tests/FormatterSmoke.lua")
 Load("_NonRelease/Tests/TooltipStateSmoke.lua")
 Load("_NonRelease/Tests/AuraTooltipSmoke.lua")

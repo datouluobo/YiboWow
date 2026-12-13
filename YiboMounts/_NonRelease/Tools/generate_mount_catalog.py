@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Validate YiboMounts source data and generate its runtime Lua catalog."""
+"""Validate YiboMounts source data and generate its runtime Lua catalog.
+
+The Mists runtime catalog lives at YiboMounts/Mists/Data/MountCatalog.generated.lua
+(loaded by YiboMounts_Mists.toc); pass that path as --output. A future target
+writes its own catalog under its own target directory.
+"""
 
 from __future__ import annotations
 
@@ -14,7 +19,7 @@ from typing import Any
 KEY_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SOURCE_TYPES = {
     "boss_drop", "rare_drop", "achievement", "reputation_vendor", "vendor",
-    "quest", "class_reward", "holiday", "event", "promotion", "store", "auction_house", "crafted", "container", "research",
+    "quest", "class_reward", "holiday", "event", "promotion", "pvp_vendor", "store", "auction_house", "crafted", "container", "research",
 }
 AVAILABILITY = {"obtainable", "limited_time", "rotation", "unavailable", "unknown"}
 STATUSES = {"candidate", "verified", "rejected"}
@@ -150,8 +155,8 @@ def validate_catalog(root: Any, channel: str) -> list[str]:
             if tooltip_note is not None:
                 validate_labels(tooltip_note, source_path + ".requirements.tooltipNote", channel)
                 for locale, text in tooltip_note.items():
-                    if isinstance(text, str) and len(text) > 24:
-                        fail(source_path + f".requirements.tooltipNote.{locale}", "must not exceed 24 characters")
+                    if isinstance(text, str) and len(text) > 80:
+                        fail(source_path + f".requirements.tooltipNote.{locale}", "must not exceed 80 characters")
             for cost_index, cost in enumerate(requirements.get("costs", [])):
                 cost_path = f"{source_path}.requirements.costs[{cost_index}]"
                 if not isinstance(cost, dict) or cost.get("type") not in {"money", "currency", "item"}:

@@ -1,3 +1,36 @@
+## Forever 0.2.0
+
+- 补充鬼灵熊的传承奖励来源。提示只显示获取途径，条目证据保留在目录。
+- Added the Spectral Bear's Legacy reward source. Tooltips display acquisition details, while evidence stays in the catalog.
+
+## Forever 0.1.2
+
+- 新增无限服坐骑来源，区分社区资料和国服礼包。商人来源保留已知地点、阵营及声望信息。
+- Added Forever mount sources with community attribution and China region bundle entries. Vendor records retain available location, faction and reputation details.
+
+## Forever 0.1.1 — 无限服开发版（2026-12-13）
+
+- 鼠标悬停他人坐骑时，先显示一行「坐骑：<名称>」（名称取自原生坐骑收藏），再显示收藏状态；链接与法术提示本身已有名称，不重复。 / Hovering another player's mount now adds a "Mount: <name>" line (native journal name) before the status; link and spell tooltips already show the name and are unchanged.
+- 点击聊天中的坐骑链接打开的提示（ItemRefTooltip）现在也会显示收藏状态，每个提示只显示一次。 / Clicked mount chat links (ItemRefTooltip) now show the collection status, once per tooltip.
+- 客户端自带来源文字时显示来源（原文，按换行拆分）；客户端未提供时不显示，不编造来源。坐骑收藏面板内仍不显示。 / Shows the client's own mount source text when provided (verbatim, split per line); nothing is shown when the client provides none. Still never inside the Mount Journal.
+- 收藏状态行去掉「收藏状态:」前缀，只显示「已拥有」或「未拥有」。 / The status line drops the "Collection:" prefix and shows only "Collected" or "Not collected".
+
+## 1.0.6 — 收藏状态文字精简（2026-12-13）
+
+- 收藏状态行去掉「收藏状态:」前缀，只显示「已拥有」或「未拥有」，颜色不变；其它行为不变。 / The collection status line drops the "Collection:" prefix and shows only "Collected" or "Not collected" in the same colors; no other changes.
+
+## Forever 0.1.0 — 无限服开发版（2026-12-12）
+
+- 首个无限服（Forever）目标，开发版／Beta，实机验证待完成。 / First Forever target build; development/Beta, client verification pending.
+- 鼠标悬停单位的坐骑光环、法术／坐骑提示和聊天链接中，根据原生坐骑收藏显示「已拥有／未拥有」；坐骑收藏面板内不重复显示，读不到时不显示。需要 YiboCore（API 13 / localization:1）。 / Shows Collected / Not collected from the native mount journal on hovered-unit mount auras, spell/mount tooltips and chat links; never inside the Mount Journal, hidden when unknown. Requires YiboCore (API 13 / localization:1).
+- 来源目录暂为空：客户端没有提供可核对的来源文字，取得实证前不显示来源，也不沿用熊猫人之谜的坐骑数据。 / The source catalog is empty: the client returned no verifiable source text, so no sources are shown until verified, and no Mists catalog data is reused.
+- 独立存档 `YiboMountsForeverDB`；误装到其它客户端时在写存档前停止。Mists 1.0.5 行为不变。 / Separate save `YiboMountsForeverDB`; stops before any save write on other clients. Mists 1.0.5 behavior unchanged.
+
+## 1.0.5 — 内部目录分层（2026-12-12）
+
+- 内部目录分层，无功能变化 / Internal multi-target layout, no functional changes.
+- 源码改为 `YiboMounts_Mists.toc` 目标清单，玩家包仍只含 `YiboMounts.toc`；存档 `YiboMountsDB`／`YiboMountsDiagnostics` 不变。覆盖安装时旧版根目录 Lua 残留不再被加载，可保留也可手动删除。
+
 ## 1.0.3 — 性能优化（2026-10-30）
 
 - 坐骑收藏状态提示使用可失效的图鉴索引，减少重复全表遍历并保留实时拥有状态。

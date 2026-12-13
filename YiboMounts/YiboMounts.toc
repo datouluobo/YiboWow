@@ -1,25 +1,6 @@
-## Interface: 50504
+## Interface: 50504, 16001
 ## Title: |cff20e070[Yibo]|r YiboMounts - Mount Collection
 ## Title-zhCN: |cff20e070[Yibo]|r YiboMounts - 坐骑图鉴
-## Title-zhTW: |cff20e070[Yibo]|r YiboMounts - 坐骑图鉴
-## Notes: Lightweight bilingual mount source tooltips for auras, chat links, and the Mount Journal.
-## Notes-zhCN: 在坐骑光环、聊天链接与坐骑面板提示中显示紧凑的图鉴信息。
-## Author: YiboSoft
-## Version: 1.0.4
-## OptionalDeps: YiboCore
-## Group: Yibo
-## SavedVariables: YiboMountsDB, YiboMountsDiagnostics
-## IconTexture: Interface\AddOns\YiboMounts\Media\YiboMountsIcon-128
-
-Namespace.lua
-Locale\enUS.lua
-Locale\zhCN.lua
-Data\MountCatalog.generated.lua
-Catalog.lua
-SourceFormatter.lua
-Mists\AuraTooltip.lua
-Mists\CollectionState.lua
-Tooltip.lua
-CoreIntegration.lua
-Bootstrap.lua
-Commands.lua
+## Title-zhTW: |cff20e070[Yibo]|r YiboMounts - 坐騎圖鑑
+## X-Yibo-Target: Hint
+Common/TocHint.lua

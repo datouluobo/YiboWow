@@ -1,4 +1,6 @@
 local _, NS = ...
+-- Run directly (no namespace from RunLuaSmokeTests.lua): load the addon from its TOC.
+if type(NS) ~= "table" then NS = dofile("YiboMounts/_NonRelease/Tests/LoadAddon.lua") end
 
 local savedBuff, savedAura, savedSpellInfo, savedHook = UnitBuff, UnitAura, GetSpellInfo, hooksecurefunc
 local function Expect(actual, expected, label)

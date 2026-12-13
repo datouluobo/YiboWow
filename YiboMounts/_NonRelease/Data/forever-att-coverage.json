@@ -1,0 +1,7920 @@
+{
+ "schema": 1,
+ "purpose": "non-release research report; not runtime data; ATT data must not be bundled verbatim into release packages",
+ "generatedAt": "2026-12-12T18:26:27Z",
+ "att": {
+  "repository": "https://github.com/ATTWoWAddon/AllTheThings",
+  "commit": "715ebd74ac58b852ee6fe3d1162e8c69843ad45a",
+  "flavorDir": "db/Camelot",
+  "license": "MIT License",
+  "copyright": "Copyright (c) 2026 AllTheThings WoW Addon",
+  "loadErrors": {},
+  "constructors": [
+   "Achievement",
+   "AchievementCriteria",
+   "Category",
+   "CharacterClass",
+   "CharacterUnlockSpell",
+   "CurrencyClass",
+   "CustomHeader",
+   "Encounter",
+   "Ensemble",
+   "Expansion",
+   "Exploration",
+   "Faction",
+   "Filter",
+   "FlightPath",
+   "HQT",
+   "Header",
+   "Instance",
+   "Item",
+   "ItemSource",
+   "Map",
+   "Mount",
+   "NPC",
+   "Object",
+   "PVPRank",
+   "Profession",
+   "Quest",
+   "QuestObjective",
+   "Recipe",
+   "Species",
+   "Spell",
+   "Title",
+   "Toy"
+  ],
+  "categories": [
+   "Character",
+   "Craftables",
+   "ExpansionFeatures",
+   "HiddenQuestTriggers",
+   "Holidays",
+   "Instances",
+   "NeverImplemented",
+   "PVP",
+   "Professions",
+   "Promotions",
+   "Secrets",
+   "Unsorted",
+   "WorldDrops",
+   "Zones"
+  ],
+  "vanillaLoadErrors": {}
+ },
+ "wago": {
+  "build": "1.60.1.71346",
+  "tables": [
+   "Mount-zhCN",
+   "Mount-enUS",
+   "UiMap-zhCN",
+   "Creature-zhCN",
+   "ChrClasses-zhCN",
+   "Faction-zhCN",
+   "ItemEffect-zhCN",
+   "ItemXItemEffect-zhCN"
+  ],
+  "mountRows": 144
+ },
+ "client": {
+  "file": "_NonRelease/YiboProgressForeverProbe/Samples/2026-12-13-mountsources-summary.json",
+  "build": {
+   "version": "1.60.1",
+   "build": "71346",
+   "date": "Dec  7 2026",
+   "interface": 16001
+  },
+  "projectID": 18,
+  "locale": "zhCN",
+  "rows": 139,
+  "sourceNonEmpty": 0,
+  "descriptionNonEmpty": 0
+ },
+ "totals": {
+  "client": 139,
+  "attCovered": 86,
+  "attCoveredSingle": 77,
+  "attAmbiguous": 9,
+  "missing": 53,
+  "attMountsNotInClient": 0,
+  "attMountOccurrences": 104,
+  "attDistinctMounts": 86
+ },
+ "breakdown": {
+  "attCategory": {
+   "区域": 74,
+   "角色/职业": 3,
+   "地下城与团队副本": 4,
+   "PvP": 2,
+   "资料片特色": 1,
+   "促销": 2
+  },
+  "sourceTypeHint": {
+   "reputation_vendor": 59,
+   "quest": 7,
+   "class_reward": 2,
+   "boss_drop": 1,
+   "vendor": 15,
+   "pvp_vendor": 2,
+   "promotion": 2
+  },
+  "missingReason": {
+   "vanilla_nyi": 12,
+   "vanilla_only": 13,
+   "att_contrib_commented": 7,
+   "legacy_untracked": 1,
+   "forever_new_untracked": 20
+  },
+  "wagoFlagsCovered": {
+   "0": 72,
+   "64": 6,
+   "4": 8
+  },
+  "wagoFlagsMissing": {
+   "64": 40,
+   "0": 11,
+   "2112": 1,
+   "1088": 1
+  }
+ },
+ "attMountsNotInClient": [],
+ "wagoMountsNotInClient": [
+  {
+   "spellID": 1290805,
+   "mountID": 2971,
+   "nameZh": "Translocation",
+   "nameEn": "Translocation"
+  },
+  {
+   "spellID": 1292482,
+   "mountID": 2978,
+   "nameZh": "迅捷海加尔雄鹿",
+   "nameEn": "Swift Hyjal Stag"
+  },
+  {
+   "spellID": 1309246,
+   "mountID": 3112,
+   "nameZh": "[PH] Purple Prideclaw",
+   "nameEn": "[PH] Purple Prideclaw"
+  },
+  {
+   "spellID": 1309248,
+   "mountID": 3113,
+   "nameZh": "[PH] Brown Prideclaw",
+   "nameEn": "[PH] Brown Prideclaw"
+  },
+  {
+   "spellID": 1309250,
+   "mountID": 3114,
+   "nameZh": "[PH] White Blue Prideclaw",
+   "nameEn": "[PH] White Blue Prideclaw"
+  }
+ ],
+ "rows": [
+  {
+   "spellID": 458,
+   "mountID": 6,
+   "nameZh": "棕马",
+   "nameEn": "Brown Horse",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 469,
+   "teachingItemIDs": [
+    875,
+    5656,
+    16338
+   ],
+   "status": "ambiguous",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "尘泥沼泽",
+      "商人",
+      "NPC 4885 (Gregor MacVince <Horse Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1445
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 4885
+      }
+     ],
+     "keys": {
+      "itemID": 5656,
+      "npcID": 4885,
+      "minReputation": [
+       72,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 40
+     }
+    },
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "艾尔文森林",
+      "商人",
+      "NPC 384 (Katie Hunter <Horse Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1429
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 384
+      }
+     ],
+     "keys": {
+      "itemID": 5656,
+      "npcID": 384,
+      "minReputation": [
+       72,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 40
+     }
+    },
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "希尔斯布莱德丘陵",
+      "商人",
+      "NPC 2357 (Merideth Carlson <Horse Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1424
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 2357
+      }
+     ],
+     "keys": {
+      "itemID": 5656,
+      "npcID": 2357,
+      "minReputation": [
+       72,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 40
+     }
+    },
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "湿地",
+      "商人",
+      "NPC 1460 (Unger Statforth <Horse Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1437
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 1460
+      }
+     ],
+     "keys": {
+      "itemID": 5656,
+      "npcID": 1460,
+      "minReputation": [
+       72,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 40
+     }
+    }
+   ],
+   "ambiguityNote": "same source type, multiple NPCs/quests (e.g. per-faction vendors)"
+  },
+  {
+   "spellID": 459,
+   "mountID": 7,
+   "nameZh": "灰狼",
+   "nameEn": "Gray Wolf",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 455,
+   "teachingItemIDs": [
+    1134
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "vanilla_nyi",
+   "missingReason": "经典旧世 ATT 归为从未实装",
+   "contribHits": [],
+   "vanillaSources": [
+    {
+     "path": [
+      "从未实装",
+      "Expansion1",
+      "Patch 1.x.x"
+     ],
+     "sourceTypeHint": "other",
+     "keys": {
+      "itemID": 1134
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 468,
+   "mountID": 8,
+   "nameZh": "白马",
+   "nameEn": "White Stallion",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 469,
+   "teachingItemIDs": [],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "vanilla_nyi",
+   "missingReason": "经典旧世 ATT 归为从未实装",
+   "contribHits": [],
+   "vanillaSources": [
+    {
+     "path": [
+      "从未实装",
+      "Expansion1",
+      "Patch 1.x.x"
+     ],
+     "sourceTypeHint": "other",
+     "keys": {
+      "itemID": 901
+     }
+    },
+    {
+     "path": [
+      "从未实装",
+      "Expansion1",
+      "Patch 1.x.x"
+     ],
+     "sourceTypeHint": "other",
+     "keys": {
+      "itemID": 2415
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 470,
+   "mountID": 9,
+   "nameZh": "黑马",
+   "nameEn": "Black Stallion",
+   "isCollected": false,
+   "clientSourceType": 3,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 469,
+   "teachingItemIDs": [
+    2411
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "湿地",
+      "商人",
+      "NPC 1460 (Unger Statforth <Horse Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1437
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 1460
+      }
+     ],
+     "keys": {
+      "itemID": 2411,
+      "npcID": 1460,
+      "minReputation": [
+       72,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 472,
+   "mountID": 11,
+   "nameZh": "杂色马",
+   "nameEn": "Pinto Horse",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 469,
+   "teachingItemIDs": [
+    2414
+   ],
+   "status": "ambiguous",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "尘泥沼泽",
+      "商人",
+      "NPC 4885 (Gregor MacVince <Horse Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1445
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 4885
+      }
+     ],
+     "keys": {
+      "itemID": 2414,
+      "npcID": 4885,
+      "minReputation": [
+       72,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 40
+     }
+    },
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "艾尔文森林",
+      "商人",
+      "NPC 384 (Katie Hunter <Horse Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1429
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 384
+      }
+     ],
+     "keys": {
+      "itemID": 2414,
+      "npcID": 384,
+      "minReputation": [
+       72,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 40
+     }
+    },
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "希尔斯布莱德丘陵",
+      "商人",
+      "NPC 2357 (Merideth Carlson <Horse Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1424
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 2357
+      }
+     ],
+     "keys": {
+      "itemID": 2414,
+      "npcID": 2357,
+      "minReputation": [
+       72,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 40
+     }
+    },
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "湿地",
+      "商人",
+      "NPC 1460 (Unger Statforth <Horse Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1437
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 1460
+      }
+     ],
+     "keys": {
+      "itemID": 2414,
+      "npcID": 1460,
+      "minReputation": [
+       72,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 40
+     }
+    }
+   ],
+   "ambiguityNote": "same source type, multiple NPCs/quests (e.g. per-faction vendors)"
+  },
+  {
+   "spellID": 578,
+   "mountID": 12,
+   "nameZh": "黑狼",
+   "nameEn": "Black Wolf",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 455,
+   "teachingItemIDs": [
+    1041
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "奥格瑞玛",
+      "商人",
+      "NPC 3362 (Ogunaro Wolfrunner <Kennel Master>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1454
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 3362
+      }
+     ],
+     "keys": {
+      "itemID": 1041,
+      "npcID": 3362,
+      "minReputation": [
+       76,
+       42000
+      ]
+     },
+     "markers": {
+      "awp": 16001
+     },
+     "restrictions": {
+      "side": 1,
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 579,
+   "mountID": 13,
+   "nameZh": "赤狼",
+   "nameEn": "Red Wolf",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 456,
+   "teachingItemIDs": [],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "vanilla_nyi",
+   "missingReason": "经典旧世 ATT 归为从未实装",
+   "contribHits": [],
+   "vanillaSources": [
+    {
+     "path": [
+      "从未实装",
+      "Expansion1",
+      "Patch 1.x.x"
+     ],
+     "sourceTypeHint": "other",
+     "keys": {
+      "itemID": 5663
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 580,
+   "mountID": 14,
+   "nameZh": "大型森林狼",
+   "nameEn": "Large Timber Wolf",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 455,
+   "teachingItemIDs": [
+    1132
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "奥格瑞玛",
+      "商人",
+      "NPC 3362 (Ogunaro Wolfrunner <Kennel Master>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1454
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 3362
+      }
+     ],
+     "keys": {
+      "itemID": 1132,
+      "npcID": 3362,
+      "minReputation": [
+       76,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 1,
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 581,
+   "mountID": 15,
+   "nameZh": "冬狼",
+   "nameEn": "Winter Wolf",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 455,
+   "teachingItemIDs": [
+    1133
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "vanilla_nyi",
+   "missingReason": "经典旧世 ATT 归为从未实装",
+   "contribHits": [],
+   "vanillaSources": [
+    {
+     "path": [
+      "从未实装",
+      "Expansion1",
+      "Patch 1.x.x"
+     ],
+     "sourceTypeHint": "other",
+     "keys": {
+      "itemID": 1133
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 5784,
+   "mountID": 17,
+   "nameZh": "召唤地狱战马",
+   "nameEn": "Summon Felsteed",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 471,
+   "teachingItemIDs": [],
+   "status": "ambiguous",
+   "attSources": [
+    {
+     "attCategory": "Character",
+     "attCategoryZh": "角色/职业",
+     "sourceTypeHint": "class_reward",
+     "path": [
+      "角色/职业",
+      "职业 术士",
+      "坐骑"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "_id": -731
+      },
+      {
+       "_k": "CharacterClass",
+       "_id": 9
+      },
+      {
+       "_k": "Filter",
+       "_id": 100
+      }
+     ],
+     "keys": {},
+     "markers": {},
+     "restrictions": {
+      "classes": [
+       9
+      ],
+      "lvl": 40
+     }
+    },
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "quest",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "贫瘠之地",
+      "任务",
+      "任务 4490 (Summon Felsteed (2/2))"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1413
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -45
+      },
+      {
+       "_id": 4490,
+       "_k": "Quest"
+      }
+     ],
+     "keys": {
+      "npcID": 6251,
+      "questID": 4490
+     },
+     "markers": {},
+     "restrictions": {
+      "classes": [
+       9
+      ]
+     }
+    }
+   ],
+   "ambiguityNote": "mixed source types: class_reward,quest"
+  },
+  {
+   "spellID": 6648,
+   "mountID": 18,
+   "nameZh": "栗色马",
+   "nameEn": "Chestnut Mare",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 469,
+   "teachingItemIDs": [
+    5655
+   ],
+   "status": "ambiguous",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "尘泥沼泽",
+      "商人",
+      "NPC 4885 (Gregor MacVince <Horse Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1445
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 4885
+      }
+     ],
+     "keys": {
+      "itemID": 5655,
+      "npcID": 4885,
+      "minReputation": [
+       72,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 40
+     }
+    },
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "艾尔文森林",
+      "商人",
+      "NPC 384 (Katie Hunter <Horse Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1429
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 384
+      }
+     ],
+     "keys": {
+      "itemID": 5655,
+      "npcID": 384,
+      "minReputation": [
+       72,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 40
+     }
+    },
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "希尔斯布莱德丘陵",
+      "商人",
+      "NPC 2357 (Merideth Carlson <Horse Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1424
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 2357
+      }
+     ],
+     "keys": {
+      "itemID": 5655,
+      "npcID": 2357,
+      "minReputation": [
+       72,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 40
+     }
+    },
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "湿地",
+      "商人",
+      "NPC 1460 (Unger Statforth <Horse Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1437
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 1460
+      }
+     ],
+     "keys": {
+      "itemID": 5655,
+      "npcID": 1460,
+      "minReputation": [
+       72,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 40
+     }
+    }
+   ],
+   "ambiguityNote": "same source type, multiple NPCs/quests (e.g. per-faction vendors)"
+  },
+  {
+   "spellID": 6653,
+   "mountID": 19,
+   "nameZh": "恐狼",
+   "nameEn": "Dire Wolf",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 455,
+   "teachingItemIDs": [
+    5665
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "奥格瑞玛",
+      "商人",
+      "NPC 3362 (Ogunaro Wolfrunner <Kennel Master>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1454
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 3362
+      }
+     ],
+     "keys": {
+      "itemID": 5665,
+      "npcID": 3362,
+      "minReputation": [
+       76,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 1,
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 6654,
+   "mountID": 20,
+   "nameZh": "棕狼",
+   "nameEn": "Brown Wolf",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 455,
+   "teachingItemIDs": [
+    5668,
+    16343
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "奥格瑞玛",
+      "商人",
+      "NPC 3362 (Ogunaro Wolfrunner <Kennel Master>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1454
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 3362
+      }
+     ],
+     "keys": {
+      "itemID": 5668,
+      "npcID": 3362,
+      "minReputation": [
+       76,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 1,
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 6777,
+   "mountID": 21,
+   "nameZh": "灰山羊",
+   "nameEn": "Gray Ram",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 459,
+   "teachingItemIDs": [
+    5864
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "丹莫罗",
+      "商人",
+      "NPC 1261 (Veron Amberstill <Ram Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1426
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 1261
+      }
+     ],
+     "keys": {
+      "itemID": 5864,
+      "npcID": 1261,
+      "minReputation": [
+       47,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 6896,
+   "mountID": 22,
+   "nameZh": "黑山羊",
+   "nameEn": "Black Ram",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 459,
+   "teachingItemIDs": [
+    5874
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "vanilla_nyi",
+   "missingReason": "经典旧世 ATT 归为从未实装",
+   "contribHits": [],
+   "vanillaSources": [
+    {
+     "path": [
+      "从未实装",
+      "Expansion1",
+      "Patch 1.x.x"
+     ],
+     "sourceTypeHint": "other",
+     "keys": {
+      "itemID": 5874
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 6898,
+   "mountID": 24,
+   "nameZh": "白山羊",
+   "nameEn": "White Ram",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 459,
+   "teachingItemIDs": [
+    5873
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "丹莫罗",
+      "商人",
+      "NPC 1261 (Veron Amberstill <Ram Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1426
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 1261
+      }
+     ],
+     "keys": {
+      "itemID": 5873,
+      "npcID": 1261,
+      "minReputation": [
+       47,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 6899,
+   "mountID": 25,
+   "nameZh": "棕山羊",
+   "nameEn": "Brown Ram",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 459,
+   "teachingItemIDs": [
+    5872
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "丹莫罗",
+      "商人",
+      "NPC 1261 (Veron Amberstill <Ram Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1426
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 1261
+      }
+     ],
+     "keys": {
+      "itemID": 5872,
+      "npcID": 1261,
+      "minReputation": [
+       47,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 8394,
+   "mountID": 26,
+   "nameZh": "条纹霜刃豹",
+   "nameEn": "Striped Frostsaber",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 457,
+   "teachingItemIDs": [
+    8631
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "达纳苏斯",
+      "商人",
+      "NPC 4730 (Lelanai <Saber Handler>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1457
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 4730
+      }
+     ],
+     "keys": {
+      "itemID": 8631,
+      "npcID": 4730,
+      "minReputation": [
+       69,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 8395,
+   "mountID": 27,
+   "nameZh": "绿色迅猛龙",
+   "nameEn": "Emerald Raptor",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 461,
+   "teachingItemIDs": [
+    8588
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "杜隆塔尔",
+      "商人",
+      "NPC 7952 (Zjolnir <Raptor Handler>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1411
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 7952
+      }
+     ],
+     "keys": {
+      "itemID": 8588,
+      "npcID": 7952,
+      "minReputation": [
+       530,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 1,
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 8980,
+   "mountID": 28,
+   "nameZh": "骸骨战马",
+   "nameEn": "Skeletal Horse",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 467,
+   "teachingItemIDs": [
+    8583
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "vanilla_nyi",
+   "missingReason": "经典旧世 ATT 归为从未实装",
+   "contribHits": [],
+   "vanillaSources": [
+    {
+     "path": [
+      "从未实装",
+      "Expansion1",
+      "Patch 1.x.x"
+     ],
+     "sourceTypeHint": "other",
+     "keys": {
+      "itemID": 8583
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 10789,
+   "mountID": 31,
+   "nameZh": "斑点霜刃豹",
+   "nameEn": "Spotted Frostsaber",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 457,
+   "teachingItemIDs": [
+    8632
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "达纳苏斯",
+      "商人",
+      "NPC 4730 (Lelanai <Saber Handler>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1457
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 4730
+      }
+     ],
+     "keys": {
+      "itemID": 8632,
+      "npcID": 4730,
+      "minReputation": [
+       69,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 10790,
+   "mountID": 32,
+   "nameZh": "黑纹虎",
+   "nameEn": "Tiger",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 457,
+   "teachingItemIDs": [
+    8630
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "vanilla_nyi",
+   "missingReason": "经典旧世 ATT 归为从未实装",
+   "contribHits": [],
+   "vanillaSources": [
+    {
+     "path": [
+      "从未实装",
+      "Expansion1",
+      "Patch 1.x.x"
+     ],
+     "sourceTypeHint": "other",
+     "keys": {
+      "itemID": 8630
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 10793,
+   "mountID": 34,
+   "nameZh": "条纹夜刃豹",
+   "nameEn": "Striped Nightsaber",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 457,
+   "teachingItemIDs": [
+    8629
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "达纳苏斯",
+      "商人",
+      "NPC 4730 (Lelanai <Saber Handler>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1457
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 4730
+      }
+     ],
+     "keys": {
+      "itemID": 8629,
+      "npcID": 4730,
+      "minReputation": [
+       69,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 10795,
+   "mountID": 35,
+   "nameZh": "白色迅猛龙",
+   "nameEn": "Ivory Raptor",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 461,
+   "teachingItemIDs": [],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "vanilla_nyi",
+   "missingReason": "经典旧世 ATT 归为从未实装",
+   "contribHits": [],
+   "vanillaSources": [
+    {
+     "path": [
+      "从未实装",
+      "Expansion1",
+      "Patch 1.x.x"
+     ],
+     "sourceTypeHint": "other",
+     "keys": {
+      "itemID": 8589
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 10796,
+   "mountID": 36,
+   "nameZh": "青色迅猛龙",
+   "nameEn": "Turquoise Raptor",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 461,
+   "teachingItemIDs": [
+    8591
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "杜隆塔尔",
+      "商人",
+      "NPC 7952 (Zjolnir <Raptor Handler>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1411
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 7952
+      }
+     ],
+     "keys": {
+      "itemID": 8591,
+      "npcID": 7952,
+      "minReputation": [
+       530,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 1,
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 10799,
+   "mountID": 38,
+   "nameZh": "紫色迅猛龙",
+   "nameEn": "Violet Raptor",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 461,
+   "teachingItemIDs": [
+    8592
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "杜隆塔尔",
+      "商人",
+      "NPC 7952 (Zjolnir <Raptor Handler>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1411
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 7952
+      }
+     ],
+     "keys": {
+      "itemID": 8592,
+      "npcID": 7952,
+      "minReputation": [
+       530,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 1,
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 10873,
+   "mountID": 39,
+   "nameZh": "红色机械陆行鸟",
+   "nameEn": "Red Mechanostrider",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 465,
+   "teachingItemIDs": [
+    8563
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "丹莫罗",
+      "商人",
+      "NPC 7955 (Milli Featherwhistle <Mechanostrider Merchant>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1426
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 7955
+      }
+     ],
+     "keys": {
+      "itemID": 8563,
+      "npcID": 7955,
+      "minReputation": [
+       54,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 40,
+      "requireSkill": 553
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 10969,
+   "mountID": 40,
+   "nameZh": "蓝色机械陆行鸟",
+   "nameEn": "Blue Mechanostrider",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 465,
+   "teachingItemIDs": [
+    8595
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "丹莫罗",
+      "商人",
+      "NPC 7955 (Milli Featherwhistle <Mechanostrider Merchant>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1426
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 7955
+      }
+     ],
+     "keys": {
+      "itemID": 8595,
+      "npcID": 7955,
+      "minReputation": [
+       54,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 40,
+      "requireSkill": 553
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 13819,
+   "mountID": 41,
+   "nameZh": "军马",
+   "nameEn": "Summon Warhorse",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 4,
+   "wagoMountTypeID": 471,
+   "teachingItemIDs": [],
+   "status": "ambiguous",
+   "attSources": [
+    {
+     "attCategory": "Character",
+     "attCategoryZh": "角色/职业",
+     "sourceTypeHint": "class_reward",
+     "path": [
+      "角色/职业",
+      "职业 圣骑士",
+      "坐骑"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "_id": -731
+      },
+      {
+       "_k": "CharacterClass",
+       "_id": 2
+      },
+      {
+       "_k": "Filter",
+       "_id": 100
+      }
+     ],
+     "keys": {},
+     "markers": {},
+     "restrictions": {
+      "races": [
+       1,
+       3
+      ],
+      "classes": [
+       2
+      ],
+      "lvl": 40
+     }
+    },
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "quest",
+     "path": [
+      "区域",
+      "东部王国",
+      "暴风城",
+      "任务",
+      "任务 1661 (The Tome of Nobility)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1453
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -45
+      },
+      {
+       "_k": "Quest",
+       "_id": 1661
+      }
+     ],
+     "keys": {
+      "npcID": 6171,
+      "questID": 1661
+     },
+     "markers": {},
+     "restrictions": {
+      "races": [
+       1,
+       3
+      ],
+      "classes": [
+       2
+      ]
+     }
+    }
+   ],
+   "ambiguityNote": "mixed source types: class_reward,quest"
+  },
+  {
+   "spellID": 15779,
+   "mountID": 42,
+   "nameZh": "白色机械陆行鸟",
+   "nameEn": "White Mechanostrider",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 466,
+   "teachingItemIDs": [
+    13326
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "vanilla_only",
+   "missingReason": "经典旧世 ATT 有来源（区域 > 东部王国 > 丹莫罗），标记 rwp10400, u=2(从游戏中移除)，Forever ATT 未收录",
+   "contribHits": [],
+   "vanillaSources": [
+    {
+     "path": [
+      "区域",
+      "东部王国",
+      "丹莫罗",
+      "商人",
+      "NPC 7955 (Milli Featherwhistle <Mechanostrider Merchant>)"
+     ],
+     "sourceTypeHint": "reputation_vendor",
+     "keys": {
+      "itemID": 13326,
+      "npcID": 7955,
+      "minReputation": [
+       54,
+       42000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 15780,
+   "mountID": 43,
+   "nameZh": "绿色机械陆行鸟",
+   "nameEn": "Green Mechanostrider",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 453,
+   "teachingItemIDs": [],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "vanilla_nyi",
+   "missingReason": "经典旧世 ATT 归为从未实装",
+   "contribHits": [],
+   "vanillaSources": [
+    {
+     "path": [
+      "从未实装",
+      "Expansion1",
+      "Patch 1.x.x"
+     ],
+     "sourceTypeHint": "other",
+     "keys": {}
+    }
+   ]
+  },
+  {
+   "spellID": 16055,
+   "mountID": 45,
+   "nameZh": "夜刃豹",
+   "nameEn": "Nightsaber",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 458,
+   "teachingItemIDs": [
+    12303
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "vanilla_only",
+   "missingReason": "经典旧世 ATT 有来源（区域 > 卡利姆多 > 达纳苏斯），标记 rwp10400, u=2(从游戏中移除)，Forever ATT 未收录",
+   "contribHits": [],
+   "vanillaSources": [
+    {
+     "path": [
+      "区域",
+      "卡利姆多",
+      "达纳苏斯",
+      "商人",
+      "NPC 4730 (Lelanai <Saber Handler>)"
+     ],
+     "sourceTypeHint": "reputation_vendor",
+     "keys": {
+      "itemID": 12303,
+      "npcID": 4730,
+      "minReputation": [
+       69,
+       42000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 16056,
+   "mountID": 46,
+   "nameZh": "霜刃豹",
+   "nameEn": "Frostsaber",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 458,
+   "teachingItemIDs": [
+    12302
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "vanilla_only",
+   "missingReason": "经典旧世 ATT 有来源（区域 > 卡利姆多 > 达纳苏斯），标记 rwp10400, u=2(从游戏中移除)，Forever ATT 未收录",
+   "contribHits": [],
+   "vanillaSources": [
+    {
+     "path": [
+      "区域",
+      "卡利姆多",
+      "达纳苏斯",
+      "商人",
+      "NPC 4730 (Lelanai <Saber Handler>)"
+     ],
+     "sourceTypeHint": "reputation_vendor",
+     "keys": {
+      "itemID": 12302,
+      "npcID": 4730,
+      "minReputation": [
+       69,
+       42000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 16080,
+   "mountID": 50,
+   "nameZh": "赤狼",
+   "nameEn": "Red Wolf",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 456,
+   "teachingItemIDs": [
+    12330
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "奥格瑞玛",
+      "商人",
+      "NPC 3362 (Ogunaro Wolfrunner <Kennel Master>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1454
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 3362
+      }
+     ],
+     "keys": {
+      "itemID": 12330,
+      "npcID": 3362,
+      "minReputation": [
+       76,
+       42000
+      ]
+     },
+     "markers": {
+      "u": 2,
+      "rwp": 10400
+     },
+     "restrictions": {
+      "side": 1,
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 16081,
+   "mountID": 51,
+   "nameZh": "冰狼",
+   "nameEn": "Arctic Wolf",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 456,
+   "teachingItemIDs": [
+    12351,
+    16344
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "奥格瑞玛",
+      "商人",
+      "NPC 3362 (Ogunaro Wolfrunner <Kennel Master>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1454
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 3362
+      }
+     ],
+     "keys": {
+      "itemID": 12351,
+      "npcID": 3362,
+      "minReputation": [
+       76,
+       42000
+      ]
+     },
+     "markers": {
+      "u": 2,
+      "rwp": 10400
+     },
+     "restrictions": {
+      "side": 1,
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 16082,
+   "mountID": 52,
+   "nameZh": "褐色马",
+   "nameEn": "Palomino Stallion",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 470,
+   "teachingItemIDs": [
+    12354,
+    16339
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "vanilla_only",
+   "missingReason": "经典旧世 ATT 有来源（区域 > 东部王国 > 艾尔文森林），标记 rwp10400, u=2(从游戏中移除)，Forever ATT 未收录",
+   "contribHits": [],
+   "vanillaSources": [
+    {
+     "path": [
+      "区域",
+      "东部王国",
+      "艾尔文森林",
+      "商人",
+      "NPC 6749"
+     ],
+     "sourceTypeHint": "vendor",
+     "keys": {
+      "itemID": 12354,
+      "npcID": 6749
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 16083,
+   "mountID": 53,
+   "nameZh": "白马",
+   "nameEn": "White Stallion",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 470,
+   "teachingItemIDs": [
+    12353
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "vanilla_only",
+   "missingReason": "经典旧世 ATT 有来源（区域 > 东部王国 > 艾尔文森林），标记 rwp10400, u=2(从游戏中移除)，Forever ATT 未收录",
+   "contribHits": [],
+   "vanillaSources": [
+    {
+     "path": [
+      "区域",
+      "东部王国",
+      "艾尔文森林",
+      "商人",
+      "NPC 6749"
+     ],
+     "sourceTypeHint": "vendor",
+     "keys": {
+      "itemID": 12353,
+      "npcID": 6749
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 16084,
+   "mountID": 54,
+   "nameZh": "杂斑红色迅猛龙",
+   "nameEn": "Mottled Red Raptor",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 462,
+   "teachingItemIDs": [
+    8586
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "vanilla_only",
+   "missingReason": "经典旧世 ATT 有来源（区域 > 卡利姆多 > 杜隆塔尔），标记 rwp10400, u=2(从游戏中移除)，Forever ATT 未收录",
+   "contribHits": [],
+   "vanillaSources": [
+    {
+     "path": [
+      "区域",
+      "卡利姆多",
+      "杜隆塔尔",
+      "商人",
+      "NPC 7952 (Zjolnir <Raptor Handler>)"
+     ],
+     "sourceTypeHint": "reputation_vendor",
+     "keys": {
+      "itemID": 8586,
+      "npcID": 7952,
+      "minReputation": [
+       530,
+       42000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 17229,
+   "mountID": 55,
+   "nameZh": "冬泉霜刃豹",
+   "nameEn": "Winterspring Frostsaber",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 4,
+   "wagoMountTypeID": 487,
+   "teachingItemIDs": [
+    13086
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "冬泉谷",
+      "商人",
+      "NPC 10618 (Rivern Frostwind <Wintersaber Trainer>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1452
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 10618
+      }
+     ],
+     "keys": {
+      "itemID": 13086,
+      "npcID": 10618,
+      "minReputation": [
+       589,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 17450,
+   "mountID": 56,
+   "nameZh": "白色迅猛龙",
+   "nameEn": "Ivory Raptor",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 462,
+   "teachingItemIDs": [
+    13317
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "vanilla_only",
+   "missingReason": "经典旧世 ATT 有来源（区域 > 卡利姆多 > 杜隆塔尔），标记 rwp10400, u=2(从游戏中移除)，Forever ATT 未收录",
+   "contribHits": [],
+   "vanillaSources": [
+    {
+     "path": [
+      "区域",
+      "卡利姆多",
+      "杜隆塔尔",
+      "商人",
+      "NPC 7952 (Zjolnir <Raptor Handler>)"
+     ],
+     "sourceTypeHint": "reputation_vendor",
+     "keys": {
+      "itemID": 13317,
+      "npcID": 7952,
+      "minReputation": [
+       530,
+       42000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 17453,
+   "mountID": 57,
+   "nameZh": "绿色机械陆行鸟",
+   "nameEn": "Green Mechanostrider",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 465,
+   "teachingItemIDs": [
+    13321
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "丹莫罗",
+      "商人",
+      "NPC 7955 (Milli Featherwhistle <Mechanostrider Merchant>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1426
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 7955
+      }
+     ],
+     "keys": {
+      "itemID": 13321,
+      "npcID": 7955,
+      "minReputation": [
+       54,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 40,
+      "requireSkill": 553
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 17454,
+   "mountID": 58,
+   "nameZh": "未涂色的机械陆行鸟",
+   "nameEn": "Unpainted Mechanostrider",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 465,
+   "teachingItemIDs": [
+    13322
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "丹莫罗",
+      "商人",
+      "NPC 7955 (Milli Featherwhistle <Mechanostrider Merchant>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1426
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 7955
+      }
+     ],
+     "keys": {
+      "itemID": 13322,
+      "npcID": 7955,
+      "minReputation": [
+       54,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 40,
+      "requireSkill": 553
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 17459,
+   "mountID": 62,
+   "nameZh": "冰蓝色机械陆行鸟",
+   "nameEn": "Icy Blue Mechanostrider",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 466,
+   "teachingItemIDs": [
+    13327
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "vanilla_only",
+   "missingReason": "经典旧世 ATT 有来源（区域 > 东部王国 > 丹莫罗），标记 rwp10400, u=2(从游戏中移除)，Forever ATT 未收录",
+   "contribHits": [],
+   "vanillaSources": [
+    {
+     "path": [
+      "区域",
+      "东部王国",
+      "丹莫罗",
+      "商人",
+      "NPC 7955 (Milli Featherwhistle <Mechanostrider Merchant>)"
+     ],
+     "sourceTypeHint": "reputation_vendor",
+     "keys": {
+      "itemID": 13327,
+      "npcID": 7955,
+      "minReputation": [
+       54,
+       42000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 17460,
+   "mountID": 63,
+   "nameZh": "霜山羊",
+   "nameEn": "Frost Ram",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 460,
+   "teachingItemIDs": [
+    13329
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "vanilla_only",
+   "missingReason": "经典旧世 ATT 有来源（区域 > 东部王国 > 丹莫罗），标记 rwp10400, u=2(从游戏中移除)，Forever ATT 未收录",
+   "contribHits": [],
+   "vanillaSources": [
+    {
+     "path": [
+      "区域",
+      "东部王国",
+      "丹莫罗",
+      "商人",
+      "NPC 1261 (Veron Amberstill <Ram Breeder>)"
+     ],
+     "sourceTypeHint": "reputation_vendor",
+     "keys": {
+      "itemID": 13329,
+      "npcID": 1261,
+      "minReputation": [
+       47,
+       42000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 17461,
+   "mountID": 64,
+   "nameZh": "黑山羊",
+   "nameEn": "Black Ram",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 460,
+   "teachingItemIDs": [
+    13328
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "vanilla_only",
+   "missingReason": "经典旧世 ATT 有来源（区域 > 东部王国 > 丹莫罗），标记 rwp10400, u=2(从游戏中移除)，Forever ATT 未收录",
+   "contribHits": [],
+   "vanillaSources": [
+    {
+     "path": [
+      "区域",
+      "东部王国",
+      "丹莫罗",
+      "商人",
+      "NPC 1261 (Veron Amberstill <Ram Breeder>)"
+     ],
+     "sourceTypeHint": "reputation_vendor",
+     "keys": {
+      "itemID": 13328,
+      "npcID": 1261,
+      "minReputation": [
+       47,
+       42000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 17462,
+   "mountID": 65,
+   "nameZh": "红色骸骨军马",
+   "nameEn": "Red Skeletal Horse",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 467,
+   "teachingItemIDs": [
+    13331
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "提瑞斯法林地",
+      "商人",
+      "NPC 4731 (Zachariah Post <Undead Horse Merchant>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1420
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 4731
+      }
+     ],
+     "keys": {
+      "itemID": 13331,
+      "npcID": 4731,
+      "minReputation": [
+       68,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 1,
+      "lvl": 40,
+      "requireSkill": 554
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 17463,
+   "mountID": 66,
+   "nameZh": "蓝色骸骨军马",
+   "nameEn": "Blue Skeletal Horse",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 467,
+   "teachingItemIDs": [
+    13332
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "提瑞斯法林地",
+      "商人",
+      "NPC 4731 (Zachariah Post <Undead Horse Merchant>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1420
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 4731
+      }
+     ],
+     "keys": {
+      "itemID": 13332,
+      "npcID": 4731,
+      "minReputation": [
+       68,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 1,
+      "lvl": 40,
+      "requireSkill": 554
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 17464,
+   "mountID": 67,
+   "nameZh": "棕色骸骨军马",
+   "nameEn": "Brown Skeletal Horse",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 467,
+   "teachingItemIDs": [
+    13333
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "提瑞斯法林地",
+      "商人",
+      "NPC 4731 (Zachariah Post <Undead Horse Merchant>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1420
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 4731
+      }
+     ],
+     "keys": {
+      "itemID": 13333,
+      "npcID": 4731,
+      "minReputation": [
+       68,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 1,
+      "lvl": 40,
+      "requireSkill": 554
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 17465,
+   "mountID": 68,
+   "nameZh": "绿色骸骨战马",
+   "nameEn": "Green Skeletal Warhorse",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 468,
+   "teachingItemIDs": [
+    13334
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "提瑞斯法林地",
+      "商人",
+      "NPC 4731 (Zachariah Post <Undead Horse Merchant>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1420
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 4731
+      }
+     ],
+     "keys": {
+      "itemID": 13334,
+      "npcID": 4731,
+      "minReputation": [
+       68,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 1,
+      "lvl": 60,
+      "requireSkill": 554
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 17481,
+   "mountID": 69,
+   "nameZh": "瑞文戴尔的死亡战马",
+   "nameEn": "Rivendare's Deathcharger",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 454,
+   "teachingItemIDs": [
+    13335
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Instances",
+     "attCategoryZh": "地下城与团队副本",
+     "sourceTypeHint": "boss_drop",
+     "path": [
+      "地下城与团队副本",
+      "副本 Stratholme",
+      "后门",
+      "首领 Baron Rivendare [npc 10440]"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "_id": -75
+      },
+      {
+       "_k": "Instance",
+       "mapID": 317,
+       "_id": 236
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -366
+      },
+      {
+       "_k": "Encounter",
+       "npcID": 10440,
+       "_id": 456
+      }
+     ],
+     "keys": {
+      "itemID": 13335,
+      "npcID": 10440
+     },
+     "markers": {},
+     "restrictions": {
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 18363,
+   "mountID": 70,
+   "nameZh": "科多兽坐骑",
+   "nameEn": "Riding Kodo",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 453,
+   "teachingItemIDs": [
+    14062
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "vanilla_nyi",
+   "missingReason": "经典旧世 ATT 归为从未实装",
+   "contribHits": [],
+   "vanillaSources": [
+    {
+     "path": [
+      "从未实装",
+      "Expansion1",
+      "Patch 1.x.x"
+     ],
+     "sourceTypeHint": "other",
+     "keys": {
+      "itemID": 14062
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 18989,
+   "mountID": 71,
+   "nameZh": "灰色科多兽",
+   "nameEn": "Gray Kodo",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 463,
+   "teachingItemIDs": [
+    15277
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "莫高雷",
+      "商人",
+      "NPC 3685 (Harb Clawhoof <Kodo Mounts>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1412
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 3685
+      }
+     ],
+     "keys": {
+      "itemID": 15277,
+      "npcID": 3685,
+      "minReputation": [
+       81,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 1,
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 18990,
+   "mountID": 72,
+   "nameZh": "棕色科多兽",
+   "nameEn": "Brown Kodo",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 463,
+   "teachingItemIDs": [
+    15290
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "莫高雷",
+      "商人",
+      "NPC 3685 (Harb Clawhoof <Kodo Mounts>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1412
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 3685
+      }
+     ],
+     "keys": {
+      "itemID": 15290,
+      "npcID": 3685,
+      "minReputation": [
+       81,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 1,
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 18991,
+   "mountID": 73,
+   "nameZh": "绿色科多兽",
+   "nameEn": "Green Kodo",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 464,
+   "teachingItemIDs": [
+    15292
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "vanilla_only",
+   "missingReason": "经典旧世 ATT 有来源（区域 > 卡利姆多 > 莫高雷），标记 rwp10400, u=2(从游戏中移除)，Forever ATT 未收录",
+   "contribHits": [],
+   "vanillaSources": [
+    {
+     "path": [
+      "区域",
+      "卡利姆多",
+      "莫高雷",
+      "商人",
+      "NPC 3685 (Harb Clawhoof <Kodo Mounts>)"
+     ],
+     "sourceTypeHint": "reputation_vendor",
+     "keys": {
+      "itemID": 15292,
+      "npcID": 3685,
+      "minReputation": [
+       81,
+       42000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 18992,
+   "mountID": 74,
+   "nameZh": "蓝色科多兽",
+   "nameEn": "Teal Kodo",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 464,
+   "teachingItemIDs": [
+    15293
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "vanilla_only",
+   "missingReason": "经典旧世 ATT 有来源（区域 > 卡利姆多 > 莫高雷），标记 rwp10400, u=2(从游戏中移除)，Forever ATT 未收录",
+   "contribHits": [],
+   "vanillaSources": [
+    {
+     "path": [
+      "区域",
+      "卡利姆多",
+      "莫高雷",
+      "商人",
+      "NPC 3685 (Harb Clawhoof <Kodo Mounts>)"
+     ],
+     "sourceTypeHint": "reputation_vendor",
+     "keys": {
+      "itemID": 15293,
+      "npcID": 3685,
+      "minReputation": [
+       81,
+       42000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 22717,
+   "mountID": 75,
+   "nameZh": "黑色战驹",
+   "nameEn": "Black War Steed",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 470,
+   "teachingItemIDs": [
+    18241
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "暴风城",
+      "商人",
+      "NPC 12783 (Lieutenant Karter <Mount Vendor>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1453
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 12783
+      }
+     ],
+     "keys": {
+      "itemID": 18241,
+      "npcID": 12783,
+      "cost": 1000000
+     },
+     "markers": {
+      "pvp": 1
+     },
+     "restrictions": {
+      "side": 2,
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 22718,
+   "mountID": 76,
+   "nameZh": "黑色作战科多兽",
+   "nameEn": "Black War Kodo",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 464,
+   "teachingItemIDs": [
+    18247
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "奥格瑞玛",
+      "商人",
+      "NPC 12796 (Raider Bork <War Mount Quartermaster> [WRATH+] / Raider Bork <Mount Quartermaster>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1454
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 12796
+      }
+     ],
+     "keys": {
+      "itemID": 18247,
+      "npcID": 12796
+     },
+     "markers": {
+      "pvp": 1
+     },
+     "restrictions": {
+      "side": 1,
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 22719,
+   "mountID": 77,
+   "nameZh": "黑色作战机械陆行鸟",
+   "nameEn": "Black Battlestrider",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 466,
+   "teachingItemIDs": [
+    18243
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "暴风城",
+      "商人",
+      "NPC 12783 (Lieutenant Karter <Mount Vendor>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1453
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 12783
+      }
+     ],
+     "keys": {
+      "itemID": 18243,
+      "npcID": 12783,
+      "cost": 1000000
+     },
+     "markers": {
+      "pvp": 1
+     },
+     "restrictions": {
+      "side": 2,
+      "lvl": 40,
+      "requireSkill": 553
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 22720,
+   "mountID": 78,
+   "nameZh": "黑色战羊",
+   "nameEn": "Black War Ram",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 460,
+   "teachingItemIDs": [
+    18244
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "暴风城",
+      "商人",
+      "NPC 12783 (Lieutenant Karter <Mount Vendor>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1453
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 12783
+      }
+     ],
+     "keys": {
+      "itemID": 18244,
+      "npcID": 12783,
+      "cost": 1000000
+     },
+     "markers": {
+      "pvp": 1
+     },
+     "restrictions": {
+      "side": 2,
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 22721,
+   "mountID": 79,
+   "nameZh": "黑色作战迅猛龙",
+   "nameEn": "Black War Raptor",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 462,
+   "teachingItemIDs": [
+    18246
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "奥格瑞玛",
+      "商人",
+      "NPC 12796 (Raider Bork <War Mount Quartermaster> [WRATH+] / Raider Bork <Mount Quartermaster>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1454
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 12796
+      }
+     ],
+     "keys": {
+      "itemID": 18246,
+      "npcID": 12796
+     },
+     "markers": {
+      "pvp": 1
+     },
+     "restrictions": {
+      "side": 1,
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 22722,
+   "mountID": 80,
+   "nameZh": "红色骷髅战马",
+   "nameEn": "Red Skeletal Warhorse",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 468,
+   "teachingItemIDs": [
+    18248
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "奥格瑞玛",
+      "商人",
+      "NPC 12796 (Raider Bork <War Mount Quartermaster> [WRATH+] / Raider Bork <Mount Quartermaster>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1454
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 12796
+      }
+     ],
+     "keys": {
+      "itemID": 18248,
+      "npcID": 12796
+     },
+     "markers": {
+      "pvp": 1
+     },
+     "restrictions": {
+      "side": 1,
+      "lvl": 40,
+      "requireSkill": 554
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 22723,
+   "mountID": 81,
+   "nameZh": "黑色战豹",
+   "nameEn": "Black War Tiger",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 458,
+   "teachingItemIDs": [
+    18242
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "暴风城",
+      "商人",
+      "NPC 12783 (Lieutenant Karter <Mount Vendor>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1453
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 12783
+      }
+     ],
+     "keys": {
+      "itemID": 18242,
+      "npcID": 12783,
+      "cost": 1000000
+     },
+     "markers": {
+      "pvp": 1
+     },
+     "restrictions": {
+      "side": 2,
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 22724,
+   "mountID": 82,
+   "nameZh": "黑色战狼",
+   "nameEn": "Black War Wolf",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 456,
+   "teachingItemIDs": [
+    18245
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "奥格瑞玛",
+      "商人",
+      "NPC 12796 (Raider Bork <War Mount Quartermaster> [WRATH+] / Raider Bork <Mount Quartermaster>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1454
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 12796
+      }
+     ],
+     "keys": {
+      "itemID": 18245,
+      "npcID": 12796
+     },
+     "markers": {
+      "pvp": 1
+     },
+     "restrictions": {
+      "side": 1,
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 23161,
+   "mountID": 83,
+   "nameZh": "召唤恐惧战马",
+   "nameEn": "Summon Dreadsteed",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 472,
+   "teachingItemIDs": [],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Instances",
+     "attCategoryZh": "地下城与团队副本",
+     "sourceTypeHint": "quest",
+     "path": [
+      "地下城与团队副本",
+      "副本 Dire Maul",
+      "任务",
+      "任务 7631 (Dreadsteed of Xoroth)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "_id": -75
+      },
+      {
+       "_k": "Instance",
+       "mapID": 234,
+       "_id": 230
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -45
+      },
+      {
+       "_k": "Quest",
+       "_id": 7631
+      }
+     ],
+     "keys": {
+      "npcID": 14436,
+      "questID": 7631,
+      "providers": [
+       [
+        "n",
+        14502
+       ],
+       [
+        "n",
+        14504
+       ]
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "classes": [
+       9
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 23214,
+   "mountID": 84,
+   "nameZh": "战马",
+   "nameEn": "Summon Charger",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 4,
+   "wagoMountTypeID": 472,
+   "teachingItemIDs": [],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Instances",
+     "attCategoryZh": "地下城与团队副本",
+     "sourceTypeHint": "quest",
+     "path": [
+      "地下城与团队副本",
+      "副本 Scholomance",
+      "任务",
+      "任务 7647 (Judgment and Redemption)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "_id": -75
+      },
+      {
+       "_k": "Instance",
+       "mapID": 476,
+       "_id": 246
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -45
+      },
+      {
+       "_k": "Quest",
+       "_id": 7647
+      }
+     ],
+     "keys": {
+      "npcID": 928,
+      "questID": 7647
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "races": [
+       1,
+       3
+      ],
+      "classes": [
+       2
+      ],
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 23219,
+   "mountID": 85,
+   "nameZh": "迅捷雾刃豹",
+   "nameEn": "Swift Mistsaber",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 458,
+   "teachingItemIDs": [
+    18767
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "达纳苏斯",
+      "商人",
+      "NPC 4730 (Lelanai <Saber Handler>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1457
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 4730
+      }
+     ],
+     "keys": {
+      "itemID": 18767,
+      "npcID": 4730,
+      "minReputation": [
+       69,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 23221,
+   "mountID": 87,
+   "nameZh": "迅捷霜刃豹",
+   "nameEn": "Swift Frostsaber",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 458,
+   "teachingItemIDs": [
+    18766
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "达纳苏斯",
+      "商人",
+      "NPC 4730 (Lelanai <Saber Handler>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1457
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 4730
+      }
+     ],
+     "keys": {
+      "itemID": 18766,
+      "npcID": 4730,
+      "minReputation": [
+       69,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 23222,
+   "mountID": 88,
+   "nameZh": "迅捷黄色机械陆行鸟",
+   "nameEn": "Swift Yellow Mechanostrider",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 466,
+   "teachingItemIDs": [
+    18774
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "丹莫罗",
+      "商人",
+      "NPC 7955 (Milli Featherwhistle <Mechanostrider Merchant>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1426
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 7955
+      }
+     ],
+     "keys": {
+      "itemID": 18774,
+      "npcID": 7955,
+      "minReputation": [
+       54,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 60,
+      "requireSkill": 553
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 23223,
+   "mountID": 89,
+   "nameZh": "迅捷白色机械陆行鸟",
+   "nameEn": "Swift White Mechanostrider",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 466,
+   "teachingItemIDs": [
+    18773
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "丹莫罗",
+      "商人",
+      "NPC 7955 (Milli Featherwhistle <Mechanostrider Merchant>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1426
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 7955
+      }
+     ],
+     "keys": {
+      "itemID": 18773,
+      "npcID": 7955,
+      "minReputation": [
+       54,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 60,
+      "requireSkill": 553
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 23225,
+   "mountID": 90,
+   "nameZh": "迅捷绿色机械陆行鸟",
+   "nameEn": "Swift Green Mechanostrider",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 466,
+   "teachingItemIDs": [
+    18772
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "丹莫罗",
+      "商人",
+      "NPC 7955 (Milli Featherwhistle <Mechanostrider Merchant>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1426
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 7955
+      }
+     ],
+     "keys": {
+      "itemID": 18772,
+      "npcID": 7955,
+      "minReputation": [
+       54,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 60,
+      "requireSkill": 553
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 23227,
+   "mountID": 91,
+   "nameZh": "迅捷褐色马",
+   "nameEn": "Swift Palomino",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 470,
+   "teachingItemIDs": [
+    18776
+   ],
+   "status": "ambiguous",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "尘泥沼泽",
+      "商人",
+      "NPC 4885 (Gregor MacVince <Horse Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1445
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 4885
+      }
+     ],
+     "keys": {
+      "itemID": 18776,
+      "npcID": 4885,
+      "minReputation": [
+       72,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 60
+     }
+    },
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "艾尔文森林",
+      "商人",
+      "NPC 384 (Katie Hunter <Horse Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1429
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 384
+      }
+     ],
+     "keys": {
+      "itemID": 18776,
+      "npcID": 384,
+      "minReputation": [
+       72,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 60
+     }
+    },
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "希尔斯布莱德丘陵",
+      "商人",
+      "NPC 2357 (Merideth Carlson <Horse Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1424
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 2357
+      }
+     ],
+     "keys": {
+      "itemID": 18776,
+      "npcID": 2357,
+      "minReputation": [
+       72,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 60
+     }
+    }
+   ],
+   "ambiguityNote": "same source type, multiple NPCs/quests (e.g. per-faction vendors)"
+  },
+  {
+   "spellID": 23228,
+   "mountID": 92,
+   "nameZh": "迅捷白马",
+   "nameEn": "Swift White Steed",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 470,
+   "teachingItemIDs": [
+    18778
+   ],
+   "status": "ambiguous",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "尘泥沼泽",
+      "商人",
+      "NPC 4885 (Gregor MacVince <Horse Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1445
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 4885
+      }
+     ],
+     "keys": {
+      "itemID": 18778,
+      "npcID": 4885,
+      "minReputation": [
+       72,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 60
+     }
+    },
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "艾尔文森林",
+      "商人",
+      "NPC 384 (Katie Hunter <Horse Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1429
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 384
+      }
+     ],
+     "keys": {
+      "itemID": 18778,
+      "npcID": 384,
+      "minReputation": [
+       72,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 60
+     }
+    },
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "希尔斯布莱德丘陵",
+      "商人",
+      "NPC 2357 (Merideth Carlson <Horse Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1424
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 2357
+      }
+     ],
+     "keys": {
+      "itemID": 18778,
+      "npcID": 2357,
+      "minReputation": [
+       72,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 60
+     }
+    }
+   ],
+   "ambiguityNote": "same source type, multiple NPCs/quests (e.g. per-faction vendors)"
+  },
+  {
+   "spellID": 23229,
+   "mountID": 93,
+   "nameZh": "迅捷棕马",
+   "nameEn": "Swift Brown Steed",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 470,
+   "teachingItemIDs": [
+    18777
+   ],
+   "status": "ambiguous",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "尘泥沼泽",
+      "商人",
+      "NPC 4885 (Gregor MacVince <Horse Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1445
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 4885
+      }
+     ],
+     "keys": {
+      "itemID": 18777,
+      "npcID": 4885,
+      "minReputation": [
+       72,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 60
+     }
+    },
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "艾尔文森林",
+      "商人",
+      "NPC 384 (Katie Hunter <Horse Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1429
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 384
+      }
+     ],
+     "keys": {
+      "itemID": 18777,
+      "npcID": 384,
+      "minReputation": [
+       72,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 60
+     }
+    },
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "希尔斯布莱德丘陵",
+      "商人",
+      "NPC 2357 (Merideth Carlson <Horse Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1424
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 2357
+      }
+     ],
+     "keys": {
+      "itemID": 18777,
+      "npcID": 2357,
+      "minReputation": [
+       72,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 60
+     }
+    }
+   ],
+   "ambiguityNote": "same source type, multiple NPCs/quests (e.g. per-faction vendors)"
+  },
+  {
+   "spellID": 23238,
+   "mountID": 94,
+   "nameZh": "迅捷棕山羊",
+   "nameEn": "Swift Brown Ram",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 460,
+   "teachingItemIDs": [
+    18786
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "丹莫罗",
+      "商人",
+      "NPC 1261 (Veron Amberstill <Ram Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1426
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 1261
+      }
+     ],
+     "keys": {
+      "itemID": 18786,
+      "npcID": 1261,
+      "minReputation": [
+       47,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 23239,
+   "mountID": 95,
+   "nameZh": "迅捷灰山羊",
+   "nameEn": "Swift Gray Ram",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 460,
+   "teachingItemIDs": [
+    18787
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "丹莫罗",
+      "商人",
+      "NPC 1261 (Veron Amberstill <Ram Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1426
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 1261
+      }
+     ],
+     "keys": {
+      "itemID": 18787,
+      "npcID": 1261,
+      "minReputation": [
+       47,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 23240,
+   "mountID": 96,
+   "nameZh": "迅捷白山羊",
+   "nameEn": "Swift White Ram",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 460,
+   "teachingItemIDs": [
+    18785
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "丹莫罗",
+      "商人",
+      "NPC 1261 (Veron Amberstill <Ram Breeder>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1426
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 1261
+      }
+     ],
+     "keys": {
+      "itemID": 18785,
+      "npcID": 1261,
+      "minReputation": [
+       47,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 23241,
+   "mountID": 97,
+   "nameZh": "迅捷蓝色迅猛龙",
+   "nameEn": "Swift Blue Raptor",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 462,
+   "teachingItemIDs": [
+    18788
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "杜隆塔尔",
+      "商人",
+      "NPC 7952 (Zjolnir <Raptor Handler>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1411
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 7952
+      }
+     ],
+     "keys": {
+      "itemID": 18788,
+      "npcID": 7952,
+      "minReputation": [
+       530,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 1,
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 23242,
+   "mountID": 98,
+   "nameZh": "迅捷绿色迅猛龙",
+   "nameEn": "Swift Olive Raptor",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 462,
+   "teachingItemIDs": [
+    18789
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "杜隆塔尔",
+      "商人",
+      "NPC 7952 (Zjolnir <Raptor Handler>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1411
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 7952
+      }
+     ],
+     "keys": {
+      "itemID": 18789,
+      "npcID": 7952,
+      "minReputation": [
+       530,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 1,
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 23243,
+   "mountID": 99,
+   "nameZh": "迅捷橙色迅猛龙",
+   "nameEn": "Swift Orange Raptor",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 462,
+   "teachingItemIDs": [
+    18790
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "杜隆塔尔",
+      "商人",
+      "NPC 7952 (Zjolnir <Raptor Handler>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1411
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 7952
+      }
+     ],
+     "keys": {
+      "itemID": 18790,
+      "npcID": 7952,
+      "minReputation": [
+       530,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 1,
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 23246,
+   "mountID": 100,
+   "nameZh": "紫色骷髅战马",
+   "nameEn": "Purple Skeletal Warhorse",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 468,
+   "teachingItemIDs": [
+    18791
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "提瑞斯法林地",
+      "商人",
+      "NPC 4731 (Zachariah Post <Undead Horse Merchant>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1420
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 4731
+      }
+     ],
+     "keys": {
+      "itemID": 18791,
+      "npcID": 4731,
+      "minReputation": [
+       68,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 1,
+      "lvl": 60,
+      "requireSkill": 554
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 23247,
+   "mountID": 101,
+   "nameZh": "迅捷白色科多兽",
+   "nameEn": "Great White Kodo",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 464,
+   "teachingItemIDs": [
+    18793
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "莫高雷",
+      "商人",
+      "NPC 3685 (Harb Clawhoof <Kodo Mounts>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1412
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 3685
+      }
+     ],
+     "keys": {
+      "itemID": 18793,
+      "npcID": 3685,
+      "minReputation": [
+       81,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 1,
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 23248,
+   "mountID": 102,
+   "nameZh": "大型灰色科多兽",
+   "nameEn": "Great Gray Kodo",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 464,
+   "teachingItemIDs": [
+    18795
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "莫高雷",
+      "商人",
+      "NPC 3685 (Harb Clawhoof <Kodo Mounts>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1412
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 3685
+      }
+     ],
+     "keys": {
+      "itemID": 18795,
+      "npcID": 3685,
+      "minReputation": [
+       81,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 1,
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 23249,
+   "mountID": 103,
+   "nameZh": "大型棕色科多兽",
+   "nameEn": "Great Brown Kodo",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 464,
+   "teachingItemIDs": [
+    18794
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "莫高雷",
+      "商人",
+      "NPC 3685 (Harb Clawhoof <Kodo Mounts>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1412
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 3685
+      }
+     ],
+     "keys": {
+      "itemID": 18794,
+      "npcID": 3685,
+      "minReputation": [
+       81,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 1,
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 23250,
+   "mountID": 104,
+   "nameZh": "迅捷棕狼",
+   "nameEn": "Swift Brown Wolf",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 456,
+   "teachingItemIDs": [
+    18796
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "奥格瑞玛",
+      "商人",
+      "NPC 3362 (Ogunaro Wolfrunner <Kennel Master>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1454
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 3362
+      }
+     ],
+     "keys": {
+      "itemID": 18796,
+      "npcID": 3362,
+      "minReputation": [
+       76,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 1,
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 23251,
+   "mountID": 105,
+   "nameZh": "迅捷森林狼",
+   "nameEn": "Swift Timber Wolf",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 456,
+   "teachingItemIDs": [
+    18797
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "奥格瑞玛",
+      "商人",
+      "NPC 3362 (Ogunaro Wolfrunner <Kennel Master>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1454
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 3362
+      }
+     ],
+     "keys": {
+      "itemID": 18797,
+      "npcID": 3362,
+      "minReputation": [
+       76,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 1,
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 23252,
+   "mountID": 106,
+   "nameZh": "迅捷灰狼",
+   "nameEn": "Swift Gray Wolf",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 456,
+   "teachingItemIDs": [
+    18798
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "奥格瑞玛",
+      "商人",
+      "NPC 3362 (Ogunaro Wolfrunner <Kennel Master>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1454
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 3362
+      }
+     ],
+     "keys": {
+      "itemID": 18798,
+      "npcID": 3362,
+      "minReputation": [
+       76,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 1,
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 23338,
+   "mountID": 107,
+   "nameZh": "迅捷雷刃豹",
+   "nameEn": "Swift Stormsaber",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 458,
+   "teachingItemIDs": [
+    18902
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "达纳苏斯",
+      "商人",
+      "NPC 4730 (Lelanai <Saber Handler>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1457
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 4730
+      }
+     ],
+     "keys": {
+      "itemID": 18902,
+      "npcID": 4730,
+      "minReputation": [
+       69,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 23509,
+   "mountID": 108,
+   "nameZh": "霜狼嗥叫者",
+   "nameEn": "Frostwolf Howler",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 4,
+   "wagoMountTypeID": 454,
+   "teachingItemIDs": [
+    19029
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "PVP",
+     "attCategoryZh": "PvP",
+     "sourceTypeHint": "pvp_vendor",
+     "path": [
+      "PvP",
+      "战场",
+      "奥特兰克山谷",
+      "商人",
+      "NPC 13218 (Grunnda Wolfheart <Frostwolf Supply Officer>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "_id": -303
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -292
+      },
+      {
+       "_k": "Map",
+       "_id": 1459
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 13218
+      }
+     ],
+     "keys": {
+      "itemID": 19029,
+      "npcID": 13218
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 1,
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 23510,
+   "mountID": 109,
+   "nameZh": "雷矛军用坐骑",
+   "nameEn": "Stormpike Battle Charger",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 4,
+   "wagoMountTypeID": 454,
+   "teachingItemIDs": [
+    19030
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "PVP",
+     "attCategoryZh": "PvP",
+     "sourceTypeHint": "pvp_vendor",
+     "path": [
+      "PvP",
+      "战场",
+      "奥特兰克山谷",
+      "商人",
+      "NPC 13216 (Gaelden Hammersmith <Stormpike Supply Officer>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "_id": -303
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -292
+      },
+      {
+       "_k": "Map",
+       "_id": 1459
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 13216
+      }
+     ],
+     "keys": {
+      "itemID": 19030,
+      "npcID": 13216
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 24242,
+   "mountID": 110,
+   "nameZh": "拉扎什迅猛龙",
+   "nameEn": "Swift Razzashi Raptor",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 454,
+   "teachingItemIDs": [
+    19872
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "att_contrib_commented",
+   "missingReason": "ATT 源码已写但被注释（内容未开放/待上线）：dungeons & raids/zul'gurub.lua",
+   "contribHits": [
+    {
+     "file": "dungeons & raids/zul'gurub.lua",
+     "itemID": 19872,
+     "commented": true,
+     "line": "i(19872),\t-- Swift Razzashi Raptor (MOUNT!)"
+    }
+   ],
+   "vanillaSources": [
+    {
+     "path": [
+      "地下城与团队副本",
+      "Expansion1",
+      "副本 Zul'Gurub",
+      "NPC 11382 (Bloodlord Mandokir)"
+     ],
+     "sourceTypeHint": "npc",
+     "keys": {
+      "itemID": 19872,
+      "npcID": 11382
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 24252,
+   "mountID": 111,
+   "nameZh": "迅捷祖利安猛虎",
+   "nameEn": "Swift Zulian Tiger",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 454,
+   "teachingItemIDs": [
+    19902
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "att_contrib_commented",
+   "missingReason": "ATT 源码已写但被注释（内容未开放/待上线）：dungeons & raids/zul'gurub.lua",
+   "contribHits": [
+    {
+     "file": "dungeons & raids/zul'gurub.lua",
+     "itemID": 19902,
+     "commented": true,
+     "line": "i(19902),\t-- Swift Zulian Tiger (MOUNT!)"
+    }
+   ],
+   "vanillaSources": [
+    {
+     "path": [
+      "地下城与团队副本",
+      "Expansion1",
+      "副本 Zul'Gurub",
+      "NPC 14509 (High Priest Thekal)"
+     ],
+     "sourceTypeHint": "npc",
+     "keys": {
+      "itemID": 19902,
+      "npcID": 14509
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 25863,
+   "mountID": 116,
+   "nameZh": "召唤黑色其拉作战坦克",
+   "nameEn": "Summon Black Qiraji Battle Tank",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 454,
+   "teachingItemIDs": [],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "vanilla_nyi",
+   "missingReason": "经典旧世 ATT 归为从未实装",
+   "contribHits": [],
+   "vanillaSources": [
+    {
+     "path": [
+      "从未实装",
+      "Expansion1",
+      "Patch 1.x.x"
+     ],
+     "sourceTypeHint": "other",
+     "keys": {}
+    }
+   ]
+  },
+  {
+   "spellID": 25953,
+   "mountID": 117,
+   "nameZh": "召唤蓝色其拉作战坦克",
+   "nameEn": "Summon Blue Qiraji Battle Tank",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 241,
+   "teachingItemIDs": [
+    21218
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "att_contrib_commented",
+   "missingReason": "ATT 源码已写但被注释（内容未开放/待上线）：dungeons & raids/temple of ahn'qiraj.lua",
+   "contribHits": [
+    {
+     "file": "dungeons & raids/temple of ahn'qiraj.lua",
+     "itemID": 21218,
+     "commented": true,
+     "line": "i(21218),\t-- Blue Qiraji Battle Tank (MOUNT!)"
+    }
+   ],
+   "vanillaSources": [
+    {
+     "path": [
+      "地下城与团队副本",
+      "Expansion1",
+      "副本 Temple of Ahn'Qiraj",
+      "地区掉落"
+     ],
+     "sourceTypeHint": "other",
+     "keys": {
+      "itemID": 21218
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 26054,
+   "mountID": 118,
+   "nameZh": "召唤红色其拉作战坦克",
+   "nameEn": "Summon Red Qiraji Battle Tank",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 241,
+   "teachingItemIDs": [
+    21321
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "att_contrib_commented",
+   "missingReason": "ATT 源码已写但被注释（内容未开放/待上线）：dungeons & raids/temple of ahn'qiraj.lua",
+   "contribHits": [
+    {
+     "file": "dungeons & raids/temple of ahn'qiraj.lua",
+     "itemID": 21321,
+     "commented": true,
+     "line": "i(21321),\t-- Red Qiraji Battle Tank (MOUNT!)"
+    }
+   ],
+   "vanillaSources": [
+    {
+     "path": [
+      "地下城与团队副本",
+      "Expansion1",
+      "副本 Temple of Ahn'Qiraj",
+      "地区掉落"
+     ],
+     "sourceTypeHint": "other",
+     "keys": {
+      "itemID": 21321
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 26055,
+   "mountID": 119,
+   "nameZh": "召唤黄色其拉作战坦克",
+   "nameEn": "Summon Yellow Qiraji Battle Tank",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 241,
+   "teachingItemIDs": [
+    21324
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "att_contrib_commented",
+   "missingReason": "ATT 源码已写但被注释（内容未开放/待上线）：dungeons & raids/temple of ahn'qiraj.lua",
+   "contribHits": [
+    {
+     "file": "dungeons & raids/temple of ahn'qiraj.lua",
+     "itemID": 21324,
+     "commented": true,
+     "line": "i(21324),\t-- Yellow Qiraji Battle Tank (MOUNT!)"
+    }
+   ],
+   "vanillaSources": [
+    {
+     "path": [
+      "地下城与团队副本",
+      "Expansion1",
+      "副本 Temple of Ahn'Qiraj",
+      "地区掉落"
+     ],
+     "sourceTypeHint": "other",
+     "keys": {
+      "itemID": 21324
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 26056,
+   "mountID": 120,
+   "nameZh": "召唤绿色其拉作战坦克",
+   "nameEn": "Summon Green Qiraji Battle Tank",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 241,
+   "teachingItemIDs": [
+    21323
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "att_contrib_commented",
+   "missingReason": "ATT 源码已写但被注释（内容未开放/待上线）：dungeons & raids/temple of ahn'qiraj.lua",
+   "contribHits": [
+    {
+     "file": "dungeons & raids/temple of ahn'qiraj.lua",
+     "itemID": 21323,
+     "commented": true,
+     "line": "i(21323),\t-- Green Qiraji Battle Tank (MOUNT!)"
+    }
+   ],
+   "vanillaSources": [
+    {
+     "path": [
+      "地下城与团队副本",
+      "Expansion1",
+      "副本 Temple of Ahn'Qiraj",
+      "地区掉落"
+     ],
+     "sourceTypeHint": "other",
+     "keys": {
+      "itemID": 21323
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 26655,
+   "mountID": 121,
+   "nameZh": "召唤黑色其拉作战坦克",
+   "nameEn": "Summon Black Qiraji Battle Tank",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 454,
+   "teachingItemIDs": [],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "vanilla_nyi",
+   "missingReason": "经典旧世 ATT 归为从未实装",
+   "contribHits": [],
+   "vanillaSources": [
+    {
+     "path": [
+      "从未实装",
+      "Expansion1",
+      "Patch 1.x.x"
+     ],
+     "sourceTypeHint": "other",
+     "keys": {}
+    }
+   ]
+  },
+  {
+   "spellID": 30174,
+   "mountID": 125,
+   "nameZh": "骑乘乌龟",
+   "nameEn": "Riding Turtle",
+   "isCollected": false,
+   "clientSourceType": 9,
+   "wagoFlags": 2112,
+   "wagoMountTypeID": 453,
+   "teachingItemIDs": [
+    23720
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "vanilla_only",
+   "missingReason": "经典旧世 ATT 有来源（促销 > 集换式卡牌游戏 > 坐骑），标记 u=1(从未实施 [NYI])，Forever ATT 未收录",
+   "contribHits": [],
+   "vanillaSources": [
+    {
+     "path": [
+      "促销",
+      "集换式卡牌游戏",
+      "坐骑"
+     ],
+     "sourceTypeHint": "promotion",
+     "keys": {
+      "itemID": 23720
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 64659,
+   "mountID": 311,
+   "nameZh": "毒皮暴掠龙",
+   "nameEn": "Venomhide Ravasaur",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 4,
+   "wagoMountTypeID": 488,
+   "teachingItemIDs": [
+    46102
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "安戈洛环形山",
+      "商人",
+      "NPC 11701 (Mor'vek <Ravasaur Trainers>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1449
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 11701
+      }
+     ],
+     "keys": {
+      "itemID": 46102,
+      "npcID": 11701,
+      "minReputation": [
+       630,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 1,
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 436329,
+   "mountID": 2864,
+   "nameZh": "金色猎豹",
+   "nameEn": "Golden Sabercat",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 453,
+   "teachingItemIDs": [
+    216570
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "legacy_untracked",
+   "missingReason": "旧版 ID，有教学物品但 ATT 各库均未收录",
+   "contribHits": [],
+   "vanillaSources": []
+  },
+  {
+   "spellID": 1277329,
+   "mountID": 2918,
+   "nameZh": "绿色骷髅战马",
+   "nameEn": "Green Skeletal Horse",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 468,
+   "teachingItemIDs": [
+    265838
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "forever_new_untracked",
+   "missingReason": "Forever 新增 ID，ATT 尚未收录",
+   "contribHits": [],
+   "vanillaSources": []
+  },
+  {
+   "spellID": 1277330,
+   "mountID": 2919,
+   "nameZh": "黑暗骷髅战马",
+   "nameEn": "Dark Skeletal Horse",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 468,
+   "teachingItemIDs": [
+    265839
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "forever_new_untracked",
+   "missingReason": "Forever 新增 ID，ATT 尚未收录",
+   "contribHits": [],
+   "vanillaSources": []
+  },
+  {
+   "spellID": 1277336,
+   "mountID": 2920,
+   "nameZh": "紫色骷髅战马",
+   "nameEn": "Purple Skeletal Horse",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 468,
+   "teachingItemIDs": [
+    265840
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Character",
+     "attCategoryZh": "角色/职业",
+     "sourceTypeHint": "quest",
+     "path": [
+      "角色/职业",
+      "任务",
+      "任务 99211 (An Epic Ride (Undead))"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "_id": -731
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -45
+      },
+      {
+       "_k": "Quest",
+       "_id": 99211
+      }
+     ],
+     "keys": {
+      "itemID": 265840,
+      "npcID": 4731,
+      "questID": 99211
+     },
+     "markers": {},
+     "restrictions": {
+      "races": [
+       5
+      ],
+      "lvl": 60,
+      "requireSkill": 554
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 1279399,
+   "mountID": 2923,
+   "nameZh": "召唤战马",
+   "nameEn": "Summon Warhorse",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 4,
+   "wagoMountTypeID": 471,
+   "teachingItemIDs": [],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "quest",
+     "path": [
+      "区域",
+      "东部王国",
+      "提瑞斯法林地",
+      "任务",
+      "任务 94971 (A Paladin's Steed)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1420
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -45
+      },
+      {
+       "_k": "Quest",
+       "_id": 94971
+      }
+     ],
+     "keys": {
+      "npcID": 246378,
+      "questID": 94971
+     },
+     "markers": {},
+     "restrictions": {
+      "races": [
+       5
+      ],
+      "classes": [
+       2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 1286011,
+   "mountID": 2952,
+   "nameZh": "迅捷苍穹疾风陆行鸟",
+   "nameEn": "Swift Empyrean Galestrider",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 473,
+   "teachingItemIDs": [
+    269671
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "vendor",
+     "path": [
+      "区域",
+      "泽风岛",
+      "商人",
+      "NPC 265756 (Genn Fairweather)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 2521
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 265756
+      }
+     ],
+     "keys": {
+      "itemID": 269671,
+      "npcID": 265756
+     },
+     "markers": {},
+     "restrictions": {
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 1286021,
+   "mountID": 2953,
+   "nameZh": "迅捷帝王疾风陆行鸟",
+   "nameEn": "Swift Regal Galestrider",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 473,
+   "teachingItemIDs": [
+    269673
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "forever_new_untracked",
+   "missingReason": "Forever 新增 ID，ATT 尚未收录",
+   "contribHits": [],
+   "vanillaSources": []
+  },
+  {
+   "spellID": 1286022,
+   "mountID": 2954,
+   "nameZh": "迅捷风暴疾风陆行鸟",
+   "nameEn": "Swift Stormy Galestrider",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 473,
+   "teachingItemIDs": [
+    269678
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "vendor",
+     "path": [
+      "区域",
+      "泽风岛",
+      "商人",
+      "NPC 265756 (Genn Fairweather)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 2521
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 265756
+      }
+     ],
+     "keys": {
+      "itemID": 269678,
+      "npcID": 265756
+     },
+     "markers": {},
+     "restrictions": {
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 1286024,
+   "mountID": 2955,
+   "nameZh": "苍穹疾风陆行鸟",
+   "nameEn": "Empyrean Galestrider",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 474,
+   "teachingItemIDs": [
+    269681
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "vendor",
+     "path": [
+      "区域",
+      "泽风岛",
+      "商人",
+      "NPC 265756 (Genn Fairweather)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 2521
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 265756
+      }
+     ],
+     "keys": {
+      "itemID": 269681,
+      "npcID": 265756
+     },
+     "markers": {},
+     "restrictions": {
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 1286025,
+   "mountID": 2957,
+   "nameZh": "帝王疾风陆行鸟",
+   "nameEn": "Regal Galestrider",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 474,
+   "teachingItemIDs": [
+    269682
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "forever_new_untracked",
+   "missingReason": "Forever 新增 ID，ATT 尚未收录",
+   "contribHits": [],
+   "vanillaSources": []
+  },
+  {
+   "spellID": 1286026,
+   "mountID": 2958,
+   "nameZh": "风暴疾风陆行鸟",
+   "nameEn": "Stormy Galestrider",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 474,
+   "teachingItemIDs": [
+    269683
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "vendor",
+     "path": [
+      "区域",
+      "泽风岛",
+      "商人",
+      "NPC 265756 (Genn Fairweather)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 2521
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 265756
+      }
+     ],
+     "keys": {
+      "itemID": 269683,
+      "npcID": 265756
+     },
+     "markers": {},
+     "restrictions": {
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 1294897,
+   "mountID": 2995,
+   "nameZh": "条纹晨刃豹",
+   "nameEn": "Striped Dawnsaber",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 457,
+   "teachingItemIDs": [
+    274706
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "达纳苏斯",
+      "商人",
+      "NPC 4730 (Lelanai <Saber Handler>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1457
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 4730
+      }
+     ],
+     "keys": {
+      "itemID": 274706,
+      "npcID": 4730,
+      "minReputation": [
+       69,
+       42000
+      ]
+     },
+     "markers": {
+      "awp": 16001
+     },
+     "restrictions": {
+      "side": 2,
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 1295387,
+   "mountID": 2996,
+   "nameZh": "赭色骷髅战马",
+   "nameEn": "Ochre Skeletal Warhorse",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 468,
+   "teachingItemIDs": [
+    274799
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "提瑞斯法林地",
+      "商人",
+      "NPC 4731 (Zachariah Post <Undead Horse Merchant>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1420
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 4731
+      }
+     ],
+     "keys": {
+      "itemID": 274799,
+      "npcID": 4731,
+      "minReputation": [
+       68,
+       42000
+      ]
+     },
+     "markers": {
+      "awp": 16001
+     },
+     "restrictions": {
+      "side": 1,
+      "lvl": 60,
+      "requireSkill": 554
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 1295678,
+   "mountID": 2997,
+   "nameZh": "赭色疾风陆行鸟",
+   "nameEn": "Umber Galestrider",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 474,
+   "teachingItemIDs": [
+    274930
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "vendor",
+     "path": [
+      "区域",
+      "泽风岛",
+      "商人",
+      "NPC 265756 (Genn Fairweather)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 2521
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 265756
+      }
+     ],
+     "keys": {
+      "itemID": 274930,
+      "npcID": 265756
+     },
+     "markers": {},
+     "restrictions": {
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 1295683,
+   "mountID": 2998,
+   "nameZh": "迅捷赭色疾风陆行鸟",
+   "nameEn": "Swift Umber Galestrider",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 473,
+   "teachingItemIDs": [
+    274933
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "vendor",
+     "path": [
+      "区域",
+      "泽风岛",
+      "商人",
+      "NPC 265756 (Genn Fairweather)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 2521
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 265756
+      }
+     ],
+     "keys": {
+      "itemID": 274933,
+      "npcID": 265756
+     },
+     "markers": {},
+     "restrictions": {
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 1296534,
+   "mountID": 3001,
+   "nameZh": "召唤被遗忘者战马",
+   "nameEn": "Summon Forsaken Charger",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 4,
+   "wagoMountTypeID": 472,
+   "teachingItemIDs": [],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Instances",
+     "attCategoryZh": "地下城与团队副本",
+     "sourceTypeHint": "quest",
+     "path": [
+      "地下城与团队副本",
+      "副本 Scholomance",
+      "任务",
+      "任务 97185 (Justice and Retribution)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "_id": -75
+      },
+      {
+       "_k": "Instance",
+       "mapID": 476,
+       "_id": 246
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -45
+      },
+      {
+       "_k": "Quest",
+       "_id": 97185
+      }
+     ],
+     "keys": {
+      "npcID": 246378,
+      "questID": 97185
+     },
+     "markers": {},
+     "restrictions": {
+      "races": [
+       5
+      ],
+      "classes": [
+       2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 1298450,
+   "mountID": 3037,
+   "nameZh": "白色科多兽",
+   "nameEn": "White Kodo",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 463,
+   "teachingItemIDs": [
+    275993
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "莫高雷",
+      "商人",
+      "NPC 3685 (Harb Clawhoof <Kodo Mounts>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1412
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 3685
+      }
+     ],
+     "keys": {
+      "itemID": 275993,
+      "npcID": 3685,
+      "minReputation": [
+       81,
+       42000
+      ]
+     },
+     "markers": {
+      "awp": 16001
+     },
+     "restrictions": {
+      "side": 1,
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 1298496,
+   "mountID": 3038,
+   "nameZh": "黑色骸骨军马",
+   "nameEn": "Black Skeletal Horse",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 467,
+   "teachingItemIDs": [
+    276063
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "东部王国",
+      "提瑞斯法林地",
+      "商人",
+      "NPC 4731 (Zachariah Post <Undead Horse Merchant>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1415
+      },
+      {
+       "_k": "Map",
+       "_id": 1420
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 4731
+      }
+     ],
+     "keys": {
+      "itemID": 276063,
+      "npcID": 4731,
+      "minReputation": [
+       68,
+       42000
+      ]
+     },
+     "markers": {
+      "awp": 16001
+     },
+     "restrictions": {
+      "side": 1,
+      "lvl": 40,
+      "requireSkill": 554
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 1301636,
+   "mountID": 3067,
+   "nameZh": "载货科多兽",
+   "nameEn": "Pack Kodo",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 454,
+   "teachingItemIDs": [
+    262766
+   ],
+   "status": "ambiguous",
+   "attSources": [
+    {
+     "attCategory": "ExpansionFeatures",
+     "attCategoryZh": "资料片特色",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "资料片特色",
+      "贸易物流",
+      "商人",
+      "NPC 256736 (Huey Sunnydale <Mule Handler>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "_id": -735
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -808
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 256736
+      }
+     ],
+     "keys": {
+      "itemID": 262766,
+      "npcID": 256736,
+      "cost": [
+       [
+        "c",
+        3402,
+        6000
+       ]
+      ],
+      "minReputation": [
+       2586,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 2,
+      "lvl": 60
+     }
+    },
+    {
+     "attCategory": "ExpansionFeatures",
+     "attCategoryZh": "资料片特色",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "资料片特色",
+      "贸易物流",
+      "商人",
+      "NPC 256400 (Okamache <Kodo Handler>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "_id": -735
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -808
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 256400
+      }
+     ],
+     "keys": {
+      "itemID": 262766,
+      "npcID": 256400,
+      "cost": [
+       [
+        "c",
+        3402,
+        6000
+       ]
+      ],
+      "minReputation": [
+       2587,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 1,
+      "lvl": 60
+     }
+    }
+   ],
+   "ambiguityNote": "same source type, multiple NPCs/quests (e.g. per-faction vendors)"
+  },
+  {
+   "spellID": 1302661,
+   "mountID": 3085,
+   "nameZh": "鬼灵熊",
+   "nameEn": "Spectral Bear",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 454,
+   "teachingItemIDs": [
+    277718
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "att_contrib_commented",
+   "missingReason": "ATT 源码已写但被注释（内容未开放/待上线）：zones/kalimdor/the barrens.lua",
+   "contribHits": [
+    {
+     "file": "zones/kalimdor/the barrens.lua",
+     "itemID": 277718,
+     "commented": true,
+     "line": "i(277718),\t-- Reins of the Spectral Bear (MOUNT!)"
+    }
+   ],
+   "vanillaSources": []
+  },
+  {
+   "spellID": 1303075,
+   "mountID": 3089,
+   "nameZh": "淡紫色科多兽",
+   "nameEn": "Lavender Kodo",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 463,
+   "teachingItemIDs": [
+    277960
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "石爪山脉",
+      "商人",
+      "NPC 269152 (Tylana Clawhoof <Kodo Mounts>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1442
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 269152
+      }
+     ],
+     "keys": {
+      "itemID": 277960,
+      "npcID": 269152
+     },
+     "markers": {},
+     "restrictions": {
+      "side": 1,
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 1303215,
+   "mountID": 3090,
+   "nameZh": "运货的科多兽",
+   "nameEn": "Caravan Kodo",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 0,
+   "wagoMountTypeID": 463,
+   "teachingItemIDs": [
+    277984
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "forever_new_untracked",
+   "missingReason": "Forever 新增 ID，ATT 尚未收录",
+   "contribHits": [],
+   "vanillaSources": []
+  },
+  {
+   "spellID": 1309208,
+   "mountID": 3111,
+   "nameZh": "天蓝傲爪",
+   "nameEn": "Cerulean Prideclaw",
+   "isCollected": true,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 454,
+   "teachingItemIDs": [
+    280544
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Promotions",
+     "attCategoryZh": "促销",
+     "sourceTypeHint": "promotion",
+     "path": [
+      "促销",
+      "典藏版",
+      "魔兽世界：无限",
+      "英雄礼包"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "_id": -736
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -521
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -797
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -522
+      }
+     ],
+     "keys": {
+      "itemID": 280544
+     },
+     "markers": {
+      "u": 3
+     },
+     "restrictions": {
+      "lvl": 60
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 1309268,
+   "mountID": 3115,
+   "nameZh": "黑色典狱官刃豹坐骑",
+   "nameEn": "Black Warden Saber Mount",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 454,
+   "teachingItemIDs": [
+    280577
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "forever_new_untracked",
+   "missingReason": "Forever 新增 ID，ATT 尚未收录",
+   "contribHits": [],
+   "vanillaSources": []
+  },
+  {
+   "spellID": 1309270,
+   "mountID": 3116,
+   "nameZh": "棕色典狱官刃豹坐骑",
+   "nameEn": "Brown Warden Saber Mount",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 454,
+   "teachingItemIDs": [
+    280578
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "forever_new_untracked",
+   "missingReason": "Forever 新增 ID，ATT 尚未收录",
+   "contribHits": [],
+   "vanillaSources": []
+  },
+  {
+   "spellID": 1309271,
+   "mountID": 3117,
+   "nameZh": "灰色典狱官刃豹坐骑",
+   "nameEn": "Gray Warden Saber Mount",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 454,
+   "teachingItemIDs": [
+    280579
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Zones",
+     "attCategoryZh": "区域",
+     "sourceTypeHint": "reputation_vendor",
+     "path": [
+      "区域",
+      "卡利姆多",
+      "冬泉谷",
+      "商人",
+      "NPC 266861 (Nelanna Keeneye <Quartermaster>)"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "mapID": 947,
+       "_id": -732
+      },
+      {
+       "_k": "Map",
+       "_id": 1414
+      },
+      {
+       "_k": "Map",
+       "_id": 1452
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -58
+      },
+      {
+       "_k": "NPC",
+       "_id": 266861
+      }
+     ],
+     "keys": {
+      "itemID": 280579,
+      "npcID": 266861,
+      "cost": 2000000,
+      "minReputation": [
+       2819,
+       42000
+      ]
+     },
+     "markers": {},
+     "restrictions": {}
+    }
+   ]
+  },
+  {
+   "spellID": 1309272,
+   "mountID": 3118,
+   "nameZh": "白色典狱官刃豹坐骑",
+   "nameEn": "White Warden Saber Mount",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 454,
+   "teachingItemIDs": [
+    280580
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "forever_new_untracked",
+   "missingReason": "Forever 新增 ID，ATT 尚未收录",
+   "contribHits": [],
+   "vanillaSources": []
+  },
+  {
+   "spellID": 1309346,
+   "mountID": 3120,
+   "nameZh": "黑色魔暴龙坐骑",
+   "nameEn": "Black Devilsaur Mount",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 454,
+   "teachingItemIDs": [
+    280583
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "forever_new_untracked",
+   "missingReason": "Forever 新增 ID，ATT 尚未收录",
+   "contribHits": [],
+   "vanillaSources": []
+  },
+  {
+   "spellID": 1309347,
+   "mountID": 3121,
+   "nameZh": "蓝色魔暴龙坐骑",
+   "nameEn": "Blue Devilsaur Mount",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 454,
+   "teachingItemIDs": [
+    280584
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "forever_new_untracked",
+   "missingReason": "Forever 新增 ID，ATT 尚未收录",
+   "contribHits": [],
+   "vanillaSources": []
+  },
+  {
+   "spellID": 1309348,
+   "mountID": 3122,
+   "nameZh": "绿色魔暴龙坐骑",
+   "nameEn": "Green Devilsaur Mount",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 454,
+   "teachingItemIDs": [
+    280585
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "forever_new_untracked",
+   "missingReason": "Forever 新增 ID，ATT 尚未收录",
+   "contribHits": [],
+   "vanillaSources": []
+  },
+  {
+   "spellID": 1309349,
+   "mountID": 3123,
+   "nameZh": "紫色魔暴龙坐骑",
+   "nameEn": "Purple Devilsaur Mount",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 454,
+   "teachingItemIDs": [
+    280586
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "forever_new_untracked",
+   "missingReason": "Forever 新增 ID，ATT 尚未收录",
+   "contribHits": [],
+   "vanillaSources": []
+  },
+  {
+   "spellID": 1309350,
+   "mountID": 3124,
+   "nameZh": "白色魔暴龙坐骑",
+   "nameEn": "White Devilsaur Mount",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 454,
+   "teachingItemIDs": [
+    280587
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "forever_new_untracked",
+   "missingReason": "Forever 新增 ID，ATT 尚未收录",
+   "contribHits": [],
+   "vanillaSources": []
+  },
+  {
+   "spellID": 1309377,
+   "mountID": 3126,
+   "nameZh": "黑色德鲁伊驼鹿坐骑",
+   "nameEn": "Black Druid Moose Mount",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 454,
+   "teachingItemIDs": [
+    280600
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "forever_new_untracked",
+   "missingReason": "Forever 新增 ID，ATT 尚未收录",
+   "contribHits": [],
+   "vanillaSources": []
+  },
+  {
+   "spellID": 1309379,
+   "mountID": 3127,
+   "nameZh": "白色德鲁伊驼鹿坐骑",
+   "nameEn": "White Druid Moose Mount",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 454,
+   "teachingItemIDs": [
+    280601
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "forever_new_untracked",
+   "missingReason": "Forever 新增 ID，ATT 尚未收录",
+   "contribHits": [],
+   "vanillaSources": []
+  },
+  {
+   "spellID": 1309380,
+   "mountID": 3128,
+   "nameZh": "绿色德鲁伊驼鹿坐骑",
+   "nameEn": "Green Druid Moose Mount",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 454,
+   "teachingItemIDs": [
+    280602
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "forever_new_untracked",
+   "missingReason": "Forever 新增 ID，ATT 尚未收录",
+   "contribHits": [],
+   "vanillaSources": []
+  },
+  {
+   "spellID": 1309381,
+   "mountID": 3129,
+   "nameZh": "灰色德鲁伊驼鹿坐骑",
+   "nameEn": "Gray Druid Moose Mount",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 454,
+   "teachingItemIDs": [
+    280603
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "forever_new_untracked",
+   "missingReason": "Forever 新增 ID，ATT 尚未收录",
+   "contribHits": [],
+   "vanillaSources": []
+  },
+  {
+   "spellID": 1309405,
+   "mountID": 3130,
+   "nameZh": "资深冒险者的忠诚伙伴",
+   "nameEn": "Veteran Adventurer's Loyal Companion",
+   "isCollected": true,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 485,
+   "teachingItemIDs": [
+    280611
+   ],
+   "status": "covered",
+   "attSources": [
+    {
+     "attCategory": "Promotions",
+     "attCategoryZh": "促销",
+     "sourceTypeHint": "promotion",
+     "path": [
+      "促销",
+      "典藏版",
+      "魔兽世界：无限",
+      "史诗礼包"
+     ],
+     "rawChain": [
+      {
+       "_k": "CustomHeader",
+       "_id": -736
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -521
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -797
+      },
+      {
+       "_k": "CustomHeader",
+       "_id": -523
+      }
+     ],
+     "keys": {
+      "itemID": 280611
+     },
+     "markers": {
+      "u": 3
+     },
+     "restrictions": {
+      "lvl": 40
+     }
+    }
+   ]
+  },
+  {
+   "spellID": 1321200,
+   "mountID": 3167,
+   "nameZh": "翠绿海龟",
+   "nameEn": "Verdant Sea Turtle",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 454,
+   "teachingItemIDs": [
+    286724
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "forever_new_untracked",
+   "missingReason": "Forever 新增 ID，ATT 尚未收录",
+   "contribHits": [],
+   "vanillaSources": []
+  },
+  {
+   "spellID": 1321221,
+   "mountID": 3168,
+   "nameZh": "绯红雄鸡",
+   "nameEn": "Crimson Rooster",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 64,
+   "wagoMountTypeID": 454,
+   "teachingItemIDs": [
+    286727
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "forever_new_untracked",
+   "missingReason": "Forever 新增 ID，ATT 尚未收录",
+   "contribHits": [],
+   "vanillaSources": []
+  },
+  {
+   "spellID": 1321233,
+   "mountID": 3169,
+   "nameZh": "鬼灵狼群",
+   "nameEn": "Spectral Wolf Pack",
+   "isCollected": false,
+   "clientSourceType": 0,
+   "wagoFlags": 1088,
+   "wagoMountTypeID": 454,
+   "teachingItemIDs": [
+    286756
+   ],
+   "status": "missing",
+   "attSources": [],
+   "missingReasonCode": "forever_new_untracked",
+   "missingReason": "Forever 新增 ID，ATT 尚未收录",
+   "contribHits": [],
+   "vanillaSources": []
+  }
+ ]
+}

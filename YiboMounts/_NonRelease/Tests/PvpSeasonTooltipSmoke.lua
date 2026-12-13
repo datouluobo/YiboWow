@@ -1,4 +1,6 @@
 local _, NS = ...
+-- Run directly (no namespace from RunLuaSmokeTests.lua): load the addon from its TOC.
+if type(NS) ~= "table" then NS = dofile("YiboMounts/_NonRelease/Tests/LoadAddon.lua") end
 
 -- All S1-S15 mount spells in the target client's maintained inventory.
 -- 44317 is an excluded technical duplicate; S2 uses 44744 at runtime.

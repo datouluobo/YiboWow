@@ -1,0 +1,28 @@
+## Interface: 16001
+## Title: |cff20e070[Yibo]|r YiboMounts - Mount Collection
+## Title-zhCN: |cff20e070[Yibo]|r YiboMounts - 坐骑图鉴
+## Title-zhTW: |cff20e070[Yibo]|r YiboMounts - 坐騎圖鑑
+## Notes: Forever development build: mount acquisition sources and collection status (YiboCore API13).
+## Notes-zhCN: 无限服开发版：在提示中显示坐骑来源和收藏状态（需要 YiboCore API13）。
+## Author: YiboSoft
+## Version: 0.2.0
+## OptionalDeps: YiboCore
+## Group: YiboCore
+## SavedVariables: YiboMountsForeverDB
+## IconTexture: Interface\AddOns\YiboMounts\Media\YiboMountsIcon-128
+## X-Yibo-Target: Forever
+
+Forever\Target.lua
+Common\Namespace.lua
+Locale\enUS.lua
+Locale\zhCN.lua
+Forever\Data\MountCatalog.lua
+Common\Catalog.lua
+Common\SourceFormatter.lua
+Forever\AuraTooltip.lua
+Forever\CollectionState.lua
+Forever\TooltipHooks.lua
+Common\Tooltip.lua
+Common\CoreIntegration.lua
+Forever\Bootstrap.lua
+Forever\Commands.lua
