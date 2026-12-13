@@ -12,6 +12,15 @@ local FRIENDSHIP_COLOR_STANDINGS = { [1]=3,[2]=4,[3]=5,[4]=6,[5]=7,[6]=8 }
 -- while omitting the numeric rank. “同伴” is Nat Pagle's official rank-two
 -- label and therefore shares 熟人的 color.
 local FRIENDSHIP_NAME_COLOR_STANDINGS = { ["陌生人"]=3,["熟人"]=4,["同伴"]=4,["哥们"]=5,["朋友"]=6,["好友"]=7,["挚友"]=8 }
+local ORDINARY_THRESHOLDS = { -42000, -6000, -3000, 0, 3000, 9000, 21000, 42000, 43000 }
+
+function Addon:GetExaltedRemaining(rank, value, minimum, maximum)
+    if not rank or rank < 1 or rank > 8 or rank % 1 ~= 0 or not value or minimum ~= ORDINARY_THRESHOLDS[rank]
+        or (maximum ~= ORDINARY_THRESHOLDS[rank + 1] and not (rank == 8 and maximum == minimum))
+        or value < minimum or value > maximum then return nil end
+    return math.max(0, ORDINARY_THRESHOLDS[8] - value)
+end
+
 local function Progress(data)
  local value, min, max = tonumber(data and data.value), tonumber(data and data.min), tonumber(data and data.max)
  if not value or not min or not max or max <= min then return nil end

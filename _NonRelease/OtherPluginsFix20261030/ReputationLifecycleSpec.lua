@@ -72,6 +72,18 @@ friendship.rank,friendship.reaction,friendship.reactionThreshold,friendship.next
 local buddy = a.Display:ForCell(a:GetMatrixCell(friendshipSnapshot,friendshipNode,identity),view.fields)
 assert(buddy.text=='600' and buddy.details[1]=='Buddy' and not buddy.textColor,
     'incomplete friendship keeps its numerical progress and actual rank in the tooltip')
+assert(a:GetMatrixCell(friendshipSnapshot,friendshipNode,identity).remaining==nil,
+    'friendship never uses the ordinary Exalted ladder')
+local ordinary = a:GetMatrixCell(a:GetSnapshot(identity.id), {factionID=1272}, identity)
+assert(ordinary.remaining==37679 and a:GetExaltedRemaining(8,42000,42000,43000)==0
+    and a:GetExaltedRemaining(7,41500,21000,43000)==nil,
+    'MoP estimates only confirmed ordinary thresholds and counts reaching Exalted separately from filling its bar')
+e.date = os.date
+local oldSnapshot = a:GetSnapshot(identity.id)
+local offline = a:GetMatrixCell(oldSnapshot, {factionID=1272}, {id='Offline-1'})
+local offlineDetails = table.concat(a.Display:ForCell(offline, {value=true}).details, '|')
+assert(offlineDetails:find(a:T("MATRIX.OBSERVED_AT",os.date("%m-%d %H:%M",oldSnapshot.updatedAt)),1,true),
+    'MoP timestamps a distance read from an offline character snapshot')
 assert(#view.characters > 4 and #view.characters < #roster,'compact width admits more columns before Core paginates')
 assert(view.columns[2].width==view.columns[3].width and matrix.matrixHeaders[2]:GetWidth()==view.columns[2].width,
     'header and rows share one fitted column width')
@@ -104,4 +116,15 @@ hover.characters = {identity}
 a:RefreshMatrixView(parent,hover)
 assert(not parent.matrixPreviewFooter:IsShown() and not parent.yiboColumnPager.next:IsShown(), 'single-page hover releases footer space')
 assert(select(5,parent.matrixScroll:GetPoint(2)) == bottomInset, 'single-page hover uses the full viewport')
+for id=1200,1211 do assert(a:ToggleMonitored(id)) end
+assert(#a:GetMonitoredFactions()==13, 'MoP retains existing watches and accepts more than ten')
+local settingsHost = e.CreateFrame('Frame',nil,e.UIParent)
+settingsHost:SetSize(400,500)
+c.AccountView._pages.reputation.settings.CreateSettingsPanel(settingsHost, {
+    notifyPageChanged = function() c.AccountView:NotifyPageChanged('reputation') end,
+})
+local settingsPanel = settingsHost.yrpSettings
+assert(settingsPanel.friendship and settingsPanel.pager:IsShown(), 'MoP hosts the shared watch settings and retains its friendship control')
+settingsPanel.rows[1].down:Fire('OnClick')
+assert(a:GetMonitoredFactions()[2]==1272, 'MoP settings update the saved watch order')
 print('PASS: real reputation renderers attach only hovered callbacks and remove on leave/hide/reuse; snapshot retained')

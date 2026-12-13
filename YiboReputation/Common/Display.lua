@@ -56,11 +56,16 @@ function Display:ForCell(fact, fields, measureOnly)
     local rank = completeLabel or fact.rankLabel or self:Standing(fact.rank)
     if rank and fields.reaction then details[#details + 1] = rank end
     if hasProgress and fields.value then details[#details + 1] = Addon:T("FORMAT.CELL_PROGRESS", current, maximum) end
+    local showRemaining = fields.value and fact.remaining and fact.remaining > 0
+    if showRemaining then
+        local amount = BreakUpLargeNumbers and BreakUpLargeNumbers(fact.remaining) or tostring(fact.remaining)
+        details[#details + 1] = Addon:T("MATRIX.EXALTED_REMAINING", amount)
+    end
     if session then details[#details + 1] = Addon:T("MATRIX.SESSION_DETAIL", session) end
     if fact.scope and fields.scope then details[#details + 1] = Addon:T(fact.scope) end
     local state = stateKeys[fact.state]
     if state and (fields.state or not (rank or hasProgress)) then details[#details + 1] = Addon:T(state) end
-    if stale and fact.observedAt and date then
+    if (stale or (showRemaining and (fact.offline or fact.state == "stale"))) and fact.observedAt and date then
         details[#details + 1] = Addon:T("MATRIX.OBSERVED_AT", date("%m-%d %H:%M", fact.observedAt))
     end
     return { text = text, color = self:Color(fact.colorRank or fact.rank), fraction = fraction,

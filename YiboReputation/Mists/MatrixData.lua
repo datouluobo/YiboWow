@@ -1,4 +1,4 @@
-local Addon = _G.YiboReputation
+local Addon, Core = _G.YiboReputation, _G.YiboCore
 Addon.MatrixExtraFields = { { id = "session", label = "MATRIX.FIELD_SESSION", defaultVisible = true } }
 local function Faction(snapshot, id) return Addon:GetFactionData(snapshot, id) end
 
@@ -17,7 +17,6 @@ end
 function Addon:ToggleMonitored(factionID)
     local list = self:GetSettings().monitoredFactionIDs
     for index, id in ipairs(list) do if id == factionID then table.remove(list, index); self:NotifyChanged(); return true end end
-    if #list >= 10 then self:Print(self:T("MATRIX.ADD_LIMIT")); return nil end
     list[#list + 1] = factionID; self:NotifyChanged(); return true
 end
 
@@ -158,12 +157,15 @@ function Addon:GetMatrixCell(snapshot, node, character)
         return { state = state, observedAt = snapshot.updatedAt, session = session, rankLabel = data.factionID == 1359 and self:GetNomiDisplay(data) or friend.name,
             colorRank = friend.rank and math.min(8, friend.rank + 2),
             current = current and minimum and current - minimum, maximum = maximum and minimum and maximum - minimum,
-            complete = self:IsComplete(data), completeLabel = self:T("FRIENDSHIP.FALLBACK_6") }
+            friendship = true, complete = self:IsComplete(data), completeLabel = self:T("FRIENDSHIP.FALLBACK_6") }
     end
     local value, minimum, maximum = tonumber(data.value), tonumber(data.min), tonumber(data.max)
-    return { state = state, observedAt = snapshot.updatedAt, session = session, rank = tonumber(data.standingID),
+    local rank = tonumber(data.standingID)
+    local remaining = self:GetExaltedRemaining(rank, value, minimum, maximum)
+    return { state = state, observedAt = snapshot.updatedAt, session = session, rank = rank,
         current = value and minimum and value - minimum, maximum = maximum and minimum and maximum - minimum,
-        complete = self:IsComplete(data) }
+        complete = self:IsComplete(data), remaining = remaining,
+        offline = remaining and remaining > 0 and Core.Characters:GetCurrentID() ~= character.id }
 end
 
 function Addon:BindMatrixRow(row, node, characters)

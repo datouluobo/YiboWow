@@ -22,10 +22,13 @@ local function SurfaceMetrics(context)
     local rowHeight = Addon:GetMatrixRowHeight()
     local rows = math.max(1, #display)
     local fixedHeight = inset.top + Theme:GetCharacterHeaderHeight(context) + inset.bottom
-    if not context.preview then fixedHeight = fixedHeight + Theme.Size.compact + Theme.Space.xs end
     local horizontalInsets = inset.left + inset.right
     local minimumWidth = nameWidth + characterWidth + horizontalInsets
     local naturalWidth = nameWidth + math.max(1, #characters) * (characterWidth + Theme.Space.xs) + horizontalInsets
+    if not context.preview then
+        local toolbarWidth = math.max(minimumWidth, context.surfaceAvailableWidth or naturalWidth)
+        fixedHeight = fixedHeight + Addon:GetMatrixToolbarLayout(context, toolbarWidth) + Theme.Space.xs
+    end
     if context.preview and context.surfaceAvailableWidth then
         naturalWidth = math.min(naturalWidth, math.max(minimumWidth, context.surfaceAvailableWidth * 0.72))
     end
@@ -45,13 +48,17 @@ local function SurfaceMetrics(context)
     }
 end
 
-function Addon:RegisterMatrixPage(options)
+function Addon:RegisterMatrixPage(options, hasFriendship)
     if not self.matrixPageRegistered then
         options.id, options.icon, options.order = PAGE_ID, ICON, 40
         options.title = self:T("PAGE.TITLE")
         options.columnPager, options.previewEnabled, options.defaultEnabled = true, true, true
         options.scope, options.header = { mode = "realms" }, { characterNameMode = "short" }
         options.fields = self:GetMatrixFields()
+        options.settings = {
+            title = options.title,
+            CreateSettingsPanel = function(parent, context) return self:CreateSettingsPanel(parent, context, hasFriendship) end,
+        }
         options.GetPreviewFields = function()
             local saved = self:GetSettings().previewColumns or {}
             local visible = {}

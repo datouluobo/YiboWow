@@ -1,10 +1,10 @@
 ## Interface: 50504
 ## Title: |cff20e070[Yibo]|r YiboReputation - Reputation Tracker
 ## Title-zhCN: |cff20e070[Yibo]|r YiboReputation - 声望之路
-## Title-zhTW: |cff20e070[Yibo]|r YiboReputation - 声望之路
+## Title-zhTW: |cff20e070[Yibo]|r YiboReputation - 聲望之路
 ## Notes: 多角色声望浏览与比较
 ## Author: YiboSoft
-## Version: 1.9.3
+## Version: 1.10.0
 ## IconTexture: Interface\AddOns\YiboReputation\Media\YiboReputationIcon-128
 ## SavedVariables: YiboReputationDB
 ## RequiredDeps: YiboCore
@@ -26,7 +26,7 @@ Mists/Nomi.lua
 Mists/MatrixData.lua
 Common/AccountMatrixView.lua
 Common/Page.lua
-Mists/Settings.lua
+Common/Settings.lua
 Mists/GoalTargets.lua
 Mists/CoreIntegration.lua
 Mists/Commands.lua

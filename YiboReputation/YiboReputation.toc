@@ -1,4 +1,6 @@
 ## Interface: 50504, 16001
-## Title: |cff20e070[Yibo]|r YiboReputation
+## Title: |cff20e070[Yibo]|r YiboReputation - Reputation Tracker
+## Title-zhCN: |cff20e070[Yibo]|r YiboReputation - 声望之路
+## Title-zhTW: |cff20e070[Yibo]|r YiboReputation - 聲望之路
 ## X-Yibo-Target: Hint
 Common/TocHint.lua

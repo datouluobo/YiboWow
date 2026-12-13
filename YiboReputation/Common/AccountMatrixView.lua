@@ -109,35 +109,52 @@ local function IsOpen(expanded, node)
 end
 local function BuildRows(addon, context)
     local settings, expanded = addon:GetSettings(), addon:GetMatrixExpansion()
-    local nodes = addon:GetMatrixNodeCache(context.characters or {})
+    local characters = context.characters or {}
+    local nodes = addon:GetMatrixNodeCache(characters)
     local selectedRank = not context.preview and settings.matrixRankFilter or "all"
     local sort = not context.preview and settings.matrixSort or "default"
-    local compare = selectedRank ~= "all" or (sort ~= "default" and sort ~= "name")
+    local hideReached = not context.preview and settings.matrixHideReached
+    local compare = selectedRank ~= "all" or sort == "rank" or sort == "session" or sort == "progress"
     local current = compare and Core.Characters:GetCurrent({ identityOnly = true })
     local snapshot = current and Snapshot(current)
     local ordered = {}
-    for index, id in ipairs(addon:GetMonitoredFactions()) do ordered[id] = index end
+    local watched = addon:GetMonitoredFactions()
+    for index, id in ipairs(watched) do ordered[id] = index end
     local rows = {}
     local query = context.preview and "" or (settings.matrixSearch or ""):match("^%s*(.-)%s*$"):lower()
     local monitored = context.preview or (settings.matrixFilter or settings.defaultMatrixFilter) == "monitored"
-    local filtering = query ~= "" or monitored or selectedRank ~= "all" or sort ~= "default"
+    local filtering = query ~= "" or monitored or selectedRank ~= "all" or sort ~= "default" or hideReached
+    local watchedInScope = false
     local function Add(node, depth)
         if not filtering then
             rows[#rows + 1] = { node = node, depth = depth }
             if IsOpen(expanded, node) then for _, child in ipairs(node.children) do Add(child, depth + 1) end end
             return
         end
-        if node.kind == "faction" and (not monitored or ordered[node.factionID])
-            and (query == "" or node.title:lower():find(query, 1, true) or tostring(node.factionID):find(query, 1, true)) then
-            local fact = current and addon:GetMatrixCell(snapshot, node, current) or {}
-            if selectedRank == "all" or selectedRank == (fact.rank or "unknown") then
-                rows[#rows + 1] = { node = node, depth = 0, fact = fact, flat = true }
+        if node.kind == "faction" and (not monitored or ordered[node.factionID]) then
+            watchedInScope = watchedInScope or ordered[node.factionID] ~= nil
+            if query == "" or node.title:lower():find(query, 1, true) or tostring(node.factionID):find(query, 1, true) then
+                local fact = current and addon:GetMatrixCell(snapshot, node, current) or {}
+                if selectedRank == "all" or selectedRank == (fact.rank or "unknown") then
+                    local closest, reached, pending = nil, false, false
+                    if hideReached or sort == "remaining" then
+                        for _, character in ipairs(characters) do
+                            local cell = addon:GetMatrixCell(Snapshot(character), node, character)
+                            if cell.remaining ~= nil and (closest == nil or cell.remaining < closest) then closest = cell.remaining end
+                            if cell.remaining == 0 or (cell.friendship and cell.complete) then reached = true
+                            elseif cell.state ~= "unavailable" then pending = true end
+                        end
+                    end
+                    if not hideReached or not reached or pending then
+                        rows[#rows + 1] = { node = node, depth = 0, fact = fact, closest = closest, flat = true }
+                    end
+                end
             end
         end
         for _, child in ipairs(node.children) do Add(child, depth + 1) end
     end
     for _, node in ipairs(nodes) do Add(node, 0) end
-    if monitored then
+    if monitored and sort == "default" then
         table.sort(rows, function(a, b)
             local left, right = ordered[a.node.factionID], ordered[b.node.factionID]
             if left == right then return a.node.key < b.node.key end
@@ -148,6 +165,7 @@ local function BuildRows(addon, context)
             local fact = row.fact
             if sort == "rank" then return fact.rank end
             if sort == "session" then return fact.session end
+            if sort == "remaining" then return row.closest end
             if sort == "progress" then
                 if fact.complete then return 1 end
                 if fact.current and fact.maximum and fact.maximum > 0 then return fact.current / fact.maximum end
@@ -158,17 +176,22 @@ local function BuildRows(addon, context)
             if left ~= right then
                 if left == nil then return false end
                 if right == nil then return true end
+                if sort == "remaining" then return left < right end
                 return left > right
             end
             if a.node.title == b.node.title then return a.node.key < b.node.key end
             return a.node.title < b.node.title
         end)
     end
-    return rows
+    local emptyKey = "MATRIX.NO_ROWS"
+    if monitored and #watched == 0 then emptyKey = "MATRIX.NO_WATCHED"
+    elseif monitored and not watchedInScope then emptyKey = "MATRIX.NO_WATCHED_IN_SCOPE" end
+    return rows, emptyKey
 end
 
 function Addon:GetMatrixLayout(context)
-    local rows, characters = BuildRows(self, context), context.characters or {}
+    local rows, emptyKey = BuildRows(self, context)
+    local characters = context.characters or {}
     local fields = {}
     for _, field in ipairs(context.fields or self:GetMatrixFields()) do fields[field.id] = true end
     local labelWidths = {}
@@ -193,7 +216,62 @@ function Addon:GetMatrixLayout(context)
             end
         end
     end
-    return rows, fields, math.min(nameWidth, self.MatrixColumnLayout.nameWidth), characterWidth, starWidth
+    return rows, fields, math.min(nameWidth, self.MatrixColumnLayout.nameWidth), characterWidth, starWidth, emptyKey
+end
+
+local function ToolbarOptions(addon)
+    local ranks = { { value = "all", label = addon:T("MATRIX.ALL_RANKS") } }
+    for rank = 1, 8 do ranks[#ranks + 1] = { value = rank, label = addon.Display:Standing(rank) } end
+    ranks[#ranks + 1] = { value = "unknown", label = addon:T("STATE.ATYPICAL") }
+    local sorting = {
+        { value = "default", label = addon:T("MATRIX.SORT_DEFAULT") },
+        { value = "name", label = addon:T("MATRIX.SORT_NAME") },
+        { value = "rank", label = addon:T("MATRIX.SORT_RANK") },
+        { value = "progress", label = addon:T("MATRIX.SORT_PROGRESS") },
+    }
+    if addon.MatrixExtraFields then sorting[#sorting + 1] = { value = "session", label = addon:T("MATRIX.SORT_SESSION") } end
+    sorting[#sorting + 1] = { value = "remaining", label = addon:T("MATRIX.SORT_REMAINING") }
+    return ranks, sorting
+end
+
+function Addon:GetMatrixToolbarLayout(context, availableWidth)
+    local inset = Theme:GetMatrixInsets(false)
+    local width = math.max(1, availableWidth - inset.left - inset.right)
+    local settings, ranks, sorting = self:GetSettings(), ToolbarOptions(self)
+    local function TextWidth(label) return Theme:MeasureText(Theme.Font.body, label) end
+    local function SelectedWidth(options, value, minimum)
+        for _, option in ipairs(options) do
+            if option.value == value then return math.max(minimum, TextWidth(option.label) + 28) end
+        end
+        return minimum
+    end
+    local allWidth = math.max(48, TextWidth(self:T("MATRIX.ALL")) + 14)
+    local watchWidth = math.max(48, TextWidth(self:T("MATRIX.MONITORED")) + 14)
+    local controls = {
+        { "search", 124 },
+        { "filterGroup", allWidth + watchWidth, true },
+        { "rank", SelectedWidth(ranks, settings.matrixRankFilter or "all", 80), true },
+        { "sort", SelectedWidth(sorting, settings.matrixSort or "default", 100) },
+        { "hideReached", TextWidth(self:T("MATRIX.HIDE_REACHED")) + 14, true },
+    }
+    if self.RefreshCurrentReputation then controls[#controls + 1] = { "refresh", math.max(46, TextWidth(self:T("MATRIX.REFRESH")) + 14), true } end
+    for _, node in ipairs(self:GetMatrixNodeCache(context.characters or {})) do
+        if #node.children > 0 then
+            controls[#controls + 1] = { "expand", math.max(60, TextWidth(self:T("MATRIX.EXPAND")) + 14), true }
+            controls[#controls + 1] = { "collapse", math.max(60, TextWidth(self:T("MATRIX.COLLAPSE")) + 14) }
+            break
+        end
+    end
+    local x, y = 0, 0
+    local layout = {}
+    for _, item in ipairs(controls) do
+        local key, itemWidth, newGroup = item[1], math.min(item[2], width), item[3]
+        local gap = x == 0 and 0 or (newGroup and Theme.Space.sm or Theme.Space.xxs)
+        if x + gap + itemWidth > width then x, y, gap = 0, y + Theme.Size.compact + Theme.Space.xs, 0 end
+        layout[key] = { x = x + gap, y = y, width = itemWidth }
+        x = x + gap + itemWidth
+    end
+    return y + Theme.Size.compact, layout, math.min(allWidth, layout.filterGroup.width * allWidth / (allWidth + watchWidth))
 end
 
 function Addon:RefreshMatrixView(parent, context)
@@ -216,23 +294,10 @@ function Addon:RefreshMatrixView(parent, context)
                 parent.matrixScroll:SetVerticalScroll(0)
                 Addon:NotifyChanged()
             end
-            local ranks = { { value = "all", label = self:T("MATRIX.ALL_RANKS") } }
-            for rank = 1, 8 do ranks[#ranks + 1] = { value = rank, label = self.Display:Standing(rank) } end
-            ranks[#ranks + 1] = { value = "unknown", label = self:T("STATE.ATYPICAL") }
+            local ranks, sorting = ToolbarOptions(self)
             toolbar.rank = Theme:CreateDropdown(toolbar, 108, ranks)
-            toolbar.rank:SetValue(settings.matrixRankFilter or "all")
             toolbar.rank:SetOnValueChanged(function(value) ChangeFilter("matrixRankFilter", value) end)
-            local sorting = {
-                { value = "default", label = self:T("MATRIX.SORT_DEFAULT") },
-                { value = "name", label = self:T("MATRIX.SORT_NAME") },
-                { value = "rank", label = self:T("MATRIX.SORT_RANK") },
-                { value = "progress", label = self:T("MATRIX.SORT_PROGRESS") },
-            }
-            if self.MatrixExtraFields then
-                sorting[#sorting + 1] = { value = "session", label = self:T("MATRIX.SORT_SESSION") }
-            end
             toolbar.sort = Theme:CreateDropdown(toolbar, 138, sorting)
-            toolbar.sort:SetValue(settings.matrixSort or "default")
             toolbar.sort:SetOnValueChanged(function(value) ChangeFilter("matrixSort", value) end)
             toolbar.search = Theme:CreateInput(toolbar, {
                 width = 124, size = "compact", value = settings.matrixSearch,
@@ -244,26 +309,22 @@ function Addon:RefreshMatrixView(parent, context)
                     ChangeFilter("matrixSearch", "")
                 end },
             })
+            toolbar.hideReached = Theme:CreateButton(toolbar, 100, self:T("MATRIX.HIDE_REACHED"), "view")
         end
-        local x, y, rowHeight = 0, 0, Theme.Size.compact
-        local toolbarWidth = math.max(1, (context.surfaceAvailableWidth or parent:GetWidth()) - inset.left - inset.right)
-        local function PlaceControl(control, width, newGroup)
-            width = math.min(width, toolbarWidth)
-            local gap = x == 0 and 0 or (newGroup and Theme.Space.sm or Theme.Space.xxs)
-            if x + gap + width > toolbarWidth then x, y, gap = 0, y + rowHeight + Theme.Space.xs, 0 end
-            x = x + gap
+        local height, layout, firstWidth = self:GetMatrixToolbarLayout(context, context.surfaceAvailableWidth or parent:GetWidth())
+        local rowHeight = Theme.Size.compact
+        local function PlaceControl(control, key)
+            local placement = layout[key]
             control:ClearAllPoints()
-            control:SetPoint("TOPLEFT", toolbar, "TOPLEFT", x, -y)
-            control:SetSize(width, rowHeight)
-            x = x + width
+            control:SetPoint("TOPLEFT", toolbar, "TOPLEFT", placement.x, -placement.y)
+            control:SetSize(placement.width, rowHeight)
         end
-        PlaceControl(toolbar.search, 124)
+        PlaceControl(toolbar.search, "search")
         toolbar.search:SetValue(settings.matrixSearch or "")
         local choices = { {"all", self:T("MATRIX.ALL")}, {"monitored", self:T("MATRIX.MONITORED")} }
-        local firstWidth = math.max(48, Theme:MeasureText(Theme.Font.body, choices[1][2]) + 14)
-        local secondWidth = math.max(48, Theme:MeasureText(Theme.Font.body, choices[2][2]) + 14)
+        local secondWidth = layout.filterGroup.width - firstWidth
         toolbar.filterGroup = toolbar.filterGroup or CreateFrame("Frame", nil, toolbar)
-        PlaceControl(toolbar.filterGroup, firstWidth + secondWidth, true)
+        PlaceControl(toolbar.filterGroup, "filterGroup")
         for index, choice in ipairs(choices) do
             local button = toolbar.filterButtons[index] or Theme:CreateButton(toolbar.filterGroup, 68, choice[2], "view")
             toolbar.filterButtons[index] = button
@@ -283,24 +344,29 @@ function Addon:RefreshMatrixView(parent, context)
             expanded.__all = value
             Addon:RefreshMatrixView(parent, context)
         end
-        PlaceControl(toolbar.rank, math.max(80, Theme:MeasureText(Theme.Font.body, toolbar.rank.label:GetText()) + 28), true)
-        PlaceControl(toolbar.sort, math.max(100, Theme:MeasureText(Theme.Font.body, toolbar.sort.label:GetText()) + 28))
+        toolbar.rank:SetValue(settings.matrixRankFilter or "all")
+        toolbar.sort:SetValue(settings.matrixSort or "default")
+        PlaceControl(toolbar.rank, "rank")
+        PlaceControl(toolbar.sort, "sort")
+        PlaceControl(toolbar.hideReached, "hideReached")
+        toolbar.hideReached:SetState(settings.matrixHideReached and "selected" or "default")
+        toolbar.hideReached:SetScript("OnClick", function()
+            settings.matrixHideReached = not settings.matrixHideReached
+            parent.matrixScroll:SetVerticalScroll(0)
+            self:RefreshMatrixView(parent, context)
+        end)
         if self.RefreshCurrentReputation then
             local label = self:T("MATRIX.REFRESH")
             toolbar.refresh = toolbar.refresh or Theme:CreateButton(toolbar, 60, label, "secondary")
-            PlaceControl(toolbar.refresh, math.max(46, Theme:MeasureText(Theme.Font.body, label) + 14), true)
+            PlaceControl(toolbar.refresh, "refresh")
             toolbar.refresh:SetScript("OnClick", function() self:RefreshCurrentReputation() end)
         end
-        local hasGroups = false
-        for _, node in ipairs(self:GetMatrixNodeCache(context.characters or {})) do
-            if #node.children > 0 then hasGroups = true; break end
-        end
-        if hasGroups then
+        if layout.expand then
             for _, action in ipairs({ { key = "expand", open = true }, { key = "collapse", open = false } }) do
                 local label = self:T(action.open and "MATRIX.EXPAND" or "MATRIX.COLLAPSE")
                 local button = toolbar[action.key] or Theme:CreateButton(toolbar, 72, "", "secondary")
                 toolbar[action.key] = button
-                PlaceControl(button, math.max(60, Theme:MeasureText(Theme.Font.body, label) + 14), action.open)
+                PlaceControl(button, action.key)
                 button:SetText(label)
                 button:SetScript("OnClick", function() SetAllExpanded(action.open) end)
                 button:Show()
@@ -309,7 +375,7 @@ function Addon:RefreshMatrixView(parent, context)
             toolbar.expand:Hide()
             toolbar.collapse:Hide()
         end
-        toolbarHeight = y + rowHeight
+        toolbarHeight = height
         toolbar:SetHeight(toolbarHeight)
     end
     local headerHeight = Theme:GetCharacterHeaderHeight(context)
@@ -321,7 +387,7 @@ function Addon:RefreshMatrixView(parent, context)
     parent.matrixScroll:ClearAllPoints()
     parent.matrixScroll:SetPoint("TOPLEFT", parent.matrixHeader, "BOTTOMLEFT", 0, 0)
     local allCharacters = context.characters or {}
-    local display, fields, nameWidth, minimumWidth, starWidth = self:GetMatrixLayout(context)
+    local display, fields, nameWidth, minimumWidth, starWidth, emptyKey = self:GetMatrixLayout(context)
     local rowHeight = self:GetMatrixRowHeight()
     local fixedHeight = headerTop + headerHeight + inset.bottom
     local bodyHeight = #display * rowHeight
@@ -366,11 +432,13 @@ function Addon:RefreshMatrixView(parent, context)
     end
     for index = #columns + 1, #parent.matrixHeaders do parent.matrixHeaders[index]:Hide() end
     parent.matrixEmpty:SetPoint("TOPLEFT", parent.matrixBody, "TOPLEFT", Theme.Space.xs, -Theme.Space.xs)
-    parent.matrixEmpty:SetText(self:T((context.preview or filter == "monitored") and "MATRIX.NO_WATCHED" or "MATRIX.NO_ROWS"))
+    parent.matrixEmpty:SetWidth(math.max(1, availableWidth - Theme.Space.xs * 2))
+    parent.matrixEmpty:SetText(self:T(emptyKey))
     parent.matrixEmpty:SetShown(#display == 0)
     parent.matrixView = { rows = display, context = context, fields = fields, columns = columns, characters = characters,
         rowHeight = rowHeight, tableWidth = tableWidth, starWidth = starWidth, expanded = expanded }
-    parent.matrixBody:SetSize(tableWidth, math.max(rowHeight, #display * rowHeight))
+    local emptyHeight = #display == 0 and parent.matrixEmpty:GetStringHeight() + Theme.Space.xs * 2 or 0
+    parent.matrixBody:SetSize(tableWidth, math.max(rowHeight, bodyHeight, emptyHeight))
     parent.matrixScroll:SetContentHeight(parent.matrixBody:GetHeight())
     self:PaintMatrixRows(parent)
     Theme:UpdateCurrentCharacterColumnOutline(parent.currentCharacterOutline, parent.matrixHeader, parent.matrixScroll, currentColumnX, characterWidth, currentColumnHeader ~= nil)

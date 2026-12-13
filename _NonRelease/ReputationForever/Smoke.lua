@@ -31,8 +31,10 @@ local function Boot(saved,configure,defaultManifest,localeCase)
     end
     e.issecretvalue=function(value) return data.secret and value==4500 end
     if configure then configure(e,c,data) end
+    local manifestVersion
     for line in io.lines("YiboReputation/"..(defaultManifest and "YiboReputation.toc" or "YiboReputation_Forever.toc")) do
-        line=line:gsub("\r",""); if line:match("%.lua$") then load("YiboReputation/"..line:gsub("\\","/"),"YiboReputation") end
+        line=line:gsub("\r",""); manifestVersion=manifestVersion or line:match("^## Version:%s*(%S+)")
+        if line:match("%.lua$") then load("YiboReputation/"..line:gsub("\\","/"),"YiboReputation") end
     end
     fire("ADDON_LOADED","YiboReputation")
     local function Flush()
@@ -42,10 +44,10 @@ local function Boot(saved,configure,defaultManifest,localeCase)
         end
         error("timer loop")
     end
-    return e,c,e.YiboReputation,fire,Flush,data
+    return e,c,e.YiboReputation,fire,Flush,data,manifestVersion
 end
-local e,c,a,fire,flush,d=Boot()
-Check(a.initialized and a.VERSION=="0.3.3","Forever manifest starts")
+local e,c,a,fire,flush,d,manifestVersion=Boot()
+Check(a.initialized and manifestVersion and a.VERSION==manifestVersion,"Forever manifest starts")
 Check(not e.YiboReputationDB.settings and e.YiboReputationDB.sentinel=="mists","Mists save untouched")
 Check(not a.Migration and not a.FactionRegistry and not a.GoalTargets and not a.Nomi,"MoP catalogs and operations excluded")
 Check(not a.Scanner:Scan() and d.reads==0,"no native reads before world entry")
@@ -115,6 +117,9 @@ local matrixAlt = {id="ReputationMatrixAlt", name="Alt", realm="Realm"}
 a.Store.db.characters[matrixAlt.id] = {observedAt=1, factions={}}
 local look = {preview=true,surfaceAvailableWidth=800,characters={c.Characters:GetCurrent(),matrixAlt}}
 a:RefreshMatrixView(panel,look)
+Check(panel.matrixHeaders[2]:GetWidth() == panel.matrixHeaders[3]:GetWidth()
+    and panel.matrixHeaders[2]:GetWidth() >= c.UITheme:GetCharacterMatrixColumnWidth(look),
+    "reputation tracks use a shared column width and keep the normal minimum")
 Check(Cell(panel,1,2).muted and Cell(panel,1,2).details[1]==a:T("STATE.NEEDS_LOGIN"),"missing observation stays unknown")
 local previewRow = panel.matrixRows[1]
 local seam = previewRow.columnRules[2]
@@ -415,4 +420,78 @@ Check(sp.matrixRows[7]:IsShown(),"resizing extends the visible pool")
 Search(sp,"Zulu",sflush)
 Check(sp.matrixScroll:GetVerticalScroll()==0 and sp.matrixRows[1].matrixNode.title=="Zulu" and not sp.matrixRows[2]:IsShown(),
     "filtering a scrolled list returns to the matching row and hides surplus controls")
+
+do
+    local settingsHost = se.CreateFrame("Frame", nil, se.UIParent)
+    settingsHost:SetSize(400, 500)
+    sc.AccountView._pages.reputation.settings.CreateSettingsPanel(settingsHost, {
+        notifyPageChanged = function() sc.AccountView:NotifyPageChanged("reputation") end,
+    })
+    local settingsPanel, watchList = settingsHost.yrpSettings, sa:GetMonitoredFactions()
+    local firstOfSecondPage, lastOfFirstPage = watchList[9], watchList[8]
+    settingsPanel.pager.next:Fire("OnClick")
+    Check(settingsPanel.page==2 and settingsPanel.rows[1].label:GetText()==sa:GetFactionName(firstOfSecondPage),
+        "shared settings opens the second watch page")
+    settingsPanel.rows[1].up:Fire("OnClick")
+    Check(settingsPanel.page==1 and watchList[8]==firstOfSecondPage and watchList[9]==lastOfFirstPage,
+        "watch settings reorders across page boundaries")
+    settingsPanel.rows[8].remove:Fire("OnClick")
+    Check(not sa:IsMonitored(firstOfSecondPage) and watchList[8]==lastOfFirstPage, "settings removes the selected watch")
+    local rebooted, _, restored = Boot(se.YiboReputationForeverDB)
+    Check(restored:GetMonitoredFactions()[8]==lastOfFirstPage and rebooted.YiboReputationDB.sentinel=="mists",
+        "reboot restores shared watch ordering from the target save")
+end
+
+do
+    local env, core, addon, event, drain, data = Boot()
+    local farther, closer, reached, atypical = Faction(72,4500,false), Faction(73,39550,false),
+        Faction(74,42000,false), Faction(75,15,false)
+    closer.reaction, closer.currentReactionThreshold, closer.nextReactionThreshold = 7,21000,42000
+    reached.reaction, reached.currentReactionThreshold, reached.nextReactionThreshold = 8,42000,43000
+    data.rows, data.byID = { farther, closer, reached, atypical }, {}
+    event("PLAYER_ENTERING_WORLD"); drain()
+    env.SlashCmdList.YIBOREPUTATION(""); drain()
+    local matrix = core.AccountView.frame.instances.reputation
+    FilterWatched(matrix, true, drain)
+    Check(matrix.matrixEmpty:GetText()==addon:T("MATRIX.NO_WATCHED"), "empty watch list is distinct")
+    for _, id in ipairs({ 72, 73, 74, 75 }) do addon:ToggleMonitored(id) end
+    drain()
+    Check(ID(matrix,1)==72 and ID(matrix,2)==73, "watched default keeps manual order")
+    local sort = matrix.matrixToolbar.sort
+    Select(sort, #sort.options, drain)
+    Check(ID(matrix,1)==74 and ID(matrix,2)==73 and ID(matrix,3)==72 and ID(matrix,4)==75,
+        "distance sort applies on watched and puts unknown thresholds last")
+    Check(table.concat(Cell(matrix,2).details,"|"):find(addon:T("MATRIX.EXALTED_REMAINING","2450"),1,true),
+        "ordinary cell shows the difference across ranks")
+    matrix.matrixToolbar.hideReached:Fire("OnClick")
+    Check(#Rows(matrix)==3 and ID(matrix,1)==73 and ID(matrix,3)==75, "hide reached keeps unknown rows")
+    Search(matrix,"no such faction",drain)
+    Check(matrix.matrixEmpty:GetText()==addon:T("MATRIX.NO_ROWS"), "filtered watched empty state is distinct")
+    Search(matrix,"",drain)
+    local _, _, _, _, _, empty = addon:GetMatrixLayout({characters={}})
+    Check(empty=="MATRIX.NO_WATCHED_IN_SCOPE", "watched outside the role scope is distinct")
+
+    local current = core.Characters:GetCurrent({identityOnly=true})
+    local altID = "Player-Test-Alt-Distance"
+    local alt = { id=altID }
+    local snapshot = core.Defaults:Copy(addon.Store.db.characters[current.id])
+    snapshot.factions[72].reaction, snapshot.factions[72].minimum, snapshot.factions[72].maximum = 7,21000,42000
+    snapshot.factions[72].value = 41999
+    snapshot.factions[74] = nil
+    addon.Store.db.characters[altID] = snapshot
+    addon:NotifyChanged()
+    local context = { characters={current,alt}, surfaceAvailableWidth=420 }
+    local rows = addon:GetMatrixLayout(context)
+    Check(rows[1].node.factionID==74 and rows[2].node.factionID==72,
+        "distance sorting uses the full role scope, and an unobserved role keeps a reached row visible")
+    local stale = addon.Display:ForCell(addon:GetMatrixCell(addon:GetSnapshot(altID), {factionID=72}, alt),
+        {value=true, state=true})
+    local detail = table.concat(stale.details,"|")
+    Check(detail:find(addon:T("MATRIX.EXALTED_REMAINING","1"),1,true)
+        and detail:find(addon:T("MATRIX.OBSERVED_AT",os.date("%m-%d %H:%M",snapshot.observedAt)),1,true),
+        "an offline distance keeps its observation timestamp")
+    core.AccountView.frame:Hide()
+    Check(core.AccountView:ShowPreview("reputation",env.Minimap) and #Rows(matrix)==4 and ID(matrix,1)==72,
+        "watch preview keeps manual order and ignores main-only hide reached")
+end
 print("ReputationForever Smoke passed: "..checks.." checks (actual Core/Reputation manifests; simulated client/UI)")

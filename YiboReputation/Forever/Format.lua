@@ -25,6 +25,9 @@ end
 function Format:IsComplete(row)
     return row.reaction == 8 and row.value >= row.maximum - 1
 end
+function Format:GetExaltedRemaining(row)
+    return math.max(0, ranks[8].minimum - row.value)
+end
 function Format:Get(row)
     local rank = self:OrdinaryRank(row)
     if not rank then

@@ -408,7 +408,7 @@
                     CurseForgeFlavor = 'mists'
                     CurseForgeVersionNames = @('5.5.4')
                     LuaVersion = '5.1'
-                    ValidationState = 'mists-shared-matrix-offline-pass-client-pending-20261127'
+                    ValidationState = 'mists-reputation-watch-offline-pass-client-pending-20261213'
                 }
                 Forever = @{
                     SourceToc = 'YiboReputation_Forever.toc'
@@ -421,7 +421,7 @@
                     CurseForgeFlavor = 'forever'
                     CurseForgeVersionNames = @('1.60.1')
                     LuaVersion = '5.1'
-                    ValidationState = 'forever-shared-matrix-offline-pass-client-pending-20261127'
+                    ValidationState = 'forever-reputation-watch-offline-pass-client-pending-20261213'
                 }
             }
         }

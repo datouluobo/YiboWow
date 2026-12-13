@@ -52,7 +52,13 @@ function Addon:GetMatrixCell(snapshot, node, character)
     if not self.ReputationDisplay:OrdinaryRank(data) then return { state = state or "unconfirmed", scope = scope } end
     return { state = state, observedAt = data.observedAt, rank = data.reaction, current = data.value - data.minimum,
         maximum = data.maximum - data.minimum, complete = self.ReputationDisplay:IsComplete(data), scope = scope,
+        remaining = (not state or state == "stale") and self.ReputationDisplay:GetExaltedRemaining(data) or nil,
         session = self.Store:GetSessionChange(character.id, node.factionID) }
+end
+
+function Addon:GetFactionName(factionID)
+    local row = self.Store:GetFactionDirectory()[factionID]
+    return row and row.name or self:T("MATRIX.UNKNOWN_REPUTATION", factionID)
 end
 
 function Addon:GetMonitoredFactions()

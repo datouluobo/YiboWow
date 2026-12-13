@@ -40,6 +40,7 @@ local function HasCoreRequirements()
   and Core.Characters and type(Core.Characters.FormatName)=="function"
   and type(Core.Characters.Get)=="function" and type(Core.Characters.GetAll)=="function"
   and type(Core.Characters.GetCurrent)=="function"
+  and type(Core.Characters.GetCurrentID)=="function"
   and type(Core.Characters.GetAliases)=="function" and type(Core.Characters.ResolveLegacyKey)=="function"
 end
 function Addon:NotifyChanged() if self.GoalTargets and self.GoalTargets.ref then Core.Contracts:NotifyChanged("YiboReputation", self.GoalTargets.ref, { reason = "reputation-changed" }) end; if Core.AccountView then Core.AccountView:NotifyPageChanged(PAGE_ID) end end
@@ -75,11 +76,7 @@ function Integration:Initialize()
         end,
     },
     ShowScopeBar = function() return true end,
-    settings = {
-        title = Addon:T("PAGE.TITLE"),
-        CreateSettingsPanel = function(parent, context) return Addon:CreateSettingsPanel(parent, context) end,
-    },
- })
+ }, true)
  if not page then return nil, pageError end
  self.pageRegistered = true
  if Addon.GoalTargets then Addon.GoalTargets:Initialize() end
