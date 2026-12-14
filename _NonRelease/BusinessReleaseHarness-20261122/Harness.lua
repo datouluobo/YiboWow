@@ -216,6 +216,8 @@ function H.Boot(opts)
         for _, file in ipairs(files) do
             assert(file:match("%.lua$"), "non-Lua TOC entry not supported by harness: " .. file)
             LoadFile(root .. "/" .. file, name, private)
+            -- Optional per-file hook (e.g. a client fixture that exists only while a library loads).
+            if opts.afterFile then opts.afterFile(file, env) end
         end
         -- SavedVariables are restored after the files run, before ADDON_LOADED.
         for sv, value in pairs(saved or {}) do env[sv] = value end

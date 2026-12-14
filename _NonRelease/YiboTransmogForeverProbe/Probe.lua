@@ -2,7 +2,8 @@ local addonName, P = ...
 -- 0.1.0 (2026-11-21): first Forever transmog evidence probe, API list from the 1.60.1.70959 export.
 -- 0.1.1 (2026-11-21): quest reward API presence and turn-in verification of unchosen reward unlocks.
 -- 0.1.2 (2026-11-22): skip quest-complete samples without item rewards; keep up to 24 samples.
-local VERSION, MAX_SAMPLES, MAX_LIST, MAX_SOURCES, MAX_BAG_ITEMS, MAX_SETS = "0.1.2", 24, 4096, 24, 48, 40
+-- 0.1.3 (2026-12-10): /ytf class for T6 per-class count visibility and account-level algorithm timing.
+local VERSION, MAX_SAMPLES, MAX_LIST, MAX_SOURCES, MAX_BAG_ITEMS, MAX_SETS = "0.1.3", 24, 4096, 24, 48, 40
 local MAX_CAT_SCAN, MAX_CAT_ROWS, MAX_ADDED, MAX_EVENTS = 800, 12, 200, 64
 local db, session, inWorld, reportWindow
 local function pack(...) return { n = select("#", ...), ... } end
@@ -286,6 +287,117 @@ local function collectBags()
     return rows, scanned
 end
 
+-- 0.1.3 T6: per-class visibility of category counts. Compares native counts and the appearance list's
+-- isCollected with an account-level answer (any source PlayerHasTransmogItemModifiedAppearance), and records
+-- the armor subclass of every listed appearance. A second pass times the bare account-level algorithm with
+-- direct calls, as the performance baseline. Categories run one per frame tick; no setter is called.
+local classScan
+local function armorSubclass(sourceID)
+    local info = first(read("C_TransmogCollection.GetSourceInfo", sourceID))
+    local itemID = type(info) == "table" and info.itemID
+    if not positive(itemID) then return "noitem", nil end
+    local instant = read("C_Item.GetItemInfoInstant", itemID)
+    return tostring(value(instant, 6)) .. "." .. tostring(value(instant, 7)), info
+end
+local function bump(map, key) map[key] = (map[key] or 0) + 1 end
+local function timeCategory(appearances)
+    local clock = type(debugprofilestop) == "function" and debugprofilestop
+    if not clock then return nil end
+    local get, has = C_TransmogCollection.GetAllAppearanceSources, C_TransmogCollection.PlayerHasTransmogItemModifiedAppearance
+    local started, count, calls = clock(), 0, 0
+    local ok = pcall(function()
+        for _, a in ipairs(appearances) do
+            local ids = get(a.visualID)
+            for _, sid in ipairs(ids or {}) do
+                calls = calls + 1
+                if has(sid) then count = count + 1; break end
+            end
+        end
+    end)
+    return { ms = clock() - started, accountHas = count, hasCalls = calls, ok = ok }
+end
+local function classCategory(id)
+    local r = { id = id, info = read("C_TransmogCollection.GetCategoryInfo", id),
+        collected = first(read("C_TransmogCollection.GetCategoryCollectedCount", id)),
+        total = first(read("C_TransmogCollection.GetCategoryTotal", id)),
+        filteredCollected = first(read("C_TransmogCollection.GetFilteredCategoryCollectedCount", id)),
+        filteredTotal = first(read("C_TransmogCollection.GetFilteredCategoryTotal", id)),
+        listed = 0, listedCollected = 0, usable = 0, hideVisual = 0, accountHas = 0, accountHasNotCollected = 0,
+        collectedNotAccount = 0, noSources = 0, sub = {}, subAccountHas = {}, subListedCollected = {},
+        diffRows = {}, oddRows = {} }
+    local list = read("C_TransmogCollection.GetCategoryAppearances", id)
+    r.listStatus = list.status
+    local appearances = first(list)
+    if type(appearances) ~= "table" then return r end
+    for _, a in ipairs(appearances) do
+        if type(a) == "table" and positive(a.visualID) then
+            r.listed = r.listed + 1
+            if a.isUsable == true then r.usable = r.usable + 1 end
+            if a.isHideVisual == true then r.hideVisual = r.hideVisual + 1 end
+            local ids = first(read("C_TransmogCollection.GetAllAppearanceSources", a.visualID))
+            local hasAny, sub, info = false, "nosource", nil
+            if type(ids) == "table" and #ids > 0 then
+                sub, info = armorSubclass(ids[1])
+                for _, sid in ipairs(ids) do
+                    if first(read("C_TransmogCollection.PlayerHasTransmogItemModifiedAppearance", sid)) == true then hasAny = true; break end
+                end
+            else
+                r.noSources = r.noSources + 1
+            end
+            bump(r.sub, sub)
+            if a.isCollected == true then r.listedCollected = r.listedCollected + 1; bump(r.subListedCollected, sub) end
+            if hasAny then r.accountHas = r.accountHas + 1; bump(r.subAccountHas, sub) end
+            local row = { visualID = a.visualID, sub = sub, isCollected = a.isCollected, isUsable = a.isUsable,
+                hide = a.isHideVisual, itemID = type(info) == "table" and info.itemID or nil,
+                name = type(info) == "table" and info.name or nil, sources = type(ids) == "table" and #ids or nil }
+            if hasAny and a.isCollected ~= true then
+                r.accountHasNotCollected = r.accountHasNotCollected + 1
+                if #r.diffRows < 8 then r.diffRows[#r.diffRows + 1] = row end
+            elseif a.isCollected == true and not hasAny then
+                r.collectedNotAccount = r.collectedNotAccount + 1
+                if #r.oddRows < 4 then r.oddRows[#r.oddRows + 1] = row end
+            end
+        end
+    end
+    r.timing = timeCategory(appearances)
+    return r
+end
+local function startClassScan(only)
+    if classScan then say("class_busy"); return end
+    if not db then say("unavailable"); return end
+    if not inWorld then say("not_ready"); return end
+    if type(C_Timer) ~= "table" or type(C_Timer.After) ~= "function" then say("unavailable"); return end
+    local ids = only and { only } or categoryIDs()
+    classScan = { player = { classID = value(read("UnitClass", "player"), 3), level = first(read("UnitLevel", "player")) },
+        classFilter = first(read("C_TransmogCollection.GetClassFilter")),
+        setsClassFilter = first(read("C_TransmogSets.GetTransmogSetsClassFilter")),
+        collectedShown = first(read("C_TransmogCollection.GetCollectedShown")),
+        uncollectedShown = first(read("C_TransmogCollection.GetUncollectedShown")),
+        defaultFilters = first(read("C_TransmogCollection.IsUsingDefaultFilters")),
+        numSources = first(read("C_TransmogCollection.GetNumTransmogSources")),
+        rows = {}, totalMs = 0, pending = ids, nextIndex = 1 }
+    say("class_start", #ids)
+    local function step()
+        local scan = classScan
+        if not scan then return end
+        if not inWorld then classScan = nil; say("not_ready"); return end
+        local id = scan.pending[scan.nextIndex]
+        if not id then
+            scan.pending, scan.nextIndex = nil, nil
+            classScan = nil
+            P.capture("class", scan)
+            return
+        end
+        local ok, row = pcall(classCategory, id)
+        if not ok then row = { id = id, error = safe(row) } end
+        if row.timing and type(row.timing.ms) == "number" then scan.totalMs = scan.totalMs + row.timing.ms end
+        scan.rows[#scan.rows + 1] = row
+        scan.nextIndex = scan.nextIndex + 1
+        C_Timer.After(0, step)
+    end
+    C_Timer.After(0, step)
+end
+
 local QUEST_API = { "GetQuestID", "GetNumQuestChoices", "GetNumQuestRewards", "GetQuestItemInfo", "GetQuestItemLink",
     "GetQuestReward", "hooksecurefunc", "C_Timer.After" }
 local function collectQuest()
@@ -400,6 +512,8 @@ local function capture(kind, arg)
         s.items, s.bagItemsSeen = collectBags(); rows = #s.items
     elseif kind == "quest" or kind == "quest-auto" then
         s.quest = collectQuest(); rows = #s.quest.choiceRows + #s.quest.rewardRows
+    elseif kind == "class" then
+        s.classScan = arg; rows = #arg.rows
     elseif kind == "verify" then
         s.verify = collectVerify()
         if not s.verify then say("no_pending"); return end
@@ -512,6 +626,31 @@ local function reportText()
                 for _, src in ipairs(r.sources) do
                     line(out, "    src", src.sourceID, "item", src.itemID, src.name, "q", src.quality, "type", src.sourceType,
                         "collected", src.isCollected, "playerCan", src.playerCanCollect, "valid", src.isValidSourceForPlayer, "err", src.useError)
+                end
+            end
+        end
+    end
+    if s.classScan then
+        local c = s.classScan
+        line(out, "class", "player", c.player.classID, "level", c.player.level, "classFilter", c.classFilter,
+            "setsClassFilter", c.setsClassFilter, "shown", c.collectedShown, c.uncollectedShown, "default", c.defaultFilters,
+            "numSources", c.numSources, "accountAlgoMs", string.format("%.1f", c.totalMs or 0))
+        for _, r in ipairs(c.rows) do
+            if r.error then line(out, "  ccat", r.id, "error", r.error)
+            else
+                local t = r.timing or {}
+                line(out, "  ccat", r.id, value(r.info, 1), "native", r.collected, "/", r.total, "filtered", r.filteredCollected, "/",
+                    r.filteredTotal, "list", r.listed, r.listStatus, "listCollected", r.listedCollected, "usable", r.usable,
+                    "hide", r.hideVisual, "account", r.accountHas, "acctNotList", r.accountHasNotCollected,
+                    "listNotAcct", r.collectedNotAccount, "noSrc", r.noSources,
+                    "ms", type(t.ms) == "number" and string.format("%.1f", t.ms) or nil, "calls", t.hasCalls)
+                line(out, "    sub", sorted(r.sub))
+                line(out, "    subAccount", sorted(r.subAccountHas), "| subList", sorted(r.subListedCollected))
+                for _, d in ipairs(r.diffRows) do
+                    line(out, "    acctOnly", d.visualID, d.sub, "item", d.itemID, d.name, "usable", d.isUsable, "sources", d.sources)
+                end
+                for _, d in ipairs(r.oddRows) do
+                    line(out, "    listOnly", d.visualID, d.sub, "item", d.itemID, d.name, "hide", d.hide, "sources", d.sources)
                 end
             end
         end
@@ -663,6 +802,10 @@ SlashCmdList.YIBOTRANSMOGFOREVERPROBE = function(message)
         local id = tonumber(argument)
         if not positive(id) then say("invalid"); return end
         capture("cat", id)
+    elseif command == "class" then
+        local id = tonumber(argument)
+        if argument ~= "" and not positive(id) then say("invalid"); return end
+        startClassScan(id)
     else say("help") end
 end
 P.capture, P.reportText = capture, reportText

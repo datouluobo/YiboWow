@@ -292,11 +292,19 @@ Check(not tp.showCombined and tp.doll:IsShown() and not tp.talentHeading:IsShown
 tp.collapseTalents:Fire("OnClick")
 local oldHeight = tp:GetHeight()
 tp:SetHeight(420)
-ta.AccountPage:Refresh(tp,{characters={tc.Characters:GetCurrent()},fields=ta.AccountPage:Fields(),surfaceAvailableWidth=760})
-Check(not tp.roster:IsShown() and tp.roster.picker:IsShown() and tp.roster.picker.value==te.TEST_GUID
-    and tp.doll:IsShown() and not tp.showCombined, "compact workbench preserves the selection and gives the equipment pane the full width")
-Check(tp.doll:GetHeight() <= tp:GetHeight() - 10 and tp.doll:GetWidth() < 760,
-    "shared equipment pane fits inside the compact viewport")
+-- Since Forever 0.3.3 the roster folds into the Core character dropdown only when the
+-- equipment pane would no longer fit beside it (EquipmentView.GetMainLayout), not at a
+-- fixed window width. Check both sides of that rule with the layout's own decision.
+for _, compactWidth in ipairs({ 420, 760 }) do
+    ta.AccountPage:Refresh(tp,{characters={tc.Characters:GetCurrent()},fields=ta.AccountPage:Fields(),surfaceAvailableWidth=compactWidth})
+    local keepsRoster = tp.roster:IsShown()
+    Check(keepsRoster ~= tp.roster.picker:IsShown(), compactWidth .. ": exactly one character selector is shown")
+    Check(keepsRoster == (compactWidth == 760), compactWidth .. ": roster folds into the dropdown only when the equipment pane no longer fits")
+    Check((keepsRoster or tp.roster.picker.value==te.TEST_GUID) and tp.doll:IsShown() and not tp.showCombined,
+        compactWidth .. ": compact workbench preserves the selection and shows the equipment pane without talents")
+    Check(tp.doll:GetHeight() <= tp:GetHeight() - 10 and tp.doll:GetWidth() < compactWidth,
+        compactWidth .. ": shared equipment pane fits inside the compact viewport")
+end
 tp:SetHeight(oldHeight)
 tp.scroll:SetWidth(previousWidth)
 ta.AccountPage:Refresh(tp,workbenchContext)
@@ -305,8 +313,10 @@ Check(tp.showTalents and tp.showTree and not tp.doll:IsShown() and #tp.talentTre
     and tp.talentTree.tiles[1].rank:GetText()=="5" and tp.talentTree.tiles[5].rank:GetText()=="0","talent tab draws spent and unspent nodes")
 local _,_,_,_,talentTop=tp.scroll:GetPoint(1)
 local _,_,_,_,searchTop=tp.talentSearch:GetPoint(1)
-Check(talentTop == searchTop - tc.UITheme.Size.standard - tc.UITheme.Space.xxs
-    and not tp.status:IsShown(), "known talent tree starts below the compact search row")
+-- Toolbar rows advance by one standard control plus Space.xs (LayoutMainControls `step`, Forever 0.3.3+).
+Check(talentTop == searchTop - tc.UITheme.Size.standard - tc.UITheme.Space.xs
+    and talentTop <= searchTop - tp.talentSearch:GetHeight()
+    and not tp.status:IsShown(), "known talent tree starts one toolbar row below the compact search row")
 Check(#tp.talentTree.lines==1 and tp.talentTree.lines[1].startPoint[3]<tp.talentTree.lines[1].endPoint[3],
     "native endpoints draw once and unresolved endpoints do not invent links")
 Check(tp.talentTree.titles[1]:GetText()==ta:T("FOREVER.TALENT_TREE_AVAILABLE",1089,10,0),"explicit zero available points display")
@@ -499,11 +509,22 @@ Check(ep.doll.slots[1].enchant:IsShown() and not ep.doll.slots[5].enchant:IsShow
 ep.doll.slots[2]:Fire("OnClick")
 Check(ep.activeTab=="equipment","an empty doll slot does not open enhancement details")
 local gearReads=ed.reads
+-- Forever 0.3.5: slot details sit beside the doll when both panes fit; when only one
+-- column fits, the detail replaces the equipment pane and closing it returns to the doll.
+local pageContext=ep.context
+ea.AccountPage:Refresh(ep,{characters={ec.Characters:GetCurrent()},fields=ea.AccountPage:Fields(),surfaceAvailableWidth=1040})
 ep.doll.slots[1]:Fire("OnClick")
-Check(ep.activeTab=="equipment" and ep.detailSlot==1 and ep.doll:IsShown()
-    and ep.slotDetail.effect:GetText()=="#555", "occupied doll slot opens its enchant record alongside equipment")
+Check(ep.activeTab=="equipment" and ep.detailSlot==1 and ep.doll:IsShown() and ep.slotDetail:IsShown()
+    and ep.slotDetail.effect:GetText()=="#555", "wide: occupied doll slot opens its enchant record alongside equipment")
 ep.doll.slots[1]:Fire("OnClick")
-Check(not ep.slotDetail:IsShown(), "a second click on the same slot closes its inline detail")
+Check(not ep.slotDetail:IsShown() and ep.doll:IsShown(), "a second click on the same slot closes its inline detail")
+ea.AccountPage:Refresh(ep,pageContext)
+Check(ep.doll:IsShown() and not ep.slotDetail:IsShown(), "single column: equipment pane shown before a slot is chosen")
+ep.doll.slots[1]:Fire("OnClick")
+Check(ep.activeTab=="equipment" and ep.detailSlot==1 and ep.slotDetail:IsShown() and not ep.doll:IsShown()
+    and ep.slotDetail.effect:GetText()=="#555", "single column: occupied doll slot opens its enchant record in place of equipment")
+ep.slotDetail.close:Fire("OnClick")
+Check(not ep.slotDetail:IsShown() and ep.doll:IsShown() and not ep.detailSlot, "single column: closing the detail returns to equipment")
 local narrowContext={characters={ec.Characters:GetCurrent()},fields=ea.AccountPage:Fields(),surfaceAvailableWidth=350}
 ea.AccountPage:Refresh(ep,narrowContext)
 ep.rows[5]:Fire("OnClick")

@@ -3,7 +3,7 @@ dofile('_NonRelease/MailPerformance20261029/IdentityContextSpec.lua')
 local C,A=YiboCore,YiboMail
 local page={id='mail-inbox',title='Mail',fields={},scope={mode='realms'},GetEligibleCharacters=function(rows) return rows end,HasCharacterSnapshot=function() return true end}
 C.AccountView._pages[page.id]=page
-C.Database:GetDB().settings.accountView.selectedRealmScope='all'
+assert(C.AccountView:SetPageScope(page.id,'all')) -- session realm scope (Core AccountView), not a saved setting
 A.db.byCharacter={A={records={m={state='observed',attachments={},money=10,cod=0,sender='Sender',subject='Reminder',expiresAtEstimate=GetServerTime()+60}},visibleKeys={'m'},history={},coverage={status='known',observedAt=GetServerTime()}}}
 A.db.settings.loginReminderEnabled=true
 A.Scanner={IsOpen=function() return false end}; A.Items={GetState=function() return {status='stale'} end}
@@ -45,17 +45,22 @@ A.SendRules:Changed(true); assert(scans==1)
 print('PASS: identity/rule changes do not scan bags before mailbox opens; opening still permits matching')
 local initialize=A.InitializeDatabase
 local oldCore=_G.YiboCore
+-- Lifecycle's CoreReady reads Addon.Target (target split); load the real Mists target as on a Mists client.
+local savedProject,savedMists,savedSupported=WOW_PROJECT_ID,WOW_PROJECT_MISTS_CLASSIC,A.CLIENT_SUPPORTED
+WOW_PROJECT_MISTS_CLASSIC=WOW_PROJECT_MISTS_CLASSIC or 19; WOW_PROJECT_ID=WOW_PROJECT_MISTS_CLASSIC
+dofile('YiboMail/Mists/Target.lua'); assert(A.CLIENT_SUPPORTED and A.Target.id=='Mists')
 for _,missing in ipairs({'character-identity','account-identity-context','character-identity-cache'}) do
     local queried=false
-    _G.YiboCore={CheckAPIVersion=function() return true end,IsInitialized=function() return true end,Locale=C.Locale,
+    _G.YiboCore={CheckAPIVersion=function() return true end,IsInitialized=function() return true end,RegisterAddon=function() end,Locale=C.Locale,
         Contracts={Register=function() end,NotifyChanged=function() end},HasCapability=function(_,name,version)
             if name==missing then queried=true; return name=='character-identity' and version<=1 end
             return true
         end}
     A.initialized=nil; A.InitializeDatabase=function() error('Missing capability must stop before saved data initialization') end
     A.Frame.RegisterEvent=function() end
-    dofile('YiboMail/Bootstrap.lua'); A:Initialize()
+    dofile('YiboMail/Common/Lifecycle.lua'); A:Initialize() -- Bootstrap.lua became Common/Lifecycle.lua (Mists 1.4.0 / Forever 0.2.0)
     assert(queried and not A.initialized)
 end
 _G.YiboCore=oldCore; A.InitializeDatabase=initialize
+WOW_PROJECT_ID,WOW_PROJECT_MISTS_CLASSIC,A.CLIENT_SUPPORTED=savedProject,savedMists,savedSupported
 print('PASS: identity v1 and missing lightweight-account capability prompt upgrade and stop before database initialization')

@@ -39,7 +39,7 @@ Core:RegisterSettingsPanel("YiboExample", {
 Core 的通用设置拆成七个页面：常规、窗口、角色、排序与过滤、页面与入口、字段与悬停、信息条。业务插件的接口与注册方式**不变**，以下是接入方需要知道的行为变化：
 
 - **深链目标**：`AccountView:ShowSettings(id)`／`host.selectSettingsTarget(id)` 仍接受旧 ID：`core`→`general`，`sorting`／`filters`→`ordering`，`display`→`entries`。业务页面 ID 和 `addon-settings:<panelID>` 不变。新代码应使用新 ID。目标未注册或已注销时回到“常规”，不再显示空白。
-- **页面与入口**：入口默认通道取自 `Entry:RegisterBusinessEntry` 的 `defaultChannels`，用户点“恢复默认”时回到这些值；没有声明时视为全部关闭。只注册了 `RegisterSettingsPanel`、没有账号页面的插件，在该页底部以“仅有业务设置：…”列出。
+- **页面与入口**：入口默认通道取自 `Entry:RegisterBusinessEntry` 的 `defaultChannels`，用户点“恢复默认”时回到这些值；没有声明时视为全部关闭。所有有账号页面的业务插件按 AGENTS.md「统一入口与账号视图」必须注册入口，并显式声明 `defaultChannels = { minimap = false, broker = false, builtinBar = false }`，三个通道默认全关，由玩家在本页自行开启；不得省略后依赖上面的隐式全关（见 [入口三通道](API-v13-入口三通道与内置条.md)）。只注册了 `RegisterSettingsPanel`、没有账号页面的插件，在该页底部以“仅有业务设置：…”列出。
 - **字段与悬停**：页面字段继续来自 `GetFieldDefinitions`，`group` 用于分组筛选（两个及以上分组时出现），`viewModes` 用于布局方式选择，`IsAvailable()` 为假的字段不出现。悬停列需要页面同时提供 `previewEnabled = true`、`GetPreviewFields()`（返回 `{ [fieldID] = boolean }`）和 `SetPreviewFieldVisible(id, visible)`；`preview = false` 的字段在悬停列显示“—”。只在悬停中出现的字段可通过可选的 `GetPreviewFieldDefinitions()` 提供。“恢复默认”会清除 Core 保存的主表显隐和布局方式；悬停部分优先调用页面可选的 `ResetPreviewFields()`，未提供时按字段的 `defaultPreviewVisible` 逐项写回。悬停始终是主表的子集，主表关闭时悬停选择保留但不生效。
 - **业务设置区**：`CreateSettingsPanel` 抛错时显示错误占位，聊天框报告一次，其它设置页不受影响。
 - **晚注册／注销**：页面注册或注销会触发设置页重绘；正在打开“字段与悬停”时，新页面直接出现，已注销页面移除，选择回到角色档案。

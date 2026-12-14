@@ -7,7 +7,7 @@
 - Lua 5.1 语法：`Locale.lua`、`Mists/Probe.lua`、旧兼容路径 `Probe.lua`、`Tests/ProbeSpec.lua` 全部通过 `luac -p`。
 - 真实 Core Locale 与模拟 API：197 项检查通过，覆盖点选、同外观区分、无效选择和冲突停用；使用合成外观 ID，不作为真实四色映射证据。
 - 正式 BeastPaths 本地化基线报告：已生成并查看；既有 254 个候选不属于本探针新增文本。
-- 2026-10-23 复查：[本地化报告](../Localization/BeastPaths-PetProbe-20261023-Report.md)显示缺英文、未知 key、格式差异均为 0，正式 BeastPaths 仍有 254 个既有候选。探针双语资源另由真实 Core Locale 测试覆盖。
+- 2026-10-23 复查：本地化报告（`../Localization/BeastPaths-PetProbe-20261023-Report.md`，原件不在当前工作树）显示缺英文、未知 key、格式差异均为 0，正式 BeastPaths 仍有 254 个既有候选。探针双语资源另由真实 Core Locale 测试覆盖。
 - 目标客户端：实机 `GetBuildInfo` 为 5.5.4 / 70531 / Interface 50504。
 - Core 接口：API13、`localization:1`、`character-identity:1`；角色键使用 `Core.Characters:GetCurrentID()`。
 - 本探针使用上述已有公共能力；未修改正式业务插件或 Core 公共契约，迁移台账无正式接入变化。

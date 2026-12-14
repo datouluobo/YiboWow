@@ -1,7 +1,7 @@
 local Core = _G.YiboCore
 if not (Core and Core.Locale and type(Core.Locale.Register) == "function") then return end
 Core.Locale:Register("YiboCurrency", "en", {
-    ["FOREVER.TITLE"] = "Currency overview",
+    ["FOREVER.TITLE"] = "Currency Overview",
     ["FOREVER.MATRIX_CURRENCY"] = "Currency",
     ["FOREVER.MATRIX_TOTAL"] = "Total",
     ["FOREVER.BALANCE"] = "Current character money",
@@ -271,7 +271,7 @@ Core.Locale:Register("YiboCurrency", "en", {
     ["CURRENCY.ENTER_A_VALID_WHOLE_NUMBER_QUANTITY_E579BE"] = "Enter a valid whole-number quantity",
     ["CURRENCY.CHOOSE_A_COMPLETION_MODE_34A2E8"] = "Choose a completion mode",
     ["CURRENCY.CHARACTER_DOES_NOT_EXIST_3B434E"] = "Character does not exist",
-    ["CURRENCY.CURRENCY_TRACKER_D84A55"] = "Currency Tracker",
+    ["CURRENCY.CURRENCY_TRACKER_D84A55"] = "Currency Overview",
     ["CURRENCY.LOG_IN_TO_SYNC_THE_CURRENCY_BALANCE_DA1F0F"] = "Log in to sync the currency balance",
     ["CURRENCY.GOAL_ACTIONS_REQUIRE_CORE_API13_WITH_GOAL_PROVIDER_AND__DE2E6B"] = "Goal actions require Core API13 with goal, provider and character identity capabilities. Upgrade Core.",
     ["CURRENCY.REMOVE_CUSTOM_ITEM_B536FE"] = "Remove custom item",

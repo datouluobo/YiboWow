@@ -1,0 +1,126 @@
+{
+  "resources": 763,
+  "missingEnglish": [],
+  "extraEnglish": [],
+  "duplicateKeys": [],
+  "formatMismatch": [],
+  "unknownKeys": [],
+  "hardcoded": [],
+  "layoutReview": [
+    {
+      "path": "YiboRoster/Forever/CellEditor.lua",
+      "line": 57
+    },
+    {
+      "path": "YiboRoster/Forever/CellEditor.lua",
+      "line": 174
+    },
+    {
+      "path": "YiboRoster/Forever/CellEditor.lua",
+      "line": 188
+    },
+    {
+      "path": "YiboRoster/Forever/CellEditor.lua",
+      "line": 221
+    },
+    {
+      "path": "YiboRoster/Forever/ConditionEditor.lua",
+      "line": 123
+    },
+    {
+      "path": "YiboRoster/Forever/ConditionEditor.lua",
+      "line": 249
+    },
+    {
+      "path": "YiboRoster/Forever/ConditionEditor.lua",
+      "line": 309
+    },
+    {
+      "path": "YiboRoster/Forever/ConditionEditor.lua",
+      "line": 375
+    },
+    {
+      "path": "YiboRoster/Forever/DetailPanel.lua",
+      "line": 44
+    },
+    {
+      "path": "YiboRoster/Forever/DetailPanel.lua",
+      "line": 49
+    },
+    {
+      "path": "YiboRoster/Forever/DetailPanel.lua",
+      "line": 65
+    },
+    {
+      "path": "YiboRoster/Forever/DetailPanel.lua",
+      "line": 66
+    },
+    {
+      "path": "YiboRoster/Forever/PlanPage.lua",
+      "line": 73
+    },
+    {
+      "path": "YiboRoster/Forever/PlanPage.lua",
+      "line": 83
+    },
+    {
+      "path": "YiboRoster/Forever/ResultGrid.lua",
+      "line": 66
+    },
+    {
+      "path": "YiboRoster/Forever/ResultGrid.lua",
+      "line": 109
+    },
+    {
+      "path": "YiboRoster/Forever/SavedList.lua",
+      "line": 26
+    },
+    {
+      "path": "YiboRoster/Forever/Suggestions.lua",
+      "line": 137
+    },
+    {
+      "path": "YiboRoster/Forever/Widgets.lua",
+      "line": 98
+    },
+    {
+      "path": "YiboRoster/Forever/Widgets.lua",
+      "line": 99
+    },
+    {
+      "path": "YiboRoster/Forever/Widgets.lua",
+      "line": 100
+    },
+    {
+      "path": "YiboRoster/Forever/Widgets.lua",
+      "line": 101
+    },
+    {
+      "path": "YiboRoster/Forever/Widgets.lua",
+      "line": 103
+    },
+    {
+      "path": "YiboRoster/Forever/Widgets.lua",
+      "line": 279
+    }
+  ],
+  "exceptions": [],
+  "tocHints": [
+    {
+      "path": "YiboRoster/Common/TocHint.lua",
+      "note": ""
+    }
+  ],
+  "tocHintRejected": [],
+  "addons": {
+    "YiboRoster": {
+      "shippedFiles": 19,
+      "hardcodedCandidates": 0,
+      "localizedReferences": 5,
+      "regions": {}
+    }
+  },
+  "catalogReview": [
+    "YiboRoster/Forever/Catalog.lua"
+  ]
+}

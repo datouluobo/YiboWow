@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: |cff20e070[Yibo]|r Forever Hunter Pet Skill Probe
+## Title-zhCN: |cff20e070[Yibo]|r 无限服猎人宠物技能探针
+## Notes: Non-release evidence for pet skill acquisition and training.
+## Author: YiboSoft
+## Version: 0.1.1
+## SavedVariablesPerCharacter: YiboHunterPetForeverSkillProbeDB
+## X-Yibo-Target: Forever
+
+Forever/Probe.lua

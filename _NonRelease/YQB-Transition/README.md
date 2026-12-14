@@ -1,5 +1,7 @@
 # YiboNPCInteract CurseForge Alpha 过渡验收
 
+**仍在引用的历史证据。** 本页证明旧 Alpha 的更新、迁移与恢复行为。双根迁移及 `/yqb` 兼容仍在使用，正式候选的实机与 CurseForge App 更新另行验收。[当前过渡范围](../../Docs/YiboNPCInteract-产品规划.md)
+
 2026-11-29 用户确认新技术名为 `YiboNPCInteract`，授权原 CurseForge 项目 `1570489` 的 Alpha 测试。两端分别打包。工作区正式 YQB 源码及玩家安装目录保持原状。
 
 | 目标 | 旧 Release 文件 ID | Alpha 候选 | Interface | 旧变量 | 新变量 |

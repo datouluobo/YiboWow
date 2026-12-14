@@ -276,6 +276,7 @@ YiboCore.UITheme = {
     BindTooltip = function(_, control, title, lines) control.title, control.lines = title, lines end,
     ShowTooltip = function(_, control, title, lines) control.title, control.lines = title, lines end,
 }
+dofile("YiboAltoBoss/_NonRelease/Tests/LoadThemeTokens.lua")(YiboCore.UITheme)
 dofile("YiboAltoBoss/Mists/AccountPage.lua")
 local visited = {}
 local function Find(fn, wanted)

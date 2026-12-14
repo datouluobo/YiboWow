@@ -10,6 +10,7 @@
   - `/ytf bags`：背包 0–4 中可装备物品的外观状态，最多 48 件。
   - `/ytf quest`：打开任务窗口时读取奖励。任务交付窗口打开时会自动采样一次，不会替你选择或交付。
   - `/ytf verify`：核对最近一次交付的任务。交付 3 秒后会自动执行一次，之后可以手动重复。
+  - `/ytf class [分类ID]`（0.1.3，T6）：逐个分类对照原生计数和账号级判断。账号级判断是该外观任一来源的 `PlayerHasTransmogItemModifiedAppearance` 为 true。同时按首个来源物品的护甲子类统计，并对账号级算法计时。不带参数时扫描全部分类，每帧一个，完成后保存一个 `class` 样本。
   - `/ytf report`：打开最近一次样本的可复制摘要。
 - **任务奖励核对（0.1.1）**：
   - 摘要的 `questApi` 行列出 `GetNumQuestChoices`、`GetQuestItemLink`、`GetQuestItemInfo`、`GetQuestReward` 等是否存在。
@@ -35,5 +36,9 @@
 ## 部署
 
 2026-11-21 0.1.1 增加了任务奖励核对，沿用同一联接。同日在构建 70959 上完成 T0 与 T3，结果记录在 YiboTransmog 产品文档的「T0／T3 结果」。2026-11-22 在构建 71037 上完成 T1 与 T2。之后升级到 0.1.2：没有物品奖励的任务不再自动采样，样本上限改为 24；沿用同一联接，`/reload` 后生效。
+
+2026-12-10 升级到 0.1.3，增加 T6 用的 `/ytf class`。离线检查：`luac -p` 通过，模拟环境跑通全分类、单分类、重复启动保护和摘要输出。11-25 断开的 Junction 已于 12-10 重新联接，两端哈希一致（见 `Deployment-20261121.json`）。联接时客户端正在运行，需要完整退出再进入才能识别。同日在构建 71346 上完成 T6（样本 48、49），结果记录在产品文档的「T6 结果」。
+
+2026-12-11 12:17 断开 Junction（客户端运行中，下次启动生效）。断开前最后一批样本（54–65）：12-11 11:48 交付任务，5 件奖励均由 `TRANSMOG_COLLECTION_SOURCE_ADDED` 证实解锁。说明 71346 上该事件仍会发送，只是不稳定（12-10 晚一整局未收到）。
 
 2026-11-21 以同名 Junction 联接到 `D:/Program/World of Warcraft Forever/World of Warcraft/_forever_/Interface/AddOns/YiboTransmogForeverProbe`，两端 `Probe.lua` 的 SHA256 一致，见 `Deployment-20261121.json`。目前只完成了离线检查，还没有在客户端运行。新增插件目录后，需要完整退出游戏再重新进入才能识别。

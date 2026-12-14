@@ -120,6 +120,9 @@ Check(library==LibStub("LibDataBroker-1.1") and existing==library:GetDataObjectB
 print("EntryBarSpec passed: "..checks.." checks")
 -- Exercise real settings controls, including disabled retained state at both languages and narrow widths.
 dofile("YiboCore/Util/LevelFilter.lua")
+-- Runtime/Target.lua (target-features:1) is loaded before account pages by every TOC;
+-- this hand-built fixture must provide it too (CharacterArchive queries Core.Target:Has).
+if not (Core.Target and Core.Target.Has) then dofile("YiboCore/Runtime/Target.lua") end
 dofile("YiboCore/UI/AccountPages/CharacterArchive.lua")
 dofile("YiboCore/UI/AccountPages/Overview.lua")
 dofile("YiboCore/Runtime/SettingsRegistry.lua")

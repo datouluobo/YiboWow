@@ -7,7 +7,7 @@ Core.Client.RegisterCombatDriver = function() return false end
 local function Check(value, message) checks = checks + 1; assert(value, message) end
 local function Near(a, b) return math.abs(a - b) < 0.01 end
 local frame = CreateFrame("Frame", nil, UIParent); frame:SetSize(760, 500); frame:Hide()
-for _, key in ipairs({ "nav", "sortButton", "settingsButton", "close", "content", "pageIcon", "title", "titleBar", "version", "subtitle", "controls" }) do
+for _, key in ipairs({ "nav", "sortButton", "settingsButton", "close", "content", "pageIcon", "title", "titleBar", "version", "subtitle", "controls", "resizeGrip" }) do
     frame[key] = CreateFrame("Frame", nil, frame)
 end
 view.CreateFrame = function() return frame end

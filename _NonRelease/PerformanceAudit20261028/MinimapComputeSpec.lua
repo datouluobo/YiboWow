@@ -33,6 +33,16 @@ local function Renderer(path)
     local points={}
     for i=0,120 do points[#points+1]={x=i/87,y=0.23+math.sin(i/8)*0.17} end
     local ns={pets={[1]={mapID=376}}}
+    -- Multi-TOC BeastPaths: YiboBeastPaths_Mists.toc runs its target gate first,
+    -- and the current renderer returns early unless ns.YBP_TARGET_OK is set.
+    local targetFile
+    for line in io.lines('YiboBeastPaths/YiboBeastPaths_Mists.toc') do
+        targetFile=targetFile or line:gsub('\r',''):match('^([^#].-Target%.lua)%s*$')
+    end
+    env.WOW_PROJECT_MISTS_CLASSIC=env.WOW_PROJECT_MISTS_CLASSIC or 19
+    env.WOW_PROJECT_ID=env.WOW_PROJECT_MISTS_CLASSIC
+    setfenv(assert(loadfile('YiboBeastPaths/'..assert(targetFile,'Mists TOC lists a target gate'):gsub('\\','/'))),env)('YiboBeastPaths',ns)
+    assert(ns.YBP_TARGET_OK,'fixture satisfies the Mists target gate')
     env.YiboBeastPaths={db={visible=true},GetResolvedRoute=function()
         return {mapID=376,color={0.1,0.8,0.5,1},segments={{points=points}}} end,
         GetFootprintsForPet=function() return scene.footprints or {{x=0.3,y=0.2,mapID=376},{x=0.5,y=0.3,mapID=376}} end}

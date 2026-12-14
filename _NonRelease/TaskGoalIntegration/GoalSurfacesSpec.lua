@@ -19,6 +19,8 @@ local function Frame(parent)
     function frame:GetScript(event) return self.scripts[event] end
     function frame:HookScript(event, callback) local old = self.scripts[event]; self.scripts[event] = function(...) if old then old(...) end; callback(...) end end
     function frame:SetText(text) self.text = text end
+    -- FontString metric used by wrapped hints: one line of the theme body font.
+    function frame:GetStringHeight() return (self.text and self.text ~= "") and YiboCore.UITheme.Font.body or 0 end
     function frame:SetShown(shown) self.shown = shown end
     function frame:Show() self.shown = true end
     function frame:Hide() self.shown = false end
@@ -31,6 +33,8 @@ local function Frame(parent)
     end })
 end
 CreateFrame = function(_, _, parent) return Frame(parent) end
+-- Core Theme:MeasureText creates its measuring FontString on UIParent.
+UIParent = UIParent or Frame()
 local function Equal(a, b, label)
     checks = checks + 1
     assert(a == b, (label or "value") .. ": " .. tostring(a) .. " ~= " .. tostring(b))

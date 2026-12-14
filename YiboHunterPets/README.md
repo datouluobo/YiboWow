@@ -4,7 +4,13 @@
 
 [当前改版进度](Docs/改版进度.md)
 
-技术名 `YiboHunterPets`，三端统一显示名「猎宠图志」（繁中「獵寵圖誌」）／Hunter Pet Almanac。Mists 和 Retail 的路线功能沿用「隐兽寻踪」／Beast Paths，由 YiboBeastPaths 改名承接，尚未实施。详见[产品与多端实施方案](../Docs/猎人宠物助手-产品与多端实施方案.md)。
+技术名 `YiboHunterPets`，三端统一显示名「猎宠图志」（繁中「獵寵圖誌」）／Hunter Pet Almanac。详见[产品与多端实施方案](../Docs/猎人宠物助手-产品与多端实施方案.md)。
+
+## Mists／Retail 2.0.0
+
+路线功能「隐兽寻踪」／Hunter Pet Routes 承接 `YiboBeastPaths` 1.11.0。路线可独立使用，离线兽栏与维护需要满足要求的 YiboCore（最低 API14）。用 `/ypt` 切换路线，`/ypt stable` 查看离线兽栏，`/ypt debug` 打开维护。过渡期 `/ybp` 仍可用。
+
+从旧版更新时，选对应客户端的双目录安装包，首次登录同时启用「猎宠图志」与「猎宠图志（存档交接）」。确认导入并退出游戏保存后，可以移除旧插件目录 `YiboBeastPaths`。两个安装包均已通过离线回归，等待客户端与 CurseForge App 验收。[验收清单](Docs/Mists与Retail承接回归清单.md)
 
 ## Forever 1.0.2
 

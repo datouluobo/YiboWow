@@ -29,6 +29,16 @@ local hbd={ GetWorldCoordinatesFromZone=function(_, x,y) return x*100,y*100,1 en
     GetPlayerZone=function() return zone end }
 LibStub=function() return hbd end
 local ns={ pets={ [1]={mapID=376} } }
+-- Multi-TOC BeastPaths: the flavor TOC loads its target gate (ns.YBP_TARGET_OK)
+-- before Flavor.lua/MinimapRenderer.lua; run the entry that TOC actually lists.
+local tocName = "YiboBeastPaths/YiboBeastPaths_" .. (flavor == "Retail" and "Mainline" or flavor) .. ".toc"
+local targetFile
+for line in io.lines(tocName) do
+    targetFile = targetFile or line:gsub("\r", ""):match("^([^#].-Target%.lua)%s*$")
+end
+assert(targetFile, tocName .. " must list a target gate")
+assert(loadfile("YiboBeastPaths/" .. targetFile:gsub("\\", "/")))("YiboBeastPaths",ns)
+assert(ns.YBP_TARGET_OK, "fixture project constants must satisfy the target gate")
 assert(loadfile("YiboBeastPaths/Flavor.lua"))("YiboBeastPaths",ns)
 assert(ns.IS_MISTS == (flavor == "Mists") and ns.IS_RETAIL == (flavor == "Retail"))
 YiboBeastPaths={ db={visible=true}, GetResolvedRoute=function()

@@ -4,9 +4,9 @@
 
 > 文档状态更新（2026-10-16）：现有功能已实机验收收口；任务文本完整英文适配见DEV-001。当前源码版本与发行证据见[状态总览](../Docs/仓库当前状态总览.md)，后续任务见[延期清单](../Docs/后续开发任务清单.md)。下文旧版本的开发／待验收描述按其原日期理解；当前版本渠道状态没有明确证据时保留待核对。
 
-当前工作树版本：**2.2.3**。统一矩阵预算已通过离线回归，用户于2026-10-16确认实机检查无问题；尚未打包发布。 请配套使用 **YiboCore 1.12.6 / API13**，启动时检查 `account-surface-budget:2` 及实际方法。
+2.2.3 的统一矩阵预算于 2026-10-16 完成该版本的实机核对。
 
-当前工作树版本为 **2.2.3**，最低依赖 **YiboCore API v13**，并要求 `localization:1`、`character-name-format:1`、`character-identity:1`、`account-view:2` 与 `account-entry:2`。插件通过统一账号页追踪多角色的传说装备进度，使用 `/yle` 打开。
+当前 MoP 源码版本为 **2.3.1**，最低依赖 **YiboCore API14**，并要求 `localization:1`、`character-name-format:1`、`character-identity:1`、`account-view:2` 与 `account-entry:2`。插件通过统一账号页追踪多角色的传说装备进度，使用 `/yle` 打开。
 
 ## 功能范围
 

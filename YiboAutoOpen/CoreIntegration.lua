@@ -23,7 +23,7 @@ function Integration:RegisterEntry()
     local entry, err = Core.Entry:RegisterSettingsEntry(Addon.NAME, {
         id = Addon.NAME,
         settingsPanelID = Addon.NAME,
-        defaultBuiltinBar = true,
+        defaultBuiltinBar = false,
         supportsBroker = true,
         pausedBrokerIcon = "Interface\\AddOns\\YiboAutoOpen\\Media\\YiboAutoOpenBrokerPaused",
         OnActivate = function() self:ToggleEnabled() end,

@@ -25,7 +25,9 @@ local current = Core.Characters:GetCurrent()
 local offlineID = current.id == "D" and "C" or "D"
 Equal(Hub.Snapshot:Build(characters).providerCount, 2, "two existing Todo sources")
 
-for _, file in ipairs({ "Namespace", "Store", "Items", "Mists/Scanner", "ViewModel", "ActionTodo" }) do dofile("YiboMail/" .. file .. ".lua") end
+-- Scanner helpers moved to Common/ArrivalSignal, ScanCommit and CollectionScan
+-- (loaded in YiboMail_Mists.toc order).
+for _, file in ipairs({ "Namespace", "Store", "Items", "Mists/Scanner", "Common/ArrivalSignal", "Common/ScanCommit", "Common/CollectionScan", "ViewModel", "ActionTodo" }) do dofile("YiboMail/" .. file .. ".lua") end
 local Mail = YiboMail; Mail.Core = Core
 dofile("YiboMail/Locales/zh.lua")
 dofile("YiboMail/Locales/en.lua")

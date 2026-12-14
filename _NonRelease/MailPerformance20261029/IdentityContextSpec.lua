@@ -31,7 +31,9 @@ assert(full.characters[1].domains and #full.characters==#light.characters)
 for i,r in ipairs(full.characters) do assert(r.id==light.characters[i].id) end
 assert(fullKB>lightKB*100)
 C.Characters:InvalidateAllCache()
-database.settings.accountView.selectedRealmScope='realm:Two'
+-- Realm scope is a Core session choice (AccountView:SetPageScope), not a saved setting.
+assert(V:SetPageScope(page.id,'realm:Two'))
+C.Characters:InvalidateAllCache() -- choosing the scope reads the visible roster; measure only BuildContext below
 assert(#V:BuildContext(page,{identityOnly=true}).characters==1)
 assert(C.Characters._allSnapshot==nil)
 print(string.format('PASS: real Core context, default domains preserved; hidden/admission/scope/sort match; full %.2f MB vs identity %.2f KB; no full cache warmed',fullKB/1024,lightKB))

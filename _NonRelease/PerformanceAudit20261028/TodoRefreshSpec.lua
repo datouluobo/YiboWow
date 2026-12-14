@@ -54,6 +54,19 @@ local data = { professionProjects={project}, monitoringProjects={} }
 YiboTodo.Snapshot.Build = function() return { characters = { C=data } } end
 YiboTodo.Core.BusinessItemActions = nil
 YiboTodo.Actions = { Describe = function() return nil end }
+-- Core account-surface geometry helpers used by the Todo matrix are taken
+-- from the real YiboCore/UI/AccountView.lua; the fixture view is kept.
+do
+    local fixtureView = YiboCore.AccountView
+    if not YiboCore.SettingsRegistry then dofile("YiboCore/Runtime/SettingsRegistry.lua") end
+    for _, file in ipairs({ "Util/LevelFilter", "Util/CharacterSort", "Util/CharacterOrder" }) do dofile("YiboCore/" .. file .. ".lua") end
+    dofile("YiboCore/UI/AccountView.lua")
+    local realView = YiboCore.AccountView
+    YiboCore.AccountView = fixtureView
+    for _, name in ipairs({ "GetScrollSurfaceWidth", "GetColumnPageByWidth" }) do fixtureView[name] = realView[name] end
+    -- Pager widgets are outside this visibility-churn check.
+    fixtureView.UpdateColumnPager = fixtureView.UpdateColumnPager or function() end
+end
 dofile('YiboTodo/AccountPage.lua')
 local page, frame = YiboTodo.AccountPage, CreateFrame('Frame')
 page.Create(frame)

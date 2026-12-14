@@ -40,25 +40,26 @@ for _, target in ipairs({ 'Mists', 'Retail', 'Forever' }) do
     end, 0)
     Measure('all settings pages', function()
         core.Characters:InvalidateAllCache()
-        for _, id in ipairs({ 'general', 'core', 'bar', 'display', 'sorting' }) do
+        for _, id in ipairs({ 'general', 'window', 'roster', 'ordering', 'entries', 'fields', 'bar', 'core', 'display', 'sorting' }) do
             view.settingsTargetPageID = id; view:ShowPage('settings'); flush()
             assert(not view._pages.settings.lastError)
         end
         view:RebuildCustomCharacterOrder('recent')
         view:RebuildCustomCharacterOrder('seen')
     end, 0)
-    Measure('expanded short-name/order editors', function()
+    -- settings-workbench:2: one roster list (order) plus the selected
+    -- character's short-name editor replace the two paged editors.
+    Measure('roster list and short-name editor', function()
         core.Characters:InvalidateAllCache()
         local host = view.frame.instances.settings
-        host.showShortNames, host.showCharacterOrder = true, true
         view.frame:Show()
-        view.settingsTargetPageID = 'sorting'; view:ShowPage('settings'); flush()
+        view.settingsTargetPageID = 'roster'; view:ShowPage('settings'); flush()
         local shortNames, orderRows = 0, 0
         for _, row in ipairs(host.rows) do
             if row:IsShown() and row.controlType == 'short-name' then shortNames = shortNames + 1 end
-            if row:IsShown() and row.controlType == 'character-order' then orderRows = orderRows + 1 end
+            if row:IsShown() and row.controlType == 'list-row' and row.characterID then orderRows = orderRows + 1 end
         end
-        assert(shortNames > 0 and orderRows > 0)
+        assert(shortNames == 1 and orderRows > 0)
         if not baseline then assert(core.Characters._allSnapshot == nil, 'settings must not retain a complete roster cache') end
     end, 0)
     -- Public duplicate results remain full, detached and ordered by registration.

@@ -56,6 +56,7 @@ Core 是共享运行时与通用角色事实层，不是所有业务数据的集
 - `YiboCore.AccountView:RegisterPage(addonName, definition)`：注册业务页面；Core 管理统一窗口、角色范围、页面可见性和预览壳。`NotifyPageChanged(pageID)` 通知刷新，`Toggle(pageID)` 打开对应页面。
 - `YiboCore.Entry:RegisterBusinessEntry(addonName, definition)`：注册 Core 管理的 Broker/小地图入口，关联对应账号页面。
 - `YiboCore:RegisterSettingsPanel(addonName, definition)`：注册统一设置工作台的业务设置区。
+- `settings-workbench:2`（Core 1.22.0／0.12.0／0.11.0 工作树，API15 不变，2026-12-04）：Core 设置拆为常规、窗口、角色、排序与过滤、页面与入口、字段与悬停、信息条七页。旧深链 ID（`core`／`sorting`／`filters`／`display`）继续映射到新页面，业务注册接口不变。行为说明见 [API v6 §1.1](../YiboCore/Docs/API-v6-业务插件增量接入指南.md#11-settings-workbench2core-1220012001100api15-不变2026-12-04)。
 - `YiboCore.CharacterCleanup:RegisterOwner(addonName, definition)`：注册删除角色缓存时清理插件角色级数据的回调。
 - `YiboCore.LevelFilter:Validate(expression)`：校验 Core 统一的角色等级筛选表达式。
 - API v11 / `account-character-admission:1`：角色隐藏及默认页面等级筛选有效变化后发出 `ACCOUNT_VIEW_CHARACTERS_CHANGED`；HUD 等独立展示订阅后重建准入，见 [契约](../YiboCore/Docs/API-v11-角色准入通知.md)。
@@ -120,3 +121,4 @@ Vault 的 `Items:Query`、`GetSourceState`、`GetStorageSummary`、`GetPersonalC
 
 2026-10-15 Currency0.9.1工作树 / Core1.12.4工作树：保留API13动态字段、统一设置、名称及双语接入；货币归属迁移代码完成，自有存储保存原生余额／最小随身观察，旧Core数据只读导入且冻结保留，不自动清理。Core通过通用Provider展示档案金币，Currency接入清理所有者能力2。离线验证通过，实机验收及正式发版待用户测试后处理，详见[实施与验收记录](../YiboCurrency/Docs/货币数据归属迁移-实施与验收记录.md)。
 2026-10-29 Core 当前工作树 API13 新增 account-identity-context:1，character-identity 提升至2（增加 faction）；Mail Mists 在写库前检查两项能力并接入轻量登录／目录查询。渠道旧版本不按相同版本号推定具备新能力；双方源码应一起更新。契约见[轻量账号上下文](../YiboCore/Docs/API-v13-轻量账号上下文.md)，62项离线通过、客户端待验。
+2026-12-04 Core 工作树（Mists 1.20.0 / Forever 0.10.0 / Retail 0.9.0，API15 不变，未发布）新增 `target-features:1`（`Core.Target:Has` 等，按客户端声明游戏功能，以[各客户端版本功能清单](../YiboCore/Docs/各客户端版本功能清单.md)为准）和 `addon-availability:1`（`Core.Addons`，只为某个业务插件存在的 Core 界面按插件可用性显示）；`fields:2` 支持字段声明 `requires`；`business-item-actions:4` 新增 `IsAvailable()`。契约见[目标功能声明与插件可用性](../YiboCore/Docs/API-v15-目标功能声明与插件可用性.md)，离线通过、客户端待验。

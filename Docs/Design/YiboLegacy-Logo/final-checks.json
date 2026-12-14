@@ -1,0 +1,132 @@
+{
+  "source": "Docs/Design/YiboLegacy-Logo/round4/YL-C2-1024.png",
+  "files": [
+    "YiboLegacyIcon-16.png",
+    "YiboLegacyIcon-16.tga",
+    "YiboLegacyIcon-24.png",
+    "YiboLegacyIcon-32.png",
+    "YiboLegacyIcon-32.tga",
+    "YiboLegacyIcon-64.png",
+    "YiboLegacyIcon-64.tga",
+    "YiboLegacyIcon-128.png",
+    "YiboLegacyIcon-128.tga",
+    "YiboLegacyIcon-512.png",
+    "YiboLegacyIcon-512.tga",
+    "YiboLegacyIcon-1024.png",
+    "YiboLegacyIcon-1024.tga",
+    "YiboLegacyIcon-master.png",
+    "YiboLegacyIcon.png",
+    "YiboLegacyIcon.tga",
+    "YiboLegacyLogo.png",
+    "YiboLegacyLogo.tga"
+  ],
+  "checks": [
+    {
+      "size": 16,
+      "w": 16,
+      "h": 16,
+      "channels": 4,
+      "edgeAlphaMax": 0,
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "size": 24,
+      "w": 24,
+      "h": 24,
+      "channels": 4,
+      "edgeAlphaMax": 0,
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "size": 32,
+      "w": 32,
+      "h": 32,
+      "channels": 4,
+      "edgeAlphaMax": 0,
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "size": 64,
+      "w": 64,
+      "h": 64,
+      "channels": 4,
+      "edgeAlphaMax": 0,
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "size": 128,
+      "w": 128,
+      "h": 128,
+      "channels": 4,
+      "edgeAlphaMax": 0,
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "size": 512,
+      "w": 512,
+      "h": 512,
+      "channels": 4,
+      "edgeAlphaMax": 0,
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "size": 1024,
+      "w": 1024,
+      "h": 1024,
+      "channels": 4,
+      "edgeAlphaMax": 0,
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "tga": 16,
+      "bytes": 1068,
+      "ok": true
+    },
+    {
+      "tga": 32,
+      "bytes": 4140,
+      "ok": true
+    },
+    {
+      "tga": 64,
+      "bytes": 16428,
+      "ok": true
+    },
+    {
+      "tga": 128,
+      "bytes": 65580,
+      "ok": true
+    },
+    {
+      "tga": 512,
+      "bytes": 1048620,
+      "ok": true
+    },
+    {
+      "tga": 1024,
+      "bytes": 4194348,
+      "ok": true
+    }
+  ]
+}

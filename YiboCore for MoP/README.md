@@ -4,10 +4,10 @@
 
 | 目标 | 安装包 | 当前版本 | 组件 |
 | --- | --- | --- | --- |
-| Mists（熊猫人之谜怀旧服） | `Builds/Yibo-Addon-Suite-mists-v<版本>-curseforge.zip` | 1.2.0 | 统一构建配置中声明 Mists 的全部 15 个插件 |
-| Forever（无限服） | `Builds/Yibo-Addon-Suite-forever-v<版本>-curseforge.zip` | 1.0.0 | 声明 Forever 的全部 9 个插件 |
+| Mists（熊猫人之谜怀旧服） | `Builds/Yibo-Addon-Suite-mists-v<版本>-curseforge.zip` | 1.3.0（本地候选） | 统一构建配置中声明 Mists 的全部 15 个插件 |
+| Forever（无限服） | `Builds/Yibo-Addon-Suite-forever-v<版本>-curseforge.zip` | 1.1.0（本地候选） | 声明 Forever 的全部 10 个插件 |
 
-两个目标的整合包版本独立递增；各组件保留自身版本、目录与存档身份。不含非发布探针。`YiboCore for MoP/` 是仓库内存放文档、设计资源与打包脚本的资料目录（目录名为历史名称，未改名），不是插件，不进入 ZIP。ZIP 根层以 `YiboCore/` 为主体目录，其余插件目录并列。
+两个目标的整合包版本独立递增；常规更新递增次版本号并将修订号归零，特殊情况另行确定。各组件保留自身版本、目录与存档身份。不含非发布探针。`YiboCore for MoP/` 是仓库内存放文档、设计资源与打包脚本的资料目录（目录名为历史名称，未改名），不是插件，不进入 ZIP。ZIP 根层以 `YiboCore/` 为主体目录，其余插件目录并列。
 
 ## 本地打包
 
@@ -26,5 +26,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'YiboCore for MoP/Tools/Buil
 
 - v1.1.0（Mists，旧名 `Yibo-Addon-Suite-for-MoP`）已发布。
 - Mists 1.2.0 与 Forever 1.0.0：2026-11-22 已发布，项目正文已更新为双客户端版，见 `Docs/Publishing/Yibo-Addon-Suite-20261122.md`。
+- Mists 1.3.0 与 Forever 1.1.0：2026-12-01 本地候选，未上传；客户端验收与发行检查待完成。此前生成的 1.2.1／1.0.1 候选已被替代。
 
 完整安装与更新规则见 [INSTALL.md](INSTALL.md)。CF 项目介绍使用 [CURSEFORGE_DESCRIPTION.md](CURSEFORGE_DESCRIPTION.md)；CF 文件页使用对应版本的 `CURSEFORGE_CHANGELOG.md`。

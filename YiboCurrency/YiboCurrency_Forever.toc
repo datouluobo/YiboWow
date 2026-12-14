@@ -1,7 +1,7 @@
 ## Interface: 16001
-## Title: |cff20e070[Yibo]|r YiboCurrency - Currency Manager
-## Title-zhCN: |cff20e070[Yibo]|r YiboCurrency - 货币管家
-## Title-zhTW: |cff20e070[Yibo]|r YiboCurrency - 货币管家
+## Title: |cff20e070[Yibo]|r YiboCurrency - Currency Overview
+## Title-zhCN: |cff20e070[Yibo]|r YiboCurrency - 货币总览
+## Title-zhTW: |cff20e070[Yibo]|r YiboCurrency - 貨幣總覽
 ## Notes: Current character money snapshot. Requires YiboCore API13.
 ## Notes-zhCN: 当前角色金币只读快照，需要 YiboCore API13。
 ## Author: YiboSoft

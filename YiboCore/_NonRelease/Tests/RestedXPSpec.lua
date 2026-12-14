@@ -633,11 +633,15 @@ do
     Check(Snapshot(c).tentDebuffIcon == TENT_ICON, "logout retains the observed aura if the unit data is gone")
     local saved = Saved(c)
     local offline = saved.characters.byID[GUID]
-    e.NOW = BASE + 7200
+    e.NOW = BASE + 125
     c.Locale.language = "zh"
     local descriptor = c.Rested:Describe(offline)
     tooltip = table.concat(field.GetTooltip(descriptor, offline), "\n")
-    Check(tooltip:find("记录时剩余 28:55", 1, true), "offline tooltip preserves the remaining time at logout")
+    Check(tooltip:find("剩余时间 27:55", 1, true), "offline tooltip counts down from the saved expiration")
+    e.NOW = BASE + 1800
+    Check(field.GetTooltip(descriptor, offline) == nil, "expired offline aura has no tooltip")
+    local _, expiredIcon = field.GetTrailingIcons(descriptor)
+    Check(not expiredIcon, "expired offline aura has no icon")
     live.tent = false
     live.now = e.NOW
     local _, relogged = Login("Forever", saved, live)

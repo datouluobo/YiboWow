@@ -78,7 +78,7 @@ luac -p _NonRelease/YiboBeastPathsPetProbe/Mists/Probe.lua
 
 0.1.1 将 Mists 专用采集、原生兽栏选择读取、事件和命令职责归入 `Mists/Probe.lua`，TOC 和测试同步引用；根 `Probe.lua` 保留为空操作兼容路径。覆盖安装保留旧路径也不会重复执行。安装目录、技术名、`YiboBeastPathsPetProbeDB` 与 schema 1 保持稳定。本轮只影响此 Mists 探针，不改正式 BeastPaths 或其它客户端。
 
-运行仓库本地化检查所得 [基线报告](../Localization/BeastPaths-PetProbe-Baseline-Report.md)覆盖正式 BeastPaths，仍有 254 个既有硬编码候选；不作为本探针的语言检查证据。探针目录不在该检查器支持的根插件范围内，其语言资源以真实 Core Locale 测试和源码审查核对。
+运行仓库本地化检查所得 基线报告（`../Localization/BeastPaths-PetProbe-Baseline-Report.md`，原件不在当前工作树）覆盖正式 BeastPaths，仍有 254 个既有硬编码候选；不作为本探针的语言检查证据。探针目录不在该检查器支持的根插件范围内，其语言资源以真实 Core Locale 测试和源码审查核对。
 
 接口依据（访问日期 2026-10-15；实际形态以目标客户端为准）：
 

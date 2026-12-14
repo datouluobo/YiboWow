@@ -1,5 +1,7 @@
 # 无限服邮件好友 API 探针
 
+`0.1.5` 用原生接口输出直接好友的默认密语目标 `directTitle`、在线角色 `isInCurrentRegion` 和本角色三个规则集标记。离线的直接好友可用 `/yff offline <最初添加的角色双名>` 查询。对方切换小号时，用 `/yff online <在线小号双名>` 对照 `directTitle` 与 `characterName`。无需启用或关闭 EllesmereUI，也无需发信。报告不记录 BattleTag、实名或会话账号 ID。[暴雪原生密语目标调用](https://raw.githubusercontent.com/Gethe/wow-ui-source/forever/Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua)
+
 2026-12-02 为 YiboMail Forever `0.4.1-api1` 通讯录漏掉新版好友的反馈建立。现有 `/ymf` 探针观察邮件和附件；本探针直接读取原生好友 API，不依赖 YiboMail 或 YiboCore。
 
 ## 实机取样

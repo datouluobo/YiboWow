@@ -1,7 +1,7 @@
 ## Interface: 16001
-## Title: |cff20e070[Yibo]|r YiboCore - Account UI Framework
-## Title-zhCN: |cff20e070[Yibo]|r 多角色总管
-## Title-zhTW: |cff20e070[Yibo]|r 多角色總管
+## Title: |cff20e070[Yibo]|r YiboCore - Character Hub
+## Title-zhCN: |cff20e070[Yibo]|r YiboCore - 角色中枢
+## Title-zhTW: |cff20e070[Yibo]|r YiboCore - 角色中樞
 ## Notes: Forever account framework: full character names, profession profiles, isolated saves and shared windows/settings.
 ## Notes-zhCN: 无限服账号框架：完整角色姓名、专业档案、独立存档与统一窗口和设置。
 ## Author: YiboSoft

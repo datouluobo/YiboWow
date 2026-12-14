@@ -5,7 +5,7 @@
 - 包：`Builds/YiboBuilds-forever-v0.1.0-curseforge.zip`
 - SHA256：`05f87217fcb7824e8cd8ca4a032bfca0f38503a28f15f572966a9558b76a79d1`；源码及配置摘要：`f59da2c47102fa13f358166167e535751a61d6c52cfb7241341c023cbfc6b0d5`
 - 目标：Forever 1.60.1 / Interface16001；最低 Core API13，配套已发布的 YiboCore Forever0.2.1。
-- [发布说明](../../YiboBuilds/Docs/Forever-v0.1.0-发布说明.md)
+- 发布说明（`../../YiboBuilds/Docs/Forever-v0.1.0-发布说明.md`，原件不在当前工作树）
 
 实机：复用头部空槽原生对照、穿回后自动更新。11月6日主手、副手与原生一致；完整退出后独立库保存19槽，重登不手动刷新，两槽一致、无报错。登录会自动重采，重登使用路径与实际落盘分开登记。将实际保存点的19槽ID与观察时间脱敏后在解包环境中验证原生扫描前读回，未执行玩家存档Lua。
 

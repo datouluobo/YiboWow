@@ -73,28 +73,39 @@ for _, target in ipairs({ 'Mists', 'Retail', 'Forever' }) do
     print(target .. ': explicit settings switch, refreshes=' .. (refreshes.settings - previous) .. ', contexts=' .. contexts)
     if not baseline then assert(refreshes.settings - previous == 1 and contexts == 1) end
     local host = view.frame.instances.settings
-    host.showShortNames = true
-    view:SelectSettingsTarget('sorting')
-    local shortInput, filterInput, archiveInput
-    for _, row in ipairs(host.rows) do
-        if row:IsShown() and row.controlType == 'short-name' then shortInput = row.input end
-        if row:IsShown() and row.controlType == 'input' then
-            if row.label:GetText() == 'switch.a' then filterInput = row.input
-            elseif row.label:GetText() == core:Text('CORE.TABLE_LEVEL_FILTER') then archiveInput = row.input end
+    -- settings-workbench:2: short names live on 角色 and level filters on
+    -- 排序与过滤 (one order-row per page, keyed by pageID).
+    local function FindInput(targetID, match)
+        view:SelectSettingsTarget(targetID)
+        for _, row in ipairs(host.rows) do
+            if row:IsShown() and match(row) then return row.input end
         end
     end
-    assert(shortInput and filterInput and archiveInput)
+    local function ShortInput() return FindInput('roster', function(row) return row.controlType == 'short-name' end) end
+    local function FilterInput(pageID)
+        return FindInput('ordering', function(row) return row.controlType == 'order-row' and row.pageID == pageID end)
+    end
     local setters, shortSetter = 0, core.Characters.SetShortName
     core.Characters.SetShortName = function(self, ...) setters = setters + 1; return shortSetter(self, ...) end
+    local shortInput = ShortInput()
+    assert(shortInput)
     previous = refreshes.settings
     shortInput:SetFocus(); shortInput:ClearFocus()
+    local focusRefreshes = refreshes.settings - previous
+    local filterInput = FilterInput('switch.a')
+    local archiveInput
+    for _, row in ipairs(host.rows) do
+        if row:IsShown() and row.controlType == 'order-row' and row.pageID == 'characters:page' then archiveInput = row.input end
+    end
+    assert(filterInput and archiveInput)
+    previous = refreshes.settings
     filterInput:SetFocus(); filterInput:ClearFocus()
     archiveInput:SetFocus(); archiveInput:ClearFocus()
-    print(target .. ': 3 unchanged focus losses, refreshes=' .. (refreshes.settings - previous) .. ', short-name writes=' .. setters)
-    if not baseline then assert(refreshes.settings == previous and setters == 0) end
+    focusRefreshes = focusRefreshes + refreshes.settings - previous
+    print(target .. ': 3 unchanged focus losses, refreshes=' .. focusRefreshes .. ', short-name writes=' .. setters)
+    if not baseline then assert(focusRefreshes == 0 and setters == 0) end
     -- A real edit still commits on leaving settings; it must not redraw the old page.
-    view:SelectSettingsTarget('sorting')
-    for _, row in ipairs(host.rows) do if row:IsShown() and row.controlType == 'short-name' then shortInput = row.input; break end end
+    shortInput = ShortInput()
     shortInput:SetFocus(); shortInput:InputText('Nickname')
     previous = refreshes.settings
     view:ShowPage('switch.a')
@@ -112,10 +123,7 @@ for _, target in ipairs({ 'Mists', 'Retail', 'Forever' }) do
     assert(view.activePageID == 'settings' and view.settingsTargetPageID == 'switch.a')
     assert(creates['switch.a'] == 1 and creates['switch.b'] == 1)
     -- A committed edit renders once; unchanged, invalid and escaped edits do not save again.
-    view:SelectSettingsTarget('sorting')
-    for _, row in ipairs(host.rows) do
-        if row:IsShown() and row.controlType == 'input' and row.label:GetText() == 'switch.a' then filterInput = row.input end
-    end
+    filterInput = FilterInput('switch.a')
     previous = refreshes.settings
     filterInput:SetFocus(); filterInput:InputText('>= 20'); filterInput:Fire('OnEnterPressed')
     assert(view._pages['switch.a'].characterFilter.GetExpression() == '>=20')

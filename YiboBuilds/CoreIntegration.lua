@@ -86,7 +86,8 @@ function Integration:Initialize()
     if not page then return nil, pageError end
     local entry, entryError = Core.Entry:RegisterBusinessEntry(Addon.NAME, {
         id = "ybb", brokerName = "YiboBuilds", pageID = Addon.PAGE_ID,
-        text = Addon:T("UI.YIBO_CHARACTER_BUILDS"), icon = Addon.ICON, defaultMode = "none",
+        text = Addon:T("UI.YIBO_CHARACTER_BUILDS"), icon = Addon.ICON,
+        defaultChannels = { minimap = false, broker = false, builtinBar = false },
     })
     if not entry then return nil, entryError end
     if Addon.CraftingLinks then Addon.CraftingLinks:Initialize() end

@@ -2,8 +2,14 @@
 dofile('YiboMail/_NonRelease/Tests/WorkspaceSpec.lua')
 local A=YiboMail; local role=YiboCore.Characters:GetAllCached()[1]
 local snapshot=A.db.byCharacter[role.id];snapshot.coverage.revision=100001
-local visits=0;local used=A.ViewModel.IsCollectedEmptyMail
-A.ViewModel.IsCollectedEmptyMail=function(self,...) visits=visits+1;return used(self,...) end
+local visits=0
+-- ViewModel:IsCollectedEmptyMail no longer exists (absent from every packaged build since 1.3.4; 1.3.3 keeps
+-- empty mail in summaries). Count the real per-mail summary scan instead: Statistics reads each visible
+-- mail's attachments exactly once.
+for _,key in ipairs(snapshot.visibleKeys) do
+    local mail=snapshot.records[key]
+    snapshot.records[key]=setmetatable({},{__index=function(_,field) if field=='attachments' then visits=visits+1 end; return mail[field] end})
+end
 local first=A.AccountPage:GetSummary(role);local scanned=visits
 assert(scanned==#snapshot.visibleKeys)
 for i=1,100 do assert(A.AccountPage:GetSummary(role).count==first.count) end

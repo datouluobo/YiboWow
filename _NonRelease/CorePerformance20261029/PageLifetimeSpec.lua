@@ -2,7 +2,11 @@
 local baseline = arg and arg[1] == 'baseline'
 local Boot = dofile('_NonRelease/CoreRetailR2/Harness.lua')
 for _, target in ipairs({ 'Mists', 'Retail', 'Forever' }) do
-    local env, core, fire, flush = Boot(target)
+    -- The hosted-panel row also hides WoW's separate region list on owner
+    -- changes; the base fixture has no GetRegions (same stub as PageSwitchSpec).
+    local env, core, fire, flush = Boot(target, nil, nil, function(e)
+        getmetatable(e.UIParent).__index.GetRegions = function() end
+    end)
     fire('ADDON_LOADED'); fire('PLAYER_LOGIN'); flush()
     local view, renders, panels, contexts = core.AccountView, {}, {}, {}
     assert(core:RegisterAddon('LifetimeFixture', { requiredAPI = 13 }))
@@ -68,7 +72,7 @@ for _, target in ipairs({ 'Mists', 'Retail', 'Forever' }) do
     a = renders['life.a']
     core.Entry:HandleEntryClick('YiboCore', 'RightButton')
     print(target .. ': preview -> settings shortcut, previous page renders=' .. (renders['life.a'] - a))
-    assert(view.activePageID == 'settings' and view.settingsTargetPageID == 'display')
+    assert(view.activePageID == 'settings' and view.settingsTargetPageID == 'entries')
     if not baseline then assert(renders['life.a'] == a) end
     -- Public close restores the normal page, and shell restoration happens once.
     view:ShowPage('life.a'); assert(view:ShowPreview('life.b', anchor))

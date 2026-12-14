@@ -1,5 +1,11 @@
 # YiboCore 更新日志
 
+## 未发布
+
+- 无限服角色档案的帐篷减益按实测在离线期间继续倒计时，到期后不再显示图标。
+
+English: The Forever camp tent cooldown now continues counting down while a character is offline, and its icon is hidden after expiry.
+
 ## 1.26.4（MoP）· API15 — 2026-12-12
 
 - 提供 `charts:1` 公共图表能力，包括统一图表配色和六种图表控件。

@@ -25,7 +25,16 @@ Addon.Core = {
     Characters = {
         GetAll = function() return { { id = "cook", level = 90 }, { id = "remote", level = 90 } } end,
         GetCurrent = function() return { id = "cook" } end,
+        -- Core character-directory cache read used by Model/Snapshot.
+        GetAllCached = function(self, ...) return self.GetAll(self, ...) end,
     },
+    -- Settings catalog labels resolve through Core localization:1.
+    Locale = (function()
+        if not _G.YiboCore then dofile("YiboCore/Bootstrap.lua"); dofile("YiboCore/Util/Defaults.lua") end
+        dofile("YiboCore/_NonRelease/Tests/LoadLocale.lua")
+        dofile("YiboTodo/Locale.lua")
+        return _G.YiboCore.Locale
+    end)(),
     DataDomains = {
         Get = function()
             return { state = "known", data = { primaryProfessions = { [1] = { id = 171, name = "炼金", skillLevel = 600 } } } }

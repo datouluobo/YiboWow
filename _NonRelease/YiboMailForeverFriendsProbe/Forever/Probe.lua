@@ -3,7 +3,7 @@ if SlashCmdList.YIBOMAILFOREVERFRIENDSPROBE then return end
 
 local trackedID
 local accountFields = { "isFriend", "isBattleTagFriend", "friendLevel", "lastOnlineTime", "appearOffline" }
-local gameFields = { "isOnline", "isAppearOffline", "characterName", "clientProgram", "wowProjectID", "realmName", "realmDisplayName", "realmID",
+local gameFields = { "isOnline", "isAppearOffline", "characterName", "clientProgram", "wowProjectID", "isInCurrentRegion", "realmName", "realmDisplayName", "realmID",
     "hasRealmInfo", "factionName", "areaName", "richPresence" }
 
 local function Read(fn, ...)
@@ -36,6 +36,14 @@ local function NameKey(name)
     return name and name:gsub("%s+", ""):lower()
 end
 
+local function DirectName(api, account)
+    if not (Enum and Enum.BattleNetFriendLevel and account.friendLevel == Enum.BattleNetFriendLevel.Title) then return end
+    local name, status = Read(api.GetDefaultTitleWhisperTarget, account.bnetAccountID)
+    if issecretvalue and issecretvalue(name) then return nil, "secret" end
+    if type(name) == "string" and name ~= "" and not name:find("#", 1, true) then return name end
+    return nil, status
+end
+
 local function Sample(phase, name)
     local api = C_BattleNet or {}
     local legacy = C_FriendList or {}
@@ -49,6 +57,12 @@ local function Sample(phase, name)
         string.format("titleEnabled=%s legacyEnabled=%s legacyCount=%s bnTotal=%s bnOnline=%s", titleStatus or tostring(titleEnabled),
             legacyStatus or tostring(legacyEnabled), legacyCountStatus or tostring(legacyCount), countStatus or tostring(total), tostring(onlineCount)),
     }
+    local rules, gameRules = Enum and Enum.GameRule or {}, C_GameRules or {}
+    for _, field in ipairs({ "HardcoreRuleset", "RPRuleset", "PvPRuleset" }) do
+        local active, status
+        if rules[field] then active, status = Read(gameRules.IsGameRuleActive, rules[field]) end
+        lines[#lines + 1] = field .. "=" .. (status or (issecretvalue and issecretvalue(active) and "secret") or tostring(active))
+    end
     local wanted = NameKey(name)
     local matchCharacter = phase == "online"
     local matchBattleTag = phase == "offline" and wanted ~= nil
@@ -58,11 +72,12 @@ local function Sample(phase, name)
     for index = 1, total or 0 do
         local account = Read(api.GetFriendAccountInfo, index)
         if account then
+            local direct, directStatus = DirectName(api, account)
             local selected = not wanted and account.bnetAccountID == trackedID
             if matchBattleTag then
                 local tag = account.battleTag
                 if shortTag and tag then tag = tag:match("^[^#]+") end
-                selected = NameKey(tag) == wanted
+                selected = NameKey(tag) == wanted or NameKey(direct) == wanted
             end
             if matchCharacter or selected then
                 local count, status = Read(api.GetFriendNumGameAccounts, index)
@@ -79,7 +94,8 @@ local function Sample(phase, name)
                             or "Multiple friend accounts match; no account selected."
                         return lines
                     end
-                    match = { account = account, count = count, status = status, games = games, gameStatuses = gameStatuses }
+                    match = { account = account, count = count, status = status, games = games, gameStatuses = gameStatuses,
+                        direct = direct, directStatus = directStatus }
                 end
             end
         else
@@ -95,8 +111,9 @@ local function Sample(phase, name)
         end
         return lines
     end
-    if matchBattleTag then lines[#lines + 1] = "matchedBy=BattleTag" end
+    if matchBattleTag then lines[#lines + 1] = NameKey(match.direct) == wanted and "matchedBy=DirectTitle" or "matchedBy=BattleTag" end
     lines[#lines + 1] = Describe("friend", match.account, accountFields)
+    lines[#lines + 1] = "directTitle=" .. (match.direct and string.format("%q", match.direct) or match.directStatus or "nil")
     lines[#lines + 1] = DescribeGame("primary game", match.account.gameAccountInfo, nil, api.IsGameAccountOnSameRealm)
     lines[#lines + 1] = "gameCount=" .. (match.status or tostring(match.count))
     for slot = 1, match.count or 0 do
@@ -137,6 +154,6 @@ SlashCmdList.YIBOMAILFOREVERFRIENDSPROBE = function(input)
         if db.online then Print(db.online) end
         if db.offline then Print(db.offline) end
     else
-        print("[YFF] /yff online <full character name>  |  /yff offline [BattleTag]  |  /yff report")
+        print("[YFF] /yff online <full character name>  |  /yff offline [BattleTag or direct Title name]  |  /yff report")
     end
 end

@@ -110,7 +110,7 @@ scope = { mode = "account" }
 - `scope == nil` 固定表示 Core 当前登录角色，不读取任何页面的暂存选择。
 - 后台消费者必须显式传入范围；`account` 表示 Core 角色目录中未被统一隐藏的角色。`realm` 也只从未隐藏角色中精确匹配服务器。`characters` 只按传入的 ID 选择 Core 已记录角色，允许调用方显式查询被界面隐藏的角色；重复 ID 只返回一次，并保留首次出现的顺序。空 `characterIDs` 返回空范围。
 - Core 页面和悬停必须从同一次 `context.characters` 构造 `characters` 范围，因此页面、预览与 API 使用完全相同的角色切片和顺序。
-- `realm` 使用 Core 角色记录中的原始 `realm` 字符串精确匹配。Vault/Mail 不另造服务器合并或别名规则。
+- `realm` 使用 Core 角色记录中的原始 `realm` 字符串精确匹配。Forever Mail `0.4.15-api1` 起对显式服务器范围返回 `scope-not-supported`，可用 `account` 或 `characters` 指定范围。读取接口中的角色 ID 和历史服务器元数据保持可用。
 - Vault 的 `scope` 必须是上述形状。非法模式、缺少 `realm`、非字符串角色 ID、稀疏角色数组等返回 `nil, "invalid-scope"`；有效但当前目录中找不到的 ID 返回正常的空结果，不视为参数错误。
 - 公会银行记录按 `guildKey` 过滤和计数，不因访问角色同时落入多个角色范围而重复计数。默认只有查询允许 `guild-bank` 且范围中至少有一个对应公会角色时才纳入；显式指定 `guildKey` 时可读取该公会的已存快照。
 - 被用户隐藏的公会银行快照仍会采集和保存，但默认 `Query`、`GetSourceState`、`GetStorageSummary` 均排除它。`Query({ includeHiddenGuilds = true })` 将范围内关联的隐藏公会纳入结果；`Query({ guildKey = key })` 只读取指定的已缓存公会银行，即使它被隐藏或当前角色目录已无法关联。显式 `guildKey` 不改变角色个人库存的范围。`GetSourceState(source, scope, options)` 与 `GetStorageSummary(scope, options)` 的可选 `options` 支持同样两个字段。参数类型错误分别返回 `invalid-include-hidden-guilds`、`invalid-guild-key`。
@@ -287,6 +287,8 @@ Vault 在加载后跨帧建立只含数量的运行时索引；索引尚未就�
 
 ### 7.3 查询
 
+`vault.items` 1.3 给个人背包的 `coverage.bags[characterID]` 增加 `scanStatus`。Vault 按当前客户端应采集的背包容器判定覆盖。 `complete` 表示全部容器都有成功覆盖，`stale` 表示容器覆盖齐全但至少一项是上次的快照，`partial` 表示仍有未完成、失败或无法对应的容器。该字段与单容器的 `locations` 并存，仅用于判断背包计数能否作为同一角色的完整快照。旧服务可能没有该字段，缺失时不可用返回的零数量证明空背包。首个调用方是 YiboCrafting。[调用与时效契约](../YiboCrafting/Docs/材料缺口与Vault联动.md)
+
 ```lua
 YiboVault.Items:Query({
   scope = scope,
@@ -431,4 +433,4 @@ YiboVault.Items.Events:Unregister(owner, callback)
 - Core v6 是接入前置条件，但 Core 不代理、缓存或改写两套业务 API 的结果。
 
 
-2026-10-29 Mists消费实现增量：Vault MailProvider只读角色枚举使用Core API13 / character-identity-cache:1；该可选集成缺能力时提示升级并停止连接，保留Vault本地采集基础行为和已有历史。Mail/Vault服务major/minor、来源归属、事件内容/频率、公开快照隔离与实时校验不变；目录变化与提供者重连均继续失效，恢复能力不重复订阅。Forever独立消费实现不变。见[十封单附件回归](Mail-十封单附件与Vault通知链-2026-10-29.md)。
+2026-10-29 Mists消费实现增量：Vault MailProvider只读角色枚举使用Core API13 / character-identity-cache:1；该可选集成缺能力时提示升级并停止连接，保留Vault本地采集基础行为和已有历史。Mail/Vault服务major/minor、来源归属、事件内容/频率、公开快照隔离与实时校验不变；目录变化与提供者重连均继续失效，恢复能力不重复订阅。Forever独立消费实现不变。见[十封单附件回归](Mail-性能排查合并记录-2026-10-29.md#十封单附件与-vault-通知链)。

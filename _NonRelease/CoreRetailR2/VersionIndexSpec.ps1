@@ -1,4 +1,4 @@
-#Requires -Version 7.2
+#Requires -Version 5.1
 $ErrorActionPreference = 'Stop'
 $workspace = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 . (Join-Path $workspace 'Tools/Release.Common.ps1')
@@ -10,20 +10,28 @@ function Reject($callback, $label) {
     try { & $callback | Out-Null } catch { $rejected = $true }
     Check $rejected $label
 }
-$bundle = $configuration.LegacyBundles.YiboBeastPaths
+$bundle = @{
+    SupportedTargets = @('Mists', 'Retail')
+    SourceTocs = @('YiboBeastPaths.toc', 'YiboBeastPaths_Mainline.toc', 'YiboBeastPaths_Mists.toc')
+    TocTargets = @('Retail', 'Retail', 'Mists')
+    Interfaces = @(120105, 120105, 50504)
+    HintToc = 'YiboBeastPaths.toc'
+    HintInterfaces = @(120105, 50504)
+}
 $root = Join-Path $workspace 'YiboBeastPaths'
 $expected = (Read-YiboRequiredValue ([IO.File]::ReadAllText((Join-Path $root 'YiboBeastPaths.toc'))) '^## Version:[ ]*([^\r\n]+)' 'source version').TrimStart('v','V')
 Check ((Get-YiboLegacyIndexedVersion $root $bundle 'Retail') -eq $expected) 'Retail selects explicitly mapped default/Mainline bundle versions'
 Check ((Get-YiboLegacyIndexedVersion $root $bundle 'Mists') -eq $expected) 'Mists keeps existing bundle version'
 Check ($null -eq (Get-YiboLegacyIndexedVersion $root $bundle 'Forever')) 'Unmapped Forever does not fall back to legacy default'
-$retailQuery = [pscustomobject]@{ Config = $configuration; Target = 'Retail'; Interfaces = @() }
+$retailQuery = [pscustomobject]@{ Config = $configuration; Target = 'Retail'; Interfaces = @(120105) }
 $index = Get-YiboPackagedAddonVersions $workspace $retailQuery
-Check ($index.Count -eq 1 -and $index.YiboBeastPaths -eq $expected) 'Retail index records declared YBP source version without guessing Core Interface'
+Check ($index.YiboHunterPets -eq '2.0.0' -and -not $index.Contains('YiboBeastPaths')) 'Retail indexes renamed addon and excludes the transition root'
 foreach ($target in @('Mists','Forever')) {
     $profile = Get-YiboReleaseProfile $workspace 'YiboCore' $target
     $versions = Get-YiboPackagedAddonVersions $workspace $profile
-    Check ($versions.Count -eq $(if ($target -eq 'Mists') {14} else {6})) 'Existing target index size unchanged'
-    Check (($versions.Contains('YiboBeastPaths')) -eq ($target -eq 'Mists')) 'Existing target YBP membership unchanged'
+    $version = if ($target -eq 'Mists') { '2.0.0' } else { '1.0.2' }
+    Check ($versions.YiboHunterPets -eq $version) 'Each target indexes its declared HunterPets version'
+    Check (-not $versions.Contains('YiboBeastPaths')) 'The old addon is absent from the new release index'
 }
 $broken = $bundle.Clone(); $broken.TocTargets = @('Retail')
 Reject { Get-YiboLegacyIndexedVersion $root $broken 'Retail' } 'Incomplete mapping rejected'

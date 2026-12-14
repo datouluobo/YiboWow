@@ -53,6 +53,8 @@ Addon.Core = {
     Characters = {
         GetCurrent = function() return { id = "nomi-character" } end,
         GetAll = function() return { { id = "nomi-character", level = 90 } } end,
+        -- Core character-directory cache read used by Model/Snapshot.
+        GetAllCached = function(self, ...) return self.GetAll(self, ...) end,
     },
 }
 

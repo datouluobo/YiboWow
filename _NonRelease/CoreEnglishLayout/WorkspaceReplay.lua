@@ -201,8 +201,8 @@ local function Run(target, language)
             "the Forever narrow guild view replaces its tabs with an all-tabs selector")
         Choose(dropdown, 8)
         addon.AccountPage:Refresh(vault, context)
-        assert(dropdown.value == 8 and dropdown.label:GetText():find(addon:T("GUILD.TAB_STALE", "Guild Material 8"), 1, true),
-            "the selected guild tab retains its cached status")
+        assert(dropdown.value == 8 and dropdown.label:GetText() == addon:T("GUILD.TAB_SELECTION", "Guild Material 8"),
+            "a cached tab keeps its selection and uses the same compact caption")
         env.UIParent:SetWidth(screenWidth)
         context.surfaceAvailableWidth = 640
         addon.AccountPage:Refresh(vault, context)

@@ -90,10 +90,18 @@ MoP 用户截图确认「页面与入口」存在自动开包行及内置条选�
 
 ### 2026-12-06 Broker 启停图标
 
-用户确认 Broker 已出现，启停时外部条的图标无变化。内置条在运行时绘制的角标不会进入 LDB 单贴图。将已确认的原宝箱、32% 去饱和和深底亮色双竖线按同一视觉方案导出为透明状态贴图 `Media/YiboAutoOpenBrokerPaused.tga`，由 `python YiboAutoOpen/_NonRelease/Tools/Export-BrokerPauseIcon.py` 从原图生成，状态为已完成。实际贴图在模拟裁切下的 16／24／32px 预览均可见暂停标记。
+用户确认 Broker 已出现，启停时外部条的图标无变化。内置条在运行时绘制的角标不会进入 LDB 单贴图。将已确认的原宝箱、32% 去饱和和深底亮色双竖线按同一视觉方案导出为透明状态贴图 `Media/YiboAutoOpenBrokerPaused.tga`，由 `python Tools/Export-EntryPauseIcon.py YiboAutoOpen` 从原图生成，状态为已完成。实际贴图在模拟裁切下的 16／24／32px 预览均可见暂停标记。
 
 MoP 1.2.10／无限服 0.1.3 通过 Core API15 `settings-entry:4` 在首次启用 Broker 和状态变化时发布对应的 LDB 图标，双端入口专项验证 170 项。职责限于共享入口图标与状态素材；沿用目标 TOC、包内加载名、目标身份与 Core 写库前校验、幂等注册、各端存档身份、旧路径覆盖及 Media 构建规则。新贴图随源码联接可读，实机显示待验，本轮未出包。
 
 ### 2026-12-06 双端候选 MoP 1.2.11／无限服 0.1.4
 
 用户确认 Broker 启停图标效果并要求双端打包。将设置页启停、Core 内置条、Broker 和原地同步作为本次候选的功能范围。该反馈未指定目标和构建，实机证据仅记录已确认的图标效果。锁箱识别与解锁后复查仍留下一版。沿用 `YiboAutoOpen_Mists.toc`／`YiboAutoOpen_Forever.toc`，玩家包加载 `YiboAutoOpen.toc`，技术名和各目标存档身份、误目标写库前停止、Core 基础就绪门槛和单次注册保持。检查记录与待验项见无限服台账。
+
+### 2026-12-10 入口默认全关（MoP 1.2.12／无限服 0.1.5）
+
+按用户 2026-12-10 的决定（AGENTS.md「统一入口与账号视图」），所有业务入口默认不开任何通道。`CoreIntegration.lua` 的 `RegisterSettingsEntry` 由 `defaultBuiltinBar = true` 改为 `false`；Broker 本来就默认关闭，小地图不支持。2026-12-06 记录中“默认选中自动开包的信息条通道”自此不再成立。
+
+已有用户不受影响。Core 的 `Entry:RegisterSettingsEntry` 只在 `businessChannels[YiboAutoOpen] == nil` 时写入默认值，已保存的选择不会被覆盖；Core 的 `EntryConfig:Normalize` 也只校正布尔值，不会重置。`EntrySpec.lua` 新增了覆盖用例：双端新装时内置条关闭；预置已保存的 `{builtinBar=true}` 和 `{broker=true}` 后启动，原选择保持。双端共 184 项离线测试通过。
+
+版本号沿用尚未发布的 1.2.12／0.1.5，CHANGELOG 已记录；TOC、加载链、存档身份不变。实机待验：双端新装后「页面与入口」中两个通道都未勾选；旧存档覆盖更新后保持原选择。

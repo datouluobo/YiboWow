@@ -344,5 +344,6 @@ function Addon.RegisterPage(name)
     })
     if not page then return nil, err end
     return core.Entry:RegisterBusinessEntry(name, { id = "ylc", pageID = pageID,
-        text = "[Yibo] " .. T("title"), icon = icon })
+        text = "[Yibo] " .. T("title"), icon = icon,
+        defaultChannels = { minimap = false, broker = false, builtinBar = false } })
 end

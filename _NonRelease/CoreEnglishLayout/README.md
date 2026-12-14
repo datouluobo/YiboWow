@@ -2,6 +2,8 @@
 
 从仓库根目录运行 `lua _NonRelease/CoreEnglishLayout/Spec.lua`，检查三目标双语固定外框、预览恢复、导航与设置内容、滚动回退和小屏安全范围。
 
+运行 `lua _NonRelease/CoreEnglishLayout/NavigationSpec.lua`，检查三目标双语的主窗口侧栏分组、组内排序、展开与收起顺序，以及隐藏、注销和晚注册后空组的变化。
+
 运行 `lua _NonRelease/CoreEnglishLayout/WorkspaceReplay.lua`，使用实际 Core 和业务页面回放已注册主窗口、设置工作台以及 MoP 装备、邮件、行动中心和待办的窄布局。Frame 和字体测量使用离线模拟。
 
 ## 共享前端工作树验证

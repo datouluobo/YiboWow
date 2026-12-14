@@ -31,6 +31,8 @@ local function Frame(parent)
     end })
 end
 CreateFrame = function(_, _, parent) return Frame(parent) end
+-- Core Theme:MeasureText creates its measuring FontString on UIParent.
+UIParent = UIParent or Frame()
 local function Equal(a, b, label)
     checks = checks + 1
     assert(a == b, (label or "value") .. ": " .. tostring(a) .. " ~= " .. tostring(b))
@@ -58,12 +60,14 @@ Core.Print = function() end
 local characters = { { id = "C", name = "星河", realm = "测试" }, { id = "D", name = "暮光", realm = "测试" },
     { id = "F", name = "云帆", realm = "测试" }, { id = "U", name = "未知", realm = "测试" } }
 local currentID = "C"
-Core.Characters = {
-    GetAll = function() return Core.Defaults:Copy(characters) end,
-    GetCurrent = function() for _, c in ipairs(characters) do if c.id == currentID then return Core.Defaults:Copy(c) end end end,
-    Get = function(_, id) for _, c in ipairs(characters) do if c.id == id then return Core.Defaults:Copy(c) end end end,
-    FormatName = function(_, c) return c and c.name end,
-}
+-- Real Core character naming (FormatName/DisplayName/...); only the data
+-- accessors are replaced with the fixture roster.
+dofile("YiboCore/Data/Characters.lua")
+Core.Characters.GetAll = function() return Core.Defaults:Copy(characters) end
+-- Core character-directory cache read used by Todo Model/Snapshot.
+Core.Characters.GetAllCached = function() return Core.Defaults:Copy(characters) end
+Core.Characters.GetCurrent = function() for _, c in ipairs(characters) do if c.id == currentID then return Core.Defaults:Copy(c) end end end
+Core.Characters.Get = function(_, id) for _, c in ipairs(characters) do if c.id == id then return Core.Defaults:Copy(c) end end end
 local domains = {
     C = { state = "known", data = { primaryProfessions = { { id = 197, skillLevel = 600, name = "裁缝" } } } },
     D = { state = "known", data = { primaryProfessions = { { id = 197, skillLevel = 600, name = "裁缝" } } } },
@@ -182,7 +186,7 @@ local domainGet = Core.DataDomains.Get
 Core.DataDomains.Get = function(_, id, domain) if domain == "reputation" then return { schemaVersion = 5, state = repState, updatedAt = clock, data = { contractVersion = 1, factions = { [1] = { standingID = repRank } } } } end; return domainGet(nil,id,domain) end
 Localize("YiboReputation", { "Interface" })
 YiboReputation.GetSnapshot = function(_, id) return Core.DataDomains:Get(id, "reputation") end
-dofile("YiboReputation/GoalTargets.lua"); local Rep = YiboReputation.GoalTargets; assert(Rep:Initialize())
+dofile("YiboReputation/Mists/GoalTargets.lua"); local Rep = YiboReputation.GoalTargets; assert(Rep:Initialize())
 local rg = assert(Hub.Goals:Add({ providerID = Rep.PROVIDER, objectID = 1, scope = { characterID = "C" }, conditions = { rank = 8 } }))
 Equal(Task(rg.id).readiness, "actionable")
 repRank, repState = 8, "stale"; Hub.Contracts:Invalidate(Rep.PROVIDER); Equal(Task(rg.id).readiness, "unknown", "stale exalted cannot complete")
@@ -270,9 +274,19 @@ Equal(Core.BusinessItemActions.bindings[cell].GetIntent().conditions.mode, "hold
 Equal(Core.BusinessItemActions.bindings[cell].GetIntent().conditions.executorMode, "any", "product defaults to shared profession scope")
 Equal(Core.BusinessItemActions.bindings[cell].GetIntent().conditions.quantity, 1, "product defaults to one item")
 local defaultIntent = Core.Defaults:Copy(Core.BusinessItemActions.bindings[cell].GetIntent())
+-- Shared crafting goals must confirm a server scope before saving; the editor
+-- defaults to the current character's realm and only an explicit "all" spans
+-- realms (YiboCrafting/Docs/Mists-附魔制造目标修复与验收.md, 2026-10-24;
+-- YiboCrafting/Tests/RealmGoals.lua).
 local defaultNormalized = assert(Craft:Normalize({ intent = defaultIntent, isNewGoal = true }))
-Equal(defaultNormalized.needsConfiguration, nil, "new shared product defaults to all servers")
-Equal(defaultNormalized.intent.conditions.realmScope, "all", "new shared product persists all-server scope")
+Equal(defaultNormalized.needsConfiguration, true, "new shared product asks for a server scope")
+local realmField = defaultNormalized.fields[#defaultNormalized.fields]
+Equal(realmField.id, "realmScope", "server scope field offered")
+Equal(realmField.default, "realm:" .. Core.Characters:GetCurrent().realm, "server scope defaults to current realm")
+defaultIntent.conditions.realmScope = "all"
+defaultNormalized = assert(Craft:Normalize({ intent = defaultIntent }))
+Equal(defaultNormalized.needsConfiguration, nil, "explicit all-server scope saves")
+Equal(defaultNormalized.intent.conditions.realmScope, "all", "shared product persists chosen all-server scope")
 defaultIntent.conditions.realmScope = "realm:" .. characters[1].realm
 defaultNormalized = assert(Craft:Normalize({ intent = defaultIntent }))
 Equal(defaultNormalized.needsConfiguration, nil, "single-output product keeps an explicit server scope")
@@ -280,8 +294,10 @@ Core.BusinessItemActions:SetOptions({mode="middle"})
 YiboCrafting.RecipeCatalog.professions[197][101] = {outputItemIDs={123}}
 Craft:Bind(cell, { id = 101, professionID = 197, name = "测试配方", outputItemID = 123 }, nil, nil, true, true)
 local goalsBefore = #Hub.Goals:List()
+Hub.configuring = nil
 cell.scripts.OnClick(cell, "MiddleButton")
-Equal(#Hub.Goals:List(), goalsBefore + 1, "middle click directly saves a shared product for all servers")
+Equal(#Hub.Goals:List(), goalsBefore, "middle click does not save a shared product before a server is chosen")
+Equal(Core.BusinessItemActions.bindings[cell].needsConfiguration, true, "middle click marks the product as needing a server scope")
 Craft:Bind(cell, { id = 100, professionID = 197, name = "测试配方", outputItemID = 123 }, "C")
 local castDefault = assert(Craft:Normalize({intent=Core.BusinessItemActions.bindings[cell].GetIntent()}))
 Equal(castDefault.intent.conditions.quantity, 1, "learned cell defaults to one craft")

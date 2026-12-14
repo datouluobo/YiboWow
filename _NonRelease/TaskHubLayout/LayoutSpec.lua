@@ -38,7 +38,11 @@ for _, height in ipairs({ 240, 420, 650 }) do
 end
 local rows = {}; for i = 1, 40 do rows[i] = { section = "current" } end
 local first, last = Hub.AccountPage:Slice(rows, 1, 420)
-Equal(last - first + 1, 10, "single-section page uses previously reserved second heading slot")
+-- Slots follow the live theme budget (two toolbar/footer rows, table header,
+-- main inset and the xs gaps); one section bar leaves every other slot for work.
+local sliceTheme = Hub.Core.UITheme
+local slots = math.floor((420 - 2 * h - header - sliceTheme.Geometry.mainInset - sliceTheme.Space.xs * 2) / h)
+Equal(last - first + 1, slots - 1, "single-section page uses previously reserved second heading slot")
 local a, b, page, pages = Hub.AccountPage:Slice({}, 99, 420)
 Equal(a, 1, "empty start"); Equal(b, 0, "empty end"); Equal(page, 1, "empty page"); Equal(pages, 1, "empty total")
 print("TaskHubLayout: " .. checked .. " checks passed")

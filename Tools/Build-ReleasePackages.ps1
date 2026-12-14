@@ -53,7 +53,7 @@ $runtimeEntries = @([pscustomobject]@{ Relative = $profile.Client.LoadToc; Sourc
 foreach ($relative in $profile.Definition.ExtraFiles) {
     $runtimeEntries += [pscustomobject]@{ Relative = $relative; Source = (Resolve-YiboSourceFile $profile.Root $relative); Content = $null }
 }
-foreach ($directory in $profile.Definition.ResourceDirectories) {
+foreach ($directory in (@($profile.Definition.ResourceDirectories) + @($profile.Client['ResourceDirectories'] | Where-Object { $_ }))) {
     foreach ($file in (Get-ChildItem -LiteralPath (Join-Path $profile.Root $directory) -File -Filter '*.tga')) {
         $relative = "$directory/$($file.Name)"
         if ($relative -notin $runtimeEntries.Relative) {

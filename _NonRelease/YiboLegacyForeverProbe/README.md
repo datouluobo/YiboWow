@@ -1,6 +1,6 @@
 # YiboLegacyForeverProbe
 
-非发布只读探针，为 `YiboLegacy` 的 Forever 客户端取证采集传承挑战、传承树和奖励轨道原始观察。不进入任何玩家包。测试清单见 [YiboLegacy 产品讨论与开发方向](../../YiboLegacy/产品讨论与开发方向.md#客户端取证)。
+非发布只读探针，为 `YiboLegacy` 的 Forever 客户端取证采集传承挑战、传承树和奖励轨道原始观察。不进入任何玩家包。结论、测试清单与进度见 [YiboLegacy 客户端取证与接手说明](../../YiboLegacy/Docs/客户端取证与接手说明.md)。
 
 - 目标：仅 Forever（Interface `16001` 且 `WOW_PROJECT_ID == WOW_PROJECT_CAMELOT`），不匹配时停止采样。只有默认清单 `YiboLegacyForeverProbe.toc`。
 - 命令：`/ylg scan` 完整快照；`/ylg ach 成就ID` 单项挑战；`/ylg report` 打开可复制摘要。
@@ -15,7 +15,7 @@
 | 常量 | `Constants.LegacyConsts` 全部键值 |
 | 奖励轨道 | 奖励阵营的 `C_MajorFactions` 名望等级、阵营数据、等级列表及各级奖励 |
 | 传承树 | 三棵树的配置 ID、配置/树信息、含暂存与仅已提交的点数、最大可用点数、节点信息 |
-| 挑战 | 以各职业默认分类的根分类为范围，枚举 `GetCategoryList` 中的子分类、分类计数、每项成就信息、条件和单项传承点 |
+| 挑战 | 枚举 `GetCategoryList` 全部分类（0.1.1 起）的计数、每项成就信息、条件和单项传承点 |
 | 场景 | 地图 ID、副本信息、区域名 |
 | 事件 | 成就、条件、名望、天赋配置、换区、升级、技能变化的计数及最近 48 条参数 |
 
@@ -23,4 +23,4 @@
 
 ## 部署
 
-2026-11-20 以同名 Junction 联接到 `D:/Program/World of Warcraft Forever/World of Warcraft/_forever_/Interface/AddOns/YiboLegacyForeverProbe`，两端 `Probe.lua` SHA256 一致，见 `Deployment-20261120.json`。0.1.0 已于同日在构建 70959 上由两个角色运行 L0，结果记录在 YiboLegacy 产品文档；0.1.1 沿用同一联接，`/reload` 后生效。
+2026-11-20 以同名 Junction 联接到 `D:/Program/World of Warcraft Forever/World of Warcraft/_forever_/Interface/AddOns/YiboLegacyForeverProbe`，两端 `Probe.lua` SHA256 一致，见 `Deployment-20261120.json`。0.1.0–0.1.2 已于同日在构建 70959 上完成 L0。2026-11-25 按规范断开联接；2026-12-03 用户在构建 71139 上重建联接，采集 L1-3 的换角样本及 L3 的德鲁伊投点后重登样本，当天备份并断开联接。各轮原始存档备份在 `Samples/`。

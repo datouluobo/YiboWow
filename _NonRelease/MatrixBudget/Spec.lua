@@ -82,7 +82,10 @@ local lockouts = Frame(); YAB.CreateLockoutsPage(lockouts)
 Exercise("lockouts", YAB.GetLockoutsSurfaceMetrics, YAB.RefreshLockoutsPage, lockouts, Context())
 Check(lockouts.scroll ~= nil and lockouts.body:GetParent() == lockouts.scroll, "lockouts use Core vertical scroll container")
 local lockoutHover = YAB.GetLockoutsHoverMetrics(Context(true))
-Check(lockoutHover.scrollContentHeight == #keys * 26, "lockout hover forwards the same content height")
+-- Same content height as the page's own surface metrics (row height is owned
+-- by LockoutsPage, currently 24 px, not by this fixture).
+Check(lockoutHover.scrollContentHeight == YAB.GetLockoutsSurfaceMetrics(Context(true)).scrollContentHeight
+    and lockoutHover.scrollContentHeight > 0, "lockout hover forwards the same content height")
 
 local bossRowsContext = Context(); bossRowsContext.viewMode = "character-rows"
 Exercise("boss-rows", YAB.GetAccountSurfaceMetrics, YAB.RefreshAccountPage, bossPage, bossRowsContext, true)

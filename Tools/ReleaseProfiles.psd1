@@ -9,23 +9,6 @@
         Titan = @{ Slug = 'titan'; Directory = 'Titan' }
         Forever = @{ Slug = 'forever'; Directory = 'Forever' }
     }
-    LegacyBundles = @{
-        YiboBeastPaths = @{
-            Slug = 'universal'
-            SupportedTargets = @('Retail', 'Mists')
-            SourceTocs = @('YiboBeastPaths.toc', 'YiboBeastPaths_Mainline.toc', 'YiboBeastPaths_Mists.toc')
-            TocTargets = @('Retail', 'Retail', 'Mists')
-            Interfaces = @(120105, 120105, 50504)
-            HintToc = 'YiboBeastPaths.toc'
-            HintInterfaces = @(120105, 50504)
-            # Every Core gate in the shared bundle must declare the same minimum Core API.
-            RequiredCoreChecks = @(
-                @{ File = 'Common/OfflinePetCoreGate.lua'; Pattern = 'core:CheckAPIVersion\((\d+)\)' }
-                @{ File = 'Maintenance/CoreDebugAdapter.lua'; Pattern = 'core:CheckAPIVersion\((\d+)\)' }
-            )
-            ValidationState = '1.9.1-retail-mists-bundle-user-accepted-20261115'
-        }
-    }
     Addons = @{
         YiboHunterPets = @{
             VersionFile = 'Forever/Bootstrap.lua'
@@ -35,7 +18,51 @@
             VersionIncludesAPI = $false
             ResourceDirectories = @('Media')
             ExtraFiles = @('NOTICE.txt')
+            TransitionRoots = @{
+                YiboBeastPaths = @{
+                    Targets = @{
+                        Mists = @{
+                            SourceToc = 'Transition/YiboBeastPaths_Mists.toc'
+                            LoadToc = 'YiboBeastPaths.toc'
+                            IncludeSourceToc = $true
+                        }
+                        Retail = @{
+                            SourceToc = 'Transition/YiboBeastPaths_Mainline.toc'
+                            LoadToc = 'YiboBeastPaths.toc'
+                            IncludeSourceToc = $true
+                        }
+                    }
+                }
+            }
             Targets = @{
+                Mists = @{
+                    SourceToc = 'YiboHunterPets_Mists.toc'
+                    LoadToc = 'YiboHunterPets.toc'
+                    VersionFile = 'Paths/Transition.lua'
+                    VersionPattern = '^ns\.VERSION\s*=\s*"([^"]+)"'
+                    RequiredCoreFile = 'Stable/OfflinePetCoreGate.lua'
+                    RequiredCorePattern = 'core:CheckAPIVersion\((\d+)\)'
+                    ResourceDirectories = @('Assets/ExtractedRoutes/Overlays', 'Assets/ReferencePets/Textures', 'Assets/ReferencePets/TooltipTextures')
+                    Interfaces = @(50504)
+                    CurseForgeFlavor = 'mists'
+                    CurseForgeVersionNames = @('5.5.4')
+                    LuaVersion = '5.1'
+                    ValidationState = 'mists-2.0.0-client-pending'
+                }
+                Retail = @{
+                    SourceToc = 'YiboHunterPets_Mainline.toc'
+                    LoadToc = 'YiboHunterPets.toc'
+                    VersionFile = 'Paths/Transition.lua'
+                    VersionPattern = '^ns\.VERSION\s*=\s*"([^"]+)"'
+                    RequiredCoreFile = 'Stable/OfflinePetCoreGate.lua'
+                    RequiredCorePattern = 'core:CheckAPIVersion\((\d+)\)'
+                    ResourceDirectories = @('Assets/ExtractedRoutes/Overlays', 'Assets/ReferencePets/Textures', 'Assets/ReferencePets/TooltipTextures')
+                    Interfaces = @(120105)
+                    CurseForgeFlavor = 'retail'
+                    CurseForgeVersionNames = @('12.1.5')
+                    LuaVersion = '5.1'
+                    ValidationState = 'retail-2.0.0-client-pending'
+                }
                 Forever = @{
                     SourceToc = 'YiboHunterPets_Forever.toc'
                     LoadToc = 'YiboHunterPets.toc'

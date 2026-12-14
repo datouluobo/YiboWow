@@ -2,6 +2,11 @@ _G.YiboTodo = nil
 dofile("YiboTodo/Namespace.lua")
 local Addon = _G.YiboTodo
 Addon.db = { settings = { modeOverrides = {}, monitoringGroups = {} } }
+-- Settings catalog labels resolve through Core localization:1 (Addon.Core.Locale).
+if not _G.YiboCore then dofile("YiboCore/Bootstrap.lua"); dofile("YiboCore/Util/Defaults.lua") end
+dofile("YiboCore/_NonRelease/Tests/LoadLocale.lua")
+dofile("YiboTodo/Locale.lua")
+Addon.Core = { Locale = _G.YiboCore.Locale }
 
 dofile("YiboTodo/Catalog/MonitoringGroupCatalog.lua")
 Addon.Catalog.groups["test.cooldown.one"] = { id = "test.cooldown.one", label = "测试冷却一", order = 1, active = true }

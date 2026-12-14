@@ -105,7 +105,8 @@ observation.recipes[143011].readyAt = 0
 Todo:NotifyChanged()
 Equal(Task().confidence, "confirmed", "new profession scan upgrades estimate")
 Equal(Task().readiness, "preparation", "confirmed preparation stays visible")
-dofile("YiboTodo/Providers/ProfessionCooldown.lua")
+-- Provider moved to the Mists target directory (YiboTodo.toc: Mists\ProfessionCooldown.lua).
+dofile("YiboTodo/Mists/ProfessionCooldown.lua")
 local provider = Todo.Providers.Registry:Get("profession-cooldown")
 assert(provider:RecordSuccessfulCraft("C", 143011))
 Todo:NotifyChanged()

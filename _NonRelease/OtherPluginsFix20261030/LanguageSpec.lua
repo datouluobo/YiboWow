@@ -11,7 +11,7 @@ for _,client in ipairs({'zhCN','enUS'}) do for _,mode in ipairs({'auto','zh','en
     e.YQB={}
     e.load('YiboQuestBlocker/Common/Locale.lua')
     e.YQB.RegisterLocales()
-    local ns={};e.load('YiboMounts/Namespace.lua','YiboMounts',ns)
+    local ns={};e.load('YiboMounts/Mists/Target.lua','YiboMounts',ns);e.load('YiboMounts/Common/Namespace.lua','YiboMounts',ns)
     e.load('YiboMounts/Locale/zhCN.lua','YiboMounts',ns)
     e.load('YiboMounts/Locale/enUS.lua','YiboMounts',ns)
     locale:Register('YiboMounts','zh',ns.Locale.zhCN);locale:Register('YiboMounts','en',ns.Locale.enUS)

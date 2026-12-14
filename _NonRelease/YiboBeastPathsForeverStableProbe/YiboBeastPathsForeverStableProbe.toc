@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: |cff20e070[Yibo]|r Forever Stable Probe
+## Title-zhCN: |cff20e070[Yibo]|r 无限服兽栏探针
+## Notes: Read-only, non-release hunter stable evidence.
+## Author: YiboSoft
+## Version: 0.1.0
+## SavedVariables: YiboBeastPathsForeverStableProbeDB
+## X-Yibo-Target: Forever
+
+Probe.lua

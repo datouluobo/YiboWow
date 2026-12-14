@@ -1,5 +1,6 @@
 {
   "date": "2026-10-14",
+  "updated": "2026-12-10",
   "source_sha256": "0120914b2d222d833571de205760876855951bd0db1d322d9b53dc5d6a63131c",
   "master_type": "RGBA bitmap",
   "master_size": 312,
@@ -18,6 +19,7 @@
       "directory": "YiboCore/Media",
       "stem": "YiboCoreIcon",
       "source_visual_revision": 21,
+      "pipeline": "master",
       "archives": [
         "v1",
         "v2",
@@ -28,6 +30,7 @@
       "directory": "YiboMail/Media",
       "stem": "YiboMailIcon",
       "source_visual_revision": 2,
+      "pipeline": "master",
       "archives": [
         "v1"
       ]
@@ -36,6 +39,7 @@
       "directory": "YiboVault/Media",
       "stem": "YiboVaultIcon",
       "source_visual_revision": 3,
+      "pipeline": "master",
       "archives": [
         "v1"
       ]
@@ -44,6 +48,7 @@
       "directory": "YiboBuilds/Media",
       "stem": "YiboBuildsIcon",
       "source_visual_revision": 2,
+      "pipeline": "master",
       "archives": [
         "v1"
       ]
@@ -52,6 +57,7 @@
       "directory": "YiboAutoOpen/Media",
       "stem": "YiboAutoOpenIcon",
       "source_visual_revision": 3,
+      "pipeline": "master",
       "archives": [
         "v1"
       ]
@@ -60,6 +66,7 @@
       "directory": "YiboCurrency/Media",
       "stem": "YiboCurrencyIcon",
       "source_visual_revision": 2,
+      "pipeline": "master",
       "archives": [
         "v1"
       ]
@@ -68,6 +75,7 @@
       "directory": "YiboCrafting/Media",
       "stem": "YiboCraftingIcon",
       "source_visual_revision": 3,
+      "pipeline": "master",
       "archives": [
         "v1"
       ]
@@ -76,6 +84,7 @@
       "directory": "YiboTodo/Media",
       "stem": "YiboTodoIcon",
       "source_visual_revision": 7,
+      "pipeline": "master",
       "archives": [
         "v1"
       ]
@@ -84,6 +93,7 @@
       "directory": "YiboReputation/Media",
       "stem": "YiboReputationIcon",
       "source_visual_revision": 2,
+      "pipeline": "master",
       "archives": [
         "v1"
       ]
@@ -92,6 +102,7 @@
       "directory": "YiboAltoBoss/Media",
       "stem": "YiboAltoBossIcon",
       "source_visual_revision": 1,
+      "pipeline": "master",
       "archives": [
         "v1"
       ]
@@ -100,6 +111,7 @@
       "directory": "YiboLegendary/Media",
       "stem": "YiboLegendaryIcon",
       "source_visual_revision": 2,
+      "pipeline": "master",
       "archives": [
         "v1"
       ]
@@ -108,6 +120,7 @@
       "directory": "YiboMounts/Media",
       "stem": "YiboMountsIcon",
       "source_visual_revision": 2,
+      "pipeline": "master",
       "archives": [
         "v1"
       ]
@@ -116,6 +129,7 @@
       "directory": "YiboBeastPaths/Media",
       "stem": "YiboBeastPathsIcon",
       "source_visual_revision": 1,
+      "pipeline": "master",
       "archives": [
         "v1"
       ]
@@ -124,6 +138,7 @@
       "directory": "YiboQuestBlocker/Media",
       "stem": "YiboQuestBlockerIcon",
       "source_visual_revision": 1,
+      "pipeline": "master",
       "archives": [
         "v1"
       ]
@@ -132,9 +147,53 @@
       "directory": "YiboTaskHub/Media",
       "stem": "YiboTaskHubIcon",
       "source_visual_revision": 2,
+      "pipeline": "master",
       "archives": [
         "v1"
       ]
+    },
+    "YiboNPCInteract": {
+      "directory": "YiboNPCInteract/Media",
+      "stem": "YiboNPCInteractIcon",
+      "source_visual_revision": 3,
+      "pipeline": "external",
+      "archives": [
+        "v1",
+        "v2"
+      ],
+      "design": "Docs/Design/YiboNPCInteract-Logo",
+      "exporter": "Docs/Design/YiboNPCInteract-Logo/export-final.cjs",
+      "designed": "2026-12-02"
+    },
+    "YiboLegacy": {
+      "directory": "YiboLegacy/Media",
+      "stem": "YiboLegacyIcon",
+      "source_visual_revision": 1,
+      "pipeline": "external",
+      "archives": [],
+      "design": "Docs/Design/YiboLegacy-Logo",
+      "exporter": "Docs/Design/YiboLegacy-Logo/export-final.cjs",
+      "designed": "2026-12-03"
+    },
+    "YiboRoster": {
+      "directory": "YiboRoster/Media",
+      "stem": "YiboRosterIcon",
+      "source_visual_revision": 1,
+      "pipeline": "external",
+      "archives": [],
+      "design": "Docs/Design/YiboRoster-Logo",
+      "exporter": "Docs/Design/YiboRoster-Logo/export-final.cjs",
+      "designed": "2026-12-10"
+    },
+    "YiboTransmog": {
+      "directory": "YiboTransmog/Media",
+      "stem": "YiboTransmogIcon",
+      "source_visual_revision": 1,
+      "pipeline": "external",
+      "archives": [],
+      "design": "Docs/Design/YiboTransmog-Logo",
+      "exporter": "Docs/Design/YiboTransmog-Logo/export-final.cjs",
+      "designed": "2026-12-10"
     }
   },
   "changed_files": []

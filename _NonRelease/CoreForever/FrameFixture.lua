@@ -27,6 +27,7 @@ function methods:GetStringWidth()
         iconWidth = iconWidth + (width > 0 and width or height > 0 and height or fontSize)
         return ""
     end)
+    plain = plain:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
     return #plain:gsub("[\128-\191]", "") * fontSize * 0.75 + iconWidth
 end
 function methods:GetChildren() return unpack(self.children) end

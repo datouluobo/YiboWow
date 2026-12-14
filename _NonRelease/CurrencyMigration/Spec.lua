@@ -113,8 +113,14 @@ local fields = Core.Fields:GetByConsumer("character-archive")
 local money
 for _, field in ipairs(fields) do if field.id == "character.money" then money = field end end
 local archive = Core.ArchiveFields:Read({ { id = "Current" }, { id = "Offline" } }, fields)
-Check(Core.Fields:FormatValue({ id = "Current" }, money, archive) == "20g", "Core archive consumes Currency copper")
-Check(Core.Fields:FormatValue({ id = "Offline" }, money, archive) == "10g~", "Core archive preserves historical state")
+-- Core renders denominations as coin icons; expect the fixture copper (scanner GetMoney / legacy economy) in whole gold.
+local currentCopper, offlineCopper = GetMoney(), Legacy().economy.data.money
+local function GoldOnly(copper) return Core.ArchiveFields:GetMoneyParts(copper)[1] end
+Check(Core.Fields:FormatValue({ id = "Current" }, money, archive) == GoldOnly(currentCopper)
+    and select(2, Core.ArchiveFields:FormatValue({ id = "Current" }, money, archive)) == currentCopper, "Core archive consumes Currency copper")
+-- Core 1.23.0 / 0.13.0: no "~" in the archive cell; the state is still historical.
+Check(Core.Fields:FormatValue({ id = "Offline" }, money, archive) == GoldOnly(offlineCopper)
+    and select(3, Core.ArchiveFields:FormatValue({ id = "Offline" }, money, archive)) == "stale", "Core archive preserves historical state")
 -- Coalescing: a burst of bag events performs one token scan, no currency query.
 local timers = {}
 C_Timer = { After = function(delay, callback) timers[#timers + 1] = { delay = delay, callback = callback } end }

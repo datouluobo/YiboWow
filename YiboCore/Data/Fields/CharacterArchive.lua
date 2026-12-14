@@ -165,12 +165,13 @@ local function GetArchiveTentTooltip(value, character)
     local data = value.data
     if not data.tentDebuffIcon then return nil end
     local offline = value.state == "last"
-    local lines = { Core:Text(offline and "CORE.RESTED_TENT_RECORDED" or "CORE.RESTED_TENT_ACTIVE") }
+    local lines = { Core:Text(offline and not data.tentDebuffExpiresAt and "CORE.RESTED_TENT_RECORDED" or "CORE.RESTED_TENT_ACTIVE") }
     local remaining
     if offline then
-        local domain = character.domains and character.domains.rested
-        local referenceTime = data.logoutAt or (domain and domain.updatedAt) or data.snapshotAt
-        if data.tentDebuffExpiresAt and referenceTime then remaining = data.tentDebuffExpiresAt - referenceTime end
+        if data.tentDebuffExpiresAt then
+            remaining = data.tentDebuffExpiresAt - ((GetServerTime and GetServerTime()) or time())
+            if remaining <= 0 then return nil end
+        end
     else
         local icon, _, liveRemaining = Core.Client:ReadRestedTent()
         if icon == false or (liveRemaining and liveRemaining <= 0) then return nil end
@@ -178,10 +179,10 @@ local function GetArchiveTentTooltip(value, character)
     end
     if not remaining then return lines end
     local seconds = math.max(0, math.floor(remaining))
-    lines[2] = Core:Text(offline and "CORE.RESTED_TENT_TIME_RECORDED" or "CORE.RESTED_TENT_TIME_LIVE",
+    lines[2] = Core:Text("CORE.RESTED_TENT_TIME_LIVE",
         math.floor(seconds / 60), seconds % 60)
     -- Refresh at the next displayed second boundary of the aura's own clock.
-    return lines, not offline and math.max(0.05, remaining - seconds) or nil
+    return lines, math.max(0.05, remaining - seconds)
 end
 
 local function ReadRestedStatus(character, data)
@@ -232,7 +233,10 @@ Register({ id = "character.resting", consumer = "character-archive", domain = "r
     Read = ReadRestedStatus, Format = function() return "" end,
     GetTrailingIcons = function(value)
         if not value then return end
-        return value.resting and Core.Rested.REST_ICON or nil, value.data.tentDebuffIcon or nil
+        local data = value.data
+        local expired = value.state == "last" and data.tentDebuffExpiresAt
+            and data.tentDebuffExpiresAt <= ((GetServerTime and GetServerTime()) or time())
+        return value.resting and Core.Rested.REST_ICON or nil, not expired and data.tentDebuffIcon or nil
     end,
     IsApplicable = function(character) return Core.Rested:IsApplicable(RestedDescribe(character)) end,
     GetTooltip = GetArchiveTentTooltip })

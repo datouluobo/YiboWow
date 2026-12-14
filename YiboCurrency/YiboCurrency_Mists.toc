@@ -1,7 +1,7 @@
 ## Interface: 50504
-## Title: |cff20e070[Yibo]|r YiboCurrency - Account Currency Tracker
-## Title-zhCN: |cff20e070[Yibo]|r YiboCurrency - 货币管家
-## Title-zhTW: |cff20e070[Yibo]|r YiboCurrency - 货币管家
+## Title: |cff20e070[Yibo]|r YiboCurrency - Currency Overview
+## Title-zhCN: |cff20e070[Yibo]|r YiboCurrency - 货币总览
+## Title-zhTW: |cff20e070[Yibo]|r YiboCurrency - 貨幣總覽
 ## Notes: Account-wide currency balances and item tokens.
 ## Notes-zhCN: 多角色货币余额总览
 ## Notes-zhTW: 多角色貨幣餘額總覽

@@ -3,7 +3,7 @@
 非发布阶段 0 探针，用于验证 YiboCore `pixel-line:1`（API 14）在三端的前提条件。不依赖、不加载 YiboCore，只观察客户端本身；使用独立 SavedVariables `YiboCorePixelLineProbeDB`，不写业务存档。
 
 - 目标清单：`_Mists`（50504）、`_Forever`（16001）、`_Mainline`（120105）；默认 `YiboCorePixelLineProbe.toc` 只输出缺目标提示。三端后缀选择沿用 YiboCore 已实测的规则，但本探针在各端首次加载时仍须确认实际加载的是对应目标清单（聊天框应出现 `/ypx` 报告中的 Interface 与目标一致）。
-- 命令：`/ypx`（已登记于 `Docs/Yibo系列插件命令清单.md`）。
+- 命令：`/ypx`（已登记于 `Docs/Yibo系列插件总览.md`）。
 - 联接：需要时以同名 Junction 联接到目标客户端 `Interface/AddOns/YiboCorePixelLineProbe`，来源为本目录。
   - 2026-11-21 MoP：`D:\Program\World of Warcraft\_classic_\Interface\AddOns\YiboCorePixelLineProbe` → `D:\Development\YiboWow\_NonRelease\YiboCorePixelLineProbe`，用途为阶段 0 Mists 采样；已运行，首组结果见 [Evidence-Mists-20261121.md](Evidence-Mists-20261121.md)。
   - 2026-11-21 Forever：`D:\Program\World of Warcraft Forever\World of Warcraft\_forever_\Interface\AddOns\YiboCorePixelLineProbe` → 本目录，已核对 Junction 目标，尚未运行。

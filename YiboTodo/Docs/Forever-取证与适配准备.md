@@ -12,7 +12,7 @@
 
 ## 本轮交付与集中测试
 
-新增独立 [YiboProgressForeverProbe 0.1.0](../../_NonRelease/YiboProgressForeverProbe/README.md)，正式业务代码不依赖该探针。一次打开本人专业窗口并执行 `/ypg cooldown`，即可同时取到Crafting扫描准备状态、窗口归属、专业身份、配方ID/信息和专业/法术冷却原始值。通用环境探针没有修改。
+新增独立 [YiboProgressForeverProbe 0.1.0 (探针 TOC)](../../_NonRelease/YiboProgressForeverProbe/YiboProgressForeverProbe.toc)，正式业务代码不依赖该探针。一次打开本人专业窗口并执行 `/ypg cooldown`，即可同时取到Crafting扫描准备状态、窗口归属、专业身份、配方ID/信息和专业/法术冷却原始值。通用环境探针没有修改。
 
 首轮不要求角色已拥有冷却配方；有真实对象后，以 `/ypg recipe <ID>` 固定对象做下列对照：
 

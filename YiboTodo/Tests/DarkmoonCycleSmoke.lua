@@ -164,7 +164,9 @@ assert(provider:RecordTurnIn("snapshot", definition.questID))
 clock = At(2026, 10, 22, 6, 59, 59)
 Addon.Core = {
     Characters = { GetAll = function() return { { id = "snapshot" }, { id = "offline" } } end,
-        GetCurrent = function() return { id = "snapshot" } end },
+        GetCurrent = function() return { id = "snapshot" } end,
+        -- Core character-directory cache read used by Model/Snapshot.
+        GetAllCached = function(self, ...) return self.GetAll(self, ...) end },
     DataDomains = { Get = function() return { state = "known", data = {
         professions = { { id = 129, name = "First Aid" } },
     } } end },

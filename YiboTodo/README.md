@@ -1,10 +1,10 @@
 # YiboTodo — 账号待办
 
-当前版本：**1.2.4**，需要Core1.12.8 / API13及 `calendar-day-query:1`。暗月及节日统一使用Core日历查询与同步刷新；任务周期和历史完成记录保持。异常来源、实际结束边界与正式包客户端验收继续观察。
+当前 MoP 源码版本为 **1.4.0**，需要 **YiboCore API14** 和所需能力。暗月及节日使用 Core 日历查询，周期和历史完成记录继续由 Todo 管理。[更新日志](CHANGELOG.md)
 
 > 文档状态更新（2026-10-16）：现有功能已实机验收收口；任务文本与相关原文识别的完整英文适配见DEV-001。当前源码版本与发行证据见[状态总览](../Docs/仓库当前状态总览.md)，后续任务见[延期清单](../Docs/后续开发任务清单.md)。下文旧版本的开发／待验收描述按其原日期理解；当前版本渠道状态没有明确证据时保留待核对。
 
-当前工作树版本为 **1.2.3**，要求 **YiboCore API v13**，并检查 `localization:1`、`account-view:2`、`character-identity:1`、`character-name-format:1` 与 `account-entry:2`。它把已支持的专业冷却、农场操作、日常和特殊活动放进按角色组织的账号矩阵，可用 `/ytd` 打开。
+旧版 1.2.3 要求 **YiboCore API13**，并检查 `localization:1`、`account-view:2`、`character-identity:1`、`character-name-format:1` 与 `account-entry:2`。它把已支持的专业冷却、农场操作、日常和特殊活动放进按角色组织的账号矩阵，可用 `/ytd` 打开。
 
 ## 功能
 
@@ -19,7 +19,7 @@
 
 ## 可选行动中心集成
 
-Todo 通过 Core Provider 输出来源任务，供兼容版本的 YiboTaskHub 读取。行动中心目标增强仍独立检查 API v12 与 `business-item-actions:1`；Todo 基础功能要求 API v13。集成状态、能力版本与验收范围见 [更新日志](CHANGELOG.md)及 [行动中心 Todo 接入记录](../Docs/行动中心-Todo全量接入.md)。
+Todo 通过 Core Provider 输出来源任务，供兼容版本的 YiboTaskHub 读取。行动中心目标增强仍独立检查 API v12 与 `business-item-actions:1`；Todo 当前基础功能要求 API14。集成状态、能力版本与验收范围见 [更新日志](CHANGELOG.md)及 [行动中心 Todo 接入记录](../Docs/行动中心-Todo全量接入.md)。
 
 ## 状态与发布
 

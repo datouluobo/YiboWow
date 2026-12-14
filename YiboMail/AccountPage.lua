@@ -150,7 +150,6 @@ local function Summary(character, context)
     local live = Addon.Items:GetState(character.id)
     if preview and not coverage.observedAt then status = Addon:T("EXPIRY.UNSCANNED")
     elseif live.status == "error" then status = Addon:T("UI.TEXT_0562") .. status
-    elseif live.status == "stale" then status = Addon:T("UI.TEXT_0169") .. " · " .. status
     elseif coverage.status == "partial" then status = Addon:T("UI.TEXT_0609") .. status end
     local alerts = {}
     if counts.expired > 0 then alerts[#alerts + 1] = Addon:T("UI.TEXT_0158") .. counts.expired end
@@ -173,6 +172,7 @@ local function Summary(character, context)
         money = money,
         expires = expires,
         status = status,
+        _statusStale = live.status == "stale",
         alert = #alerts > 0 and table.concat(alerts, " · ") or "—",
         cod = coverage.observedAt and tostring(codCount) or "—", backlog = tostring(backlog),
         _counts = counts,
@@ -424,6 +424,8 @@ function Page:RefreshSummary(parent, context)
                 if colorSeverity >= 2 then cellColor = Theme.Colors.limitReached
                 elseif colorSeverity == 1 then cellColor = Theme.Colors.warning end
                 cell:SetTextColor(cellColor[1], cellColor[2], cellColor[3])
+            elseif field.id == "status" and values._statusStale then
+                cell:SetTextColor(unpack(Theme.Colors.muted))
             else
                 cell:SetTextColor(cellColor[1], cellColor[2], cellColor[3])
             end

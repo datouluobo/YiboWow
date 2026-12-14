@@ -21,7 +21,11 @@ second.run();assert(c.state=='invalid','active send still times out without an O
 local third=Send();c:OnEvent('MAIL_CLOSED');previous=changes;now=now+16;third.run()
 assert(c.state=='idle' and changes==previous,'close cancels the logical deadline')
 
+-- RuleSendSpec installs a global hooksecurefunc stub. NativeInboxSpec runs without Compose and expects the
+-- standalone environment (no hooksecurefunc); restore that before chaining it in the same Lua state.
+local ruleSendHooks=hooksecurefunc; hooksecurefunc=nil
 dofile('YiboMail/_NonRelease/Tests/NativeInboxSpec.lua')
+hooksecurefunc=ruleSendHooks
 addon=YiboMail
 local native=addon.NativeUI
 timers={};C_Timer={After=function(delay,callback) timers[#timers+1]={delay=delay,run=callback} end}

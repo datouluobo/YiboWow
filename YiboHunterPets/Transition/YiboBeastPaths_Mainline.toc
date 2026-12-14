@@ -1,0 +1,13 @@
+## Interface: 120105
+## Title: |cff20e070[Yibo]|r YiboHunterPets - Hunter Pet Almanac (Settings Transfer)
+## Title-zhCN: |cff20e070[Yibo]|r YiboHunterPets - 猎宠图志（存档交接）
+## Title-zhTW: |cff20e070[Yibo]|r YiboHunterPets - 獵寵圖誌（存檔交接）
+## Notes: Settings transfer (formerly Beast Paths).
+## Notes-zhCN: 存档交接（原 Beast Paths）。
+## Notes-zhTW: 存檔交接（原 Beast Paths）。
+## Version: 2.0.0
+## SavedVariables: YiboBeastPathsDB, YiboBeastPathsDebugDB
+## X-Yibo-Transition-Target: Retail
+## X-Yibo-Transition-For: YiboHunterPets
+
+Bridge.lua

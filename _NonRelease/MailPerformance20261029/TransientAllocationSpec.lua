@@ -76,7 +76,10 @@ end
 
 addon.FEATURES.account = false
 local normalizations,normalize=0,addon.Recipients.Normalize
-function addon.Recipients:Normalize(...) normalizations=normalizations+1; return normalize(self,...) end
+-- Own-character directory addresses use the shared address rule (1.6.0/0.5.0); only receipt parsing counts.
+local directoryDepth,characterAddress=0,addon.Recipients.CharacterAddress
+function addon.Recipients:CharacterAddress(...) directoryDepth=directoryDepth+1; local address=characterAddress(self,...); directoryDepth=directoryDepth-1; return address end
+function addon.Recipients:Normalize(...) if directoryDepth==0 then normalizations=normalizations+1 end; return normalize(self,...) end
 -- Real transfer consumer executes on each publication, as Vault does.
 if arg[3]=='consumer' then
     api.Events:Register('transfer-consumer',function() assert(#api:GetTransfers('A').records==0) end)

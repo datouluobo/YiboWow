@@ -15,3 +15,4 @@ tmp/
 /_NonRelease/YQB-MultiTarget/**/*.zip
 /_NonRelease/YQB-MultiTarget/**/YiboCore/
 /_NonRelease/YQB-MultiTarget/**/YiboQuestBlocker/
+.alma-snapshots

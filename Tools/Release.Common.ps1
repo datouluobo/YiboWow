@@ -197,6 +197,12 @@ function Get-YiboTransitionRoots {
         if ($version -ne $Profile.Version) { throw "Transition TOC version '$version' does not match package version '$($Profile.Version)': $rootName" }
         $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
         $entries = @([pscustomobject]@{ Relative = $targetDefinition.LoadToc; Source = $tocPath; Content = $null; ArchiveRoot = $rootName })
+        if ($targetDefinition.IncludeSourceToc) {
+            $suffix = if ($Profile.Target -eq 'Retail') { 'Mainline' } else { $Profile.Target }
+            $sourceName = [IO.Path]::GetFileName($tocPath)
+            if ($sourceName -cne "${rootName}_$suffix.toc") { throw "Invalid transition TOC for retained target selection: $sourceName" }
+            $entries += [pscustomobject]@{ Relative = $sourceName; Source = $tocPath; Content = $null; ArchiveRoot = $rootName }
+        }
         foreach ($line in ($tocText -split '\r?\n')) {
             $relative = $line.Trim().Replace('\', '/')
             if (-not $relative -or $relative.StartsWith('#')) { continue }
@@ -207,7 +213,7 @@ function Get-YiboTransitionRoots {
             $source = Resolve-YiboSourceFile $Profile.Root (Join-Path $tocDirectory $relative)
             $entries += [pscustomobject]@{ Relative = $relative; Source = $source; Content = $null; ArchiveRoot = $rootName }
         }
-        if ($entries.Count -lt 2) { throw "Transition TOC loads nothing: $rootName" }
+        if ($seen.Count -eq 0) { throw "Transition TOC loads nothing: $rootName" }
         [pscustomobject]@{
             Root = $rootName; SourceToc = $tocRelative; SourceDirectory = $tocDirectory.Replace('\', '/')
             LoadToc = $targetDefinition.LoadToc; Version = $version; Interfaces = $interfaces; Entries = $entries
@@ -267,8 +273,15 @@ function Get-YiboLegacyIndexedVersion {
 function Get-YiboPackagedAddonVersions {
     param([string]$WorkspaceRoot, $Profile)
     $versions = [ordered]@{}
+    $transitionOnly = @{}
+    foreach ($addon in $Profile.Config.Addons.Values) {
+        if (-not $addon.ContainsKey('TransitionRoots')) { continue }
+        foreach ($root in $addon.TransitionRoots.Keys) {
+            if ($addon.TransitionRoots[$root].Targets.ContainsKey($Profile.Target)) { $transitionOnly[$root] = $true }
+        }
+    }
     foreach ($directory in (Get-ChildItem -LiteralPath $WorkspaceRoot -Directory -Filter 'Yibo*' | Sort-Object Name)) {
-        if ($directory.Name -eq 'YiboCore') { continue }
+        if ($directory.Name -eq 'YiboCore' -or $transitionOnly.ContainsKey($directory.Name)) { continue }
         if ($Profile.Config.ContainsKey('LegacyBundles') -and $Profile.Config.LegacyBundles.ContainsKey($directory.Name)) {
             $version = Get-YiboLegacyIndexedVersion $directory.FullName $Profile.Config.LegacyBundles[$directory.Name] $Profile.Target
             if ($null -ne $version) { $versions[$directory.Name] = $version }

@@ -15,8 +15,13 @@ for _, target in ipairs({ 'Mists', 'Forever', 'Retail' }) do
             assert(not view._pages.settings.lastError)
         end
         local function Input(key)
-            for _, row in ipairs(view.frame.instances.settings.rows) do
-                if row.controlType == 'input' and row.label:GetText() == core:Text(key) then return row.input end
+            -- settings-workbench:2: archive filters are rows of the 排序与过滤 table.
+            local pageID = key == 'CORE.TABLE_LEVEL_FILTER' and 'characters:page' or 'characters:preview'
+            for attempt = 1, 2 do
+                for _, row in ipairs(view.frame.instances.settings.rows) do
+                    if row.controlType == 'order-row' and row.shown ~= false and row.pageID == pageID then return row.input end
+                end
+                if view.settingsTargetPageID ~= 'ordering' or view.activePageID ~= 'settings' then Open() end
             end
             error('missing input: ' .. key)
         end
@@ -60,7 +65,8 @@ for _, target in ipairs({ 'Mists', 'Forever', 'Retail' }) do
         view.frame:Hide()
         assert(view:ShowPreview('characters', env.Minimap))
         local archive = view.frame.instances.characters
-        local settingsLabel = core:Text('CORE.CHARACTERS_SORTING')
+        -- settings-workbench:2: level filters live on 排序与过滤.
+        local settingsLabel = core:Text('SETTINGS.NAV_ORDERING')
         assert(archive.emptyMessage:IsShown() and not archive.listHeader:IsShown() and not archive.scroll:IsShown())
         assert(archive.emptyMessage:GetText() == core:Text('CORE.ARCHIVE_EMPTY_LEVEL',
             core:Text('CORE.HOVER_LEVEL_FILTER'), '>=60', settingsLabel))
@@ -83,6 +89,46 @@ for _, target in ipairs({ 'Mists', 'Forever', 'Retail' }) do
         assert(archive.emptyMessage:GetText() == core:Text('CORE.ARCHIVE_EMPTY_FILTERED', settingsLabel))
         view._pages.characters.Refresh(archive, { characters = {}, preview = true })
         assert(archive.emptyMessage:GetText() == core:Text('CORE.ARCHIVE_EMPTY_NO_DATA'))
+        -- Session filters on the archive toolbar (not in settings).
+        view:HidePreview()
+        assert(helpers.SetArchiveLevelFilter('page', ''))
+        view:Toggle('characters'); flush()
+        local toolbar = archive.toolbar
+        assert(toolbar and toolbar:IsShown() and toolbar.hidden:IsShown(), 'archive toolbar is shown on the page')
+        assert(toolbar.hidden.label:GetText() == core:Text('SETTINGS.ARCHIVE_FILTER_HIDDEN'))
+        local filters = helpers.ArchiveSettings().filters
+        -- Default page filter includes hidden characters.
+        assert(filters.page.includeHidden == true and toolbar.hidden:GetChecked())
+        assert(archive.rows[1]:IsShown(), 'hidden current character still listed while include hidden is on')
+        toolbar.hidden:Fire('OnClick'); flush()
+        assert(filters.page.includeHidden == false and not toolbar.hidden:GetChecked())
+        assert(archive.emptyMessage:IsShown() and archive.emptyMessage:GetText() == core:Text('CORE.ARCHIVE_EMPTY_TOOLBAR'),
+            'empty result points to the toolbar, not to settings')
+        assert(not archive.emptyMessage:GetText():find(core:Text('CORE.CHARACTERS_SORTING'), 1, true))
+        assert(toolbar:IsShown(), 'toolbar stays visible on an empty result so the filter can be undone')
+        toolbar.hidden:Fire('OnClick'); flush()
+        assert(filters.page.includeHidden == true and archive.rows[1]:IsShown())
+        toolbar.profile.onValueChanged('missing', { value = 'missing' }); flush()
+        assert(helpers.ArchiveSettings().filters.page.profile == 'missing' and toolbar.profile:GetValue() == 'missing')
+        -- Closing the window resets session filters; level filters persist.
+        assert(helpers.SetArchiveLevelFilter('page', '>=1'))
+        view.frame:Hide(); view:Toggle('characters'); flush()
+        filters = helpers.ArchiveSettings().filters
+        assert(filters.page.profile == 'all' and filters.page.includeHidden == true and filters.page.levelExpr == '>=1',
+            'session filters reset on close; level filter is an account preference')
+        assert(toolbar.profile:GetValue() == 'all')
+        helpers.Settings().hiddenCharacters[env.TEST_GUID] = nil
+        -- Settings no longer render archive profile / hidden controls anywhere.
+        for _, section in ipairs({ 'general', 'window', 'roster', 'ordering', 'entries', 'fields', 'bar' }) do
+            view:ShowSettings(section); flush()
+            for _, row in ipairs(view.frame.instances.settings.rows) do
+                if row:IsShown() and row.label and row.label.GetText then
+                    local text = row.label:GetText() or ''
+                    assert(text ~= core:Text('CORE.TABLE_FILTER') and text ~= core:Text('CORE.INCLUDE_HIDDEN_CHARACTERS_IN_TABLE_FILTER'),
+                        'archive session filter rendered in settings: ' .. section)
+                end
+            end
+        end
         print('PASS archive level settings: ' .. target .. '/' .. language)
     end
 end

@@ -12,7 +12,7 @@ for _, target in ipairs({ 'Mists', 'Retail', 'Forever' }) do
         local host = env.CreateFrame('Frame', nil, env.UIParent); host:SetSize(900, 650)
         local settings = view._pages.settings
         settings.Create(host); host.scroll:SetSize(880, 550)
-        local targets = { 'general', 'core', 'bar', 'display', 'sorting' }
+        local targets = { 'general', 'window', 'roster', 'ordering', 'entries', 'fields', 'bar', 'core', 'display', 'sorting' }
         local function Cycle()
             for _, id in ipairs(targets) do
                 view.settingsTargetPageID = id
@@ -73,7 +73,9 @@ for _, target in ipairs({ 'Mists', 'Retail', 'Forever' }) do
             assert(visible == (profile == 'all' and 30 or 15), 'profile filtering must retain the same admission semantics')
         end
         archiveSettings.filters.page.profile = 'all'
-        archiveSettings.filters.page.levelExpr = '>=20'
+        -- Level expressions are account preferences (saved through the
+        -- setter); profile/includeHidden stay session filters.
+        assert(view._internal.SetArchiveLevelFilter('page', '>=20'))
         archiveSettings.filters.page.includeHidden = false
         view:GetSettings().hiddenCharacters['Offline-20'] = true
         archive.Refresh(archiveHost, context); flush()

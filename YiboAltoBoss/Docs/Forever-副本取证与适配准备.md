@@ -6,7 +6,7 @@
 
 **取证工具代码完成、离线通过，正式 Forever 业务仍待真实样本。** 新增独立非发布探针 `YiboAltoBossForeverProbe 0.1.0`；可在集中测试的一次正常副本过程中取得进入、首领事件、原生锁定、保存恢复证据。它不构成 AltoBoss Forever 版本、目标包或正式兼容声明。现有 MoP 2.8.3 运行文件、加载链与 SavedVariables 没有因本轮准备而改变。
 
-现有 `_NonRelease/YiboForeverProbe/Samples/2026-10-18-build70374-baseline.json` 和 `2026-10-19-build70374-followup.json` 只证实 `GetNumSavedInstances`、`GetSavedInstanceInfo`、`C_RaidLocks.IsEncounterComplete` 函数存在。相应[首轮审查](../../_NonRelease/YiboForeverProbe/Samples/2026-10-18-build70374-首轮审查.md)明确锁定尚未进入业务验证；[复测审查](../../_NonRelease/YiboForeverProbe/Samples/2026-10-19-build70374-复测审查.md)仍把锁定和重置列为后续。没有正向副本锁定、首领变化、真实重置、不同角色／规则集样本，不能据接口名或 MoP 数据建立正式业务。
+现有 `_NonRelease/YiboForeverProbe/Samples/2026-10-18-build70374-baseline.json` 和 `2026-10-19-build70374-followup.json` 只证实 `GetNumSavedInstances`、`GetSavedInstanceInfo`、`C_RaidLocks.IsEncounterComplete` 函数存在。相应首轮审查（`../../_NonRelease/YiboForeverProbe/Samples/2026-10-18-build70374-首轮审查.md`，原件不在当前工作树）明确锁定尚未进入业务验证；复测审查（`../../_NonRelease/YiboForeverProbe/Samples/2026-10-19-build70374-复测审查.md`，原件不在当前工作树）仍把锁定和重置列为后续。没有正向副本锁定、首领变化、真实重置、不同角色／规则集样本，不能据接口名或 MoP 数据建立正式业务。
 
 ## 已完成的具体准备
 
@@ -16,7 +16,7 @@
 - 明确每次最多 64 条锁定、每条 64 个首领、合计 512 个首领读取；候选参数位置在报告标注待核实。没有 API 位置正向证据前不把该读取模型写成已验证契约。
 - 已写出 B0—B6 集中测试顺序、原生对照、`/reload` 与完整退出恢复条件；后续自然重置与不同角色／规则集另验。
 
-完整步骤与数据边界见[探针说明](../../_NonRelease/YiboAltoBossForeverProbe/README.md)。客户端联接状态由本轮集中测试安排记录，不因源码存在推定已安装或已加载。
+完整步骤与数据边界见[探针说明 (探针 TOC)](../../_NonRelease/YiboAltoBossForeverProbe/YiboAltoBossForeverProbe.toc)。客户端联接状态由本轮集中测试安排记录，不因源码存在推定已安装或已加载。
 
 ## 样本到位后的最小实现边界
 

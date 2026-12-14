@@ -2,6 +2,7 @@
 local scans, states=0,0
 local colors=setmetatable({}, {__index=function() return {1,1,1,1} end})
 YiboCore={UITheme={Colors=colors,Table={groupHeight=1,headerHeight=1,rowHeight=1},GetCharacterMatrixColumnWidth=function() return 80 end},Locale={Get=function(_,_,key) return key end}}
+dofile('YiboAltoBoss/_NonRelease/Tests/LoadThemeTokens.lua')(YiboCore.UITheme)
 local cols={}; for i=1,12 do cols[i]={realm='Realm',phaseKey='p'..i,displayId=tostring(i)} end
 YAB={GetPhaseColumns=function() scans=scans+1; return cols end,GetBossPhaseState=function(_,column) states=states+1; return {observedAt=1000,phaseDisplayId=column.displayId} end,GetServerTimestamp=function() return 1000 end,GetCurrentRealm=function() return 'Realm' end}
 dofile('YiboAltoBoss/Mists/AccountPage.lua')

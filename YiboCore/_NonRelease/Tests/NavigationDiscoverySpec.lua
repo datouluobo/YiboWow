@@ -48,3 +48,5 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     end
 end
 print("PASS navigation discovery: " .. count .. " checks")
+
+

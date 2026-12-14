@@ -313,6 +313,7 @@ function Integration:Initialize()
         end,
         text = "[Yibo] " .. addonTitle,
         icon = "Interface\\AddOns\\YiboAltoBoss\\Media\\YiboAltoBossIcon",
+        defaultChannels = { minimap = false, broker = false, builtinBar = false },
     })
     if not entry and entryError then return nil, entryError end
     if YAB.PlannedTargets then

@@ -8,7 +8,7 @@
 
 Core 负责角色目录、账号窗口、入口生命周期，以及身份、经济、声望、专业、装备、地点和专精等中性角色事实。业务插件继续拥有任务、Boss、收藏、路线等业务规则与所有业务 SavedVariables。
 
-业务页面继续通过 `AccountView:RegisterPage()` 注册，独立入口继续通过 `Entry:RegisterBusinessEntry()` 注册；这两个 API 的签名未变。不要因为升级 v5 而搬迁业务数据库，也不要向 `YiboCoreDB` 写入业务快照。
+业务页面继续通过 `AccountView:RegisterPage()` 注册，独立入口继续通过 `Entry:RegisterBusinessEntry()` 注册；这两个 API 的签名未变。有账号页面的插件必须注册入口，并按 AGENTS.md「统一入口与账号视图」显式声明 `defaultChannels = { minimap = false, broker = false, builtinBar = false }`，三个通道默认全关，由玩家自行开启（见 [入口三通道](API-v13-入口三通道与内置条.md)）。不要因为升级 v5 而搬迁业务数据库，也不要向 `YiboCoreDB` 写入业务快照。
 
 ## 2. 最小注册方式
 

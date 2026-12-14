@@ -57,13 +57,13 @@ Core.Print = function() end
 local characters = { { id = "C", name = "星河", realm = "测试" }, { id = "D", name = "暮光", realm = "测试" },
     { id = "F", name = "云帆", realm = "测试" }, { id = "U", name = "未知", realm = "测试" } }
 local currentID = "C"
-Core.Characters = {
-    GetAll = function() return Core.Defaults:Copy(characters) end,
-    GetAllCached = function() return Core.Defaults:Copy(characters) end,
-    GetCurrent = function() for _, c in ipairs(characters) do if c.id == currentID then return Core.Defaults:Copy(c) end end end,
-    Get = function(_, id) for _, c in ipairs(characters) do if c.id == id then return Core.Defaults:Copy(c) end end end,
-    FormatName = function(_, c) return c and c.name end,
-}
+-- Real Core character naming (FormatName/DisplayName/...); only the data
+-- accessors are replaced with the fixture roster.
+dofile("YiboCore/Data/Characters.lua")
+Core.Characters.GetAll = function() return Core.Defaults:Copy(characters) end
+Core.Characters.GetAllCached = function() return Core.Defaults:Copy(characters) end
+Core.Characters.GetCurrent = function() for _, c in ipairs(characters) do if c.id == currentID then return Core.Defaults:Copy(c) end end end
+Core.Characters.Get = function(_, id) for _, c in ipairs(characters) do if c.id == id then return Core.Defaults:Copy(c) end end end
 local domains = {
     C = { state = "known", data = { primaryProfessions = { { id = 197, skillLevel = 600, name = "裁缝" } } } },
     D = { state = "known", data = { primaryProfessions = { { id = 197, skillLevel = 600, name = "裁缝" } } } },
@@ -393,7 +393,12 @@ local filteredCount, filteredCandidates = Hub.AccountPage:Stats(filteredRows)
 Equal(filteredCount, 1, "filtered account total remains unique")
 Equal(filteredCandidates, 1)
 Hub.db.settings.sourceFilter = "all"
-local start, finish, page, pagesCount = Hub.AccountPage:Slice(pageRows, 1, 180)
+-- Viewport sized from the live theme to fit exactly two row slots (one
+-- section bar + one task), so the assertion tracks Theme geometry changes.
+local sliceTheme = Core.UITheme
+local twoSlotHeight = 4 * sliceTheme.Table.rowHeight + sliceTheme.Table.headerHeight
+    + sliceTheme.Geometry.mainInset + sliceTheme.Space.xs * 2
+local start, finish, page, pagesCount = Hub.AccountPage:Slice(pageRows, 1, twoSlotHeight)
 Equal(pagesCount > 1, true, "small viewport paginates")
 Equal(finish - start + 1, 1, "height budget limits visible tasks")
 local ui = Frame(); ui:SetSize(1040, 420)

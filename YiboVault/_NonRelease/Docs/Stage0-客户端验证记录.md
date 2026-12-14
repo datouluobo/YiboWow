@@ -4,7 +4,7 @@
 >
 > 当前状态：`客户端验证进行中`。背包、银行、公会银行全页队列、本人 AH 主动查询及邮件边界已取得目标客户端样本；仍需完成下列边界场景后评审。
 
-客户端采样使用仓库内的 [YiboStage0Probe](../../../_NonRelease/YiboStage0Probe/README.md)。诊断结果写入独立 SavedVariables，不进入 Vault 正式缓存。
+客户端采样使用仓库内的 YiboStage0Probe（`../../../_NonRelease/YiboStage0Probe/README.md`，原件不在当前工作树）。诊断结果写入独立 SavedVariables，不进入 Vault 正式缓存。
 
 ## 1. 已由仓库确认
 

@@ -220,5 +220,6 @@ function YAB.RegisterForeverPages()
     return Core.Entry:RegisterBusinessEntry(addonName, {
         id = "yab", brokerName = addonName, pageID = customID, resolvePageID = YAB.GetAccountBusinessPageID,
         text = "[Yibo] " .. Text("FOREVER.TITLE"), icon = icon,
+        defaultChannels = { minimap = false, broker = false, builtinBar = false },
     })
 end

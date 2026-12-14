@@ -1,5 +1,5 @@
 local addonName, P = ...
-local VERSION, PAGE_SIZE, MAX_SAMPLES, MAX_LIST = "0.1.0", 100, 18, 4096
+local VERSION, PAGE_SIZE, MAX_SAMPLES, MAX_LIST = "0.1.1", 100, 18, 4096
 local db, session, inWorld, reportWindow
 local function pack(...) return { n = select("#", ...), ... } end
 local function restricted(value)
@@ -118,6 +118,32 @@ local function mount(id)
         extra = read("C_MountJournal.GetMountInfoExtraByID", id),
         collectionScope = "unverified; values are raw tuple positions, not an account collection claim" }
 end
+local function value(result, index)
+    if not result or result.status ~= "returned_unverified" then return "<" .. tostring(result and result.status) .. ">" end
+    local item = result.values[index]
+    if item == nil then return "<nil>" end
+    return item
+end
+-- Counts only a really returned plain string with visible characters; the
+-- "<nil>"/"<restricted>"/"<error>" markers never count.
+local function visibleText(row, field)
+    return row.extraStatus == "returned_unverified" and row.types[field] == "string"
+        and type(row[field]) == "string" and string.find(row[field], "%S") ~= nil
+end
+-- Compact source evidence row: info fields 1/2/6/11 and extra fields 2/3 by
+-- position (retail order: name, spellID, ..., sourceType at 6, ..., isCollected
+-- at 11; extra: creatureDisplayInfoID, description, source, ...). Positions
+-- are recorded with their observed types; semantics remain unverified.
+local function mountSource(id)
+    local info = read("C_MountJournal.GetMountInfoByID", id)
+    local extra = read("C_MountJournal.GetMountInfoExtraByID", id)
+    return { mountID = id, name = value(info, 1), spellID = value(info, 2), sourceType = value(info, 6),
+        isCollected = value(info, 11), description = value(extra, 2), source = value(extra, 3),
+        infoStatus = info.status, extraStatus = extra.status,
+        types = { name = info.types and info.types[1], spellID = info.types and info.types[2],
+            sourceType = info.types and info.types[6], isCollected = info.types and info.types[11],
+            description = extra.types and extra.types[2], source = extra.types and extra.types[3] } }
+end
 local professionReads = {
     "C_TradeSkillUI.IsTradeSkillReady", "C_TradeSkillUI.IsTradeSkillLinked", "C_TradeSkillUI.IsTradeSkillGuild",
     "C_TradeSkillUI.IsTradeSkillGuildMember", "C_TradeSkillUI.IsNPCCrafting", "C_TradeSkillUI.GetBaseProfessionInfo",
@@ -145,6 +171,22 @@ local function capture(kind, number)
         local list; list, s.listShape = ids(s.calls.mountIDs)
         s.observedIDCount, s.pageSize = #list, PAGE_SIZE
         for i = (number - 1) * PAGE_SIZE + 1, math.min(number * PAGE_SIZE, #list) do s.rows[#s.rows + 1] = mount(list[i]) end
+    elseif kind == "mountsources" then
+        -- Single unpaged sample: one compact row per journal ID.
+        s.calls.mountIDs = read("C_MountJournal.GetMountIDs")
+        s.calls.mountCount = read("C_MountJournal.GetNumMounts")
+        local list; list, s.listShape = ids(s.calls.mountIDs)
+        s.observedIDCount = #list
+        s.calls.mountIDs = { status = s.calls.mountIDs.status, n = s.calls.mountIDs.n, idsInRows = true }
+        local withSource, withDescription = 0, 0
+        for i = 1, #list do
+            local row = mountSource(list[i])
+            if visibleText(row, "source") then withSource = withSource + 1 end
+            if visibleText(row, "description") then withDescription = withDescription + 1 end
+            s.rows[#s.rows + 1] = row
+        end
+        s.sourceSummary = { mounts = #s.rows, withSource = withSource, withDescription = withDescription,
+            semantics = "non-empty = plain string with visible characters; correctness requires native tooltip comparison" }
     elseif kind == "cooldown" or kind == "recipe" then
         for _, path in ipairs(professionReads) do s.calls[path] = read(path) end
         s.ownership = "raw window flags retained; not interpreted as current-character learning evidence"
@@ -249,6 +291,11 @@ SlashCmdList.YIBOPROGRESSFOREVERPROBE = function(message)
         local value = argument == "" and (command == "mounts" or command == "cooldown") and 1 or tonumber(argument)
         if not positive(value) then say("invalid"); return end
         capture(command, value)
+    elseif command == "mountsources" then
+        local s = capture("mountsources", 1)
+        if s and s.sourceSummary then
+            say("sources_summary", s.sourceSummary.mounts, s.sourceSummary.withSource, s.sourceSummary.withDescription)
+        end
     else say("help") end
 end
 P.capture, P.reportText = capture, reportText

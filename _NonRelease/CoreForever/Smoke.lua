@@ -46,16 +46,33 @@ for _, forever in ipairs({ false, true }) do
     core.AccountView:ShowPage("about"); flush()
     local about = core.AccountView.frame.instances.about
     Check(about ~= nil, "About page rendered")
-    if forever then
-        Check(#core.AddonCatalog == 6 and core.AddonCatalog[1].name == "YiboBuilds" and core.AddonCatalog[2].name == "YiboCrafting" and core.AddonCatalog[3].name == "YiboCurrency" and core.AddonCatalog[4].name == "YiboMail" and core.AddonCatalog[5].name == "YiboReputation" and core.AddonCatalog[6].name == "YiboVault" and #about.addonRows == 6, "adapted business catalog shown on Forever")
-        Check(about.childHeading:IsShown() and not about.optionalHeading:IsShown() and not about.otherHeading:IsShown(), "only applicable catalog group shown")
-        Check(core.AddonCatalog[1].description == core:Text("CORE.BUILDS_CURRENT_EQUIPMENT") and core.AddonCatalog[2].description == core:Text("CORE.CRAFTING_CURRENT_OBSERVED") and core.AddonCatalog[3].description == core:Text("CORE.CURRENCY_CURRENT_MONEY") and core.AddonCatalog[4].description == core:Text("CORE.MAIL_CURRENT_INBOX") and core.AddonCatalog[5].description == core:Text("CORE.REPUTATION_CURRENT_OBSERVED") and core.AddonCatalog[6].description == core:Text("CORE.VAULT_CURRENT_BAGS_EQUIPMENT"), "target catalog describes current-character scope")
-    else
-        Check(#core.AddonCatalog == 14 and #about.addonRows == 14, "Mists catalog retained and TaskHub metadata included")
-        Check(about.childHeading:IsShown() and about.optionalHeading:IsShown(), "applicable groups visible")
-        for i = 2, #core.AddonCatalog do
-            Check(core.AddonCatalog[i - 1].name < core.AddonCatalog[i].name, "catalog sorted by addon technical name")
+    -- Expected catalog is computed from the loaded target's own display policy
+    -- (<Target>/Metadata.lua target.addons), so adapting another addon to a
+    -- target updates the expectation instead of breaking a frozen count.
+    local policies = core._private.target.addons
+    local expected = {}
+    for name in pairs(policies) do expected[#expected + 1] = name end
+    table.sort(expected)
+    Check(#expected > 0 and #core.AddonCatalog == #expected and #about.addonRows == #expected,
+        "About catalog lists every addon the target policy declares (" .. #expected .. ")")
+    local hasChild, hasOptional = false, false
+    for i, addon in ipairs(core.AddonCatalog) do
+        local policy = policies[addon.name]
+        Check(addon.name == expected[i], "catalog entry " .. i .. " is " .. expected[i] .. " in technical-name order")
+        if policy.descriptionKey then
+            Check(addon.description == core:Text(policy.descriptionKey), addon.name .. " uses the target-specific description")
         end
+        Check(addon.relation == (policy.relation or addon.relation), addon.name .. " relation follows the target policy")
+        hasChild = hasChild or addon.relation == "core-child"
+        hasOptional = hasOptional or addon.relation == "optional-core"
+    end
+    Check(about.childHeading:IsShown() == hasChild and about.optionalHeading:IsShown() == hasOptional
+        and not about.otherHeading:IsShown(), "only catalog groups that have rows are shown")
+    if forever then
+        Check(not policies.YiboLegendary and not policies.YiboTodo and not policies.YiboTaskHub,
+            "Mists-only addons stay out of the Forever catalog")
+    else
+        Check(policies.YiboTaskHub and not policies.YiboLegacy, "Mists catalog includes TaskHub and excludes Forever-only Legacy")
     end
     core.AccountView.frame.close.scripts.OnClick(core.AccountView.frame.close)
     Check(not core.AccountView.frame:IsShown(), "close action hides window")

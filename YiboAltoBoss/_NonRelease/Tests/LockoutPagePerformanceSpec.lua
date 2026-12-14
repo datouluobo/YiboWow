@@ -11,10 +11,12 @@ local theme={Colors=colors,Font={body=1},Space={lg=2,xs=1},Table={headerHeight=2
  ApplyPixelBackdrop=function(_,f) return f end,ApplyPixelRule=function(_,t) return t end,GetPixelSize=function(_,_,n) return n or 1 end,
  SetPixelAnchor=function(_,r,fn) if fn then fn() end end,
  CreatePixelBorder=function(_,f,o) rawset(f,'pixelSides',o.sides); return {SetColor=function() end,SetShown=function() end,SetSides=function() end} end}
+dofile("YiboAltoBoss/_NonRelease/Tests/LoadThemeTokens.lua")(theme)
 YiboCore={UITheme=theme,Locale={Get=function(_,_,key) return key end},AccountView={GetScrollSurfaceWidth=function() return 2000 end,GetColumnPage=function(_,_,_,columns) return columns,{} end,UpdateColumnPager=function() end}}
 local keys,columns,defs={},{},{}
 for i=1,20 do keys[i]='C'..i end
-for i=1,10 do columns[i]={instanceID=i,name='Instance'..i,difficultyID=1}; defs[i]={kind='instance',id='instance:'..i,mapID=i} end
+-- Catalog entries always carry difficulties (TargetCatalogRuntime); the page matches the column's difficulty.
+for i=1,10 do columns[i]={instanceID=i,name='Instance'..i,difficultyID=1}; defs[i]={kind='instance',id='instance:'..i,mapID=i,difficulties={{id=columns[i].difficultyID}}} end
 for i=11,100 do defs[i]={kind='instance',id='instance:'..i,mapID=i,metadata={encounters={1,2,3,4,5,6,7,8,9,10}}} end
 local function copy(x) if type(x)~='table' then return x end local r={}; for k,v in pairs(x) do r[k]=copy(v) end; return r end
 YAB={GetAccountCharacterKeys=function() return keys end,GetLockoutColumns=function() return columns end,

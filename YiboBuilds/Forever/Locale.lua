@@ -161,7 +161,7 @@ Core.Locale:Register("YiboBuilds", "en", {
     ["FOREVER.HIDE_TALENTS"] = "Hide Talents",
     ["FOREVER.OPEN_TALENTS"] = "Open Talents to view the full tree.",
     ["FOREVER.SLOT_CHANGED"] = "The equipment recorded in this slot changed.",
-    ["FOREVER.TITLE"] = "Character builds",
+    ["FOREVER.TITLE"] = "Character Builds",
     ["FOREVER.CURRENT"] = "Current character",
     ["FOREVER.CHARACTERS"] = "Characters",
     ["FOREVER.REFRESH"] = "Refresh",

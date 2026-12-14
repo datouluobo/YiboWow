@@ -5,7 +5,7 @@
 - 正式包：`Builds/YiboCurrency-forever-v0.1.0-curseforge.zip`。
 - SHA256：`f184ea6a5380deb20b428f0c7faeaed12b3dea03ebcae1b34193eda441a517e8`；源码/配置摘要：`2502cf1db2c5d5e19331987d1876336ef46f2ff12c3fcd9911ebfe2bbf869a03`。
 - Forever 1.60.1、Interface16001、最低 Core API13；配套已发布的 Core Forever0.2.1。渠道上传时选择对应 Forever 版本，本次无上传。
-- [发行说明](../../YiboCurrency/Docs/Forever-v0.1.0-发布说明.md)。
+- 发行说明（`../../YiboCurrency/Docs/Forever-v0.1.0-发布说明.md`，原件不在当前工作树）。
 
 实机证据：既有原生金额对照与自然获得3银更新通过。11月6日退出前插件/背包同屏5银39铜；完整退出后独立库539铜落盘，重登未点刷新即显示对应金额，无报错。登录自动重采，重登显示与落盘分开记录；另以退出存档的脱敏字段在解包环境中验证539铜可在原生扫描前恢复。复用MoP正常且未反馈异常的共用行为。
 

@@ -18,4 +18,7 @@ local reads = box.reads
 fire("MAIL_CLOSED"); flush()
 visible = true; flush()
 assert(box.reads == reads and not mail.Scanner.open, "close cancels any delayed inbox read")
-print("Forever account visibility: 3 checks passed")
+local summary = assert(mail.AccountPage:GetSummary(assert(core.Characters:GetCurrent())))
+assert(summary._statusStale and summary.status == e.date("%m-%d %H:%M", observed),
+    "the closed mailbox shows a plain observation time")
+print("Forever account visibility: 4 checks passed")

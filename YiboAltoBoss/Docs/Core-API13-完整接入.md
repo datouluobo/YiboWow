@@ -6,7 +6,7 @@
 
 2026-11-21 MoP 客户端联接：用户要求将 `D:\Program\World of Warcraft\_classic_\Interface\AddOns\YiboAltoBoss` 由已安装的 2.8.7 玩家包（60 文件，单一默认 TOC）替换为指向 `D:\Development\YiboWow\YiboAltoBoss` 的 Junction。原目录完整移至 `D:\Program\World of Warcraft\_classic_\YiboAddOnBackups\YiboAltoBoss-2.8.7-package-20261121`，未删除；替换时 WowClassic 正在运行，须 `/reload` 或重启后生效。源码目录含默认提示 TOC 与 `_Mists`／`_Forever` 目标清单，首次加载需确认实际选中 `_Mists`。
 
-2026-10-29矩阵分配修复：本次SetStatus目标绑定改用所有者TargetCatalog的bossKey索引，避免逐单元格通过Core.Defaults:Copy复制全部副本／难度目录；对外Query副本、Core服务隔离和BusinessItemActions绑定保持。CAP-004／007／008／009接入边界、API13与能力最低要求不变，无并行本地回退。72项适用回归及统一构建校验通过，用户192.7 MB截图回收后Core12.4 MB／关窗12.2 MB属于修复前实机基线；新字节峰值和交互待验。详见[截图与分配记录](../../Docs/Core-高占用截图与Boss矩阵临时分配-2026-10-29.md)。
+2026-10-29矩阵分配修复：本次SetStatus目标绑定改用所有者TargetCatalog的bossKey索引，避免逐单元格通过Core.Defaults:Copy复制全部副本／难度目录；对外Query副本、Core服务隔离和BusinessItemActions绑定保持。CAP-004／007／008／009接入边界、API13与能力最低要求不变，无并行本地回退。72项适用回归及统一构建校验通过，用户192.7 MB截图回收后Core12.4 MB／关窗12.2 MB属于修复前实机基线；新字节峰值和交互待验。详见[截图与分配记录](../../Docs/Core-性能排查合并记录-2026-10-29.md#首领矩阵临时分配)。
 
 日期：2026-10-14。实施分支：main。基线：Core1.12.2 / API13。状态：适用运行代码已迁入，已有回归与初始化检查通过；实际中英文客户端验收待完成，台账按部分接入记录。发布版本：AltoBoss2.7.0 / Core1.12.3（2026-10-15）；真实客户端验收状态按下文保留。
 

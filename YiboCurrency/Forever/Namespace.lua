@@ -1,7 +1,12 @@
 local Addon = { NAME = "YiboCurrency", VERSION = "0.2.4", PAGE_ID = "currency" }
 _G.YiboCurrency = Addon
 Addon.Frame = CreateFrame("Frame")
-function Addon:T(key, ...) return _G.YiboCore.Locale:Get(self.NAME, key, ...) end
+function Addon:T(key, ...)
+    -- Shared files resolve labels at load time; without Core Locale, Bootstrap reports the upgrade instead of a Lua error.
+    local core = _G.YiboCore
+    if core and core.Locale and type(core.Locale.Get) == "function" then return core.Locale:Get(self.NAME, key, ...) end
+    return "[" .. self.NAME .. ":" .. key .. "]"
+end
 function Addon:Print(message)
     if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff20e070[Yibo] YiboCurrency:|r " .. tostring(message)) end
 end

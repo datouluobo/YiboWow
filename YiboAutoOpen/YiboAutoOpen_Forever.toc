@@ -1,7 +1,8 @@
 ## Interface: 16001
 ## Title: |cff20e070[Yibo]|r YiboAutoOpen - Auto Open
+## Group: YiboCore
 ## Title-zhCN: |cff20e070[Yibo]|r YiboAutoOpen - 自动开包
-## Title-zhTW: |cff20e070[Yibo]|r YiboAutoOpen - 自动开包
+## Title-zhTW: |cff20e070[Yibo]|r YiboAutoOpen - 自動開包
 ## Notes: 安全地自动开启账号目录中的容器物品。
 ## Author: YiboSoft
 ## Version: 0.1.5

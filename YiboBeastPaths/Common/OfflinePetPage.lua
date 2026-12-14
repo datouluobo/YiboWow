@@ -119,7 +119,7 @@ function Page.New(core, root, target, renderer, text, invalidateCapture)
         end
         if not self.entryRegistered then
             local entry, err = core.Entry:RegisterBusinessEntry(owner, {
-                id = "ybp-offline-pets", pageID = pageID, text = text("OFFLINE_TITLE"), icon = icon,
+                id = "ybp-offline-pets", pageID = pageID, text = text("TITLE"), icon = icon,
                 defaultChannels = { minimap = false, broker = false, builtinBar = false },
             })
             if not entry then

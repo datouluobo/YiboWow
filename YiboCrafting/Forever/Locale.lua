@@ -85,7 +85,7 @@ Core.Locale:Register("YiboCrafting", "en", {
     ["FOREVER.EXALTED"] = "Exalted",
     ["FOREVER.REPORT_TITLE"] = "Recipe diagnostics (Ctrl+C to copy)",
     ["FOREVER.REPORT_CLOSE"] = "Close",
-    ["FOREVER.TITLE"] = "Profession crafting",
+    ["FOREVER.TITLE"] = "Profession Crafting",
     ["FOREVER.CURRENT"] = "Current character",
     ["FOREVER.REFRESH"] = "Refresh",
     ["FOREVER.PROFESSION"] = "Profession",

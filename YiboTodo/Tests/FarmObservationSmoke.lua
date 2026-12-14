@@ -33,6 +33,8 @@ Addon.Core = {
     Characters = {
         GetCurrent = function() return { id = "farm-character" } end,
         GetAll = function() return { { id = "farm-character" } } end,
+        -- Core character-directory cache read used by Model/Snapshot.
+        GetAllCached = function(self, ...) return self.GetAll(self, ...) end,
     },
     DataDomains = { Get = function() return nil end },
 }

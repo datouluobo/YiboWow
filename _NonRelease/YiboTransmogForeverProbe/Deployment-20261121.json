@@ -1,14 +1,16 @@
 {
-  "Date": "2026-11-22",
+  "Date": "2026-12-10",
   "Source": "D:\\Development\\YiboWow\\_NonRelease\\YiboTransmogForeverProbe",
   "Install": "D:\\Program\\World of Warcraft Forever\\World of Warcraft\\_forever_\\Interface\\AddOns\\YiboTransmogForeverProbe",
   "LinkType": "Junction",
   "Target": "D:\\Development\\YiboWow\\_NonRelease\\YiboTransmogForeverProbe",
-  "Version": "0.1.2",
+  "Version": "0.1.3",
   "Command": "/ytf",
   "Interface": 16001,
-  "SHA256": "D22E3B3184A3099000F9CACD41B8DAEC87F940F22CD65E355A0ED1C82A5FCCE5",
-  "Scope": "Read-only transmog collection, source, set, quest reward, bag item and display-state observations for YiboTransmog evidence; GetQuestReward post-hook records the chosen index only; no setters, no business store writes",
-  "OfflineCheck": "0.1.0/0.1.1 mocks as before. 0.1.2: luac -p; real saved store (12 samples) accepted, quest-complete without item rewards not sampled",
-  "ClientRun": "0.1.1 on build 70959 2026-11-21: T0, T3 (samples 1-9). 0.1.1 on build 71037 2026-11-22: T1, T2, extra T3 (samples 34-45). 0.1.2 not run yet"
+  "ClientBuild": "1.60.1.71346 (.build.info, 2026-12-10)",
+  "SHA256": "7776454412D8072F7189725C1FECD937159BA0D89BF98BFF9092C943AB9BF071",
+  "Scope": "Read-only transmog collection, source, set, quest reward, bag item and display-state observations for YiboTransmog evidence; 0.1.3 adds /ytf class (T6 per-class count visibility and account-level algorithm timing, one category per frame); GetQuestReward post-hook records the chosen index only; no setters, no business store writes",
+  "OfflineCheck": "0.1.0/0.1.1 mocks as before. 0.1.2: luac -p; real saved store (12 samples) accepted. 0.1.3: luac -p; mock run of /ytf class (all categories, single category, busy guard, report lines)",
+  "ClientRun": "0.1.1 on build 70959 2026-11-21: T0, T3 (samples 1-9). 0.1.1 on build 71037 2026-11-22: T1, T2, extra T3 (samples 34-45). 0.1.2 not run. 0.1.3 on build 71346 2026-12-10: T6 (samples 48 druid 27, 49 paladin 8; summaries pasted by user)",
+  "History": "2026-11-21 first junction; disconnected 2026-11-25 (Docs/非发布探针索引.md); relinked 2026-12-10 for T6 while the client was running, so a full client restart is required before the probe is listed"
 }

@@ -1,5 +1,7 @@
 ## Interface: 50504, 16001
-## Title: |cff20e070[Yibo]|r YiboAutoOpen
+## Title: |cff20e070[Yibo]|r YiboAutoOpen - Auto Open
+## Title-zhCN: |cff20e070[Yibo]|r YiboAutoOpen - 自动开包
+## Title-zhTW: |cff20e070[Yibo]|r YiboAutoOpen - 自動開包
 ## Notes: Install the matching client package.
 ## Version: 1.2.6
 Common\TocHint.lua

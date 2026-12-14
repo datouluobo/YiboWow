@@ -14,15 +14,24 @@ for _, target in ipairs({ 'Mists', 'Retail', 'Forever' }) do
     print(target .. ': paged dropdown open renders=' .. renders)
     if not baseline then assert(renders == 1) end
     assert(dropdown.menuPage == 3 and dropdown.menu.buttons[1].option.value == 21)
+    local fullPageHeight = dropdown.menu:GetHeight()
     local chosen
     dropdown:SetOnValueChanged(function(value) chosen = value end)
     dropdown.menu.buttons[5]:Fire('OnClick')
     assert(chosen == 25 and dropdown.value == 25 and not dropdown.menu:IsShown())
     local short = {}; for i = 1, 21 do short[i] = options[i] end
     dropdown:SetOptions(short); dropdown:SetValue(21)
-    dropdown.GetBottom = function() return 100 end
+    -- Room below = exactly the rendered page's own height plus the anchor gap and screen
+    -- margin read from the Theme dropdown OnClick source, measured at positioning time,
+    -- so the menu fits below only if it positions with the partial page's own height.
+    local themeSource = assert(io.open('YiboCore/UI/Theme.lua')):read('*a')
+    local gap, margin = themeSource:match('opensAbove = self%.GetBottom and self:GetBottom%(%) and %(self:GetBottom%(%) %- (%d+) %- self%.menu:GetHeight%(%)%) < (%d+)')
+    gap, margin = assert(tonumber(gap), 'dropdown gap read from source'), assert(tonumber(margin), 'dropdown margin read from source')
+    local roomFor
+    dropdown.GetBottom = function() roomFor = dropdown.menu:GetHeight(); return gap + margin + roomFor end
     dropdown:Fire('OnClick')
     assert(dropdown.menuPage == 3 and dropdown.menu.buttons[1].option.value == 21)
+    assert(roomFor and roomFor < fullPageHeight, 'final page renders shorter than a full page before positioning')
     assert(dropdown.menu.points[1][1] == 'TOPLEFT', 'partial final page uses its own height for positioning')
     assert(dropdown.menu.buttons[1]:GetFrameLevel() == dropdown.menu:GetFrameLevel() + 1)
     local states, checks, count = {}, {}, 0

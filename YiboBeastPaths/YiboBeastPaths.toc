@@ -1,5 +1,7 @@
 ## Interface: 120105, 50504
-## Title: |cff20e070[Yibo]|r YiboBeastPaths
+## Title: |cff20e070[Yibo]|r YiboBeastPaths - Beast Paths
+## Title-zhCN: |cff20e070[Yibo]|r YiboBeastPaths - 隐兽寻踪
+## Title-zhTW: |cff20e070[Yibo]|r YiboBeastPaths - 隱獸尋蹤
 ## Version: 1.11.0
 ## X-Yibo-Target: Hint
 Common\TocHint.lua

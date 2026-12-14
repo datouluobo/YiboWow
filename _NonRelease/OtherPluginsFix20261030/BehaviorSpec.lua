@@ -22,6 +22,8 @@ do
         HasCapability=function(_,name) return name~=missing end,IsInitialized=function() return ready end,
         Locale={Get=function(_,owner,key) return key end},
         AccountView={RegisterPage=function() end,GetScrollSurfaceWidth=function() end},
+        -- Legendary 2.3.0 gates initialization on the pixel-line contract (CHANGELOG).
+        UITheme={ApplyPixelRule=function(_,line) return line end},
         Entry={RegisterBusinessEntry=function() end},LevelFilter={Validate=function() end},
         RegisterAddon=function() registrations=registrations+1; return true end}
     e.YiboCore=c; e.load('YiboCore/Data/Characters.lua'); c.Characters.GetCurrentID=function() return 'A' end
@@ -124,6 +126,7 @@ do
             local v=entries[id]; if not v or v.pending then return end
             return 'Mount',v.spell,nil,nil,nil,nil,nil,v.faction~=nil,v.faction,nil,v.owned
         end}
+    e.load('YiboMounts/Mists/Target.lua','YiboMounts',ns)
     e.load('YiboMounts/Mists/CollectionState.lua','YiboMounts',ns)
     local s=ns.CollectionState;local r={ids={mountJournalID=1}}
     Check(s:Get(r,123)==false and scans==1,'stale catalog ID resolved through real spell')

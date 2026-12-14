@@ -22,6 +22,11 @@ end
 for _, forever in ipairs({false,true}) do
     local name = forever and "YiboCoreForeverDB" or "YiboCoreDB"
     local target = forever and "Forever" or "Mists"
+    -- Current schema and the target's running version come from source/TOC, not frozen values.
+    local function ReadFile(path) local f = assert(io.open(path)); local s = f:read("*a"); f:close(); return s end
+    local currentSchema = tonumber(ReadFile("YiboCore/Data/Migrations.lua"):match("Migrations%.CURRENT_SCHEMA = (%d+)"))
+    local targetVersion = ReadFile("YiboCore/YiboCore_" .. target .. ".toc"):match("## Version: ([%d%.]+)")
+    Check(currentSchema and targetVersion, "current schema and target version read from source")
     for _, schema in ipairs({0,4,11}) do
         local saved = { schemaVersion = schema, marker = { custom = "keep" },
             settings = { language = "en", accountView = { characterSort = schema < 5 and "seen" or {},
@@ -32,7 +37,7 @@ for _, forever in ipairs({false,true}) do
         event("ADDON_LOADED"); event("ADDON_LOADED"); event("PLAYER_LOGIN"); flush()
         Check(c:IsInitialized() and seen.ready == 1, "startup publishes once")
         Check(e[name] == saved and c.db == saved, "original root table identity preserved")
-        Check(saved.schemaVersion == 11 and saved.marker.custom == "keep", "migrate and preserve extension data")
+        Check(saved.schemaVersion == currentSchema and saved.marker.custom == "keep", "migrate and preserve extension data")
         Check(saved.characters.byID.Offline.name == "Offline" and saved.settings.accountView.hiddenCharacters.Offline, "offline roster and settings preserved")
         Check(saved.clientScope.target == target and saved.clientScope.projectID == (forever and 18 or 19), "target stamp")
         local pending = #e.TEST_TIMERS
@@ -40,7 +45,7 @@ for _, forever in ipairs({false,true}) do
         load("YiboCore/Runtime/Lifecycle.lua")
         Check(c._private.lifecycleFrame == frame, "lifecycle repeat load reuses frame")
         load("YiboCore/Bootstrap.lua")
-        Check(c:IsInitialized() and c.VERSION==(forever and "0.2.0" or "1.12.9"),"bootstrap repeat load preserves readiness and target version")
+        Check(c:IsInitialized() and c.VERSION==targetVersion,"bootstrap repeat load preserves readiness and target version")
         for i=1,5 do Check(c:Initialize(), "direct initialization is idempotent") end
         Check(seen.ready == 1 and #e.TEST_TIMERS == pending, "no duplicate notification or work")
         Check(c._private.eventRegistration.BANKFRAME_OPENED == (not forever and true or nil), "target owns bank subscriptions")

@@ -1,0 +1,1476 @@
+{
+  "schemaVersion": 2,
+  "package": "Yibo-Addon-Suite",
+  "title": "Yibo Addon Suite - Account QoL Addons",
+  "target": "Forever",
+  "slug": "forever",
+  "version": "1.0.1",
+  "supportedTargets": [
+    "Forever"
+  ],
+  "sourceSHA256": "c853759e975708a1f45272c1672b7ffdfe9bfd16d5211174cad9d5ec8e5bd7f1",
+  "buildTimeUTC": "2026-12-01T06:17:18.6338237Z",
+  "uploadState": "not-uploaded",
+  "clientAcceptance": "not-established-by-packaging",
+  "curseForgeConcurrentManagement": "unverified-not-supported",
+  "components": [
+    {
+      "addon": "YiboAltoBoss",
+      "version": "0.3.1",
+      "sourceToc": "YiboAltoBoss.toc",
+      "interface": "16001",
+      "requiredDependencies": [
+        "YiboCore"
+      ],
+      "optionalDependencies": [],
+      "minimumCoreAPI": 14,
+      "sourceSHA256": "0673b195f7b15afbb309d588a3e1c906f60c19e05412338ebc4a13136596f02c",
+      "componentPackage": "YiboAltoBoss-forever-v0.3.1-curseforge.zip",
+      "componentPackageSHA256": "23464e4f588c5ac7346f4f5daf366fef3092219cc7b2d161381580bfa4b582c1"
+    },
+    {
+      "addon": "YiboAutoOpen",
+      "version": "0.1.3",
+      "sourceToc": "YiboAutoOpen.toc",
+      "interface": "16001",
+      "requiredDependencies": [
+        "YiboCore"
+      ],
+      "optionalDependencies": [],
+      "minimumCoreAPI": 13,
+      "sourceSHA256": "397579d883c1d538805c2f9fca8b7ff20a3652ab3f1e6b7de99150a969971acf",
+      "componentPackage": "YiboAutoOpen-forever-v0.1.3-curseforge.zip",
+      "componentPackageSHA256": "c1e3864d154611631cc03f355aebc65e2edf7f157a15e24f086d2fba6aa87f7f"
+    },
+    {
+      "addon": "YiboBuilds",
+      "version": "0.3.3",
+      "sourceToc": "YiboBuilds.toc",
+      "interface": "16001",
+      "requiredDependencies": [
+        "YiboCore"
+      ],
+      "optionalDependencies": [],
+      "minimumCoreAPI": 14,
+      "sourceSHA256": "09cbab839b4649f034c0550f242eb1e0a7e79de941788bb1d044bcd7984d0e40",
+      "componentPackage": "YiboBuilds-forever-v0.3.3-curseforge.zip",
+      "componentPackageSHA256": "a6affa7d6ea7cc3a247ddce4aa10a04e5a5d1a10a5c24e714da53e2c5d1e5774"
+    },
+    {
+      "addon": "YiboCore",
+      "version": "0.5.0",
+      "sourceToc": "YiboCore.toc",
+      "interface": "16001",
+      "requiredDependencies": [],
+      "optionalDependencies": [
+        "LibDataBroker-1.1"
+      ],
+      "minimumCoreAPI": null,
+      "sourceSHA256": "f979767d95f2579cbeb8052a8824b9c911b4362cca56c15406e8b94a8053b206",
+      "componentPackage": "YiboCore-forever-v0.5.0-api14-curseforge.zip",
+      "componentPackageSHA256": "d9818d20785d4ece5e0de414fdb8f6d17135840ad158e0d26a4ee150b33554ca"
+    },
+    {
+      "addon": "YiboCrafting",
+      "version": "0.3.1",
+      "sourceToc": "YiboCrafting.toc",
+      "interface": "16001",
+      "requiredDependencies": [
+        "YiboCore"
+      ],
+      "optionalDependencies": [],
+      "minimumCoreAPI": 14,
+      "sourceSHA256": "6105f1b6b6ef948698668014d168c0e684db729446939da2ccf756e9125031ca",
+      "componentPackage": "YiboCrafting-forever-v0.3.1-curseforge.zip",
+      "componentPackageSHA256": "89cc110dacdb0ccd6bb9255161df41f2ec43c2a73f3cb4fea7f71208bdde700a"
+    },
+    {
+      "addon": "YiboCurrency",
+      "version": "0.2.2",
+      "sourceToc": "YiboCurrency.toc",
+      "interface": "16001",
+      "requiredDependencies": [
+        "YiboCore"
+      ],
+      "optionalDependencies": [],
+      "minimumCoreAPI": 13,
+      "sourceSHA256": "af7cc332dec7af1a0e499650211192df4a257645b0b91300ac8ce1077ec1a75b",
+      "componentPackage": "YiboCurrency-forever-v0.2.2-curseforge.zip",
+      "componentPackageSHA256": "b368e1de0c54f86c72a2eeb4672e6c2953d7d880776ff113fd0a65d7536e23e1"
+    },
+    {
+      "addon": "YiboMail",
+      "version": "0.4.1-api1",
+      "sourceToc": "YiboMail.toc",
+      "interface": "16001",
+      "requiredDependencies": [
+        "YiboCore"
+      ],
+      "optionalDependencies": [],
+      "minimumCoreAPI": 14,
+      "sourceSHA256": "d2c68defe009cd49b11550c82e857de29305033001687d3b0662eed0b95e5a4d",
+      "componentPackage": "YiboMail-forever-v0.4.1-api1-curseforge.zip",
+      "componentPackageSHA256": "937facbef46892478595f3a0f65875051892bdeebcca69a6319e03e219a3b64f"
+    },
+    {
+      "addon": "YiboQuestBlocker",
+      "version": "0.2.1",
+      "sourceToc": "YiboQuestBlocker.toc",
+      "interface": "16001",
+      "requiredDependencies": [
+        "YiboCore"
+      ],
+      "optionalDependencies": [],
+      "minimumCoreAPI": 14,
+      "sourceSHA256": "6d7753d5472f373fe8498f56cee70534eaae3dda0cb9c38699e771ab48261b30",
+      "componentPackage": "YiboQuestBlocker-forever-v0.2.1-curseforge.zip",
+      "componentPackageSHA256": "4c5d2e3bb0e8da13ac93b9907b9b932ac9d7c1d0491e02c446b6c25282e23020"
+    },
+    {
+      "addon": "YiboReputation",
+      "version": "0.3.3",
+      "sourceToc": "YiboReputation.toc",
+      "interface": "16001",
+      "requiredDependencies": [
+        "YiboCore"
+      ],
+      "optionalDependencies": [],
+      "minimumCoreAPI": 14,
+      "sourceSHA256": "85c93b9fb0b746759034f6eb0ddb7f12f97916a022de386e9e6ca5d1f66f4957",
+      "componentPackage": "YiboReputation-forever-v0.3.3-curseforge.zip",
+      "componentPackageSHA256": "4bddfc11dde491745e67ff4367fac038a7bbb03cefbf8643c3fad6ec434ab8bd"
+    },
+    {
+      "addon": "YiboVault",
+      "version": "0.9.1-api1",
+      "sourceToc": "YiboVault.toc",
+      "interface": "16001",
+      "requiredDependencies": [
+        "YiboCore"
+      ],
+      "optionalDependencies": [],
+      "minimumCoreAPI": 14,
+      "sourceSHA256": "efbd848c684c18a5950d1934c72bfd45b0ed185a688fa2054954d8e558b647f0",
+      "componentPackage": "YiboVault-forever-v0.9.1-api1-curseforge.zip",
+      "componentPackageSHA256": "211034526d9b3a30e23770be6b2462419ef4c26e5f36eb9751469cd6062cf91d"
+    }
+  ],
+  "componentFiles": [
+    {
+      "path": "YiboAltoBoss/Common/CustomTargets.lua",
+      "sha256": "63ae0988b81c5056387e285362ac1fe900b4d7a64d12592a4975efc994177287"
+    },
+    {
+      "path": "YiboAltoBoss/Common/CustomTargetSettings.lua",
+      "sha256": "4b55ca8dfa400c4ebeb8ad3994e886f94f46807eb1472ae534eae25c8861360d"
+    },
+    {
+      "path": "YiboAltoBoss/Common/InstanceProgress.lua",
+      "sha256": "b0126da9de1a655070c553e48bfac2543a541aa294eca6f90606f2ce6304b50c"
+    },
+    {
+      "path": "YiboAltoBoss/Common/Locale.lua",
+      "sha256": "1bf7eba5e5dd57b5cd3a75b5ee3227a1c87641f5c8eb6ca3e97c272dd1f46737"
+    },
+    {
+      "path": "YiboAltoBoss/Common/LockoutLocale.lua",
+      "sha256": "ab0b498256269689ac3ad114181969fc8cdb6e93f1b291a1a7538c5be3e30eeb"
+    },
+    {
+      "path": "YiboAltoBoss/Common/LockoutsPage.lua",
+      "sha256": "9088fb9625b95f51629a0feb214795c7e750d70b7830436be5dab311ad227be7"
+    },
+    {
+      "path": "YiboAltoBoss/Common/Startup.lua",
+      "sha256": "e6f43b2f8a86939dd161f547877e79079ee647aa3e6aae0f58bfdb3f937e66dd"
+    },
+    {
+      "path": "YiboAltoBoss/Forever/Bootstrap.lua",
+      "sha256": "22831bd99dc7097cb0fd2af96b51abb1db92f6107b3a797f7542e95ff96c8099"
+    },
+    {
+      "path": "YiboAltoBoss/Forever/DungeonCatalog.lua",
+      "sha256": "efcc3759f601b0814907f1eb19eb4c5e2ef6d36b9bd64ab486d7a8b631812302"
+    },
+    {
+      "path": "YiboAltoBoss/Forever/InstanceRuns.lua",
+      "sha256": "d7f6cd9691ed974c9a5f8c53fac4296b6615b9a21a1c320492c16887cdbee9a5"
+    },
+    {
+      "path": "YiboAltoBoss/Forever/Locale.lua",
+      "sha256": "8d288a370a2085b8a5d109d8e930a30c11d84cab1149f8ef1c117dfdb92c42a9"
+    },
+    {
+      "path": "YiboAltoBoss/Forever/Pages.lua",
+      "sha256": "d6f19c1443a21e44aacdacd3d66607c598bc4656aeff30b7a008c5420943790c"
+    },
+    {
+      "path": "YiboAltoBoss/Forever/Store.lua",
+      "sha256": "ea12511b5ed2857abb828fb8bbe7ce5affdccd60d4fb6cbd59e8a32e1141c9d8"
+    },
+    {
+      "path": "YiboAltoBoss/Forever/Target.lua",
+      "sha256": "537acb82b2fa002c5c6c8defbc728ae539e76fcf595852850162de8af0d57eae"
+    },
+    {
+      "path": "YiboAltoBoss/Media/YiboAltoBossIcon-1024.tga",
+      "sha256": "5695b424f8ce9e782e0a7d3495f2d7b531a2bba96a0bedc7b906948a43bb0d3a"
+    },
+    {
+      "path": "YiboAltoBoss/Media/YiboAltoBossIcon-128.tga",
+      "sha256": "eb31abed44196b10cf14297f4b6f667403f7889716a23278922876b946e47025"
+    },
+    {
+      "path": "YiboAltoBoss/Media/YiboAltoBossIcon-16.tga",
+      "sha256": "791056578ea9d720688113090946d95ef7c48db1cd3400b2912018fcc680b2de"
+    },
+    {
+      "path": "YiboAltoBoss/Media/YiboAltoBossIcon-32.tga",
+      "sha256": "c52c9edcd8a7d8998a2bf5602db6e443c059a3ab2f2a9de6bac19f121d82af97"
+    },
+    {
+      "path": "YiboAltoBoss/Media/YiboAltoBossIcon-512.tga",
+      "sha256": "0f5255f1b484cde9060186fcbe1bbe6f8cd94b932ab57e0e66abbcfb2ed1fec6"
+    },
+    {
+      "path": "YiboAltoBoss/Media/YiboAltoBossIcon-64.tga",
+      "sha256": "d2ef40a1200965abdbc172541d49753fdd115295705db7a936a7c3b97a071d4d"
+    },
+    {
+      "path": "YiboAltoBoss/Media/YiboAltoBossIcon.tga",
+      "sha256": "d2ef40a1200965abdbc172541d49753fdd115295705db7a936a7c3b97a071d4d"
+    },
+    {
+      "path": "YiboAltoBoss/Media/YiboAltoBossLogo.tga",
+      "sha256": "0f5255f1b484cde9060186fcbe1bbe6f8cd94b932ab57e0e66abbcfb2ed1fec6"
+    },
+    {
+      "path": "YiboAltoBoss/YiboAltoBoss.toc",
+      "sha256": "b3867d552c2ee92a879ead507a878c032e4f4dd2ee49569ee5951b0999137a24"
+    },
+    {
+      "path": "YiboAltoBoss/YiboReleaseManifest.json",
+      "sha256": "9e1d738b9d1ce2614150815d52f1bc1abda52a33bc92b0a3d17e3408cdf2e3f5"
+    },
+    {
+      "path": "YiboAutoOpen/BagAdapter.lua",
+      "sha256": "0693b0c98dfcfdcebde3564948689c6b5c8629f38a90f67d2306bc4e21d01d4d"
+    },
+    {
+      "path": "YiboAutoOpen/BindConfirmAssist.lua",
+      "sha256": "ab470b57defa7804e588fbceffda015b3d77aa0733c9482a41663cb0b24e1b87"
+    },
+    {
+      "path": "YiboAutoOpen/Bootstrap.lua",
+      "sha256": "4662b158b0742638d24726a7f23cd43583e1c5c84af2c825cf38c4331127ef30"
+    },
+    {
+      "path": "YiboAutoOpen/Catalog.lua",
+      "sha256": "645383c6cc8d8732b1639c63f6f5f8e89b067a4307c50c236a574491342c2530"
+    },
+    {
+      "path": "YiboAutoOpen/Commands.lua",
+      "sha256": "eda7c301bbe4cd003f454c5cae0a4006d63b13de83e50a44aff98e0e431e5dd5"
+    },
+    {
+      "path": "YiboAutoOpen/CoreIntegration.lua",
+      "sha256": "ddc0bb108a027fdffa0c67488873346d1e4638fe62a51d0b161a7a4f13b6092a"
+    },
+    {
+      "path": "YiboAutoOpen/Database.lua",
+      "sha256": "33490c91e049f3c26f8393c10ff2fa6f8101ec8046ea590f38627d6b96097ec6"
+    },
+    {
+      "path": "YiboAutoOpen/Defaults.lua",
+      "sha256": "9639bd33aec64d633602b4e81292e8469e329bd8d9f1cd84063974aad93736ea"
+    },
+    {
+      "path": "YiboAutoOpen/Forever/Target.lua",
+      "sha256": "f02f6fcc329309e067d0a089420c3978f165a9fad6eecd9c57756bb61ed444ba"
+    },
+    {
+      "path": "YiboAutoOpen/ItemResolver.lua",
+      "sha256": "e95bc00e813e84880e720f3217bf71f2b839e52f4c25ac23a692fac0007e3d55"
+    },
+    {
+      "path": "YiboAutoOpen/Locale.lua",
+      "sha256": "8d65c5dec2e2bf21db069de194f80ddc795fa4caf4aaf6259cba2501f5945663"
+    },
+    {
+      "path": "YiboAutoOpen/Media/YiboAutoOpenIcon-1024.tga",
+      "sha256": "ea29f95043091b581a925f0d3fdae8918cefdfaa411dad450e80fb2951ea0682"
+    },
+    {
+      "path": "YiboAutoOpen/Media/YiboAutoOpenIcon-128.tga",
+      "sha256": "e3bf83220b0431235e322ae617cc5e60cf6083dbdbb19b09cc830152b1820f92"
+    },
+    {
+      "path": "YiboAutoOpen/Media/YiboAutoOpenIcon-16.tga",
+      "sha256": "5da1b545c35387656eed85ae3be8e9bede6ebe1d7c605cd483e52216c3d639b6"
+    },
+    {
+      "path": "YiboAutoOpen/Media/YiboAutoOpenIcon-32.tga",
+      "sha256": "d05e8aa4944fd6944d8c3ac52d0ca08bcd688fa826abb517f0c751b5a60613e2"
+    },
+    {
+      "path": "YiboAutoOpen/Media/YiboAutoOpenIcon-512.tga",
+      "sha256": "ec9481750a4185370b6bd6fc1e70ee5e71d43e294895a3605adc3d5810014072"
+    },
+    {
+      "path": "YiboAutoOpen/Media/YiboAutoOpenIcon-64.tga",
+      "sha256": "f892340b71bb15d20945c6cd51988653defa6f1e11e8395ff66d19e16c47ca14"
+    },
+    {
+      "path": "YiboAutoOpen/Media/YiboAutoOpenIcon.tga",
+      "sha256": "f892340b71bb15d20945c6cd51988653defa6f1e11e8395ff66d19e16c47ca14"
+    },
+    {
+      "path": "YiboAutoOpen/Media/YiboAutoOpenLogo.tga",
+      "sha256": "ec9481750a4185370b6bd6fc1e70ee5e71d43e294895a3605adc3d5810014072"
+    },
+    {
+      "path": "YiboAutoOpen/Queue.lua",
+      "sha256": "0e06195ff2a8385462e34bed57b4447f6f9bd3546506a929ac6cbaf1ad58365c"
+    },
+    {
+      "path": "YiboAutoOpen/Safety.lua",
+      "sha256": "28fd8ea75534005e2bc37c333f28a29748e8fbfa7d62405acd6d4100adf6b9e9"
+    },
+    {
+      "path": "YiboAutoOpen/Settings.lua",
+      "sha256": "bb692f7a74df1f8e8864d7a6f2e54dea088e32abe4010160cb822aa32570dc2a"
+    },
+    {
+      "path": "YiboAutoOpen/YiboAutoOpen.toc",
+      "sha256": "7a9be1b199b3746f1f91f35e8180f8a48dc3a333e217aa1da2a6280d34b759c2"
+    },
+    {
+      "path": "YiboAutoOpen/YiboReleaseManifest.json",
+      "sha256": "4c5525fc5749f21499658378bcf1c388c4507c7a50fbf68234ed47f0c94d9308"
+    },
+    {
+      "path": "YiboBuilds/Common/EquipmentView.lua",
+      "sha256": "fa6560ece81e3eb4d2841a863650ae81eb5836c5f4aefd8acb7c6b6b0de77585"
+    },
+    {
+      "path": "YiboBuilds/Forever/AccountPage.lua",
+      "sha256": "c788313ece0463b0ee0dc000d46c032fff0a01a0313bd6a19f1247519f10a878"
+    },
+    {
+      "path": "YiboBuilds/Forever/Bootstrap.lua",
+      "sha256": "fc04c8b6b6622053b7a1e910def5f087f775be2609cfc3f81abe1be9dd50aaa1"
+    },
+    {
+      "path": "YiboBuilds/Forever/Data/ArmorKits.lua",
+      "sha256": "4dae3336ac4c870a9327a924173eb41810c724d2d9867ed4d4fc4ce67ad25ebf"
+    },
+    {
+      "path": "YiboBuilds/Forever/Enhancements.lua",
+      "sha256": "9c2d658fa09e3f374ee1c59e7045e8e6e038c0332cbf37028393fac798aca5c9"
+    },
+    {
+      "path": "YiboBuilds/Forever/Locale.lua",
+      "sha256": "ac05f9a9ec487dde2465c2682308b1bae005ff3b6d4dfac4cb2c01307b11630f"
+    },
+    {
+      "path": "YiboBuilds/Forever/Namespace.lua",
+      "sha256": "33ad2d882bc2862bc3b819a15035221a59dba77f465bc75862b52206d6ab7ab4"
+    },
+    {
+      "path": "YiboBuilds/Forever/Scanner.lua",
+      "sha256": "a06def6a6328ca9570188d284e4ebc2b9f1a3e9dc62efffc6ca02003f5067ed2"
+    },
+    {
+      "path": "YiboBuilds/Forever/Store.lua",
+      "sha256": "83f985d6dd28fc2f737779c37a7eb7f026f85ab6e6fb0d442df27e4972e16a1a"
+    },
+    {
+      "path": "YiboBuilds/Forever/Talents.lua",
+      "sha256": "e073befa1077e2f785bc3d73e259069bb0c28f51942709d98676611e9e135c67"
+    },
+    {
+      "path": "YiboBuilds/Forever/TalentTree.lua",
+      "sha256": "96bf8fe4341af909c99a3a25c0d169355039d27d8bd0e297b14c6977e8090fc6"
+    },
+    {
+      "path": "YiboBuilds/Media/YiboBuildsIcon-1024.tga",
+      "sha256": "0f08c443d2eab3baaa1e676d72272a32635a4e56419d4374107f433c90067145"
+    },
+    {
+      "path": "YiboBuilds/Media/YiboBuildsIcon-128.tga",
+      "sha256": "29133efc848f8c4dd19e2b9bad7d169191d9326729deea8ad5ec432ab6d15f95"
+    },
+    {
+      "path": "YiboBuilds/Media/YiboBuildsIcon-16.tga",
+      "sha256": "639604873b68d778be0c9f874fcbf52bad934ccffc934686140af2d33854d8a9"
+    },
+    {
+      "path": "YiboBuilds/Media/YiboBuildsIcon-32.tga",
+      "sha256": "5606adf7a05b4399df70e078ced7535e78032aa6639a8573087f0f514f8dabb8"
+    },
+    {
+      "path": "YiboBuilds/Media/YiboBuildsIcon-512.tga",
+      "sha256": "182001a6ec7b5dba54a4d6bf296a1375022c683b02c893e23e7549914025f78d"
+    },
+    {
+      "path": "YiboBuilds/Media/YiboBuildsIcon-64.tga",
+      "sha256": "291b7b7cd9517fb4fb074513a0d8a99158e84d51e28e7ec906a7b14bc9a6c974"
+    },
+    {
+      "path": "YiboBuilds/Media/YiboBuildsIcon.tga",
+      "sha256": "291b7b7cd9517fb4fb074513a0d8a99158e84d51e28e7ec906a7b14bc9a6c974"
+    },
+    {
+      "path": "YiboBuilds/Media/YiboBuildsLogo.tga",
+      "sha256": "182001a6ec7b5dba54a4d6bf296a1375022c683b02c893e23e7549914025f78d"
+    },
+    {
+      "path": "YiboBuilds/Media/YiboBuildsSocketBases.tga",
+      "sha256": "2c2ce5b0502c77e2fe64e45500b106172fd23b4cc04a8e166cf8f4d3148b976a"
+    },
+    {
+      "path": "YiboBuilds/YiboBuilds.toc",
+      "sha256": "ff09113e2ef1395f3f8e7d2c46c44f4dabf2bc206f92399048e57b77c2be1783"
+    },
+    {
+      "path": "YiboBuilds/YiboReleaseManifest.json",
+      "sha256": "656f6f03737d48f4e561a3fd4bb5a72ae79f435f08752aa1cbb4f712121948bc"
+    },
+    {
+      "path": "YiboCore/Bootstrap.lua",
+      "sha256": "9995b5b44801b5f58571825bbda808a2ce9488cad7c52a26d0bee1ba593b1bff"
+    },
+    {
+      "path": "YiboCore/Common/ClientReaders.lua",
+      "sha256": "8d7a501d40746bfeaf7e50c3161cfd61fa4afb354471bc5cdf13c6d02117515c"
+    },
+    {
+      "path": "YiboCore/Common/ClientSurface.lua",
+      "sha256": "e56180291fc21a235dabf96149373f828213ce621e3a1aca7beafb49270cb11a"
+    },
+    {
+      "path": "YiboCore/Common/ProfessionDomain.lua",
+      "sha256": "31d59961fa7a956899f66aba05d05f44f82a9a3aca2117328eecc5fac4582a91"
+    },
+    {
+      "path": "YiboCore/Data/AddonCatalog.lua",
+      "sha256": "8cc2e21c36e447ed0dc2dad4c84fac0a7363e831b75f26dc420ef526220f7052"
+    },
+    {
+      "path": "YiboCore/Data/CharacterCleanup.lua",
+      "sha256": "88752798afcc09e05282f78d51660563b7810369af834ccdf8989ffcb9c2d078"
+    },
+    {
+      "path": "YiboCore/Data/Characters.lua",
+      "sha256": "289d3c94ff040fb3c6c64afb765a27c8de8a977439f58e9262eddfe29db36735"
+    },
+    {
+      "path": "YiboCore/Data/Database.lua",
+      "sha256": "f9196d9ce321f30a0c4d04bc9d81ed524d186f08565d9ff0ee26717714b01ca4"
+    },
+    {
+      "path": "YiboCore/Data/Domains/Identity.lua",
+      "sha256": "1fa3eff439cb0cbd6685abc75c663354d92c472425ec5335ca96c24d8c555714"
+    },
+    {
+      "path": "YiboCore/Data/Domains/Location.lua",
+      "sha256": "4631f043ca18c3c08f362d4ef01a904756c541943740c077bcdb2aea99272acc"
+    },
+    {
+      "path": "YiboCore/Data/DomainStore.lua",
+      "sha256": "514afd9bd9b2ccf18a7822cb7de276e2707cfa6cb2c13414f8ddd516eb79abbb"
+    },
+    {
+      "path": "YiboCore/Data/Fields/CharacterArchive.lua",
+      "sha256": "a626c522715105fcf56ef10d5e47f8a4c369c2dc40fe9ff8dd295491859a307c"
+    },
+    {
+      "path": "YiboCore/Data/Migrations.lua",
+      "sha256": "f43c2cc25531a4a79ee27cb0d72f2937b6f615df4fd762cc3201b099e44bac54"
+    },
+    {
+      "path": "YiboCore/Data/PackagedAddonVersions.lua",
+      "sha256": "736be466b97b901ec1482f45221e58870b6830064105de63ede80e80c55ac2af"
+    },
+    {
+      "path": "YiboCore/Data/Profile.lua",
+      "sha256": "560b1489ce07ea2fd29d02365d30c97b04211e8595c74605f207cd7653f405fa"
+    },
+    {
+      "path": "YiboCore/Data/Validation.lua",
+      "sha256": "ab83d70710f854f56059f25a7783da5d09773f75a3559145dd0ae4e02424aa67"
+    },
+    {
+      "path": "YiboCore/Forever/Client.lua",
+      "sha256": "0910abf0c7bab27c56840aeaadd5b26a781c3aeb9cf3aef85a4720d84508827a"
+    },
+    {
+      "path": "YiboCore/Forever/Equipment.lua",
+      "sha256": "2605b87682f4d02410b82d97e2753d59843d87b5529d061d043e319bb5d0018a"
+    },
+    {
+      "path": "YiboCore/Forever/Fields.lua",
+      "sha256": "c917802e8a3118ddafe4371524e42a8fff6c88d7af9e29b9e717cbabadf02c3a"
+    },
+    {
+      "path": "YiboCore/Forever/Metadata.lua",
+      "sha256": "3f16f0e98c274b81b86f8488a86f041b81ca97be9ab61546a69377a6f224104d"
+    },
+    {
+      "path": "YiboCore/Forever/Professions.lua",
+      "sha256": "d23e9cff1a924e1a1d33af5e84c876943afb94564092b44a05092facb3b7a782"
+    },
+    {
+      "path": "YiboCore/Forever/Surface.lua",
+      "sha256": "c7a9deec38306f2cd50473e7fdf3cfb9f81f0115e785bd61110ffe660151d8a8"
+    },
+    {
+      "path": "YiboCore/Forever/Target.lua",
+      "sha256": "8b7dd80a9dfa4b49ad6cceefa80360bc0a02d7f2f36257615d0baf3cc4f93c32"
+    },
+    {
+      "path": "YiboCore/Libs/Ace3-LICENSE.txt",
+      "sha256": "05c69fb56f4da18c9430b2e7904e0cd1439e14e24d49c235daa18f8806b980f9"
+    },
+    {
+      "path": "YiboCore/Libs/CallbackHandler-1.0/CallbackHandler-1.0.lua",
+      "sha256": "e44e74da6fdfd71c0aeee304a716482f31a9f138a58956fda9506262d852af6f"
+    },
+    {
+      "path": "YiboCore/Libs/LDB-LICENSE.txt",
+      "sha256": "1006684f0953a13bfc9c77627904d7750a36cab64b6364116a27b0256c5ec10d"
+    },
+    {
+      "path": "YiboCore/Libs/LibDataBroker-1.1/LibDataBroker-1.1.lua",
+      "sha256": "d79b3eada649684543bbbc3c511c2515e16d644f198fa991a201ee64d045b0f2"
+    },
+    {
+      "path": "YiboCore/Libs/LibStub/LibStub.lua",
+      "sha256": "02d25b7433af734b59f0c4571bfaa73b2b660992d71d2fb6a8809b32de3f964c"
+    },
+    {
+      "path": "YiboCore/Libs/UPSTREAM.md",
+      "sha256": "7c5af719d62bffd75d81124f2a17c1489023095cffbf99c64b641b3f1e07b5b5"
+    },
+    {
+      "path": "YiboCore/Locales/enUS.lua",
+      "sha256": "fed6ff3d6f376b625dca706a8c89a1a882731487e2bad07ec5b3e2b6f9f6dc42"
+    },
+    {
+      "path": "YiboCore/Locales/zhCN.lua",
+      "sha256": "00d360c34930a61b691f1ce0e85769e92973ca37a5b638275eabd54be8d82862"
+    },
+    {
+      "path": "YiboCore/Media/YiboCoreIcon-1024.tga",
+      "sha256": "5219d56a7b9e34f00e4cc0ec9296bf7d3a4059d82f171214ae1d7d8c65b1e602"
+    },
+    {
+      "path": "YiboCore/Media/YiboCoreIcon-128.tga",
+      "sha256": "7b709b5bbda504291e236b93fa3e317732b6e631435fd6817dbdd5088ac1e551"
+    },
+    {
+      "path": "YiboCore/Media/YiboCoreIcon-16.tga",
+      "sha256": "ca328d01d47275a256e9174b3a79efc0949465c179324d1edc3174334dc21f45"
+    },
+    {
+      "path": "YiboCore/Media/YiboCoreIcon-32.tga",
+      "sha256": "8512320e6da4b2ee4e982ecbb749624ac46387f275e52c1064e3ae5609b1c681"
+    },
+    {
+      "path": "YiboCore/Media/YiboCoreIcon-512.tga",
+      "sha256": "a99c0b768145753b523f95f8fdccd55620eab0607a892352cd309cb7fb3fa5be"
+    },
+    {
+      "path": "YiboCore/Media/YiboCoreIcon-64.tga",
+      "sha256": "b149f81af54f1aeda3bf5e4c7c5ee1fd8a8d325814e9cc6f25efbd1f4b865c32"
+    },
+    {
+      "path": "YiboCore/Media/YiboCoreIcon.tga",
+      "sha256": "b149f81af54f1aeda3bf5e4c7c5ee1fd8a8d325814e9cc6f25efbd1f4b865c32"
+    },
+    {
+      "path": "YiboCore/Media/YiboCoreLogo.tga",
+      "sha256": "a99c0b768145753b523f95f8fdccd55620eab0607a892352cd309cb7fb3fa5be"
+    },
+    {
+      "path": "YiboCore/Runtime/AddonStatus.lua",
+      "sha256": "7e62e8dbc5b64b1e0a0c75043acf6a99664016aa32dad519be09d3e9f2d56122"
+    },
+    {
+      "path": "YiboCore/Runtime/ArchiveFields.lua",
+      "sha256": "45331044ce81ae76ed06f5303ee1e3bde1abff68dd2a4e7c3d4bf6b3da74276a"
+    },
+    {
+      "path": "YiboCore/Runtime/Capabilities.lua",
+      "sha256": "d57ca76c4d3b6cd97f0fbe684cf8d5ec67772ade46a3902fe5368b3cef1e5b2f"
+    },
+    {
+      "path": "YiboCore/Runtime/Client.lua",
+      "sha256": "31c66c7ee63ed6af077617e428f7ecab0c3eae781d514416f389b642652f3ca2"
+    },
+    {
+      "path": "YiboCore/Runtime/Commands.lua",
+      "sha256": "4442df8b8dcdff2cebbeb009f698913c92aa42a34f0808c44c1ca7edc6699c52"
+    },
+    {
+      "path": "YiboCore/Runtime/Contracts.lua",
+      "sha256": "02f9bf1324f54004890d22fda15eec98e7d50a91434a5b169bd899ab5f8203ef"
+    },
+    {
+      "path": "YiboCore/Runtime/DataDomains.lua",
+      "sha256": "84c1599f60a445e7101c997a56567f1afe96c631a458c4f14c8c8cce30da9429"
+    },
+    {
+      "path": "YiboCore/Runtime/EntryConfig.lua",
+      "sha256": "df07eb132450acaa1e0d5b391b7ab09ad1834d83ace4f2b00f6368c01d2e07dc"
+    },
+    {
+      "path": "YiboCore/Runtime/Events.lua",
+      "sha256": "123b2a450fb5be930424021ffa72f62bdee386e47f84c3684dac26eacb971ab2"
+    },
+    {
+      "path": "YiboCore/Runtime/Fields.lua",
+      "sha256": "5d0a9d1536984418c28ff53634595b0bf37992a86304fe6c2c76898f0d635ea0"
+    },
+    {
+      "path": "YiboCore/Runtime/ItemResolver.lua",
+      "sha256": "f4c8418b64e4e442de33e02f74f801623aca3b00c831d9a677a9fde94ddf1927"
+    },
+    {
+      "path": "YiboCore/Runtime/Lifecycle.lua",
+      "sha256": "5fab3e57ed3cef0e372e3162eb6bffb1fb3087c0f33f32fea6c58d14de2de19a"
+    },
+    {
+      "path": "YiboCore/Runtime/Locale.lua",
+      "sha256": "7b950e86df8085bc7aac78bf7e4a2489cd1ebaa2ddcf6079ec707bc371f22faf"
+    },
+    {
+      "path": "YiboCore/Runtime/Registry.lua",
+      "sha256": "99117844d84969efffde4444f7e7802c8e2eb17809f2bc974613ead97ee5c91d"
+    },
+    {
+      "path": "YiboCore/Runtime/Resources.lua",
+      "sha256": "72fc4422d4b8e886716590e03b2a114dd29cd9bc26344f506dfbbf7dfb4c24c4"
+    },
+    {
+      "path": "YiboCore/Runtime/SettingsRegistry.lua",
+      "sha256": "b2b5a710a041e92d602afddd317f8bb623cdda176280145a85e08685f74dd884"
+    },
+    {
+      "path": "YiboCore/UI/AccountPages/About.lua",
+      "sha256": "68fcd43df995ca41bc9e6b1a49ce35d16867f019174e7cf1dd19d46cd55809db"
+    },
+    {
+      "path": "YiboCore/UI/AccountPages/CharacterArchive.lua",
+      "sha256": "8cffbb220c15b5775d26548d4cbf747a138b0db18f4848c230fe0b6fdd9b45aa"
+    },
+    {
+      "path": "YiboCore/UI/AccountPages/Help.lua",
+      "sha256": "4208cb8d841aab7c75f5298ac48731acd17d4c20183b2eb01f5bfac419cd634f"
+    },
+    {
+      "path": "YiboCore/UI/AccountPages/Overview.lua",
+      "sha256": "4905336d70f0dea27ebb3bb3cecd5644b19c8e8d5252d1fda4863d0c32e1a798"
+    },
+    {
+      "path": "YiboCore/UI/AccountPages/SettingsWorkbench.lua",
+      "sha256": "64dd9284283bc367151ce33c305869fffe78e8a114ef010f656c2c4ac8b1d04e"
+    },
+    {
+      "path": "YiboCore/UI/AccountView.lua",
+      "sha256": "dee7f3ffdf061b308d8e8b5e0871db18e35867aa6e09356568ae07a8d51dfdeb"
+    },
+    {
+      "path": "YiboCore/UI/BusinessItemActions.lua",
+      "sha256": "e4484c3e8d90d4d80a6da1452a144dfda10268b3144a3f522c341ee0a725de44"
+    },
+    {
+      "path": "YiboCore/UI/Entry.lua",
+      "sha256": "fdd6681e16ae2de4478f2825a19f4c244ab83c290a905358ee509e34c025ca0d"
+    },
+    {
+      "path": "YiboCore/UI/EntryBar.lua",
+      "sha256": "b08c4e6c9373dec6dc1327b86f9bd7237a0c559b41b5d176fe53957f37e63902"
+    },
+    {
+      "path": "YiboCore/UI/IconPicker.lua",
+      "sha256": "c5c4ff7e5d0b9d176aede4371f847efe32e78039e15ed759f39ddffd35b4a413"
+    },
+    {
+      "path": "YiboCore/UI/Input.lua",
+      "sha256": "b1b26d661c4f745560d40b47aa128fa4342414312529461f7fb4e003a4d8e7cd"
+    },
+    {
+      "path": "YiboCore/UI/ItemConfirmation.lua",
+      "sha256": "b709d94cc8f80f481fb3bea9ce4d12b29b6fb0515ffedaf276d020dc162e9c17"
+    },
+    {
+      "path": "YiboCore/UI/ItemPicker.lua",
+      "sha256": "09eec1485db999850be8cb0f0bd7935251bcede9229df7c173add72d1cd5c530"
+    },
+    {
+      "path": "YiboCore/UI/Theme.lua",
+      "sha256": "901f130afb419786937a02d1fd5d8d587c275e9f3b0faeb87112b16834faec6d"
+    },
+    {
+      "path": "YiboCore/Util/CharacterSort.lua",
+      "sha256": "3ba2af22bd37d6ab29cd7e9d74512c20d1da1358b6055e24b93759b50550e6e6"
+    },
+    {
+      "path": "YiboCore/Util/Defaults.lua",
+      "sha256": "7a888c8e1542131db5344725060ec6e70d1b6d716d91fcd10dfaf6978a76a409"
+    },
+    {
+      "path": "YiboCore/Util/LevelFilter.lua",
+      "sha256": "7e0a57607de0e4379e627364467320ebcbc1361e11ee6a67d42cc023439f1b36"
+    },
+    {
+      "path": "YiboCore/YiboCore.toc",
+      "sha256": "d62f9940efb51b3ede9c934b002fc6dbbbc1e20f73e58b5574d1dc92b0513264"
+    },
+    {
+      "path": "YiboCore/YiboReleaseManifest.json",
+      "sha256": "6ae4453485a1970c6dc7ee37e96eaf920f69eb7ad5546d9422d49f8d40a317f6"
+    },
+    {
+      "path": "YiboCrafting/Common/RecipeMatrix.lua",
+      "sha256": "d759146aa43b2dd05885a526e58ffd86f561d734f5f94294222acc30ac60333e"
+    },
+    {
+      "path": "YiboCrafting/Common/RecipeProduct.lua",
+      "sha256": "866e055feb45e6d3d15f77e2d5d131d6d237eb64e6d8a3e19222274e3c321ad7"
+    },
+    {
+      "path": "YiboCrafting/Forever/AccountPage.lua",
+      "sha256": "9ef24b053856dae3255538a1dc5a9a2b5dacafd06080abfeadef0374d0f538d9"
+    },
+    {
+      "path": "YiboCrafting/Forever/Bootstrap.lua",
+      "sha256": "8b00edb526c902078db2c24a99eeba5456387cf1bc7bc15f641cd8d5a779657e"
+    },
+    {
+      "path": "YiboCrafting/Forever/Locale.lua",
+      "sha256": "c956b395f9be2f2dd880c32720a180504aae4f4bd01ed1b583860b589c78b8e1"
+    },
+    {
+      "path": "YiboCrafting/Forever/Namespace.lua",
+      "sha256": "0e02265198f1a1dfd65c2e19a980de1a47f17a3e2d913d384f9ae243a7ec8e6e"
+    },
+    {
+      "path": "YiboCrafting/Forever/RecipeCatalog.lua",
+      "sha256": "9b14e74faec1935a7ff93f68e05270f6494f00664708cb967146238d3329f238"
+    },
+    {
+      "path": "YiboCrafting/Forever/RecipeDetails.lua",
+      "sha256": "4b525f108a7855103fb44c6d607a2da6f02b0b48f7637f671bb2e80c40eb4914"
+    },
+    {
+      "path": "YiboCrafting/Forever/Scanner.lua",
+      "sha256": "c70145215cc01659b2e50d458230349557fa3d1edf67db1e8a0b8c5f80e9050d"
+    },
+    {
+      "path": "YiboCrafting/Forever/Store.lua",
+      "sha256": "cc6e7b2c894ff8e4e611f8c38fbe448be7a582ccd1d156b421dd4a66b3691193"
+    },
+    {
+      "path": "YiboCrafting/Locales/Interface.lua",
+      "sha256": "a8a010a22b919c4ad2c2f2f200fc276720fb76c9ed4b8372f7f8d2908dd0e51f"
+    },
+    {
+      "path": "YiboCrafting/Media/YiboCraftingIcon-1024.tga",
+      "sha256": "62d258d0a19e307ff8e0126fb7ea125f7306ce027a896dcb9c87b794ee7527c1"
+    },
+    {
+      "path": "YiboCrafting/Media/YiboCraftingIcon-128.tga",
+      "sha256": "b8f7f27237a25e9e534187c42ac5209296689d9bc84c8801856f07e4c5d4f175"
+    },
+    {
+      "path": "YiboCrafting/Media/YiboCraftingIcon-16.tga",
+      "sha256": "a80000b82645d253534a172d1cece21eb7265f5952e8c14e2be67ad39f0b62b6"
+    },
+    {
+      "path": "YiboCrafting/Media/YiboCraftingIcon-32.tga",
+      "sha256": "c9a0df2160dc5fd95559f77fdb4f7a0c3300c41ce08842d1577e606bb687e5eb"
+    },
+    {
+      "path": "YiboCrafting/Media/YiboCraftingIcon-512.tga",
+      "sha256": "ef1586b356e3237547b26d4d013774032e3290534bb862a3059852b4e7aa3fa1"
+    },
+    {
+      "path": "YiboCrafting/Media/YiboCraftingIcon-64.tga",
+      "sha256": "7e185c00afc9420276f6b108342c774e2254084f95cb25125be69e77c7cbad68"
+    },
+    {
+      "path": "YiboCrafting/Media/YiboCraftingIcon.tga",
+      "sha256": "7e185c00afc9420276f6b108342c774e2254084f95cb25125be69e77c7cbad68"
+    },
+    {
+      "path": "YiboCrafting/Media/YiboCraftingLogo.tga",
+      "sha256": "ef1586b356e3237547b26d4d013774032e3290534bb862a3059852b4e7aa3fa1"
+    },
+    {
+      "path": "YiboCrafting/YiboCrafting.toc",
+      "sha256": "ca14b0219d79e2eeb85a020723d353be9adca0e1359cfb6a20e3d0fc59482217"
+    },
+    {
+      "path": "YiboCrafting/YiboReleaseManifest.json",
+      "sha256": "02845a3ed4dfea8e0c8f9c1e9c98b47b308e91e9082c29ea1f49367c66432f4e"
+    },
+    {
+      "path": "YiboCurrency/ArchiveProvider.lua",
+      "sha256": "0f392b2765e3b917b7309953ce72675d3d0b5c32e4a27b95cb12d20d4c6f83e6"
+    },
+    {
+      "path": "YiboCurrency/Common/AccountPage.lua",
+      "sha256": "9ed7a910ca74ad1208d42b1ec4aa03bcd29c1a566380b74de5e401e747a38da9"
+    },
+    {
+      "path": "YiboCurrency/Common/Catalog.lua",
+      "sha256": "9e01d4c8981387139530c01b8921f21e08b6fb90c8f4990395fc31c1518f2a4d"
+    },
+    {
+      "path": "YiboCurrency/Common/GoalTargets.lua",
+      "sha256": "b0baafa47b71eac7e6c5617c7b92e40a3069e53e88e9729b8f738810d8ef1901"
+    },
+    {
+      "path": "YiboCurrency/Common/NativeAPI.lua",
+      "sha256": "8d7e7c87bd9bc8fd9630a6fc5af9739348efba5d5b3c340f4f56fc24a14cf8be"
+    },
+    {
+      "path": "YiboCurrency/Common/NativeDiscovery.lua",
+      "sha256": "a481dd60ed605f16c33be9fcc760a6e5858ec0b0c853991746065e2c4801582a"
+    },
+    {
+      "path": "YiboCurrency/Common/NativeStore.lua",
+      "sha256": "3c980e98eba9fb4b0a2a46a7dea80677aebc1b2e787cf9809c42c5e151b922eb"
+    },
+    {
+      "path": "YiboCurrency/Common/Projection.lua",
+      "sha256": "0aa18cc79783d1766e4ae0db7d6820415488463a540758b537b08d09446dedc4"
+    },
+    {
+      "path": "YiboCurrency/Common/Settings.lua",
+      "sha256": "53a27de0eca3c915d8109c0ad6400146e73ca5c5a7f135686c752b78a4c72017"
+    },
+    {
+      "path": "YiboCurrency/Forever/AccountPage.lua",
+      "sha256": "29ace8d6d61febfa42f697d067d0e6956b6853b0e6efa103bad38db76939631b"
+    },
+    {
+      "path": "YiboCurrency/Forever/Bootstrap.lua",
+      "sha256": "07b3f128f1e7437bf84fd4aeb5ff4d5fbcd8e292957b299a232134c73de0bee3"
+    },
+    {
+      "path": "YiboCurrency/Forever/Catalog.lua",
+      "sha256": "b5ffc6c26190f2bf3bf4a563819193e0479ee01f535d9e407ddfce2149d0d42c"
+    },
+    {
+      "path": "YiboCurrency/Forever/CustomItems.lua",
+      "sha256": "ff7ac292d1cf8517a1018df966795aca59b34b21b91691431af0629e392edc6c"
+    },
+    {
+      "path": "YiboCurrency/Forever/Namespace.lua",
+      "sha256": "2f968555aebeb27cd35768ecf109408d84b0154fe7e13939075598d5a44eb6ee"
+    },
+    {
+      "path": "YiboCurrency/Forever/Scanner.lua",
+      "sha256": "8670a778fc351695d33a8c21012c492a00e7c47a291af00001d855b12b9bc141"
+    },
+    {
+      "path": "YiboCurrency/Forever/Store.lua",
+      "sha256": "a14ac48a767b4a2d90c00dadd42fb6deeebd6dd51c49e5de934530c171e38886"
+    },
+    {
+      "path": "YiboCurrency/Locales/enUS.lua",
+      "sha256": "7761be64e5570eb3f3bc83c7e1cc1cec7581bfafb65712b41b6d7f861d094cb3"
+    },
+    {
+      "path": "YiboCurrency/Locales/zhCN.lua",
+      "sha256": "a9496fb4285ec51adf60d594c8846c938cc0725f89f62a634164998276401a9d"
+    },
+    {
+      "path": "YiboCurrency/Media/YiboCurrencyIcon-1024.tga",
+      "sha256": "096409803bbe55fc89e60bc88c06a3cfa7cf2695c1683313878cbe7a91650cf3"
+    },
+    {
+      "path": "YiboCurrency/Media/YiboCurrencyIcon-128.tga",
+      "sha256": "d765d69d8a09d1204e5efb3706288976b1964b1b50c24c58b0c89ca17ebb82f8"
+    },
+    {
+      "path": "YiboCurrency/Media/YiboCurrencyIcon-16.tga",
+      "sha256": "90bd1fb20a76e19622105b35acaadafb50698ccda033d4cf4b2d755ccd4554c8"
+    },
+    {
+      "path": "YiboCurrency/Media/YiboCurrencyIcon-32.tga",
+      "sha256": "bb8607c055dc38a34a84869448cd4dbdc36350bf232d7095eb188b656d1d1774"
+    },
+    {
+      "path": "YiboCurrency/Media/YiboCurrencyIcon-512.tga",
+      "sha256": "cd7b6225b7703c9ee7e38ed045483d991069ff12bf8b6bbac58179fa24b730f9"
+    },
+    {
+      "path": "YiboCurrency/Media/YiboCurrencyIcon-64.tga",
+      "sha256": "403456ccf4247ed6a8d7ddf1e93329caeffd26da4b2692bcddef031ae4d64a7a"
+    },
+    {
+      "path": "YiboCurrency/Media/YiboCurrencyIcon.tga",
+      "sha256": "403456ccf4247ed6a8d7ddf1e93329caeffd26da4b2692bcddef031ae4d64a7a"
+    },
+    {
+      "path": "YiboCurrency/Media/YiboCurrencyLogo.tga",
+      "sha256": "cd7b6225b7703c9ee7e38ed045483d991069ff12bf8b6bbac58179fa24b730f9"
+    },
+    {
+      "path": "YiboCurrency/YiboCurrency.toc",
+      "sha256": "1a34346c6760f3a0420c24c97186ac6a41e8d1d581255683561a33834c99538f"
+    },
+    {
+      "path": "YiboCurrency/YiboReleaseManifest.json",
+      "sha256": "81465cffa290e9561479feed4adfbaaa6b707e42145db57e2722f3eeae9a94d3"
+    },
+    {
+      "path": "YiboMail/AccountPage.lua",
+      "sha256": "fd34ca7235d5338935394d58ddad9f181ea7f72f51abad2b504b48252a0eb547"
+    },
+    {
+      "path": "YiboMail/ActionTodo.lua",
+      "sha256": "dc348b9b886b07e8c395cdb7c2120509ebe838d71524ab093ff6b561cb62fdd2"
+    },
+    {
+      "path": "YiboMail/CacheModel.lua",
+      "sha256": "5f553ea0be982d0f6fee093916d11fd0050cbd2d2866f19dba1930a771e3bdd7"
+    },
+    {
+      "path": "YiboMail/CacheUI.lua",
+      "sha256": "18e4d7332280927154d0bea0efc1af1fefdf5aa4bbd5d0260c194c00629c24d6"
+    },
+    {
+      "path": "YiboMail/Common/AccountSettings.lua",
+      "sha256": "8ceaee60f19413d3e8164c158500b1e30eda5a881102b1a2071a8c696c649031"
+    },
+    {
+      "path": "YiboMail/Common/ArrivalSignal.lua",
+      "sha256": "c79b135570f263fa035e0bcd46fda8dffde42ef85f75318230de6239786e130e"
+    },
+    {
+      "path": "YiboMail/Common/CollectionRuntime.lua",
+      "sha256": "01800b2e9694b81aa0b9ab9418126d511a499b0867fcb5d8721302776cfab19d"
+    },
+    {
+      "path": "YiboMail/Common/CollectionScan.lua",
+      "sha256": "c3130cd6bc004aea0c518e6ee42be33562b73cd4a5804ae3f97257acbfbcbcfa"
+    },
+    {
+      "path": "YiboMail/Common/ComposeRuntime.lua",
+      "sha256": "c874f667e7b0590c10781c9132366d0cfab357a34d829a5d29b4637dd0a1dc87"
+    },
+    {
+      "path": "YiboMail/Common/Expiry.lua",
+      "sha256": "3db0879c200ebb9c02f99305da2f979e53c188238756e1903ef06b44c45c1cb2"
+    },
+    {
+      "path": "YiboMail/Common/InboxUI.lua",
+      "sha256": "a8aecc35a94e53d72cd24294817abfdbd3b39a651bf9f7b21703fb6df3dd6785"
+    },
+    {
+      "path": "YiboMail/Common/Lifecycle.lua",
+      "sha256": "a9389da5bea0400b0d74dec5aff398e5507a0b64f7d5ea1fb1801426a5e8f242"
+    },
+    {
+      "path": "YiboMail/Common/MoneySendConfirmation.lua",
+      "sha256": "b91ca1dd07df0464de83f227964b043d7e879f2f97a25b4ce45406cf0eb1869d"
+    },
+    {
+      "path": "YiboMail/Common/Queue.lua",
+      "sha256": "65fb2b84c2b1764cb8002abb8215abc86bdc1989103092f480393d8d009a82ad"
+    },
+    {
+      "path": "YiboMail/Common/RecipientRuntime.lua",
+      "sha256": "50d9e77513848376b9f4f4260badc84f544e802d91e4de2b3866b79356b549f6"
+    },
+    {
+      "path": "YiboMail/Common/Returns.lua",
+      "sha256": "d93836f5930607a56e2fc59e09857a95e16377c112b7b8beceb54f9e01518262"
+    },
+    {
+      "path": "YiboMail/Common/ReturnUI.lua",
+      "sha256": "d59d4b7da275ef1d9e06c11322bf9dc9a5540dc6089e1e7787bc86cce47aba38"
+    },
+    {
+      "path": "YiboMail/Common/RuleCategories.lua",
+      "sha256": "8739e4fe4d7b1f5598a60e4266bfd2825837b93f5983c0cb8af865dccb12b668"
+    },
+    {
+      "path": "YiboMail/Common/ScanCommit.lua",
+      "sha256": "f29da9071c1efa0f3f6a6f25e31304b49402ece60b2bd586e79fc3a6d9b8f5bf"
+    },
+    {
+      "path": "YiboMail/Common/TransferMigration.lua",
+      "sha256": "ec71f60e99f6798f3cd51e246f30a60195953997732b5ee3591715acb3f17efc"
+    },
+    {
+      "path": "YiboMail/Compose.lua",
+      "sha256": "d1524992da33bee0bea83c4c69c07241e2c2c8bbb288e15f38aaff7adcecca93"
+    },
+    {
+      "path": "YiboMail/Forever/CollectionRuntime.lua",
+      "sha256": "8ee11b030cfee3fdf6445f4728051c54e6b0bbe26fe2ea5fa6fb0d41e561d09c"
+    },
+    {
+      "path": "YiboMail/Forever/Compose.lua",
+      "sha256": "860acba7aa67351f01fb65760dd5d78d6dc66520c50f8dd02e3c02674187fe87"
+    },
+    {
+      "path": "YiboMail/Forever/Scanner.lua",
+      "sha256": "2b2d42dae47f80e31e3e57c2cb7787ede683e25533c9c10f89bfb23f53c38a33"
+    },
+    {
+      "path": "YiboMail/Forever/Target.lua",
+      "sha256": "53a3882f198a40bb7389e0b81d1f957bd7f9771367064936ec987abf99af00da"
+    },
+    {
+      "path": "YiboMail/GoalTargets.lua",
+      "sha256": "0189571307498548c30a7da05f4f1f575d3e240e81f3cab5c5b2cd2d0e34b37b"
+    },
+    {
+      "path": "YiboMail/HistoryModel.lua",
+      "sha256": "a4b875fc0e02c5aba79ae4bf0a79e7ff94ad0fbd48228c0e8c310b78be986b04"
+    },
+    {
+      "path": "YiboMail/Inbox.lua",
+      "sha256": "a7c6931e2397708a02406502e57264e4b2bf2c8b906746074a060aeb19488c3c"
+    },
+    {
+      "path": "YiboMail/Items.lua",
+      "sha256": "a93785c89a75ff2ce178892dd9fadd3c2d7ac54a3843ab35b7e9eda51098a057"
+    },
+    {
+      "path": "YiboMail/Locales/en.lua",
+      "sha256": "e19e80d2ff6e9ae9fcfd932d60dde014198867902f81966f484b410275aded09"
+    },
+    {
+      "path": "YiboMail/Locales/zh.lua",
+      "sha256": "25233783b3851300b4a711f31c039106b829b2a6e0592d6ece2ae38975a44b00"
+    },
+    {
+      "path": "YiboMail/MailUI.lua",
+      "sha256": "d1f28d676bc0c08cf7b0168fc7148a8e88b4c894a63294d3a6a4f883277e2e8d"
+    },
+    {
+      "path": "YiboMail/Media/YiboMailIcon-1024.tga",
+      "sha256": "7fcec13c0bdb5bb8697e3c8c14891145e1c5be2a529338f8f2323779a833b5d4"
+    },
+    {
+      "path": "YiboMail/Media/YiboMailIcon-128.tga",
+      "sha256": "ddf9d4b12d9744c24bb185a2984751c601987a2c2d946c1383e45483d26d85d6"
+    },
+    {
+      "path": "YiboMail/Media/YiboMailIcon-16.tga",
+      "sha256": "e142089898803cbab016a617987e1921a8e754259abbaa074275ae885503e843"
+    },
+    {
+      "path": "YiboMail/Media/YiboMailIcon-32.tga",
+      "sha256": "a8580d009dd35ee880097410e838476728b333161035e27c1a3fc43a9ed77d22"
+    },
+    {
+      "path": "YiboMail/Media/YiboMailIcon-512.tga",
+      "sha256": "657d6febf56783e0b930ca06db6814fd2a6eadd00d2d75358b8de4d855b514f7"
+    },
+    {
+      "path": "YiboMail/Media/YiboMailIcon-64.tga",
+      "sha256": "a650a7b39388a103e6ccedde29fb6053762e244a637f1f7e76e9c4cd85cf17af"
+    },
+    {
+      "path": "YiboMail/Media/YiboMailIcon.tga",
+      "sha256": "a650a7b39388a103e6ccedde29fb6053762e244a637f1f7e76e9c4cd85cf17af"
+    },
+    {
+      "path": "YiboMail/Media/YiboMailLogo.tga",
+      "sha256": "657d6febf56783e0b930ca06db6814fd2a6eadd00d2d75358b8de4d855b514f7"
+    },
+    {
+      "path": "YiboMail/Namespace.lua",
+      "sha256": "501b84bec88489ebe1e09f98fe0a00639fd5e33201a9ba5526b910c49df0f8d9"
+    },
+    {
+      "path": "YiboMail/NativeUI.lua",
+      "sha256": "cb503a474db2939b1c3ddf99bb13a51899c104f1884fd782c10c306a5a92810f"
+    },
+    {
+      "path": "YiboMail/Recipients.lua",
+      "sha256": "73d19fbbffaa7e4a103fe3b7befe5fbea63c749df91f296cbc1415a70c016974"
+    },
+    {
+      "path": "YiboMail/RecipientUI.lua",
+      "sha256": "d6313af2c7b2259f29781ff34c9edb1b1ccba3a636adbb85173c2de1752f7407"
+    },
+    {
+      "path": "YiboMail/RuleSendController.lua",
+      "sha256": "b18471b337ec398655e30d373cdc2ca4727b6647b5758ad940dbd3aaabbab346"
+    },
+    {
+      "path": "YiboMail/RuleSendUI.lua",
+      "sha256": "34ac750edd46383c1e57b89ff1f953df356a85869a5236b6857a3224dd83d800"
+    },
+    {
+      "path": "YiboMail/SendRules.lua",
+      "sha256": "5e4e766936c2e966db2226e9714e5eae4adcf6a154c51ee7146792855fdca14c"
+    },
+    {
+      "path": "YiboMail/SendRulesSettings.lua",
+      "sha256": "ceb916f9a60f2fd637b9bed6d1e009971a667c0d3f6e53950782e2f3084d0947"
+    },
+    {
+      "path": "YiboMail/Store.lua",
+      "sha256": "8d52367c4120fd09e2b5f741b4f3c6e401646df724c99cb9173c2813772aba9f"
+    },
+    {
+      "path": "YiboMail/ViewModel.lua",
+      "sha256": "17d0b357195ededc1bfc5711d5d217c41c475a560af47e608784f7a2d8f8cf05"
+    },
+    {
+      "path": "YiboMail/WorkspaceState.lua",
+      "sha256": "94832adb81cc29519fd690d8c8240eece575e5ecbe0405a405c0b214b9f27a5a"
+    },
+    {
+      "path": "YiboMail/YiboMail.toc",
+      "sha256": "a478de97ca32b4a161c6050a050a3d8c4df300a47a31ee6b7d51c9f6ce757814"
+    },
+    {
+      "path": "YiboMail/YiboReleaseManifest.json",
+      "sha256": "d52c11f9fb868d5ef23396a40f7b3207461733b874a738c37aa30cfc561bc4f7"
+    },
+    {
+      "path": "YiboQuestBlocker/Common/AccountPage.lua",
+      "sha256": "64a2e08c668bfadf613634d62c064683c7c4ab2bcb53205875e17dd7932f9dfc"
+    },
+    {
+      "path": "YiboQuestBlocker/Common/Bootstrap.lua",
+      "sha256": "d86ef6d0e23b64ec81801e024849d8aeb42d488bb7996ae7366b06117ee4931f"
+    },
+    {
+      "path": "YiboQuestBlocker/Common/CoreIntegration.lua",
+      "sha256": "6eea01cc517cd715e76de24332dba0ea19118497ac5e68e26905153f80680e49"
+    },
+    {
+      "path": "YiboQuestBlocker/Common/Locale.lua",
+      "sha256": "38c01e3a21ea7480ce1096bd106461df65908dd887ac96188adf0e448b7c4974"
+    },
+    {
+      "path": "YiboQuestBlocker/Common/QuestView.lua",
+      "sha256": "a75c7165aacd264693823535df6e88784799b8828bce38a0154f4aed736908d4"
+    },
+    {
+      "path": "YiboQuestBlocker/Common/Rules.lua",
+      "sha256": "96ba6ec516b8ea377131933b2a6f4a903a91cbff989dba8ad075c2bafa142e8c"
+    },
+    {
+      "path": "YiboQuestBlocker/Common/Settings.lua",
+      "sha256": "ddf1d3687c54d5d2180573769cd30f2e7ed666dc38c0bad327a18071f11d3a34"
+    },
+    {
+      "path": "YiboQuestBlocker/Common/Store.lua",
+      "sha256": "5e0795cadd571dfcaff2cd41c26179d2ef46e55ef295a495d43731652738bd74"
+    },
+    {
+      "path": "YiboQuestBlocker/Forever/ProtectedQuests.lua",
+      "sha256": "0d06aecade2229dcfce4367fc256dfc0aed11efdcfe90540065c314b419a1492"
+    },
+    {
+      "path": "YiboQuestBlocker/Forever/QuestHandling.lua",
+      "sha256": "48a1ff7a372036285ea1bc3f5e8483268a0a50bdc482aef8cbf09e8c6d29bf6c"
+    },
+    {
+      "path": "YiboQuestBlocker/Forever/QuestLog.lua",
+      "sha256": "37ea9bfc2b3a07cd3af7fba49a84615990bba1dc551c019302afe44b9258061a"
+    },
+    {
+      "path": "YiboQuestBlocker/Forever/QuestOffers.lua",
+      "sha256": "c154a105ddffac0f2c0f062f299db087fbbc23d0377a58440a48b220a0d42c0b"
+    },
+    {
+      "path": "YiboQuestBlocker/Forever/QuestReject.lua",
+      "sha256": "5aa5e421f228dd53f5dcbc43f4ef15833536619346f3acf5369b64f995d8d911"
+    },
+    {
+      "path": "YiboQuestBlocker/Forever/Target.lua",
+      "sha256": "a805aa96029d00e7108a6a7ce8ad4a8568e85a1696456ba3fbd72a0eff313fce"
+    },
+    {
+      "path": "YiboQuestBlocker/Media/YiboQuestBlockerIcon-1024.tga",
+      "sha256": "05f6f6af0e609e0c478b5c09fe8d79820df0f0fe1bf858bfb96f965284294d5f"
+    },
+    {
+      "path": "YiboQuestBlocker/Media/YiboQuestBlockerIcon-128.tga",
+      "sha256": "fe681b0e2b3e53df65bef3a5a0da31f3ba49d0036efd290f364616ad4b81ee1f"
+    },
+    {
+      "path": "YiboQuestBlocker/Media/YiboQuestBlockerIcon-16.tga",
+      "sha256": "2a3a6bf8e7ee393ae69221ecc5418b64b4a519beea6009828d3807c7968c27fe"
+    },
+    {
+      "path": "YiboQuestBlocker/Media/YiboQuestBlockerIcon-32.tga",
+      "sha256": "3ec36f73c57c89e1558194e54598426d722855545c9003c88a1695736dbe50d3"
+    },
+    {
+      "path": "YiboQuestBlocker/Media/YiboQuestBlockerIcon-512.tga",
+      "sha256": "37b49f5324e05f5e9d6336e4c17dcc4912b2442dd7de18691dd3092d6035e8c5"
+    },
+    {
+      "path": "YiboQuestBlocker/Media/YiboQuestBlockerIcon-64.tga",
+      "sha256": "228098b2e6b172c515783611597cb63733e7715fffc529fb79629bbb3c40fc10"
+    },
+    {
+      "path": "YiboQuestBlocker/Media/YiboQuestBlockerIcon.tga",
+      "sha256": "228098b2e6b172c515783611597cb63733e7715fffc529fb79629bbb3c40fc10"
+    },
+    {
+      "path": "YiboQuestBlocker/Media/YiboQuestBlockerLogo.tga",
+      "sha256": "37b49f5324e05f5e9d6336e4c17dcc4912b2442dd7de18691dd3092d6035e8c5"
+    },
+    {
+      "path": "YiboQuestBlocker/YiboQuestBlocker.toc",
+      "sha256": "00ee3d12b32ad0fb3f30b3ab4c230696a484af165ab7048092448a3555da88e6"
+    },
+    {
+      "path": "YiboQuestBlocker/YiboReleaseManifest.json",
+      "sha256": "163c7ea6a746e9d9196639aa4f9dbd6e372fef6ce7b59ecc50b4854480f29f1a"
+    },
+    {
+      "path": "YiboReputation/Common/AccountMatrixView.lua",
+      "sha256": "4efdb99ca514ba9fc45e8762fea5e14dee5a4c3aa71e37667c5f7c16bf6bb48f"
+    },
+    {
+      "path": "YiboReputation/Common/Display.lua",
+      "sha256": "2c712ea67b065d3110fed57333f4c64e8eb945408f5be719275c993054e6ad7a"
+    },
+    {
+      "path": "YiboReputation/Common/Page.lua",
+      "sha256": "bab3de50bfe00a1321536d60a9ee399780f0a377e9077f02cca83a3e6f801eb9"
+    },
+    {
+      "path": "YiboReputation/Forever/Bootstrap.lua",
+      "sha256": "ba6382227a17965d30d179e220d14c19f323d67320dde4e15e0f967b57a1b537"
+    },
+    {
+      "path": "YiboReputation/Forever/Format.lua",
+      "sha256": "cc70a6f12b75440e966753ed3823169a0fb28724f064038f34b3bb33970a3134"
+    },
+    {
+      "path": "YiboReputation/Forever/MatrixData.lua",
+      "sha256": "e90909553ffc1db56ab657380bf04ca9d1df07f57722154058cd09b3ed186a98"
+    },
+    {
+      "path": "YiboReputation/Forever/Namespace.lua",
+      "sha256": "aa493b4a718622036eac9323b071b63fb0ba5a39abf75662b30cd7568e525a63"
+    },
+    {
+      "path": "YiboReputation/Forever/Scanner.lua",
+      "sha256": "56b08b8358ddae73335f6ecf5f83afcb4c9fe4858d44e5bef7a752e7548d8e12"
+    },
+    {
+      "path": "YiboReputation/Forever/Store.lua",
+      "sha256": "885e263a94ff72ac1cdc4496b4cebed0e578a0305b86d17676101d767756219d"
+    },
+    {
+      "path": "YiboReputation/Locales/Interface.lua",
+      "sha256": "265907b644a0e079520af83ba764f7578e7a2b243c094c37581b818b0619c3cb"
+    },
+    {
+      "path": "YiboReputation/Media/YiboReputationIcon-1024.tga",
+      "sha256": "51f8a502e487c9346b75453410eed227778b1c5e03695f28e46852c627e3b7dd"
+    },
+    {
+      "path": "YiboReputation/Media/YiboReputationIcon-128.tga",
+      "sha256": "6a5b9416191257ffc352b6356641f15e51599655cc31852c206dee699c07cdcf"
+    },
+    {
+      "path": "YiboReputation/Media/YiboReputationIcon-16.tga",
+      "sha256": "ddbef013e4dcbcdf53e50b4e3b4cf0c0fb708d2b3908dda5177dd745727ae6f5"
+    },
+    {
+      "path": "YiboReputation/Media/YiboReputationIcon-32.tga",
+      "sha256": "351aacceb6b0ad44f65aac1e04040b39d32721f35135072bbe3175b7dc233d74"
+    },
+    {
+      "path": "YiboReputation/Media/YiboReputationIcon-512.tga",
+      "sha256": "295b256da2cbe1ac89f7ca0f894e1f1a04c51712c030c4b39778a36e06cb92d8"
+    },
+    {
+      "path": "YiboReputation/Media/YiboReputationIcon-64.tga",
+      "sha256": "da7598b9902301d24c9614a3a2816f318a07c5e581b7419ef170702b8a82879c"
+    },
+    {
+      "path": "YiboReputation/Media/YiboReputationIcon.tga",
+      "sha256": "da7598b9902301d24c9614a3a2816f318a07c5e581b7419ef170702b8a82879c"
+    },
+    {
+      "path": "YiboReputation/Media/YiboReputationLogo.tga",
+      "sha256": "295b256da2cbe1ac89f7ca0f894e1f1a04c51712c030c4b39778a36e06cb92d8"
+    },
+    {
+      "path": "YiboReputation/YiboReleaseManifest.json",
+      "sha256": "1a5fac29e7bba4455910c6c2765cc8bba5016dfe460f4f40f27987df7e8d966e"
+    },
+    {
+      "path": "YiboReputation/YiboReputation.toc",
+      "sha256": "a65502c6ea36c07d4c334be2f12af7cf5b26bb4d547111f353958e445a24e6e1"
+    },
+    {
+      "path": "YiboVault/Common/AuctionTiming.lua",
+      "sha256": "75b5e5af0fe1499c505792ae2895b9934e42cea5bd59f1099281faff636cee61"
+    },
+    {
+      "path": "YiboVault/Common/BagCapacity.lua",
+      "sha256": "ab9707ca0dd3ed1f81ed0ee36d2a73dc73b02271448d4128f4799a95ee2beb03"
+    },
+    {
+      "path": "YiboVault/Common/Collector.lua",
+      "sha256": "7113df75c8ec69ae11d92a0c27b84d59c99261404342c4da067b7e5fb2559b77"
+    },
+    {
+      "path": "YiboVault/Common/CoreIntegration.lua",
+      "sha256": "37dc4f49c735f2d784b13d412b2cf57436324be0d6761b14ade556a153539052"
+    },
+    {
+      "path": "YiboVault/Common/ItemRecords.lua",
+      "sha256": "a3cd3f6e3e8f7b1101acde0474d0f9a0758996685413d181097a7a92b1734605"
+    },
+    {
+      "path": "YiboVault/Common/Settings.lua",
+      "sha256": "97281c93a3550831328ba05b2aafb323d8db2bd777b6ac1f689b9ba02f4aee50"
+    },
+    {
+      "path": "YiboVault/Common/StorageBrowse.lua",
+      "sha256": "84e1d16c6035d98afd63212e3ed1401c3abf68ea419038a6bd7ea2358ab1d8c8"
+    },
+    {
+      "path": "YiboVault/Common/StorageLayout.lua",
+      "sha256": "9d98756bae461f8e20397fe2e2a1e1eb51ea793d90a440e0986c39e479202b07"
+    },
+    {
+      "path": "YiboVault/Common/TooltipScope.lua",
+      "sha256": "f6d017ccf8b456392d8c529192c004a218e9eb36a7ef21a9544c70569d694b82"
+    },
+    {
+      "path": "YiboVault/Forever/AccountPage.lua",
+      "sha256": "a670870ac5351aea4869d103cec68294868791ea03933cd2a465f0a205950021"
+    },
+    {
+      "path": "YiboVault/Forever/Auction.lua",
+      "sha256": "f7b9dd831a0dc2cb30787030130ad33a9f7e7ef54f9754dea7debd10dd4159f2"
+    },
+    {
+      "path": "YiboVault/Forever/Bootstrap.lua",
+      "sha256": "f918f02e6a24a5ba50236ccf7c93ce7584a70e5416989cbbf1ef4423134463a9"
+    },
+    {
+      "path": "YiboVault/Forever/Collector.lua",
+      "sha256": "3804029a16c21962578b2642fd93e8bb356054de077576e54672c403b5ed847d"
+    },
+    {
+      "path": "YiboVault/Forever/Commands.lua",
+      "sha256": "02d149d0713a1088ccbd63c982ea9539a8e687f3d7823f506fd2a6c1a7a7180d"
+    },
+    {
+      "path": "YiboVault/Forever/GuildBank.lua",
+      "sha256": "fc181638a36ac4a744d7b390752ffb733dd2ecaac9d7fd12258e756043eea447"
+    },
+    {
+      "path": "YiboVault/Forever/Mail.lua",
+      "sha256": "f8c1566708619328c05d8798cdb99e89b3eb02efa1125cbe7f70615ab6700cc6"
+    },
+    {
+      "path": "YiboVault/Forever/MailProvider.lua",
+      "sha256": "cbaf48cdefbcdd4beb1fd41efc2d553857a3811c08877011f0df125848fb2434"
+    },
+    {
+      "path": "YiboVault/Forever/Target.lua",
+      "sha256": "d205be1d2e48330a067b6cbfb8964d43dbc695f118761cc33ff46f3f430bc658"
+    },
+    {
+      "path": "YiboVault/Forever/Tooltip.lua",
+      "sha256": "c283d2e3a97027fea090888db39e4066a22a774226345ec8262356a3f2f316bb"
+    },
+    {
+      "path": "YiboVault/GoalTargets.lua",
+      "sha256": "afb6533e5f3944fd068e00b6576438f69097ed1f2099559fcf6278e91bca2240"
+    },
+    {
+      "path": "YiboVault/Items.lua",
+      "sha256": "bacefb57d28369599a061a70b0dfffaa9124bf1933f0c35d5174a209753516cb"
+    },
+    {
+      "path": "YiboVault/Locales/en.lua",
+      "sha256": "ea9897226dcd604049b73873f8bbfbf47331ca4e52657dd2104b8c171044adf4"
+    },
+    {
+      "path": "YiboVault/Locales/zh.lua",
+      "sha256": "abacf979cf357060c33ca9e82ea8f5c84b3b898139c0777f37ecc0334bdc36c2"
+    },
+    {
+      "path": "YiboVault/Media/YiboVaultIcon-1024.tga",
+      "sha256": "f757259224fbee4d6fb4e84ba2906f942cd1f8b6727b9050fd7cd907070e1978"
+    },
+    {
+      "path": "YiboVault/Media/YiboVaultIcon-128.tga",
+      "sha256": "470e639d6779de7aa2a779a6a766a2b04a95a4b32754d77404e9cb0e908a1e68"
+    },
+    {
+      "path": "YiboVault/Media/YiboVaultIcon-16.tga",
+      "sha256": "e89f41afbcdec88ddf1c51913cd0cd93b7c50b08e778eb167c0db91dcde76ab8"
+    },
+    {
+      "path": "YiboVault/Media/YiboVaultIcon-32.tga",
+      "sha256": "0d1af744eca1891709a0f1d89c17e253cf3ff50409b3e89ddd9296af4605ba15"
+    },
+    {
+      "path": "YiboVault/Media/YiboVaultIcon-512.tga",
+      "sha256": "e1421182f62e5fa90c4efe235678f8736cc673d35810f97a9f6cbf183dc052c2"
+    },
+    {
+      "path": "YiboVault/Media/YiboVaultIcon-64.tga",
+      "sha256": "cedbb2be2f767964c3314e941933a79e5938938f3119b5babfc9efb58e819acf"
+    },
+    {
+      "path": "YiboVault/Media/YiboVaultIcon.tga",
+      "sha256": "cedbb2be2f767964c3314e941933a79e5938938f3119b5babfc9efb58e819acf"
+    },
+    {
+      "path": "YiboVault/Media/YiboVaultLogo.tga",
+      "sha256": "e1421182f62e5fa90c4efe235678f8736cc673d35810f97a9f6cbf183dc052c2"
+    },
+    {
+      "path": "YiboVault/Media/YiboVaultMailTransitIcon-v1.tga",
+      "sha256": "59c60481fe69c7fa317620c91e0cc2bc3d6da237e3f98243b3360d22bd6851ea"
+    },
+    {
+      "path": "YiboVault/Media/YiboVaultMailTransitIcon-v2.tga",
+      "sha256": "cabffa17613fd71f782e824c12cf9e5c1e41964ad7c934fa35b84cbf8a4550b3"
+    },
+    {
+      "path": "YiboVault/Namespace.lua",
+      "sha256": "eca44c733e9ec8b9f1a3ae5b720832e340bcc6ed9c7699d889936282f65cf647"
+    },
+    {
+      "path": "YiboVault/PersonalCounts.lua",
+      "sha256": "64bbd6495aff787b7cc5f6ef278807c1815b6aa38f1ac85c39898ab612904d11"
+    },
+    {
+      "path": "YiboVault/Store.lua",
+      "sha256": "5c11ef585ab5d4956c348e6e65237be915107390c799603b4e62c2a700ba9457"
+    },
+    {
+      "path": "YiboVault/Tooltip.lua",
+      "sha256": "149ded6211bc405c0c8cdf76a4b103996a54169650f8d8c8b41a7ae632660405"
+    },
+    {
+      "path": "YiboVault/YiboReleaseManifest.json",
+      "sha256": "2a74720b69ba7ce722af4f43c8873c9aed683f0df53aaebcd62ffd7ba48c4e9c"
+    },
+    {
+      "path": "YiboVault/YiboVault.toc",
+      "sha256": "2a35151e6f9eb5f0bb63df9611ab95ea08d10220321a9546c28bde8d5d614203"
+    }
+  ]
+}

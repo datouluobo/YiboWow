@@ -1,0 +1,78 @@
+{
+  "resources": 597,
+  "missingEnglish": [],
+  "extraEnglish": [],
+  "duplicateKeys": [],
+  "formatMismatch": [],
+  "unknownKeys": [],
+  "hardcoded": [],
+  "layoutReview": [
+    {
+      "path": "YiboNPCInteract/Common/AccountPage.lua",
+      "line": 381
+    },
+    {
+      "path": "YiboNPCInteract/Common/AccountPage.lua",
+      "line": 387
+    },
+    {
+      "path": "YiboNPCInteract/Common/AccountPage.lua",
+      "line": 415
+    },
+    {
+      "path": "YiboNPCInteract/Common/AccountPage.lua",
+      "line": 431
+    },
+    {
+      "path": "YiboNPCInteract/Common/AccountPage.lua",
+      "line": 451
+    },
+    {
+      "path": "YiboNPCInteract/Common/AccountPage.lua",
+      "line": 457
+    }
+  ],
+  "exceptions": [
+    {
+      "path": "YiboNPCInteract/Common/TocHint.lua",
+      "line": 3,
+      "text": "\"|cff20e070[Yibo]|r YiboNPCInteract：未选择适用的目标 TOC，请安装匹配客户端的插件包。\"",
+      "reason": "Missing-target hint uses client language before Core can initialize."
+    },
+    {
+      "path": "YiboNPCInteract/Mists/Migrations.lua",
+      "line": 109,
+      "text": "\"以上\"",
+      "reason": "Legacy levelOp value read only while migrating saved settings; preserve the stored token."
+    },
+    {
+      "path": "YiboNPCInteract/Mists/Migrations.lua",
+      "line": 111,
+      "text": "\"以下\"",
+      "reason": "Legacy levelOp value read only while migrating saved settings; preserve the stored token."
+    },
+    {
+      "path": "YiboNPCInteract/Mists/Migrations.lua",
+      "line": 113,
+      "text": "\"等于\"",
+      "reason": "Legacy levelOp value read only while migrating saved settings; preserve the stored token."
+    },
+    {
+      "path": "YiboNPCInteract/Mists/Migrations.lua",
+      "line": 115,
+      "text": "\"至\"",
+      "reason": "Legacy levelOp value read only while migrating saved settings; preserve the stored token."
+    }
+  ],
+  "addons": {
+    "YiboNPCInteract": {
+      "shippedFiles": 25,
+      "hardcodedCandidates": 0,
+      "localizedReferences": 103,
+      "regions": {}
+    }
+  },
+  "catalogReview": [
+    "YiboNPCInteract/Common/NPCCatalog.lua"
+  ]
+}

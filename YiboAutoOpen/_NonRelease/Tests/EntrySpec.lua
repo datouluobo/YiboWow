@@ -22,13 +22,17 @@ for _, target in ipairs({"Mists", "Forever"}) do
         local core, env = session.Core, session.env
         local addon, entry, view, tooltip = env.YiboAutoOpen, core.Entry, core.AccountView, env.GameTooltip
         local channels = entry:GetEntryChannels(NAME)
-        check.Check(channels.builtinBar and not channels.broker and not channels.minimap, "defaults to info bar only")
+        check.Check(not channels.builtinBar and not channels.broker and not channels.minimap, "defaults to every channel off")
         check.Check(not entry:GetBuiltinBarSettings().enabled, "does not change the global bar switch")
         check.Check(not view._pages[NAME] and not view._pages[SETTINGS_ID], "does not create an account page")
         check.Check(not entry:SetEntryChannel(NAME, "minimap", true), "cannot enable minimap")
         local ldb = env.LibStub:GetLibrary("LibDataBroker-1.1")
         check.Check(not ldb:GetDataObjectByName(NAME), "external Broker is not registered before opt-in")
         entry:SetBuiltinBarEnabled(true)
+        local onBar = false
+        for _, item in ipairs(entry:GetBuiltinBarEntries()) do if item.id == NAME then onBar = true end end
+        check.Check(not onBar, "not on the information bar before opt-in")
+        check.Check(entry:SetEntryChannel(NAME, "builtinBar", true), "player opts in to the information bar")
         local button
         for _, control in ipairs(core.EntryBar.buttons) do
             if control.entryID == NAME then button = control; break end
@@ -144,9 +148,35 @@ for _, target in ipairs({"Mists", "Forever"}) do
     session.env.YiboAutoOpen.CoreIntegration:Initialize()
     check.Check(session.Core.Entry:GetEntryAvailability(NAME), "repeated initialization connects a newly available capability")
     session.Core.Entry:SetBuiltinBarEnabled(true)
+    session.Core.Entry:SetEntryChannel(NAME, "builtinBar", true)
     local button = session.Core.EntryBar.buttons[1]
     check.Check(button.entryID == NAME and button.pauseBadge:IsShown() and button.icon.desaturation == 0.32,
         "saved pause state draws a badge on first render")
+
+    -- Players who already have a saved channel choice keep it: the registered
+    -- default only fills a missing businessChannels value in Core's store.
+    local function CoreSaved(channels)
+        return { marker = "core-keep", schemaVersion = 11, settings = { language = "auto",
+            accountView = { entry = { businessChannels = { [NAME] = channels } } } },
+            clientScope = { target = target, projectID = target == "Mists" and 19 or 18, rulesetState = "unknown" },
+            characters = { byID = {} } }
+    end
+    local kept = Boot(target, "enUS", nil, nil)
+    check.Check(not kept.Core.Entry:GetEntryChannels(NAME).builtinBar, "new install: information bar off")
+    for _, saved in ipairs({ { minimap = false, broker = false, builtinBar = true },
+        { minimap = false, broker = true, builtinBar = false } }) do
+        local restored = Harness.Boot({ client = target, locale = "enUS",
+            coreSaved = CoreSaved({ minimap = saved.minimap, broker = saved.broker, builtinBar = saved.builtinBar }),
+            configure = function(env)
+                local methods = getmetatable(env.UIParent).__index
+                methods.SetDesaturation = function(self, amount) self.desaturation = amount end
+            end,
+            coreRoot = "YiboCore", coreManifest = "YiboCore_" .. target .. ".toc",
+            addon = NAME, addonRoot = NAME, addonManifest = NAME .. "_" .. target .. ".toc" })
+        local channels = restored.Core.Entry:GetEntryChannels(NAME)
+        check.Check(channels.builtinBar == saved.builtinBar and channels.broker == saved.broker,
+            "saved choice survives the new default (bar=" .. tostring(saved.builtinBar) .. ")")
+    end
 end
 
 assert(check.Report())

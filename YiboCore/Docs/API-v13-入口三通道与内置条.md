@@ -28,6 +28,15 @@ Core 独占入口配置、LDB 对象、内置条布局与共用预览生命周�
 
 `RegisterBusinessEntry` 新增可选 `defaultChannels`，仅在无已保存选择及可用旧别名时应用。仅允许上述布尔键；未知键或非布尔值拒绝注册。缺省键为 false；未提供时沿用 defaultMode，内置条 false。`YiboCore` 为保留 ID。晚注册／重复注册恢复展示，注销停用各通道，配置继续保留。
 
+**业务入口默认通道约定（2026-12-10 用户决定，AGENTS.md「统一入口与账号视图」）**：所有业务插件（现有和以后新增）都要注册入口，三个通道默认全部关闭，由玩家在「设置 › 页面与入口」自行开启。
+
+- 有账号页面的插件调用 `RegisterBusinessEntry` 时，必须显式写全 `defaultChannels = { minimap = false, broker = false, builtinBar = false }`，不得省略，也不得用旧 `defaultMode`。只有设置、没有账号页面的插件调用 `RegisterSettingsEntry` 时，设 `defaultBuiltinBar = false`。
+- Core 自身入口默认开小地图与 Broker、关内置条（`SettingsEntries.lua` 的 `CORE_DEFAULT_CHANNELS`；`EntryConfig:Normalize` 在无旧数据时按旧 `minimap.show`／`broker.show` 的默认 true 推导）。内置信息条总开关 `bar.enabled` 默认 false。
+- 这是接口层的约定，Core 代码不变：Core 对缺省键仍按 false 处理，所以显式全关与省略在行为上等价。要求显式写出，是为了让默认值在源码里可审查，并避免依赖隐式默认。
+- 默认值只在 `businessChannels[入口ID]`（及 `legacyIDs`）为空时写入（`Entry.lua` 的 `RegisterBusinessEntry`／`RegisterSettingsEntry`），不覆盖玩家已保存的选择。
+- 「侧边栏位」是主窗口导航中的页面项，每个插件一个；它与这里的入口三通道是两回事。
+- 消费方需要检查 `account-entry:2`。
+
 ## 生命周期和交互
 
 入口注册／注销、配置及页面注册／注销刷新展示；显示开关修改即时刷新且不改写通道。Core 入口右键进入“显示与入口”，业务入口右键直接选中对应业务页面的设置项；左键行为不变。内置条不需要外部展示插件，总开关关闭不影响其它通道；总开关开启且无可用入口不显示空白条。

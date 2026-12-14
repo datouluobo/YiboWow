@@ -25,6 +25,8 @@ Core.Characters.GetCurrentID = function() return Core.Characters:GetCurrent().id
 Core.Characters.GetAllCached = Core.Characters.GetAll
 dofile("YiboCore/Util/CharacterSort.lua")
 dofile("YiboCore/Util/LevelFilter.lua")
+dofile("YiboCore/Util/CharacterOrder.lua")
+dofile("YiboCore/Runtime/SettingsRegistry.lua")
 dofile("YiboCore/UI/AccountView.lua")
 Equal(Core:HasCapability("account-character-admission", 1), true, "Core implements admission capability")
 local view = Core.AccountView
@@ -127,7 +129,7 @@ Equal(#plan + omitted, 20, "no silently missing roles")
 local originalBuild, originalCreate, originalShow = Hub.Preview.Build, view.CreateFrame, view.ShowPage
 Hub.Preview.Build = function() return { groups = groups, lines = 60 } end
 local shell = CreateFrame("Frame"); shell:Hide()
-for _, key in ipairs({ "nav", "sortButton", "settingsButton", "close", "content", "pageIcon", "title", "titleBar", "version", "subtitle" }) do
+for _, key in ipairs({ "nav", "sortButton", "settingsButton", "close", "content", "pageIcon", "title", "titleBar", "version", "subtitle", "resizeGrip" }) do
     shell[key] = CreateFrame("Frame", nil, shell)
 end
 shell.GetLeft = function() return 100 end
@@ -137,18 +139,26 @@ local measured
 view.ShowPage = function(_, _, options) measured = options.context end
 Equal(Core:HasCapability("account-surface-budget", 1), true, "Core declares content height budget")
 UIParent:SetHeight(900)
+-- Budgets follow Core's live geometry: SafeRect(previewSafety) and the preview
+-- ShellMetrics (titleBar + both shell borders).
+local geometry = Core.UITheme.Geometry
+local previewSafety = geometry.previewSafety
+local previewShellHeight = geometry.titleBar + geometry.shellBorder * 2
 assert(view:ShowPreview("taskhub", nil, true))
-Equal(measured.surfaceAvailableHeight, 820, "safe height excludes preview shell before measurement")
+Equal(measured.surfaceAvailableHeight, 900 - previewSafety.top - previewSafety.bottom - previewShellHeight, "safe height excludes preview shell before measurement")
 local expectedHeight = (20 + 2) * Core.UITheme.Table.rowHeight + Core.UITheme.Table.headerHeight + 12
-Equal(shell:GetHeight(), expectedHeight + 48, "compact preview shell fits its 20 rendered rows")
+Equal(shell:GetHeight(), expectedHeight + previewShellHeight, "compact preview shell fits its 20 rendered rows")
 UIParent:SetHeight(720)
 local anchor = CreateFrame("Frame")
 anchor.GetLeft = function() return 500 end; anchor.GetRight = function() return 530 end
 anchor.GetTop = function() return 410 end; anchor.GetBottom = function() return 390 end
 shell:Hide()
 assert(view:ShowPreview("taskhub", anchor, true))
-Equal(measured.surfaceAvailableHeight, 326, "anchored budget accounts for available opening direction")
-Equal(shell:GetHeight() <= 374, true, "clipped compact rows stay in anchored room")
+-- Anchor centre (400) is above the safe centre, so the preview opens down
+-- into the room between the anchor bottom and the safe bottom edge.
+local anchoredRoom = anchor:GetBottom() - previewSafety.bottom
+Equal(measured.surfaceAvailableHeight, anchoredRoom - previewShellHeight, "anchored budget accounts for available opening direction")
+Equal(shell:GetHeight() <= anchoredRoom, true, "clipped compact rows stay in anchored room")
 shell.preview = false; shell:Hide()
 local mainBudget
 local savedMetrics = page.GetSurfaceMetrics
@@ -156,8 +166,15 @@ page.GetSurfaceMetrics = function(context)
     mainBudget = context.surfaceAvailableHeight
     return { naturalContentWidth = 820, naturalContentHeight = 130 }
 end
-view:ApplyPageSize(page, view:BuildContext(page))
-Equal(mainBudget, 560, "main measurement also excludes shell and safe margins")
+-- The main window is user-sized (Core settings "window size"); ApplyPageSize
+-- writes the content budget into the context instead of asking the page.
+local mainContext = view:BuildContext(page)
+view:ApplyPageSize(page, mainContext)
+mainBudget = mainContext.surfaceAvailableHeight
+local mainShellHeight = geometry.titleBar + geometry.shellBorder * 2
+local mainSafe = geometry.mainSafety
+Equal(mainBudget, shell:GetHeight() - mainShellHeight, "main measurement also excludes shell and safe margins")
+Equal(mainBudget <= UIParent:GetHeight() - mainSafe.top - mainSafe.bottom - mainShellHeight, true, "main budget stays inside safe margins")
 page.GetSurfaceMetrics = savedMetrics
 Hub.Preview.Build, view.CreateFrame, view.ShowPage = originalBuild, originalCreate, originalShow
 view.previewAnchor = nil
@@ -222,7 +239,12 @@ Equal(counts.candidates, 1, "shared candidate counted once for current role")
 Equal(counts.actionable, 1, "candidate separate from assigned work")
 Equal(#notices, 1, "late provider does not repeat login summary")
 Equal(Hub.HUD.frame.footer.text:find("新增 1", 1, true) ~= nil, true, "late work marked on HUD")
-surface:SetHeight(180); surface.pageIndex = 1
+-- Two row slots (section bar + first current task) derived from the live
+-- theme, so the late "shared" task lands on page 2.
+local sliceTheme = Core.UITheme
+local twoSlotHeight = 4 * sliceTheme.Table.rowHeight + sliceTheme.Table.headerHeight
+    + sliceTheme.Geometry.mainInset + sliceTheme.Space.xs * 2
+surface:SetHeight(twoSlotHeight); surface.pageIndex = 1
 Hub.AccountPage.Refresh(surface, view:BuildContext(page)); Flush()
 Equal(next(Hub.Reminders.new) ~= nil, true, "unviewed later page keeps new-work marker")
 surface.pageIndex = 2

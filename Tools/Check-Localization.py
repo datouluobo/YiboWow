@@ -23,8 +23,7 @@ ADDON_REFERENCE = re.compile(r'(?:Addon:T|YQB\.T)\(\s*"([^"\n]+)"')
 REGISTER = re.compile(r'Core\.Locale:Register\(\s*"([^"\n]+)"\s*,\s*"(zh|en)"\s*,\s*\{')
 FORMAT = re.compile(r'%(?:[-+ #0]*\d*(?:\.\d+)?[cdiouxXeEfgGqs]|%)')
 EXCEPTIONS = {
-    'YiboQuestBlocker/Common/TocHint.lua': 'Missing-target hint uses client language before Core can initialize.',
-    'YiboNPCInteract/Common/TocHint.lua': 'Missing-target hint uses client language before Core can initialize.',
+    # <Addon>/Common/TocHint.lua is exempted by rule (see toc_hint_status), not listed here.
     'YiboCore/Data/Domains/Professions.lua': 'Client-native profession aliases; stable skill-line IDs own identity.',
     'YiboHunterPets/Forever/Data.lua': 'Generated catalog: per-locale beast (pfQuest) and family (client DB2) names keyed by stable NPC and family IDs; the display picks the column for the session language.',
     'YiboMail/SendRules.lua': 'Native item-category markers used only to recognize obsolete client categories; never displayed.',
@@ -51,14 +50,57 @@ PERSISTED_TOKENS = {
 PERSISTED_TOKENS['YiboNPCInteract/Mists/Migrations.lua'] = PERSISTED_TOKENS['YiboQuestBlocker/Mists/Migrations.lua']
 
 
+def toc_lua(toc: Path) -> list[str]:
+    return [line.strip().replace('\\', '/') for line in toc.read_text(encoding='utf-8-sig').splitlines()
+            if line.strip() and not line.strip().startswith('#') and line.strip().lower().endswith('.lua')]
+
+
 def shipped(addon: Path) -> list[Path]:
     result = set()
     for toc in addon.glob('*.toc'):
-        for line in toc.read_text(encoding='utf-8-sig').splitlines():
-            line = line.strip()
-            if line and not line.startswith('#') and line.lower().endswith('.lua'):
-                result.add(toc.parent / line.replace('\\', '/'))
+        for line in toc_lua(toc):
+            result.add(toc.parent / line)
     return sorted(result)
+
+
+# Missing-target hint rule (Docs/多版本目标与发行标识规范.md §2.2). The file
+# must be exactly the shared template: a messages table with one zh and one en
+# string, the GetLocale selection and one guarded AddMessage. Anything else is
+# treated as business logic and the file is audited like any other.
+HINT_PATH = re.compile(r'^(Yibo[A-Za-z0-9]+)/Common/TocHint\.lua$')
+HINT_TEMPLATE = re.compile(
+    r'\s*local\s+messages\s*=\s*\{\s*'
+    r'zh\s*=\s*"(?:\\.|[^"\\\n])*"\s*,\s*'
+    r'en\s*=\s*"(?:\\.|[^"\\\n])*"\s*,?\s*\}\s*'
+    r'local\s+locale\s*=\s*GetLocale\s+and\s+GetLocale\(\)\s+or\s+"enUS"\s*'
+    r'local\s+language\s*=\s*\(\s*locale\s*==\s*"zhCN"\s+or\s+locale\s*==\s*"zhTW"\s*\)\s+and\s+"zh"\s+or\s+"en"\s*'
+    r'if\s+DEFAULT_CHAT_FRAME\s+then\s+DEFAULT_CHAT_FRAME:AddMessage\(\s*messages\[language\]\s*\)\s+end\s*$')
+HINT_TARGET = re.compile(r'^##\s*X-Yibo-Target:\s*(\S+)\s*$', re.M)
+
+
+def toc_hint_status(relative: str, code: str) -> tuple[bool, str]:
+    """Returns (exempt, reason or note) for a <Addon>/Common/TocHint.lua file.
+
+    Exempt only when: the path matches; the default TOC <Addon>.toc loads this
+    file and no other Lua; no other TOC of the addon loads it; the default TOC
+    does not declare a target other than Hint; and the code is the template.
+    """
+    match = HINT_PATH.match(relative)
+    if not match:
+        return False, ''
+    addon = ROOT / match[1]
+    default = addon / (match[1] + '.toc')
+    if not default.exists() or toc_lua(default) != ['Common/TocHint.lua']:
+        return False, 'default TOC must load only Common/TocHint.lua'
+    for toc in addon.glob('*.toc'):
+        if toc != default and 'Common/TocHint.lua' in toc_lua(toc):
+            return False, 'loaded by target TOC ' + toc.name
+    declared = HINT_TARGET.search(default.read_text(encoding='utf-8-sig'))
+    if declared and declared[1] != 'Hint':
+        return False, 'default TOC declares X-Yibo-Target: ' + declared[1]
+    if not HINT_TEMPLATE.match(code):
+        return False, 'code differs from the missing-target hint template'
+    return True, '' if declared else 'default TOC has no X-Yibo-Target: Hint (not required by builder or spec)'
 
 
 def catalog(path: Path) -> tuple[dict, list]:
@@ -91,6 +133,7 @@ def audit(addons: list[str]) -> dict:
               'extraEnglish': sorted(set(en) - set(zh)),
               'duplicateKeys': duplicate_zh + duplicate_en, 'formatMismatch': [],
               'unknownKeys': [], 'hardcoded': [], 'layoutReview': [], 'exceptions': [],
+              'tocHints': [], 'tocHintRejected': [],
               'addons': {}, 'catalogReview': []}
     catalogs = {'YiboCore': {'zh': zh, 'en': en}}
     # Settings resources are registered separately but loaded by every Core target.
@@ -169,6 +212,13 @@ def audit(addons: list[str]) -> dict:
             def mask_comment(match):
                 return re.sub(r'[^\n]', ' ', match[0]) if match[0].startswith('--') else match[0]
             code = TOKEN.sub(mask_comment, source)
+            hint_exempt, hint_note = toc_hint_status(relative, code)
+            if hint_exempt:
+                # Rule exemption: listed once per file, never counted as a candidate.
+                result['tocHints'].append({'path': relative, 'note': hint_note})
+                continue
+            if hint_note:
+                result['tocHintRejected'].append({'path': relative, 'reason': hint_note})
             resource_ranges = [(start, end) for _, _, _, start, end in registrations(code)]
             for match in REFERENCE.finditer(code):
                 key = match[1] or match[2]
@@ -227,6 +277,15 @@ def markdown(report: dict) -> str:
     lines += [f"- `{item['path']}:{item['line']}` {item['text']}" for item in report['hardcoded']]
     if not report['hardcoded']:
         lines.append('无中文硬编码候选。')
+    lines += ['', '## 缺目标提示（规则豁免）', '',
+              '规则：`<Addon>/Common/TocHint.lua` 仅由默认 `<Addon>.toc` 加载（且该 TOC 只加载此文件、未声明 Hint 以外的目标），'
+              '代码与统一模板一致时整体豁免；见 `Docs/多版本目标与发行标识规范.md` §2.2。', '']
+    lines += [f"- `{item['path']}`" + (f"（{item['note']}）" if item['note'] else '') for item in report['tocHints']]
+    if not report['tocHints']:
+        lines.append('无。')
+    if report['tocHintRejected']:
+        lines += ['', '未满足豁免条件、按普通文件检查：', '']
+        lines += [f"- `{item['path']}` {item['reason']}" for item in report['tocHintRejected']]
     lines += ['', '## 已审查例外', '']
     lines += [f"- `{item['path']}:{item['line']}` {item['reason']}" for item in report['exceptions']]
     lines += ['', '## 静态目录人工核对', '', '核对稳定 ID、显示名称资源及动态 API 名称边界：', '']
@@ -254,6 +313,7 @@ def main() -> int:
     print(f"Core keys={report['resources']}; missing English={len(report['missingEnglish'])}; unknown keys={len(report['unknownKeys'])}; format mismatches={len(report['formatMismatch'])}")
     for name, info in sorted(report['addons'].items()):
         print(f"{name}: {info['hardcodedCandidates']} hardcoded candidates, {info['localizedReferences']} localized references")
+    print(f"Missing-target hints exempted by rule: {len(report['tocHints'])}; rejected: {len(report['tocHintRejected'])}")
     errors = report['missingEnglish'] or report['duplicateKeys'] or report['formatMismatch'] or [x for x in report['unknownKeys'] if x['path'].startswith('YiboCore/')]
     errors = errors or [x for x in report['hardcoded'] if x['path'].startswith('YiboCore/')]
     return int(args.strict_core and bool(errors))
