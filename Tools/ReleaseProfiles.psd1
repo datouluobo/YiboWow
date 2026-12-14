@@ -47,7 +47,7 @@
                     CurseForgeFlavor = 'mists'
                     CurseForgeVersionNames = @('5.5.4')
                     LuaVersion = '5.1'
-                    ValidationState = 'mists-2.0.0-client-pending'
+                    ValidationState = 'mists-2.0.1-package-pending-client-overlay'
                 }
                 Retail = @{
                     SourceToc = 'YiboHunterPets_Mainline.toc'
@@ -57,11 +57,11 @@
                     RequiredCoreFile = 'Stable/OfflinePetCoreGate.lua'
                     RequiredCorePattern = 'core:CheckAPIVersion\((\d+)\)'
                     ResourceDirectories = @('Assets/ExtractedRoutes/Overlays', 'Assets/ReferencePets/Textures', 'Assets/ReferencePets/TooltipTextures')
-                    Interfaces = @(120105)
+                    Interfaces = @(120107)
                     CurseForgeFlavor = 'retail'
-                    CurseForgeVersionNames = @('12.1.5')
+                    CurseForgeVersionNames = @('12.1.7')
                     LuaVersion = '5.1'
-                    ValidationState = 'retail-2.0.0-client-pending'
+                    ValidationState = 'retail-2.0.1-package-pending-client-overlay'
                 }
                 Forever = @{
                     SourceToc = 'YiboHunterPets_Forever.toc'

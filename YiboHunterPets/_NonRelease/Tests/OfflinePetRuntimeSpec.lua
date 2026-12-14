@@ -2,6 +2,7 @@ local checks = 0
 local function check(value) checks = checks + 1; assert(value) end
 for _, target in ipairs({ "Retail", "Mists" }) do
     local ns, frames, readyCallback, counts = {}, {}, nil, { page = 0, entry = 0, cleanup = 0 }
+    local events = {}
     WOW_PROJECT_MAINLINE, WOW_PROJECT_MISTS_CLASSIC = 1, 19
     WOW_PROJECT_ID = target == "Retail" and 1 or 19
     local function widget()
@@ -12,7 +13,12 @@ for _, target in ipairs({ "Retail", "Mists" }) do
             return function() end
         end })
     end
-    CreateFrame = function() local f = widget(); frames[#frames + 1] = f; return f end
+    CreateFrame = function()
+        local f = widget()
+        f.RegisterEvent = function(_, event) events[event] = true end
+        frames[#frames + 1] = f
+        return f
+    end
     local class = "HUNTER"
     UnitClass = function() return class, class end
     YiboBeastPaths, YiboHunterPetsDB = nil, nil
@@ -76,6 +82,7 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     assert(loadfile("YiboHunterPets/Paths/Transition.lua"))("YiboHunterPets", ns)
     assert(loadfile("YiboHunterPets/Stable/OfflinePetRuntime.lua"))("YiboHunterPets", ns)
     local runtime = frames[#frames]
+    check((events.PET_INFO_UPDATE == true) == (target == "Retail"))
     runtime.callback(runtime, "ADDON_LOADED", "YiboCore")
     check(YiboHunterPetsDB == nil and counts.page == 0)
     runtime.callback(runtime, "ADDON_LOADED", "YiboHunterPets")
@@ -102,6 +109,10 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     check(lastDelay == 1.25 and #queued == 1)
     queued = {}
     local before = reads
+    if target == "Retail" then
+        runtime.callback(runtime, "PET_INFO_UPDATE")
+        check(#queued == 1 and reads == before)
+    end
     runtime.callback(runtime, "PET_STABLE_UPDATE")
     runtime.callback(runtime, "PET_STABLE_UPDATE")
     check(#queued == 1 and reads == before)

@@ -127,7 +127,7 @@ frame:SetScript("OnEvent", function(_, event, name)
         stableOpen, updatePending = true, false
         if capture then capture:Invalidate() end
         AttemptStableRead()
-    elseif event == "PET_STABLE_UPDATE" then
+    elseif event == "PET_STABLE_UPDATE" or event == ns.OfflinePetInfoEvent then
         QueueStableUpdate()
     elseif event == "PET_STABLE_CLOSED" or event == "PLAYER_ENTERING_WORLD" then
         stableGeneration = stableGeneration + 1
@@ -139,5 +139,6 @@ frame:RegisterEvent("ADDON_LOADED")
 frame:RegisterEvent("PLAYER_LOGIN")
 frame:RegisterEvent("PET_STABLE_SHOW")
 frame:RegisterEvent("PET_STABLE_UPDATE")
+if ns.OfflinePetInfoEvent then frame:RegisterEvent(ns.OfflinePetInfoEvent) end
 frame:RegisterEvent("PET_STABLE_CLOSED")
 frame:RegisterEvent("PLAYER_ENTERING_WORLD")

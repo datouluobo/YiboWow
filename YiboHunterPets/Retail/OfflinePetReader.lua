@@ -6,15 +6,26 @@ local function call(fn, ...)
     return pcall(fn, ...)
 end
 
-local function normalize(list)
+local function normalize(list, extraIndex)
     if type(list) ~= "table" then return nil end
     local rows, seen = {}, {}
     for _, pet in pairs(list) do
         if type(pet) ~= "table" or type(pet.slotID) ~= "number" or pet.slotID < 1
-            or pet.slotID % 1 ~= 0 or seen[pet.slotID] or type(pet.name) ~= "string"
+            or pet.slotID % 1 ~= 0 or type(pet.name) ~= "string"
             or (type(pet.icon) ~= "number" and type(pet.icon) ~= "string")
             or type(pet.level) ~= "number" or type(pet.familyName) ~= "string" then return nil end
-        seen[pet.slotID] = true
+        local previous = seen[pet.slotID]
+        if previous then
+            -- The stable list can repeat its extra-slot entry while the count counts it once.
+            if pet.slotID ~= extraIndex or type(pet.petNumber) ~= "number" or pet.petNumber <= 0
+                or pet.petNumber ~= previous.petNumber or pet.name ~= previous.name or pet.icon ~= previous.icon
+                or pet.level ~= previous.level or pet.familyName ~= previous.familyName
+                or pet.displayID ~= previous.displayID or pet.creatureID ~= previous.creatureID then return nil end
+        else
+            seen[pet.slotID] = pet
+        end
+    end
+    for _, pet in pairs(seen) do
         local displayID = pet.displayID
         if type(displayID) ~= "number" or displayID <= 0 or displayID >= math.huge
             or displayID % 1 ~= 0 then displayID = nil end
@@ -46,7 +57,10 @@ ns.ReadOfflinePets = function()
         and okAfter and stillAtStable == true)
         or type(activeCount) ~= "number" or type(stableCount) ~= "number"
         or beforeActive ~= activeCount or beforeStable ~= stableCount then return nil, "unavailable" end
-    local active, stable = normalize(rawActive), normalize(rawStable)
+    local constants = _G.Constants and (Constants.PetConsts or Constants.PetConsts_PostCata) or {}
+    local extraIndex = type(constants.EXTRA_PET_STABLE_SLOT) == "number"
+        and constants.EXTRA_PET_STABLE_SLOT + 1 or nil
+    local active, stable = normalize(rawActive), normalize(rawStable, extraIndex)
     if not active or not stable or #active ~= activeCount or #stable ~= stableCount then
         return nil, "unavailable"
     end
@@ -55,9 +69,6 @@ ns.ReadOfflinePets = function()
     for _, pet in ipairs(stable) do
         if occupied[pet.slotID] then return nil, "unavailable" end
     end
-    local constants = _G.Constants and Constants.PetConsts_PostCata or {}
-    local extraIndex = type(constants.EXTRA_PET_STABLE_SLOT) == "number"
-        and constants.EXTRA_PET_STABLE_SLOT + 1 or nil
     local bonusOK, bonus = call(api.IsBonusPetSlotAvailable)
     local version, build = GetBuildInfo()
     local evidence = { activeCount = activeCount, stableCount = stableCount, extraIndex = extraIndex }

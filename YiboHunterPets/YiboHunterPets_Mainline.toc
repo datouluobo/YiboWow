@@ -1,4 +1,4 @@
-## Interface: 120105
+## Interface: 120107
 ## Title: |cff20e070[Yibo]|r YiboHunterPets - Hunter Pet Almanac
 ## Title-zhCN: |cff20e070[Yibo]|r YiboHunterPets - 猎宠图志
 ## Title-zhTW: |cff20e070[Yibo]|r YiboHunterPets - 獵寵圖誌
@@ -6,7 +6,7 @@
 ## Notes-zhCN: 隐兽寻踪（原 Beast Paths）。
 ## Notes-zhTW: 隱獸尋蹤（原 Beast Paths）。
 ## Author: 天堂暴风
-## Version: 2.0.0
+## Version: 2.0.1
 ## IconTexture: Interface\AddOns\YiboHunterPets\Media\YiboHunterPetsIcon-128
 ## SavedVariables: YiboHunterPetsDB, YiboHunterPetsDebugDB
 ## OptionalDeps: YiboCore, YiboBeastPaths

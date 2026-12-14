@@ -159,7 +159,8 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     assert(value == nil and reason == "wrong-target")
     if target == "Retail" then
         WOW_PROJECT_ID = 1
-        GetBuildInfo = function() return "12.1.5", "70783" end
+        GetBuildInfo = function() return "12.1.7", "71423" end
+        Constants = { PetConsts = { EXTRA_PET_STABLE_SLOT = 5 } }
         C_StableInfo = { IsAtStableMaster = function() return true end,
             GetActivePetList = function() return { { slotID = 1, name = "pet", icon = 123, level = 1, familyName = "family", displayID = 456, creatureID = 50998 } } end,
             GetStabledPetList = function() return {} end,
@@ -175,7 +176,9 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     value, reason = ns.ReadOfflinePets()
     assert(reason == "unverified" and value.completeness == "unverified")
     assert(value.active[1].displayID == 456)
-    if target == "Retail" then assert(value.active[1].creatureID == 50998) end
+    if target == "Retail" then
+        assert(value.active[1].creatureID == 50998 and value.evidence.extraIndex == 6)
+    end
     local observationStore = {}
     assert(ns.OfflinePetSnapshot.SaveObservation(observationStore, target, "id", value, 123))
     assert(observationStore.offlinePets.characters.id.observation.active[1].displayID == 456)
@@ -186,6 +189,18 @@ for _, target in ipairs({ "Retail", "Mists" }) do
         local missing = assert(ns.ReadOfflinePets())
         assert(missing.active[1].displayID == nil and missing.active[1].creatureID == nil)
         C_StableInfo.GetActivePetList = getActive
+        local extra = { slotID = 6, petNumber = 10, name = "extra", icon = 456, level = 1, familyName = "family" }
+        local duplicate = ns.OfflinePetSnapshot.Copy(extra)
+        C_StableInfo.GetNumStablePets = function() return 1 end
+        C_StableInfo.GetStabledPetList = function() return { extra, duplicate } end
+        local deduplicated = assert(ns.ReadOfflinePets())
+        assert(#deduplicated.stable == 1 and deduplicated.stable[1].slotID == 6)
+        duplicate.petNumber = 11
+        assert(ns.ReadOfflinePets() == nil)
+        extra.slotID, duplicate.slotID, duplicate.petNumber = 7, 7, 10
+        assert(ns.ReadOfflinePets() == nil)
+        C_StableInfo.GetNumStablePets = function() return 0 end
+        C_StableInfo.GetStabledPetList = function() return {} end
     else
         C_PlayerInfo.GetPetStableCreatureDisplayInfoID = function() error("unavailable") end
         local missing = assert(ns.ReadOfflinePets())

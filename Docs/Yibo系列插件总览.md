@@ -10,12 +10,12 @@
 | --- | --- | --- | --- | --- | --- |
 | [`YiboAltoBoss`](../YiboAltoBoss/README.md) | AltoBoss | MoP 首领追踪；无限服自定义 NPC 目标与副本进度 | Mists、Forever | 必需 | `/yab` |
 | [`YiboAutoOpen`](../YiboAutoOpen/README.md) | AutoOpen | 自动开包 | Mists、Forever | Mists 可选，Forever 必需 | `/yao` |
-| [`YiboBeastPaths`](../YiboBeastPaths/README.md) | BeastPaths | 隐兽寻踪旧版；猎宠图志 2.0.0 候选附同名存档交接目录 | Mists、Retail | 旧版可选 | 过渡别名 `/ybp` |
+| [`YiboBeastPaths`](../YiboBeastPaths/README.md) | BeastPaths | 隐兽寻踪旧版；猎宠图志 2.0.1 候选附同名存档交接目录 | Mists、Retail | 旧版可选 | 过渡别名 `/ybp` |
 | [`YiboBuilds`](../YiboBuilds/README.md) | Builds | 角色构筑，查看装备与天赋快照 | Mists、Forever | 必需 | `/ybb` |
 | [多角色总管（`YiboCore`）](../YiboCore/README.md) | Core | 角色目录、账号视图、统一设置、入口与公共能力 | Mists、Forever、Retail | 核心框架 | `/yco` |
 | [`YiboCrafting`](../YiboCrafting/README.md) | Crafting | 专业制造，查阅角色专业和配方 | Mists、Forever | 必需 | `/ycr`（Forever） |
 | [`YiboCurrency`](../YiboCurrency/README.md) | Currency | 货币管家，查看账号货币或金币快照 | Mists、Forever | 必需 | `/ycu` |
-| [`YiboHunterPets`](../YiboHunterPets/README.md) | HunterPets | 猎宠图志／Hunter Pet Almanac；双端路线功能为隐兽寻踪／Hunter Pet Routes | Forever 1.0.2、Mists／Retail 2.0.0 候选 | Forever 必需，Mists／Retail 可选 | `/ypt` |
+| [`YiboHunterPets`](../YiboHunterPets/README.md) | HunterPets | 猎宠图志／Hunter Pet Almanac；双端路线功能为隐兽寻踪／Hunter Pet Routes | Forever 1.0.2、Mists／Retail 2.0.1 候选 | Forever 必需，Mists／Retail 可选 | `/ypt` |
 | [`YiboLegacy`](../YiboLegacy/产品讨论与开发方向.md) | Legacy | 传承助手，比较角色配点并查看账号挑战进度 | Forever | 必需 | `/ylc` |
 | [`YiboLegendary`](../YiboLegendary/README.md) | Legendary | 传说之路，追踪 MoP 传说任务线 | Mists | 必需 | `/yle` |
 | [`YiboMail`](../YiboMail/README.md) | Mail | 邮件助手，查看角色邮件并辅助收寄 | Mists、Forever | 必需 | `/yma` |
