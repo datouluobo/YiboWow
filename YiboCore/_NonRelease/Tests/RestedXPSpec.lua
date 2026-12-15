@@ -670,8 +670,8 @@ do
         impossible = { r = 1, g = 0.1, b = 0.1 },
     }
     local db = c.Database:GetDB()
-    db.characters.byID[GUID].domains.equipment = nil
-    db.characters.byID[GUID].profile.itemLevel = 100
+    local function Equipment(itemLevel) return { data = { itemLevel = itemLevel, equipped = true } } end
+    db.characters.byID[GUID].domains.equipment = Equipment(100)
     local examples = {
         { "Low", 50, "trivial" }, { "Below", 80, "standard" }, { "Above", 120, "verydifficult" },
         { "High", 150, "impossible", 60 }, { "Missing", nil },
@@ -679,17 +679,18 @@ do
     for _, example in ipairs(examples) do
         local id, itemLevel = example[1], example[2]
         db.characters.byID[id] = { id = id, name = id, class = "MAGE", level = example[4] or 25,
-            profile = { itemLevel = itemLevel, zone = "Stormwind", subZone = "Trade District" } }
+            domains = { equipment = itemLevel and Equipment(itemLevel) or nil },
+            profile = { zone = "Stormwind", subZone = "Trade District" } }
     end
-    db.characters.byID.Low.domains = { rested = { data = { level = 25, xp = 340, xpMax = 1000 } } }
-    db.characters.byID.Below.domains = { rested = { data = { level = 25, xp = 999, xpMax = 1000 } } }
-    db.characters.byID.Above.domains = { rested = { data = { level = 24, xp = 500, xpMax = 1000 } } }
+    db.characters.byID.Low.domains.rested = { data = { level = 25, xp = 340, xpMax = 1000 } }
+    db.characters.byID.Below.domains.rested = { data = { level = 25, xp = 999, xpMax = 1000 } }
+    db.characters.byID.Above.domains.rested = { data = { level = 24, xp = 500, xpMax = 1000 } }
     local itemField = c.Fields._definitions["character.item-level"]
     local itemSample = db.characters.byID.Low
     Check(c.Fields:FormatValue(itemSample, itemField) == "50", "item level 50 stays an integer")
-    itemSample.profile.itemLevel = 50.14
+    itemSample.domains.equipment = Equipment(50.14)
     Check(c.Fields:FormatValue(itemSample, itemField) == "50.1", "item level above 50 retains its fractional value")
-    itemSample.profile.itemLevel = 50
+    itemSample.domains.equipment = Equipment(50)
     c.Characters:InvalidateAllCache()
     local byName = { [c.Characters:DisplayName(c.Characters:GetCurrent(), { realmMode = "full" })] = { "Current", 100, "difficult" } }
     for _, example in ipairs(examples) do byName[example[1]] = example end

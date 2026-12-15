@@ -22,9 +22,10 @@ dofile("YiboCore/Runtime/Registry.lua")
 dofile("YiboCore/Runtime/Contracts.lua")
 dofile("YiboCore/Runtime/DataDomains.lua")
 dofile("YiboCore/Runtime/ArchiveFields.lua")
+WOW_PROJECT_CAMELOT, WOW_PROJECT_ID = 18, 18
 dofile("YiboCore/Forever/Target.lua")
 dofile("YiboCore/Runtime/Target.lua")
-dofile("YiboCore/Forever/Equipment.lua")
+dofile("YiboCore/Common/Equipment.lua")
 dofile("YiboCore/Forever/Fields.lua")
 dofile("YiboCore/Runtime/Fields.lua")
 dofile("YiboCore/Data/Fields/CharacterArchive.lua")
@@ -87,7 +88,7 @@ Core.Locale.previewLanguage = "zh"
 local eqDomain = Core.DataDomains._definitions["equipment"]
 Equal(eqDomain ~= nil, true, "equipment domain is registered")
 Equal(eqDomain.id, "equipment", "domain id is equipment")
-Equal(eqDomain.version, 1, "domain version is 1")
+Equal(eqDomain.version, 2, "version 2 marks confirmed equipped readings")
 Equal(eqDomain.events.PLAYER_EQUIPMENT_CHANGED, true, "subscribes to equipment changed")
 
 -- Test 3A: C_PaperDollInfo.GetAverageItemLevel API
@@ -106,29 +107,14 @@ Equal(state, "known", "global GetAverageItemLevel known state")
 Equal(data.itemLevel, 28.5, "reads equipped ilvl from GetAverageItemLevel")
 _G.GetAverageItemLevel = nil
 
--- Test 3C: Fallback to equipped slot links
-local mockItems = {
-    [1] = "item:1001", -- ilvl 10
-    [5] = "item:1002", -- ilvl 20
-}
-_G.GetInventoryItemLink = function(unit, slot)
-    Equal(unit, "player", "unit is player")
-    return mockItems[slot]
-end
-_G.GetItemInfo = function(link)
-    if link == "item:1001" then return "Head", link, 1, 10
-    elseif link == "item:1002" then return "Chest", link, 1, 20
-    end
-end
+_G.GetAverageItemLevel = function() return 30.0 end
+data, state = eqDomain.Collect()
+Equal(state, "unavailable", "overall average cannot stand in for equipped average")
+Equal(data, nil, "single-return API does not produce a snapshot")
+_G.GetAverageItemLevel = nil
 
 data, state = eqDomain.Collect()
-Equal(state, "known", "slot fallback known state")
-Equal(data.itemLevel, 15, "averages 10 and 20 to 15")
-
--- Test 3D: No equipment and no API -> unavailable
-mockItems = {}
-data, state = eqDomain.Collect()
-Equal(state, "unavailable", "empty equipment returns unavailable")
+Equal(state, "unavailable", "no API returns unavailable")
 Equal(data, nil, "empty data on unavailable")
 
 -- Test 3E: ProjectLegacy
@@ -146,6 +132,8 @@ Equal(ilvlField ~= nil, true, "character.item-level is registered in Fields")
 Equal(ilvlField.consumer, "character-archive", "field consumer is character-archive")
 Equal(ilvlField.domain, "equipment", "field domain is equipment")
 Equal(ilvlField.title, "装等", "field title is 装等")
+Equal(ilvlField.Read(nil, { itemLevel = 30 }), nil, "legacy quantity has no verified provenance")
+Equal(ilvlField.Read(nil, { equipped = true, itemLevel = 28.5 }), 28.5, "verified equipment snapshot is displayed")
 
 Equal(ilvlField.Format(15), "15", "formats integer ilvl")
 Equal(ilvlField.Format(24.8), "25", "rounds float ilvl")

@@ -5,7 +5,7 @@
 ## Notes: Retail development build: GUID directory, isolated saves and shared account UI. Client acceptance pending.
 ## Notes-zhCN: 正式服开发版：GUID角色目录、独立存档与公共账号界面，待客户端验收。
 ## Author: YiboSoft
-## Version: 0.13.5
+## Version: 0.13.6
 ## IconTexture: Interface\AddOns\YiboCore\Media\YiboCoreIcon-128
 ## SavedVariables: YiboCoreRetailDB
 ## OptionalDeps: LibDataBroker-1.1
@@ -48,8 +48,17 @@ Data\Characters.lua
 Data\CharacterCleanup.lua
 Data\DomainStore.lua
 Data\Domains\Identity.lua
+Data\Domains\Location.lua
 Data\Domains\Rested.lua
+Common\Equipment.lua
+Common\ProfessionDomain.lua
+Retail\Professions.lua
+Common\Specialization.lua
+Retail\Specialization.lua
+Retail\MythicPlus.lua
 Retail\Fields.lua
+Common\PVPRating.lua
+Retail\PVPRating.lua
 Data\Fields\CharacterArchive.lua
 Data\AddonCatalog.lua
 Runtime\AddonStatus.lua

@@ -1,7 +1,7 @@
 local Core = _G.YiboCore
 
 -- Loaded only by the Forever manifest. Shared code consumes policy, not product IDs.
-Core.VERSION = "0.16.4"
+Core.VERSION = "0.16.5"
 Core._private.target = {
     id = "Forever",
     savedVariable = "YiboCoreForeverDB",
@@ -53,6 +53,8 @@ Core._private.target = {
         ["dungeon.mythic-plus"] = "unverified",
         ["dungeon.lfr"] = "unverified",
         ["pvp.honor"] = "unverified",
+        ["pvp.season-rank"] = true,
+        ["pvp.season-rating"] = false,
         ["pvp.arena"] = "unverified",
         ["mail"] = true,
         ["auction-house"] = true,

@@ -114,7 +114,8 @@ end
 
 -- 6. Required product facts.
 Check(not cores.Forever.core.Target:Has("profession.archaeology"), "Forever has no archaeology")
-Check(not cores.Retail.core.Target:Has("profession.archaeology"), "Retail does not show archaeology")
+Check(cores.Retail.core.Target:Has("profession.archaeology"), "Retail has archaeology")
+Check(not cores.Retail.core.Fields._definitions["character.archaeology"].defaultVisible, "Retail archaeology is optional")
 Check(not cores.Retail.core.Target:Has("profession.first-aid"), "Retail has no first aid")
 Check(cores.Retail.core.Target:GetFeatureState("profession.first-aid") == "absent", "Retail first aid is declared absent, not unverified")
 Check(cores.Forever.core.Target:Has("guild-bank") and cores.Forever.core.Target:Has("transmog"), "Forever has guild bank and transmog")

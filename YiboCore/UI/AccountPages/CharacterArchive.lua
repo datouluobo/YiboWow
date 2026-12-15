@@ -34,7 +34,7 @@ local DIFFICULTY_COLORS = {
 local ITEM_LEVEL_HEADER_TOOLTIP = {
     GetTooltip = function(mean)
         return {
-            Core:Text("CORE.ITEM_LEVEL"),
+            Core:Text("ARCHIVE.EQUIPPED_ITEM_LEVEL"),
             Core:Text("ARCHIVE.ITEM_LEVEL_AVERAGE", mean),
             Core:Text("ARCHIVE.ITEM_LEVEL_DIFFICULTY"),
         }
@@ -94,7 +94,8 @@ local function ArchiveSettings()
     stored.fields = type(stored.fields) == "table" and stored.fields or {}
     stored.previewFields = type(stored.previewFields) == "table" and stored.previewFields or {}
     stored.filters = type(stored.filters) == "table" and stored.filters or {}
-    local archive = { fields = stored.fields, previewFields = stored.previewFields, filters = AccountView._sessionArchiveFilters }
+    local archive = { fields = stored.fields, previewFields = stored.previewFields,
+        filters = AccountView._sessionArchiveFilters, preferences = stored }
     local legacyIDs = { identity = "character.identity", level = "character.level", itemLevel = "character.item-level", zone = "character.zone", primary = "character.profession-primary", secondary = "character.profession-secondary", archaeology = "character.archaeology", fishing = "character.fishing", cooking = "character.cooking", firstAid = "character.first-aid" }
     for oldID, newID in pairs(legacyIDs) do
         if archive.fields[newID] == nil and archive.fields[oldID] ~= nil then archive.fields[newID] = archive.fields[oldID] end
@@ -794,7 +795,10 @@ AccountView._pages.characters = Core.Locale:Bind(function() return {
 
 -- Refresh an open archive after its live facts change.
 Core.Events:Register("DATA_DOMAIN_UPDATED", AccountView._pages, function(_, payload)
-    if payload and (payload.domainID == "rested" or payload.domainID == "location" or payload.domainID == "riding") then
+    if payload and (payload.domainID == "rested" or payload.domainID == "location" or payload.domainID == "riding"
+        or payload.domainID == "pvp-rank" or payload.domainID == "pvp-rating"
+        or payload.domainID == "equipment" or payload.domainID == "specialization" or payload.domainID == "professions"
+        or payload.domainID == "identity" or payload.domainID == "mythic-plus" or payload.domainID == "challenge-mode") then
         AccountView:NotifyPageChanged("characters")
     end
 end)

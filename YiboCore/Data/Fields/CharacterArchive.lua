@@ -39,6 +39,14 @@ local function ProfessionValue(slot, skillLine)
 end
 local function ProfessionFormat(value) return value and tostring(value.skillLevel or "?") or "—" end
 local function ProfessionIcon(value) return value and value.icon end
+local function ProfessionTooltip(value)
+    local lines = { value.name }
+    if value.skillLineName and value.skillLineName ~= value.name then lines[#lines + 1] = value.skillLineName end
+    if value.skillLevel and value.maxSkillLevel then
+        lines[#lines + 1] = Core:Text("ARCHIVE.PROFESSION_SKILL", value.skillLevel, value.maxSkillLevel)
+    end
+    return lines
+end
 
 local function Register(definition)
     -- Target manifests load only the domains whose collection is implemented;
@@ -56,6 +64,22 @@ end
 
 Register({ id = "character.identity", consumer = "character-archive", domain = "identity", titleKey = "CORE.CHARACTER", order = 10, width = 210, maxWidth = 260, defaultVisible = true, defaultPreviewVisible = true,
     Read = function(character) return character end, Format = function(value) return value and Core.Characters:DisplayName(value, { realmMode = "full" }) or "—" end,
+    GetTooltip = function(character)
+        local domain = character.domains and character.domains.identity
+        local data = domain and domain.data or {}
+        local lines = { Core.Characters:DisplayName(character, { realmMode = "full" }) }
+        local faction = data.faction or character.faction
+        if faction == "Alliance" then faction = Core:Text("FRIENDS.ALLIANCE")
+        elseif faction == "Horde" then faction = Core:Text("FRIENDS.HORDE") end
+        if faction then lines[#lines + 1] = Core:Text("ARCHIVE.IDENTITY_FACTION", faction) end
+        local guild = data.guild or Profile(character).guild
+        if guild then lines[#lines + 1] = Core:Text("ARCHIVE.IDENTITY_GUILD", guild) end
+        local lastSeen = tonumber(character.lastSeenAt)
+        if character.id ~= Core.Characters:GetCurrentID() and lastSeen and lastSeen > 0 then
+            lines[#lines + 1] = Core:Text("ARCHIVE.IDENTITY_LAST_SEEN", date("%Y-%m-%d %H:%M", lastSeen))
+        end
+        return lines
+    end,
     GetColor = function(_, character) local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[character.class or ""]; return color and { color.r, color.g, color.b } end })
 -- Race portraits carry both race and sex; atlas availability is checked on the
 -- current client because not every target ships every race portrait.
@@ -142,11 +166,26 @@ Register({ id = "character.flight-permits", consumer = "character-archive", doma
     end })
 
 Register({ id = "character.item-level", consumer = "character-archive", domain = "equipment", requires = "item-level", titleKey = "CORE.ITEM_LEVEL", order = 20, width = 50, gapAfter = 12, defaultVisible = true, defaultPreviewVisible = true,
-    Read = function(character, data) return data and data.itemLevel or Profile(character).itemLevel end,
+    Read = function(_, data)
+        -- Older snapshots could contain bag-inclusive or estimated item levels.
+        return data and data.equipped == true and data.itemLevel or nil
+    end,
     Format = function(value) return (value and value > 0) and string.format(value > 50 and "%.1f" or "%.0f", value) or "—" end })
 Register({ id = "character.zone", consumer = "character-archive", domain = "location", titleKey = "CORE.LOCATION", order = 47, width = 110, maxWidth = 140, defaultVisible = true, defaultPreviewVisible = true,
     Read = function(character, data) return Core._private.FormatArchiveLocation(character, data) end,
     Format = function(value) return value or Core:Text("CORE.UNKNOWN_LOCATION") end })
+Register({ id = "character.specialization", consumer = "character-archive", domain = "specialization", requires = "specializations",
+    titleKey = "ARCHIVE.SPECIALIZATION", order = 48.5, defaultVisible = false, defaultPreviewVisible = false,
+    Read = function(character, data) return data and data.specialization or Profile(character).specialization end,
+    Format = function(value) return value and value.name or "—" end,
+    GetIcon = function(value) return value and value.icon end })
+Register({ id = "character.mythic-plus", consumer = "character-archive", domain = "mythic-plus", requires = "dungeon.mythic-plus",
+    titleKey = "ARCHIVE.MYTHIC_PLUS", order = 49.1,
+    Read = Core._private.ReadArchiveMythicPlus, Format = function(score) return score and string.format("%.0f", score) or "—" end })
+Register({ id = "character.challenge-mode", consumer = "character-archive", domain = "challenge-mode", requires = "dungeon.challenge-mode",
+    titleKey = "ARCHIVE.CHALLENGE_MODE", order = 49.1,
+    Read = function(_, data) return data and data.total and data or nil end,
+    Format = function(data) return data and Core:Text("ARCHIVE.CHALLENGE_COMPLETED", data.completed, data.total) or "—" end })
 local function RestedDescribe(character, data)
     local rested = Core.Rested
     return rested:Describe(character, data, Core.Characters:GetCurrentID(), rested:GetMaxLevelHint())
@@ -240,8 +279,8 @@ Register({ id = "character.resting", consumer = "character-archive", domain = "r
     end,
     IsApplicable = function(character) return Core.Rested:IsApplicable(RestedDescribe(character)) end,
     GetTooltip = GetArchiveTentTooltip })
-Register({ id = "character.profession-primary", consumer = "character-archive", domain = "professions", titleKey = "CORE.PRIMARY_PROFESSION", order = 50, width = 92, defaultVisible = true, defaultPreviewVisible = true, Read = ProfessionValue(1), Format = ProfessionFormat, GetIcon = ProfessionIcon })
-Register({ id = "character.profession-secondary", consumer = "character-archive", domain = "professions", titleKey = "CORE.SECOND_PROFESSION", order = 60, width = 92, gapAfter = 4, defaultVisible = true, defaultPreviewVisible = true, Read = ProfessionValue(2), Format = ProfessionFormat, GetIcon = ProfessionIcon })
+Register({ id = "character.profession-primary", consumer = "character-archive", domain = "professions", titleKey = "CORE.PRIMARY_PROFESSION", order = 50, width = 92, defaultVisible = true, defaultPreviewVisible = true, Read = ProfessionValue(1), Format = ProfessionFormat, GetIcon = ProfessionIcon, GetTooltip = ProfessionTooltip })
+Register({ id = "character.profession-secondary", consumer = "character-archive", domain = "professions", titleKey = "CORE.SECOND_PROFESSION", order = 60, width = 92, gapAfter = 4, defaultVisible = true, defaultPreviewVisible = true, Read = ProfessionValue(2), Format = ProfessionFormat, GetIcon = ProfessionIcon, GetTooltip = ProfessionTooltip })
 
 -- Secondary profession columns. Which professions exist, their skill-line IDs
 -- and the feature that gates each one are target data
@@ -254,7 +293,7 @@ for _, profession in ipairs(Core._private.secondaryProfessions or {}) do
     Register({ id = profession.field, consumer = "character-archive", domain = "professions", requires = profession.feature,
         titleKey = profession.titleKey, order = profession.order, width = 54,
         defaultVisible = profession.defaultVisible ~= false, defaultPreviewVisible = profession.defaultVisible ~= false,
-        Read = ProfessionValue(nil, profession.skillLine), Format = ProfessionFormat })
+        Read = ProfessionValue(nil, profession.skillLine), Format = ProfessionFormat, GetTooltip = ProfessionTooltip })
 end
 
 -- Targets with extra native secondary slots (Forever: 2 primary + 5 secondary)
@@ -275,7 +314,7 @@ local function Discover(data)
             local entry = Register({ id = "character.profession." .. skillLine, consumer = "character-archive", domain = "professions",
                 requires = "profession.extra-secondary-slots", title = title, order = 110 + Discovery.count, width = 54,
                 defaultVisible = true, defaultPreviewVisible = false,
-                Read = ProfessionValue(nil, skillLine), Format = ProfessionFormat, GetIcon = ProfessionIcon })
+                Read = ProfessionValue(nil, skillLine), Format = ProfessionFormat, GetIcon = ProfessionIcon, GetTooltip = ProfessionTooltip })
             Discovery.fields[skillLine] = entry or false
             added = added or entry ~= nil
         end

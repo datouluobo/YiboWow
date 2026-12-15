@@ -1,10 +1,14 @@
 # YiboCore 更新日志
 
-## 未发布
+## 1.26.5（MoP）/ 0.16.5（无限服）/ 0.13.6（正式服）· API15 — 2026-12-15
 
+- 正式服角色档案补上装等。三端默认显示角色当前穿戴装备的原生平均装等，旧记录登录后补采。
+- 统一主专业 1／2 的列名和悬停信息。正式服补专业与地点，MoP 和正式服可选当前专精，并分别增加挑战模式和 M+ 评分摘要。
+- MoP 和正式服新增「PvP 评级」，默认显示本赛季 3v3 个人评分。可在字段设置切换玩法，悬停可查看各组别。离线角色沿用同赛季最后一次采集的评分。
+- 无限服新增「军衔」，显示本赛季军衔等级和称号，悬停可查看下一级晋升进度。离线角色沿用同赛季最后一次采集的军衔。
 - 无限服角色档案的帐篷减益按实测在离线期间继续倒计时，到期后不再显示图标。
 
-English: The Forever camp tent cooldown now continues counting down while a character is offline, and its icon is hidden after expiry.
+English: The character archive defaults to equipped average item level on all three clients. Retail gains profession and location snapshots. MoP and Retail gain optional active specialization and dungeon progress columns, plus current-season PvP ratings with a selectable bracket. Forever gains seasonal PvP rank, title, and progress toward the next rank. The camp tent cooldown continues counting down offline, and its icon is hidden after expiry.
 
 ## 1.26.4（MoP）· API15 — 2026-12-12
 

@@ -71,8 +71,11 @@ function Core._private.CreateClientReader(resolve, options)
                 or not Text(row.class) or not Number(row.level) or row.level < 1 then return nil, "not-yet-scanned" end
             local race = Read("Race", "player")
             local sex = Read("Sex", "player")
+            local faction = Read("Faction", "player")
+            local guild = Read("Guild", "player")
             return { id = context.characterID, name = row.name, realm = row.realm, class = row.class, level = row.level,
-                race = race and race[2], raceFile = race and race[3], sex = sex and sex[2] }, "known"
+                race = race and race[2], raceFile = race and race[3], sex = sex and sex[2],
+                faction = faction and faction[2], guild = guild and guild[2] }, "known"
         end
         local race, raceState = Read("Race", "player")
         local faction, factionState = Read("Faction", "player")

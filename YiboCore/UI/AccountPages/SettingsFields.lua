@@ -71,6 +71,7 @@ local function ArchiveModel()
         Reset = function()
             for key in pairs(archive.fields) do archive.fields[key] = nil end
             for key in pairs(archive.previewFields) do archive.previewFields[key] = nil end
+            archive.preferences.pvpMode = nil
         end,
     }
 end
@@ -442,6 +443,14 @@ local function Detail(form, model, state)
     }, true)
     if groups then
         ChoiceRow(form, Core:Text("SETTINGS.FIELDS_GROUP_LABEL"), groups, state.group, function(value) state.group = value end, "fields.group")
+    end
+    local ratingModes = model.id == "characters" and Core._private.ArchiveRatingModes
+    if ratingModes then
+        local options = {}
+        for _, mode in ipairs(ratingModes.options) do
+            options[#options + 1] = { value = mode.id, label = Core:Text(mode.label) }
+        end
+        ChoiceRow(form, Core:Text("ARCHIVE.PVP_DISPLAY_MODE"), options, ratingModes.Get(), ratingModes.Set, "fields.archive.pvp-mode")
     end
     Checklist(form, model, visible, groups ~= nil and state.group == "all")
 end

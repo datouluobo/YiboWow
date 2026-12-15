@@ -10,8 +10,8 @@ Core._private.target = {
     rulesetState = "unknown",
     events = { "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_LEVEL_UP", "PLAYER_GUILD_UPDATE",
         "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "PLAYERBANKSLOTS_CHANGED", "SKILL_LINES_CHANGED",
-        "PLAYER_EQUIPMENT_CHANGED", "PLAYER_SPECIALIZATION_CHANGED", "ZONE_CHANGED_NEW_AREA", "QUEST_LOG_UPDATE",
-        "PLAYER_REGEN_ENABLED", "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED" },
+        "PLAYER_EQUIPMENT_CHANGED", "PLAYER_SPECIALIZATION_CHANGED", "ZONE_CHANGED_NEW_AREA", "QUEST_LOG_UPDATE", "CHALLENGE_MODE_COMPLETED",
+        "PLAYER_REGEN_ENABLED", "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED", "ARENA_SEASON_WORLD_STATE" },
     -- Game features of this client (`target-features:1`). true = present,
     -- false = absent, "unverified" = not yet confirmed (treated as absent).
     -- Must match YiboCore/Docs/各客户端版本功能清单.md (checked by test).
@@ -49,6 +49,8 @@ Core._private.target = {
         ["dungeon.mythic-plus"] = false,
         ["dungeon.lfr"] = true,
         ["pvp.honor"] = true,
+        ["pvp.season-rank"] = false,
+        ["pvp.season-rating"] = true,
         ["pvp.arena"] = true,
         ["mail"] = true,
         ["auction-house"] = true,
