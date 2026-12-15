@@ -4,7 +4,7 @@ local name, Addon = ...
 -- message bus that page modules subscribe to. Loaded right after the target's
 -- Target.lua, so Addon.Target is the only target-specific object read here.
 Addon.NAME = name or "YiboTransmog"
-Addon.VERSION = "0.2.0"
+Addon.VERSION = "0.2.1"
 Addon.REQUIRED_CORE_API = 15
 Addon.SLASH = "/ytm"
 

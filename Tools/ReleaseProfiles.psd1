@@ -499,7 +499,7 @@
                     CurseForgeFlavor = 'mists'
                     CurseForgeVersionNames = @('5.5.4')
                     LuaVersion = '5.1'
-                    ValidationState = 'mists-0.1.0-source-client-accepted-20261213'
+                    ValidationState = 'mists-0.1.1-class-statistics-client-pending'
                 }
                 Forever = @{
                     SourceToc = 'YiboTransmog_Forever.toc'
@@ -508,7 +508,7 @@
                     CurseForgeFlavor = 'forever'
                     CurseForgeVersionNames = @('1.60.1')
                     LuaVersion = '5.1'
-                    ValidationState = 'forever-0.2.0-client-pending-20261212'
+                    ValidationState = 'forever-0.2.1-class-statistics-client-pending'
                 }
             }
         }
