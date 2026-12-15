@@ -52,6 +52,16 @@ local function HeaderCell(instance, index, x, width, title, secondary, inset)
     return header
 end
 
+local function ShowStatusTooltip(cell)
+    local column = cell.progressColumn
+    local view = cell.progressView
+    local lines = view.tooltip(cell.progressCharacter, column, cell:GetParent().preview)
+    if view.goalActions and Core.BusinessItemActions then
+        lines = Core.BusinessItemActions:TooltipLines(lines, cell)
+    end
+    Theme:ShowTooltip(cell, cell.tooltipTitle, lines)
+end
+
 local function StatusCell(parent, index, x, column, charKey, definition, view, width, data)
     local cell = parent.cells[index] or CreateFrame("Button", nil, parent, "BackdropTemplate")
     parent.cells[index] = cell
@@ -69,7 +79,9 @@ local function StatusCell(parent, index, x, column, charKey, definition, view, w
     cell.text = cell.text or Text(cell, Theme.Font.body, color, "CENTER")
     cell.text:SetAllPoints()
     cell.text:SetText(label)
-    Theme:BindTooltip(cell, column.plannedCatalogID and column.name or nil, view.tooltip(charKey, column, parent.preview))
+    cell.progressView, cell.progressCharacter, cell.progressColumn = view, charKey, column
+    Theme:BindTooltip(cell, column.plannedCatalogID and column.name or nil)
+    cell:SetScript("OnEnter", ShowStatusTooltip)
     if view.goalActions and Core.BusinessItemActions then Core.BusinessItemActions:Unbind(cell) end
     if view.goalActions and YAB.GoalTargets and YAB.GoalTargets.ref then
         if definition then YAB.GoalTargets:Bind(cell, charKey, { catalogID = definition.id, difficultyID = column.plannedDifficultyID or column.difficultyID, scope = "all", encounterIDs = {} }, nil, true) end
@@ -150,22 +162,18 @@ function YAB.RefreshProgressPage(instance, context, view, compact)
     end
     local definitions = {}
     if view.goalActions and #keys > 0 and #columns > 0 and YAB.GoalTargets and YAB.GoalTargets.ref then
-        local targets = YAB.TargetCatalog:Query().targets
         for index, column in ipairs(columns) do
-            for _, definition in ipairs(targets) do
-                if definition.kind == "instance" and (definition.id == column.plannedCatalogID
-                    or definition.mapID and definition.mapID == column.instanceID) then
-                    if column.plannedCatalogID or not column.difficultyID then
-                        definitions[index] = definition
-                    else
-                        for _, difficulty in ipairs(definition.difficulties) do
-                            if difficulty.id == column.difficultyID then
-                                definitions[index] = definition
-                                break
-                            end
+            local definition = YAB.TargetCatalog:FindInstance(column.instanceID, column.plannedCatalogID)
+            if definition then
+                if column.plannedCatalogID or not column.difficultyID then
+                    definitions[index] = definition
+                else
+                    for _, difficulty in ipairs(definition.difficulties) do
+                        if difficulty.id == column.difficultyID then
+                            definitions[index] = definition
+                            break
                         end
                     end
-                    break
                 end
             end
         end

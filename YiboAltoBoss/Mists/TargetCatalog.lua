@@ -161,6 +161,16 @@ function Catalog:Get(id) if not self.byID then self:Build() end; return self.byI
 -- Owner-internal lookup: the matrix needs one immutable definition, not an
 -- isolated copy of every instance, difficulty and encounter for every cell.
 function Catalog:GetByBossKey(key) if not self.byBossKey then self:Build() end; return self.byBossKey[key] end
+-- Owner-internal view. Use catalog order when both the goal and map can match.
+function Catalog:FindInstance(mapID, catalogID, dungeonOnly)
+    local catalog = self.value or self:Build()
+    for _, entry in ipairs(catalog.targets) do
+        if entry.kind == "instance" and (not dungeonOnly or not entry.isRaid)
+            and ((mapID and entry.mapID == mapID) or entry.id == catalogID) then
+            return entry
+        end
+    end
+end
 function Catalog:Invalidate() self.value, self.byID, self.byBossKey, self.savedEncounterIndex = nil, nil, nil, nil end
 function Catalog:CanonicalDifficulty(catalogID, id)
     local definition = self:Get(catalogID)

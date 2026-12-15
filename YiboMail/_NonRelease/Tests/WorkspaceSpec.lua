@@ -331,7 +331,14 @@ assert(root.historyCharacter.menuPageSize == 8 and root.historyCharacter.menu:Ge
 Click(root.historyCharacter); Click(root.historyCharacter.menu.next)
 assert(root.historyCharacter.menu.buttons[1].option.value == "Many5")
 Click(root.historyCharacter.menu.buttons[1]); assert(state.history.participant == "Many5" and root.total == 1)
+local historyAnchor = state.history.anchor
+root:Hide()
+assert(root.data == nil and root.listLayout == nil and root.rows[1].recordID == nil,
+    "Hiding Mail releases the history projection and row binding")
+root:Show(); Addon.AccountPage:Refresh(host, manyContext)
+assert(root.total == 1 and state.history.anchor == historyAnchor, "Reopening restores the selection and anchor")
 Click(root.tabs.buttons.overview); assert(root.total == 25 and root.pageCount > 1)
+assert(root.data == nil and root.listLayout == nil, "Overview does not retain the history projection")
 Click(root.next); assert(state.overview.page == 2 and root.overview.mailRows[1].cells[1]:GetText() == "角色" .. (root.overview.capacity - 1))
 -- Real Core scrollbars must follow hidden viewports and retain their offsets.
 Click(root.tabs.buttons.inbox); root.search:InputText("Many"); Click(root.mail)

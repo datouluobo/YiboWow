@@ -137,6 +137,17 @@ fire("PLAYER_ENTERING_WORLD", false, false)
 flush()
 local instanceSnapshot = addon.Store.db.instanceSnapshots[id]
 local run = instanceSnapshot.runs["34:1"]
+local function HoverLines(cell)
+    Check(cell.tooltipLines == nil, "page refresh does not build or retain tooltip lines")
+    local original, lines = core.UITheme.ShowTooltip
+    core.UITheme.ShowTooltip = function(_, owner, _, value)
+        Check(owner == cell, "tooltip belongs to the hovered cell")
+        lines = value
+    end
+    cell:GetScript("OnEnter")(cell)
+    core.UITheme.ShowTooltip = original
+    return lines
+end
 local stockadeCell = instances.rows[1].cells[1]
 Check(run.enteredAt == 200000 and run.bossCount == 5 and not next(instanceSnapshot.lockouts),
     "entry creates a five-encounter visit with no lockout")
@@ -148,10 +159,11 @@ fire("ENCOUNTER_END", 2756, "Targorr the Dread", 1, 5, 1, {})
 fire("ENCOUNTER_END", 2756, "Targorr the Dread", 1, 5, 1, {})
 fire("ENCOUNTER_END", 9999, "Other boss", 1, 5, 1, {})
 flush()
+local stockadeLines = HoverLines(stockadeCell)
 Check(stockadeCell.text:GetText() == addon.Text("LOCKOUT.CURRENT_RUN", "1/5")
-    and stockadeCell.tooltipLines[3].label == "Targorr the Dread"
-    and stockadeCell.tooltipLines[3].value == addon.Text("TP.KILLED")
-    and stockadeCell.tooltipLines[4].value == addon.Text("TP.UNKNOWN"),
+    and stockadeLines[3].label == "Targorr the Dread"
+    and stockadeLines[3].value == addon.Text("TP.KILLED")
+    and stockadeLines[4].value == addon.Text("TP.UNKNOWN"),
     "duplicate and unknown encounters do not change the count; tooltip distinguishes killed and unknown")
 fire("ENCOUNTER_END", 2759, "Dextren Ward", 1, 5, 1, {})
 fire("ENCOUNTER_END", 2757, "Kam Deepfury", 1, 5, 1, {})
@@ -163,7 +175,7 @@ Check(stockadeCell.text:GetText() == addon.Text("LOCKOUT.CURRENT_RUN", "4/5") an
 fire("ENCOUNTER_END", 2760, "Bazil Thredd", 1, 5, 1, {})
 flush()
 Check(stockadeCell.text:GetText() == addon.Text("LOCKOUT.CURRENT_RUN", addon.Text("LOCKOUT.CLEAR"))
-    and stockadeCell.tooltipLines[7].value == addon.Text("TP.KILLED"), "successful retry completes the run and tooltip")
+    and HoverLines(stockadeCell)[7].value == addon.Text("TP.KILLED"), "successful retry completes the run and tooltip")
 
 local reloadedDB = core.Defaults:Copy(addon.Store.db)
 local reloaded, reloadedCore, reloadedFire = Boot(true, "YiboAltoBoss_Forever", function(env)
@@ -199,7 +211,7 @@ view.frame:Hide()
 Check(view:ShowPreview("alto-lockouts", e.Minimap), "Core preview opens the instance page")
 local previewCell = view.frame.instances["alto-lockouts"].rows[1].cells[1]
 Check(previewCell.text:GetText() == stockadeCell.text:GetText()
-    and previewCell.tooltipLines[7].value == addon.Text("TP.KILLED"), "preview projects the same visit and kills")
+    and HoverLines(previewCell)[7].value == addon.Text("TP.KILLED"), "preview projects the same visit and kills")
 view:HidePreview()
 local afterExit = core.Defaults:Copy(addon.Store.db)
 local exitEnv, exitCore, exitFire = Boot(true, "YiboAltoBoss_Forever", function(env)
@@ -230,11 +242,12 @@ Check(#deadmines.bosses == 2 and deadmines.bosses[2].encounterID == 9900 and not
 view:Toggle("alto-lockouts")
 flush()
 local deadminesCell = instances.rows[1].cells[1]
+local deadminesLines = HoverLines(deadminesCell)
 Check(deadminesCell.text:GetText() == addon.Text("LOCKOUT.CURRENT_RUN", addon.Text("FOREVER.PENDING_KILLS", 2))
-    and deadminesCell.tooltipLines[3].label == "Rhahk'Zor"
-    and deadminesCell.tooltipLines[3].value == addon.Text("TP.KILLED")
-    and deadminesCell.tooltipLines[4].value == addon.Text("TP.UNKNOWN")
-    and deadminesCell.tooltipLines[#deadminesCell.tooltipLines].label == "New native encounter",
+    and deadminesLines[3].label == "Rhahk'Zor"
+    and deadminesLines[3].value == addon.Text("TP.KILLED")
+    and deadminesLines[4].value == addon.Text("TP.UNKNOWN")
+    and deadminesLines[#deadminesLines].label == "New native encounter",
     "candidate display lists observed and unresolved catalog entries without claiming a full clear")
 Check(core.Locale.resources.YiboAltoBoss.zh["FOREVER.ENCOUNTER_2742"] == "斯尼德"
     and core.Locale.resources.YiboAltoBoss.en["FOREVER.ENCOUNTER_2742"] == "Sneed",

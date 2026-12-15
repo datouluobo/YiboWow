@@ -16,14 +16,17 @@ function History:Query(context, options)
     local result, query = {}, string.lower((options.search or ""):match("^%s*(.-)%s*$"))
     local now = Addon:Now()
     local since = (tonumber(options.days) or 0) > 0 and now - options.days * 86400 or nil
+    local participant, wanted = options.participant or "all", nil
+    if participant ~= "all" and participant ~= "auction" then
+        for _, role in ipairs(context.characters or {}) do
+            if role.id == participant then wanted = role; break end
+        end
+    end
     for _, character in ipairs(context.characters or {}) do
         local snapshot = Addon.db.byCharacter[character.id]
         if snapshot and (not options.character or options.character == character.id) then
-            local records = {}
-            for index, record in ipairs(snapshot.history or {}) do records[#records + 1] = { record = record, id = record.eventID or ("legacy:" .. index) } end
             local displayName = query ~= "" and Addon.Core.Characters:FormatName(character, { nameMode = "short" }) or nil
-            for _, candidate in ipairs(records) do
-                local record = candidate.record
+            for index, record in ipairs(snapshot.history or {}) do
                 local state = record.transferReview == "legacy-unverified" and "unverified" or record.state
                 local mail = record.mail or record
                 local stamp = tonumber(record.observedAt)
@@ -46,20 +49,15 @@ function History:Query(context, options)
                 local auctionSuccess = auction and Addon:MatchesMailSubject(subject, _G.AUCTION_SOLD_MAIL_SUBJECT)
                 local filteredResult = options.result and options.result ~= "all" and
                     (options.result == "auction-success" and not auctionSuccess or options.result ~= "auction-success" and options.result ~= state)
-                local participant = options.participant or "all"
                 local participantMatch = participant == "all"
                 if participant == "auction" then participantMatch = auction
-                elseif participant ~= "all" then
-                    local wanted
-                    for _, role in ipairs(context.characters or {}) do if role.id == participant then wanted = role; break end end
-                    if wanted then
-                        local address = record.recipient or mail.sender
-                        local sameRole = type(address) == "string" and (address == wanted.name or address == (wanted.name .. "-" .. (wanted.realm or "")))
-                        if not hasRealms then sameRole = Addon.Recipients:Key(address) == Addon.Recipients:Key(wanted.name) end
-                        participantMatch = sameRole and (options.direction == "either"
-                            or (options.direction == "to" and record.recipient ~= nil)
-                            or (options.direction == "from" and record.recipient == nil))
-                    end
+                elseif wanted then
+                    local address = record.recipient or mail.sender
+                    local sameRole = type(address) == "string" and (address == wanted.name or address == (wanted.name .. "-" .. (wanted.realm or "")))
+                    if not hasRealms then sameRole = Addon.Recipients:Key(address) == Addon.Recipients:Key(wanted.name) end
+                    participantMatch = sameRole and (options.direction == "either"
+                        or (options.direction == "to" and record.recipient ~= nil)
+                        or (options.direction == "from" and record.recipient == nil))
                 end
                 -- An unknown legacy timestamp can only appear in the explicit all-time view.
                 local validTime = (stamp and now - stamp < retention * 86400 and (not since or stamp >= since)) or (not stamp and not since)
@@ -72,7 +70,7 @@ function History:Query(context, options)
                     match = string.lower(table.concat(parts, " ")):find(query, 1, true) ~= nil
                 end
                 if match and not filtered and not contentFiltered and not filteredResult and participantMatch and validTime then
-                    result[#result + 1] = { id = Addon.Encode({ character.id, candidate.id }),
+                    result[#result + 1] = { id = Addon.Encode({ character.id, record.eventID or ("legacy:" .. index) }),
                         character = character, record = record, mail = mail, time = stamp, kind = kind, direction = direction,
                         counterpart = counterpart, subject = subject, items = items, money = money,
                         event = record.cacheProjection and Addon:T("UI.TEXT_0316") or (names[record.state] or Addon:T("UI.TEXT_0511")), state = state,

@@ -27,6 +27,22 @@ local function Tooltip(control, lines, item, wrap)
     end)
     control:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 end
+local function ReleaseRows(rows, first)
+    for index = first or 1, #rows do
+        local row = rows[index]
+        row:Hide()
+        row:SetScript("OnClick", nil)
+        row:SetScript("OnEnter", nil)
+        row.recordID = nil
+    end
+end
+local function ReleaseList(root)
+    root.data, root.listLayout = nil, nil
+    ReleaseRows(root.rows)
+    ReleaseRows(root.tiles)
+    ReleaseRows(root.ownerRows)
+    ReleaseRows(root.detailRows)
+end
 function UI:AttachmentTooltip(group)
     local lines = { Escape(View:AttachmentName(group.item)),
         Addon:T("UI.TEXT_0201") .. group.quantity .. Addon:T("UI.TEXT_0114") .. group.mailCount .. Addon:T("UI.TEXT_0240"),
@@ -160,6 +176,7 @@ function UI:Create(parent)
     root:HookScript("OnHide", function()
         root.search:ClearFocus()
         for _, control in ipairs({ root.scope, root.source, root.kind, root.risk, root.sort, root.days, root.historyCharacter, root.content, root.direction, root.result }) do control.menu:Hide() end
+        ReleaseList(root)
     end)
     root:SetScript("OnUpdate", function(_, elapsed)
         root.elapsed = (root.elapsed or 0) + elapsed
@@ -604,7 +621,7 @@ function UI:RenderList(root, offset)
         end
     end
     local pool = layout.items and root.tiles or root.rows
-    for index = used + 1, #pool do pool[index]:Hide() end
+    ReleaseRows(pool, used + 1)
 end
 function UI:Refresh(parent, context)
     local root, workspace = parent.mailWorkspace, Addon.WorkspaceState:Get()
@@ -624,8 +641,7 @@ function UI:Refresh(parent, context)
     if workspace.tab == "overview" then root.search:Hide() end
     for _, control in ipairs({ root.clear, root.mail, root.items, root.scope, root.source, root.kind, root.risk, root.sort, root.days,
         root.historyCharacter, root.content, root.direction, root.result, root.owners, root.ownerPicker, root.overview, root.tableHeader, root.list, root.detail, root.empty, root.back }) do control:Hide() end
-    for _, row in ipairs(root.rows) do row:Hide() end
-    for _, tile in ipairs(root.tiles) do tile:Hide() end
+    ReleaseList(root)
     root.tabs:SetActive(workspace.tab)
     local query = state.search or ""
     -- Sync only external changes; ordinary refreshes must leave native IME

@@ -517,17 +517,11 @@ local function NormalDungeonProgress(record, column)
     local killed = YAB.DungeonRuns:GetProgress(record, mapID, 1)
     if killed == 0 then return end
     local total
-    if YAB.TargetCatalog then
-        for _, target in ipairs(YAB.TargetCatalog:Query().targets or {}) do
-            if target.kind == "instance" and target.mapID == mapID and not target.isRaid then
-                for _, difficulty in ipairs(target.difficulties or {}) do
-                    if difficulty.id == 1 and difficulty.complete and #(difficulty.encounters or {}) > 0 then
-                        total = #difficulty.encounters
-                        break
-                    end
-                end
-                break
-            end
+    local target = YAB.TargetCatalog and YAB.TargetCatalog:FindInstance(mapID, nil, true)
+    for _, difficulty in ipairs(target and target.difficulties or {}) do
+        if difficulty.id == 1 and difficulty.complete and #(difficulty.encounters or {}) > 0 then
+            total = #difficulty.encounters
+            break
         end
     end
     -- Verified MoP Stockade roster: Hogger, Lord Overheat, Randolph Moloch.
@@ -599,14 +593,11 @@ function YAB.GetLockoutTooltip(charKey, column)
         end
     elseif not column.isRaid then
         local directory
-        if YAB.TargetCatalog then
-            for _, target in ipairs(YAB.TargetCatalog:Query().targets or {}) do
-                if target.kind == "instance" and target.mapID == mapID then
-                    for _, d in ipairs(target.difficulties or {}) do
-                        if d.id == difficultyID and d.complete then directory = d.encounters; break end
-                    end
-                    break
-                end
+        local target = mapID and YAB.TargetCatalog and YAB.TargetCatalog:FindInstance(mapID)
+        for _, difficulty in ipairs(target and target.difficulties or {}) do
+            if difficulty.id == difficultyID and difficulty.complete then
+                directory = difficulty.encounters
+                break
             end
         end
         if directory then
