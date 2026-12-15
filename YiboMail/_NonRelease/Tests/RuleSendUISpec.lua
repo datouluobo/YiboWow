@@ -342,6 +342,23 @@ local cleared = false; function ClearCursor() cleared = true end
 p.target:SetValue('First-Realm', true); p.item.drop:GetScript('OnReceiveDrag')(p.item.drop)
 assert(cleared and S.draft.itemID == 7 and p.item.input:GetText() == '7'); Click(p.save); local dropID = S.editID
 assert(A.db.sendRules[dropID].recipient == 'First-Realm')
+local beforeNewRule = A.db.sendRuleRevision
+local originalRule = A.db.sendRules[dropID]
+assert(p.newRule:IsShown() and p.newRule.label:GetText() == A:T('RULE.NEW'))
+assert(p.newRule.points[1][2] + p.newRule:GetWidth() <= p.editor:GetWidth())
+p.target:SetValue('Second-Other', true)
+Click(p.newRule)
+assert(A.confirmation and S.editID == dropID and S.draft.recipient == 'Second-Other',
+    'New rule keeps the current draft until the player confirms')
+assert(A.db.sendRules[dropID] == originalRule and A.db.sendRuleRevision == beforeNewRule)
+A.confirmation.OnAccept()
+assert(not S.editID and S.draft.recipient == '' and not S.draft.itemID and not p.newRule:IsShown())
+p.target:SetValue('First-Realm', true); p.item:SetValue('8'); p.item:Resolve('add'); Click(p.save)
+local newRuleID = S.editID
+assert(newRuleID and newRuleID ~= dropID and A.db.sendRules[newRuleID].itemID == 8
+    and A.db.sendRules[dropID] == originalRule and originalRule.itemID == 7,
+    'Saving the blank form creates a new rule and preserves the previously selected one')
+A.SendRules:Delete(newRuleID)
 A.SendRules:Delete(dropID); S.dirty=nil; Click(p.cancel)
 for itemID = 10, 18 do assert(A.SendRules:Save({ kind = 'item', itemID = itemID, recipient = 'First-Realm' })) end
 assert(A.SendRules:Save({ kind = 'item', itemID = 100, recipient = 'Second-Other' }))
@@ -988,6 +1005,11 @@ do
     D:Edit(deleteID)
     local revision = A.db.sendRuleRevision
     assert(D.panel.deleteShortcut:IsEnabled())
+    local newRule = D.panel.newRule
+    assert(newRule:IsShown() and newRule.label:GetText() == A:T('RULE.NEW'))
+    assert(newRule.points[1][2] >= D.panel.heading:GetWidth()
+        and newRule.points[1][2] + newRule:GetWidth() <= D.panel.editor:GetWidth(),
+        'English New rule fits beside the heading at the narrow width')
     D.dirty = true
     Click(D.panel.deleteShortcut)
     assert(D.tab == 'rules' and A.db.sendRuleRevision == revision and A.confirmation)

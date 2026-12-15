@@ -203,6 +203,7 @@ function S:Create(parent)
     p.empty = t:CreateText(p.listContent, t.Font.body, t.Colors.muted, "LEFT")
     p.listNotice = t:CreateText(p.listContent, t.Font.assist, t.Colors.muted, "LEFT"); p.listNotice:SetWordWrap(true)
     p.heading = t:CreateText(p.editor, t.Font.section, t.Colors.text, "LEFT")
+    p.newRule = Button(p.editor, Addon:T("RULE.NEW"), function() S:Edit() end)
     p.kind = CreateFrame("Frame", nil, p.editor)
     p.kind.buttons = {}
     function p.kind:SetValue(value)
@@ -518,9 +519,14 @@ function S:RenderEditor(width)
     local editorWidth, h, step, bw = width, t.Size.standard, t.Size.standard + t.Space.xs, 112
     local sync = self.syncDraft; self.syncDraft = nil
     p.editor.line:Hide()
-    Place(p.heading, 0, 0, width, 24); p.heading:SetText(self.editID and Addon:T("UI.TEXT_0489") or Addon:T("UI.TEXT_0440"))
+    local editingSavedRule = self.editID ~= nil
+    local newRuleWidth = math.max(96, t:MeasureText(t.Font.body, p.newRule.label:GetText()) + 20)
+    p.newRule:SetShown(editingSavedRule)
+    Place(p.newRule, width - newRuleWidth, 0, newRuleWidth, h)
+    Place(p.heading, 0, 0, editingSavedRule and width - newRuleWidth - t.Space.xs or width, h)
+    p.heading:SetText(editingSavedRule and Addon:T("UI.TEXT_0489") or Addon:T("UI.TEXT_0440"))
     p.save:SetText(self.editID and Addon:T("UI.TEXT_0119") or Addon:T("UI.TEXT_0440"))
-    local y, labelWidth = 34, t:MeasureText(t.Font.assist, p.targetLabel:GetText()) + 8
+    local y, labelWidth = math.max(34, step), t:MeasureText(t.Font.assist, p.targetLabel:GetText()) + 8
     local contactsWidth = math.max(96, t:MeasureText(t.Font.body, p.contacts.label:GetText()) + 20)
     Place(p.targetLabel, 0, y + 4, labelWidth, 24)
     Place(p.target, labelWidth, y, width - labelWidth - contactsWidth - 6, h); Place(p.contacts, width - contactsWidth, y, contactsWidth, h); y = y + step

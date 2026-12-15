@@ -63,6 +63,7 @@ if Core and Core.Locale and type(Core.Locale.Register) == "function" then
         ["ENTRY.TITLE"] = "[Yibo] 邮件助手",
         ["HISTORY.NEEDS_REVIEW"] = "扫描待核实",
         ["RULE.CONTACTS"] = "选择收件人",
+        ["RULE.NEW"] = "新建规则",
         ["RULE.DELETE"] = "删除规则",
         ["RULE.DELETE_LINK"] = "删除规则…",
         ["RULE.DELETE_HELP"] = "前往数据与缓存，核对并删除当前选中的规则。",

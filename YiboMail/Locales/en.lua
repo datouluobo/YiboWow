@@ -63,6 +63,7 @@ if Core and Core.Locale and type(Core.Locale.Register) == "function" then
         ["ENTRY.TITLE"] = "[Yibo] Mail Assistant",
         ["HISTORY.NEEDS_REVIEW"] = "Needs review",
         ["RULE.CONTACTS"] = "Contacts",
+        ["RULE.NEW"] = "New rule",
         ["RULE.DELETE"] = "Delete rule",
         ["RULE.DELETE_LINK"] = "Delete rule…",
         ["RULE.DELETE_HELP"] = "Go to Data & Cache to review and delete the selected rule.",
