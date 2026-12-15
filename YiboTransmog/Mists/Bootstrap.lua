@@ -1,6 +1,5 @@
 local _, Addon = ...
 local Collection, Index, Journal = Addon.Collection, Addon.Index, Addon.Journal
-local SOURCE = Addon.Model.SOURCE
 
 Addon.VERSION = "0.1.0"
 Addon.pendingSources = {}
@@ -11,35 +10,10 @@ function Addon:StartSession(reason)
     Index:Build(reason)
 end
 
-function Addon:ReadSourceChange(sourceID, event)
-    local state = Collection:GetSourceState(sourceID)
-    if event == "removed" then
-        if state ~= SOURCE.NONE then return false end
-        local change = Index:ApplySourceChange(sourceID)
-        if change.sourceState ~= SOURCE.NONE then return false end
-        Journal:RecordRemoved(sourceID, change.state == "owned")
-    else
-        if state ~= SOURCE.PERMANENT and state ~= SOURCE.CONDITIONAL then return false end
-        local change = Index:ApplySourceChange(sourceID)
-        if not change.visualID or change.sourceState ~= state then return false end
-        local newAppearance
-        if change.hidden then newAppearance = false
-        elseif change.previous == "none" or change.previous == "temporary" then newAppearance = true
-        elseif change.previous == "owned" then newAppearance = false
-        else
-            local other = Collection:IsVisualOwnedExcept(change.visualID, sourceID)
-            if other ~= nil then newAppearance = not other end
-        end
-        change.via = "event"
-        Journal:RecordAdded(change, newAppearance)
-    end
-    return true
-end
-
 function Addon:RefreshCollection()
     local updated = false
     for sourceID, event in pairs(self.pendingSources) do
-        if self:ReadSourceChange(sourceID, event) then
+        if Journal:ApplySourceSignal(sourceID, event) then
             self.pendingSources[sourceID] = nil
             updated = true
         end

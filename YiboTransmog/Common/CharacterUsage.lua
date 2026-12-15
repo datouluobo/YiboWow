@@ -56,11 +56,16 @@ function CharacterUsage:RefreshCurrent()
     row.class = type(character.class) == "string" and character.class or nil
     row.level = type(character.level) == "number" and character.level or nil
     row.build = Addon.Index.build
+    if Addon.Target.requireAccountUsage then row.accountWide = true end
     if not Addon.Store:ValidUsageRow(row) then return false, "invalid" end
     usage[characterID] = row
     self.freshID = characterID
     Addon.Messages:Fire(Addon.MESSAGE.USAGE_UPDATED, { characterID = characterID })
     return true
+end
+
+function CharacterUsage:HasAccountTotal(row)
+    return row ~= nil and (not Addon.Target.requireAccountUsage or row.accountWide == true)
 end
 
 local function Expand(characterID, row, freshID)
@@ -91,6 +96,29 @@ function CharacterUsage:GetAll()
         return a.characterID < b.characterID
     end)
     return list
+end
+
+-- One observed snapshot per class. Level still affects native usability,
+-- so use the highest-level sample and prefer more recent scans at that level.
+local function PreferSample(row, id, existing, existingID, freshID)
+    if not existing then return true end
+    local level, existingLevel = row.level or 0, existing.level or 0
+    if level ~= existingLevel then return level > existingLevel end
+    if row.observedAt ~= existing.observedAt then return row.observedAt > existing.observedAt end
+    if id == freshID then return true end
+    return existingID ~= freshID and id < existingID
+end
+
+function CharacterUsage:GetByClass()
+    local best, ids = {}, {}
+    for id, row in pairs(Addon.Store:GetUsage() or {}) do
+        local class = row.class
+        if class and class ~= "" and PreferSample(row, id, best[class], ids[class], self.freshID) then
+            best[class], ids[class] = row, id
+        end
+    end
+    for class, row in pairs(best) do best[class] = Expand(ids[class], row, self.freshID) end
+    return best
 end
 
 function CharacterUsage:Has(characterID)

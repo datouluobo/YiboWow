@@ -169,7 +169,10 @@ function Collection.Query(state)
         local keep = true
         if state.sourceType ~= nil then keep = (row.sourceType or 0) == state.sourceType end
         if keep and state.quality ~= nil then keep = row.quality == state.quality end
-        if keep and state.usable == "current" then keep = row.currentCollected == true end
+        if keep and state.usable == "current" then
+            if Addon.Target.characterUsableFlag then keep = row.currentUsable == true
+            else keep = row.currentCollected == true end
+        end
         if keep and state.query ~= "" then
             local display = row.itemID and Addon.Collection:GetItemDisplay(row.itemID)
             if display and display.loaded then

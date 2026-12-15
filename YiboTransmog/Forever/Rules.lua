@@ -28,6 +28,13 @@ local ARMOR_PROFICIENCY = {
 }
 Rules.ARMOR_PROFICIENCY_EVIDENCE = "T6-partial"
 
+function Rules:GetClasses()
+    local classes = {}
+    for class in pairs(ARMOR_PROFICIENCY) do classes[#classes + 1] = class end
+    table.sort(classes)
+    return classes
+end
+
 -- Highest wearable armor subclass, or nil when the class is unknown.
 function Rules:GetMaxArmorSubclass(classFile, level)
     local rule = ARMOR_PROFICIENCY[classFile]

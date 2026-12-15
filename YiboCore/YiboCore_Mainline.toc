@@ -1,11 +1,11 @@
-## Interface: 120105
+## Interface: 120105, 120107, 120200
 ## Title: |cff20e070[Yibo]|r YiboCore - Character Hub
 ## Title-zhCN: |cff20e070[Yibo]|r YiboCore - 角色中枢
 ## Title-zhTW: |cff20e070[Yibo]|r YiboCore - 角色中樞
 ## Notes: Retail development build: GUID directory, isolated saves and shared account UI. Client acceptance pending.
 ## Notes-zhCN: 正式服开发版：GUID角色目录、独立存档与公共账号界面，待客户端验收。
 ## Author: YiboSoft
-## Version: 0.13.6
+## Version: 0.13.7
 ## IconTexture: Interface\AddOns\YiboCore\Media\YiboCoreIcon-128
 ## SavedVariables: YiboCoreRetailDB
 ## OptionalDeps: LibDataBroker-1.1

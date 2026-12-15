@@ -1,7 +1,7 @@
 local _, Addon = ...
 
 -- Account page shell: one Core account-view page with four business tabs
--- (总览 / 收藏 / 角色 / 记录). Tab modules register here and draw into one
+-- (总览 / 收藏 / 职业 / 记录). Tab modules register here and draw into one
 -- shared vertical scroll body; Core owns the window, navigation, scope bar
 -- and entry. Pages only read the data layer (Docs/数据层接口.md); WoW data
 -- APIs and target-specific UI globals stay behind the Collection adapter.
@@ -262,10 +262,7 @@ function Pages:Register()
         local page, err = core.AccountView:RegisterPage(Addon.NAME, {
             id = self.PAGE_ID, title = Addon:T("TITLE"), icon = self.ICON,
             defaultEnabled = true, previewEnabled = false,
-            scope = { mode = "realms" },
-            HasCharacterSnapshot = function(character) return Addon.CharacterUsage:Has(character and character.id) end,
-            -- Realm scope only matters for the character comparison.
-            ShowScopeBar = function() return Pages.activeTab == "characters" end,
+            ShowScopeBar = function() return false end,
             Create = CreatePage,
             Refresh = RefreshPage,
         })

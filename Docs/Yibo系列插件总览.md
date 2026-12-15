@@ -35,7 +35,7 @@
 | 技术名 | 简称 | 显示名与职责 | 计划目标 | 当前状态 | 预留 Slash |
 | --- | --- | --- | --- | --- | --- |
 | [`YiboAch`](后续开发任务清单.md#yiboach-成就助手) | Ach | [Yibo] 成就助手，追踪原生成就与跨角色进度 | Mists、Retail | **待开发** | `/yac` |
-| [`YiboTransmog`](../YiboTransmog/产品讨论与开发方向.md) | Transmog | [Yibo] 幻化助手，浏览已收集外观及追踪目标 | Forever、Mists | Forever 0.2.0 已发布。Mists 0.1.0 源码联接通过用户实机测试，单目标包通过首发离线回放。见[分层设计与验收](../YiboTransmog/多版本幻化规则与分层设计.md#mists-010-实施与验证) | `/ytm`（两目标共用） |
+| [`YiboTransmog`](../YiboTransmog/产品讨论与开发方向.md) | Transmog | [Yibo] 幻化助手，浏览已收集外观及追踪目标 | Forever、Mists、Retail | Forever 0.2.0 已发布。Mists 0.1.0 源码联接通过首发实机验证。Retail 0.1.0 四页源码版经用户实测，已进入打包。见[正式服四页适配](../YiboTransmog/多版本幻化规则与分层设计.md#正式服四页适配) | `/ytm`（三目标共用） |
 
 ## 整合包与发布资料
 

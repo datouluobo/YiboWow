@@ -10,6 +10,13 @@ local armor = {
     MAGE = 1, PRIEST = 1, WARLOCK = 1,
 }
 
+function Rules:GetClasses()
+    local classes = {}
+    for class in pairs(armor) do classes[#classes + 1] = class end
+    table.sort(classes)
+    return classes
+end
+
 function Rules:GetMaxArmorSubclass(classFile, level)
     local maximum = armor[classFile]
     if maximum and maximum >= 3 and level and level < 40 then return maximum - 1 end

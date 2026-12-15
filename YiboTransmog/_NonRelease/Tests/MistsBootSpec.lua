@@ -36,6 +36,15 @@ core:Fire("CORE_READY")
 M.equal(core.registered.YiboTransmog, 1, "repeat Core notification registers once")
 M.equal(addon.Stats:GetTotals().total, 1, "visual listed twice counts once")
 
+local page = M.OpenPage(core, "transmog")
+page.instance.tabBar.buttons.characters:Click()
+M.RunTimers()
+local classes = page.instance.views.characters.rendered
+M.equal(#classes, 11, "MoP lists its 11 classes")
+for _, row in ipairs(classes) do
+    if row.class == "MONK" then M.equal(row.cells[4], "未采集", "unscanned monk remains unknown") end
+end
+
 world.owned[2001] = "conditional"
 M.FireEvent("TRANSMOG_COLLECTION_SOURCE_ADDED", 2001)
 M.RunTimers()

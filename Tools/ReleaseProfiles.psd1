@@ -201,11 +201,11 @@
                     SourceToc = 'YiboCore_Mainline.toc'
                     LoadToc = 'YiboCore.toc'
                     VersionFile = 'Retail/Target.lua'
-                    Interfaces = @(120105)
+                    Interfaces = @(120105, 120107, 120200)
                     CurseForgeFlavor = 'retail'
-                    CurseForgeVersionNames = @('12.1.5')
+                    CurseForgeVersionNames = @('12.1.5', '12.1.7', '12.2.0')
                     LuaVersion = '5.1'
-                    ValidationState = 'retail-0.13.6-character-archive-offline-pass-client-pending-20261215'
+                    ValidationState = 'retail-0.13.7-user-source-tested-20261215'
                 }
                 Mists = @{
                     SourceToc = 'YiboCore_Mists.toc'
@@ -481,6 +481,16 @@
             ResourceDirectories = @('Media')
             ExtraFiles = @()
             Targets = @{
+                Retail = @{
+                    VersionFile = 'Retail/Bootstrap.lua'
+                    SourceToc = 'YiboTransmog_Mainline.toc'
+                    LoadToc = 'YiboTransmog.toc'
+                    Interfaces = @(120107, 120200)
+                    CurseForgeFlavor = 'retail'
+                    CurseForgeVersionNames = @('12.1.7', '12.2.0')
+                    LuaVersion = '5.1'
+                    ValidationState = 'retail-0.1.0-user-source-tested-20261215'
+                }
                 Mists = @{
                     VersionFile = 'Mists/Bootstrap.lua'
                     SourceToc = 'YiboTransmog_Mists.toc'

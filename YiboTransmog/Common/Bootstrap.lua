@@ -4,7 +4,7 @@ local Collection = Addon.Collection
 -- Minimum Core: API15 (target-features:1 and charts:1 are API15 capabilities).
 -- The account page (Common/Pages) needs the account-view family, charts:1
 -- for every overview chart, basic-input for the name search and
--- character-display-name for journal / character rows.
+-- character-display-name for journal and class colors.
 Addon.CORE_CAPABILITIES = {
     localization = 1,                    -- Locale:Get / Register (owner YiboTransmog)
     characters = 1,                      -- Characters:GetCurrentID / GetCurrent / Get
@@ -16,8 +16,6 @@ Addon.CORE_CAPABILITIES = {
     ["target-features"] = 1,             -- Target:Has("transmog")
     ["account-view"] = 2,                -- RegisterPage / NotifyPageChanged / Toggle
     ["account-entry"] = 2,               -- RegisterBusinessEntry
-    ["account-character-admission"] = 1, -- HasCharacterSnapshot (realm scope)
-    ["account-surface-realm-scope"] = 1,
     ["basic-input"] = 1,                 -- CreateInput (collection name search)
     ["pixel-line"] = 1,                  -- ApplyPixelBackdrop
     charts = 1,                          -- CreateChart* + RegisterChartCategory
@@ -171,8 +169,8 @@ function Addon:BindEntry()
         end
         local command = string.lower((message or ""):match("^%s*(%S*)") or "")
         if command == "rebuild" then
-            Addon.Index:Build("manual")
-            Addon:Print(Addon:T("STATUS.REBUILD_STARTED"))
+            if Addon.Index:Build("manual") then Addon:Print(Addon:T("STATUS.REBUILD_STARTED"))
+            else for _, line in ipairs(Addon:StatusLines()) do Addon:Print(line) end end
         elseif command == "status" then
             for _, line in ipairs(Addon:StatusLines()) do Addon:Print(line) end
         elseif command == "" then

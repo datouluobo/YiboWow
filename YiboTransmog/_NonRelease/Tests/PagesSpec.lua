@@ -1,5 +1,5 @@
--- YiboTransmog account page spec: registration shape (page + entry, realm
--- scope, scope bar only on 角色), four tabs drawn through the Core theme and
+-- YiboTransmog account page spec: registration shape (page + entry, whole
+-- account), four tabs drawn through the Core theme and
 -- the real Core chart widgets (YiboCore/UI/Charts.lua), refresh on
 -- DATA_CHANGED, the overview's fixed content (4 KPI, 7d/30d/all trend, source
 -- + armor composition, heatmap with span rows and weekly delta, weapon bars;
@@ -51,8 +51,7 @@ local addon, core, world = Boot()
 do
     local page = core.AccountView._pages.transmog
     M.check(page ~= nil and page.addonName == "YiboTransmog", "page registered for the addon")
-    M.check(page.scope and page.scope.mode == "realms", "realm scope (account-surface-realm-scope)")
-    M.check(type(page.HasCharacterSnapshot) == "function", "snapshot admission callback")
+    M.check(page.scope == nil, "page has no realm scope")
     M.check(page.previewEnabled == false and page.defaultEnabled == true, "no hover preview; enabled by default")
     local entry = core.Entry.businessEntries.ytm
     M.check(entry and entry.pageID == "transmog" and entry.brokerName == "YiboTransmog", "business entry bound to the page")
@@ -191,31 +190,38 @@ do
     M.check(not M.tooltip.shown, "row leave hides the tooltip")
 end
 
--- 5. Characters tab: every character, never-scanned is 未采集 (not 0), expand.
+-- 5. Classes tab: one sample per class, including samples outside the directory.
 do
+    local usage = addon.Store:GetUsage()
+    local druid = addon.Store:Copy(usage[core.characterID])
+    druid.usable, druid.level, druid.observedAt = 0, druid.level - 1, druid.observedAt + 1
+    usage["Player-2-0004"] = druid
+    usage[PALADIN.id] = { class = "PALADIN", level = 60, observedAt = druid.observedAt - 1,
+        usable = 1, owned = 5, categories = {} }
+    usage["Player-2-0005"] = { class = "PALADIN", level = 60, observedAt = druid.observedAt,
+        usable = 2, owned = 5, categories = {} }
     SelectTab(page, "characters")
-    M.check(page.scopeBarShown == true, "scope bar shown on characters")
-    M.check(page.admitted[core.characterID] == true and page.admitted[NEVER.id] == false, "snapshot admission by usage row")
+    M.check(page.scopeBarShown == false, "classes cover the whole account")
     local view = page.instance.views.characters
-    M.equal(#view.rendered, 3, "one row per character in scope")
-    local byID = {}
-    for _, row in ipairs(view.rendered) do byID[row.characterID] = row end
-    local current = byID[core.characterID]
-    M.check(current.scanned and current.cells[5] == "3 / 6", "current character usable / account")
-    M.equal(current.cells[6], "当前角色", "current character marked current")
-    local never = byID[NEVER.id]
-    M.check(not never.scanned and never.cells[5] == "未采集", "never-scanned character shows 未采集")
-    M.check(not never.cells[5]:find("0", 1, true), "never-scanned is not drawn as 0")
+    M.equal(#view.rendered, 9, "one row for each Forever class")
+    local byClass = {}
+    for _, row in ipairs(view.rendered) do
+        M.check(not byClass[row.class], "class appears only once")
+        byClass[row.class] = row
+    end
+    local current = byClass.DRUID
+    M.check(current.scanned and current.cells[4] == "3 / 6", "highest-level scan keeps its own counts")
+    M.equal(current.cells[5], "本次采集", "current-session sample marked")
+    M.equal(byClass.PALADIN.cells[4], "2 / 5", "newest equal-level scan keeps its historical account total")
+    local never = byClass.MAGE
+    M.check(not never.scanned and never.cells[4] == "未采集", "never-scanned class shows 未采集")
     for _, frame in ipairs(view.rowPool.items) do
-        if frame.characterID == core.characterID then frame:Click() end
+        if frame.class == "DRUID" then frame:Click() end
     end
     M.RunTimers()
-    M.check(view.expanded[core.characterID] and view.detailPool.used > 0, "row expands per-slot detail")
+    M.check(view.expanded.DRUID and view.detailPool.used > 0, "class expands per-slot detail")
     local texts = M.VisibleTexts(view.frame)
     M.check(Contains(texts, "护甲类型 2"), "detail names the armor reason")
-    view.class:Choose("PALADIN"); M.RunTimers()
-    M.equal(#view.rendered, 1, "class filter")
-    view.class:Choose("all"); M.RunTimers()
 end
 
 -- 6. Journal tab: day groups, pre-install bucket, filters.
@@ -273,7 +279,7 @@ do
     local characters = page2.instance.views.characters
     M.check(Contains(M.VisibleTexts(characters.frame), "账号总数尚未统计"), "characters summary unknown")
     for _, row in ipairs(characters.rendered) do
-        M.check(not row.scanned and row.cells[5] == "未采集", "no character drawn as 0 without an index")
+        M.check(not row.scanned and row.cells[4] == "未采集", "no class drawn as 0 without a scan")
     end
 end
 

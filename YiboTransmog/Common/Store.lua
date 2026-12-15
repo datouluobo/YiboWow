@@ -149,6 +149,7 @@ function Store:ValidUsageRow(row)
     if type(row) ~= "table" or not Stamp(row.observedAt) or not Integer(row.usable, 0, MAX_STAMP)
         or not Integer(row.owned, 0, MAX_STAMP) or type(row.categories) ~= "table"
         or not OptionalString(row.class) or not OptionalInteger(row.level) or not OptionalString(row.build)
+        or not OptionalBoolean(row.accountWide)
         or (row.partial ~= nil and row.partial ~= true) then
         return false
     end

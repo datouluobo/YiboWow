@@ -816,7 +816,7 @@ Core 状态：**已提供（1.12.0 / API v13 起，语言服务仍兼容；当�
 | YiboReputation | 部分接入（适用区域代码完成，客户端验收完成） | 1.7.1 / API13 注册 owner zh/en 资源并使用 Core Locale；覆盖页面／入口／首次提示、矩阵、设置、预览、状态／错误、目标和稳定资料片／分类目录；动态声望名称及历史快照保留原文 | `_NonRelease/Localization/Reputation-Migration-Report.md`：0 缺失英文、未知 key、格式差异；人工分类的原生游戏名称匹配 token 与低版本启动错误回退保留。中文／enUS、手动语言、IME 和入口客户端验收验收完成；新增迁移／采集失败／诊断／缓存影响中英文资源；数据归属迁移代码与离线验证已完成，真实客户端验收完成 / 2026-10-15；客户端验收完成：用户确认 2026-10-16 |
 | YiboTaskHub | 部分接入（静态文案已迁移） | 工作树 0.6.0：最低 YiboCore 1.12.0 / API13、localization:1、account-entry:2、builtin-entry-bar:1；TOC 注册 zh/en 资源，页面、入口、错误、摘要、HUD、设置、状态、目标编辑与 Boss 目录静态文案均通过 `Addon:T` 调用 Core Locale。动态来源名称仍由来源插件提供；搜索归一化用标点不属于显示文案 | 6 个 TaskHub 独立 Spec 均通过；静态报告 `_NonRelease/Localization/TaskHub-API13-Report.md`：0 未处理候选、0 缺失英文／未知 key／参数差异；中英文客户端布局及登录验收验收完成 / 2026-10-12；客户端验收完成：用户确认 2026-10-16 |
 | YiboTodo | 部分接入（适用区域代码未完成） | 工作树 1.3.0，最低 API13；`Locale.lua` 注册 zh/en，并接入页面注册元数据、统一升级／初始化错误、摘要、空页面、设置标题和命令帮助。业务数据和游戏动态名称保留来源原值 | `_NonRelease/Localization/Todo-API13-Report.md`：0 未知 key、0 参数差异；275 个硬编码候选暂缓，待原版英文客户端处理；语言客户端验收待该客户端 / 2026-10-12 |
-| YiboTransmog | 部分接入（客户端未验收） | Forever 0.1.0 数据层：要求 API15 与 `localization:1`，owner `YiboTransmog` 注册 zh/en 资源；启动诊断、状态、分类／护甲／来源／原因标签均走 `Core.Locale:Get`。Core 不可用时只输出一句固定英文诊断（与 Reputation Forever 同样的启动回退）。动态物品名保持 API 原文 | `Tools/Check-Localization.py --addon YiboTransmog`：0 硬编码候选；ForeverBootSpec 中英文状态输出与无缺失 key 离线通过；中英文客户端待验 / 2026-12-10 |
+| YiboTransmog | 部分接入（客户端未验收） | Forever、Mists 与 Retail 工作树要求 API15 与 `localization:1`，owner `YiboTransmog` 注册 zh/en 资源；启动诊断、状态、分类／护甲／来源／原因标签及职业页均走 `Core.Locale:Get`。Core 不可用时输出固定英文启动诊断。动态职业名、物品名保持 API 原文 | `Tools/Check-Localization.py --addon YiboTransmog`：0 硬编码候选；三端加载测试离线通过；中英文客户端待验 / 2026-12-15 |
 | YiboVault | 部分接入（适用区域代码完成） | 工作树要求 YiboCore 1.12.0 / API13 与 `localization:1`；TOC 注册 zh/en 资源，页面、设置、入口、Tooltip、状态／错误与固定目录文本经 Core Locale。动态游戏名称、历史快照与玩家自定义文本保持原文 | `Vault-Core13-Report.md`：0 硬编码候选、缺失英文、未知 key、格式差异；中英文客户端、手动语言模式与登录验收验收完成 / 2026-10-12；客户端验收完成：用户确认 2026-10-16 |
 
 证据：[实施与验收记录](../../Docs/Core系列中英文客户端适配-实施与验收记录.md)，`_NonRelease/Localization/{Core-Report,Workspace-Report}.md`。字符串数不是加权区域覆盖度。后续新增/修改区域触发接入；达到单插件收尾条件时固定能力基线并集中验证。Core 间接给旧业务页面提供英文壳，不等于该业务已接入语言服务。
@@ -1251,7 +1251,7 @@ Core 在 API14 下提供 `account-compact-layout:2`，包含试点的 v1 测宽�
 | YiboCore | 已接入 | 角色档案全部字段：装等、双倍经验、副专业（含 Forever 动态副专业列）；`_NonRelease/TargetFeatures/Spec.lua` 491 项，按三个目标的真实清单检查。实机待验 | 2026-12-04 |
 | YiboCrafting | 待评估 | Forever 专业判断仍由业务插件自己负责；下次修改专业展示时评估是否改用 `Core.Target` | 2026-12-04 |
 | YiboRoster | 部分接入 | Forever 0.1.1 用 `Target:GetProfessionSlots().primary` 决定主专业格数（传给引擎 `professionSlots`）；启动检查 `target-features:1`。实机待验 | 2026-12-09 |
-| YiboTransmog | 部分接入 | Forever 与 Mists 共用启动契约。均在写库前检查 Core 就绪、API15 和 `target-features:1`，然后以 `Target:Has("transmog")` 检查目标功能；同一注册入口复用账号页面、图表、角色、清理和语言能力。MistsBootSpec 与 ForeverBootSpec 离线通过，Mists 源码联接获用户实机确认，工作树 Forever 加载链改动待实机 | 2026-12-13 |
+| YiboTransmog | 部分接入 | Forever、Mists 与 Retail 共用启动契约。均在写库前检查 Core 就绪、API15、`target-features:1` 和 `Target:Has("transmog")`。注册入口复用账号页面、角色、清理和语言能力。三端启动测试离线通过；Mists 源码联接首版获用户实机确认，三端职业统计工作树待实机 | 2026-12-15 |
 | 其余插件 | 待评估 | 目前没有真实需求 | 2026-12-04 |
 
 ## CAP-020 业务插件可用性门控 `addon-availability:1`

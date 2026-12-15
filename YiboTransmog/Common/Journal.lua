@@ -208,6 +208,34 @@ function Journal:RecordRemoved(sourceID, visualStillOwned)
     return true
 end
 
+-- Apply a native source signal only after the collection API confirms it.
+function Journal:ApplySourceSignal(sourceID, event)
+    local collection, index = Addon.Collection, Addon.Index
+    local source = Addon.Model.SOURCE
+    local state = collection:GetSourceState(sourceID)
+    if event == "removed" then
+        if state ~= source.NONE then return false end
+        local change = index:ApplySourceChange(sourceID)
+        if change.sourceState ~= source.NONE then return false end
+        self:RecordRemoved(sourceID, change.state == "owned")
+    else
+        if state ~= source.PERMANENT and state ~= source.CONDITIONAL then return false end
+        local change = index:ApplySourceChange(sourceID)
+        if not change.visualID or change.sourceState ~= state then return false end
+        local newAppearance
+        if change.hidden then newAppearance = false
+        elseif change.previous == "none" or change.previous == "temporary" then newAppearance = true
+        elseif change.previous == "owned" then newAppearance = false
+        else
+            local other = collection:IsVisualOwnedExcept(change.visualID, sourceID)
+            if other ~= nil then newAppearance = not other end
+        end
+        change.via = "event"
+        self:RecordAdded(change, newAppearance)
+    end
+    return true
+end
+
 -- Temporary (trade/refund window) entries become permanent silently; this
 -- re-reads their native state. Returns the number of changed entries.
 -- Entries whose source is no longer owned are revoked (missed REMOVED event).

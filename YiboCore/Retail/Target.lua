@@ -1,5 +1,5 @@
 local Core = _G.YiboCore
-Core.VERSION = "0.13.6"
+Core.VERSION = "0.13.7"
 Core._private.target = {
     id = "Retail", savedVariable = "YiboCoreRetailDB",
     requireGUID = true, legacyImports = false, requireStampedStore = true,

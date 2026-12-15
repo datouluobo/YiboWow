@@ -179,16 +179,35 @@ function Index:GetSignature(lists)
 end
 
 -- Starts (or queues) a rebuild. reason is a free diagnostic string.
-function Index:Build(reason)
+function Index:Build(reason, prepared)
     Bind()
     if not Collection:IsAvailable() then
         self.state, self.unavailableReason = "unavailable", "api"
         return false
     end
     if self.job then self.job.again = reason or true; return true end
+    if Collection.ReadAccountLists and not prepared then
+        if self.loadingLists then return true end
+        self.loadingLists = true
+        if self.state ~= "ready" then self.state = "building" end
+        Collection:ReadAccountLists(function(lists, failure)
+            self.loadingLists = nil
+            if lists then
+                self.unavailableReason = nil
+                self:Build(reason, lists)
+            else
+                if self.state ~= "ready" then self.state = "unavailable" end
+                self.unavailableReason = failure
+                Addon:NotifyChanged("scan-unavailable")
+            end
+        end)
+        return true
+    end
     local lists, total, failed, order = {}, 0, {}, {}
     for _, categoryID in ipairs(Collection:GetCategoryIDs()) do
-        local rows, why = Collection:GetCategoryAppearances(categoryID)
+        local rows, why
+        if prepared then rows = prepared[categoryID]
+        else rows, why = Collection:GetCategoryAppearances(categoryID) end
         if rows then
             lists[categoryID] = rows; total = total + #rows; order[#order + 1] = categoryID
         else
@@ -393,6 +412,7 @@ function Index:GetStatus()
     local status = { state = self.state, revision = self.revision, build = self.build,
         unavailableReason = self.unavailableReason }
     if self.job then status.done, status.total, status.mode = self.job.done, self.job.total, self.job.mode end
+    if self.loadingLists then status.done, status.total = Collection:GetScanProgress() end
     if self.lastBuild then
         status.appearances, status.ms, status.builtAt = self.lastBuild.appearances, self.lastBuild.ms, self.lastBuild.at
         status.lastMode = self.lastBuild.mode
