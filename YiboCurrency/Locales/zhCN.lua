@@ -244,7 +244,7 @@ Core.Locale:Register("YiboCurrency", "zh", {
     ["CURRENCY.CURRENCY_OVERVIEW_370A71"] = "货币总览",
     ["CURRENCY.ALL_REALMS_A166AB"] = "所有服务器",
     ["CURRENCY.INVALID_LEVEL_RULE_2824C2"] = "无效等级规则：",
-    ["UI.DISPLAY_SETTINGS_LOCATION"] = "悬停布局：Core 设置 → 字段与悬停。",
+    ["UI.DISPLAY_SETTINGS_LOCATION"] = "货币顺序和悬停布局可在 Core 设置 › 字段与悬停调整。",
     ["CURRENCY.D_CHARACTERS_D_HOVER_CURRENCIES_60CF76"] = "%d 名角色 · %d 项悬停监控",
     ["CURRENCY.YIBO_CURRENCY_OVERVIEW_F45A33"] = "[Yibo] 货币总览",
     ["CURRENCY.CUSTOM_CURRENCY_72DBEB"] = "自定义货币",

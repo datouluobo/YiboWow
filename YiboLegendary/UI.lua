@@ -281,6 +281,8 @@ function UI:LayoutTargetBar(width)
     local bar = self.details.main.targets
     local layout = self:GetTargetBarLayout(width)
     local targets = self:GetDirectoryTargets()
+    local context = self.details.main.context
+    if context and context.OrderFields then targets = context:OrderFields(targets) end
     local archiveButton = bar.archiveButton
     bar:SetHeight(layout.height)
     for _, button in pairs(bar.buttons) do button:Hide() end
@@ -523,7 +525,7 @@ function UI:GetMatrixColumns(context)
             targets[#targets + 1] = { id=target.id, title=target.shortTitle, target=target, previewMinWidth=preferredWidth, previewCompactMinWidth=compactWidth, defaultVisible=true }
         end
     end
-    return fixed, targets
+    return fixed, context.OrderFields and context:OrderFields(targets) or targets
 end
 
 function UI:RefreshPreview(context)
@@ -676,6 +678,7 @@ function UI:Initialize()
             section:Show()
             return 70
         end},
+        fieldOrder = 1,
         fields=UI:GetPreviewSettingsFields(), GetPreviewFields=function() return UI:GetPreviewColumns() end,
         SetPreviewFieldVisible=function(id,visible) Addon.db.settings.previewColumns[id]=not not visible; if Addon.Core.AccountView then Addon.Core.AccountView:RefreshPage() end end,
         GetSurfaceMetrics=function(context) return UI:GetSurfaceMetrics(context) end,

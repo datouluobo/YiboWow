@@ -212,9 +212,9 @@ local function Header(instance, characters, showGlobal, showCharacters, context)
     instance.headerTask:SetWidth(instance.taskWidth - 12)
     instance.headerGlobal:SetShown(showGlobal)
     instance.headerGlobal:ClearAllPoints()
-    if showGlobal then instance.headerGlobal:SetPoint("LEFT", instance.header, "LEFT", instance.taskWidth, 0) end
+    if showGlobal then instance.headerGlobal:SetPoint("LEFT", instance.header, "LEFT", instance.globalColumnX, 0) end
     for _, cell in ipairs(instance.headerCharacters) do cell:Hide() end
-    local x = instance.taskWidth + (showGlobal and GLOBAL_W or 0)
+    local x = instance.characterColumnsX
     instance.currentCharacterX, instance.currentCharacterWidth = nil, nil
     local characterWidth = CharacterWidth(instance)
     if showCharacters then
@@ -275,18 +275,16 @@ local function RenderQuest(instance, item, characters, showGlobal, showCharacter
     row:SetBackdropColor(tone[1], tone[2], tone[3], 0.94)
     SetRowBorder(row, currentTask and COLORS.line or COLORS.matrixLine)
     local status = YQB.GetBlockStatus(item.id)
-    local x = instance.taskWidth
     local characterWidth = CharacterWidth(instance)
     row.global:ClearAllPoints(); row.global:SetShown(showGlobal)
     if showGlobal then
-        row.global:SetPoint("LEFT", row, "LEFT", x + math.floor((GLOBAL_W - STATUS_HIT) / 2), 0); SetStatusCheckbox(row.global, status.global, false)
+        row.global:SetPoint("LEFT", row, "LEFT", instance.globalColumnX + math.floor((GLOBAL_W - STATUS_HIT) / 2), 0); SetStatusCheckbox(row.global, status.global, false)
         row.global:SetScript("OnClick", function()
             if status.global then YQB.RemoveBlock(item.id, "global") else YQB.AddBlock(item.id, "global", item.name) end
         end)
-        x = x + GLOBAL_W
     end
-    local characterStartX = x
-    SetCharacterBands(row, characters, characterStartX, characterWidth, showCharacters)
+    local x = instance.characterColumnsX
+    SetCharacterBands(row, characters, x, characterWidth, showCharacters)
     for index, key in ipairs(characters) do
         local cell = AddCell(row, index); cell:ClearAllPoints(); cell:SetPoint("LEFT", row, "LEFT", x + math.floor((characterWidth - STATUS_HIT) / 2), 0)
         cell:SetShown(showCharacters); SetStatusCheckbox(cell, status[key], key == YQB.GetCurrentCharacterID())
@@ -313,7 +311,7 @@ local function RenderGroup(instance, title, characters, showGlobal, showCharacte
     row:SetBackdropColor(COLORS.toolbar[1], COLORS.toolbar[2], COLORS.toolbar[3], 0.98)
     SetRowBorder(row, COLORS.matrixLine)
     row.global:Hide(); for _, cell in ipairs(row.cells) do cell:Hide() end
-    SetCharacterBands(row, characters or {}, instance.taskWidth + (showGlobal and GLOBAL_W or 0), CharacterWidth(instance), showCharacters)
+    SetCharacterBands(row, characters or {}, instance.characterColumnsX, CharacterWidth(instance), showCharacters)
     row:EnableMouse(true)
     row:SetScript("OnMouseUp", function()
         SetGroupExpanded(instance, groupKey, not IsGroupExpanded(groupKey))
@@ -489,6 +487,14 @@ function Page.Refresh(instance, context)
     -- Character columns must remain directly comparable across every account
     -- page.  Do not stretch a short roster into wider, page-specific cells.
     instance.characterColumnWidth = Theme:GetCharacterMatrixColumnWidth(context)
+    local charactersFirst = context.fields and context.fields[1] and context.fields[1].id == "characters"
+    instance.globalColumnX = instance.taskWidth
+    instance.characterColumnsX = instance.taskWidth
+    if charactersFirst then
+        for _, key in ipairs(characters) do instance.globalColumnX = instance.globalColumnX + CharacterWidth(instance) end
+    elseif showGlobal then
+        instance.characterColumnsX = instance.characterColumnsX + GLOBAL_W
+    end
     Header(instance, characters, showGlobal, showCharacters, context)
     ClearRows(instance)
     local blocked = YQB.GetBlockedQuestList()

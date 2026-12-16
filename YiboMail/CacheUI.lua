@@ -221,7 +221,7 @@ function UI:Columns(root, prefix, global)
         if field.groupID == prefix and root.context:GetFieldVisible(field.id)
             and not (prefix == "inbox" and field.key == "character" and not global) then columns[#columns + 1] = Addon.Copy(field) end
     end
-    return columns
+    return root.context.OrderFields and root.context:OrderFields(columns) or columns
 end
 local inboxWidths = { character = 112, sender = 92, subject = 108, items = 120, amount = 82, expiry = 60, coverage = 134 }
 function UI:FitInboxColumns(fields, width, availableWidth)

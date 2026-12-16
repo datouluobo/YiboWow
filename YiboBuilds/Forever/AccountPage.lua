@@ -534,6 +534,7 @@ function Page:RefreshEquipmentPreview(parent, context)
             if preferences[PreviewFieldID(slot)] ~= false then visibleSlots[#visibleSlots + 1] = slot end
         end
     end
+    if context.OrderFields then visibleSlots = context:OrderFields(visibleSlots, PreviewFieldID) end
     local characters = context.characters or {}
     local columns = {{id="character", title=#characters == 0 and Addon:T("FOREVER.UNKNOWN") or Core:Text("CORE.CHARACTER"), width=nameWidth}}
     if kind == "talents" then
@@ -1043,7 +1044,7 @@ function Page:Register()
         return Addon.Store:HasSnapshot(character.id)
     end
     local icon = "Interface\\AddOns\\YiboBuilds\\Media\\YiboBuildsIcon"
-    local ok,err=Core.AccountView:RegisterPage(Addon.NAME,{id=Addon.PAGE_ID,title=Addon:T("FOREVER.TITLE"),icon=icon,fields=self:Fields(),defaultEnabled=true,previewEnabled=true,
+    local ok,err=Core.AccountView:RegisterPage(Addon.NAME,{id=Addon.PAGE_ID,title=Addon:T("FOREVER.TITLE"),icon=icon,fields=self:Fields(),defaultEnabled=true,previewEnabled=true,fieldOrder=1,
         scope={mode="realms"},
         HasCharacterSnapshot=HasSnapshot,
         GetEligibleCharacters=function(characters)

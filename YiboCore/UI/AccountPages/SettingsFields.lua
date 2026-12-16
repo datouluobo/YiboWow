@@ -10,6 +10,8 @@ local Settings = Helpers.Settings
 local Kit = AccountView._settingsKit
 
 local BOX = 16
+local GRIP = 19
+local FIELD_NAME_X = GRIP + Theme.Space.xxs
 local LIST_MIN, LIST_MAX, DETAIL_MIN = 168, 280, 280
 local PANE_GAP = Theme.Space.lg
 local LAYOUTS_ID = "core:fields-layouts"
@@ -37,6 +39,14 @@ Kit:RegisterKind("choice-row", function(content)
     return row
 end)
 
+local function PaintGrip(grip, dragging)
+    grip:SetBackdropColor(unpack(dragging and COLORS.selected or COLORS.chrome))
+    grip:SetBackdropBorderColor(unpack(dragging and COLORS.accent or COLORS.lineSoft))
+    for _, bar in ipairs(grip.bars) do
+        bar:SetColorTexture(unpack(dragging and COLORS.accent or COLORS.muted))
+    end
+end
+
 Kit:RegisterKind("field-row", function(content)
     local row = CreateFrame("Frame", nil, content)
     row:SetHeight(Theme.Size.compact)
@@ -46,6 +56,26 @@ Kit:RegisterKind("field-row", function(content)
     row.hover = Theme:CreateCheckbox(row, ""); row.hover.label:Hide()
     row.mainDash = Theme:CreateText(row, Theme.Font.assist, COLORS.muted, "CENTER")
     row.hoverDash = Theme:CreateText(row, Theme.Font.assist, COLORS.muted, "CENTER")
+    row.grip = CreateFrame("Button", nil, row, "BackdropTemplate")
+    row.grip:SetPoint("LEFT", row, "LEFT", 0, 0)
+    row.grip:SetSize(GRIP, 22)
+    row.grip:EnableMouse(true)
+    row.grip:RegisterForDrag("LeftButton")
+    Theme:ApplyPixelBackdrop(row.grip)
+    row.grip.bars = {}
+    for y = -4, 4, 4 do
+        local bar = Theme:CreatePixelRule(row.grip, "horizontal", { pixels = 2 })
+        bar:SetWidth(10)
+        bar:SetPoint("CENTER", 0, y)
+        row.grip.bars[#row.grip.bars + 1] = bar
+    end
+    local highlight = row.grip:CreateTexture(nil, "HIGHLIGHT")
+    highlight:SetAllPoints()
+    highlight:SetColorTexture(COLORS.accent[1], COLORS.accent[2], COLORS.accent[3], 0.16)
+    row.grip:SetHighlightTexture(highlight)
+    PaintGrip(row.grip, false)
+    row.insertion = Theme:CreatePixelRule(row, "horizontal", { color = COLORS.accent, pixels = 2 })
+    row.insertion:Hide()
     row:EnableMouse(true)
     return row
 end)
@@ -59,7 +89,7 @@ local function ArchiveModel()
     for _, field in ipairs(Core.Fields:GetByConsumer("character-archive")) do
         local current = field
         items[#items + 1] = {
-            id = current.id, title = current.title, group = current.group,
+            id = current.id, title = current.title, group = current.group, orderable = current.id ~= "character.identity",
             GetMain = function() return Helpers.ArchiveFieldVisible(current, false) end,
             SetMain = function(value) archive.fields[current.id] = value == true end,
             GetHover = function() return Helpers.ArchiveFieldVisible(current, true) end,
@@ -67,8 +97,9 @@ local function ArchiveModel()
         }
     end
     return {
-        id = "characters", title = Core:Text("CORE.CHARACTER_ARCHIVE"), items = items, hoverEnabled = true,
+        id = "characters", title = Core:Text("CORE.CHARACTER_ARCHIVE"), items = items, hoverEnabled = true, orderEnabled = true,
         Reset = function()
+            AccountView:ResetFieldOrder("characters")
             for key in pairs(archive.fields) do archive.fields[key] = nil end
             for key in pairs(archive.previewFields) do archive.previewFields[key] = nil end
             archive.preferences.pvpMode = nil
@@ -77,6 +108,14 @@ local function ArchiveModel()
 end
 
 local function PageModel(page)
+    local supportsOrder = AccountView:SupportsFieldOrder(page)
+    if supportsOrder and page.GetFieldOrderDefinitions then
+        return {
+            id = page.id, title = page.title, viewModes = page.viewModes, orderOnly = true, orderEnabled = true,
+            items = AccountView:GetFieldDefinitions(page.id, true),
+            Reset = function() AccountView:ResetFieldOrder(page.id) end,
+        }
+    end
     local hoverEnabled = page.previewEnabled and type(page.SetPreviewFieldVisible) == "function"
     local items = {}
     local function HoverGetter(field)
@@ -89,6 +128,7 @@ local function PageModel(page)
         local current = field
         local item = {
             id = current.id, title = current.title, group = current.group, defaultVisible = current.defaultVisible,
+            orderable = supportsOrder == true and current.orderable ~= false,
             defaultPreviewVisible = current.defaultPreviewVisible,
             GetMain = function() return AccountView:GetFieldVisible(page.id, current) end,
             SetMain = function(value)
@@ -106,14 +146,17 @@ local function PageModel(page)
         for _, field in ipairs(ok and type(extra) == "table" and extra or {}) do
             if type(field) == "table" and type(field.id) == "string" and type(field.title) == "string" then
                 items[#items + 1] = { id = field.id, title = field.title, group = field.group, hoverOnly = true,
+                    orderable = supportsOrder == true and field.orderable ~= false,
                     defaultPreviewVisible = field.defaultPreviewVisible,
                     GetHover = HoverGetter(field), SetHover = HoverSetter(field) }
             end
         end
     end
     return {
-        id = page.id, title = page.title, page = page, items = items, hoverEnabled = hoverEnabled, viewModes = page.viewModes,
+        id = page.id, title = page.title, page = page, items = items, hoverEnabled = hoverEnabled,
+        viewModes = page.viewModes, orderEnabled = supportsOrder,
         Reset = function()
+            AccountView:ResetFieldOrder(page.id)
             Settings().fields[page.id] = nil
             -- Core does not own business hover storage: pages may supply
             -- ResetPreviewFields(); otherwise declared defaults are applied.
@@ -167,7 +210,7 @@ local function Counts(model)
 end
 
 local function MetaText(model)
-    if model.layouts then return "" end
+    if model.layouts or model.orderOnly then return "" end
     local main, total, hover = Counts(model)
     if not model.hoverEnabled then return Core:Text("SETTINGS.FIELDS_META_MAIN", main, total) end
     return Core:Text("SETTINGS.FIELDS_META", main, total, hover)
@@ -217,12 +260,12 @@ local COLUMN_GAP = Theme.Space.lg
 local SWITCH_PAD = 10     -- around a centred checkbox inside a flowed cell
 
 local function CellMetrics(model, items)
-    local mainWidth = math.max(BOX, Kit:Measure(Core:Text("CORE.TABLE"), Theme.Font.assist)) + SWITCH_PAD
+    local mainWidth = model.orderOnly and 0 or (math.max(BOX, Kit:Measure(Core:Text("CORE.TABLE"), Theme.Font.assist)) + SWITCH_PAD)
     local hoverWidth = model.hoverEnabled and (math.max(BOX, Kit:Measure(Core:Text("CORE.HOVER"), Theme.Font.assist)) + SWITCH_PAD) or 0
     local titleWidth = Kit:Measure(Core:Text("SETTINGS.FIELDS_COL_FIELD"), Theme.Font.assist)
     for _, item in ipairs(items) do titleWidth = math.max(titleWidth, Kit:Measure(item.title)) end
     titleWidth = math.min(TITLE_CAP, titleWidth + Kit.GAP)
-    return titleWidth, mainWidth, hoverWidth
+    return titleWidth + GRIP, mainWidth, hoverWidth
 end
 
 -- Column count for `count` cells of the measured metrics in `width`.
@@ -247,8 +290,9 @@ local function ChecklistHeader(form, columns, model, count, columnWidth)
     local labels = {}
     for column = 1, count do
         local x = (column - 1) * (columnWidth + COLUMN_GAP)
-        labels[#labels + 1] = { Core:Text("SETTINGS.FIELDS_COL_FIELD"), x, columns.title, "LEFT" }
-        labels[#labels + 1] = { Core:Text("CORE.TABLE"), x + columns.main.x, columns.main.width, "CENTER" }
+        labels[#labels + 1] = { Core:Text("SETTINGS.FIELDS_COL_FIELD"), x + FIELD_NAME_X,
+            math.max(1, columns.title - FIELD_NAME_X), "LEFT" }
+        if not model.orderOnly then labels[#labels + 1] = { Core:Text("CORE.TABLE"), x + columns.main.x, columns.main.width, "CENTER" } end
         if model.hoverEnabled then labels[#labels + 1] = { Core:Text("CORE.HOVER"), x + columns.hover.x, columns.hover.width, "CENTER" } end
     end
     for index, item in ipairs(labels) do
@@ -279,12 +323,15 @@ local function FieldRow(form, item, columns, model, x, y)
     local row = form:Take("field-row")
     row.fieldID, row.pageID = item.id, model.id
     row.settingKey = "fields:" .. model.id .. ":" .. item.id
-    row.title:ClearAllPoints(); row.title:SetPoint("LEFT", 0, 0); row.title:SetWidth(math.max(1, columns.title - Kit.GAP))
+    row.title:ClearAllPoints(); row.title:SetPoint("LEFT", FIELD_NAME_X, 0)
+    row.title:SetWidth(math.max(1, columns.title - GRIP - Kit.GAP))
     row.title:SetText(item.title)
     Theme:BindTooltip(row, item.title, item.hoverOnly and { Core:Text("SETTINGS.FIELDS_HOVER_ONLY") } or nil)
     row.mainDash:Hide(); row.hoverDash:Hide()
-    local mainOn = item.hoverOnly or item.GetMain()
-    if item.hoverOnly then
+    local mainOn = model.orderOnly or item.hoverOnly or item.GetMain()
+    if model.orderOnly then
+        row.main:Hide()
+    elseif item.hoverOnly then
         row.main:Hide(); Dash(row.mainDash, columns.main)
     else
         PlaceBox(row.main, columns.main)
@@ -314,6 +361,7 @@ local function FieldRow(form, item, columns, model, x, y)
         row.hover:Show()
     end
     row.title:SetTextColor(unpack(mainOn and COLORS.text or COLORS.muted))
+    row.fieldX, row.fieldY = form.x0 + x, y
     form:At(row, x or 0, y or form.y, columns.total, Kit.LIST_ROW)
     return row
 end
@@ -332,14 +380,99 @@ end)
 -- Group headings appear only when the page has two or more groups and the
 -- filter shows all of them.
 local function GroupRuns(items, showHeadings)
-    local runs, byGroup = {}, {}
+    local runs, run = {}, nil
     for _, item in ipairs(items) do
         local key = showHeadings and type(item.group) == "string" and item.group ~= "" and item.group or ""
-        local run = byGroup[key]
-        if not run then run = { title = key ~= "" and key or nil, items = {} }; byGroup[key] = run; runs[#runs + 1] = run end
+        if not run or run.key ~= key then
+            run = { key = key, title = key ~= "" and key or nil, items = {} }
+            runs[#runs + 1] = run
+        end
         run.items[#run.items + 1] = item
     end
     return runs
+end
+
+local function BindFieldDrag(form, model, items, rows)
+    local parent = form.root.parent
+    local scroll = parent.scroll
+    local source, target, after
+    local sortable, targets = {}, {}
+    for index, row in ipairs(rows) do
+        if items[index].orderable ~= false then
+            sortable[#sortable + 1] = items[index]
+            targets[#targets + 1] = row
+        end
+    end
+    local function SetTarget(row, below)
+        if row == target and below == after then return end
+        if target then target.insertion:Hide() end
+        target, after = row, below
+        if not row then return end
+        local edge = after and "BOTTOM" or "TOP"
+        row.insertion:ClearAllPoints()
+        row.insertion:SetPoint(edge .. "LEFT", row, edge .. "LEFT", 0, 0)
+        row.insertion:SetPoint(edge .. "RIGHT", row, edge .. "RIGHT", 0, 0)
+        row.insertion:Show()
+    end
+    local function Update(elapsed)
+        local scale = scroll:GetEffectiveScale()
+        local x, y = Core.Client:ReadCursorPosition()
+        if not (x and y and scale and scale > 0) then SetTarget(); return end
+        x, y = x / scale, y / scale
+        local left, right, top, bottom = scroll:GetLeft(), scroll:GetRight(), scroll:GetTop(), scroll:GetBottom()
+        if not (left and right and top and bottom) or x < left or x > right or y < bottom or y > top then
+            SetTarget()
+            return
+        end
+        if elapsed then
+            local delta = y > top - 18 and -1 or (y < bottom + 18 and 1 or 0)
+            if delta ~= 0 then
+                local range = scroll.scrollRange or scroll:GetVerticalScrollRange() or 0
+                scroll:SetVerticalScroll(math.max(0, math.min(range,
+                    scroll:GetVerticalScroll() + delta * elapsed * 240)))
+            end
+        end
+        local columnX, contentY = x - left, top - y + scroll:GetVerticalScroll()
+        for _, row in ipairs(targets) do
+            local offset = contentY - row.fieldY
+            if row ~= source and row:IsVisible()
+                and columnX >= row.fieldX and columnX <= row.fieldX + row:GetWidth()
+                and offset >= -1 and offset <= row:GetHeight() + 1 then
+                SetTarget(row, offset > row:GetHeight() / 2)
+                return
+            end
+        end
+        SetTarget()
+    end
+    local function Cancel()
+        if not source then return end
+        source.grip:SetScript("OnUpdate", nil)
+        PaintGrip(source.grip, false)
+        source = nil
+        SetTarget()
+    end
+    parent.cancelFieldDrag = Cancel
+    for index, row in ipairs(rows) do
+        local grip = row.grip
+        grip:SetShown(#sortable > 1 and items[index].orderable ~= false)
+        Theme:BindTooltip(grip, Core:Text("SETTINGS.FIELDS_DRAG"))
+        grip:SetScript("OnDragStart", function(control)
+            Cancel()
+            source = row
+            if GameTooltip:IsOwned(control) then GameTooltip:Hide() end
+            PaintGrip(control, true)
+            control:SetScript("OnUpdate", function(_, elapsed) Update(elapsed) end)
+            Update()
+        end)
+        grip:SetScript("OnDragStop", function()
+            if source ~= row then return end
+            Update()
+            local targetID, placeAfter = target and target.fieldID, after
+            Cancel()
+            if targetID then AccountView:MoveField(model.id, model.items, sortable, row.fieldID, targetID, placeAfter) end
+        end)
+        grip:SetScript("OnHide", Cancel)
+    end
 end
 
 -- Lays the cells of each run out column-major (reading down, then across),
@@ -362,6 +495,7 @@ local function Checklist(form, model, items, showHeadings)
             headerTop, form.y, "fields.headerDivider")
     end
     local step = Kit.LIST_ROW + 2
+    local fieldRows = {}
     for _, run in ipairs(runs) do
         if run.title then
             local heading = form:Take("field-group")
@@ -377,6 +511,7 @@ local function Checklist(form, model, items, showHeadings)
             local line = (index - 1) % rows
             local row = FieldRow(form, item, columns, model, column * (columnWidth + COLUMN_GAP), top + line * step)
             row.flowColumn, row.flowLine = column + 1, line + 1
+            fieldRows[#fieldRows + 1] = row
         end
         form.y = top + rows * step
         local usedColumns = math.ceil(#run.items / rows)
@@ -386,6 +521,7 @@ local function Checklist(form, model, items, showHeadings)
         end
         form:Space(Theme.Space.xxs)
     end
+    BindFieldDrag(form, model, items, fieldRows)
     return count
 end
 
@@ -420,7 +556,8 @@ local function Detail(form, model, state)
     for _, option in ipairs(groups or {}) do if option.value == state.group then valid = true end end
     if not valid or not groups then state.group = "all" end
     local visible = {}
-    for _, item in ipairs(model.items) do
+    local ordered = model.orderEnabled and AccountView:OrderFields(model.id, model.items) or model.items
+    for _, item in ipairs(ordered) do
         if state.group == "all" or item.group == state.group then visible[#visible + 1] = item end
     end
     if #visible == 0 then
@@ -435,12 +572,14 @@ local function Detail(form, model, state)
         AccountView:RefreshPage()
     end
     local groupHint = state.group ~= "all" and Core:Text("SETTINGS.FIELDS_BULK_GROUP_NOTE") or nil
-    form:Buttons({
-        { label = Core:Text("SETTINGS.FIELDS_ALL"), key = "fields.all", hint = groupHint, onClick = function() Bulk(true) end },
-        { label = Core:Text("SETTINGS.FIELDS_NONE_BUTTON"), key = "fields.none", hint = groupHint, onClick = function() Bulk(false) end },
-        { label = Core:Text("SETTINGS.FIELDS_RESET"), key = "fields.reset", hint = groupHint and Core:Text("SETTINGS.FIELDS_RESET_PAGE"),
-            onClick = function() model.Reset(); AccountView:RefreshPage() end },
-    }, true)
+    local buttons = {}
+    if not model.orderOnly then
+        buttons[1] = { label = Core:Text("SETTINGS.FIELDS_ALL"), key = "fields.all", hint = groupHint, onClick = function() Bulk(true) end }
+        buttons[2] = { label = Core:Text("SETTINGS.FIELDS_NONE_BUTTON"), key = "fields.none", hint = groupHint, onClick = function() Bulk(false) end }
+    end
+    buttons[#buttons + 1] = { label = Core:Text("SETTINGS.FIELDS_RESET"), key = "fields.reset",
+        hint = groupHint and Core:Text("SETTINGS.FIELDS_RESET_PAGE"), onClick = function() model.Reset(); AccountView:RefreshPage() end }
+    form:Buttons(buttons, true)
     if groups then
         ChoiceRow(form, Core:Text("SETTINGS.FIELDS_GROUP_LABEL"), groups, state.group, function(value) state.group = value end, "fields.group")
     end

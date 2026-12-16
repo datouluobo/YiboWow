@@ -278,9 +278,9 @@ local function Header(instance, characters, showGlobal, showCharacters, context)
     instance.headerGlobal:SetText(YQB.T("PAGE.GLOBAL")); instance.headerGlobal:SetWidth(GlobalWidth())
     instance.headerGlobal:SetShown(showGlobal)
     instance.headerGlobal:ClearAllPoints()
-    if showGlobal then instance.headerGlobal:SetPoint("LEFT", instance.header, "LEFT", instance.taskWidth, 0) end
+    if showGlobal then instance.headerGlobal:SetPoint("LEFT", instance.header, "LEFT", instance.globalColumnX, 0) end
     for _, cell in ipairs(instance.headerCharacters) do cell:Hide() end
-    local x = instance.taskWidth + (showGlobal and GlobalWidth() or 0)
+    local x = instance.characterColumnsX
     instance.currentCharacterX, instance.currentCharacterWidth = nil, nil
     if showCharacters then
         for index, key in ipairs(characters) do
@@ -341,18 +341,16 @@ local function RenderQuest(instance, item, characters, showGlobal, showCharacter
     row:SetBackdropColor(tone[1], tone[2], tone[3], 0.94)
     SetRowBorder(row, currentTask and COLORS.line or COLORS.matrixLine)
     local status = YQB.GetBlockStatus(item.id)
-    local x = instance.taskWidth
     row.global:ClearAllPoints(); row.global:SetShown(showGlobal)
     if showGlobal then
-        row.global:SetPoint("LEFT", row, "LEFT", x + math.floor((GlobalWidth() - STATUS_HIT) / 2), 0); SetStatusCheckbox(row.global, status.global, false)
+        row.global:SetPoint("LEFT", row, "LEFT", instance.globalColumnX + math.floor((GlobalWidth() - STATUS_HIT) / 2), 0); SetStatusCheckbox(row.global, status.global, false)
         row.global.tooltipTitle, row.global.tooltipText = taskText, YQB.T("PAGE.TOOLTIP_BLOCK_GLOBAL")
         row.global:SetScript("OnClick", function()
             if status.global then YQB.RemoveBlock(item.id, "global") else YQB.AddBlock(item.id, "global", item.name) end
         end)
-        x = x + GlobalWidth()
     end
-    local characterStartX = x
-    SetCharacterBands(row, characters, characterStartX, instance.characterColumnWidths, showCharacters)
+    local x = instance.characterColumnsX
+    SetCharacterBands(row, characters, x, instance.characterColumnWidths, showCharacters)
     for index, key in ipairs(characters) do
         local characterWidth = instance.characterColumnWidths[key]
         local cell = AddCell(row, index); cell:ClearAllPoints(); cell:SetPoint("LEFT", row, "LEFT", x + math.floor((characterWidth - STATUS_HIT) / 2), 0)
@@ -381,7 +379,7 @@ local function RenderGroup(instance, title, characters, showGlobal, showCharacte
     row:SetBackdropColor(COLORS.toolbar[1], COLORS.toolbar[2], COLORS.toolbar[3], 0.98)
     SetRowBorder(row, COLORS.matrixLine)
     row.global:Hide(); for _, cell in ipairs(row.cells) do cell:Hide() end
-    SetCharacterBands(row, characters or {}, instance.taskWidth + (showGlobal and GlobalWidth() or 0), instance.characterColumnWidths, showCharacters)
+    SetCharacterBands(row, characters or {}, instance.characterColumnsX, instance.characterColumnWidths, showCharacters)
     row:EnableMouse(true)
     row:SetScript("OnMouseUp", function()
         SetGroupExpanded(instance, groupKey, not IsGroupExpanded(groupKey))
@@ -579,6 +577,14 @@ function Page.Refresh(instance, context)
             characters[#characters + 1] = character.id
             width = width + widths[character.id]
         end
+    end
+    local charactersFirst = context.fields and context.fields[1] and context.fields[1].id == "characters"
+    instance.globalColumnX = instance.taskWidth
+    instance.characterColumnsX = instance.taskWidth
+    if charactersFirst then
+        for _, key in ipairs(characters) do instance.globalColumnX = instance.globalColumnX + widths[key] end
+    elseif showGlobal then
+        instance.characterColumnsX = instance.characterColumnsX + GlobalWidth()
     end
     Header(instance, characters, showGlobal, showCharacters, context)
     ClearRows(instance)

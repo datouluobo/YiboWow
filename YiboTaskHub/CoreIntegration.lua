@@ -82,6 +82,7 @@ function Integration:Initialize()
     end
     local page, pageErr = core.AccountView:RegisterPage(Addon.NAME, {
         id = Addon.PAGE_ID, title = Addon:T("PAGE.TITLE"), icon = ICON, defaultEnabled = true, previewEnabled = true,
+        fieldOrder = 1,
         fields = Addon.Presentation.fields,
         GetPreviewFields = function() return core.Defaults:Copy(Addon.db.settings.previewColumns) end,
         SetPreviewFieldVisible = function(id, visible) return Addon.Settings:SetPreviewField(id, visible) end,

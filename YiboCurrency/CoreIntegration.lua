@@ -54,6 +54,8 @@ function Integration:Initialize()
     local page, pageError = Core.AccountView:RegisterPage(Addon.NAME, {
         id = PAGE_ID, columnPager = true, title = Addon:T("CURRENCY.CURRENCY_OVERVIEW_370A71"), icon = ICON, order = 50, previewEnabled = true, defaultEnabled = true, autoFitWidth = true, scope = { mode = "realms", allTitle = Addon:T("CURRENCY.ALL_REALMS_A166AB") },
         viewModes = Addon:GetCurrencyViewModes(),
+        fieldOrder = 1,
+        GetFieldOrderDefinitions = function() return Addon:GetCatalogOrderFields() end,
         characterFilter = {
             defaultExpression = "",
             GetExpression = function() return Addon:GetSettings().levelExpr or "" end,

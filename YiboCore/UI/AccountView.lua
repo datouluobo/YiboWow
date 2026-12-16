@@ -30,6 +30,7 @@ Settings = function()
     settings.pages = settings.pages or {}
     settings.pageCharacterFilters = type(settings.pageCharacterFilters) == "table" and settings.pageCharacterFilters or {}
     settings.fields = settings.fields or {}
+    settings.fieldOrders = type(settings.fieldOrders) == "table" and settings.fieldOrders or {}
     settings.firstUseHints = type(settings.firstUseHints) == "table" and settings.firstUseHints or {}
     settings.pageViewModes = type(settings.pageViewModes) == "table" and settings.pageViewModes or {}
     settings.hiddenCharacters = settings.hiddenCharacters or {}
@@ -741,6 +742,8 @@ end
 function AccountView:RegisterPage(addonName, definition)
     if type(definition) == "table" and definition.GetFieldDefinitions ~= nil
         and type(definition.GetFieldDefinitions) ~= "function" then return nil, "invalid-field-definitions" end
+    if type(definition) == "table" and definition.GetFieldOrderDefinitions ~= nil
+        and type(definition.GetFieldOrderDefinitions) ~= "function" then return nil, "invalid-field-definitions" end
     if type(addonName) ~= "string" or type(definition) ~= "table" then
         return nil, Core:Text("CORE.INVALID_PAGE_REGISTRATION")
     end
@@ -913,12 +916,18 @@ local function CallPage(instance, page, phase, context)
     return true
 end
 
-function AccountView:GetFieldDefinitions(pageID)
+function AccountView:SupportsFieldOrder(page)
+    return page and type(page.fieldOrder) == "number" and Core:HasCapability("account-field-order", page.fieldOrder)
+end
+
+function AccountView:GetFieldDefinitions(pageID, orderOnly)
     local page = self._pages[pageID]
     if not page then return {} end
-    local fields = page.fields
-    if page.GetFieldDefinitions then
-        local ok, result = pcall(page.GetFieldDefinitions)
+    local fields = not orderOnly and page.fields or {}
+    local getDefinitions = page.GetFieldDefinitions
+    if orderOnly then getDefinitions = page.GetFieldOrderDefinitions end
+    if getDefinitions then
+        local ok, result = pcall(getDefinitions)
         if not ok then return {}, "field-definitions-error" end
         fields = result
     end
@@ -944,6 +953,70 @@ function AccountView:GetFieldDefinitions(pageID)
         if keep then available[#available + 1] = field end
     end
     return Copy(available)
+end
+
+-- Sort a projection by its registered field IDs without modifying the caller's list.
+function AccountView:OrderFields(pageID, fields, getID)
+    local saved = Settings().fieldOrders[pageID]
+    if type(saved) ~= "table" then return fields end
+    local buckets, ordered, remaining = {}, {}, {}
+    local known = {}
+    for _, id in ipairs(saved) do known[id] = true end
+    for _, field in ipairs(fields) do
+        local id
+        if getID then id = getID(field) else id = field.id end
+        if id and known[id] then
+            local bucket = buckets[id] or {}
+            bucket[#bucket + 1], buckets[id] = field, bucket
+        else
+            remaining[#remaining + 1] = field
+        end
+    end
+    for _, id in ipairs(saved) do
+        for _, field in ipairs(buckets[id] or {}) do ordered[#ordered + 1] = field end
+        buckets[id] = nil
+    end
+    for _, field in ipairs(remaining) do ordered[#ordered + 1] = field end
+    return ordered
+end
+
+function AccountView:MoveField(pageID, fields, subset, sourceID, targetID, after)
+    if sourceID == targetID then return false end
+    local ids, positions, moved = {}, {}, {}
+    local seen, selected = {}, {}
+    local orders = Settings().fieldOrders
+    for _, field in ipairs(subset) do selected[field.id] = true end
+    local function Add(id)
+        if type(id) ~= "string" or seen[id] then return end
+        seen[id] = true
+        ids[#ids + 1] = id
+        if selected[id] then
+            positions[#positions + 1] = #ids
+            if id ~= sourceID then moved[#moved + 1] = id end
+        end
+    end
+    for _, id in ipairs(type(orders[pageID]) == "table" and orders[pageID] or {}) do Add(id) end
+    for _, field in ipairs(fields) do Add(field.id) end
+    if not (selected[sourceID] and seen[sourceID]) then return false end
+    for index, id in ipairs(moved) do
+        if id == targetID then
+            table.insert(moved, index + (after and 1 or 0), sourceID)
+            local changed
+            for offset, position in ipairs(positions) do
+                if ids[position] ~= moved[offset] then changed = true end
+                ids[position] = moved[offset]
+            end
+            if not changed then return false end
+            orders[pageID] = ids
+            self:RefreshPage()
+            return true
+        end
+    end
+    return false
+end
+
+function AccountView:ResetFieldOrder(pageID)
+    Settings().fieldOrders[pageID] = nil
 end
 
 function AccountView:GetFieldVisible(pageID, field, overrides)
@@ -1016,7 +1089,7 @@ function AccountView:GetVisibleFields(pageID, overrides)
             visible[#visible + 1] = field
         end
     end
-    return visible
+    return self:SupportsFieldOrder(self._pages[pageID]) and self:OrderFields(pageID, visible) or visible
 end
 
 function AccountView:GetVisibleCharacters(options)
@@ -2109,6 +2182,9 @@ function AccountView:BuildContext(page, options)
         page = page,
         characters = characters,
         fields = self:GetVisibleFields(page.id, overrides),
+        OrderFields = self:SupportsFieldOrder(page) and function(_, fields, getID)
+            return self:OrderFields(page.id, fields, getID)
+        end or nil,
         GetFieldVisible = function(_, field) return self:GetFieldVisible(page.id, field, overrides) end,
         viewMode = self:GetPageViewMode(page.id, page.viewModes),
         scope = scope,
@@ -2732,6 +2808,7 @@ Core.Events:Register("DISPLAY_SIZE_CHANGED", AccountView, RefreshWindowGeometry)
 Core.Events:Register("UI_SCALE_CHANGED", AccountView, RefreshWindowGeometry)
 Core.Capabilities:Register("account-view", 2)
 Core.Capabilities:Register("account-dynamic-fields", 1)
+Core.Capabilities:Register("account-field-order", 1)
 Core.Capabilities:Register("account-preview-characters", 1)
 Core.Capabilities:Register("account-character-admission", 1)
 Core.Capabilities:Register("account-surface-realm-scope", 2)

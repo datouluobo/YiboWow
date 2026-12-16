@@ -197,7 +197,7 @@ function Get-YiboTransitionRoots {
         if ($version -ne $Profile.Version) { throw "Transition TOC version '$version' does not match package version '$($Profile.Version)': $rootName" }
         $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
         $entries = @([pscustomobject]@{ Relative = $targetDefinition.LoadToc; Source = $tocPath; Content = $null; ArchiveRoot = $rootName })
-        if ($targetDefinition.IncludeSourceToc) {
+        if ($targetDefinition.ContainsKey('IncludeSourceToc') -and $targetDefinition.IncludeSourceToc) {
             $suffix = if ($Profile.Target -eq 'Retail') { 'Mainline' } else { $Profile.Target }
             $sourceName = [IO.Path]::GetFileName($tocPath)
             if ($sourceName -cne "${rootName}_$suffix.toc") { throw "Invalid transition TOC for retained target selection: $sourceName" }

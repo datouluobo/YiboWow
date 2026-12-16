@@ -641,8 +641,15 @@ for _, locale in ipairs({ "zhCN", "enUS" }) do
     if not Paused() then pauseButton:GetScript("OnClick")(pauseButton); result.Flush() end
     check(Paused() and view.frame.pageTitleControl == pauseButton and pauseButton.state == "selected",
         "main title-bar button pauses " .. locale)
+    local fields = view:GetFieldDefinitions("quest-blocker")
+    check(view:MoveField("quest-blocker", fields, fields, "characters", "global", false),
+        "character block can move before the global column " .. locale)
+    result.Flush()
+    check(instance.characterColumnsX < instance.globalColumnX, "saved field order moves the actual main columns " .. locale)
     view.frame:Hide()
     view:ShowPreview("quest-blocker")
+    check(instance.characterColumnsX < instance.globalColumnX, "hover follows the same column order " .. locale)
+    view:ResetFieldOrder("quest-blocker")
     check(view.frame.pageTitleControl == pauseButton and pauseButton.state == "selected"
         and pauseButton:GetParent() == view.frame.titleBar, "hover preview shows the same paused state " .. locale)
     -- Resume from the hover title bar; the main window reflects it.

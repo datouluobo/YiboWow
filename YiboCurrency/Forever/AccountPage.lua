@@ -166,6 +166,8 @@ function Page:Register()
     local ok, err = Core.AccountView:RegisterPage(Addon.NAME, { id = Addon.PAGE_ID, columnPager = true,
         title = Addon:T("FOREVER.TITLE"), defaultEnabled = true, previewEnabled = true,
         viewModes = Addon:GetCurrencyViewModes(),
+        fieldOrder = 1,
+        GetFieldOrderDefinitions = function() return Addon:GetCatalogOrderFields() end,
         settings = { title = Addon:T("FOREVER.TITLE"), description = Addon:T("UI.DISPLAY_SETTINGS_LOCATION"),
             CreateSettingsPanel = function(parent, context) return Addon:CreateSettingsPanel(parent, context) end },
         scope = { mode = "realms", allTitle = Addon:T("CURRENCY.ALL_REALMS_A166AB") },

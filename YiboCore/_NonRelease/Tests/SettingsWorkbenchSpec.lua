@@ -89,6 +89,7 @@ local function RegisterFixture(core, name, pageID, options)
     }
     local page = assert(core.AccountView:RegisterPage(name, {
         id = pageID, title = options.title or pageID, previewEnabled = true,
+        fieldOrder = 1,
         GetFieldDefinitions = function() return fields end,
         GetPreviewFields = function() return core.Defaults:Copy(preview) end,
         SetPreviewFieldVisible = function(id, visible) preview[id] = visible == true end,
@@ -357,7 +358,7 @@ print("PASS entries restore defaults")
 -- 5. 字段与悬停
 ---------------------------------------------------------------------------
 for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
-    local _, core, _, flush = Start(target, "zhCN", 3)
+    local env, core, _, flush = Start(target, "zhCN", 3)
     local view = core.AccountView
     local page, _, preview = RegisterFixture(core, "YiboFixtureA", "fixture.a")
     view:Toggle("overview"); flush()
@@ -415,11 +416,75 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     group = Row(core, "fields.group"); group.choice.onValueChanged("all", { value = "all" }); flush()
     Row(core, "fields.all"):Fire("OnClick"); flush()
     Check(view:GetFieldVisible("fixture.a", "beta") and preview.beta == true, "select all turns on main and hover")
+    local function Drag(source, destination, below, action)
+        local scroll = Instance(core).scroll
+        scroll.GetLeft, scroll.GetRight = function() return 0 end, function() return 1000 end
+        scroll.GetTop, scroll.GetBottom = function() return 1000 end, function() return 0 end
+        for _, row in ipairs(Rows(core, function(item) return item.controlType == "field-row" end)) do
+            row.IsVisible = row.IsShown
+        end
+        local from, to = Row(core, "fields:fixture.a:" .. source), Row(core, "fields:fixture.a:" .. destination)
+        local scale = scroll:GetEffectiveScale()
+        local offset = below and (to:GetHeight() - 2) or 2
+        local y = scroll:GetTop() + scroll:GetVerticalScroll() - to.fieldY - offset
+        env.GetCursorPosition = function() return (to.fieldX + 10) * scale, y * scale end
+        Check(from.grip:IsShown(), "field exposes a drag handle")
+        from.grip:Fire("OnDragStart")
+        Check(to.insertion:IsShown(), "drag shows insertion line on the target")
+        local scrollY, range = scroll:GetVerticalScroll(), scroll.scrollRange
+        if action == "cancel" then
+            env.GetCursorPosition = function() return -20 * scale, y * scale end
+        elseif action == "scroll" then
+            scroll.GetBottom = function() return y - 6 end
+            scroll.scrollRange = scrollY + 50
+            from.grip:Fire("OnUpdate", 0.05)
+            Check(scroll:GetVerticalScroll() > scrollY, "drag at the lower viewport edge scrolls the field list")
+            y = y + scroll:GetVerticalScroll() - scrollY
+        end
+        from.grip:Fire("OnDragStop")
+        scroll.scrollRange = range
+        scroll:SetVerticalScroll(scrollY)
+        Check(not to.insertion:IsShown(), "drop clears the insertion line")
+        flush()
+    end
+    local function IDs(fields)
+        local ids = {}
+        for index, field in ipairs(fields) do ids[index] = field.id end
+        return table.concat(ids, ",")
+    end
+    Drag("gamma", "alpha", false, "cancel")
+    Check(view:GetSettings().fieldOrders["fixture.a"] == nil, "drop outside the checklist leaves saved order alone")
+    Drag("gamma", "alpha", false, "scroll")
+    Check(IDs(view:BuildContext(page).fields) == "gamma,alpha,beta", "cross-group drag reorders the main projection")
+    Check(IDs(view:BuildContext(page, { preview = true, fieldOverrides = view:GetEffectivePreviewFields(page) }).fields)
+        == "gamma,alpha,beta", "hover projection takes the same order")
+    Drag("beta", "gamma", true)
+    local savedOrder = view:GetSettings().fieldOrders["fixture.a"]
+    Check(table.concat(savedOrder, ",") == "gamma,beta,alpha", "drop after a field writes the saved order")
+    Drag("gamma", "beta", true)
+    Row(core, "fields.group").choice.onValueChanged("Group A", { value = "Group A" }); flush()
+    Drag("beta", "alpha", true)
+    Check(table.concat(view:GetSettings().fieldOrders["fixture.a"], ",") == "alpha,gamma,beta",
+        "filtered drag changes only slots belonging to the selected group")
+    local saved = core.Defaults:Copy(core.Database:GetDB())
+    local _, restarted, event, finish = Boot(target, saved, nil, Configure("zhCN", { 1280, 720 }, 3))
+    event("ADDON_LOADED"); event("PLAYER_LOGIN"); finish()
+    local oldPage = RegisterFixture(restarted, "YiboFixtureA", "fixture.a")
+    local definitions = oldPage.GetFieldDefinitions()
+    definitions[1].IsAvailable = function() return false end
+    definitions[5] = { id = "new", title = "New field" }
+    Check(IDs(restarted.AccountView:GetVisibleFields("fixture.a")) == "gamma,beta,new",
+        "reload keeps order, an unavailable field is omitted and the new field appends")
+    definitions[1].IsAvailable = nil
+    Check(IDs(restarted.AccountView:GetVisibleFields("fixture.a")) == "alpha,gamma,beta,new",
+        "a returning field keeps its previous slot")
     -- Restore defaults.
     Row(core, "fields.reset"):Fire("OnClick"); flush()
     Check(view:GetFieldVisible("fixture.a", "alpha") and not view:GetFieldVisible("fixture.a", "beta")
         and view:GetFieldVisible("fixture.a", "gamma"), "main restored to defaultVisible")
     Check(preview.alpha == true and preview.beta == false and preview.gamma == true, "hover restored to defaultPreviewVisible")
+    Check(view:GetSettings().fieldOrders["fixture.a"] == nil
+        and IDs(view:GetVisibleFields("fixture.a")) == "alpha,gamma", "reset restores the registered field order")
     Check(view:GetPageViewMode("fixture.a", page.viewModes) == "columns", "field reset keeps the separate layout preference")
     Row(core, "fields.page:characters"):Fire("OnClick"); flush()
     Row(core, "fields:characters:character.level").main:Fire("OnClick"); flush()
@@ -525,9 +590,16 @@ for _, target in ipairs({ "Mists", "Forever" }) do
         flush()
         Check(#view:GetFieldDefinitions(page.id) == 0
             and not Row(core, "fields.header") and not Row(core, "fields.reset"),
-            "Currency contributes only its layout to Core Fields and Hover")
+            "Currency layout stays on the shared layout page")
         Row(core, "fields.layout:currency").choice.onValueChanged("currency-rows"); flush()
         Check(view:GetPageViewMode(page.id, page.viewModes) == "currency-rows", "Core can change Currency's migrated layout")
+        local currency = Row(core, "fields.page:currency")
+        if currency then currency:Fire("OnClick") else Row(core, "fields.pageChoice").choice.onValueChanged("currency") end
+        flush()
+        local gold = Row(core, "fields:currency:money")
+        Check(gold and gold.grip:IsShown() and not gold.main:IsShown() and not gold.hover:IsShown(),
+            "Currency exposes order in Core and retains independent visibility in the hosted catalog")
+        Check(Row(core, "fields.reset") and not Row(core, "fields.all"), "order-only field list offers only order reset")
         CheckFits(core, target .. "/" .. locale .. " currency fields")
 
         Show(core, flush, "currency")

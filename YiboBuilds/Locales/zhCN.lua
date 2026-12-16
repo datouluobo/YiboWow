@@ -138,6 +138,7 @@ Core.Locale:Register("YiboBuilds", "zh", {
     ["UI.GEM_LOCATION_OR_QUANTITY_CHANGED_SELECT_IT_AGAIN"] = "宝石位置或数量已变化，请重新选择。",
     ["UI.GLOVES"] = "手套",
     ["UI.GLYPHS"] = "雕文",
+    ["UI.TALENTS_AND_GLYPHS"] = "天赋与雕文",
     ["UI.HANDS"] = "手",
     ["UI.HEAD"] = "头",
     ["UI.HEAD_2"] = "头部",

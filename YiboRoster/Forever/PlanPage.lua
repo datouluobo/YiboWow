@@ -650,6 +650,7 @@ function Addon.RegisterPage()
         -- Entry hover (EntryHover.lua): hover-only columns in settings.previewColumns.
         previewEnabled = true,
         GetHoverMetrics = Hover.GetHoverMetrics,
+        fieldOrder = 1,
         GetPreviewFieldDefinitions = Hover.GetPreviewFieldDefinitions,
         GetPreviewFields = Hover.GetPreviewFields,
         SetPreviewFieldVisible = Hover.SetPreviewFieldVisible,

@@ -30,6 +30,11 @@ function Display:Color(rank)
     return standingColors[rank]
 end
 
+local defaultDetailOrder = { {id = "reaction"}, {id = "value"}, {id = "session"}, {id = "scope"}, {id = "state"} }
+function Display:OrderDetails(context)
+    return context.OrderFields and context:OrderFields(defaultDetailOrder) or defaultDetailOrder
+end
+
 function Display:ForCell(fact, fields, measureOnly)
     local stale = fields.state and fact.state == "stale"
     local current, maximum = fact.current, fact.maximum
@@ -54,17 +59,25 @@ function Display:ForCell(fact, fields, measureOnly)
 
     local details = {}
     local rank = completeLabel or fact.rankLabel or self:Standing(fact.rank)
-    if rank and fields.reaction then details[#details + 1] = rank end
-    if hasProgress and fields.value then details[#details + 1] = Addon:T("FORMAT.CELL_PROGRESS", current, maximum) end
     local showRemaining = fields.value and fact.remaining and fact.remaining > 0
-    if showRemaining then
-        local amount = BreakUpLargeNumbers and BreakUpLargeNumbers(fact.remaining) or tostring(fact.remaining)
-        details[#details + 1] = Addon:T("MATRIX.EXALTED_REMAINING", amount)
-    end
-    if session then details[#details + 1] = Addon:T("MATRIX.SESSION_DETAIL", session) end
-    if fact.scope and fields.scope then details[#details + 1] = Addon:T(fact.scope) end
     local state = stateKeys[fact.state]
-    if state and (fields.state or not (rank or hasProgress)) then details[#details + 1] = Addon:T(state) end
+    for _, field in ipairs(fields.detailOrder or defaultDetailOrder) do
+        if field.id == "reaction" and rank and fields.reaction then
+            details[#details + 1] = rank
+        elseif field.id == "value" then
+            if hasProgress and fields.value then details[#details + 1] = Addon:T("FORMAT.CELL_PROGRESS", current, maximum) end
+            if showRemaining then
+                local amount = BreakUpLargeNumbers and BreakUpLargeNumbers(fact.remaining) or tostring(fact.remaining)
+                details[#details + 1] = Addon:T("MATRIX.EXALTED_REMAINING", amount)
+            end
+        elseif field.id == "session" and session then
+            details[#details + 1] = Addon:T("MATRIX.SESSION_DETAIL", session)
+        elseif field.id == "scope" and fact.scope and fields.scope then
+            details[#details + 1] = Addon:T(fact.scope)
+        elseif field.id == "state" and state and (fields.state or not (rank or hasProgress)) then
+            details[#details + 1] = Addon:T(state)
+        end
+    end
     if (stale or (showRemaining and (fact.offline or fact.state == "stale"))) and fact.observedAt and date then
         details[#details + 1] = Addon:T("MATRIX.OBSERVED_AT", date("%m-%d %H:%M", fact.observedAt))
     end

@@ -452,6 +452,7 @@ local function PreviewColumns(context, characters, matrixMode, mode)
                 visibleEquipment[#visibleEquipment + 1] = equipmentColumn
             end
         end
+        if context.OrderFields then visibleEquipment = context:OrderFields(visibleEquipment) end
         local equipmentWidth, groupGap = 40, 6
         local availableWidth = tonumber(context and context.surfaceAvailableWidth)
         if availableWidth and #visibleEquipment > 0 then
@@ -486,6 +487,11 @@ local function PreviewColumns(context, characters, matrixMode, mode)
     for i = 1, 3 do Add("major" .. i, Addon:T("UI.MAJOR") .. i) end
     for i = 1, 3 do Add("minor" .. i, Addon:T("UI.MINOR") .. i) end
     Add("equipment", Addon:T("UI.EQUIPMENT"))
+    if context.OrderFields then
+        local identity = table.remove(columns, 1)
+        columns = context:OrderFields(columns)
+        table.insert(columns, 1, identity)
+    end
     return columns
 end
 
@@ -2115,26 +2121,64 @@ local function RenderBuildColumns(parent, slotData, record)
     local buildHeight = build.layoutHeight or build:GetHeight()
     local height = math.max(1, buildHeight - 50)
     local rowHeight = math.floor(height / 6)
-    local glyphRowHeight = rowHeight
     local iconSize = parent.buildsCompact and math.max(16, math.min(56, rowHeight - 8)) or 56
     local talentColumnWidth, glyphColumnWidth, glyphLeft = BuildColumnLayout(buildWidth, slotData, iconSize)
-    for index = 1, 6 do
-        local talent = slotData and slotData.talents and slotData.talents[index] or { name = Addon:T("UI.NOT_RECORDED"), icon = "Interface\\Icons\\INV_Misc_QuestionMark" }
-        local glyphs = slotData and slotData.glyphs
-        local glyph = glyphs and (index <= 3 and glyphs.major and glyphs.major[index] or index > 3 and glyphs.minor and glyphs.minor[index - 3])
-        glyph = glyph or { name = Addon:T("UI.NOT_SELECTED"), icon = "Interface\\Icons\\INV_Misc_QuestionMark" }
-        local left = BuildCell(build, build.talents, index); left:ClearAllPoints(); left:SetPoint("TOPLEFT", build, "TOPLEFT", 8, -42 - (index - 1) * rowHeight); left:SetSize(talentColumnWidth, rowHeight - 3)
-        left.icon:SetSize(iconSize, iconSize); left.iconBorder:SetSize(iconSize + 4, iconSize + 4)
-        left.label:ClearAllPoints(); left.label:SetPoint("LEFT", left.icon, "RIGHT", 10, 0); left.label:SetPoint("RIGHT", left, "RIGHT", -8, 0)
-        left.icon:SetTexture(talent.icon); left.label:SetText(SnapshotName(talent, "talent")); left.meta:Hide(); left.rule:Hide(); left:SetBackdropColor(C.chrome[1], C.chrome[2], C.chrome[3], 0.5); SetSpellTooltip(left, talent); left:Show()
-        local glyphTop = 42 + (index - 1) * glyphRowHeight
-        local right = BuildCell(build, build.glyphs, index); right:ClearAllPoints(); right:SetPoint("TOPLEFT", build, "TOPLEFT", glyphLeft, -glyphTop); right:SetSize(glyphColumnWidth, glyphRowHeight - 3)
-        local isMajor = index <= 3
-        local border = isMajor and C.warning or C.accent
-        local glyphIconSize = isMajor and iconSize or math.min(40, iconSize)
-        right.icon:SetSize(glyphIconSize, glyphIconSize); right.iconBorder:SetSize(glyphIconSize + 4, glyphIconSize + 4)
-        right.icon:SetTexture(glyph.icon); right.meta:SetShown(LayoutGlyphCellText(right, SnapshotName(glyph, "glyph"), GlyphRequirementText(glyph), glyphColumnWidth, ClassColor(parent.buildsSelectedCharacter))); right.rule:Hide(); right.iconBorder:SetColorTexture(border[1], border[2], border[3], 1); right:SetBackdropColor(C.chrome[1], C.chrome[2], C.chrome[3], 0.5); SetSpellTooltip(right, glyph); right:Show()
+    local fields = {}
+    for index = 1, 6 do fields[index] = { id = "talent" .. index, talentIndex = index } end
+    for index = 1, 3 do fields[#fields + 1] = { id = "major" .. index, glyphType = "major", glyphIndex = index } end
+    for index = 1, 3 do fields[#fields + 1] = { id = "minor" .. index, glyphType = "minor", glyphIndex = index } end
+    local context = parent.buildsContext
+    local catalogOpen = parent.buildsGlyphCatalogOpen == true
+    if context and context.OrderFields then
+        if catalogOpen then
+            local talents = {}
+            for index = 1, 6 do talents[index] = fields[index] end
+            local ordered = context:OrderFields(talents)
+            for index, field in ipairs(ordered) do fields[index] = field end
+        else
+            fields = context:OrderFields(fields)
+        end
     end
+    local mixed = false
+    for index, field in ipairs(fields) do
+        local leftColumn = index <= 6
+        local pool = leftColumn and build.talents or build.glyphs
+        local line = leftColumn and index or index - 6
+        local left = leftColumn and 8 or glyphLeft
+        local columnWidth = leftColumn and talentColumnWidth or glyphColumnWidth
+        local row = BuildCell(build, pool, line)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", build, "TOPLEFT", left, -42 - (line - 1) * rowHeight)
+        row:SetSize(columnWidth, rowHeight - 3)
+        row:SetBackdropColor(C.chrome[1], C.chrome[2], C.chrome[3], 0.5)
+        row.rule:Hide()
+        if field.talentIndex then
+            local talent = slotData and slotData.talents and slotData.talents[field.talentIndex]
+                or { name = Addon:T("UI.NOT_RECORDED"), icon = "Interface\\Icons\\INV_Misc_QuestionMark" }
+            row.icon:SetSize(iconSize, iconSize); row.iconBorder:SetSize(iconSize + 4, iconSize + 4)
+            row.iconBorder:SetColorTexture(unpack(C.line))
+            row.label:ClearAllPoints(); row.label:SetPoint("LEFT", row.icon, "RIGHT", 10, 0); row.label:SetPoint("RIGHT", row, "RIGHT", -8, 0)
+            row.icon:SetTexture(talent.icon); row.label:SetText(SnapshotName(talent, "talent")); row.meta:Hide()
+            SetSpellTooltip(row, talent)
+            if not leftColumn then mixed = true end
+        else
+            local glyphs = slotData and slotData.glyphs and slotData.glyphs[field.glyphType]
+            local glyph = glyphs and glyphs[field.glyphIndex]
+                or { name = Addon:T("UI.NOT_SELECTED"), icon = "Interface\\Icons\\INV_Misc_QuestionMark" }
+            local major = field.glyphType == "major"
+            local border = major and C.warning or C.accent
+            local glyphIconSize = major and iconSize or math.min(40, iconSize)
+            row.icon:SetSize(glyphIconSize, glyphIconSize); row.iconBorder:SetSize(glyphIconSize + 4, glyphIconSize + 4)
+            row.icon:SetTexture(glyph.icon)
+            row.meta:SetShown(LayoutGlyphCellText(row, SnapshotName(glyph, "glyph"), GlyphRequirementText(glyph), columnWidth, ClassColor(parent.buildsSelectedCharacter)))
+            row.iconBorder:SetColorTexture(border[1], border[2], border[3], 1)
+            SetSpellTooltip(row, glyph)
+            if leftColumn then mixed = true end
+        end
+        row:Show()
+    end
+    build.mixedFieldColumns = mixed
+    build.talentTitle:SetText(Addon:T(mixed and "UI.TALENTS_AND_GLYPHS" or "UI.TALENT"))
     build.talentTitle:ClearAllPoints(); build.talentTitle:SetPoint("TOPLEFT", 12, -10)
     build.glyphTitle:ClearAllPoints(); build.glyphTitle:SetPoint("TOPLEFT", glyphLeft, -10)
     build.allGlyphs:ClearAllPoints(); build.allGlyphs:SetPoint("TOPRIGHT", -5, -3)
@@ -2447,7 +2491,7 @@ function Page.Refresh(parent, context)
     for _, row in ipairs(parent.buildsBuild.talents) do row:SetShown(not detailOpen) end
     for _, row in ipairs(parent.buildsBuild.glyphs) do row:SetShown(not catalogOpen and not detailOpen) end
     parent.buildsBuild.talentTitle:SetShown(not detailOpen)
-    parent.buildsBuild.glyphTitle:SetShown(not detailOpen)
+    parent.buildsBuild.glyphTitle:SetShown(not detailOpen and not parent.buildsBuild.mixedFieldColumns)
     parent.buildsBuild.majorGlyphTitle:Hide()
     parent.buildsBuild.minorGlyphTitle:Hide()
     parent.buildsBuild.currentGlyphs:SetState(catalogOpen and "default" or "selected")

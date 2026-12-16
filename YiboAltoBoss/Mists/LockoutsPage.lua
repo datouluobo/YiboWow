@@ -24,7 +24,14 @@ YAB.BusinessTabs = {
 local view = {
     id = "alto-lockouts", tab = "lockouts", goalActions = true,
     title = function() return _G.YiboCore.Locale:Get("YiboAltoBoss", "UI.INSTANCES") end,
-    columns = function(context) return YAB.GetLockoutColumns(context) end,
+    columns = function(context)
+        local columns = YAB.GetLockoutColumns(context)
+        local core = _G.YiboCore
+        if not (core.HasCapability and core:HasCapability("account-field-order", 1)) then return columns end
+        return core.AccountView:OrderFields("alto-boss", columns, function(column)
+            return "instance:" .. tostring(column.fallbackColumn and column.fallbackColumn.key or column.key)
+        end)
+    end,
     status = function(key, column) return YAB.GetLockoutStatus(key, column) end,
     tooltip = function(key, column) return YAB.GetLockoutTooltip(key, column) end,
     compactEmpty = function() return Text("LOCKOUT.COMPACT_EMPTY") end,

@@ -156,7 +156,7 @@ local function GetArchiveFields(preview, characters)
         if visible and FieldApplies(field, characters) then fields[#fields + 1] = field end
     end
     if #fields == 0 then fields[1] = Core.Fields:GetByConsumer("character-archive")[1] end
-    return fields
+    return AccountView:OrderFields("characters", fields)
 end
 
 local function RenderCellTooltip(self)

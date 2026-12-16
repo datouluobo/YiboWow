@@ -157,6 +157,9 @@ function Page:RefreshSummary(parent, context)
     parent.scroll:SetPoint("TOPLEFT", parent.summaryHeader, "BOTTOMLEFT", 0, 0)
     parent.scroll:SetPoint("BOTTOMRIGHT", -Theme.Geometry.previewInset, Theme.Geometry.previewInset)
     local fields = SummaryFields()
+    local identity = table.remove(fields, 1)
+    if context.OrderFields then fields = context:OrderFields(fields) end
+    table.insert(fields, 1, identity)
     local width = math.max(1, (context.surfaceAvailableWidth or parent.scroll:GetWidth()) - 36)
     local columns, x, total = {}, 0, 0
     local choices = Addon.db.settings.previewColumns
@@ -303,7 +306,7 @@ function Page:Refresh(parent, context)
 end
 function Page:Register()
     local page, err = Core.AccountView:RegisterPage(Addon.NAME, { id = PAGE_ID, title = Addon:T("FOREVER.TITLE"),
-        fields = Fields(), defaultEnabled = true, previewEnabled = true,
+        fields = Fields(), fieldOrder = 1, defaultEnabled = true, previewEnabled = true,
         scope = {mode = "realms", previewOnly = true},
         GetPreviewFields = function() return Addon.db.settings.previewColumns end,
         GetPreviewFieldDefinitions = function()

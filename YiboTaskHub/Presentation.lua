@@ -24,6 +24,7 @@ function View:Columns(context)
         end
     end
     if #fields == 0 then fields, total = { self.fields[2] }, self.fields[2].weight end
+    if context.OrderFields then fields = context:OrderFields(fields) end
     return fields, total
 end
 

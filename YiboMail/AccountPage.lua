@@ -231,6 +231,7 @@ local function GetPreviewColumns(context)
             widths[field.id] = Measure(field.title) + 8
         end
     end
+    if context.OrderFields then columns = context:OrderFields(columns) end
     for _, character in ipairs(context.characters or {}) do
         local values = Summary(character, context)
         for _, field in ipairs(columns) do
@@ -628,6 +629,7 @@ function Page:Register()
     local registered, err = Core.AccountView:RegisterPage(Addon.NAME, {
         id = self.ID,
         title = Addon:T("UI.TEXT_0592"),
+        fieldOrder = 1,
         fields = pageFields,
         defaultEnabled = true,
         previewEnabled = true,

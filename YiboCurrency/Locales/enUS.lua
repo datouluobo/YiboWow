@@ -244,7 +244,7 @@ Core.Locale:Register("YiboCurrency", "en", {
     ["CURRENCY.CURRENCY_OVERVIEW_370A71"] = "Currency Overview",
     ["CURRENCY.ALL_REALMS_A166AB"] = "All realms",
     ["CURRENCY.INVALID_LEVEL_RULE_2824C2"] = "Invalid level rule: ",
-    ["UI.DISPLAY_SETTINGS_LOCATION"] = "Hover layout: Core Settings → Fields & hover.",
+    ["UI.DISPLAY_SETTINGS_LOCATION"] = "Set currency order and hover layout in Core Settings › Fields & hover.",
     ["CURRENCY.D_CHARACTERS_D_HOVER_CURRENCIES_60CF76"] = "%d characters · %d hover currencies",
     ["CURRENCY.YIBO_CURRENCY_OVERVIEW_F45A33"] = "[Yibo] Currency Overview",
     ["CURRENCY.CUSTOM_CURRENCY_72DBEB"] = "Custom currency",

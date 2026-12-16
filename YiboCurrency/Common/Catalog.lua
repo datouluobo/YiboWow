@@ -77,6 +77,14 @@ function Addon:GetDisplayCatalog(preview)
     return result
 end
 
+function Addon:GetCatalogOrderFields()
+    local fields = {}
+    for _, entry in ipairs(self:GetCatalog()) do
+        fields[#fields + 1] = { id = entry.id, title = entry.title, group = entry.expansion }
+    end
+    return fields
+end
+
 function Addon:IsVisible(entry)
     local value = self:GetSettings().visible[entry.id]
     if value == nil then return entry.defaultVisible ~= false end

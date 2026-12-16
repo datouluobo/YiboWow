@@ -45,6 +45,15 @@ Core 的通用设置拆成七个页面：常规、窗口、角色、排序与过
 - **晚注册／注销**：页面注册或注销会触发设置页重绘；正在打开“字段与悬停”时，新页面直接出现，已注销页面移除，选择回到角色档案。
 - 能力：`settings-workbench:2`。只依赖上述注册接口的业务插件无需检查此能力；需要按新页面 ID 深链时检查 `Core.Capabilities:Has("settings-workbench", 2)`，旧 ID 在两个版本都可用。
 
+### 11.1 账号字段排序（account-field-order:1）
+
+- Core API15 提供 `account-field-order:1`。原有的 `GetFieldDefinitions`、`GetPreviewFieldDefinitions` 和显隐契约继续使用。主表和悬停从同一套已保存的顺序派生，状态独立保存。
+- 页面接通渲染后，在注册时声明 `fieldOrder = 1`。字段定义可用 `orderable = false` 保留身份或行标题等结构位置。单字段清单无需显示手柄。
+- 页面优先用 `context.fields` 的顺序生成表头和内容。自绘或仅在悬停中显示的字段可用 `context:OrderFields(items[, getID])`。默认读取元素的 `id`，自定义取值函数应返回已注册的稳定字段 ID。输入表不会被改动。需要共享另一页面设置的内部视图可调用 `Core.AccountView:OrderFields(pageID, items[, getID])`。
+- 保留目录显隐入口的页面可同时注册 `GetFieldOrderDefinitions()`，返回只用于排序的字段定义。Core 的清单此时显示手柄和顺序恢复操作，业务目录仍负责原有显隐设置。货币目录走这一入口，主表货币行和两种方向的悬停从同一顺序生成。
+- 用户尚未调整顺序时沿用页面的默认排列。没有排序位置的字段按传入顺序追加，暂时不可用的字段保留已保存位置。分组视图只重排该组所占位置。排序只影响展示，业务存档和字段定义由原所有者维护。
+- 此能力可随 Core 和插件独立更新逐步启用。插件仅在 Core 生成的上下文提供 `OrderFields` 时消费用户顺序，旧 Core 下沿用现有账户页面行为和原有启动门槛。需要通过 Core 注册手柄的页面应先完成主表、悬停和适用布局的顺序验证。Core 只在已声明支持的页面显示设置手柄。
+
 ## 2. 同一范围与角色顺序
 
 业务页面的 `Create` / `Refresh` 会收到 Core 构造的 context。插件必须以 `context.characters` 作为唯一的页面角色切片：

@@ -153,6 +153,7 @@ local function RenderBusiness(form, parent, target)
 end
 
 local function RefreshSettings(parent, context)
+    if parent.cancelFieldDrag then parent.cancelFieldDrag(); parent.cancelFieldDrag = nil end
     -- The settings host follows the available right pane.  Individual controls
     -- may stay compact, but hosted plugin sections can use the spare width
     -- instead of leaving a narrow legacy panel stranded on the left.
