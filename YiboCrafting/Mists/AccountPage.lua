@@ -1089,4 +1089,5 @@ end
 
 function Addon:NotifyPageChanged()
     Core.AccountView:NotifyPageChanged(ID)
+    self.MerchantRecipeDisplay:Refresh()
 end

@@ -1,4 +1,10 @@
+2026-12-16 CAP-011，YiboCrafting 双端配方 Tooltip 复用角色专业档案的 skillLevel／maxSkillLevel，有记录时在原生右列对齐显示。MoP NDui 适配需要把可见按钮映射到容器槽位，经原生 API 读取该槽位的物品 ID。Core 的整包物品 ID 查询不提供按钮或槽位关联。API15 和既有能力门槛沿用，双端离线通过，实机待验。[实现与验收](../../YiboCrafting/Docs/商人配方学习提示.md)
+
+2026-12-16 CAP-001／009／011，YiboCrafting MoP／Forever 配方 Tooltip 接入 `character-display-name:1` 的 `Characters:DisplayName` 和 `GetDisplayColor`，角色准入复用专业档案，状态色复用 Core 主题。最低 API15，检查能力及方法后才初始化。双端离线回放通过，实机待验。[实现与验收](../../YiboCrafting/Docs/商人配方学习提示.md)
+
 2026-12-16 CAP-004 字段拖拽排序。Core Mists 1.26.6／Forever 0.16.6／Retail 0.13.8（API15）提供 `account-field-order:1`，按页面和稳定字段 ID 保存顺序。主表、悬停和适用转置布局使用同一顺序。已接入角色档案、YiboAltoBoss（Mists）、YiboBuilds（Mists／Forever）、YiboCrafting（Mists／Forever）、YiboCurrency（Mists／Forever）、YiboLegendary（Mists）、YiboMail（Mists／Forever）、YiboNPCInteract（Mists／Forever）、YiboQuestBlocker 旧源码、YiboReputation（Mists／Forever）、YiboRoster（Forever）和 YiboTaskHub（Mists）。登记 `fieldOrder = 1`，Core 检查能力后启用；旧 Core 继续沿用原页面能力和启动门槛。角色身份及配方行标题等固定结构保留原位，只有独立业务视图的字段按各自投影消费顺序。货币目录通过排序专用清单接入，显隐继续由业务目录负责。拖动坐标复用 Core 客户端表面接口。共享工作台和各目标页面复用现有加载链、界面接口与存档身份。三端工作台离线、相关业务回归及统一构建预检通过，记部分接入，游戏内拖动命中、滚动、覆盖更新及退出恢复待验。[能力契约](API-v6-业务插件增量接入指南.md#111-账号字段排序account-field-order1)
+
+2026-12-16 CAP-001／003／007／009／011，YiboCrafting Mists 1.3.5／Forever 0.3.5 工作树的商人配方提示复用 `Characters:GetCurrentID/GetAllCached/FormatName`、`ItemResolver:Parse`、`DataDomains:Get` 及 owner 中英文资源。最低 API14，继续校验 `characters:1`、`character-identity:1`、`character-name-format:1`、`item-resolver`（MoP 1／Forever 2）、`data-domains:1`、`localization:1`；Forever 沿用 `profession-profile:1`。商人商品槽位与 Tooltip 使用游戏界面入口，未增加 Core UI 契约。离线通过，实机待验，记部分接入。[实现与验收](../../YiboCrafting/Docs/商人配方学习提示.md)
 
 2026-12-15，YiboHunterPets Mists／Retail 2.0.0 承接 YiboBeastPaths 的 CAP-001／002／004／007／009／010／013，仍记部分接入。离线兽栏与维护运行时分别检查 Core 就绪、API14 与所需能力；独立路线继续用同一组双语资源，Core 语言覆盖门槛为 API13 和 `localization:1`。继承 owner `YiboBeastPaths`、账号页 `yibo-beastpaths-offline-pets`、入口 `ybp-offline-pets` 与既有角色清理注册。新增改名提示复用 Core 客户端对话窗口，独立路线下回退聊天提示。真 Core 页面、设置宿主、重复注册和旧 Core 拦截离线通过；名称、页面、入口开关、实际角色存档恢复等仍待实机。路线解析与存档交接是插件自身职责。[双端验收清单](../../YiboHunterPets/Docs/Mists与Retail承接回归清单.md)
 

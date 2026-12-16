@@ -51,7 +51,10 @@ YiboCore = {
     },
     RegisterAddon = function() return true end,
     Characters = {
+        DisplayName = function(_, character) return character.name end,
+        GetDisplayColor = function() return 1, 1, 1 end,
         GetCurrentID = function() return "Player-test" end,
+        GetAllCached = function() return {} end,
         Get = function() end,
         FormatName = function(_, identity) return identity.name end,
     },
@@ -89,6 +92,9 @@ dofile("YiboCrafting/Collector.lua")
 dofile("YiboCrafting/Common/RecipeProduct.lua")
 dofile("YiboCrafting/Common/RecipeMatrix.lua")
 dofile("YiboCrafting/Common/RecipeService.lua")
+dofile("YiboCrafting/Common/MerchantRecipes.lua")
+dofile("YiboCrafting/Common/MerchantRecipeDisplay.lua")
+dofile("YiboCrafting/Mists/TeachingItems.lua")
 YiboCrafting.RecipeCatalog = { professions = {} }
 dofile("YiboCrafting/Mists/AccountPage.lua")
 dofile("YiboCrafting/Bootstrap.lua")

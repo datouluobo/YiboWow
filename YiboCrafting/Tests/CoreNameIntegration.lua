@@ -13,7 +13,7 @@ local function Frame()
 end
 
 local login, printed, writes, registrations, requestedAPI
-local api, capability = 14, true
+local api, capability = 15, true
 local formatted = {}
 local function FormatName(_, identity, options)
     formatted[#formatted + 1] = { identity = identity, options = options }
@@ -50,11 +50,12 @@ YiboCore = {
     UITheme = theme,
     CheckAPIVersion = function(_, required) requestedAPI = required; return api >= required end,
     HasCapability = function(_, name) return name ~= "character-name-format" or capability end,
-    Characters = { FormatName = FormatName, Get = function() end },
+    Characters = { FormatName = FormatName, DisplayName = FormatName, GetDisplayColor = function() return 1, 1, 1 end, Get = function() end,
+        GetCurrentID = function() return "current" end, GetAllCached = function() return {} end },
     Client = { IsInCombat = function() return false end },
     DataDomains = { Get = function() return { state = "known", data = { professions = { { id = 202 } } } } end },
     ItemResolver = { GetInfo = function() return {} end, Parse = function() end, Request = function() end },
-    RegisterAddon = function(_, _, info) registrations = registrations + 1; assert(info.requiredAPI == 14); return true end,
+    RegisterAddon = function(_, _, info) registrations = registrations + 1; assert(info.requiredAPI == 15); return true end,
     Print = function(_, message) printed = message end,
     AccountView = {
         ShowPage = function() end,
@@ -79,19 +80,23 @@ YiboCrafting.AccountPage = { Register = function() return true end }
 YiboCrafting.Collector = { Scan = function() end }
 YiboCrafting.RecipeCatalog = { professions = {} }
 dofile("YiboCrafting/Common/RecipeService.lua")
+dofile("YiboCrafting/Common/MerchantRecipes.lua")
+dofile("YiboCrafting/Common/MerchantRecipeDisplay.lua")
+dofile("YiboCrafting/Mists/TeachingItems.lua")
 dofile("YiboCrafting/Bootstrap.lua")
 local function Reject()
     writes, registrations, printed = 0, 0, nil
     YiboCrafting.initialized = nil
     login(nil, "PLAYER_LOGIN")
     assert(not YiboCrafting.initialized and writes == 0 and registrations == 0)
-    assert(printed and printed:find("API14", 1, true))
-    assert(requestedAPI == 14)
+    assert(printed and printed:find("API15", 1, true))
+    assert(requestedAPI == 15)
 end
 api = 12; Reject()
 -- pixel-line migration: an API13 Core is refused.
 api = 13; Reject()
-api = 14; capability = false; Reject()
+api = 14; Reject()
+api = 15; capability = false; Reject()
 capability = true; YiboCore.Characters.FormatName = nil; Reject()
 YiboCore.Characters.FormatName = FormatName; theme.SetCharacterHeader = nil; Reject()
 local createHeader = theme.CreateMatrixHeader
@@ -107,7 +112,7 @@ YiboCore.IsInitialized = function() return false end
 assert(YiboCrafting:Initialize() == nil and writes == 0, "Core readiness must precede business writes")
 YiboCore.IsInitialized = wasReady
 local hasCapability = YiboCore.HasCapability
-for _, missing in ipairs({"localization","basic-input","item-resolver","character-identity","account-view","characters","data-domains","events","fields",
+for _, missing in ipairs({"localization","basic-input","item-resolver","character-display-name","character-identity","account-view","characters","data-domains","events","fields",
     "account-entry","account-surface-budget","character-cleanup","business-services","business-providers","business-item-actions","pixel-line"}) do
     YiboCore.HasCapability = function(_, name) return name ~= missing end
     assert(YiboCrafting:Initialize() == nil and writes == 0, "missing capability must stop initialization: " .. missing)

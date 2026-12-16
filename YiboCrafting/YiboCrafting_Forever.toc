@@ -3,10 +3,10 @@
 ## Group: YiboCore
 ## Title-zhCN: |cff20e070[Yibo]|r YiboCrafting - 专业制造
 ## Title-zhTW: |cff20e070[Yibo]|r YiboCrafting - 專業製造
-## Notes: Observed profession recipes and reference data. Requires Core Forever API 14 with compact layout.
-## Notes-zhCN: 已观察的专业配方与参考资料，需要 Core 无限服 API14 和紧凑布局。
+## Notes: Observed profession recipes and reference data. Requires Core Forever API 15.
+## Notes-zhCN: 已观察的专业配方与参考资料，需要 Core 无限服 API15。
 ## Author: YiboSoft
-## Version: 0.3.5
+## Version: 0.4.0
 ## RequiredDeps: YiboCore
 ## SavedVariables: YiboCraftingForeverDB
 ## IconTexture: Interface\AddOns\YiboCrafting\Media\YiboCraftingIcon-128
@@ -22,5 +22,8 @@ Common/MaterialPlan.lua
 Forever/RecipeDetails.lua
 Common/RecipeMatrix.lua
 Common/RecipeService.lua
+Common/MerchantRecipes.lua
+Common/MerchantRecipeDisplay.lua
+Common/AuctionRecipeDisplay.lua
 Forever/AccountPage.lua
 Forever/Bootstrap.lua

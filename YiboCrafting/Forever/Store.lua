@@ -31,6 +31,13 @@ function Store:Get(id)
     local character=self.db.characters[id]
     return character and Addon.Core.Defaults:Copy(character) or nil
 end
+function Store:GetRecipeState(characterID, professionID, recipeID)
+    local character = self.db.characters[characterID]
+    local profession = character and character.professions[professionID]
+    local observation = profession and profession.recipes[recipeID]
+    if observation then return observation.learned and "learned" or "unlearned" end
+    return "unknown"
+end
 function Store:Commit(id,professionID,recipes,stamp)
     if id~=Addon.Core.Characters:GetCurrentID() or not Addon:OwnsProfession(professionID) or not self:Integer(stamp,0,9007199254740991) then return false end
     for key,row in pairs(recipes) do if not self:ValidRecipe(key,row) then return false end end
