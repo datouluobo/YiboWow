@@ -101,6 +101,12 @@ local function Statistics(character, snapshot, now)
     if cacheable then summaryStats[snapshot] = stats end
     return stats
 end
+local function ExpiryText(text, severity)
+    local color = severity >= 2 and Theme.Colors.limitReached or severity == 1 and Theme.Colors.warning
+    if not color then return text end
+    return string.format("|cff%02x%02x%02x%s|r", math.floor(color[1] * 255 + 0.5),
+        math.floor(color[2] * 255 + 0.5), math.floor(color[3] * 255 + 0.5), text)
+end
 local function Summary(character, context)
     local snapshot = Addon.db.byCharacter[character.id] or UNSCANNED
     local coverage = snapshot.coverage
@@ -132,18 +138,18 @@ local function Summary(character, context)
         money = availableMoney > 0 and (money .. " · " .. transit) or transit
     end
     if preview and next(preview.times) then
-        local parts = expires ~= "—" and { expires } or {}
+        local parts = expires ~= "—" and { ExpiryText(expires, expiryColorSeverity) } or {}
         for _, kind in ipairs(previewExpiryKinds) do
             local remaining = preview.times[kind[1]]
             if remaining then
                 local text = Addon:T(kind[2], Addon.Expiry:FormatDuration(remaining))
                 if remaining < 0 and kind[1] ~= "missing" then text = Addon:T("EXPIRY.PREVIEW_UNVERIFIED", text) end
-                parts[#parts + 1] = text
-                if remaining <= 259200 then expiryColorSeverity = 2
-                elseif remaining <= 604800 then expiryColorSeverity = math.max(expiryColorSeverity, 1) end
+                local severity = remaining <= 259200 and 2 or remaining <= 604800 and 1 or 0
+                parts[#parts + 1] = ExpiryText(text, severity)
             end
         end
         expires = table.concat(parts, " · ")
+        expiryColorSeverity = 0 -- Each component carries its own risk color.
     end
 
     local status = coverage.observedAt and date("%m-%d %H:%M", coverage.observedAt) or "—"
