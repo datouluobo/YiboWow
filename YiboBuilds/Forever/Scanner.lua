@@ -61,6 +61,5 @@ function Scanner:OnEvent(event,unit)
         end
         self:Cancel(); self.inWorld=false; Addon.Store.freshID=nil; Addon:NotifyChanged()
     elseif event=="PLAYER_EQUIPMENT_CHANGED" or (event=="UNIT_INVENTORY_CHANGED" and unit=="player") then self:Request(true)
-    elseif event=="BAG_UPDATE_DELAYED" then self:Request(false)
     elseif event=="GET_ITEM_INFO_RECEIVED" then Addon:NotifyChanged() end
 end

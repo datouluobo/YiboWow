@@ -90,7 +90,9 @@ Check(not a.Store:Get("Other"),"current GUID only")
 local before=d.reads; for i=1,20 do fire("PLAYER_EQUIPMENT_CHANGED") end; flush()
 Check(d.reads-before==38,"equipment event burst merged into two passes")
 before=d.reads; fire("UNIT_INVENTORY_CHANGED","target"); flush(); Check(d.reads==before,"other unit ignored")
-d.items[1]=1002; fire("UNIT_INVENTORY_CHANGED","player"); flush(); Check(a.Store:Get(e.TEST_GUID).slots[1].itemID==1002,"equipment replacement captured")
+d.items[1]=1002; fire("BAG_UPDATE_DELAYED"); fire("UNIT_INVENTORY_CHANGED","player"); flush()
+Check(a.Store:Get(e.TEST_GUID).slots[1].itemID==1002 and d.reads-before==38,
+    "an equipment event mixed with a bag update still captures the replacement in two passes")
 Check(a.Store.changedSlots[e.TEST_GUID][1] and not a.Store.changedSlots[e.TEST_GUID][5],"only changed slots are marked")
 d.items[1]=nil; fire("PLAYER_EQUIPMENT_CHANGED"); flush(); Check(a.Store:Get(e.TEST_GUID).slots[1].itemID==0,"unequip clears only through full successful scan")
 d.items[1]=1001; a.Scanner:Scan(true)
@@ -186,9 +188,10 @@ local be,_,ba=Boot(bad); Check(not ba.initialized and be.YiboBuildsForeverDB==ba
 local de,_,da=Boot(nil,nil,true)
 Check(not (da and da.CoreIntegration and da.CoreIntegration.initialized) and de.YiboBuildsDB.sentinel
     and not de.YiboBuildsDB.characters and not de.YiboBuildsForeverDB,"default manifest cannot initialize on Forever")
-for _,case in ipairs({{client="zhCN",expected="角色构筑"},{client="enUS",expected="Character builds"},{client="enUS",savedCore={settings={language="zh"}},expected="角色构筑"},{client="zhCN",savedCore={settings={language="en"}},expected="Character builds"}}) do
+for _,case in ipairs({{client="zhCN",expected="角色构筑"},{client="enUS",expected="Character Builds"},{client="enUS",savedCore={settings={language="zh"}},expected="角色构筑"},{client="zhCN",savedCore={settings={language="en"}},expected="Character Builds"}}) do
  local le,lc,la,lf,lfl=Boot(nil,nil,nil,case); lf("PLAYER_ENTERING_WORLD"); lfl(); le.SlashCmdList.YIBOBUILDS(""); lfl()
  Check(la:T("FOREVER.TITLE")==case.expected,"client and manual language respected: "..case.client..case.expected)
+ Check(lc.AccountView._pages.builds.title==la:T("FOREVER.TITLE"),"page title uses the localized resource")
  Check(not lc.AccountView.frame.instances.builds.doll.slots[1].slotLabel:GetText():match("FOREVER"),"localized slot resource available")
 end
 local le,lc,la=Boot(nil,function(_,core) core.oldInitialized=core.IsInitialized; core.IsInitialized=function() return false end end)
@@ -548,9 +551,10 @@ ee.Enum.TradeskillSlotDataType = {Reagent=1}
 ee.ProfessionsFrame = ee.CreateFrame("Frame")
 ee.ItemLocation = {CreateFromEquipmentSlot=function(_, slot) return {slot=slot} end}
 local equippedGUID, craft, opened = "Equipped-1"
+local carried, craftableCount = 2, 1
 ee.C_Item = {
     GetItemGUID=function(location) return location.slot==1 and equippedGUID end,
-    GetItemCount=function() return 1 end,
+    GetItemCount=function() return carried end,
 }
 ee.C_TradeSkillUI = {
     IsTradeSkillReady=function() return true end,
@@ -567,7 +571,7 @@ ee.C_TradeSkillUI = {
             reagents={{itemID=2001}}, quantityRequired=2}}}
     end,
     GetEnchantItems=function(id) return { id==103 and "Other-slot" or "Equipped-1" } end,
-    GetCraftableCount=function() return 1 end,
+    GetCraftableCount=function() return craftableCount end,
     CraftEnchant=function(...) craft={...} end,
     OpenRecipe=function(id) opened=id end,
 }
@@ -576,6 +580,18 @@ ef("TRADE_SKILL_SHOW"); eflush()
 local candidates = ep.slotDetail.candidateRows
 Check(#candidates==2 and candidates[1].candidate.ready and not candidates[2].candidate.ready
     and candidates[1].candidate.materials[1].quantity==2, "slot detail shows only learned recipes targeting its gear and lists required materials")
+local beforeBagReads, beforeMaterials = ed.reads, candidates[1].materials:GetText()
+local beforeEquipment = ea.Store:ReadSnapshot(ee.TEST_GUID, "equipment")
+carried, craftableCount = 1, 0
+ef("BAG_UPDATE_DELAYED"); ef("BAG_UPDATE_DELAYED"); eflush()
+Check(ed.reads==beforeBagReads and ea.Store:ReadSnapshot(ee.TEST_GUID, "equipment")==beforeEquipment,
+    "bag-only changes never scan or replace the worn equipment snapshot")
+Check(not candidates[1].candidate.ready and candidates[1].materials:GetText()~=beforeMaterials,
+    "bag changes refresh candidate availability and the material count in the open detail")
+carried, craftableCount = 2, 1
+ef("BAG_UPDATE_DELAYED"); eflush()
+Check(candidates[1].candidate.ready and candidates[1].materials:GetText()==beforeMaterials,
+    "returning the materials restores the original candidate and count")
 candidates[2].action:Fire("OnClick")
 Check(opened==102 and not craft, "a recipe requiring native choices opens in the profession window")
 candidates[1].action:Fire("OnClick")
@@ -590,6 +606,16 @@ ec.AccountView.frame:Hide()
 Check(ec.AccountView:ShowPreview("builds",ee.Minimap) and ep.activeTab=="equipment"
     and not ep.slotDetail:IsShown() and #ep.previewRows[1].cells==19,"inline detail does not change the entry preview")
 Check(ep.previewHeader:IsShown() and ep.previewHeader.columns[2]:IsShown(),"entry preview shows slot headers")
+beforeBagReads = ed.reads
+local previewNotifications, notify = 0, ea.NotifyChanged
+ea.NotifyChanged = function(self)
+    previewNotifications = previewNotifications + 1
+    notify(self)
+end
+ef("BAG_UPDATE_DELAYED"); eflush()
+ea.NotifyChanged = notify
+Check(ed.reads==beforeBagReads and previewNotifications==0 and not ep.slotDetail:IsShown(),
+    "bag-only changes leave the equipment preview alone")
 local function ArmorKitLinks(env)
     local links = {
         [5] = "|cnIQ2:|Hitem:257344:15:::::::15:1484::11:::::::|h[Chest]|h|r",

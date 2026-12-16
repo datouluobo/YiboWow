@@ -249,6 +249,7 @@ local function RenderDoll(doll, width, height, snapshot, modelSource, detailSlot
     doll.appearanceFallback:SetShown(not showingModel)
 end
 function Page:Create(parent)
+    self._activeParent = parent
     parent.roster = EquipmentView.CreateCharacterSelector(parent, Addon:T("FOREVER.CHARACTERS"), function(id)
         parent.selectedCharacterID = id
         parent.scroll:SetVerticalScroll(0)
@@ -992,6 +993,15 @@ function Page:Refresh(parent,context)
     self:PaintRows(parent)
     parent.layoutInProgress = nil
 end
+function Page:RefreshOpenDetail()
+    local parent = self._activeParent
+    if parent and parent:IsShown() and parent.detailSlot and parent.slotDetail:IsShown()
+        and not parent.context.preview and parent.buildMode ~= "backup"
+        and parent.selectedCharacterID == Core.Characters:GetCurrentID() then
+        Addon:NotifyChanged()
+    end
+end
+
 function Page:PaintRows(parent)
     if not parent.renderedRows or parent.context.preview then return end
     if parent.showDoll or parent.showTree or not parent.scroll:IsShown() then

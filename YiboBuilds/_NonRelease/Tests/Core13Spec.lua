@@ -31,7 +31,9 @@ for _, lang in ipairs({ "zh", "en" }) do
     host.ready = true
     Check(addon.CoreIntegration:Initialize(), "current Core must initialize")
     Check(addon.CoreIntegration:Initialize() and host.pages == 1 and host.entries == 1 and host.ownerRegistrations == 1, "initialization must be idempotent")
-    Check(host.page.title == (lang == "en" and "Character builds" or "角色构筑"), "page title language")
+    local expectedTitle = lang == "en" and "Character Builds" or "角色构筑"
+    Check(addon:T("UI.CHARACTER_BUILDS") == expectedTitle, "client language selects the expected title resource")
+    Check(host.page.title == addon:T("UI.CHARACTER_BUILDS"), "page title uses the localized resource")
     Check(#core.Locale:GetMissingEnglish("YiboBuilds") == 0, "English resources complete")
     local zh, en = core.Locale.resources.YiboBuilds.zh, core.Locale.resources.YiboBuilds.en
     for key, text in pairs(zh) do

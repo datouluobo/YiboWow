@@ -2280,13 +2280,16 @@ local function LayoutMain(parent, characters)
             realmWidth = math.max(realmWidth, Theme:MeasureText(Theme.Font.meta, character.realm or ""))
         end
     end
-    local rowWidth = 45 + math.max(nameWidth + levelWidth + 12, realmWidth + 7)
+    local nameRightInset = math.ceil(levelWidth) + 16
+    local rowWidth = 45 + math.max(nameWidth + nameRightInset, realmWidth + 7)
     local rosterHeight = availableHeight - inset.top - inset.bottom - 38 - Theme.Space.xs
     local gutter = #characters * ROSTER_ROW_HEIGHT > rosterHeight and Theme.Geometry.scrollbarGutter or 0
     local preferredWidth = rowWidth + 2 * Theme.Space.xs + gutter
-    local rosterLimit = math.max(125, math.min(math.floor(availableWidth * 0.28), availableWidth - 345))
-    local rosterWidth = math.ceil(math.max(125, math.min(preferredWidth, rosterLimit)))
-    parent.buildsRoster.nameRightInset = levelWidth + 12
+    -- Short names still need room for the class icon, realm and level.
+    local comfortableWidth = math.min(210, math.max(160, math.floor(availableWidth * 0.16)))
+    local rosterLimit = math.min(math.floor(availableWidth * 0.28), availableWidth - 345)
+    local rosterWidth = math.ceil(math.max(comfortableWidth, math.min(preferredWidth, rosterLimit)))
+    parent.buildsRoster.nameRightInset = nameRightInset
     parent.buildsRoster:ClearAllPoints(); parent.buildsRoster:SetPoint("TOPLEFT", parent, "TOPLEFT", inset.left, -inset.top); parent.buildsRoster:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", inset.left, inset.bottom); parent.buildsRoster:SetWidth(rosterWidth)
     local narrowRoster = availableWidth < Theme.Geometry.characterRosterMinWidth
     parent.buildsNarrowRoster = narrowRoster

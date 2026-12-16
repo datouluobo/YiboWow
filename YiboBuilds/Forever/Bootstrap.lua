@@ -74,6 +74,8 @@ end
 Addon.Frame:RegisterEvent("ADDON_LOADED")
 Addon.Frame:SetScript("OnEvent", function(_, event, ...)
     if event == "ADDON_LOADED" then if (...) == Addon.NAME then Addon:Initialize() end
+    elseif Addon.initialized and event == "BAG_UPDATE_DELAYED" then
+        if Addon.Scanner.inWorld then Addon.AccountPage:RefreshOpenDetail() end
     elseif Addon.initialized then
         Addon.Scanner:OnEvent(event, ...)
         if event == "PLAYER_ENTERING_WORLD" then
