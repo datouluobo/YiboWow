@@ -43,7 +43,7 @@ end
 
 function Recipes:Summarize(recipe, currentID, characters)
     local rows, professionName = {}
-    local currentLearned, altLearned, unlearned, pending = false, false, false, false
+    local learned, unlearned = 0, 0
     for _, character in ipairs(characters) do
         local current = character.id == currentID
         local profession = self:Profession(character.id, recipe.professionID)
@@ -54,13 +54,13 @@ function Recipes:Summarize(recipe, currentID, characters)
                 skillLevel = profession.skillLevel, maxSkillLevel = profession.maxSkillLevel }
             if current then table.insert(rows, 1, row)
             else rows[#rows + 1] = row end
-            if state == "learned" then
-                if current then currentLearned = true else altLearned = true end
-            elseif state == "unlearned" then unlearned = true
-            elseif state == "unknown" then pending = true end
+            if state == "learned" then learned = learned + 1
+            elseif state == "unlearned" then unlearned = unlearned + 1 end
         end
     end
-    local badge = currentLearned and "learned" or altLearned and "alt"
-        or unlearned and not pending and "unlearned" or "unknown"
+    local badge = "unknown"
+    if learned > 0 and unlearned > 0 then badge = "mixed"
+    elseif learned > 0 and learned == #rows then badge = "learned"
+    elseif unlearned > 0 and unlearned == #rows then badge = "unlearned" end
     return badge, rows, professionName
 end

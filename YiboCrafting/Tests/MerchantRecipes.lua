@@ -2,7 +2,7 @@ local target = arg[1] or "Mists"
 local function Noop() end
 local function Region()
     return {
-        SetSize = Noop, SetPoint = Noop, SetAllPoints = Noop, SetColorTexture = Noop,
+        SetSize = Noop, SetPoint = Noop,
         SetFrameLevel = function(self, level) self.level = level end,
         GetFrameLevel = function(self) return self.level or 1 end,
         GetFont = function() return "test-font" end,
@@ -18,7 +18,11 @@ local function Region()
         IsVisible = function(self) return self.shown end,
         RegisterEvent = Noop,
         SetScript = function(self, script, fn) self[script] = fn end,
-        CreateTexture = Region, CreateFontString = Region,
+        CreateTexture = function(self, _, layer)
+            assert(layer == "OVERLAY", "recipe marker must have no background texture")
+            return Region()
+        end,
+        CreateFontString = Region,
         HookScript = function(self, script, fn) self[script] = fn end,
     }
 end
@@ -37,6 +41,7 @@ local current, alt, third, unrelated = { id = "current" }, { id = "alt" }, { id 
 local unscanned = { id = "unscanned" }
 current.realm, alt.realm = "Home", "Other"
 local roster = { alt, third, unrelated, unscanned, current }
+local currentID = current.id
 local currentHasProfession = true
 local professionID = target == "Mists" and 164 or 129
 local itemID = target == "Mists" and 66117 or 16112
@@ -48,7 +53,7 @@ YiboCore = {
         local id = tonumber(link:match("item:(%d+)"))
         return id and { { itemID = id } }
     end },
-    Characters = { GetCurrentID = function() return current.id end, GetAllCached = function() return roster end,
+    Characters = { GetCurrentID = function() return currentID end, GetAllCached = function() return roster end,
         Get = function() return current end,
         DisplayName = function(_, role, options)
             assert(options.referenceRealm == "Home" and options.realmMode == "sameRealm")
@@ -95,24 +100,29 @@ assert(not recipes:Find("item:" .. productID))
 assert(recipes:Find("enchant:" .. recipeID) == recipe)
 if target == "Mists" then assert(recipes:Find("item:5488").recipeID == 6418) end
 local badge, rows = recipes:Summarize(recipe, current.id, roster)
-assert(badge == "alt" and #rows == 3 and rows[1].character == current)
+assert(badge == "mixed" and #rows == 3 and rows[1].character == current)
 assert(rows[2].state == "learned" and rows[3].state == "unknown")
-currentHasProfession = false
-assert(recipes:Summarize(recipe, current.id, roster) == "alt")
-currentHasProfession = true
+for _, viewer in ipairs(roster) do
+    assert(recipes:Summarize(recipe, viewer.id, roster) == "mixed")
+end
+assert(recipes:Summarize(recipe, unrelated.id, { unrelated, alt }) == "learned")
+assert(recipes:Summarize(recipe, alt.id, { unrelated, alt }) == "learned")
 states.current = "unknown"
-assert(recipes:Summarize(recipe, current.id, roster) == "alt")
+assert(recipes:Summarize(recipe, alt.id, roster) == "unknown", "one learned plus missing evidence is unknown")
 states.current = "unlearned"
 states.alt = "unlearned"
 assert(recipes:Summarize(recipe, current.id, roster) == "unknown")
 states.third = "unlearned"
 assert(recipes:Summarize(recipe, current.id, roster) == "unlearned")
 states.current = "learned"
-assert(recipes:Summarize(recipe, current.id, roster) == "learned")
+assert(recipes:Summarize(recipe, current.id, roster) == "mixed")
 currentHasProfession = false
 badge, rows = recipes:Summarize(recipe, current.id, roster)
 assert(badge == "unlearned" and #rows == 2 and rows[1].character == alt)
 currentHasProfession = true
+states.alt, states.third = "learned", "learned"
+assert(recipes:Summarize(recipe, unrelated.id, roster) == "learned")
+assert(recipes:Summarize(recipe, unrelated.id, { unrelated, unscanned }) == "unknown")
 
 MerchantFrame = Region()
 MerchantFrame.selectedTab = 1
@@ -152,7 +162,7 @@ local check, cross, circle, question = "|A:common-icon-checkmark:14:14|a", "|A:c
     "|cffffd34e○|r", "|cffb1b6bd?|r"
 assert(mark:IsShown() and mark.icon:IsShown() and mark.icon.atlas == "common-icon-checkmark")
 assert(not mark.text:IsShown() and mark:GetFrameLevel() > MerchantItem1ItemButton:GetFrameLevel())
-states.current = "unlearned"
+states.current, states.alt, states.third = "unlearned", "unlearned", "unlearned"
 display:Refresh()
 assert(mark.icon:IsShown() and mark.icon.atlas == "common-icon-redx" and not mark.text:IsShown())
 states.third = "unknown"
@@ -161,7 +171,13 @@ assert(mark.text:IsShown() and mark.text.value == question and not mark.icon:IsS
 states.current, states.alt = "unlearned", "learned"
 display:Refresh()
 assert(mark.text:IsShown() and mark.text.value == circle and not mark.icon:IsShown())
-assert(mark.text.fontSize == 19 and mark.text.fontFlags == "THICKOUTLINE")
+assert(mark.text.fontSize == 22 and mark.text.fontFlags == "THICKOUTLINE")
+for _, viewer in ipairs(roster) do
+    currentID = viewer.id
+    display:Refresh()
+    assert(mark.text:IsShown() and mark.text.value == circle and not mark.icon:IsShown())
+end
+currentID = current.id
 GameTooltip:SetMerchantItem(11)
 GameTooltip:SetMerchantItem(11)
 assert(#lines == 5 and lines[2]:sub(1, #circle) == mark.text.value)

@@ -21,7 +21,7 @@ local markerAtlases = {
 }
 local markers = {
     learned = "|A:" .. markerAtlases.learned .. ":14:14|a",
-    alt = "|cffffd34e○|r",
+    mixed = "|cffffd34e○|r",
     unlearned = "|A:" .. markerAtlases.unlearned .. ":14:14|a",
     unknown = "|cffb1b6bd?|r",
 }
@@ -46,20 +46,21 @@ local function Mark(button, state, row)
         if row then mark:SetPoint("RIGHT", button, "LEFT", 1, 0)
         else mark:SetPoint("TOPRIGHT", button, "TOPRIGHT", -1, -1) end
         mark:EnableMouse(false)
-        local background = mark:CreateTexture(nil, "BACKGROUND")
-        background:SetAllPoints()
-        background:SetColorTexture(0, 0, 0, 0.8)
         mark.icon = mark:CreateTexture(nil, "OVERLAY")
         mark.icon:SetSize(17, 17)
         mark.icon:SetPoint("CENTER")
         mark.text = mark:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        local face = mark.text:GetFont()
-        mark.text:SetFont(face, 19, "THICKOUTLINE")
+        mark.fontFace = mark.text:GetFont()
         mark.text:SetPoint("CENTER")
         marks[button] = mark
     end
     local atlas = markerAtlases[state]
-    if atlas then mark.icon:SetAtlas(atlas) else mark.text:SetText(markers[state]) end
+    if atlas then
+        mark.icon:SetAtlas(atlas)
+    else
+        mark.text:SetFont(mark.fontFace, state == "mixed" and 22 or 19, "THICKOUTLINE")
+        mark.text:SetText(markers[state])
+    end
     mark.icon:SetShown(atlas ~= nil)
     mark.text:SetShown(atlas == nil)
     mark:Show()
