@@ -36,11 +36,6 @@ end
 -- Resolves the collection status line without adding it. Returns the
 -- localized status word and its color, or nil when nothing is to be shown.
 local function ResolveCollectionStatus(tooltip, spellID, record, source, identity)
-    -- SetMountBySpellID is the Mount Journal path. The native panel already
-    -- renders collection state, so do not duplicate it there.
-    -- A player's own mount aura is proof that the account has the mount; the
-    -- status line adds no information there and only creates noise.
-    if IsJournalContext(tooltip, source) or identity == "player" then return nil end
     local settings = NS:GetSettings().collectionStatus
     if not settings then return nil end
 
@@ -114,7 +109,7 @@ end
 -- target (NS.Target.nativeSourceLines); the adapter returns only plain,
 -- non-secret, non-empty strings. Never shown in the Mount Journal.
 local function NativeSourceLines(tooltip, spellID, source)
-    if not TargetFlag("nativeSourceLines") or IsJournalContext(tooltip, source) then return {} end
+    if not TargetFlag("nativeSourceLines") then return {} end
     local state = NS.CollectionState
     if type(state.GetNativeSource) ~= "function" then return {} end
     local ok, text = pcall(state.GetNativeSource, state, spellID)
@@ -128,7 +123,7 @@ end
 -- NS.Target.mountNameOnUnitHover. Link, spell and aura tooltips already show
 -- the mount name and never get this line.
 local function MountNameLine(spellID, source)
-    if source ~= "OnTooltipSetUnit" or not TargetFlag("mountNameOnUnitHover") then return nil end
+    if source ~= "OnTooltipSetUnit" then return nil end
     local state = NS.CollectionState
     if type(state.GetJournalMountName) ~= "function" then return nil end
     local ok, name = pcall(state.GetJournalMountName, state, spellID)
@@ -153,48 +148,34 @@ local function AddSourceLines(tooltip, lines)
 end
 
 local function AppendSource(tooltip, spellID, source, identity)
-    local record = NS.Catalog:GetBySpellID(spellID)
     if type(spellID) ~= "number" then return end
-    if StatusWithoutCatalog() then
-        -- Forever combines source and journal status into one block per spell,
-        -- whichever tooltip hook arrives first.
-        if IsJournalContext(tooltip, source) then return end
-        local signatures = Signatures(tooltip)
-        local signature = "journal:" .. spellID
-        if signatures[signature] then return end
-        local entries = record and NS.SourceFormatter:FormatAll(record) or {}
-        local sourceLines = #entries == 0 and NativeSourceLines(tooltip, spellID, source) or {}
-        local statusText, statusColors = ResolveCollectionStatus(tooltip, spellID, record, source, identity)
-        local nameLine = (record or IsJournalSpell(spellID)) and MountNameLine(spellID, source)
-        if #entries == 0 and #sourceLines == 0 and not statusText then return end
-        if nameLine then tooltip:AddLine(nameLine, SOURCE_PRIMARY[1], SOURCE_PRIMARY[2], SOURCE_PRIMARY[3], true) end
-        AddSourceLines(tooltip, sourceLines)
-        for _, entry in ipairs(entries) do
-            AddSourceLines(tooltip, { entry.primary, entry.secondary })
-        end
-        AddCollectionStatus(tooltip, spellID, statusText, statusColors)
-        signatures[signature] = true
-        tooltip:Show()
-        return
-    end
-    if not record then return end
-
-    local signature = tostring(identity or source or "spell") .. ":" .. spellID
+    local record = NS.Catalog:GetBySpellID(spellID)
+    if not record and not IsJournalSpell(spellID) then return end
+    local settings = NS:GetSettings().collectionStatus
     local signatures = Signatures(tooltip)
+    local signature = "mount:" .. spellID
     if signatures[signature] then return end
-
-    local entries = NS.SourceFormatter:FormatAll(record)
-    if #entries == 0 then return end
-
-    local nameLine = MountNameLine(spellID, source)
-    if nameLine then tooltip:AddLine(nameLine, SOURCE_PRIMARY[1], SOURCE_PRIMARY[2], SOURCE_PRIMARY[3], true) end
+    local entries = record and NS.SourceFormatter:FormatAll(record) or {}
+    local native = settings.showSource and #entries == 0 and NativeSourceLines(tooltip, spellID, source) or {}
+    local status, colors = ResolveCollectionStatus(tooltip, spellID, record, source, identity)
+    local name = settings.showName and MountNameLine(spellID, source) or nil
+    local lines = {}
+    if name then lines[#lines + 1] = name end
+    for _, line in ipairs(native) do lines[#lines + 1] = line end
     for _, entry in ipairs(entries) do
-        -- Each acquisition channel owns one prominent source line. A quieter
-        -- condition line follows only when that channel needs it.
-        tooltip:AddLine(entry.primary, SOURCE_PRIMARY[1], SOURCE_PRIMARY[2], SOURCE_PRIMARY[3], true)
-        if entry.secondary then tooltip:AddLine(entry.secondary, SOURCE_SECONDARY[1], SOURCE_SECONDARY[2], SOURCE_SECONDARY[3], true) end
+        if settings.showSource then
+            lines[#lines + 1] = entry.primary
+            if entry.secondary then lines[#lines + 1] = entry.secondary end
+        end
+        if settings.showCost and entry.cost then
+            local cost = string.format(NS:L("COST_FORMAT"), entry.cost)
+            if not settings.showSource and #entries > 1 then cost = entry.primary .. NS:L("CONDITION_SEPARATOR") .. cost end
+            lines[#lines + 1] = cost
+        end
     end
-    AppendCollectionStatus(tooltip, spellID, record, source, identity)
+    if #lines == 0 and not status then return end
+    AddSourceLines(tooltip, lines)
+    AddCollectionStatus(tooltip, spellID, status, colors)
     signatures[signature] = true
     tooltip:Show()
 end
@@ -251,7 +232,7 @@ function NS.Tooltip:FindMountAuras(unit)
         local record = NS.Catalog:GetBySpellID(spellID)
         if record then
             table.insert(matches, { spellID = spellID, record = record })
-        elseif type(spellID) == "number" and StatusWithoutCatalog() and IsJournalSpell(spellID) then
+        elseif type(spellID) == "number" and IsJournalSpell(spellID) then
             table.insert(matches, { spellID = spellID })
         end
     end

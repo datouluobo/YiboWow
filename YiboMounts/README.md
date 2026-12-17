@@ -1,5 +1,7 @@
 # YiboMounts
 
+2026-12-17 开发中：[双端提示统一方案](Docs/双端提示统一方案.md)。Mists 1.1.0／Forever 0.3.0 改为强依赖 Core API 15，提供名称、来源、费用和收藏状态开关；客户端验收待完成。以下旧版本说明按原日期理解。
+
 2026-12-12：[Forever 0.1.0](Docs/Forever-0.1.0-实施记录.md)（无限服开发版，代码完成、离线通过、实机待测）。源码清单 `YiboMounts_Forever.toc`，存档 `YiboMountsForeverDB`；只根据原生坐骑收藏显示收藏状态，需要 YiboCore；来源目录为空，待实证后补充。
 
 2026-12-12：[多目标分层](Docs/多目标分层-实施记录.md)（1.0.5，无功能变化）。源码 Mists 清单为 `YiboMounts_Mists.toc`，默认 `YiboMounts.toc` 只做缺目标提示；玩家包仍只含 `YiboMounts.toc`。Mists 实机回归待测。
@@ -22,7 +24,7 @@ YiboMounts displays mount source information in the following locations:
 
 Mount source details may include dungeons, bosses, vendors, factions, achievements, quests, events, difficulty requirements, reputation requirements, prices, class restrictions, and faction restrictions.
 
-YiboMounts optionally integrates with YiboCore API 13 for account language and the shared settings workbench. Its source tooltips remain usable without YiboCore.
+YiboMounts requires YiboCore API 15 and uses its shared settings workbench.
 
 ---
 
@@ -42,7 +44,7 @@ YiboMounts 会在以下位置显示坐骑来源信息：
 
 坐骑来源信息可能包括副本、首领、商人、阵营、成就、任务、活动，以及难度、声望、价格、职业和阵营等限制条件。
 
-YiboMounts 可选接入 YiboCore API 13，使用账号语言与统一设置工作台；未安装 Core 时来源 Tooltip 仍可独立使用。
+YiboMounts 需要 YiboCore API 15，使用 Core 的账号语言和统一设置工作台。
 
 
 ## 行动中心主动添加（2026-10-10 工作树）

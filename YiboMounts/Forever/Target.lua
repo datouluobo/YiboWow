@@ -5,7 +5,7 @@ local _, NS = ...
 -- checks product IDs or calls these client globals itself.
 local Target = {
     id = "Forever",
-    version = "0.2.0",
+    version = "0.3.0",
     -- Manifest Interface (must equal `## Interface` of YiboMounts_Forever.toc).
     -- Per Docs/多版本目标与发行标识规范.md §2.1 the runtime gate is
     -- Target:IsClient() (WOW_PROJECT_CAMELOT), not this number.
@@ -54,6 +54,16 @@ local Target = {
     },
 }
 NS.Target = Target
+
+function Target:GetCurrencyName(id)
+    if C_CurrencyInfo and type(C_CurrencyInfo.GetCurrencyInfo) == "function" then
+        local ok, info = pcall(C_CurrencyInfo.GetCurrencyInfo, id)
+        if ok and type(info) == "table" and not (type(issecretvalue) == "function" and issecretvalue(info)) then
+            local nameOK, name = pcall(function() return info.name end)
+            if nameOK and type(name) == "string" and not (type(issecretvalue) == "function" and issecretvalue(name)) then return name end
+        end
+    end
+end
 
 function Target:IsClient()
     return type(WOW_PROJECT_CAMELOT) == "number" and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT

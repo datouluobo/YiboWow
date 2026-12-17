@@ -1288,3 +1288,7 @@ Core 在 API14 下提供 `account-compact-layout:2`，包含试点的 v1 测宽�
 | YiboMail | 已接入 | 收件人角色列表用 `ApplySystem`（用户决定：使用系统排序），只在 `"*"` 通知时失效候选缓存；`Lifecycle` 检查 `character-order:1`。`InboxReleaseSpec`、`WorkspaceSpec`、`RecipientsSpec` 通过，`CharacterOrderSpec` 覆盖收件人顺序。实机待验 | 2026-12-04 |
 | YiboVault | 部分接入 | `Common/TooltipScope.lua` 仍用兼容接口 `GetEffectiveCharacterSort("vault-items")` + `CharacterSort:Sort`，结果与解析器一致（`CharacterOrderSpec` 覆盖）；提示查询缓存键含有序角色 ID，顺序变化即失效。下次修改该文件时改用 `Apply` | 2026-12-04 |
 | 其余插件 | 不适用（目前） | 只按 `context.characters` 的顺序渲染，不自行读取排序 | 2026-12-04 |
+
+2026-12-17 YiboMounts Mists 1.1.0／Forever 0.3.0 工作树：触及设置入口、语言和物品名称，接入 API15、localization:1、settings-entry:4、builtin-entry-bar:1、item-resolver:1；设置入口默认关闭，物品名称使用 ItemResolver。离线验证及实机状态见 [方案](../../YiboMounts/Docs/双端提示统一方案.md)，实机待验，接入状态暂记部分接入。
+
+2026-12-17 YiboMounts 接入补记：使用已有 `addon-availability:1` 检查目标支持，Core Forever 0.16.7 补录目标元数据；真实 Core 注册离线回放通过，无限服实机待复测。详见 [排查记录](../../YiboMounts/Docs/双端提示统一方案.md#2026-12-17-无限服悬停缺失排查)。

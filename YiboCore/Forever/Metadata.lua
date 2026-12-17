@@ -41,6 +41,9 @@ target.addons = {
         descriptionKey = "CORE.MAIL_CURRENT_INBOX",
         operation = { "CORE.YIBOMAIL_MAIL", "CORE.HELP_MAIL_CACHED_INBOX" },
     },
+    YiboMounts = {
+        operation = { "CORE.YIBOMOUNTS_MOUNT_JOURNAL", "CORE.USE_THE_COLLECTED_AND_NOT_COLLECTED_CHECKBOXES" },
+    },
     YiboReputation = {
         cleanupKey = "CORE.REPUTATION_CHARACTER_SNAPSHOTS",
         descriptionKey = "CORE.REPUTATION_CURRENT_OBSERVED",

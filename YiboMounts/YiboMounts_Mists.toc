@@ -5,8 +5,8 @@
 ## Notes: Lightweight bilingual mount source tooltips for auras, chat links, and the Mount Journal.
 ## Notes-zhCN: 在坐骑光环、聊天链接与坐骑面板提示中显示紧凑的图鉴信息。
 ## Author: YiboSoft
-## Version: 1.0.6
-## OptionalDeps: YiboCore
+## Version: 1.1.0
+## RequiredDeps: YiboCore
 ## Group: YiboCore
 ## SavedVariables: YiboMountsDB, YiboMountsDiagnostics
 ## IconTexture: Interface\AddOns\YiboMounts\Media\YiboMountsIcon-128

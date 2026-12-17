@@ -159,8 +159,7 @@ NS:GetSettings().collectionStatus.showUncollected = true
 NS.Tooltip:ApplySpellID(JournalTooltip, 127170, "SetMountBySpellID", "mount")
 Expect(#JournalTooltip.lines, 2, "mount journal keeps its native tooltip content")
 NS.Tooltip:ApplySpellID(JournalTooltip, 127170, "OnTooltipSetSpell", "spell")
-Expect(#JournalTooltip.lines, 4, "mount journal callbacks retain their native source lines")
-Expect(JournalTooltip.lines[3], "Drop: 魔古山宝库 > 伊拉贡", "mount journal callbacks never append collection status")
+Expect(#JournalTooltip.lines, 2, "mount journal callbacks do not duplicate the same source")
 
 NS.CoreIntegration, C_MountJournal, UnitFactionGroup = savedCoreIntegration, savedMountJournal, savedUnitFactionGroup
 savedSettings.showCollected, savedSettings.showUncollected = savedShowCollected, savedShowUncollected

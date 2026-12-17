@@ -83,7 +83,6 @@ function State:Get(record, spellID)
     if not NS.CLIENT_SUPPORTED then return nil end
     if not (NS.CoreIntegration and NS.CoreIntegration:IsCollectionStatusAvailable()) then return nil end
     local mountJournalID = record and record.ids and record.ids.mountJournalID
-    if type(record) ~= "table" then return nil end
     if not (C_MountJournal and type(C_MountJournal.GetMountInfoByID) == "function") then return nil end
     self:Initialize()
     local journal = C_MountJournal
@@ -105,5 +104,31 @@ function State:Get(record, spellID)
     end
     if foundUncollected then return false end
     return nil
+end
+
+function State:IsJournalSpell(spellID)
+    local journal = C_MountJournal
+    if not NS.CLIENT_SUPPORTED or type(spellID) ~= "number" or not journal
+        or type(journal.GetMountIDs) ~= "function" or type(journal.GetMountInfoByID) ~= "function" then return false end
+    self:Initialize()
+    return Index(self, journal)[spellID] ~= nil
+end
+
+function State:GetJournalMountName(spellID)
+    local journal = C_MountJournal
+    if not self:IsJournalSpell(spellID) then return nil end
+    for _, id in ipairs(Index(self, journal)[spellID] or {}) do
+        local name, actualSpell = journal.GetMountInfoByID(id)
+        if actualSpell == spellID and type(name) == "string" and name:find("%S") then return name end
+    end
+end
+
+function State:GetNativeSource(spellID)
+    local journal = C_MountJournal
+    if not self:IsJournalSpell(spellID) or type(journal.GetMountInfoExtraByID) ~= "function" then return nil end
+    for _, id in ipairs(Index(self, journal)[spellID] or {}) do
+        local ok, _, _, source = pcall(journal.GetMountInfoExtraByID, id)
+        if ok and type(source) == "string" and source:find("%S") then return source end
+    end
 end
 

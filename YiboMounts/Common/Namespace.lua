@@ -11,6 +11,9 @@ NS.INTERFACE = Target.interface
 NS.Locale = NS.Locale or {}
 NS.DefaultSettings = {
     collectionStatus = {
+        showName = true,
+        showSource = true,
+        showCost = true,
         showCollected = true,
         showUncollected = true,
     },
