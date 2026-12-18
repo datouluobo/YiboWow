@@ -52,6 +52,31 @@ function Test-WagoManualReview {
     if ($age.TotalSeconds -lt 0 -or $age.TotalMinutes -gt 30) { throw 'Manual review is stale or in the future; review Wago again.' }
     return $true
 }
+
+function Invoke-WagoReleaseTransaction {
+    param([scriptblock]$CheckReview,[scriptblock]$CheckPublic,[scriptblock]$Reserve,[scriptblock]$Send)
+    if (-not $CheckReview -or -not $CheckPublic -or -not $Reserve -or -not $Send) { throw 'All release transaction steps are required.' }
+    & $CheckReview
+    & $CheckPublic
+    $ref = & $Reserve
+    if (-not $ref -or $ref -notmatch '^refs/tags/wago-reservations/[a-f0-9]{64}$') { throw 'Invalid reservation result.' }
+    Write-Host "Reservation retained: $ref"
+    & $CheckPublic
+    & $CheckReview
+    try { $status = & $Send } catch { throw "Upload outcome is unknown; reservation retained: $ref. Check Wago before any retry." }
+    if ($status -ne 201) { throw "Upload returned HTTP $status; reservation retained: $ref. Check Wago before any retry." }
+    Write-Host 'Transport returned HTTP 201; verify the destination separately.'
+}
+
+function New-WagoMultipartContent {
+    param([string]$PackagePath,$Metadata)
+    $form = [Net.Http.MultipartFormDataContent]::new()
+    try {
+        $form.Add([Net.Http.StringContent]::new(($Metadata | ConvertTo-Json -Depth 6 -Compress), [Text.Encoding]::UTF8), 'metadata')
+        $form.Add([Net.Http.StreamContent]::new([IO.File]::OpenRead($PackagePath)), 'file', [IO.Path]::GetFileName($PackagePath))
+        return ,$form
+    } catch { $form.Dispose(); throw }
+}
 function New-WagoReleaseReservation {
     param(
         [Parameter(Mandatory)][string]$LedgerRoot,

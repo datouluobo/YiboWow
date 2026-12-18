@@ -1,0 +1,74 @@
+name: Wago release rehearsal (no upload)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    outputs:
+      sha256: ${{ steps.package.outputs.sha256 }}
+      filename: ${{ steps.package.outputs.filename }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Build verified Lua compiler
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'lua-build'
+          New-Item -ItemType Directory -Path $root | Out-Null
+          Invoke-WebRequest 'https://www.lua.org/ftp/lua-5.1.5.tar.gz' -OutFile "$root/lua.tar.gz"
+          if ((Get-FileHash "$root/lua.tar.gz" -Algorithm SHA256).Hash -ne '2640fc56a795f29d28ef15e13c34a47e223960b0240e8cb0a82d9b0738695333') { throw 'Lua checksum mismatch' }
+          tar -xzf "$root/lua.tar.gz" -C $root
+          if ($LASTEXITCODE -ne 0) { throw 'Lua extraction failed' }
+          $sources = Get-ChildItem "$root/lua-5.1.5/src/*.c" | Where-Object Name -ne 'lua.c' | ForEach-Object FullName
+          Push-Location $root
+          try { & cl.exe /nologo /O2 /W3 /Fe:luac.exe $sources; if ($LASTEXITCODE -ne 0) { throw 'Lua build failed' } } finally { Pop-Location }
+          $root | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Build fixed test ZIP
+        id: package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = Join-Path $env:RUNNER_TEMP 'rehearsal'
+          $result = & ./Tools/Test-CiPackage.ps1 -Addon YiboCore -Target Mists -OutputRoot $out
+          "sha256=$((Get-FileHash -LiteralPath $result.Player -Algorithm SHA256).Hash.ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+          "filename=$([IO.Path]::GetFileName($result.Player))" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rehearsal-fixed-zip
+          path: ${{ runner.temp }}/rehearsal/*.zip
+          if-no-files-found: error
+          retention-days: 1
+  rehearse:
+    needs: prepare
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: rehearsal-fixed-zip
+          path: ${{ runner.temp }}/rehearsal
+      - name: Verify identical ZIP and simulate transaction
+        shell: pwsh
+        env:
+          EXPECTED_SHA256: ${{ needs.prepare.outputs.sha256 }}
+          PACKAGE_NAME: ${{ needs.prepare.outputs.filename }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:PACKAGE_NAME -notmatch '^YiboCore-mists-v[0-9A-Za-z.+-]+\.zip$' -or $env:EXPECTED_SHA256 -notmatch '^[a-f0-9]{64}$') { throw 'Invalid artifact metadata' }
+          $package = Join-Path (Join-Path $env:RUNNER_TEMP 'rehearsal') $env:PACKAGE_NAME
+          if ((Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash -ine $env:EXPECTED_SHA256) { throw 'Artifact SHA256 mismatch' }
+          ./_NonRelease/Packaging/WagoRemoteGuardSpec.ps1
+          ./_NonRelease/Packaging/WagoTransactionSpec.ps1
+          python ./_NonRelease/Packaging/WagoFakeHttpSpec.py --package $package --sha256 $env:EXPECTED_SHA256
+          if ($LASTEXITCODE -ne 0) { throw 'Loopback HTTP rehearsal failed' }

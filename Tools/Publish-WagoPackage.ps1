@@ -64,22 +64,22 @@ $createReference = { param($repository,$ref,$commit)
     $r = Invoke-WebRequest -Method Post -Uri "https://api.github.com/repos/$repository/git/refs" -Headers $headers -ContentType 'application/json' -Body $body -SkipHttpErrorCheck
     return [int]$r.StatusCode
 }
-$reservation = New-WagoGitHubReservation -ProjectID $projectID -Target $Target -Version $targetData.version -Repository $env:GITHUB_REPOSITORY -Commit $env:GITHUB_SHA -CreateReference $createReference
-Write-Host "Wago upload reserved by $reservation at $env:GITHUB_SHA, package SHA256 $hash. Reservation remains even if result is unknown."
-# Recheck after the durable reservation; failure retains it and stops rather than risking a duplicate.
-$published = @(Get-WagoPublicReleases -ProjectID $projectID -Slug $config[$manifest.addon].Slug -FetchPage $fetchPage)
-if (@($published | Where-Object { $_.label -match $versionPattern }).Count) { throw 'Public Wago release appeared after reservation. Reservation retained; inspect before proceeding.' }
-Test-WagoManualReview -Review $review -ProjectID $projectID -Target $Target -Version $targetData.version -PackageSHA256 $hash -ChangelogSHA256 $changelogHash -Commit $env:GITHUB_SHA | Out-Null
-$client = [Net.Http.HttpClient]::new()
-$form = [Net.Http.MultipartFormDataContent]::new()
-try {
+$checkReview = { Test-WagoManualReview -Review $review -ProjectID $projectID -Target $Target -Version $targetData.version -PackageSHA256 $hash -ChangelogSHA256 $changelogHash -Commit $env:GITHUB_SHA | Out-Null }
+$checkPublic = {
+    $items = @(Get-WagoPublicReleases -ProjectID $projectID -Slug $config[$manifest.addon].Slug -FetchPage $fetchPage)
+    if (@($items | Where-Object { $_.label -match $versionPattern }).Count) { throw 'Public Wago release already exists; inspect before proceeding.' }
+}
+$reserve = { New-WagoGitHubReservation -ProjectID $projectID -Target $Target -Version $targetData.version -Repository $env:GITHUB_REPOSITORY -Commit $env:GITHUB_SHA -CreateReference $createReference }
+$send = {
+  if ((Get-FileHash -LiteralPath $packagePath -Algorithm SHA256).Hash -ine $hash) { throw 'Package changed before upload.' }
+  $client = [Net.Http.HttpClient]::new()
+  $form = $null
+  try {
     $client.DefaultRequestHeaders.Authorization = [Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer', $env:WAGO_API_TOKEN)
     $client.DefaultRequestHeaders.Accept.ParseAdd('application/json')
-    $form.Add([Net.Http.StringContent]::new(($metadata | ConvertTo-Json -Depth 6 -Compress), [Text.Encoding]::UTF8), 'metadata')
-    $fileStream = [IO.File]::OpenRead($packagePath)
-    $form.Add([Net.Http.StreamContent]::new($fileStream), 'file', [IO.Path]::GetFileName($packagePath))
-    try { $response = $client.PostAsync("https://addons.wago.io/api/projects/$projectID/version", $form).GetAwaiter().GetResult() }
-    catch { throw 'Upload outcome is unknown. Check the Wago project before any retry.' }
-    if ([int]$response.StatusCode -ne 201) { throw "Wago upload returned HTTP $([int]$response.StatusCode). Check the project before retrying." }
-    Write-Host 'Wago returned HTTP 201. Verify the release on the project page.'
-} finally { $form.Dispose(); $client.Dispose() }
+    $form = New-WagoMultipartContent -PackagePath $packagePath -Metadata $metadata
+    $response = $client.PostAsync("https://addons.wago.io/api/projects/$projectID/version", $form).GetAwaiter().GetResult()
+    try { return [int]$response.StatusCode } finally { $response.Dispose() }
+  } finally { if ($form) { $form.Dispose() }; $client.Dispose() }
+}
+Invoke-WagoReleaseTransaction -CheckReview $checkReview -CheckPublic $checkPublic -Reserve $reserve -Send $send
