@@ -23,7 +23,7 @@ function Get-WagoPublicReleases {
     if ($ProjectID -cnotmatch '^[A-Za-z0-9]{8}$' -or $Slug -notmatch '^[a-z0-9]+(?:-[a-z0-9]+)*$' -or -not $FetchPage) { throw 'Invalid Wago project configuration.' }
     $all = [Collections.Generic.List[object]]::new()
     foreach ($stability in @('stable','beta','alpha')) {
-        $page = 1; $last = 1
+        $page = 1; $last = 1; $expectedTotal = $null; $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
         do {
             $html = & $FetchPage $Slug $stability $page
             $match = [regex]::Match($html, '<script[^>]*data-page="app"[^>]*>(.*?)</script>', [Text.RegularExpressions.RegexOptions]::Singleline)
@@ -31,12 +31,26 @@ function Get-WagoPublicReleases {
             $data = $match.Groups[1].Value | ConvertFrom-Json
             $releases = $data.props.releases
             if ($data.component -cne 'Addon/Releases' -or $data.props.addon.id -cne $ProjectID -or $data.props.stability -cne $stability -or $null -eq $releases.data -or [int]$releases.current_page -ne $page -or [int]$releases.last_page -lt $page -or [int]$releases.last_page -gt 1000) { throw 'Wago release page identity or pagination could not be verified.' }
-            $last = [int]$releases.last_page
-            foreach ($release in $releases.data) { if (-not $release.id -or -not $release.label) { throw 'Wago release record is incomplete.' }; $all.Add($release) }
+            if ($null -eq $releases.total -or [int]$releases.total -lt 0) { throw 'Wago release count is missing.' }
+            if ($page -eq 1) { $last = [int]$releases.last_page; $expectedTotal = [int]$releases.total }
+            elseif ([int]$releases.last_page -ne $last -or [int]$releases.total -ne $expectedTotal) { throw 'Wago release list changed during pagination.' }
+            foreach ($release in $releases.data) { if (-not $release.id -or -not $release.label -or -not $seen.Add([string]$release.id)) { throw 'Wago release record is incomplete or duplicated.' }; $all.Add($release) }
             $page++
         } while ($page -le $last)
+        if ($seen.Count -ne $expectedTotal) { throw 'Wago pagination did not return every release.' }
     }
     return $all.ToArray()
+}
+
+function Test-WagoManualReview {
+    param($Review,[string]$ProjectID,[string]$Target,[string]$Version,[string]$PackageSHA256,[string]$Commit,[string]$ChangelogSHA256,[DateTimeOffset]$Now = [DateTimeOffset]::UtcNow)
+    if ($null -eq $Review -or $Review.schemaVersion -ne 1 -or $Review.projectID -cne $ProjectID -or $Review.target -cne $Target -or $Review.version -cne $Version -or $Review.packageSHA256 -ine $PackageSHA256 -or $Review.commit -ine $Commit -or $Review.changelogSHA256 -ine $ChangelogSHA256) { throw 'Manual review does not match the exact release identity, hashes and commit.' }
+    if ($Review.reviewedBy -notmatch '^\S.{1,99}$' -or [string]::IsNullOrWhiteSpace($Review.evidence) -or $Review.publicAndPrivateChecked -ne $true -or $Review.noConcurrentManualUpload -ne $true -or $Review.duplicateFound -ne $false) { throw 'Manual Wago review is incomplete or reports a duplicate.' }
+    $reviewedAt = [DateTimeOffset]::MinValue
+    if (-not [DateTimeOffset]::TryParse([string]$Review.reviewedAtUTC, [ref]$reviewedAt)) { throw 'Manual review timestamp is invalid.' }
+    $age = $Now - $reviewedAt
+    if ($age.TotalSeconds -lt 0 -or $age.TotalMinutes -gt 30) { throw 'Manual review is stale or in the future; review Wago again.' }
+    return $true
 }
 function New-WagoReleaseReservation {
     param(

@@ -1,0 +1,36 @@
+name: Test Wago review and duplicate guard
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test review and public release safeguards
+        shell: pwsh
+        run: ./_NonRelease/Packaging/WagoRemoteGuardSpec.ps1
+      - name: Confirm persistent test reservation blocks a later run
+        shell: pwsh
+        env:
+          RESERVATION_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          . ./Tools/WagoReleaseGuard.ps1
+          $testVersion = '0.0.0-test.aa2d8b33f41e492e8b5c22f0cf7a899d'
+          $ref = Get-WagoReservationRef 'TEST1234' 'Mists' $testVersion
+          $headers = @{Authorization="Bearer $env:RESERVATION_TOKEN";Accept='application/vnd.github+json';'User-Agent'='YiboWow-review-test'}
+          $existing = Invoke-RestMethod -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/git/ref/$($ref.Substring(5))" -Headers $headers
+          if ($existing.ref -cne $ref -or $existing.object.sha -cne '3a93d41b66efd43ec9a3ba034e6c3edd65c03a19') { throw 'Test reservation evidence missing or changed.' }
+          $request = { param($repository,$testRef,$commit)
+            $body = @{ref=$testRef;sha=$commit} | ConvertTo-Json -Compress
+            $response = Invoke-WebRequest -Method Post -Uri "https://api.github.com/repos/$repository/git/refs" -Headers $headers -ContentType 'application/json' -Body $body -SkipHttpErrorCheck
+            return [int]$response.StatusCode
+          }
+          $blocked = $false
+          try { New-WagoGitHubReservation 'TEST1234' 'Mists' $testVersion $env:GITHUB_REPOSITORY $env:GITHUB_SHA $request | Out-Null }
+          catch { if ($_.Exception.Message -match 'HTTP 422') { $blocked = $true } else { throw } }
+          if (-not $blocked) { throw 'Existing test reservation was not blocked.' }
+          Write-Host 'PASS: persisted test reservation rejected in a later workflow run.'
