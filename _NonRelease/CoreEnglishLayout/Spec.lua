@@ -278,7 +278,25 @@ for _, target in ipairs({ 'Forever', 'Mists', 'Retail' }) do
         end
         view:ShowPage('help'); flush()
         local help = frame.instances.help
-        Check(#help.cards == expectedCount + 1, 'Help covers the current target and includes Core controls')
+        -- Help builds one card per target policy that declares `operation`
+        -- (<Target>/Metadata.lua) plus Core's own card, and shows a business
+        -- card only while Core.Addons:IsAvailable (supported AND connected).
+        -- It does not consult catalog supportedTargets, so it is checked
+        -- against policies rather than the About list above.
+        local operations, helpCards = {}, 1
+        for name, policy in pairs(policies) do
+            if policy.operation then operations[name] = true; helpCards = helpCards + 1 end
+        end
+        local coreCard, cardsMatch, visibleCards = false, true, 0
+        for _, card in ipairs(help.cards) do
+            local isCore = card.addonName == core.NAME
+            coreCard = coreCard or isCore
+            cardsMatch = cardsMatch and (isCore or operations[card.addonName] == true)
+                and card:IsShown() == (isCore or core.Addons:IsAvailable(card.addonName))
+            if card:IsShown() then visibleCards = visibleCards + 1 end
+        end
+        Check(helpCards > 1 and #help.cards == helpCards and coreCard and cardsMatch and visibleCards >= 1,
+            'Help covers the current target and includes Core controls')
         Check(help.notes[1]:GetText():find(core:Text('CORE.CHOOSE_A_BUSINESS_PAGE_ON_THE_LEFT'), 1, true),
             'Help describes the current account window controls')
         view:ShowPage('overview'); flush()

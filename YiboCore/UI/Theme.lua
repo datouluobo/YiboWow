@@ -1417,6 +1417,91 @@ end
 Core.Capabilities:Register("adaptive-choice", 2)
 Core.Capabilities:Register("character-header-icon", 1)
 
+-- CreateValueSlider(parent, width, settings) -> horizontal pixel slider with
+-- a value label on its right (2026-12-18, hub icon size / collapsed size).
+-- settings (also accepted by control:Configure for pooled rows): min, max,
+-- step (default 1), value, format(value) -> text, onChange(value) while
+-- dragging (live preview), onCommit(value) once the mouse is released or a
+-- wheel step lands.  Values are snapped to `step` and clamped.
+-- control:SetValueQuiet(value) updates without callbacks; control:SetValue
+-- (value, commit?) behaves like the player moved it.
+function Theme:CreateValueSlider(parent, width, settings)
+    local control = CreateFrame("Frame", nil, parent)
+    control:SetSize(width or 200, self.Size.standard)
+    local bar = CreateFrame("Slider", nil, control, "BackdropTemplate")
+    bar:SetOrientation("HORIZONTAL")
+    bar:SetHeight(10)
+    bar:SetPoint("LEFT", control, "LEFT", 0, 0)
+    bar:SetPoint("RIGHT", control, "RIGHT", -44, 0)
+    if bar.SetObeyStepOnDrag then bar:SetObeyStepOnDrag(true) end
+    Theme:ApplyPixelBackdrop(bar)
+    bar:SetBackdropColor(Color(self.Colors.bg))
+    bar:SetBackdropBorderColor(Color(self.Colors.lineSoft))
+    local thumb = bar:CreateTexture(nil, "ARTWORK")
+    thumb:SetSize(8, 14)
+    thumb:SetColorTexture(Color(self.Colors.accent))
+    bar:SetThumbTexture(thumb)
+    if bar.EnableMouseWheel then bar:EnableMouseWheel(true) end
+    control.bar = bar
+    control.valueText = self:CreateText(control, self.Font.assist, self.Colors.text, "RIGHT")
+    control.valueText:SetPoint("RIGHT", control, "RIGHT", 0, 0)
+    control.valueText:SetWidth(40)
+    local quiet = false
+    function control:Snap(value)
+        local low, high, step = self.min, self.max, self.step
+        value = tonumber(value) or low
+        value = low + math.floor((value - low) / step + 0.5) * step
+        return math.max(low, math.min(high, value))
+    end
+    function control:GetValue() return self.value end
+    function control:SetValueQuiet(value)
+        value = self:Snap(value)
+        self.value = value
+        quiet = true
+        bar:SetValue(value)
+        quiet = false
+        self.valueText:SetText((self.format or tostring)(value))
+    end
+    function control:SetValue(value, commit)
+        value = self:Snap(value)
+        local changed = value ~= self.value
+        self:SetValueQuiet(value)
+        if changed and self.onChange then self.onChange(value) end
+        if commit then self:Commit() end
+    end
+    function control:Commit()
+        if self.onCommit and self.value ~= self.committed then
+            self.committed = self.value
+            self.onCommit(self.value)
+        end
+    end
+    function control:Configure(options)
+        options = options or {}
+        self.min, self.max = tonumber(options.min) or 0, tonumber(options.max) or 1
+        self.step = tonumber(options.step) or 1
+        self.format, self.onChange, self.onCommit = options.format, options.onChange, options.onCommit
+        bar:SetMinMaxValues(self.min, self.max)
+        bar:SetValueStep(self.step)
+        local value = options.value
+        if value == nil then value = self.value or self.min end
+        self:SetValueQuiet(value)
+        self.committed = self.value
+    end
+    bar:SetScript("OnValueChanged", function(_, value)
+        if quiet then return end
+        value = control:Snap(value)
+        if value == control.value then return end
+        control:SetValueQuiet(value)
+        if control.onChange then control.onChange(value) end
+    end)
+    bar:SetScript("OnMouseUp", function() control:Commit() end)
+    bar:SetScript("OnMouseWheel", function(_, delta)
+        control:SetValue((control.value or control.min) + (delta > 0 and control.step or -control.step), true)
+    end)
+    control:Configure(settings)
+    return control
+end
+
 function Theme:CreateCheckbox(parent, label)
     local button = CreateFrame("Button", nil, parent, "BackdropTemplate")
     button:SetSize(190, self.Size.standard)

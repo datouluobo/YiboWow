@@ -434,3 +434,5 @@ YiboVault.Items.Events:Unregister(owner, callback)
 
 
 2026-10-29 Mists消费实现增量：Vault MailProvider只读角色枚举使用Core API13 / character-identity-cache:1；该可选集成缺能力时提示升级并停止连接，保留Vault本地采集基础行为和已有历史。Mail/Vault服务major/minor、来源归属、事件内容/频率、公开快照隔离与实时校验不变；目录变化与提供者重连均继续失效，恢复能力不重复订阅。Forever独立消费实现不变。见[十封单附件回归](Mail-性能排查合并记录-2026-10-29.md#十封单附件与-vault-通知链)。
+
+2026-12-18 行动中心 P3：YiboMail Mists 1.9.0-api1／Forever 0.8.0-api1 的机会来源 `YiboMail:opportunities` 成为 `vault.items` ≥1.1 `GetPersonalCounts` 的第二个调用方，只查询当前角色的背包数量，用于「寄给需要它的角色」；Vault 返回 `index-pending` 时 Mail 返回 `complete=false`，并在 Vault 变更通知后重新查询。接口与语义不变。离线 190 项通过，实机待验。见 [Mail 接入记录](../YiboMail/Docs/行动中心机会来源接入-2026-12-18.md)。

@@ -14,8 +14,8 @@ function Format:RankLabel(reaction)
     return Addon.Display:Standing(reaction)
 end
 function Format:OrdinaryRank(row)
-    local rank = ranks[row.reaction]
-    if not rank or row.minimum ~= rank.minimum
+    local rank = row and ranks[row.reaction]
+    if not rank or type(row.value) ~= "number" or row.minimum ~= rank.minimum
         or (row.maximum ~= rank.maximum and not (row.reaction==8 and row.maximum==42000))
         or row.value < row.minimum or row.value > row.maximum then
         return nil

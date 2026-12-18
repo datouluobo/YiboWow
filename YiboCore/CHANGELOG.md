@@ -1,5 +1,31 @@
 # YiboCore 更新日志
 
+## 1.27.0（MoP）/ 0.17.0（无限服）/ 0.14.0（正式服）· API16 — 未发布
+
+- 新增 NPC 位置记录：打开商人、训练师、银行、飞行管理员或与 NPC 对话时，记下该 NPC 所在的地图和位置，账号内共享，供以后的行动中心等功能查询。同一 NPC 在不同地点出现时最多保留 5 处。
+- 为悬浮显示预留账号设置存储，暂无界面变化。
+- 项目操作菜单：中键、Ctrl＋左键或右上角按钮（由 ＋ 改为 ...）现在弹出项目操作菜单，可在其中「加入行动中心…」或「固定到屏幕」，已加入的项目显示「在行动中心查看」。手势不再「再按一次取消」，移除目标请在行动中心操作。原有设置保持不变。
+- 开发者：`business-item-actions:5`，Bind 新增可选 `payloads`（如 `pin`），可用性按操作判断，v1～v4 调用兼容。见 [API-v16-悬浮显示与统一项目菜单](Docs/API-v16-悬浮显示与统一项目菜单.md)。
+- 开发者：API16 提供 `npc-locations:1` 和 Core 服务 `npc.locations` v1（`Get`／`FindOnMap`／`GetRevision`），存档 schema 13。见 [API-v16-NPC位置服务](Docs/API-v16-NPC位置服务.md)。
+- 悬浮显示（MoP 实测后修正，2026-12-18）：
+  - 行动中心等插件提供的动态框在没有内容时也会显示：收缩时显示图标，展开时显示标题和「暂无可做的事」。此前 0 行的动态框展开后整框隐藏。屏幕左右两侧的动态框默认离边缘更远，不再被竖排动作条挡住。
+  - 编辑摆放新增框间磁吸（边缘和中线，8 像素，Shift 关闭）、把项目拖进另一个框、拖到框外新建「新悬浮框 N」、把整个框拖到另一个框上停留 0.3 秒合并。都可撤销；被拖空的框在点「完成」时删除。动态框不参与合并、不接收项目。
+  - 「指定角色」和「跟随当前角色」现在能区分：指定角色的项目总是显示角色名，跟随当前显示「当前」，账号显示「账号」；角色名设为「从不」时保留一个小色块。按住 Alt 的明细和设置中的项目列表也写明范围。
+  - 更快进入编辑摆放：按住 Alt 时框右上角的锁按钮、收缩图标的右键菜单（展开／编辑摆放／设置）、命令 `/yco float edit`。
+  - 设置中的「添加项目」改为每个数据来源一个页签，页签内按分组列出项目，可搜索、按角色筛选，每行选择范围（指定角色／跟随当前／账号）后直接添加。
+  - 按住 Alt 可以直接拖动悬浮框（含行动中心中枢等动态框和收缩后的小图标）移动，不必进入编辑摆放；松手时同样贴屏幕边缘和其他框（按住 Shift 不贴），位置立即保存。拖动中松开 Alt 即放下；战斗中不能拖动。不移动的点击照旧（点行、点图标展开）。
+  - 收缩图标尺寸可在 16–64 像素之间调整（原 20–32），设置中改为滑条，拖动时实时预览；角标和提示点随图标一起缩放。
+  - 开发者：新增 `Core.FloatingFrames:SetAppearance(frameID, key, value)` 与 `GetAppearance(frameID, key)`，供业务插件调整自己框的外观，见 API 文档 §1.1。
+  - 设置「悬浮显示」拆为两页：「悬浮框 · 内容」管理框和项目，「悬浮框 · 外观」专门调外观。外观页先选「全局默认」或某个框（含行动中心），全部外观和显示条件直接列出，分为文字与背景、布局、收缩与图标、显示条件，不再藏在「使用全局默认」后面。沿用全局默认的项变灰显示默认值，可直接修改；改过的项旁有「重置」。内容页每个框有「外观设置…」直达外观页，收缩图标的右键菜单新增「外观…」。
+  - 收缩图标可以自定义：在「收缩与图标」中预览当前图标（按所选大小），从图标列表选择或输入图标 ID，也可改回自动；尺寸滑条拖动时屏幕上的图标和预览同时变化，并可一键在游戏中收缩／展开该框查看效果。
+  - 行动中心等动态框收缩后默认显示插件自己的图标（如行动中心图标），不再随第一行内容变化；插件图标完整显示，不再被裁边。
+  - 开发者：`floating-settings:1`，`Core.FloatingSettings:BuildAppearanceEditor(parent, frameID, options)` 让业务设置复用同一组外观控件，`OpenAppearance(frameID)`／`FF:OpenAppearanceSettings(frameID)` 深链到外观页，`FF:ResolveCollapsedIcon(frameID, automatic)` 返回收缩图标；`SetAppearance(frameID, "collapseIcon", false)` 表示明确使用自动图标。见 API 文档 §1.3。
+  - 收缩图标的悬停提示重新排版：去掉标题行；按「此处／当前角色／其他角色」分组，分组名用小号灰字；其他角色的名字放在行首，按职业着色，数量高亮；需注意的行带与展开框相同的标记；数值和倒计时右对齐；最多 8 行，其余显示「还有 N 项」；三行操作说明合成一行小号灰字（「左键展开 · 右键菜单 · Alt+拖动移动」），战斗中不显示拖动说明。
+  - 展开的动态框中，其他角色的名字同样按职业着色并放在行首（此前为灰色），分组名改小、改灰，分组之间留出间距。
+  - 修复悬浮框文字发虚：正文从 12 号改为与账号窗口相同的 16 号，字号一律取整；行、内边距和框的屏幕位置对齐到物理像素（此前按 UI 缩放后行位置落在半像素上，文字被重新采样）；默认描边改为「无」（保留阴影），小号中文不再糊边。已保存的位置和外观不变；手动设过描边的框保持原样。
+
+English: Core now remembers where NPCs stand when you open a merchant, trainer, bank, flight master or gossip window, shared account-wide for upcoming features such as the Action Center (up to 5 locations per NPC). Storage for floating displays is reserved with no visible change yet. Item gestures (middle-click, Ctrl-click, or the top-right "..." button) now open an item actions menu offering Add to Action Center and Pin to screen; gestures no longer remove targets. Developers: `business-item-actions:5` adds optional `payloads` and per-operation availability. API16 adds `npc-locations:1` and the Core service `npc.locations` v1; saved data moves to schema 13. Floating displays: feed frames (such as the Action Center hub) now stay visible with no rows ("Nothing to do right now") and side-anchored feeds start clear of vertical action bars; layout editing adds frame-to-frame snapping, dragging items between frames or out into a new frame, and merging whole frames, all undoable; item rows always show whether they follow the current character, are pinned to a character, or are account-wide; Alt lock button, the collapsed icon's right-click menu and `/yco float edit` open layout editing; Add items in settings now has one tab per data source with a per-row scope choice. Hold Alt and drag any floating frame (feed frames and collapsed icons included) to move it without entering layout editing; it snaps like layout editing (Shift skips), saves at once, drops when Alt is released and is disabled in combat; plain clicks keep working. The collapsed icon size now ranges 16-64 px on a live-preview slider, with the badge scaling along. Developers: `FloatingFrames:SetAppearance(frameID, key, value)` / `GetAppearance(frameID, key)`. Floating display settings are now two pages: Floating · Content (frames and items) and Floating · Appearance, where you pick Global defaults or a frame (including the Action Center) and every appearance and display-condition control is shown directly; settings that follow the global default are dimmed but editable, changed ones get a Reset button. Each frame links to its appearance, and the collapsed icon's right-click menu adds Appearance.... The collapsed icon can be chosen from the icon list or by ID, with a live preview at the chosen size; feed frames such as the Action Center default to their addon's own icon, drawn uncropped. Developers: `floating-settings:1` (`Core.FloatingSettings:BuildAppearanceEditor`, `OpenAppearance`, `FF:OpenAppearanceSettings`, `FF:ResolveCollapsedIcon`). The collapsed icon tooltip is regrouped: no title line, small muted section headers, other characters' names first in class colour with counts highlighted, attention markers, right-aligned values, at most 8 rows plus "N more", and one small footer line (the drag hint is dropped in combat). Expanded feed rows class-colour other characters too. Fixed blurry floating text: body text is now 16 (Theme body, was 12) at whole-number sizes, rows and frame positions snap to physical pixels, and the default outline is None (shadow kept).
+
 ## 0.16.7（无限服）· API15 — 2026-12-17
 
 - 补登坐骑图鉴的无限服目标可用性，修复其设置入口无法注册、坐骑提示不启动的问题。

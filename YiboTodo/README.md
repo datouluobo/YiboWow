@@ -1,6 +1,6 @@
 # YiboTodo — 账号待办
 
-当前 MoP 源码版本为 **1.4.0**，需要 **YiboCore API14** 和所需能力。暗月及节日使用 Core 日历查询，周期和历史完成记录继续由 Todo 管理。[更新日志](CHANGELOG.md)
+当前 MoP 源码版本为 **1.5.0**，需要 **YiboCore API14** 和所需能力。暗月及节日使用 Core 日历查询，周期和历史完成记录继续由 Todo 管理。[更新日志](CHANGELOG.md)
 
 > 文档状态更新（2026-10-16）：现有功能已实机验收收口；任务文本与相关原文识别的完整英文适配见DEV-001。当前源码版本与发行证据见[状态总览](../Docs/仓库当前状态总览.md)，后续任务见[延期清单](../Docs/后续开发任务清单.md)。下文旧版本的开发／待验收描述按其原日期理解；当前版本渠道状态没有明确证据时保留待核对。
 
@@ -20,6 +20,23 @@
 ## 可选行动中心集成
 
 Todo 通过 Core Provider 输出来源任务，供兼容版本的 YiboTaskHub 读取。行动中心目标增强仍独立检查 API v12 与 `business-item-actions:1`；Todo 当前基础功能要求 API14。集成状态、能力版本与验收范围见 [更新日志](CHANGELOG.md)及 [行动中心 Todo 接入记录](../Docs/行动中心-Todo全量接入.md)。
+
+### 行动中心机会来源（2026-12-18，1.5.0 工作树，未发布）
+
+新版行动中心（YiboTaskHub 1.0）读取 `action.opportunities` v1.0 来源 `YiboTodo:opportunities`（`Opportunities.lua`），需要 Core API16 与 `business-providers:1`，较旧 Core 下静默不注册。
+
+| 关注类型 | 内容 | 范围与优先级 |
+| --- | --- | --- |
+| `YiboTodo:todo-current` | 当前角色未完成的日常、周常、特殊活动（诺米、农场并入此类），每项一条，`baseKey = "todo:<项目 ID>"` | 当前角色；3 小时内重置为 1 并带 `expiresAt`（重置时间），否则 2 |
+| `YiboTodo:cooldown-ready` | 就绪的专业冷却（含按重置推算的「预计可用」） | 当前角色每个冷却一条，优先级 1；其他角色每个角色一条，明细列出冷却，优先级 2 |
+| `YiboTodo:todo-others` | 其他角色重置前未完成的项目，每个角色一条，明细最多 6 行 | 其他角色；24 小时内有项目重置为 2，否则 3 |
+
+- 每类每次最多 3 条；只读账号页同一份缓存快照，遵守监控设置、Core 隐藏角色与 Todo 等级筛选。
+- 未知不算未完成：状态未知、来源未观察到该角色、从未在任务日志出现过的日常（旧世日常、半山烹饪）、未观察到的角色特殊日常、从未领取过的布林顿，均不产生提醒。
+- 触发 `login`、`reset`；Todo 记录变化后结果确有改变才 `NotifyChanged`，到达优先级边界时再通知一次。不声明 `bags`、`zone`：没有任何投影依赖背包或所在区域。
+- `openSource` 打开 Todo 页面并定位到该角色行与项目列。
+- 旧 `action.todo` v1 三个来源（`YiboTodo:profession-cooldown`、`YiboTodo:nomi`、`YiboTodo:activities`）保持注册，TaskHub 1.0 已不读取，但 `ActionIntegrationSpec` 与 `GoalTargets`（`action.targets`）仍依赖其投影。
+- 离线验证：`lua YiboTodo/Tests/OpportunitiesSpec.lua`（真实 Core Mists、Todo TOC 与 TaskHub 1.0）；实机待验。
 
 ## 状态与发布
 

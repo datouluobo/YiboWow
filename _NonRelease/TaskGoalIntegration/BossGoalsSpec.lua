@@ -1,115 +1,16 @@
--- Run from workspace root with Lua 5.1. Actual Core contracts and Todo model;
--- the game directory/profession domain and frame geometry are controlled inputs.
-local clock, hour, minute, checks = 100000, 6, 59, 0
-GetServerTime = function() return clock end
-time, date = GetServerTime, os.date
-GetGameTime = function() return hour, minute end
-STANDARD_TEXT_FONT = "font"
-SlashCmdList = {}
-local function Frame(parent)
-    local frame = { parent = parent, width = 1040, height = 420, scripts = {}, shown = true }
-    function frame:SetSize(w, h) self.width, self.height = w, h end
-    function frame:SetWidth(w) self.width = w end
-    function frame:SetHeight(h) self.height = h end
-    function frame:GetWidth() return self.width end
-    function frame:GetHeight() return self.height end
-    function frame:GetParent() return self.parent end
-    function frame:SetPoint(...) self.point = { ... } end
-    function frame:SetScript(event, callback) self.scripts[event] = callback end
-    function frame:GetScript(event) return self.scripts[event] end
-    function frame:HookScript(event, callback) local old = self.scripts[event]; self.scripts[event] = function(...) if old then old(...) end; callback(...) end end
-    function frame:SetText(text) self.text = text end
-    -- FontString metric used by wrapped hints: one line of the theme body font.
-    function frame:GetStringHeight() return (self.text and self.text ~= "") and YiboCore.UITheme.Font.body or 0 end
-    function frame:SetShown(shown) self.shown = shown end
-    function frame:Show() self.shown = true end
-    function frame:Hide() self.shown = false end
-    function frame:SetEnabled(enabled) self.enabled = enabled end
-    function frame:SetBackdrop(value) self.backdrop = value end
-    function frame:CreateFontString() return Frame(self) end
-    function frame:CreateTexture() return Frame(self) end
-    return setmetatable(frame, { __index = function(_, key)
-        if key:match("^[A-Z]") then return function() end end
-    end })
-end
-CreateFrame = function(_, _, parent) return Frame(parent) end
--- Core Theme:MeasureText creates its measuring FontString on UIParent.
-UIParent = UIParent or Frame()
-local function Equal(a, b, label)
-    checks = checks + 1
-    assert(a == b, (label or "value") .. ": " .. tostring(a) .. " ~= " .. tostring(b))
-end
-dofile("YiboCore/Bootstrap.lua")
-dofile("YiboCore/Util/Defaults.lua")
-dofile("YiboCore/Runtime/Capabilities.lua")
-dofile("YiboCore/_NonRelease/Tests/LoadLocale.lua")
-dofile("YiboTaskHub/Locales/zh.lua")
-dofile("YiboTaskHub/Locales/en.lua")
-dofile("YiboCore/Runtime/Events.lua")
-dofile("YiboCore/Runtime/Registry.lua")
-dofile("YiboCore/Runtime/Contracts.lua")
-dofile("YiboCore/UI/Theme.lua")
-InCombatLockdown = InCombatLockdown or function() return false end
-dofile("_NonRelease/CoreIdentityDomainsR1/LoadClient.lua")
-dofile("YiboCore/Runtime/ItemResolver.lua")
-local Core = YiboCore
-Core.IsInitialized = function() return true end
-local notices = 0
-Core.Print = function() end
-local characters = { { id = "C", name = "星河", realm = "测试" }, { id = "D", name = "暮光", realm = "测试" },
-    { id = "F", name = "云帆", realm = "测试" }, { id = "U", name = "未知", realm = "测试" } }
-local currentID = "C"
-Core.Characters = {
-    GetAll = function() return Core.Defaults:Copy(characters) end,
-    GetCurrent = function() for _, c in ipairs(characters) do if c.id == currentID then return Core.Defaults:Copy(c) end end end,
-    Get = function(_, id) for _, c in ipairs(characters) do if c.id == id then return Core.Defaults:Copy(c) end end end,
-    FormatName = function(_, c) return c and c.name end,
-}
-local domains = {
-    C = { state = "known", data = { primaryProfessions = { { id = 197, skillLevel = 600, name = "裁缝" } } } },
-    D = { state = "known", data = { primaryProfessions = { { id = 197, skillLevel = 600, name = "裁缝" } } } },
-    F = { state = "known", data = { primaryProfessions = { { id = 171, skillLevel = 600, name = "炼金" } } } },
-}
-Core.DataDomains = { Get = function(_, id) return Core.Defaults:Copy(domains[id]) end }
-local pages, entries, refreshes = {}, {}, 0
-Core.AccountView = {
-    SetPageScope = function() end,
-    RegisterPage = function(_, _, page) pages[page.id] = page; return page end,
-    NotifyPageChanged = function() refreshes = refreshes + 1 end,
-    ShowPage = function(_, id) Core.lastPage = id end,
-    GetVisibleCharacters = function() return Core.Defaults:Copy(characters) end,
-}
-Core.Entry = { RegisterBusinessEntry = function(_, _, definition) entries[definition.id] = definition; return definition end }
-Core.Capabilities:Register("account-view", 2)
-Core.Capabilities:Register("character-name-format", 1)
-Core.Capabilities:Register("character-identity", 1)
-Core.Capabilities:Register("account-character-admission", 1)
-Core.Capabilities:Register("account-surface-budget", 1)
-
-
-local timers = {}
-C_Timer = { After = function(delay, fn) timers[#timers+1] = { delay = delay, fn = fn } end }
-Core.Database = { db = { settings = {} }, GetDB = function(self) return self.db end }
-dofile("YiboCore/UI/BusinessItemActions.lua")
-assert(loadfile("YiboTaskHub/Namespace.lua"))("YiboTaskHub", {})
-local Hub = YiboTaskHub
-for _, name in ipairs({ "Database", "Common/Goals", "BossTargets", "Snapshot", "Contracts", "GoalContracts" }) do dofile("YiboTaskHub/" .. name .. ".lua") end
-Hub.Core = Core
-assert(Core:RegisterAddon(Hub.NAME, { version = "test", requiredAPI = 12 }))
-assert(Core:RegisterAddon("Spec", { version = "test", requiredAPI = 12 }))
-Hub.GoalEditor = { Locate = function(_, id) Hub.located = id; return true end, Configure = function(_, intent) Hub.configuring = intent; return true end }
-assert(Hub.Database:Initialize()); assert(Hub.Goals:Initialize()); Hub.Contracts:Initialize()
-
-
-local now = clock
-local characters = { { id = "A", name = "星河", realm = "甲", level = 90 }, { id = "B", name = "星河", realm = "乙", level = 90 },
+-- AltoBoss boss needs against the TaskHub 1.0 needs store (Mists).
+-- Real AltoBoss catalog / PlannedTargets / GoalTargets (action.targets) with
+-- controlled Encounter Journal, saved-instance and quest-flag inputs; real
+-- TaskHub Needs and the task.boss-targets v1 projection that AltoBoss reads
+-- back for its automatic display.
+-- Run from workspace root with Lua 5.1: lua _NonRelease/TaskGoalIntegration/BossGoalsSpec.lua
+local F = dofile("_NonRelease/TaskGoalIntegration/Fixture.lua")
+local Core, Hub, Needs, Actions, Menu, Equal = F.Core, F.Hub, F.Needs, F.Actions, F.Menu, F.Equal
+local now = F.clock
+F.characters = { { id = "A", name = "星河", realm = "甲", level = 90 }, { id = "B", name = "星河", realm = "乙", level = 90 },
     { id = "C", name = "暮光", realm = "甲", level = 90 }, { id = "D", name = "新角色", realm = "甲", level = 20 } }
-Core.Characters.GetAll = function() return Core.Defaults:Copy(characters) end
-Core.Characters.Get = function(_, id) for _, c in ipairs(characters) do if c.id == id then return Core.Defaults:Copy(c) end end end
-Core.Characters.GetCurrent = function() return Core.Characters:Get("A") end
+F.currentID = "A"
 Core.Characters.ResolveLegacyKey = function(_, key) return ({ ["星河-甲"] = "A", ["星河-乙"] = "B", ["暮光-甲"] = "C", ["新角色-甲"] = "D" })[key] end
-
-local Targets = Hub.BossTargets; assert(Targets:Initialize())
 local weekly = now + 5000
 local daily = now + 3000
 C_DateAndTime = { GetSecondsUntilWeeklyReset = function() return weekly - now end }
@@ -151,7 +52,7 @@ YAB = {
     GetAllBossList = function() return { { key = "galleon", name = "炮舰" }, { key = "sha_of_anger", name = "怒之煞" },
         { key = "ordos", name = "斡耳朵斯" }, { key = "celestials", name = "四天神" }, { key = "nalak", name = "纳拉克" }, { key = "oondasta", name = "乌达斯塔" } } end,
     GetBossList = function() return { { key = "sha_of_anger", name = "怒之煞" } } end,
-    GetAccountCharacterKeys = function(context)
+    GetAccountCharacterKeys = function()
         local keys = {}; for key in pairs(YiboAltoBossDB.knownChars) do keys[#keys + 1] = key end; return keys
     end,
 }
@@ -173,53 +74,104 @@ dofile("YiboAltoBoss/Mists/RaidProgress.lua")
 dofile("YiboAltoBoss/Mists/RaidEvents.lua")
 dofile("YiboAltoBoss/Mists/GoalTargets.lua")
 dofile("YiboAltoBoss/Mists/TargetProjection.lua")
-assert(Core:RegisterAddon("YiboAltoBoss", { requiredAPI = 13 }))
-local Plans = YAB.PlannedTargets
+F.Register("YiboAltoBoss", 13)
+local Plans, Source = YAB.PlannedTargets, YAB.GoalTargets
 local originalAPI = Core.API_VERSION
 Core.API_VERSION = 10; Equal(Plans:Initialize(), nil, "low API stops optional integration"); Core.API_VERSION = originalAPI
 assert(Plans:Initialize())
+F.FlushTimers()
+Equal(Source.ref ~= nil, true, "AltoBoss registers its action.targets source")
+Equal(#Needs:List(), 0, "source registration does not create needs")
 
-local catalog = assert(Targets:Catalog())
-local function Boss() return { catalogID = "world:galleon", scope = "all", active = true } end
-local function Dungeon(encounters, difficulty) return { catalogID = "journal:123", difficultyID = difficulty or 3, scope = "boss", encounterIDs = encounters or { 901 }, active = true } end
-Equal(Hub.Snapshot:Build(characters).uniqueCount, 0, "source registration does not create goals")
-assert(Targets:Put("A", Boss())); assert(Targets:Put("A", Dungeon({901,901})))
-Equal(#Hub.Goals:List(), 2, "old editor writes the shared library")
-Equal(Targets:Put("A", Dungeon({10001})), nil, "reject journal ID as encounter ID")
-Equal(Targets:Put("A", Dungeon({901},1)), nil, "reject untrackable difficulty")
-Plans:Observe(); Hub.Contracts:Invalidate()
-Equal(Hub.Snapshot:Build(characters).byCharacter.A[1].task.readiness, "actionable")
-local copy = assert(Targets:PreviewCopy("A", {"B"})); assert(Targets:ApplyCopy(copy))
-Equal(#Targets:List("B"),2); Equal(#Hub.Goals:List(),4)
-local reverse = assert(Targets:PreviewCopy("B", {"A"})); assert(Targets:ApplyCopy(reverse))
-Equal(#Hub.Goals:List(),4,"reverse copy dedup")
-Equal(#Plans:Configuration({"A","B"}).targets.A,2,"public automatic display reads same goals")
-local entry=Targets:List("A")[1]; assert(Targets:Edit("A",entry.id,false))
-Equal(Hub.Goals:List()[1].state,"paused","legacy pause updates shared record")
-assert(Targets:Edit("A",entry.id,true)); Hub.Snapshot:Build(characters)
+local function Boss() return { catalogID = "world:galleon", scope = "all" } end
+local function Dungeon(encounters, difficulty) return { catalogID = "journal:123", difficultyID = difficulty or 3, scope = "boss", encounterIDs = encounters or { 901 } } end
+local function Intent(id, conditions, policy)
+    return { providerID = Source.PROVIDER, objectID = conditions.catalogID, targetType = "boss", scope = { mode = "character", characterID = id },
+        conditions = conditions, repeatPolicy = policy or "recurring" }
+end
+-- Add through the real cell binding and the Core menu.
+assert(Actions:SetOptions({ mode = "middle" }))
+local cell, clicks = CreateFrame("Button"), 0
+Source:Bind(cell, "星河-甲", Boss(), function() clicks = clicks + 1 end)
+cell.scripts.OnClick(cell, "MiddleButton")
+Equal(Menu:IsShown(), true, "boss cell gesture opens the item menu")
+Equal(#Needs:List(), 0, "gesture alone adds nothing")
+F.MenuClick(F.ADD)
+local galleon = assert(Needs:Lookup(Intent("A", Boss())), "menu adds the world boss need")
+Equal(Needs:Get(galleon.id).intent.targetType, "boss", "boss need normalized by AltoBoss")
+Equal(clicks, 0, "adding preserves the original cell action")
+cell.scripts.OnClick(cell, "MiddleButton")
+Equal(#Needs:List(), 1, "second gesture keeps the need")
+F.MenuClick(F.VIEW); Equal(F.located, galleon.id, "added boss offers view / Locate")
+cell.scripts.OnClick(cell, "LeftButton"); Equal(clicks, 1, "plain left keeps the original mark operation")
+F.FlushTimers()
+Equal(cell.yiboGoalMarkerH.shown, true, "LookupItems marks the boss cell")
+Actions:Unbind(cell)
+-- Dungeon need: duplicate encounter IDs collapse; invalid input is refused.
+local dungeon = assert(Needs:Add(Intent("A", Dungeon({ 901, 901 }))))
+Equal(#Needs:Get(dungeon.id).intent.conditions.encounterIDs, 1, "duplicate encounter IDs collapse")
+Equal(Needs:Add(Intent("A", Dungeon({ 901 }))).existing, true, "normalized duplicate dungeon need")
+local journal = Needs:Add(Intent("A", Dungeon({ 10001 })))
+Equal(journal.needsConfiguration, true, "journal ID as encounter ID needs configuration")
+local difficulty = Needs:Add(Intent("A", Dungeon({ 901 }, 1)))
+Equal(difficulty.needsConfiguration, true, "untrackable difficulty needs configuration")
+Equal(#Needs:List(), 2, "refused intents store nothing")
+-- One-click add: an instance cell without a difficulty gets the source
+-- default (first trackable difficulty); a menu add needs no form.
+local instanceDefault = Needs:Add(Intent("A", { catalogID = "journal:123", scope = "all" }))
+Equal(instanceDefault.needsConfiguration, nil, "instance without difficulty is added with the default difficulty")
+Equal(Needs:Get(instanceDefault.id).intent.conditions.difficultyID, 3, "default difficulty = first trackable")
+assert(Needs:Remove(instanceDefault.id))
+local spec = Source:Normalize({ intent = Intent("A", { catalogID = "journal:123", scope = "all" }) })
+for _, field in ipairs(spec.fields) do
+    if field.id == "difficultyID" or field.id == "scope" or field.id == "repeatPolicy" then Equal(field.default ~= nil, true, "boss field " .. field.id .. " has a default") end
+end
+F.configuring = nil
+Needs:Configure(Intent("A", { catalogID = "journal:123", scope = "all" }))
+Equal(F.configuring and F.configuring.objectID, "journal:123", "Configure forwards the boss intent")
+-- Evaluation.
+Plans:Observe()
+Equal(F.Task(galleon.id).readiness, "actionable", "world boss evaluates actionable")
+Equal(F.Task(dungeon.id).temporal.kind, "weekly", "raid instance need uses the weekly cycle")
+-- task.boss-targets: AltoBoss automatic display reads the same needs.
+assert(Needs:Add(Intent("B", Boss()))); assert(Needs:Add(Intent("B", Dungeon({ 901 }))))
+Equal(#Needs:List(), 4)
+local config = Plans:Configuration({ "A", "B" })
+Equal(config ~= nil and #config.targets.A, 2, "public automatic display reads the same needs")
+Equal(#config.targets.B, 2)
+Equal(Plans:IsPlanned("星河-甲", "galleon"), true, "planned boss marked for its character")
+Equal(Plans:IsPlanned("暮光-甲", "galleon"), false, "unplanned character does not inherit another character's need")
+assert(Needs:Pause(galleon.id))
+local paused = false
+for _, target in ipairs(Plans:Configuration({ "A" }).targets.A) do if target.id == galleon.id then paused = target.active == false end end
+Equal(paused, true, "pause updates the shared projection")
+Equal(Plans:IsPlanned("星河-甲", "galleon"), false, "paused need is not planned")
+assert(Needs:Resume(galleon.id))
+-- Source observation notifies Needs; recurring completion keeps the need.
 local targetChanges = 0
 Core.Events:Register("BUSINESS_CONTRACT_CHANGED", "goal-sync-spec", function(_, descriptor)
-    if descriptor.name == "action.targets" and descriptor.providerID == "YiboAltoBoss:targets" then targetChanges = targetChanges + 1 end
+    if descriptor.name == "action.targets" and descriptor.providerID == Source.PROVIDER then targetChanges = targetChanges + 1 end
 end)
-flags[32098]=true; Plans:Observe()
-local pendingTimers = timers; timers = {}
-for _, timer in ipairs(pendingTimers) do if timer.delay == 0 then timer.fn() end end
-Equal(targetChanges > 0,true,"Boss observation notifies exact-goal source")
-Hub.Snapshot:Build(characters)
-local history=0; for _,g in ipairs(Hub.Goals:List()) do if g.intent.scope.characterID=="A" and g.intent.conditions.catalogID=="world:galleon" then history=#g.history end end
-Equal(history,1,"source completion recorded")
-dofile("YiboTaskHub/Common/GoalEditor.lua")
-local management = CreateFrame("Frame"); Hub.GoalEditor.Create(management); Hub.GoalEditor.Refresh(management,{characters=characters})
-local cycleCompleted = false
-for _, row in ipairs(management.rows) do if row.goal and row.goal.intent.scope.characterID == "A"
-    and row.goal.intent.conditions.catalogID == "world:galleon" then cycleCompleted = row.detail.text:find(Core.Locale:Get("YiboTaskHub", "TEXT.COMPLETED_THIS_CYCLE.A1A9A4"),1,true) ~= nil end end
-Equal(cycleCompleted,true,"management explains why completed Boss is absent from work list")
-Equal(Plans:IsPlanned("暮光-甲","galleon"),false,"unplanned role does not inherit another role's goal")
-local first=Hub.Goals:List()[1]; local preview=assert(Hub.Goals:PreviewCopy({first.id},{"C"})); assert(Hub.Goals:ApplyCopy(preview.token))
-Equal(#Targets:List("C"),1,"generic copy visible to original editor")
-assert(Hub.Goals:Add({providerID="YiboAltoBoss:targets",scope={mode="character",characterID="D"},conditions=Boss(),repeatPolicy="once"}))
-assert(Targets:Put("D",Boss()))
-Equal(#Targets:List("D"),2,"legacy editor keeps once and recurring goals separate")
-Plans:Shutdown();Equal(Core.Contracts:List("action.targets",{major=1})[1],nil,"source unregister cleanup")
-Equal(#Hub.Goals:List(),7,"source removal retains goals")
-print("BossGoalsSpec: " .. checks .. " checks passed")
+Needs:Evaluate()
+flags[32098] = true; Plans:Observe(); F.FlushTimers()
+Equal(targetChanges > 0, true, "boss observation notifies the action.targets source")
+Equal(Needs.cache[Source.PROVIDER], nil, "notification invalidates the Needs cache")
+local task = F.Task(galleon.id)
+Equal(task.state, "completed", "source completion evaluated")
+Equal(task.temporal.cycleKey ~= nil, true, "completion bound to the weekly cycle")
+Equal(Needs:Get(galleon.id).state, "active", "recurring boss need stays active")
+-- once and recurring for the same boss are separate needs.
+local once = assert(Needs:Add(Intent("D", Boss(), "once")))
+local recurringD = assert(Needs:Add(Intent("D", Boss(), "recurring")))
+Equal(once.id ~= recurringD.id, true, "once and recurring boss needs stay separate")
+Equal(Needs:Get(once.id).intent.repeatPolicy, "once")
+-- Removing the source keeps the player's needs.
+local count = #Needs:List()
+Plans:Shutdown()
+Equal(Core.Contracts:List("action.targets", { major = 1 })[1], nil, "source unregister cleanup")
+Equal(#Needs:List(), count, "source removal retains needs")
+local _, evaluation = F.Task(galleon.id, Source.PROVIDER)
+Equal(evaluation.unavailable, true, "missing source leaves the need unverified")
+assert(Plans:Initialize()); F.FlushTimers()
+Equal(F.Task(galleon.id, Source.PROVIDER) ~= nil, true, "late source resumes evaluation")
+F.Done("BossGoalsSpec")

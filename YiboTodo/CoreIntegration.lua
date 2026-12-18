@@ -108,7 +108,28 @@ function Integration:Initialize()
         local ok, actionErr = Addon.ActionContracts:Initialize()
         if not ok then Addon:Print(actionErr) end
     end
+    -- Optional action hub source (Core API16 + business-providers:1); an
+    -- older Core silently leaves it out.
+    if Addon.Opportunities then Addon.Opportunities:Initialize() end
     self.initialized = true; return true
 end
 
 function Addon:OpenAccountPage() if self.Core and self.Core.AccountView then self.Core.AccountView:Toggle("todo") end end
+
+-- Opens the Todo page on one character row and the column of one item
+-- (action hub "openSource").  A realm scope that would hide the character
+-- switches to that character's realm.  The focus is applied once by the
+-- next main-page render.  Returns false when the page cannot open (combat).
+function Addon:FocusTodoPage(characterID, itemID, groupID)
+    local view = self.Core and self.Core.AccountView
+    if not view then return false end
+    local character = characterID and self.Core.Characters:Get(characterID, { identityOnly = true })
+    local scope = type(view.GetPageScope) == "function" and view:GetPageScope("todo") or nil
+    if character and character.realm and scope and scope ~= "all" and scope ~= "realm:" .. character.realm
+        and type(view.SetPageScope) == "function" then
+        if not view:SetPageScope("todo", "realm:" .. character.realm) then view:SetPageScope("todo", "all") end
+    end
+    self.pendingFocus = { characterID = characterID, itemID = itemID, groupID = groupID }
+    if view:Toggle("todo") == false then self.pendingFocus = nil; return false end
+    return true
+end

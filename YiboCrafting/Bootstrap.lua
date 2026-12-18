@@ -101,6 +101,8 @@ function Addon:Initialize()
     end)
     self.initialized = true
     self.MerchantRecipeDisplay:Install()
+    -- Action Center source; optional (needs Core API16 + business-providers:1).
+    if self.Opportunities then self.Opportunities:Register() end
     return true
 end
 

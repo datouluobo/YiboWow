@@ -84,6 +84,9 @@ function Database:Prepare(staged)
         return false, errorMessage
     end
     Core.Defaults:Apply(candidate, DEFAULTS)
+    -- Schema 13 tables: drop malformed entries on every load, keep valid ones.
+    Core.Migrations.NormalizeFloatingDisplay(candidate.settings)
+    Core.Migrations.NormalizeNPCLocations(candidate)
     candidate.clientScope = { target = target.id, projectID = target.projectID, rulesetState = target.rulesetState }
     self._prepared = { name = name, original = saved }
     self.db, Core.db = candidate, candidate

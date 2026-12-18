@@ -52,4 +52,19 @@ Check(Core.CharacterCleanup:RegisterOwner("Fixture",owner), "cold start register
 Check(#callbacks==4, "all pending records replayed")
 for i=2,#callbacks do Check(callbacks[i].context.replay==true, "replay context") end
 Check(Core.CharacterCleanup:IsLegacyImportBlocked("Fixture",nil,"A"), "deleted identity remains blocked")
+-- Floating display (C15): absent module -> zero; present -> counted in the
+-- impact and removed on delete (full behaviour in FloatingReadingsSpec).
+db.characters.byID.D={id="D",name="D",realm="Realm"}
+Check(Core.CharacterCleanup:GetImpact("D").floatingItems==0, "no floating runtime: zero floating items")
+local removedFor
+Core.FloatingReadings={CountCharacterRefs=function(_,id) return id=="D" and 3 or 0 end,
+    RemoveCharacterRefs=function(_,id) removedFor=id; return 3 end}
+Check(Core.CharacterCleanup:GetImpact("D").floatingItems==3, "impact counts floating items")
+local floatingResult=assert(Core.CharacterCleanup:Delete("D"))
+Check(removedFor=="D" and floatingResult.floatingItemsRemoved==3, "delete removes floating items")
+db.characters.byID.E={id="E",name="E",realm="Realm"}
+Core.FloatingReadings.RemoveCharacterRefs=function() error("floating boom") end
+floatingResult=assert(Core.CharacterCleanup:Delete("E"))
+Check(floatingResult.floatingItemsRemoved==0 and not db.characters.byID.E, "floating failure does not block deletion")
+Core.FloatingReadings=nil
 print("CharacterCleanupV2Spec passed: " .. checks .. " checks")

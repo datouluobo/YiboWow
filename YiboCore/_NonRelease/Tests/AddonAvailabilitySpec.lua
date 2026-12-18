@@ -25,9 +25,11 @@ end
 for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     local env, core, event, flush = Boot(target, nil, nil, Configure)
     event("ADDON_LOADED"); event("PLAYER_LOGIN"); event("PLAYER_ENTERING_WORLD"); flush()
-    Check(core:HasCapability("addon-availability", 1) and core:HasCapability("business-item-actions", 4), target .. ": capabilities")
+    Check(core:HasCapability("addon-availability", 1) and core:HasCapability("business-item-actions", 5), target .. ": capabilities")
     local actions, addons = core.BusinessItemActions, core.Addons
-    local title = core:Text("CORE.ADD_TO_ACTION_CENTER")
+    -- business-item-actions:5: the settings block is "项目操作" and appears
+    -- while any item operation (Action Center or pin) is available.
+    local title = core:Text("ITEM_ACTIONS.SETTINGS_HEADING")
 
     -- 1. No Action Center: every Action Center surface is hidden.
     Check(not addons:IsFeatureAvailable("action-center") and not actions:IsAvailable(), target .. ": unavailable without a provider")
@@ -75,9 +77,43 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     Check(not SettingsHeadings(core):find(title, 1, true), target .. ": settings block removed after unregister")
 
     -- 4. Incompatible major version counts as unavailable.
-    core.Contracts:Register("FixtureHub", { kind = "service", name = "action.demands", providerID = "FixtureHub:demands",
+    local badRef = core.Contracts:Register("FixtureHub", { kind = "service", name = "action.demands", providerID = "FixtureHub:demands",
         version = { major = 2, minor = 0 }, methods = { Add = function() end } })
     Check(not actions:IsAvailable(), target .. ": incompatible contract version is unavailable")
+    core.Contracts:Unregister("FixtureHub", badRef)
+
+    -- 4b. Per-operation availability (business-item-actions:5): no Action
+    -- Center, but a display.readings provider makes `pin` available, so the
+    -- same binding (with a pin payload) still opens a menu with only `pin`.
+    local Menu = core.ItemActionsMenu
+    local pinRef = { providerID = "FixtureSource:readings", itemType = "thing", objectID = 7, scope = { kind = "account", key = "account" } }
+    local pinControl = env.CreateFrame("Button", nil, env.UIParent)
+    pinControl:Show()
+    Check(actions:Bind(pinControl, { owner = "FixtureSource", GetIntent = function() return intent end,
+        payloads = { pin = function() return pinRef end } }), target .. ": bind with pin payload")
+    actions:SetOptions({ mode = "middle" })
+    Check(actions:Handle(pinControl, "MiddleButton") == false and not Menu:IsShown(), target .. ": pin without a provider is unavailable")
+    local readingsRef = core.Contracts:Register("FixtureSource", { kind = "provider", name = "display.readings", providerID = "FixtureSource:readings",
+        version = { major = 1, minor = 0 }, methods = {
+            Read = function(request) local list = {}; for i = 1, #request.refs do list[i] = { status = "ok", kind = "count", value = 1 } end; return { readings = list } end,
+            Describe = function(request) local list = {}; for i = 1, #request.refs do list[i] = { title = "Thing" } end; return { items = list } end,
+            Search = function() return { rows = {} } end } })
+    Check(readingsRef ~= nil and not addons:IsFeatureAvailable("action-center"), target .. ": readings provider, no Action Center")
+    Check(actions:IsAvailable() and actions:IsAvailable(pinControl) and not actions:IsAvailable(control), target .. ": availability is per operation and per binding")
+    Check(actions:Matches("MiddleButton") and actions:Handle(pinControl, "MiddleButton") == true and Menu:IsShown(), target .. ": gesture opens the menu with only pin")
+    local rows = Menu:GetRows(1)
+    local texts = {}
+    for _, row in ipairs(rows) do texts[#texts + 1] = row.text or "-" end
+    local joined = table.concat(texts, "|")
+    Check(joined:find(core:Text("ITEM_ACTIONS.PIN"), 1, true) and not joined:find(core:Text("ITEM_ACTIONS.ADD_TO_ACTION_CENTER"), 1, true), target .. ": menu lists pin only: " .. joined)
+    Menu:Hide()
+    Check(actions:Handle(control, "MiddleButton") == false, target .. ": intent-only binding still passes the click through")
+    Check(#actions:TooltipLines({ { kind = "text", text = "Item" } }, pinControl) == 2, target .. ": pin-only binding gains the gesture line")
+    core.AccountView:ShowSettings("core"); flush()
+    Check(SettingsHeadings(core):find(title, 1, true), target .. ": 项目操作 settings block shown for pin alone")
+    core.Contracts:Unregister("FixtureSource", readingsRef); flush()
+    Check(not actions:IsAvailable() and actions:Handle(pinControl, "MiddleButton") == false, target .. ": pin unavailable after unregister")
+    actions:Unbind(pinControl)
 
     -- 5. Help: cards only for addons available on this target.
     core.AccountView:ShowPage("help"); flush()

@@ -506,8 +506,35 @@ local function ConfigureScroll(frame, top, tableWidth, contentHeight, inset)
     scroll:RefreshScrollbar()
 end
 
+-- Column identity of a monitoring group (column.group, or the fixed keys of
+-- the profession, farm and Nomi columns).
+local FIXED_COLUMN_GROUP = { professionProjects = "profession-cooldown", farmProjects = "farm", nomiProjects = "nomi" }
+function Page.ColumnGroup(column)
+    return column and (column.group or FIXED_COLUMN_GROUP[column.key]) or nil
+end
+
+-- Switches the column pager to the page that shows the focused group.
+function Page.FocusColumnPage(groupID, shown, pageInfo, recompute)
+    local function Has(list) for _, column in ipairs(list) do if Page.ColumnGroup(column) == groupID then return true end end end
+    if not groupID or Has(shown) or not pageInfo or (pageInfo.pages or 1) <= 1 then return shown, pageInfo end
+    local pages = Addon.Core.AccountView:GetSettings().columnPages
+    pages.todo = pages.todo or {}
+    local original = pages.todo.projects
+    for index = 1, pageInfo.pages do
+        pages.todo.projects = index
+        local visible, info = recompute()
+        if Has(visible) then return visible, info end
+    end
+    pages.todo.projects = original
+    return recompute()
+end
+
 function Page.Refresh(frame, context)
     local snapshot, count = Addon.Snapshot:Build(), 0
+    -- Action hub openSource: applied once by the next main-page render.
+    local focus = not context.preview and Addon.pendingFocus or nil
+    if focus then Addon.pendingFocus = nil end
+    local focusedRow
     -- The diagnostic concerns only the actual character's secure button.
     -- Clear the prior frame's record before rebuilding pooled icon controls.
     Addon.nomiActionDiagnostic = nil
@@ -530,8 +557,13 @@ function Page.Refresh(frame, context)
         if tableWidth > budget and not context.columnPagerInFooter then
             budget = view:GetScrollSurfaceWidth(context, frame, bodyHeight, fixedHeight + Theme.Size.standard) - edges
         end
-        projects, pageInfo = view:GetColumnPageByWidth("todo", "projects", projects, budget, characterWidth,
-            function(column) return column.width + COLUMN_GAP end)
+        local allProjects = projects
+        local function PageProjects()
+            return view:GetColumnPageByWidth("todo", "projects", allProjects, budget, characterWidth,
+                function(column) return column.width + COLUMN_GAP end)
+        end
+        projects, pageInfo = PageProjects()
+        if focus then projects, pageInfo = Page.FocusColumnPage(focus.groupID, projects, pageInfo, PageProjects) end
         local spare, extraIcons = budget - characterWidth, 0
         for _, column in ipairs(projects) do
             spare = spare - column.width - COLUMN_GAP
@@ -614,6 +646,7 @@ function Page.Refresh(frame, context)
             end
             row.status:Hide()
             Release(row.cells or {}, #projects + 1)
+            if focus and character.id == focus.characterID then focusedRow = { index = count, y = y } end
             row:Show()
             y = y + ROW_HEIGHT + ROW_GAP
         end
@@ -623,6 +656,14 @@ function Page.Refresh(frame, context)
     if count == 0 then Addon.Core.AccountView:UpdateColumnPager(frame, "todo", "projects", nil, frame.pagerAnchor) end
     frame.scroll:SetShown(count > 0)
     if count > 0 then ConfigureScroll(frame, top, tableWidth, y, inset) end
+    if focus then
+        frame.focusedCharacterID = focusedRow and focus.characterID or nil
+        frame.focusedItemID = focusedRow and focus.itemID or nil
+        if focusedRow and frame.scroll.SetVerticalScroll then
+            local range = math.max(0, y - (frame.scroll:GetHeight() or 0))
+            frame.scroll:SetVerticalScroll(math.min(range, focusedRow.y))
+        end
+    end
     frame.emptyTitle:SetShown(count == 0); frame.empty:SetShown(count == 0)
     if count == 0 then
         frame.emptyTitle:ClearAllPoints(); frame.emptyTitle:SetPoint("TOPLEFT", 24, -26); frame.emptyTitle:SetText(Addon:T("PAGE.EMPTY_TITLE"))

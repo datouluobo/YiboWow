@@ -25,19 +25,6 @@ assert(todo.Database:PruneProviderHistory(provider,now)==0 and provider.days.new
 now=now+3600;todo.Database:GetProvider('C','daily-quest',false)
 assert(not provider.days.newOld,'normal provider access runs due maintenance')
 
-YiboTaskHub={Now=function() return now end,db={goals={revision=7,byID={}}}}
-dofile('YiboTaskHub/Common/Goals.lua')
-local hub=YiboTaskHub
-local boundary=now-90*86400
-local goal={state='active',lastCompletedCycle='cycle',intent={repeatPolicy='maintain'},history={
-    {at=boundary-1,state='completed'},{at=boundary,state='completed'},{at=now,state='reopened'},{state='unknown-date'}}}
-hub.db.goals.byID.x=goal
-hub.db.goals.byID.legacy={history='unrecognized-history'}
-hub.db.goals.byID.sparse={history={[1]={at=1},[3]={at=now}}}
-assert(hub.Goals:PruneHistory(now)==1 and #goal.history==3)
-assert(goal.history[1].at==boundary and goal.history[3].state=='unknown-date')
-assert(goal.state=='active' and goal.lastCompletedCycle=='cycle' and goal.intent.repeatPolicy=='maintain')
-assert(hub.db.goals.revision==8 and hub.Goals:PruneHistory(now)==0)
-assert(hub.db.goals.byID.legacy.history=='unrecognized-history','unrecognized history remains untouched')
-assert(hub.db.goals.byID.sparse.history[3].at==now,'sparse legacy arrays are not truncated')
-print('PASS: 90-day history bounds, exact cutoff, unknown dates, eligibility baseline, live maintenance throttling; goals/current evidence preserved')
+-- The TaskHub 0.x goal-history pruning half was removed with YiboTaskHub 1.0
+-- (needs keep no history; see YiboTaskHub/CHANGELOG.md 1.0.0).
+print('PASS: 90-day history bounds, exact cutoff, unknown dates, eligibility baseline, live maintenance throttling')

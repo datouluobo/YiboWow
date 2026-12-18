@@ -149,7 +149,7 @@ function Store:Commit(id, factions, stamp)
         end
     end
     snapshot.observedAt = stamp; self.db.characters[id] = snapshot
-    self.freshID, self.error = id, nil; Addon:NotifyChanged(); return true
+    self.freshID, self.error = id, nil; Addon:NotifyChanged(id); return true
 end
 function Store:Delete(character, context)
     local snapshot = self.db.characters[character.id]
@@ -160,12 +160,12 @@ function Store:Delete(character, context)
         for id, row in pairs(snapshot.factions) do
             if row.observedAt > context.deletedAt and row.observedAt <= now then kept[id] = row end
         end
-        if next(kept) then snapshot.factions = kept; Addon:NotifyChanged(); return true end
+        if next(kept) then snapshot.factions = kept; Addon:NotifyChanged(character.id); return true end
     end
     self.db.characters[character.id] = nil
     if character.id == Addon.Core.Characters:GetCurrentID() then
         Addon.Scanner:Cancel(); self.freshID, self.freshFactions, self.error = nil, nil, nil
         self.sessionID, self.sessionStart = nil, nil
     end
-    Addon:NotifyChanged(); return true
+    Addon:NotifyChanged(character.id); return true
 end

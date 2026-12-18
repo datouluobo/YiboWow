@@ -1,9 +1,14 @@
 param(
     [string]$Build = "5.5.4.68042",
-    [string]$OutputDirectory = (Join-Path $PSScriptRoot "..\YiboBuilds\Data")
+    [string]$OutputDirectory
 )
 
 $ErrorActionPreference = "Stop"
+# Windows PowerShell 5.1 leaves $PSScriptRoot empty inside param defaults; resolve here.
+if (-not $OutputDirectory) {
+    $scriptRoot = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
+    $OutputDirectory = Join-Path $scriptRoot "..\YiboBuilds\Data"
+}
 $OutputDirectory = [System.IO.Path]::GetFullPath($OutputDirectory)
 [System.IO.Directory]::CreateDirectory($OutputDirectory) | Out-Null
 

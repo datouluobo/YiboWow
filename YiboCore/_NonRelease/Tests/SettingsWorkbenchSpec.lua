@@ -15,7 +15,7 @@ local Boot = dofile("_NonRelease/CoreRetailR2/Harness.lua")
 local checks = 0
 local function Check(value, label) checks = checks + 1; if not value then error(label, 2) end end
 
-local CORE_PAGES = { "general", "window", "roster", "ordering", "entries", "fields", "bar" }
+local CORE_PAGES = { "general", "window", "roster", "ordering", "entries", "fields", "bar", "floating", "floatingAppearance" }
 local CLASSES = { "MAGE", "WARRIOR", "PRIEST", "HUNTER", "ROGUE", "DRUID" }
 
 local function Roster(target, count)
@@ -196,7 +196,7 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
         end
     end
 end
-print("PASS page matrix: 3 targets x 2 languages x 4 rosters x 2 widths x 7 pages")
+print("PASS page matrix: 3 targets x 2 languages x 4 rosters x 2 widths x 9 pages")
 
 ---------------------------------------------------------------------------
 -- 2. 角色
@@ -303,12 +303,12 @@ do
     assert(core:UnregisterSettingsPanel("fixture.only", "YiboFixtureA"))
     view:RefreshPage(); flush()
     Check(view.settingsTargetPageID == "general" and not view._pages.settings.lastError, "removed panel falls back to general")
-    -- Navigation: heading then the seven pages, business addons after.
+    -- Navigation: heading then the nine pages (悬浮框 · 内容 / 外观 after 信息条), business addons after.
     local order = {}
     for _, button in ipairs(view.frame.navButtons) do
         if button:IsShown() and button.settingsTargetID then order[#order + 1] = button.settingsTargetID end
     end
-    Check(order[1] == "general" and order[2] == "general" and order[8] == "bar" and order[9] == "fixture.a", "settings navigation order")
+    Check(order[1] == "general" and order[2] == "general" and order[8] == "bar" and order[9] == "floating" and order[10] == "floatingAppearance" and order[11] == "fixture.a", "settings navigation order")
 end
 print("PASS legacy target mapping")
 

@@ -89,7 +89,7 @@ function Store:Changed(id, reason)
     if Addon.ArchiveProvider and Addon.ArchiveProvider.ref then
         Core.Contracts:NotifyChanged(Addon.NAME, Addon.ArchiveProvider.ref, { characterID = id, reason = reason })
     end
-    if Addon.NotifyChanged then Addon:NotifyChanged() end
+    if Addon.NotifyChanged then Addon:NotifyChanged(id) end
 end
 
 function Store:Commit(id, kind, data, state)

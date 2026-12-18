@@ -1,5 +1,11 @@
--- Historical action.todo envelope regression. The explicit-goal production path is tested in
--- _NonRelease/TaskGoalIntegration; this fixture deliberately omits the target library.
+-- Action Center integration regression (TaskHub 1.0). The 0.x action.todo
+-- envelope consumer (Snapshot/Contracts/AccountPage/HUD) was removed by the
+-- rewrite; this fixture now covers:
+--   * Core's unified item menu (UI/ItemActionsMenu.lua + BusinessItemActions)
+--     reaching TaskHub's action.demands v1.1 (Common/Needs.lua);
+--   * the real Todo action.todo sources (cloth cooldown + Nomi), asserted
+--     on their own Query results.
+-- It is also the Todo/Core fixture for _NonRelease/PerformanceAudit20261028.
 -- Run from workspace root with Lua 5.1. Actual Core contracts and Todo model;
 -- the game directory/profession domain and frame geometry are controlled inputs.
 local clock, hour, minute, checks = 100000, 6, 59, 0
@@ -89,33 +95,78 @@ Core.Capabilities:Register("account-entry", 2)
 Core.Capabilities:Register("builtin-entry-bar", 1)
 
 Core.Database = { GetDB = function() return { settings = {} } end }
+dofile("YiboCore/UI/ItemActionsMenu.lua")
 dofile("YiboCore/UI/BusinessItemActions.lua")
+
+---------------------------------------------------------------------------
+-- TaskHub 1.0 needs store behind Core's "加入行动中心" operation.
+---------------------------------------------------------------------------
 assert(loadfile("YiboTaskHub/Namespace.lua"))("YiboTaskHub", {})
 dofile("YiboTaskHub/Locales/zh.lua")
 dofile("YiboTaskHub/Locales/en.lua")
-for _, file in ipairs({ "Database", "Snapshot", "Contracts", "Presentation", "Preview", "AccountPage", "HUD", "Reminders", "Displays", "Settings", "CoreIntegration" }) do dofile("YiboTaskHub/" .. file .. ".lua") end
+for _, file in ipairs({ "Database", "Common/Needs" }) do dofile("YiboTaskHub/" .. file .. ".lua") end
 local Hub = YiboTaskHub
+Hub.Core = Core
 Core.Locale.previewLanguage = "en"
-Equal(Hub:T("PAGE.TITLE"), "Action Hub", "Core session language selects TaskHub English resource")
-Equal(Hub:T("SUMMARY.SOURCE_WORK", 3), "3 source tasks", "localized format parameters are applied")
+Equal(Hub:T("CHAT.PREFIX"), "Action Hub: ", "Core session language selects TaskHub English resource")
+Equal(Hub:T("STATUS.LINE", 1, 2, 3, 4), "1 needs, 2 notes, 3 opportunity sources, 4 current opportunities.", "localized format parameters are applied")
 Core.Locale.previewLanguage = nil
-Hub.Database:Initialize()
-Hub.db.goals = nil -- legacy envelope fixture; never the current default
-Hub.Goals = { Initialize = function() return true end, Shutdown = function() end }
-local baselineSubscriptions = #Core.Events._listeners.BUSINESS_CONTRACT_CHANGED
-local baselineRegisteredSubscriptions = #Core.Events._listeners.BUSINESS_CONTRACT_REGISTERED
-assert(Hub.CoreIntegration:Initialize())
-Equal(pages.taskhub.previewEnabled, true, "O4 Core hover enabled")
-Equal(entries.yth.pageID, "taskhub")
-local registeredTaskHub = Core.Registry:Get("YiboTaskHub")
-Equal(registeredTaskHub.requiredAPI, 14, "TaskHub declares API 14")
-Equal(entries.yth.defaultChannels.minimap, false, "TaskHub minimap entry defaults off")
-Equal(entries.yth.defaultChannels.broker, false, "TaskHub broker entry defaults off")
-Equal(entries.yth.defaultChannels.builtinBar, false, "TaskHub built-in bar entry defaults off")
-Equal(Hub.Snapshot:Build(characters).providerCount, 0, "missing source is not an exception")
-assert(Hub.CoreIntegration:Initialize())
+Equal(Hub.Database:Initialize("YiboTaskHubDB"), nil, "the 0.x store name is refused")
+Equal(_G.YiboTaskHubDB, nil, "the 0.x store is never created")
+assert(Hub.Database:Initialize("YiboTaskHubMistsDB"))
+assert(Core:RegisterAddon("YiboTaskHub", { requiredAPI = 16 }))
+local baselineSubscriptions = #(Core.Events._listeners.BUSINESS_CONTRACT_CHANGED or {})
+assert(Hub.Needs:Initialize())
+assert(Hub.Needs:Initialize())
 Equal(#Core.Events._listeners.BUSINESS_CONTRACT_CHANGED, baselineSubscriptions + 1, "idempotent subscriptions")
+local demands = Core.Contracts:Resolve("action.demands", { major = 1, minMinor = 1 })
+Equal(demands and demands.providerID, "YiboTaskHub:demands", "action.demands v1.1 provided by TaskHub")
 
+assert(Core:RegisterAddon("Fixture", { requiredAPI = 11 }))
+assert(Core.Contracts:Register("Fixture", { name = "action.targets", kind = "provider", providerID = "Fixture:items", version = { major = 1, minor = 1 },
+    methods = {
+        Normalize = function(r)
+            local intent = r.intent
+            if not (intent.scope and intent.scope.characterID) then return { needsConfiguration = true, fields = { "character" } } end
+            return { intent = { providerID = "Fixture:items", objectID = intent.objectID, targetType = "item",
+                scope = { mode = "character", characterID = intent.scope.characterID }, conditions = {}, repeatPolicy = "once" },
+                identity = "Fixture:" .. intent.objectID .. ":" .. intent.scope.characterID, title = "物品 " .. intent.objectID }
+        end,
+        Evaluate = function(r)
+            local evaluations = {}
+            for _, goal in ipairs(r.goals) do evaluations[goal.id] = { task = { state = "active", freshness = { state = "known" } } } end
+            return { sourceEpoch = "fixture", evaluations = evaluations }
+        end } }))
+local printed = {}
+Core.Print = function(_, message) printed[#printed + 1] = message end
+local control = Frame(UIParent)
+local intent = { providerID = "Fixture:items", objectID = 72988, scope = { mode = "character", characterID = "C" } }
+assert(Core.BusinessItemActions:Bind(control, { owner = "Fixture", GetIntent = function() return intent end }))
+local added = assert(Core.BusinessItemActions:Invoke(control))
+Equal(added.existing, nil, "menu Invoke adds a need")
+Equal(#Hub.Needs:List(), 1)
+Equal(Hub.Needs:List()[1].title, "物品 72988", "source-normalized title stored")
+Equal(printed[#printed], "已加入行动中心：物品 72988", "Core confirms the add with the item name from TaskHub")
+local again = assert(Core.BusinessItemActions:Invoke(control))
+Equal(again.existing, true, "second Invoke finds the existing need")
+Equal(#Hub.Needs:List(), 1, "no duplicate need")
+local lookup = Core.Contracts:Call("Fixture", demands, "Lookup", { intent = intent })
+Equal(lookup and lookup.id, added.id, "Lookup over the contract")
+local partialControl = Frame(UIParent)
+assert(Core.BusinessItemActions:Bind(partialControl, { owner = "Fixture", GetIntent = function() return { providerID = "Fixture:items", objectID = 5 } end }))
+local partial = assert(Core.BusinessItemActions:Invoke(partialControl, { keepOpen = true }))
+Equal(partial.needsConfiguration, true, "missing parameters reported to Core")
+Equal(#Hub.Needs:List(), 1, "incomplete intent not stored")
+Equal(Core.BusinessItemActions.bindings[partialControl].needsConfiguration, true, "Core marks the binding as needing details")
+local items = Core.Contracts:Call("Fixture", demands, "LookupItems", { intents = { intent, { providerID = "Fixture:items", objectID = 1 } } })
+Equal(items.items[1].active, 1, "LookupItems marks the added item")
+Equal(items.items[2].count, 0)
+Equal(_G.YiboTaskHubMistsDB.needs.byID[added.id].intent.objectID, 72988, "need persisted in the target store")
+Core.Print = function() end
+
+---------------------------------------------------------------------------
+-- Real Todo action.todo sources: facts asserted on the source's own Query.
+---------------------------------------------------------------------------
 dofile("YiboTodo/Namespace.lua")
 dofile("YiboTodo/Locale.lua")
 for _, file in ipairs({ "Database", "Catalog/ActivityCatalog", "Catalog/CooldownGroupCatalog", "Catalog/CooldownCatalog_MoP",
@@ -139,27 +190,38 @@ local function Observe(id, readyAt, learned, craftable)
 end
 Observe("C", 0)
 Observe("D", clock + 600)
-Core.Events:Register("BUSINESS_CONTRACT_CHANGED", "test-observer", function() notices = notices + 1 end)
+Core.Events:Register("BUSINESS_CONTRACT_CHANGED", "test-observer", function(_, descriptor)
+    if descriptor.name == "action.todo" then notices = notices + 1 end
+end)
 assert(Core:RegisterAddon("YiboTodo", { requiredAPI = 10 }))
 assert(Todo.ActionContracts:Initialize())
-Equal(#Hub.Contracts.list, 2, "both late registrations discovered")
-local first = Hub.Snapshot:Build(characters)
-Equal(first.uniqueCount, 2)
-Equal(#first.current, 1)
-Equal(#first.others, 1)
-Equal(first.current[1].task.readiness, "preparation", "zero cooldown does not prove materials")
-Equal(first.others[1].task.readiness, "blocked", "offline cooldown remains waiting")
-Equal(first.others[1].task.sourceState, Todo.Snapshot:GetCharacter("D").activities[Todo.ActionTodo.GROUP].state, "source view agreement")
-Equal(first.uncoveredCount, 1, "unknown professions retained in coverage")
-Equal(first.current[1].task.quantity, nil, "no invented output count")
+local function Sources() return #Core.Contracts:List("action.todo", { major = 1 }) end
+Equal(Sources(), 2, "both Todo sources registered")
+local all = { scope = { characterIDs = { "C", "D", "F", "U" } } }
+local function Task(source, id)
+    for _, task in ipairs(source:Query({ scope = { characterIDs = { id } } }).data.tasks) do
+        -- Same composite the 0.x consumer used: source ref + item + cycle.
+        local ref, parts = task.businessRef, {}
+        for _, value in ipairs({ ref.capability, ref.providerID, ref.sourceEpoch, task.itemKey, task.temporal.cycleKey or "" }) do
+            parts[#parts + 1] = #value .. ":" .. value
+        end
+        task.identity = table.concat(parts, "|")
+        return task
+    end
+end
 local request = { scope = { characterIDs = { "C", "C", "U", "F" } } }
 local result = Todo.ActionTodo:Query(request)
 Equal(#result.data.tasks, 1, "explicit scope and repeated role dedup")
+Equal(result.data.tasks[1].readiness, "preparation", "zero cooldown does not prove materials")
+Equal(result.data.tasks[1].quantity, nil, "no invented output count")
 Equal(result.coverage.F.state, "known-empty")
-Equal(result.coverage.U.state, "not-yet-scanned")
+Equal(result.coverage.U.state, "not-yet-scanned", "unknown professions retained in coverage")
+local offline = Task(Todo.ActionTodo, "D")
+Equal(offline.readiness, "blocked", "offline cooldown remains waiting")
+Equal(offline.sourceState, Todo.Snapshot:GetCharacter("D").activities[Todo.ActionTodo.GROUP].state, "source view agreement")
 Equal(Todo.ActionTodo:Query({}), nil, "scope required")
 Equal(#Todo.ActionTodo:Query({ scope = { characterIDs = {} } }).data.tasks, 0, "empty scope stays empty")
-local epoch, revision, identity = result.sourceEpoch, result.revision, first.current[1].task.identity
+local epoch, revision, identity = result.sourceEpoch, result.revision, Task(Todo.ActionTodo, "C").identity
 result.data.tasks[1].title = "tampered"
 Equal(Todo.ActionTodo:Query(request).data.tasks[1].title, "神纹布", "public snapshot copied")
 Equal(Todo.ActionTodo:Query(request).revision, revision, "query without change is stable")
@@ -169,35 +231,35 @@ Equal(Todo.ActionTodo:Query(request).revision, revision, "projection reload keep
 Observe("C", clock + 1000)
 Todo.AccountPage = { RefreshProjectIcon = function() return true end }
 Todo:NotifyChanged(true, {})
+Todo.AccountPage = nil
 Equal(notices, 1, "source change emitted before fast UI return")
-Equal(Hub.Snapshot:Build(characters).current[1].task.readiness, "blocked", "completion observation invalidates consumer")
+Equal(Task(Todo.ActionTodo, "C").readiness, "blocked", "completion observation reaches the source query")
 Equal(Todo.ActionTodo:Query(request).revision > revision, true)
-Equal(Hub.Snapshot:Build(characters).current[1].task.identity, identity, "same cycle stable identity")
+Equal(Task(Todo.ActionTodo, "C").identity, identity, "same cycle stable identity")
 Todo:NotifyChanged(); Equal(notices, 1, "unchanged facts do not re-broadcast")
 
 clock, hour, minute = clock + 120, 7, 1
-Hub.Contracts:Invalidate()
-local expired = Hub.Snapshot:Build(characters)
-Equal(expired.current[1].task.readiness, "preparation", "source reset projects estimated preparation")
-Equal(expired.current[1].task.freshness.state, "known")
-Equal(expired.current[1].task.identity ~= identity, true, "source owns new daily cycle")
-Equal(expired.current[1].task.freshness.observedAt, 100000, "query does not refresh observation time")
+local expired = Task(Todo.ActionTodo, "C")
+Equal(expired.readiness, "preparation", "source reset projects estimated preparation")
+Equal(expired.freshness.state, "known")
+Equal(expired.identity ~= identity, true, "source owns new daily cycle")
+Equal(expired.freshness.observedAt, 100000, "query does not refresh observation time")
 monitored = false; Todo:NotifyChanged()
-Equal(Hub.Snapshot:Build(characters).uniqueCount, 0, "monitoring off removes task")
+Equal(#Todo.ActionTodo:Query(all).data.tasks, 0, "monitoring off removes task")
 monitored = true
 Todo.Database:GetProvider("C", "profession-cooldown", false).observations[Todo.ActionTodo.GROUP] = nil
 Todo:NotifyChanged()
-local unobserved = Hub.Snapshot:Build(characters)
-Equal(unobserved.current[1].task.freshness.observedAt, nil, "other recipe scan not inherited")
-Equal(unobserved.current[1].task.readiness, "unknown")
+local unobserved = Task(Todo.ActionTodo, "C")
+Equal(unobserved.freshness.observedAt, nil, "other recipe scan not inherited")
+Equal(unobserved.readiness, "unknown")
 Observe("C", 0, false); Todo:NotifyChanged()
 Equal(Todo.ActionTodo:Query(request).data.tasks[1].reason, "配方未学习", "unlearned reason retained")
 Observe("C", 0); domains.C.data.primaryProfessions[1].skillLevel = 481; Todo:NotifyChanged()
 Equal(Todo.ActionTodo:Query(request).data.tasks[1].reason, "专业技能不足")
 domains.C.data.primaryProfessions[1].skillLevel = 600
 
--- Coalesce source changes. A query committing a new revision before the
--- deferred notification must not prevent other cached consumers invalidating.
+-- Coalesce source changes: a query committing a new revision before the
+-- deferred notification must still notify once.
 local timers = {}
 C_Timer = { After = function(delay, callback) timers[#timers + 1] = { at = clock + delay, callback = callback } end }
 local function FlushDue()
@@ -211,41 +273,24 @@ Observe("C", 0); Todo:NotifyChanged(); Todo:NotifyChanged()
 Todo.ActionTodo:Query(request)
 FlushDue()
 Equal(notices, beforeNotices + 1, "query before deferred commit still notifies")
-local beforeRefresh = refreshes
-Hub.Contracts:GetResults(characters)
-Hub.Contracts:Invalidate()
-Hub.Contracts:GetResults(characters)
-local boundary = Hub.Contracts.nextChange
-clock = boundary + 1; hour, minute = 7, 2
 FlushDue()
-Equal(refreshes > beforeRefresh + 1, true, "same boundary timer rescheduled after invalidation")
-Equal(Hub.Snapshot:Build(characters).current[1].task.readiness, "preparation", "timer expiry re-queries estimated preparation")
-Equal(Todo.Snapshot:GetCharacter("C").activities[Todo.ActionTodo.GROUP].state, "estimated", "zero cooldown expires in source model too")
-FlushDue() -- Drain next-frame source notifications before removing the timer API.
 C_Timer = nil
 
--- Migrate only the owner's records, then rebuild against new Core IDs.
+-- Migrate only the owner's records, then query against new Core IDs.
 local migrated = Todo.Database:MoveCharacterData("C", "C-new")
 Equal(migrated, true, "source identity migration")
 characters[1].id, domains["C-new"], domains.C = "C-new", domains.C, nil
 currentID = "C-new"
 Todo:NotifyChanged()
 Core.Events:Fire("CHARACTER_ID_CHANGED", "C", "C-new")
-local migratedView = Hub.Snapshot:Build(characters)
-Equal(migratedView.current[1].task.execution.characterID, "C-new")
-Equal(migratedView.byCharacter.C, nil, "old role removed from projection")
--- Restore the fixture IDs before exercising generic candidate contracts.
+local migratedTask = Task(Todo.ActionTodo, "C-new")
+Equal(migratedTask and migratedTask.execution.characterID, "C-new")
+Equal(Task(Todo.ActionTodo, "C"), nil, "old role removed from source projection")
 Todo.Database:MoveCharacterData("C-new", "C")
 characters[1].id, domains.C, domains["C-new"], currentID = "C", domains["C-new"], nil, "C"
-Todo:NotifyChanged(); Hub.Contracts:Invalidate()
+Todo:NotifyChanged()
 
--- Second real source: the actual Nomi daily provider and source model. All
--- monitored roles have a projection; qualification is never fabricated.
-local function Work(view, id, source)
-    for _, row in ipairs(view.byCharacter[id] or {}) do
-        if row.task.providerID == source then return row.task end
-    end
-end
+-- Second real source: the Nomi daily provider. Qualification is never fabricated.
 local log = {}
 GetNumQuestLogEntries = function() return #log end
 GetQuestLogTitle = function(index)
@@ -256,22 +301,15 @@ local nomiProvider = assert(Todo.Providers.Registry:Get("daily-quest"))
 local clothMeta = Todo.ActionTodo:GetMetadata()
 local clothEpoch, clothRevision = clothMeta.sourceEpoch, clothMeta.revision
 assert(Todo.ActionContracts:Initialize())
-Equal(#Hub.Contracts.list, 2, "repeat initialization does not duplicate either source")
+Equal(Sources(), 2, "repeat initialization does not duplicate either source")
 nomiMonitored = true; Todo:NotifyChanged()
-local nomiView = Hub.Snapshot:Build(characters)
-Equal(nomiView.providerCount, 2, "two actual source providers")
-Equal(nomiView.uniqueCount, 6, "cloth and Nomi coexist without identity collision")
 for _, id in ipairs({ "C", "D", "F", "U" }) do
-    local task = assert(Work(nomiView, id, Todo.ActionNomi.PROVIDER))
+    local task = assert(Task(Todo.ActionNomi, id))
     Equal(task.readiness, "unknown", "unconfirmed Nomi eligibility " .. id)
     Equal(task.freshness.observedAt, nil, "no fabricated observation " .. id)
     Equal(task.quantity, nil, "Nomi has no manufactured quantity " .. id)
 end
-Hub.db.settings.sourceFilter = Todo.ActionNomi.PROVIDER
-local nomiRows = Hub.AccountPage:Filter(nomiView)
-Equal(#nomiRows, 4, "real source filter")
-Equal(Hub.AccountPage:Stats(nomiRows), 4, "Nomi account unique count")
-Hub.db.settings.sourceFilter = "all"
+Equal(#Todo.ActionNomi:Query(all).data.tasks + #Todo.ActionTodo:Query(all).data.tasks, 6, "cloth and Nomi coexist")
 local nomiRequest = { scope = { characterIDs = { "F", "F", "absent" } } }
 local nomiResult = Todo.ActionNomi:Query(nomiRequest)
 Equal(#nomiResult.data.tasks, 1, "Nomi explicit scope and role dedup")
@@ -283,12 +321,12 @@ Equal(Todo.ActionNomi:Query(nomiRequest).data.tasks[1].title, "诺米", "Nomi re
 Equal(Todo.ActionNomi:Query({ scope = { characterIDs = { [2] = "F" } } }), nil, "Nomi rejects sparse scope")
 assert(nomiProvider:Observe("U"))
 Equal(Todo.ActionNomi:Query({ scope = { characterIDs = { "U" } } }).coverage.U.state, "partial", "empty quest scan does not prove eligibility")
-Equal(Work(Hub.Snapshot:Build(characters), "U", Todo.ActionNomi.PROVIDER).readiness, "unknown")
+Equal(Task(Todo.ActionNomi, "U").readiness, "unknown")
 local registryGet = Todo.Providers.Registry.Get
 Todo.Providers.Registry.Get = function(self, id) if id ~= "daily-quest" then return registryGet(self, id) end end
 Todo:NotifyChanged()
 Equal(Todo.ActionNomi:Query(nomiRequest).coverage.F.state, "unavailable", "missing daily source is not known empty")
-Equal(Hub.Snapshot:Build(characters).uniqueCount, 2, "missing Nomi leaves healthy cloth source")
+Equal(#Todo.ActionTodo:Query(all).data.tasks, 2, "missing Nomi leaves healthy cloth source")
 Todo.Providers.Registry.Get = registryGet
 Todo:NotifyChanged()
 
@@ -296,28 +334,24 @@ log = { { id = 31333, label = "第2课", complete = false } }
 local beforeNomiNotices = notices
 assert(nomiProvider:Observe("F"))
 Equal(notices, beforeNomiNotices + 1, "Nomi-only change notifies one source")
-nomiView = Hub.Snapshot:Build(characters)
-local fNomi = assert(Work(nomiView, "F", Todo.ActionNomi.PROVIDER))
+local fNomi = assert(Task(Todo.ActionNomi, "F"))
 Equal(fNomi.readiness, "actionable", "Nomi needs no tailoring qualification")
 Equal(fNomi.reason, "可处理")
 Equal(fNomi.sourceState, Todo.Snapshot:GetCharacter("F").nomiProjects[1].state, "Nomi source state agreement")
-Equal(fNomi.sourceTitle, "诺米日常", "filter title distinguishes real sources")
+Equal(Todo.ActionNomi:Query(nomiRequest).sourceTitle, "诺米日常", "source title distinguishes real sources")
 Equal(fNomi.title, "诺米·第2课：方便面", "known lesson shown compactly")
 local nomiIdentity, observationAt = fNomi.identity, fNomi.freshness.observedAt
 log = { { id = 31334, label = "第3课", complete = true } }
 assert(nomiProvider:Observe("F"))
-fNomi = assert(Work(Hub.Snapshot:Build(characters), "F", Todo.ActionNomi.PROVIDER))
+fNomi = assert(Task(Todo.ActionNomi, "F"))
 Equal(fNomi.identity, nomiIdentity, "lesson update retains daily task identity")
 Equal(fNomi.sourceState, "in-progress")
 Equal(fNomi.reason, "待交付", "objective completion is not hand-in")
-Equal(Hub.AccountPage:Status(fNomi), "待交付", "generic page displays source-owned action status")
 Equal(fNomi.state, "active")
 assert(nomiProvider:RecordTurnIn("F", 31334))
-Equal(Work(Hub.Snapshot:Build(characters), "F", Todo.ActionNomi.PROVIDER), nil, "hand-in removes only F's Nomi work")
-Equal(Hub.Snapshot:Build(characters).uniqueCount, 5)
 Equal(Todo.ActionNomi:Query({ scope = { characterIDs = { "F" } } }).data.tasks[1].state, "completed", "source retains completed fact")
 assert(nomiProvider:Observe("F"))
-Equal(Work(Hub.Snapshot:Build(characters), "F", Todo.ActionNomi.PROVIDER), nil, "stale quest log cannot undo hand-in")
+Equal(Task(Todo.ActionNomi, "F").state, "completed", "stale quest log cannot undo hand-in")
 Equal(Todo.ActionTodo:GetMetadata().sourceEpoch, clothEpoch, "second source preserves first epoch")
 Equal(Todo.ActionTodo:GetMetadata().revision, clothRevision, "Nomi-only updates do not revise cloth")
 local nomiEpoch, nomiRevision = Todo.ActionNomi:GetMetadata().sourceEpoch, Todo.ActionNomi:GetMetadata().revision
@@ -326,27 +360,21 @@ Equal(Todo.ActionNomi:Query(nomiRequest).sourceEpoch, nomiEpoch, "Nomi reload pr
 Equal(Todo.ActionNomi:Query(nomiRequest).revision, nomiRevision, "Nomi reload preserves revision")
 assert(nomiProvider:RecordTurnIn("U", 31820))
 Equal(nomiProvider:GetEligibility("U"), nil, "graduation alone is not ongoing eligibility")
-
--- Source daily rollover restores only proven repeatable eligibility. It is
--- not a new observation and does not require a current-role login scan.
+-- Source daily rollover restores only proven repeatable eligibility.
 clock = clock + 86400
-local resetView = Hub.Snapshot:Build(characters)
-fNomi = assert(Work(resetView, "F", Todo.ActionNomi.PROVIDER))
+fNomi = assert(Task(Todo.ActionNomi, "F"))
 Equal(fNomi.reason, "可接取", "offline proven eligibility resets to offered work")
 Equal(fNomi.readiness, "actionable")
 Equal(fNomi.questID, nil, "do not invent the next rotating lesson")
 Equal(fNomi.freshness.observedAt, observationAt, "historical qualification timestamp retained")
 Equal(fNomi.freshness.state, "known", "source ongoing eligibility is not an expired daily observation")
 Equal(fNomi.identity ~= nomiIdentity, true, "new source cycle creates a new task identity")
-Equal(Work(resetView, "U", Todo.ActionNomi.PROVIDER).readiness, "unknown", "graduation does not grant tomorrow's qualification")
+Equal(Task(Todo.ActionNomi, "U").readiness, "unknown", "graduation does not grant tomorrow's qualification")
 Equal(fNomi.sourceState, Todo.Snapshot:GetCharacter("F").nomiProjects[1].state)
-currentID = "F"; Hub.Contracts:Invalidate()
-Equal(Work(Hub.Snapshot:Build(characters), "F", Todo.ActionNomi.PROVIDER).execution.characterID, "F", "Nomi role switching")
-Equal(#Hub.Snapshot:Build(characters).current, 1, "non-tailor current role sees Nomi work")
-currentID = "C"
+-- Settle cloth's own day rollover first (the 0.x consumer queried every source here).
+Todo.ActionTodo:Query(all)
 local clothBeforeDisable = Todo.ActionTodo:GetMetadata().revision
 nomiMonitored = false; Todo:NotifyChanged()
-Equal(Hub.Snapshot:Build(characters).uniqueCount, 2, "Nomi disabled leaves cloth work")
 Equal(Todo.ActionNomi:Query(nomiRequest).coverage.F.state, "known-empty")
 Equal(Todo.ActionTodo:GetMetadata().revision, clothBeforeDisable, "Nomi monitoring does not invalidate first source revision")
 -- Delayed callbacks from a retired lifecycle cannot notify a new registration.
@@ -354,125 +382,21 @@ local retiredTimers = {}
 C_Timer = { After = function(_, callback) retiredTimers[#retiredTimers + 1] = callback end }
 nomiMonitored = true; Todo:NotifyChanged()
 Todo.ActionContracts:Shutdown()
-Equal(Hub.Snapshot:Build(characters).providerCount, 0, "both real sources removed")
+Equal(Sources(), 0, "both real sources removed")
 assert(Todo.ActionContracts:Initialize())
-Equal(#Hub.Contracts.list, 2, "both real sources rediscovered")
+Equal(Sources(), 2, "both real sources re-registered")
 local noticesAfterRestart = notices
 for _, callback in ipairs(retiredTimers) do callback() end
 Equal(notices, noticesAfterRestart, "retired deferred notification ignored")
 C_Timer = nil
 nomiMonitored = false; Todo:NotifyChanged()
-
--- Generic sources demonstrate cross-role/candidate projection only, not an
--- implemented manufacturing or dispatch workflow.
-assert(Core:RegisterAddon("Fixture", { requiredAPI = 11 }))
-local generation, completed = 1, false
-local function Generic()
-    local task = { itemKey = "one", title = "共享工作", businessRef = { capability = "action.todo", providerID = "Fixture:one", sourceEpoch = "fixture", key = "one" },
-        execution = { mode = "open", candidateCharacterIDs = { "C", "D", "D" } }, beneficiary = { mode = "character", characterID = "F" },
-        state = completed and "completed" or "active", readiness = "actionable", temporal = { kind = "persistent" }, freshness = { state = "known" } }
-    return task
-end
-local function QueryGeneric(r)
-    local coverage = {}; for _, id in ipairs(r.scope.characterIDs) do coverage[id] = { state = "known" } end
-    return { providerID = "Fixture:one", sourceEpoch = "fixture", revision = generation, generatedAt = clock, sourceTitle = "测试来源", status = "ready",
-        coverage = coverage, data = { tasks = { Generic(), Generic() } } }
-end
-local fixtureRef = assert(Core.Contracts:Register("Fixture", { name = "action.todo", kind = "provider", providerID = "Fixture:one", version = { major = 1, minor = 0 }, methods = { Query = QueryGeneric } }))
-local candidates = Hub.Snapshot:Build(characters)
-Equal(candidates.candidateCount, 1, "duplicate task/candidates count once")
-local cCandidate, dCandidate = 0, 0
-for _, row in ipairs(candidates.current) do if row.candidate then cCandidate = cCandidate + 1; Equal(row.task.beneficiary.characterID, "F") end end
-for _, row in ipairs(candidates.others) do if row.candidate then dCandidate = dCandidate + 1 end end
-Equal(cCandidate, 1); Equal(dCandidate, 1)
-Equal(candidates.byCharacter.F, nil, "beneficiary does not become executor")
-local pageRows = Hub.AccountPage:Filter(candidates)
-Hub.db.settings.sourceFilter = "Fixture:one"
-local filteredRows = Hub.AccountPage:Filter(candidates)
-local filteredCount, filteredCandidates = Hub.AccountPage:Stats(filteredRows)
-Equal(filteredCount, 1, "filtered account total remains unique")
-Equal(filteredCandidates, 1)
-Hub.db.settings.sourceFilter = "all"
--- Viewport sized from the live theme to fit exactly two row slots (one
--- section bar + one task), so the assertion tracks Theme geometry changes.
-local sliceTheme = Core.UITheme
-local twoSlotHeight = 4 * sliceTheme.Table.rowHeight + sliceTheme.Table.headerHeight
-    + sliceTheme.Geometry.mainInset + sliceTheme.Space.xs * 2
-local start, finish, page, pagesCount = Hub.AccountPage:Slice(pageRows, 1, twoSlotHeight)
-Equal(pagesCount > 1, true, "small viewport paginates")
-Equal(finish - start + 1, 1, "height budget limits visible tasks")
-local ui = Frame(); ui:SetSize(1040, 420)
-local context = { characters = characters, scope = "all", surfaceAvailableWidth = 1040 }
-Hub.AccountPage.Create(ui); Hub.AccountPage.Refresh(ui, context)
-Equal(ui.rows[1].backdrop, nil, "rows do not have adjacent boxed borders")
-Equal(ui.rows[1].rule.height, 1, "one shared bottom divider")
-Equal(ui.rows[1].cells[1].text, "星河", "character uses Core formatting")
-Equal(ui.rows[1].identities[1].label.text, "星河", "identity reuses Core shared character control")
-local todoRow
-for _, row in ipairs(ui.rows) do if row.task and row.task.nextAction and row.task.nextAction.pageID == "todo" then todoRow = row; break end end
-assert(todoRow); todoRow.action.scripts.OnClick(todoRow.action)
-Equal(Core.lastPage, "todo", "source page navigation")
-local priorDeletionRefresh = refreshes
-Core.Events:Fire("CHARACTER_CACHE_DELETED", "F")
-Equal(refreshes > priorDeletionRefresh, true, "actual cleanup event invalidates center")
-currentID = "D"; Hub.Contracts:Invalidate()
-Equal(Hub.Snapshot:Build(characters).current[1].character.id, "D", "login role reprojection")
-completed, generation = true, generation + 1
-Core.Contracts:NotifyChanged("Fixture", fixtureRef, { revision = generation })
-Equal(Hub.Snapshot:Build(characters).candidateCount, 0, "source completion clears all candidate projections")
-assert(Core.Contracts:Unregister("Fixture", fixtureRef))
-Equal(#Hub.Contracts.list, 2, "unregistration removes source")
-Equal(Hub.Snapshot:Build(characters).candidateCount, 0)
-assert(Core:RegisterAddon("Broken", { requiredAPI = 11 }))
-local brokenRef = assert(Core.Contracts:Register("Broken", { name = "action.todo", kind = "provider", providerID = "Broken:one", version = { major = 1, minor = 0 }, methods = { Query = function() error("broken") end } }))
-Equal(#Hub.Snapshot:Build(characters).errors, 1, "exception isolated")
-Equal(Hub.Snapshot:Build(characters).uniqueCount > 0, true, "healthy source survives")
-Core.Contracts:Unregister("Broken", brokenRef)
-local malformedRef = assert(Core.Contracts:Register("Broken", { name = "action.todo", kind = "provider", providerID = "Broken:one", version = { major = 1, minor = 0 }, methods = { Query = function() return { data = { tasks = { 1 } } } end } }))
-Equal(#Hub.Snapshot:Build(characters).errors, 1, "malformed result isolated")
-Core.Contracts:Unregister("Broken", malformedRef)
-local futureRef = assert(Core.Contracts:Register("Broken", { name = "action.todo", kind = "provider", providerID = "Broken:future", version = { major = 2, minor = 0 }, methods = { Query = function() error("must not be called") end } }))
-Equal(#Hub.Snapshot:Build(characters).errors, 0, "incompatible major not called")
-Core.Contracts:Unregister("Broken", futureRef)
-Todo.ActionContracts:Shutdown()
-Equal(Hub.Snapshot:Build(characters).providerCount, 0, "source disabled clears cached state")
 local checkAPI = Core.CheckAPIVersion
+Todo.ActionContracts:Shutdown()
 Core.CheckAPIVersion = function(_, minimum) return minimum < 11 end
 Equal(Todo.ActionContracts:Initialize(), nil, "old Core stops new source integration")
-Hub.CoreIntegration.initialized = false
-Core.CheckAPIVersion = function(_, minimum) return minimum <= 12 end
-local initResult, initError = Hub.CoreIntegration:Initialize()
-Equal(initResult, nil, "API 12 Core stops center initialization")
-Equal(initError:find("API 14", 1, true) ~= nil, true, "API 12 failure explains required upgrade")
-Hub.CoreIntegration.initialized = false
-Core.CheckAPIVersion = function(_, minimum) return minimum <= 13 end
-initResult, initError = Hub.CoreIntegration:Initialize()
-Equal(initResult, nil, "API 13 Core is refused (pixel-line requires API 14)")
-Equal(registeredTaskHub.requiredAPI, 14, "registered TaskHub minimum remains API 14")
 Core.CheckAPIVersion = checkAPI
-local hasCapability = Core.HasCapability
-Core.HasCapability = function(self, name, version)
-    if name == "localization" then return false end
-    return hasCapability(self, name, version)
-end
-Hub.CoreIntegration.initialized = false
-initResult = Hub.CoreIntegration:Initialize()
-Equal(initResult, nil, "missing localization capability stops TaskHub")
-Core.HasCapability = function(self, name, version)
-    if name == "builtin-entry-bar" then return false end
-    return hasCapability(self, name, version)
-end
-Hub.CoreIntegration.initialized = false
-initResult = Hub.CoreIntegration:Initialize()
-Equal(initResult, nil, "missing API 13 entry channel capability stops TaskHub")
-Core.HasCapability = hasCapability
-local isInitialized = Core.IsInitialized
-Core.IsInitialized = function() return false end
-Hub.CoreIntegration.initialized = false
-initResult = Hub.CoreIntegration:Initialize()
-Equal(initResult, nil, "TaskHub waits for initialized Core language and entry services")
-Core.IsInitialized = isInitialized
-Hub.Contracts:Shutdown()
-Equal(#Core.Events._listeners.BUSINESS_CONTRACT_REGISTERED, baselineRegisteredSubscriptions, "Task cleanup preserves Core feedback subscription")
-Equal(_G.YiboTaskHubDB.tasks, nil, "source tasks not persisted")
+-- End state matches the 0.x fixture: Todo contracts shut down, so dependent
+-- specs (PerformanceAudit20261028) observe only Todo's own UI timers.
+Equal(_G.YiboTaskHubMistsDB.tasks, nil, "source tasks not persisted by TaskHub")
+Equal(_G.YiboTaskHubDB, nil, "the 0.x store was never touched")
 print("ActionIntegrationSpec: " .. checks .. " checks passed")

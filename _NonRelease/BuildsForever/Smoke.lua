@@ -51,7 +51,8 @@ end
 local e,c,a,fire,flush,d,manifestVersion=Boot()
 Check(a.initialized and manifestVersion and a.VERSION==manifestVersion,"Forever starts with the version declared in its manifest")
 Check(e.YiboBuildsDB.sentinel=="mists" and not e.YiboBuildsDB.characters,"Mists store untouched")
-Check(not a.Snapshot and not a.GoalTargets and not a.EnchantCatalog,"MoP talents and augmentation excluded")
+-- Forever 0.4.0 has its own action.targets (Forever/GoalTargets.lua, enchant goals only); the MoP gem/augment provider stays out.
+Check(not a.Snapshot and not a.EnchantCatalog and (not a.GoalTargets or a.GoalTargets.BindCandidate ~= nil),"MoP talents and augmentation excluded")
 Check(not a.Scanner:Scan(true) and d.reads==0,"no reads before entering world")
 e.SlashCmdList.YIBOBUILDS(""); flush(); local panel=c.AccountView.frame.instances.builds
 Check(#panel.renderedEquipment==0 and panel.status:GetText()==a:T("FOREVER.UNKNOWN"),"unknown is not empty equipment")

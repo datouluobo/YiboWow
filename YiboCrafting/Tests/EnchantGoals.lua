@@ -30,14 +30,18 @@ local handler = casts
 dofile("YiboCrafting/GoalTargets.lua")
 assert(casts == handler and registrations == 1 and Addon.GoalTargets == targets,
     "old overlay path must not execute or register a second provider")
+-- YiboTaskHub 1.0 needs store (Common/Needs.lua) is the consumer; the fake
+-- Core contracts above route its Normalize/Evaluate calls to the provider.
 YiboTaskHub = {
     NAME = "YiboTaskHub", Core = Core,
-    db = { goals = { byID = {}, nextID = 0, revision = 0 } },
+    db = { needs = { byID = {}, nextID = 0, revision = 0 }, notes = { byID = {}, nextID = 0, revision = 0 } },
     Now = function() return 1 end,
     T = function(_, key) return key end,
-    Contracts = { Invalidate = function() end },
+    Hooks = {},
 }
-dofile("YiboTaskHub/Common/Goals.lua")
+dofile("YiboTaskHub/Common/Needs.lua")
+YiboTaskHub.Goals = YiboTaskHub.Needs
+YiboTaskHub.db.goals = YiboTaskHub.db.needs
 local goals = {}
 for _, mode in ipairs({ "any", "character" }) do
     local intent = {
@@ -173,8 +177,9 @@ assert(targets:Evaluate({ goals = { extraGoal } }).evaluations[extraGoal.id].tas
 casts(nil, "UNIT_SPELLCAST_SUCCEEDED", "player", "cast-with-bar-2", 104389, 0)
 local extraEvaluation = targets:Evaluate({ goals = { extraGoal } }).evaluations[extraGoal.id]
 assert(extraEvaluation.task.state == "completed")
-extraEvaluation.sourceEpoch = Addon.Store.db.goalSourceEpoch
-assert(YiboTaskHub.Goals:Observe(extraGoal.id, extraEvaluation))
+-- The needs store evaluates through action.targets and records completion.
+YiboTaskHub.Needs:InvalidateSource()
+YiboTaskHub.Needs:Evaluate()
 assert(YiboTaskHub.db.goals.byID[extraGoal.id].state == "completed",
     "Hub persists completion after real event parsing and provider evaluation")
 casts(nil, "UNIT_SPELLCAST_SUCCEEDED", "target", "other-unit", 104389, 4)

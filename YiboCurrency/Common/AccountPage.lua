@@ -108,6 +108,21 @@ local function AddEntryTooltip(row, character)
     GameTooltip:Show()
 end
 
+-- Item operations hint under a bound cell.  business-item-actions:5 supplies
+-- the gesture line ("中键：项目操作") and "已固定：…"; older Core keeps the
+-- Action Center hint.
+function Addon:AddItemActionHint(control)
+    local actions = Core.BusinessItemActions
+    if self.DisplayReadings and self.DisplayReadings.ref and type(actions.TooltipLines) == "function" then
+        for _, line in ipairs(actions:TooltipLines({}, control)) do
+            if line.kind == "text" and line.text then GameTooltip:AddLine(line.text, Theme.Colors.muted[1], Theme.Colors.muted[2], Theme.Colors.muted[3]) end
+        end
+    else
+        GameTooltip:AddLine(Addon:T("UI.GOAL_HINT", actions:GestureLabel()))
+    end
+    GameTooltip:Show()
+end
+
 local function ConfigureToolbar(parent, characters, entries)
     local toolbar = parent.currencyToolbar; toolbar:SetShown(true)
     local label = toolbar.label or Text(toolbar, "LEFT"); toolbar.label = label; label:ClearAllPoints(); label:SetPoint("LEFT", 0, 0)
@@ -212,17 +227,24 @@ local function Layout(parent, context, columns, rows, preview, projection)
             end end
         end
         if not entry.kind then
-            for ci, column in ipairs(columns) do if column.character or column.kind == "currency" then
+            local readings = Addon.DisplayReadings and Addon.DisplayReadings.ref and not preview and Addon.DisplayReadings or nil
+            for ci, column in ipairs(columns) do if column.character or column.kind == "currency" or (readings and column.kind == "total") then
                 local hit = row.goalHits[ci] or CreateFrame("Button", nil, row); row.goalHits[ci] = hit
                 hit:ClearAllPoints(); hit:SetAllPoints(row.cells[ci]); hit:SetFrameLevel(row:GetFrameLevel() + 2)
                 local target = column.character
                 hit.entry, hit.tooltipCharacters, hit.projection, hit.tooltipCharacter = nil, nil, nil, nil
                 hit:RegisterForClicks("RightButtonUp"); hit:SetScript("OnClick", nil)
-                local goals = Addon.GoalTargets and Addon.GoalTargets.ref and not preview and (entry.source == "currency" or entry.source == "money")
-                if goals then Addon.GoalTargets:Bind(hit, entry.id, target and target.id) end
+                local goals = Addon.GoalTargets and Addon.GoalTargets.ref and not preview and column.kind ~= "total" and (entry.source == "currency" or entry.source == "money")
+                -- Character cells pin that character; the total cell pins the
+                -- account total. The currency name cell has no single reading.
+                local scopeID = column.kind == "total" and Addon.DisplayReadings.ACCOUNT_KEY or target and target.id
+                local pinRef = readings and scopeID and readings:PinRef(entry, scopeID)
+                local bound = (goals or pinRef) and Addon.GoalTargets:Bind(hit, entry.id, target and target.id, {
+                    noIntent = not goals, label = entry.title,
+                    pin = pinRef and function() return readings:PinRef(entry, scopeID) end })
                 hit:SetScript("OnEnter", function()
                     AddEntryTooltip(row, target)
-                    if goals then GameTooltip:AddLine(Addon:T("UI.GOAL_HINT", Core.BusinessItemActions:GestureLabel())); GameTooltip:Show() end
+                    if bound then Addon:AddItemActionHint(hit) end
                 end)
                 hit:SetScript("OnLeave", function() GameTooltip:Hide() end); hit:Show()
             end end
@@ -249,8 +271,45 @@ local function TransposedColumns(characters, entries, projection, context)
     return columns
 end
 
+-- Action-center focus: the character page of the column pager that holds
+-- characterID (the pager's own page state is moved, so the arrows agree).
+local function FocusColumnPage(characterID, shown, pageInfo, recompute)
+    local function Has(list) for _, character in ipairs(list) do if character.id == characterID then return true end end end
+    if not characterID or Has(shown) or not pageInfo or (pageInfo.pages or 1) <= 1 then return shown, pageInfo end
+    local pages = Core.AccountView:GetSettings().columnPages
+    pages[PAGE_ID] = pages[PAGE_ID] or {}
+    local original = pages[PAGE_ID].matrix
+    for page = 1, pageInfo.pages do
+        pages[PAGE_ID].matrix = page
+        local visible, info = recompute()
+        if Has(visible) then return visible, info end
+    end
+    pages[PAGE_ID].matrix = original
+    return recompute()
+end
+
+-- Scrolls the focused currency row into view and marks it until the next render.
+local function FocusRow(parent, entries, entryID)
+    for index, entry in ipairs(entries) do
+        if entry.id == entryID then
+            local scroll, row = parent.currencyScroll, parent.currencyRows[index]
+            local range = math.max(0, (scroll.contentHeight or #entries * ROW_HEIGHT) - (scroll:GetHeight() or 0))
+            scroll:SetVerticalScroll(math.min(range, (index - 1) * ROW_HEIGHT))
+            if row then
+                local color = Theme.Colors.selected
+                row:SetBackdropColor(color[1], color[2], color[3], color[4] or 1)
+            end
+            parent.focusedEntryID = entryID
+            return true
+        end
+    end
+    return false
+end
+
 function Addon:RefreshCurrencyPage(parent, context)
     local preview = context.preview == true
+    local focus = not preview and self.pendingFocus or nil
+    if focus then self.pendingFocus = nil end
     local characters = Eligible(context.characters)
     local entries = self:GetDisplayCatalog(preview)
     if context.OrderFields then entries = context:OrderFields(entries) end
@@ -288,6 +347,12 @@ function Addon:RefreshCurrencyPage(parent, context)
     shown, pageInfo = Core.AccountView:GetColumnPageByWidth(PAGE_ID, "matrix", characters, available,
         currencyWidth + totalWidth, function(character) return widths[character.id] end, Core.Characters:GetCurrentID())
     if not preview then ConfigureToolbar(parent, characters, entries) end
+    if focus then
+        shown, pageInfo = FocusColumnPage(focus.characterID, shown, pageInfo, function()
+            return Core.AccountView:GetColumnPageByWidth(PAGE_ID, "matrix", characters, available,
+                currencyWidth + totalWidth, function(character) return widths[character.id] end, Core.Characters:GetCurrentID())
+        end)
+    end
     columns = { { kind="currency", title=Addon:T("CURRENCY.CURRENCY_219994"), width=currencyWidth, justify="LEFT" }, { kind="total", title=Addon:T("CURRENCY.TOTAL_3AF1AC"), width=totalWidth, justify="CENTER" } }
     for _, character in ipairs(shown) do
         columns[#columns + 1] = { kind="character", character=character, width=widths[character.id], justify="CENTER" }
@@ -295,6 +360,17 @@ function Addon:RefreshCurrencyPage(parent, context)
     for _, entry in ipairs(entries) do entry.tooltipCharacters = characters end
     Layout(parent, context, columns, entries, preview, projection)
     Core.AccountView:UpdateColumnPager(parent, PAGE_ID, "matrix", pageInfo, parent.currencyHeader, Addon:T("CURRENCY.CHARACTERS_6B2669"))
+    if focus then FocusRow(parent, entries, focus.entryID) end
+end
+
+-- Opens the main page on one currency row and one character column (action
+-- center "openSource").  The focus is applied once by the next main-page
+-- render; a hidden currency row still opens the page.  Returns false when
+-- the page cannot open now (combat).
+function Addon:FocusCurrencyPage(entryID, characterID)
+    self.pendingFocus = { entryID = entryID, characterID = characterID }
+    if Core.AccountView:Toggle(PAGE_ID) == false then self.pendingFocus = nil; return false end
+    return true
 end
 
 function Addon:LayoutEmptyHover(parent, title, hint)

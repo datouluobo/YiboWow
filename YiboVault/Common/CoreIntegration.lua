@@ -71,6 +71,8 @@ function Addon:RegisterWithCore()
     if self.GoalTargets then self.GoalTargets:Initialize() end
     local service, serviceError = self.Items:RegisterService()
     if not service then self:Print(serviceError); return false end
+    -- Optional: needs Core API16 + business-providers:1; Vault runs without it.
+    if self.Opportunities then self.Opportunities:Initialize() end
     if core.Events and not self.mailTransitMoneyListener then
         local function RefreshMoney(_, descriptor, change)
             if descriptor.name == "mail.items" and descriptor.version.major == 1 and descriptor.version.minor >= 2

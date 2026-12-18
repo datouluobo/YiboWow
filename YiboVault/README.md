@@ -1,6 +1,6 @@
 # YiboVault
 
-当前源码版本为 Mists `1.6.0-api1` 和 Forever `0.10.0-api1`，需要 Core API15 和 `adaptive-choice:2`（Core Mists 1.18.0／Forever 0.8.0 起）。按目标和版本查阅验收及发布状态。[更新日志](CHANGELOG.md) · [无限服验收台账](../Docs/无限服适配与发布验收台账.md)
+当前源码版本为 Mists `1.7.0-api1` 和 Forever `0.11.0-api1`，需要 Core API15 和 `adaptive-choice:2`（Core Mists 1.18.0／Forever 0.8.0 起）。在 Core API16 上还会为行动中心提供机会来源，见 [行动中心机会来源](Docs/行动中心机会来源.md)。按目标和版本查阅验收及发布状态。[更新日志](CHANGELOG.md) · [无限服验收台账](../Docs/无限服适配与发布验收台账.md)
 
 2026-10-30：[性能修复](../Docs/其它插件-性能修复-2026-10-30.md)将 Mists 悬停范围与当前角色定位改为既有轻量身份；物品/公会/在途查询和存档保持，最低 API13 / character-identity:1 不变。离线通过，新字节实机待验。
 

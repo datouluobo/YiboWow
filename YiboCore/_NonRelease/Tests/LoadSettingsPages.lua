@@ -9,6 +9,8 @@ local files = {
     "YiboCore/UI/AccountPages/SettingsOrdering.lua",
     "YiboCore/UI/AccountPages/SettingsEntries.lua",
     "YiboCore/UI/AccountPages/SettingsFields.lua",
+    "YiboCore/UI/AccountPages/SettingsFloating.lua",
+    "YiboCore/UI/AccountPages/SettingsFloatingAppearance.lua",
     "YiboCore/UI/AccountPages/SettingsWorkbench.lua",
 }
 -- Runtime/Addons.lua (addon-availability:1) is loaded earlier by every TOC;

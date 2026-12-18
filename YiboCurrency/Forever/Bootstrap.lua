@@ -56,6 +56,8 @@ function Addon:Initialize()
     self:MigrateCatalogVisibility()
     ok, err = self.AccountPage:Register(); if not ok then self:Print(err); return false end
     self.GoalTargets:Initialize()
+    self.DisplayReadings:Initialize()
+    self.Opportunities:Initialize()
     self.initialized, self._unsupportedEvents = true, {}
     for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_LEAVING_WORLD", "PLAYER_LOGOUT", "PLAYER_MONEY", "BAG_UPDATE_DELAYED", "CURRENCY_DISPLAY_UPDATE", "UNIT_INVENTORY_CHANGED" }) do
         local registered, reason = pcall(self.Frame.RegisterEvent, self.Frame, event)

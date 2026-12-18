@@ -368,7 +368,8 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     }
     local _, migrated = Start(target, Saved(11, system, old))
     local records = View(migrated).pageCharacterSorts
-    Check(migrated.Database:GetDB().schemaVersion == 12, target .. ": schema 12")
+    Check(migrated.Database:GetDB().schemaVersion == migrated.Migrations.CURRENT_SCHEMA
+        and migrated.Database:GetDB().migrationHistory[12] ~= nil, target .. ": schema 12 step ran, store at current schema")
     Check(records.a == nil and records.b == nil and records.f == nil and records.g == nil, target .. ": inherit/equal/invalid become follow")
     Check(records.characters == nil and records.overview == nil, target .. ": Core page records removed")
     Check(records.c.mode == "level" and records.c.direction == "asc" and records.c.pinCurrent == nil, target .. ": valid kept, pin dropped")

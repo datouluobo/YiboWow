@@ -1,3 +1,17 @@
+# YiboTodo 1.5.0
+
+## 未发布 — 行动中心机会来源（2026-12-18）
+
+- 新增 `action.opportunities` v1.0 来源 `YiboTodo:opportunities`（`Opportunities.lua`），让新版行动中心（YiboTaskHub 1.0）显示 Todo 待办。三类关注均默认开启，每类每次最多 3 条：
+  - **当前角色的待办**（`YiboTodo:todo-current`）：当前角色未完成的日常、周常与特殊活动（诺米、农场、烹饪／钓鱼／珠宝日常、纳特三鱼、暗月、布林顿等），每项一条；3 小时内重置为高优先级并带到期时间，否则中优先级。
+  - **专业冷却就绪**（`YiboTodo:cooldown-ready`）：当前角色每个就绪冷却一条（高优先级）；其他角色每个角色一条，明细列出就绪冷却（中优先级）。
+  - **其他角色的待办**（`YiboTodo:todo-others`）：其他角色重置前未完成的项目，每个角色一条，24 小时内有项目重置为中优先级，否则低优先级；明细最多 6 行。
+- 只读取账号页使用的同一份缓存快照，遵守监控设置、Core 隐藏角色与 Todo 等级筛选。未观察到的项目不算未完成：从未在任务日志中出现过的日常、未观察过的特殊活动、状态未知的冷却都不产生提醒。
+- 触发：登录与重置；Todo 每次记录变化后只在提醒结果实际改变时通知行动中心，到达 3 小时／24 小时优先级边界时再通知一次。不监听背包与区域，计算时不读取任务日志或专业窗口。
+- 在行动中心点击「打开来源」会打开 Todo 页面并定位到对应角色与项目列（必要时切换服务器范围）。
+- 需要 YiboCore API16 与 `business-providers:1`；Core 较旧时不注册此来源、不提示，Todo 最低要求仍为 API14。旧 `action.todo` v1 来源保持不变。
+- Adds an `action.opportunities` v1.0 source so the new Action Hub lists Todo tasks: current-character dailies/weeklies/special activities, ready profession cooldowns and other characters' unfinished tasks. Unobserved items are never treated as incomplete. Requires YiboCore API16; older Core leaves it off silently.
+
 # YiboTodo 1.3.1
 
 ## YiboTodo 1.3.1 — 商业冷却修复（2026-11-25）

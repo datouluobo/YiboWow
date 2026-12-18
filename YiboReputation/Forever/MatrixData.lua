@@ -93,3 +93,93 @@ function Addon:ScanStatus()
         pending = "FOREVER.PENDING", unavailable = "FOREVER.UNAVAILABLE" }
     return self:T(keys[state] or "FOREVER.UNKNOWN")
 end
+
+-- Matrix cells offer 固定到屏幕 and, with the action.targets provider
+-- (Common/GoalTargets.lua, Core API16), 加入行动中心.
+function Addon:BindMatrixRow(row, node, characters)
+    if self.GoalTargets then self.GoalTargets:BindRow(row, node, characters)
+    elseif self.DisplayReadings then self.DisplayReadings:BindCells(row, node, characters, nil) end
+end
+
+-- action.targets adapters. Forever stores ordinary standings only
+-- (reaction 1-8 with the standard thresholds; no friendship data). A faction
+-- can be a goal when every saved row for it is a confirmed ordinary rank; a
+-- non-standard row (unconfirmed) is never projected onto standing ranks.
+function Addon:IsGoalFaction(factionID)
+    if not self.Store:GetFactionDirectory()[factionID] then return false end
+    local seen = false
+    for _, snapshot in pairs(self.Store.db.characters) do
+        local row = snapshot.factions[factionID]
+        if row then
+            if not self.ReputationDisplay:OrdinaryRank(row) then return false end
+            seen = true
+        end
+    end
+    return seen
+end
+
+-- Saved rows are real observations with their own observedAt (reaching a
+-- standing is persistent), so an offline character's row is known evidence;
+-- a missing row or a current-character scan error is unknown.
+function Addon:GetGoalStanding(characterID, factionID)
+    local snapshot = characterID and self.Store.db.characters[characterID]
+    local row = snapshot and snapshot.factions[factionID]
+    if not row then return nil end
+    if not self.ReputationDisplay:OrdinaryRank(row) then return { unconfirmed = true, observedAt = row.observedAt } end
+    local current = self.Core.Characters:GetCurrentID() == characterID
+    local display = self.ReputationDisplay:Get(row)
+    return { rank = row.reaction, maxRank = 8, friendship = false, observedAt = row.observedAt,
+        known = not (current and self.Store.error) and true or false,
+        text = self:T("GOAL.TITLE", display.rank, display.progress) }
+end
+
+-- display.readings adapters (Common/DisplayReadings.lua). Cached snapshots only.
+function Addon:GetReadingCatalog()
+    local accountWide = {}
+    for _, snapshot in pairs(self.Store.db and self.Store.db.characters or {}) do
+        for factionID, row in pairs(snapshot.factions or {}) do
+            if row.isAccountWide == true then accountWide[factionID] = true end
+        end
+    end
+    local list = {}
+    for factionID, entry in pairs(self.Store:GetFactionDirectory()) do
+        list[#list + 1] = { id = factionID, name = entry.name, accountWide = accountWide[factionID] }
+    end
+    return list
+end
+
+local function ReadingFact(addon, row, stale, observedAt)
+    local fact = { status = "ok", observedAt = row.observedAt or observedAt, stale = stale, accountWide = row.isAccountWide == true }
+    if not addon.ReputationDisplay:OrdinaryRank(row) then
+        fact.label = addon:T("FOREVER.DISPLAY_UNCONFIRMED")
+        return fact
+    end
+    fact.rank, fact.label = row.reaction, addon.Display:Standing(row.reaction)
+    fact.complete = addon.ReputationDisplay:IsComplete(row) and true or false
+    fact.value, fact.max = row.value - row.minimum, row.maximum - row.minimum
+    return fact
+end
+
+function Addon:GetReadingFact(characterID, factionID)
+    if not self.Store:GetFactionDirectory()[factionID] then return { status = "notApplicable", code = "faction-unknown" } end
+    local snapshot = self.Store.db.characters[characterID]
+    local row = snapshot and snapshot.factions[factionID]
+    if not row then return { status = "unrecorded" } end
+    return ReadingFact(self, row, self.Store:RowState(characterID, factionID) == "stale", snapshot.observedAt)
+end
+
+-- Account scope: account-wide factions share one value; use the newest
+-- observation across characters.
+function Addon:GetAccountReadingFact(factionID)
+    if not self.Store:GetFactionDirectory()[factionID] then return { status = "notApplicable", code = "faction-unknown" } end
+    local best, bestID, flagged
+    for id, snapshot in pairs(self.Store.db.characters) do
+        local row = snapshot.factions[factionID]
+        if row and row.isAccountWide == false then flagged = flagged or "character" end
+        if row and row.isAccountWide == true and (not best or row.observedAt > best.observedAt) then best, bestID = row, id end
+    end
+    if not best then
+        return { status = flagged and "notApplicable" or "unrecorded", code = flagged and "character-reputation" or nil }
+    end
+    return ReadingFact(self, best, self.Store:RowState(bestID, factionID) == "stale")
+end

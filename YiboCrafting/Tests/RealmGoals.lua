@@ -19,6 +19,7 @@ Core.Characters.Get = function(_, id) for _, c in ipairs(characters) do if c.id 
 Addon.Store.GetRecipeState = function() return "learned" end
 Addon.Store.db.goalCraftCounts = { A = {}, B = {}, C = {} }
 Hub.db.goals = { byID = {}, nextID = 0, revision = 0 }
+Hub.db.needs = Hub.db.goals
 local stocks, queried = {}, {}
 local vault = { providerID = "YiboVault:targets" }
 Core.Contracts.List = function() return { targets.ref, vault } end
@@ -38,10 +39,15 @@ local base = {
     providerID = targets.PROVIDER, objectID = 104427, scope = { mode = "account" },
     conditions = { professionID = 333, executorMode = "any", quantity = 2, mode = "craft-times" },
 }
-local pending = assert(Hub.Goals:Add(base))
-assert(pending.needsConfiguration and Hub.db.goals.nextID == 0,
-    "new account goals must confirm a realm before saving")
+-- The source still reports the realm as missing, with the current realm as
+-- its default; TaskHub's one-click add saves with that default.
+local pending = assert(targets:Normalize({ intent = base, isNewGoal = true }))
+assert(pending.needsConfiguration, "the source reports the realm scope as a choice")
 assert(pending.fields[#pending.fields].id == "realmScope" and pending.fields[#pending.fields].default == "realm:Realm One")
+local instant = assert(Hub.Goals:Add(base))
+assert(instant.id and Hub.db.goals.byID[instant.id].intent.conditions.realmScope == "realm:Realm One",
+    "one-click add saves the current realm default")
+Hub.Goals:Remove(instant.id)
 local function Save(realm, mode)
     local intent = Core.Defaults:Copy(base)
     intent.conditions.realmScope, intent.conditions.mode = realm, mode or "craft-times"
@@ -93,7 +99,8 @@ Hub.Goals:Changed(targets.PROVIDER)
 local blocked = targets:Evaluate({ goals = { legacy } }).evaluations.legacy
 assert(blocked.task.readiness == "unknown" and blocked.task.reason == "REALM_REQUIRED" and #blocked.task.execution.candidateCharacterIDs == 0)
 local before = Markers()[3].count
-legacy.state = "removed"; Hub.Goals:Changed(targets.PROVIDER)
+-- 1.0 removes needs outright (no "removed" state is kept).
+Hub.db.goals.byID.legacy = nil; Hub.Goals:Changed(targets.PROVIDER)
 assert(Markers()[3].count == before, "unconfigured legacy goals do not create cross-realm character markers")
 characters[#characters + 1] = { id = "D", name = "D", realm = "Realm One" }
 Addon.Store.db.goalCraftCounts.D = {}
@@ -102,25 +109,13 @@ assert(#one.intent.scope.characterIDs == 2, "membership lookup does not mutate s
 local bad = Core.Defaults:Copy(base); bad.conditions.realmScope = "bad"
 local rejected, err = targets:Normalize({ intent = bad })
 assert(not rejected and err == "REALM_REQUIRED")
-local goalsObject = Hub.Goals
-dofile("YiboTaskHub/Goals.lua")
-assert(Hub.Goals == goalsObject, "old shared goal path remains inert on overlay updates")
-dofile("YiboTaskHub/Snapshot.lua")
-local projectedTask = blocked.task
-projectedTask.itemKey = "legacy"
-projectedTask.businessRef = { capability = "action.todo", providerID = targets.PROVIDER, sourceEpoch = "fixture", key = "legacy" }
-Hub.Contracts.GetResults = function()
-    return { { descriptor = { owner = Addon.NAME }, result = {
-        providerID = targets.PROVIDER, sourceTitle = "Crafting", coverage = {}, data = { tasks = { projectedTask } },
-    } } }
-end
-local snapshot = Hub.Snapshot:Build(characters)
-assert(snapshot.uniqueCount == 0 and next(snapshot.byCharacter) == nil,
-    "Hub must not project legacy unscoped goals to any character")
-projectedTask = targets:Evaluate({ goals = { one } }).evaluations[one.id].task
-projectedTask.itemKey = one.id
-projectedTask.businessRef = { capability = "action.todo", providerID = targets.PROVIDER, sourceEpoch = "fixture", key = one.id }
-snapshot = Hub.Snapshot:Build(characters)
-assert(snapshot.byCharacter.A and snapshot.byCharacter.B and snapshot.byCharacter.D and not snapshot.byCharacter.C,
-    "Hub snapshot uses only the source's realm-limited candidates")
+-- 1.0: TaskHub has no task projection (Snapshot.lua was removed); the
+-- realm-limited candidates are asserted directly on the source evaluation.
+local blockedTask = blocked.task
+assert(#blockedTask.execution.candidateCharacterIDs == 0, "legacy unscoped needs name no candidate character")
+local projectedTask = targets:Evaluate({ goals = { one } }).evaluations[one.id].task
+local candidates = {}
+for _, id in ipairs(projectedTask.execution.candidateCharacterIDs) do candidates[id] = true end
+assert(candidates.A and candidates.B and candidates.D and not candidates.C,
+    "source evaluation uses only the realm-limited candidates")
 print("RealmGoals OK: explicit realm assignment, both scopes, cross-realm cast/inventory isolation, legacy configuration and live markers")

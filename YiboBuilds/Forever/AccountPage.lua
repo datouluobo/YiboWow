@@ -685,6 +685,8 @@ local function RenderEnchantCandidates(detail, slot, item, current, context, cha
         row.slot, row.itemLink, row.candidate = slot, item.itemLink, candidate
         row.name:SetText(candidate.name)
         row.action:SetText(Addon:T(candidate.ready and "FOREVER.ENCHANT_APPLY" or "FOREVER.ENCHANT_OPEN_RECIPE"))
+        -- 加入行动中心: "apply this enchant to this equipped item" (current build).
+        if Addon.GoalTargets then Addon.GoalTargets:BindCandidate(row.action, characterID, slot, item, candidate) end
         local lines = {}
         for _, material in ipairs(candidate.materials) do
             local cached = materialInfo[material.id]

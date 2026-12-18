@@ -1,2 +1,0 @@
--- Shared goal management is loaded exclusively from Common/Goals.lua.
--- Kept inert for installations updated over older addon files.

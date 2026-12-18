@@ -162,6 +162,9 @@ function CharacterCleanup:GetImpact(characterID)
     if not character then return nil, Core:Text("CORE.CHARACTER_CACHE_DOES_NOT_EXIST") end
     local aliases = Core.Characters:GetAliases(characterID)
     local impact = { character = character, aliases = aliases, owners = {} }
+    -- Core-owned: floating display items pinned to this character (C15).
+    local floating = Core.FloatingReadings
+    impact.floatingItems = floating and floating:CountCharacterRefs(characterID) or 0
     for addonName, owner in pairs(self._owners) do
         local supplied, errorMessage = CallOwner(owner, "Inspect", Copy(character), Copy(aliases))
         if type(supplied) == "table" then
@@ -229,6 +232,11 @@ function CharacterCleanup:Delete(characterID)
     if not deletedCore then
         History()[deletionID] = nil
         return nil, coreError
+    end
+    local floating = Core.FloatingReadings
+    if floating then
+        local ok, removed = pcall(floating.RemoveCharacterRefs, floating, characterID)
+        result.floatingItemsRemoved = ok and removed or 0
     end
     PruneHistory()
     Core.Events:Fire("CHARACTER_CACHE_DELETED", characterID, Copy(record.character), Copy(result))

@@ -80,6 +80,8 @@ function Integration:Initialize()
  if not page then return nil, pageError end
  self.pageRegistered = true
  if Addon.GoalTargets then Addon.GoalTargets:Initialize() end
+ -- Optional 固定到屏幕 (API16): gated inside; never raises REQUIRED_CORE_API.
+ if Addon.DisplayReadings then Addon.DisplayReadings:Initialize() end
  self.initialized=true
  Addon.Scanner:Initialize()
  return true

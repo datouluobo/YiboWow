@@ -314,7 +314,7 @@ for _, locale in ipairs({ "zhCN", "enUS" }) do
         local sizeX, resetX = Point(Row(core, "window.width")), Point(Row(core, "window.resetSize"))
         if screen[3] == "narrow" then Check(sizeX == resetX, label .. ": narrow 窗口 stacks")
         else Check(resetX > sizeX, label .. ": wide 窗口 puts reset beside size") end
-        for _, page in ipairs({ "roster", "ordering", "bar" }) do Show(core, flush, page); Fits(core, label .. "/" .. page) end
+        for _, page in ipairs({ "roster", "ordering", "bar", "floating", "floatingAppearance" }) do Show(core, flush, page); Fits(core, label .. "/" .. page) end
     end
 end
 print("PASS entries blocks and general/window sections adapt; no page overflows")

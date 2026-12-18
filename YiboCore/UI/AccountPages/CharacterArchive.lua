@@ -340,6 +340,10 @@ local function ShowCharacterDeleteConfirmation(characterID)
         local ownerImpact = impact.owners[addonName]
         lines[#lines + 1] = "• " .. tostring(ownerImpact.label or addonName) .. Core:Text("FORMAT.COLON") .. tostring(ownerImpact.detail or (ownerImpact.hasData and Core:Text("CORE.CACHED") or Core:Text("CORE.NO_CACHE")))
     end
+    -- Floating display items pinned to this character go with it.
+    if (tonumber(impact.floatingItems) or 0) > 0 then
+        lines[#lines + 1] = Core:Text("CORE.FLOATING_ITEMS_REMOVED", impact.floatingItems)
+    end
     lines[#lines + 1] = ""
     lines[#lines + 1] = Core:Text("CORE.ACCOUNT_WIDE_SETTINGS_AND_THE_GAME_CHARACTER")
     lines[#lines + 1] = Core:Text("CORE.DELETION_CANNOT_BE_UNDONE")

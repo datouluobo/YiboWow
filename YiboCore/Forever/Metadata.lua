@@ -49,6 +49,9 @@ target.addons = {
         descriptionKey = "CORE.REPUTATION_CURRENT_OBSERVED",
         operation = { "CORE.YIBOREPUTATION_REPUTATION_OVERVIEW", "CORE.REPUTATION_CURRENT_OBSERVED" },
     },
+    YiboTaskHub = {
+        operation = { "CORE.YIBOTASKHUB_ACTION_HUB", "CORE.TASK_HUB_SOURCE_TARGETS" },
+    },
     YiboVault = {
         cleanupKey = "CORE.ACCOUNT_INVENTORY_SNAPSHOTS",
         descriptionKey = "CORE.VAULT_CURRENT_BAGS_EQUIPMENT",

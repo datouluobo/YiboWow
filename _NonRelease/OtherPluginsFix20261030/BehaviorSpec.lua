@@ -91,28 +91,9 @@ for _,native in ipairs({false,true}) do
         return trace
     end
     Check(Same(Crafting(true),Crafting(false)),'Crafting deadlines, forced-state reasons and scans unchanged')
-
-    local e=Env(false,native);local queries,notices=0,0
-    local goal={id='G',revision=1,state='active',intent={providerID='P',scope={characterID='A'}}}
-    e.YiboTaskHub={NAME='YiboTaskHub',PAGE_ID='hub',Now=e.GetServerTime,T=function(_,key) return key end,
-        Goals={List=function() return {goal} end},db={goals={byID={G=goal}}},Core={Contracts={
-            List=function() return {{providerID='P',registrationRef='R'}} end,
-            Call=function() queries=queries+1;return {sourceEpoch='E',evaluations={}} end},
-            AccountView={NotifyPageChanged=function() notices=notices+1 end}}}
-    e.load('YiboTaskHub/Contracts.lua');e.load('YiboTaskHub/GoalContracts.lua')
-    local c=e.YiboTaskHub.Contracts
-    e.YiboTaskHub.Displays={ScheduleRefresh=function() c:GetGoalResults({{id='A'}}) end}
-    c:GetGoalResults({{id='A'}})
-    for i=1,50 do e.advance(i); c:Invalidate('P') end
-    Check(e.pending()==1 and queries==51,'source changes reuse earliest wake')
-    e.advance(60.2)
-    Check(queries==51 and e.pending()==1,'early wake retains still-valid projection and schedules its real boundary')
-    e.advance(110.2)
-    Check(queries==52,'actual expiry re-evaluates once')
-    c:ScheduleExpiry('goals',e.GetServerTime()+2)
-    local was=notices; e.advance(112.4);Check(notices>was,'earlier new deadline fires')
-    c:Shutdown(); was=notices; e.advance(500)
-    Check(notices==was,'shutdown prevents all delayed page/HUD callbacks')
+    -- The TaskHub 0.x goal-expiry timer half (Contracts.lua/GoalContracts.lua)
+    -- was removed with YiboTaskHub 1.0; its replacement is covered by
+    -- YiboTaskHub/_NonRelease/Tests/OpportunitiesSpec.lua and SnoozeSpec.lua.
 end
 
 -- Ephemeral mount IDs are cached; ownership and faction state are read live.

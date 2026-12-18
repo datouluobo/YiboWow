@@ -154,6 +154,7 @@ dofile("YiboCore/UI/AccountView.lua")
 for name, method in pairs(pageAPI) do mockCore.AccountView[name] = method end
 mockCore.AccountView.UpdateColumnPager = function(_, parent, _, _, info) parent.pageInfo = info end
 dofile("YiboCore/Runtime/Contracts.lua")
+dofile("YiboCore/UI/ItemActionsMenu.lua")
 dofile("YiboCore/UI/BusinessItemActions.lua")
 local Theme = mockCore.UITheme
 Theme.MeasureText = function(_, _, value) return #value * 6 end

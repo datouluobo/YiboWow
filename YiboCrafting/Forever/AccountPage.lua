@@ -343,11 +343,15 @@ function Page:Refresh(parent, context)
         paintRecipe = function(row, entry, width, tagWidth)
             Addon.RecipeDetails:Paint(row, entry, width, tagWidth, showRecipes)
         end,
-        bindCells = function(row, entry)
+        bindCells = function(row, entry, visible)
             local openDetails = showRecipes and not context.preview and function()
                 self:OpenRecipeDetails(parent, context, entry, RecipeState)
             end
             Addon.RecipeDetails:Bind(row, showRecipes and entry or nil, openDetails)
+            -- Action Center (加入行动中心): learned cells and the product icon.
+            if Addon.GoalTargets then
+                Addon.GoalTargets:BindMatrixCells(row, entry, visible or {}, openDetails, context.preview)
+            end
         end,
         getState = RecipeState, getDetail = Visible("state") and RecipeDetail or nil,
         detailWidth = detailWidth, detailFirst = stateFirst,

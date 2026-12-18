@@ -523,13 +523,22 @@
             ExtraFiles = @()
             Targets = @{
                 Mists = @{
-                    SourceToc = 'YiboTaskHub.toc'
+                    SourceToc = 'YiboTaskHub_Mists.toc'
                     LoadToc = 'YiboTaskHub.toc'
                     Interfaces = @(50504)
                     CurseForgeFlavor = 'mists'
                     CurseForgeVersionNames = @('5.5.4')
                     LuaVersion = '5.1'
-                    ValidationState = 'existing-mists-baseline'
+                    ValidationState = 'mists-1.0.0-rewrite-unreleased-client-pending'
+                }
+                Forever = @{
+                    SourceToc = 'YiboTaskHub_Forever.toc'
+                    LoadToc = 'YiboTaskHub.toc'
+                    Interfaces = @(16001)
+                    CurseForgeFlavor = 'forever'
+                    CurseForgeVersionNames = @('1.60.1')
+                    LuaVersion = '5.1'
+                    ValidationState = 'forever-1.0.0-rewrite-unreleased-client-pending'
                 }
             }
         }

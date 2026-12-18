@@ -112,6 +112,20 @@ function Service:Register(catalog, productField, isLearned)
     return ref ~= nil, err
 end
 
+-- Opens the Crafting page on a recipe whatever its learned state (used by
+-- action.opportunities Activate). Returns true when the page was shown; the
+-- second value tells whether the recipe details were opened as well.
+function Service:Open(professionID, recipeID, characterID)
+    if not (PositiveID(professionID) and PositiveID(recipeID)) then return nil, "invalid-request" end
+    if Core.Client:IsInCombat() then return nil, "combat" end
+    local open = { professionID = professionID, recipeID = recipeID,
+        characterID = CharacterID(characterID) and characterID or Core.Characters:GetCurrentID() }
+    self.pending = open
+    Core.AccountView:ShowPage(PAGE_ID)
+    self.pending = nil
+    return true, open.opened == true
+end
+
 function Service:ApplyOpen(context, entries, open)
     local request = self.pending
     if not request or context.preview then return end

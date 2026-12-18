@@ -2,7 +2,7 @@
 
 Yibo Addon Suite is published as one package per game client: a Mists of Pandaria Classic package (`mists`) and a Forever package (`forever`). Each package contains every Yibo addon released for that client; each download contains a fixed component snapshot and every addon retains its own version. See the file changelog for the exact component versions. Install only the package for the client you play.
 
-Yibo Addon Suite 按游戏客户端分别提供整合包：熊猫人之谜怀旧服（`mists`）与无限服（`forever`）。每个包含该客户端已发布的全部 Yibo 插件；整合包版本标识一次固定组件快照，各插件保留自己的版本号，具体版本以本次下载附带的 CHANGELOG 为准。只安装与所玩客户端对应的整合包。MoP 包内的 BeastPaths 维护包保留正式服 TOC，不代表整合包支持正式服。
+Yibo Addon Suite 按游戏客户端分别提供整合包：熊猫人之谜怀旧服（`mists`）与无限服（`forever`）。每个包含该客户端已发布的全部 Yibo 插件；整合包版本标识一次固定组件快照，各插件保留自己的版本号，具体版本以本次下载附带的 CHANGELOG 为准。只安装与所玩客户端对应的整合包。
 ## Manual installation / 手动安装
 
 Exit WoW. Extract the addon folders directly into the matching client's Interface/AddOns directory. Keep the original folder names. `YiboCore/` is the primary addon folder; the other addon folders sit beside it.
@@ -11,13 +11,19 @@ Exit WoW. Extract the addon folders directly into the matching client's Interfac
 
 ## Components and dependencies / 组件与依赖
 
-All business addons may be disabled or removed individually. Keep YiboCore enabled while any addon marked as requiring it remains enabled. AutoOpen, BeastPaths and Mounts (MoP package) can run without Core; their Core settings or integrations then become unavailable. Core bundles its runtime libraries; a separate LibDataBroker installation is not required.
+All business addons may be disabled or removed individually. Keep YiboCore enabled while any addon marked as requiring it remains enabled. AutoOpen and Hunter Pet Almanac (YiboHunterPets) in the MoP package can run without Core; their Core settings or integrations then become unavailable. Core bundles its runtime libraries; a separate LibDataBroker installation is not required.
 
-所有业务插件均可逐个禁用或移除；仍启用任何强依赖 Core 的插件时，必须保留并启用 YiboCore。AutoOpen、BeastPaths、Mounts（MoP 包）可独立运行，缺少 Core 时不提供相应统一设置或增强功能。Core 包含运行所需库，不要求额外安装 LibDataBroker。逐插件依赖见本文件配套 CHANGELOG。
+所有业务插件均可逐个禁用或移除；仍启用任何强依赖 Core 的插件时，必须保留并启用 YiboCore。MoP 包中的 AutoOpen 与猎宠图志（YiboHunterPets）可独立运行，缺少 Core 时不提供相应统一设置或增强功能。Core 包含运行所需库，不要求额外安装 LibDataBroker。逐插件依赖见本文件配套 CHANGELOG。
 
 Cross-addon integrations are optional. Removing a TaskHub source removes that source's tasks; TaskHub's own goals remain available. Without Mail, Vault loses the shared Mail snapshot and in-transit enhancement and uses its own collection. Without Vault, consumers lose Vault inventory enhancements. Compatibility is checked through Core capability contracts.
 
 跨业务插件集成均为可选增强。移除行动中心来源插件会失去相应来源任务，行动中心自建目标仍可使用。移除 Mail 后，Vault 使用自有采集，不再获得 Mail 共享快照和在途增强；移除 Vault 后，消费方失去相应库存增强。能力兼容以 Core 契约检查为准。
+
+## Renamed addons / 改名插件
+
+Suite contains only the current addon folders. It does not include the old-name transition folders shipped in standalone packages: Hunter Pet Almanac is now `YiboHunterPets` (formerly `YiboBeastPaths`), and NPC Interact is now `YiboNPCInteract` (formerly `YiboQuestBlocker`). If you previously used `YiboBeastPaths` or `YiboQuestBlocker`, exit WoW and delete those old folders from Interface/AddOns after installing Suite. Settings from the old names migrate only through the standalone packages' transition bridge: to keep them, first install the standalone `YiboHunterPets` / `YiboNPCInteract` package and log in once, then switch to Suite and delete the old folders.
+
+整合包只含现行插件目录，不带单体包中的改名过渡旧目录：猎宠图志现为 `YiboHunterPets`（旧名 `YiboBeastPaths`），NPC 交互现为 `YiboNPCInteract`（旧名 `YiboQuestBlocker`）。若此前用过 `YiboBeastPaths` 或 `YiboQuestBlocker`，安装整合包后请退出游戏，并从 Interface/AddOns 删除这些旧目录。旧名设置只能通过单体包的过渡迁移桥迁移：需要保留时，先安装单体 `YiboHunterPets`／`YiboNPCInteract` 包并登录一次，再换用整合包并删除旧目录。
 
 ## Wrong client / 装错客户端
 

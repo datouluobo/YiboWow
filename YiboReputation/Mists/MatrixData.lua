@@ -172,6 +172,67 @@ function Addon:BindMatrixRow(row, node, characters)
     self.GoalTargets:BindRow(row, node, characters)
 end
 
+-- display.readings adapters (Common/DisplayReadings.lua). Cached snapshots
+-- only; MoP has no account-wide reputation, so account refs read notApplicable.
+function Addon:GetReadingCatalog()
+    local names = {}
+    for _, record in pairs(self.Store.db and self.Store.db.characters or {}) do
+        local snapshot = record.snapshot
+        if snapshot and (tonumber(snapshot.schemaVersion) or 0) >= 3 then
+            for key, data in pairs(snapshot.data and snapshot.data.factions or {}) do
+                local id = tonumber(type(data) == "table" and data.factionID or key)
+                if id and not names[id] and type(data) == "table" and type(data.name) == "string" and data.name ~= "" then names[id] = data.name end
+            end
+        end
+    end
+    local list = {}
+    for id in pairs(self.FactionRegistry or {}) do
+        local name = id == 1168 and self:T("CAT.GROUP.GUILD") or self:GetFactionName(id, names[id])
+        if name and not self:IsUnknownFactionName(name) then
+            local metadata = self:ResolveFactionMetadata(id, nil)
+            list[#list + 1] = { id = id, name = name, group = metadata and metadata.expansionTitle }
+        end
+    end
+    return list
+end
+
+function Addon:GetReadingFact(characterID, factionID, cache)
+    local snapshot = cache and cache[characterID]
+    if snapshot == nil then
+        snapshot = self:GetSnapshot(characterID) or false
+        if cache then cache[characterID] = snapshot end
+    end
+    if not snapshot then return { status = "unrecorded" } end
+    if snapshot.state == "error" then return { status = "error", code = "scan-error" } end
+    if snapshot.state == "unavailable" then return { status = "notApplicable", code = "unavailable" } end
+    if (tonumber(snapshot.schemaVersion) or 0) < 5 or not (snapshot.data and snapshot.data.contractVersion) then
+        return { status = "unrecorded", code = "rescan" }
+    end
+    local data = self:GetFactionData(snapshot, factionID)
+    if not data then
+        local state = self:GetFactionState(snapshot, factionID)
+        if state == "unavailable" or not (self.FactionRegistry and self.FactionRegistry[factionID]) then
+            return { status = "notApplicable", code = "faction-unavailable" }
+        end
+        return { status = "unrecorded" }
+    end
+    local fact = { status = "ok", observedAt = tonumber(snapshot.updatedAt), stale = snapshot.state == "stale",
+        complete = self:IsComplete(data) and true or false }
+    local friend = self:GetFriendship(data)
+    if friend then
+        fact.label = fact.complete and self:T("FRIENDSHIP.FALLBACK_6")
+            or (data.factionID == 1359 and self:GetNomiDisplay(data)) or friend.name
+        local current, minimum, maximum = tonumber(friend.current), tonumber(friend.min), tonumber(friend.max)
+        if current and minimum and maximum and maximum > minimum then fact.value, fact.max = current - minimum, maximum - minimum end
+        return fact
+    end
+    local value, minimum, maximum = tonumber(data.value), tonumber(data.min), tonumber(data.max)
+    fact.rank = tonumber(data.standingID)
+    fact.label = self.Display:Standing(fact.rank) or self:T("STATE.UNKNOWN")
+    if value and minimum and maximum and maximum > minimum then fact.value, fact.max = value - minimum, maximum - minimum end
+    return fact
+end
+
 function Addon:RefreshCurrentReputation()
     self:ScanCurrent("manual")
 end

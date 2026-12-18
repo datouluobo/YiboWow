@@ -98,12 +98,18 @@ function Integration:Initialize()
         end)
     end
     if Addon.GoalTargets then Addon.GoalTargets:Initialize() end
+    if Addon.DisplayReadings then Addon.DisplayReadings:Initialize() end
+    if Addon.Opportunities then Addon.Opportunities:Initialize() end
     self.initialized = true
     Addon.Scanner:Initialize()
     return true
 end
-function Addon:NotifyChanged()
+-- characterID: one character's snapshot was committed; nil: catalog,
+-- settings, admission or freshness changed for every character.
+function Addon:NotifyChanged(characterID)
     if self.GoalTargets then self.GoalTargets:NotifyChanged() end
+    if self.DisplayReadings then self.DisplayReadings:NotifyChanged(characterID) end
+    if self.Opportunities then self.Opportunities:NotifyChanged() end
     if Core and Core.AccountView then Core.AccountView:NotifyPageChanged(PAGE_ID) end
 end
 function Addon:OpenAccountPage()

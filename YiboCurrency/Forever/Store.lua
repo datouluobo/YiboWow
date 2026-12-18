@@ -101,7 +101,7 @@ function Store:GetCachedItemCount(id, itemID)
     local row = rows and rows[itemID]
     local fresh = id == Addon.Core.Characters:GetCurrentID() and Addon.Scanner.inWorld
         and self.freshItemsID == id and self.freshItems and self.freshItems[itemID] ~= nil
-    return row and row.count, fresh == true
+    return row and row.count, fresh == true, row and row.observedAt
 end
 
 function Store:GetNativeDirectory()
@@ -123,7 +123,7 @@ function Store:Commit(id, copper, observedAt)
     if not id or id ~= Addon.Core.Characters:GetCurrentID() or not self:Count(copper) or not self:Count(observedAt) then return false end
     if self.sessionID ~= id then self.sessionID, self.sessionStart = id, copper end
     self.db.characters[id] = { moneyCopper = copper, observedAt = observedAt }
-    self.freshID, self.error = id, nil; Addon:NotifyChanged(); return true
+    self.freshID, self.error = id, nil; Addon:NotifyChanged(id); return true
 end
 function Store:GetSessionChange(id, snapshot, state)
     if id and id == self.sessionID and state == "known" and snapshot then
@@ -160,5 +160,5 @@ function Store:Delete(character, context)
         end
         for itemID in pairs(items or {}) do if not kept[itemID] then self:ClearItemSession(itemID) end end
     end
-    Addon:NotifyChanged(); return true
+    Addon:NotifyChanged(character.id); return true
 end
