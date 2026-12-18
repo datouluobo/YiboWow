@@ -17,12 +17,12 @@
 
 `Invoke-WagoReleaseTransaction` 是上传和模拟共享的顺序：核对记录 → 公开版本检查 → GitHub 原子占位 → 再次检查公开版本 → 再验核对记录 → 发送。任一步失败停止；占位后失败或传输结果不明均保留占位，人工核对后台与运行日志，不自动重试。对未知上传状态不得自动删除或重建占位。正式发布脚本还须验证同一 ZIP 的哈希、所选游戏版本及令牌。
 
-`.github/workflows/wago-release-rehearsal.yml` 是仅手动触发的只读模拟，不接收 Wago 密钥，不调用实际上传。`.github/workflows/wago-release-prepare.yml` 只接受已登记项目和客户端，构建固定玩家 ZIP、检查 Wago 公开目标/版本数据，并保存 ZIP、哈希、版本信息和人工核对模板；无 Wago 密钥、无上传步骤。更新说明按包内目标版本从插件 `CHANGELOG.md` 提取对应章节，不使用可能滞后的 `CHANGELOG-Recent.md`。模拟测试包含成功、核对失效、已有版本、占位冲突、占位后出现版本、超时和 HTTP 500；guard 使用模拟返回值，不能替代真实发布验证。现有跨 runner 实际原子冲突测试单独记录于多平台任务清单。
+`.github/workflows/wago-release-rehearsal.yml` 是仅手动触发的只读模拟，不接收 Wago 密钥，不调用实际上传。`.github/workflows/wago-release-prepare.yml` 只接受已登记项目和客户端，构建固定玩家 ZIP、检查 Wago 公开目标/版本数据，并保存 ZIP、哈希、版本信息和人工核对模板；无 Wago 密钥、无上传步骤。更新说明按包内目标版本从插件 `CHANGELOG.md` 提取对应章节，不使用可能滞后的 `CHANGELOG-Recent.md`。`.github/workflows/wago-release-publish.yml` 默认只验证准备运行、同一候选制品、清单与 SHA-256；只有显式选择上传、传入绑定候选的完整人工核对 JSON 并通过 `wago-production` 环境审核后才进入真实上传步骤。使用默认“仅验证”不会使用 Wago 密钥或执行上传。模拟事务包含成功、核对失效、已有版本、占位冲突、占位后出现版本、超时和 HTTP 500；guard 使用模拟返回值，不能替代真实发布验证。现有跨 runner 实际原子冲突测试单独记录于多平台任务清单。
 
-启用真实上传前仍须：为已准备的候选实现同一运行内或跨运行的固定制品核验、受保护环境发布 job、上传凭据仅注入最终上传步骤、绑定完整核对记录与候选哈希，以及 Wago 后台非公开文件核查和所选版本游戏端验收。公共页面非官方 API，失败必须停止；人工网页操作不能被 GitHub 锁原子阻止。当前没有启用真实发布工作流，不应实际上传。
+正式使用前仍须在 Actions 中用“仅验证”模式演练准备→制品下载→核对链路，并核对 Wago 后台非公开文件及所选插件/目标的发行验收。Wago 官方 API 文档未提供只读认证检查端点；验证 API key 是否有效只能依赖会创建版本的上传接口，因此不能在不发布的前提下验证 key 是否被 Wago 接受。公共版本页属于未承诺的页面结构，失败必须停止；人工网页操作不能被 GitHub 锁原子阻止。当前工作流有真实上传分支，但本轮未触发；没有实际上传。
 
 补充验证：multipart 构造已抽为与真实上传共用的 `New-WagoMultipartContent`，本地内存检查确认请求体含 metadata、file、游戏版本和文件内容；该检查不经过 HTTP 服务器，也不证明 Wago 接收成功。模拟工作流已在 GitHub runner 通过（run `50351043970`）：同一 ZIP 跨 job 传递、SHA-256 校验及本机 HTTP 假服务 multipart 检查均通过。测试产生的临时夹具保留，不能当作玩家发行包。
 
-2026-12-18 配置与演练：`wago-production` 要求 `datouluobo` 审核，仅允许 `main`，已关闭管理员绕过；当前审核者与仓库所有者是同一账号，因此允许自审。`Protect Wago reservation tags`（ruleset ID 29925009）处于 active，对 `refs/tags/wago-reservations/*` 禁止更新和删除，不限制创建；均已通过 GitHub API 回读。`WAGO_API_TOKEN` 已从仓库级 Secret 删除，仅保留在 `wago-production` 环境级 Secret。删除后再次触发的密钥存在性检查运行 `50358480800` 经环境审核后通过，日志确认环境级密钥非空且未发起网络请求。此结果只验证密钥已注入 Actions，不验证 Wago 是否接受该 token。之前的环境密钥检查运行 `50357418373` 也曾通过。当前没有真实发布工作流；受保护环境运行验证和 ruleset 配置回读不能替代生产发布作业实测，也没有调用 Wago 上传接口。候选包准备 workflow 尚待提交后 Actions 验证。
+2026-12-18 配置与演练：`wago-production` 要求 `datouluobo` 审核，仅允许 `main`，已关闭管理员绕过；当前审核者与仓库所有者是同一账号，因此允许自审。`Protect Wago reservation tags`（ruleset ID 29925009）处于 active，对 `refs/tags/wago-reservations/*` 禁止更新和删除，不限制创建；均已通过 GitHub API 回读。`WAGO_API_TOKEN` 已从仓库级 Secret 删除，仅保留在 `wago-production` 环境级 Secret。删除后再次触发的密钥存在性检查运行 `50358480800` 经环境审核后通过，日志确认环境级密钥非空且未发起网络请求。此结果只验证密钥已注入 Actions，不验证 Wago 是否接受该 token。之前的环境密钥检查运行 `50357418373` 也曾通过。候选包准备 workflow 已通过 Actions run `50361847838`，生成 YiboCore Mists 1.27.0 ZIP 与按目标版本提取的更新说明；公开版本检查未发现匹配项，ZIP 与制品记录的 SHA-256 一致。该版本仍是候选，不据此推定插件已通过发行验收。发布 workflow 当前为本地修改，待仅验证模式 Actions 验收；真实上传分支未触发，未向 Wago 上传。
 
 演练 workflow 两个 job：构建固定 Mists ZIP 与 SHA256、保存一日 artifact，另一 job 下载同一 ZIP 并校验源 job 输出的 SHA256；模拟事务使用本机 127.0.0.1 HTTP 假服务核对 multipart 元数据和原 ZIP 哈希。它不传 Wago token、不向 Wago 上传。此演练不验证真实审核配置、不等同发行验收，也不证明 Wago API 或客户端兼容。
