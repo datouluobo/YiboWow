@@ -1,0 +1,66 @@
+#Requires -Version 7.2
+function Get-WagoReservationRef {
+    param([string]$ProjectID,[string]$Target,[string]$Version)
+    if ($ProjectID -cnotmatch '^[A-Za-z0-9]{8}$' -or $Target -cnotin @('Mists','Forever','Retail') -or $Version -notmatch '^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)*$') { throw 'Invalid Wago reservation identity.' }
+    $identity = "$ProjectID/$Target/$Version"
+    $digest = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($identity))).ToLowerInvariant()
+    return "refs/tags/wago-reservations/$digest"
+}
+
+function New-WagoGitHubReservation {
+    param([string]$ProjectID,[string]$Target,[string]$Version,[string]$Repository,[string]$Commit,[scriptblock]$CreateReference)
+    if ($Repository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' -or $Commit -notmatch '^[a-fA-F0-9]{40}$' -or -not $CreateReference) { throw 'Invalid GitHub reservation configuration.' }
+    $ref = Get-WagoReservationRef $ProjectID $Target $Version
+    # Only HTTP 201 is success; a timeout or any error remains blocked, never retry automatically.
+    try { $status = & $CreateReference $Repository $ref $Commit }
+    catch { throw "GitHub reservation outcome unknown for $ref; inspect the reference before retrying." }
+    if ($status -ne 201) { throw "GitHub reservation refused or uncertain (HTTP $status): $ref" }
+    return $ref
+}
+
+function Get-WagoPublicReleases {
+    param([string]$ProjectID,[string]$Slug,[scriptblock]$FetchPage)
+    if ($ProjectID -cnotmatch '^[A-Za-z0-9]{8}$' -or $Slug -notmatch '^[a-z0-9]+(?:-[a-z0-9]+)*$' -or -not $FetchPage) { throw 'Invalid Wago project configuration.' }
+    $all = [Collections.Generic.List[object]]::new()
+    foreach ($stability in @('stable','beta','alpha')) {
+        $page = 1; $last = 1
+        do {
+            $html = & $FetchPage $Slug $stability $page
+            $match = [regex]::Match($html, '<script[^>]*data-page="app"[^>]*>(.*?)</script>', [Text.RegularExpressions.RegexOptions]::Singleline)
+            if (-not $match.Success) { throw 'Wago page lacks expected release data.' }
+            $data = $match.Groups[1].Value | ConvertFrom-Json
+            $releases = $data.props.releases
+            if ($data.component -cne 'Addon/Releases' -or $data.props.addon.id -cne $ProjectID -or $data.props.stability -cne $stability -or $null -eq $releases.data -or [int]$releases.current_page -ne $page -or [int]$releases.last_page -lt $page -or [int]$releases.last_page -gt 1000) { throw 'Wago release page identity or pagination could not be verified.' }
+            $last = [int]$releases.last_page
+            foreach ($release in $releases.data) { if (-not $release.id -or -not $release.label) { throw 'Wago release record is incomplete.' }; $all.Add($release) }
+            $page++
+        } while ($page -le $last)
+    }
+    return $all.ToArray()
+}
+function New-WagoReleaseReservation {
+    param(
+        [Parameter(Mandatory)][string]$LedgerRoot,
+        [Parameter(Mandatory)][string]$ProjectID,
+        [Parameter(Mandatory)][string]$Target,
+        [Parameter(Mandatory)][string]$Version,
+        [Parameter(Mandatory)][string]$PackageSHA256
+    )
+    if ($ProjectID -notmatch '^[A-Za-z0-9]{8}$' -or $Target -notin @('Mists','Forever','Retail') -or
+        $Version -notmatch '^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)*$' -or $PackageSHA256 -notmatch '^[a-fA-F0-9]{64}$') {
+        throw 'Invalid Wago reservation identity.'
+    }
+    if (-not (Test-Path -LiteralPath $LedgerRoot -PathType Container)) { throw 'Persistent Wago ledger directory must already exist.' }
+    $identity = "$ProjectID/$Target/$Version".ToLowerInvariant()
+    $key = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($identity))).ToLowerInvariant()
+    $path = Join-Path (Resolve-Path -LiteralPath $LedgerRoot).Path "$key.json"
+    $record = [ordered]@{schemaVersion=1;identity=$identity;projectID=$ProjectID;target=$Target;version=$Version;packageSHA256=$PackageSHA256.ToLowerInvariant();state='reserved-outcome-unknown';createdUTC=[DateTime]::UtcNow.ToString('o')}
+    try { $stream = [IO.File]::Open($path, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None) }
+    catch [IO.IOException] { throw "A Wago reservation already exists or cannot be created: $path. Check the remote release and ledger before proceeding." }
+    try {
+        $bytes = [Text.UTF8Encoding]::new($false).GetBytes(($record | ConvertTo-Json -Compress))
+        $stream.Write($bytes, 0, $bytes.Length)
+        $stream.Flush($true)
+    } finally { $stream.Dispose() }
+    return $path
+}
