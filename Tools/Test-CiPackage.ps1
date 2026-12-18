@@ -27,3 +27,4 @@ try {
 } finally { $zip.Dispose() }
 $result | Format-List | Out-String | Write-Host
 Get-FileHash -LiteralPath $result.Player -Algorithm SHA256 | Format-List | Out-String | Write-Host
+return $result

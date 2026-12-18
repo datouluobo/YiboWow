@@ -1,0 +1,60 @@
+#Requires -Version 7.2
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$Package,
+    [Parameter(Mandatory)][ValidateSet('Mists','Forever','Retail')][string]$Target,
+    [Parameter(Mandatory)][string]$ChangelogFile,
+    [ValidateSet('stable','beta','alpha')][string]$Stability = 'stable',
+    [string]$ExpectedSHA256,
+    [switch]$Upload
+)
+$ErrorActionPreference = 'Stop'
+$packagePath = (Resolve-Path -LiteralPath $Package).Path
+$changelog = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $ChangelogFile).Path, [Text.Encoding]::UTF8)
+if ([string]::IsNullOrWhiteSpace($changelog)) { throw 'Changelog must not be empty.' }
+if ([IO.Path]::GetExtension($packagePath) -ine '.zip') { throw 'Expected a ZIP player package.' }
+$hash = (Get-FileHash -LiteralPath $packagePath -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($ExpectedSHA256 -and $hash -ine $ExpectedSHA256) { throw 'Package SHA256 does not match the expected hash.' }
+if ($Upload -and $ExpectedSHA256 -notmatch '^[a-fA-F0-9]{64}$') { throw 'Uploading requires the previously reviewed SHA256.' }
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$zip = [IO.Compression.ZipFile]::OpenRead($packagePath)
+try {
+    $entries = @($zip.Entries | Where-Object { $_.FullName -match '^[^/]+/YiboReleaseManifest\.json$' })
+    if ($entries.Count -ne 1) { throw 'Expected exactly one player package manifest.' }
+    $reader = [IO.StreamReader]::new($entries[0].Open())
+    try { $manifest = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+} finally { $zip.Dispose() }
+if ($manifest.addon -notmatch '^Yibo[A-Za-z0-9]+$' -or $entries[0].FullName -cne "$($manifest.addon)/YiboReleaseManifest.json" -or $manifest.channel -cne 'Player' -or $manifest.target -cne $Target) { throw 'Package identity, channel, or target mismatch.' }
+$config = Import-PowerShellDataFile (Join-Path $PSScriptRoot 'WagoProjects.psd1')
+if (-not $config.ContainsKey($manifest.addon)) { throw 'No Wago project mapping for this addon.' }
+$projectID = $config[$manifest.addon]
+if ($projectID -notmatch '^[A-Za-z0-9]{8}$') { throw 'Invalid Wago project ID.' }
+$registered = @($manifest.registeredTargets | Where-Object { $_.target -ceq $Target })
+if ($registered.Count -ne 1 -or -not $registered[0].version -or -not $registered[0].gameVersionNames.Count) { throw 'Target version or patch metadata missing.' }
+$targetData = $registered[0]
+$api = Invoke-RestMethod -Uri 'https://addons.wago.io/api/data/game' -Headers @{Accept='application/json'}
+$flavor = @{ Mists='mop'; Forever='forever'; Retail='retail' }[$Target]
+$patches = @($targetData.gameVersionNames)
+foreach ($patch in $patches) { if ($patch -cnotin @($api.patches.$flavor)) { throw "Wago does not recognize $Target patch: $patch" } }
+$label = [IO.Path]::GetFileNameWithoutExtension($packagePath)
+if ($label -notmatch ('^' + [regex]::Escape($manifest.addon) + '-' + [regex]::Escape($manifest.slug) + '-v' + [regex]::Escape($targetData.version) + '(?:-api\d+)?$')) { throw 'Package name does not match the manifest version and target.' }
+$metadata = [ordered]@{ label=$label; stability=$Stability; changelog=$changelog }
+$metadata["supported_${flavor}_patches"] = $patches
+$plan = [ordered]@{ addon=$manifest.addon; projectID=$projectID; target=$Target; version=$targetData.version; patches=$patches; label=$label; stability=$Stability; package=$packagePath; sha256=$hash; changelog=$changelog; uploadRequested=[bool]$Upload }
+$plan | ConvertTo-Json -Depth 8 | Write-Host
+if (-not $Upload) { Write-Host 'Check only: no upload requested.'; return }
+if ([string]::IsNullOrWhiteSpace($env:WAGO_API_TOKEN)) { throw 'WAGO_API_TOKEN is required for upload.' }
+if ((Get-FileHash -LiteralPath $packagePath -Algorithm SHA256).Hash -ine $hash) { throw 'Package changed after validation.' }
+$client = [Net.Http.HttpClient]::new()
+$form = [Net.Http.MultipartFormDataContent]::new()
+try {
+    $client.DefaultRequestHeaders.Authorization = [Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer', $env:WAGO_API_TOKEN)
+    $client.DefaultRequestHeaders.Accept.ParseAdd('application/json')
+    $form.Add([Net.Http.StringContent]::new(($metadata | ConvertTo-Json -Depth 6 -Compress), [Text.Encoding]::UTF8), 'metadata')
+    $fileStream = [IO.File]::OpenRead($packagePath)
+    $form.Add([Net.Http.StreamContent]::new($fileStream), 'file', [IO.Path]::GetFileName($packagePath))
+    try { $response = $client.PostAsync("https://addons.wago.io/api/projects/$projectID/version", $form).GetAwaiter().GetResult() }
+    catch { throw 'Upload outcome is unknown. Check the Wago project before any retry.' }
+    if ([int]$response.StatusCode -ne 201) { throw "Wago upload returned HTTP $([int]$response.StatusCode). Check the project before retrying." }
+    Write-Host 'Wago returned HTTP 201. Verify the release on the project page.'
+} finally { $form.Dispose(); $client.Dispose() }

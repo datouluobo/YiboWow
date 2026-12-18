@@ -55,4 +55,10 @@ jobs:
           $ErrorActionPreference = 'Stop'
           if ($env:ADDON -notmatch '^Yibo[A-Za-z0-9]+$') { throw 'Invalid addon name' }
           $output = Join-Path $env:RUNNER_TEMP 'yibo-package'
-          & ./Tools/Test-CiPackage.ps1 -Addon $env:ADDON -Target $env:TARGET -OutputRoot $output
+          $result = & ./Tools/Test-CiPackage.ps1 -Addon $env:ADDON -Target $env:TARGET -OutputRoot $output
+          $projects = Import-PowerShellDataFile ./Tools/WagoProjects.psd1
+          if ($projects.ContainsKey($env:ADDON)) {
+            $changelog = Join-Path $env:RUNNER_TEMP 'wago-check-changelog.md'
+            [IO.File]::WriteAllText($changelog, 'Validation only. Not a release changelog.', [Text.UTF8Encoding]::new($false))
+            & ./Tools/Publish-WagoPackage.ps1 -Package $result.Player -Target $env:TARGET -ChangelogFile $changelog
+          } else { Write-Host 'No Wago project mapping; upload check skipped.' }
