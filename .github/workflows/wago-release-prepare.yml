@@ -79,7 +79,6 @@ jobs:
 
           $out = Join-Path $env:RUNNER_TEMP 'wago-candidate'
           $build = & ./Tools/Test-CiPackage.ps1 -Addon $env:ADDON -Target $env:TARGET -OutputRoot $out
-          & ./Tools/Publish-WagoPackage.ps1 -Package $build.Player -Target $env:TARGET -ChangelogFile $changelogPath -Stability $env:STABILITY
 
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $archive = [IO.Compression.ZipFile]::OpenRead($build.Player)
@@ -107,8 +106,11 @@ jobs:
           $candidateDir = Join-Path $env:RUNNER_TEMP $artifactName
           New-Item -ItemType Directory -Path $candidateDir | Out-Null
           $packageName = [IO.Path]::GetFileName($build.Player)
-          Copy-Item -LiteralPath $build.Player -Destination (Join-Path $candidateDir $packageName)
-          [IO.File]::WriteAllText((Join-Path $candidateDir 'changelog.md'), $changelog, [Text.UTF8Encoding]::new($false))
+          $candidatePackage = Join-Path $candidateDir $packageName
+          $candidateChangelog = Join-Path $candidateDir 'changelog.md'
+          Copy-Item -LiteralPath $build.Player -Destination $candidatePackage
+          [IO.File]::WriteAllText($candidateChangelog, $changelog, [Text.UTF8Encoding]::new($false))
+          & ./Tools/Publish-WagoPackage.ps1 -Package $candidatePackage -Target $env:TARGET -ChangelogFile $candidateChangelog -Stability $env:STABILITY
 
           $review = [ordered]@{
             schemaVersion = 1
