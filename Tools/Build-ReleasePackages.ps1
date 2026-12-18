@@ -3,7 +3,8 @@
 param(
     [Parameter(Mandatory = $true)][string]$Addon,
     [string]$Target = 'Mists',
-    [ValidateSet('Both', 'CurseForge', 'GitHub')][string]$Channel = 'CurseForge',
+    # 'Player' is the preferred name for the target installation package; 'CurseForge' is a compatible alias.
+    [ValidateSet('Both', 'Player', 'CurseForge', 'GitHub')][string]$Channel = 'CurseForge',
     [string]$WorkspaceRoot,
     [string]$OutputRoot,
     [switch]$ValidateOnly,
@@ -13,6 +14,8 @@ param(
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName 'System.IO.Compression'
 Add-Type -AssemblyName 'System.IO.Compression.FileSystem'
+$playerSelected = $Channel -in @('Both', 'Player', 'CurseForge')
+$githubSelected = $Channel -in @('Both', 'GitHub')
 if (-not $WorkspaceRoot) { $WorkspaceRoot = (Split-Path $PSScriptRoot -Parent) }
 . (Join-Path $PSScriptRoot 'Release.Common.ps1')
 $workspacePath = (Resolve-Path -LiteralPath $WorkspaceRoot).Path
@@ -97,7 +100,8 @@ $baseManifest = [ordered]@{
     registeredTargets = @($targetStates)
 }
 $cfManifest = [ordered]@{} + $baseManifest
-$cfManifest.channel = 'CurseForge'
+$cfManifest.channel = 'Player'
+$cfManifest.purpose = 'target-installation-package'
 $cfManifest.target = $profile.Target
 $cfManifest.slug = $profile.Slug
 $cfManifest.curseForge = [ordered]@{
@@ -125,16 +129,18 @@ $cfEntries = $runtimeEntries + [pscustomobject]@{ Relative = $manifestName; Sour
 $cfEntries += $transitionEntries
 $ghEntries = $publicEntries + [pscustomobject]@{ Relative = $manifestName; Source = $null; Content = ($ghManifest | ConvertTo-Json -Depth 12) }
 $names = Get-YiboPackageNames -Addon $profile.Addon -Slug $profile.Slug -Version $profile.Version -SourceVersion $profile.SourceVersion -PublicAPI $profile.APIVersion -VersionIncludesAPI $profile.Definition.VersionIncludesAPI -SourceHash $sourceHash -SourceTargets @($targetStates)
-$cfName, $ghName = $names.CurseForge, $names.GitHub
+$cfName, $ghName = $names.Player, $names.GitHub
 $artifacts = @()
-if ($Channel -in @('Both', 'CurseForge')) { $artifacts += [pscustomobject]@{ Channel = 'CurseForge'; Final = (Join-Path $outputPath $cfName); Entries = $cfEntries } }
-if ($Channel -in @('Both', 'GitHub')) { $artifacts += [pscustomobject]@{ Channel = 'GitHub'; Final = (Join-Path $outputPath $ghName); Entries = $ghEntries } }
+if ($playerSelected) { $artifacts += [pscustomobject]@{ Channel = 'Player'; Final = (Join-Path $outputPath $cfName); Entries = $cfEntries } }
+if ($githubSelected) { $artifacts += [pscustomobject]@{ Channel = 'GitHub'; Final = (Join-Path $outputPath $ghName); Entries = $ghEntries } }
 $plan = [pscustomobject]@{
     Addon = $profile.Addon; Target = $profile.Target; Version = $profile.Version; APIVersion = $profile.APIVersion
     SourceSHA256 = $sourceHash; SourceToc = $profile.Client.SourceToc; LoadToc = $profile.Client.LoadToc
     Interface = $profile.Interfaces; Channel = $Channel; ValidationOnly = [bool]$ValidateOnly
-    CurseForge = $(if ($Channel -in @('Both', 'CurseForge')) { Join-Path $outputPath $cfName } else { $null })
-    GitHub = $(if ($Channel -in @('Both', 'GitHub')) { Join-Path $outputPath $ghName } else { $null })
+    # Player and CurseForge are the same target installation package path (CurseForge kept for existing callers).
+    Player = $(if ($playerSelected) { Join-Path $outputPath $cfName } else { $null })
+    CurseForge = $(if ($playerSelected) { Join-Path $outputPath $cfName } else { $null })
+    GitHub = $(if ($githubSelected) { Join-Path $outputPath $ghName } else { $null })
     Archived = 0
 }
 if ($transitionRoots.Count) {
