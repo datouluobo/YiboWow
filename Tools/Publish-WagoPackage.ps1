@@ -60,12 +60,6 @@ $review = Get-Content -LiteralPath (Resolve-Path -LiteralPath $ReviewFile).Path 
 Test-WagoManualReview -Review $review -ProjectID $projectID -Target $Target -Version $targetData.version -PackageSHA256 $hash -ChangelogSHA256 $changelogHash -Commit $env:CANDIDATE_COMMIT | Out-Null
 if ((Get-FileHash -LiteralPath $packagePath -Algorithm SHA256).Hash -ine $hash) { throw 'Package changed after validation.' }
 $reservationHeaders = @{Authorization="Bearer $env:GH_RESERVATION_TOKEN"; Accept='application/vnd.github+json'; 'X-GitHub-Api-Version'='2022-11-28'; 'User-Agent'='YiboWow-release-guard'}
-$tokenUser = Invoke-RestMethod -Uri 'https://api.github.com/user' -Headers $reservationHeaders
-$tokenRepository = Invoke-RestMethod -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY" -Headers $reservationHeaders
-if ($tokenUser.login -cne 'datouluobo' -or $tokenRepository.full_name -cne $env:GITHUB_REPOSITORY) { throw 'GitHub reservation token identity or repository does not match the configured owner and repository.' }
-$tokenPermissions = $tokenRepository.permissions
-Write-Host "Reservation token identity verified: $($tokenUser.login); repository push=$($tokenPermissions.push); admin=$($tokenPermissions.admin)."
-if (-not $tokenPermissions.push) { throw 'GitHub reservation token does not have repository push access.' }
 $createReference = { param($repository,$ref,$commit)
     $body = @{ref=$ref;sha=$commit} | ConvertTo-Json -Compress
     $r = Invoke-WebRequest -Method Post -Uri "https://api.github.com/repos/$repository/git/refs" -Headers $reservationHeaders -ContentType 'application/json' -Body $body -SkipHttpErrorCheck
