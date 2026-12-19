@@ -29,6 +29,8 @@ function Set-FixtureVersion {
     Write-Fixture 'YiboVault_Mists.toc' "## Interface: 50504`n## Version: $Version-api1`nNamespace.lua`nMain.lua`n"
     Write-Fixture 'Forever/Target.lua' "local Addon = {}`nAddon.RELEASE_VERSION = `"0.5.0`"`n"
     Write-Fixture 'YiboVault_Forever.toc' "## Interface: 16001`n## Version: 0.5.0-api1`nNamespace.lua`nForever/Target.lua`n"
+    # Every package needs a release-notes record for its TOC version (2026-12-19).
+    Write-Fixture 'ReleaseNotes.yaml' "format: 1`naddon: YiboVault`n`nreleases:`n  - date: 2026-12-19`n    versions:`n      Mists: $Version-api1`n      Forever: 0.5.0-api1`n"
 }
 function Assert-Failure {
     param([scriptblock]$Action, [string]$Pattern)
