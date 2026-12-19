@@ -161,7 +161,7 @@ jobs:
           REVIEW_JSON: ${{ inputs.review_json }}
           CANDIDATE_COMMIT: ${{ needs.verify-candidate.outputs.source_sha }}
           WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
-          GH_RESERVATION_TOKEN: ${{ github.token }}
+          GH_RESERVATION_TOKEN: ${{ secrets.GH_RESERVATION_TOKEN }}
         run: |
           $ErrorActionPreference = 'Stop'
           $dir = Join-Path $env:RUNNER_TEMP 'wago-verified-candidate'
