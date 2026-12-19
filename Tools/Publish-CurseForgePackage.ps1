@@ -44,7 +44,7 @@ try {
     $response = Invoke-WebRequest -Method Post -Uri $uploadUri -Headers $headers -Form $form -SkipHttpErrorCheck
 } catch {
     $report = [ordered]@{ addon=$addon; target=$Target; projectID=$projectID; packageSHA256=$packageHash; uploadOutcome='unknown-after-request'; uploadPerformed=$true }
-    New-Item -ItemType Directory -Path $OutputDirectory | Out-Null
+    if (-not (Test-Path -LiteralPath $OutputDirectory -PathType Container)) { New-Item -ItemType Directory -Path $OutputDirectory | Out-Null }
     [IO.File]::WriteAllText((Join-Path $OutputDirectory 'curseforge-upload-report.json'), ($report | ConvertTo-Json), [Text.UTF8Encoding]::new($false))
     throw 'Upload request failed after it was sent; outcome may be unknown. Check CurseForge files before retrying.'
 }
@@ -52,7 +52,7 @@ if ([int]$response.StatusCode -lt 200 -or [int]$response.StatusCode -ge 300) { t
 try { $uploaded = $response.Content | ConvertFrom-Json } catch { throw 'CurseForge returned success status but an unreadable response; check project files before retrying.' }
 if ($null -eq $uploaded.id) { throw 'CurseForge accepted the request without a file ID; check project files before retrying.' }
 
-New-Item -ItemType Directory -Path $OutputDirectory | Out-Null
+if (-not (Test-Path -LiteralPath $OutputDirectory -PathType Container)) { New-Item -ItemType Directory -Path $OutputDirectory | Out-Null }
 $report = [ordered]@{
     addon = $addon
     target = $Target
