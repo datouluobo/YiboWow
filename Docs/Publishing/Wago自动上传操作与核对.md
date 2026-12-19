@@ -25,4 +25,6 @@
 
 2026-12-18 配置与演练：`wago-production` 要求 `datouluobo` 审核，仅允许 `main`，已关闭管理员绕过；当前审核者与仓库所有者是同一账号，因此允许自审。`Protect Wago reservation tags`（ruleset ID 29925009）处于 active，对 `refs/tags/wago-reservations/*` 禁止更新和删除，不限制创建；均已通过 GitHub API 回读。`WAGO_API_TOKEN` 已从仓库级 Secret 删除，仅保留在 `wago-production` 环境级 Secret。密钥存在性检查运行 `50358480800` 经环境审核后通过，日志确认环境级密钥非空且未发起网络请求；这只验证密钥已注入 Actions，不验证 Wago 是否接受该 token。候选包准备 workflow 已通过 Actions run `50361847838`，生成 YiboCore Mists 1.27.0 ZIP 与按目标版本提取的更新说明；公开版本检查未发现匹配项。发布前核对 workflow 的默认“仅验证”运行 `50363019350` 通过了来源运行、跨运行制品、ZIP 清单及 SHA-256 校验，并生成固定制品；上传 job 按默认保护条件跳过。ZIP 哈希为 `010670f6c4687bdeb7a38299a879a0de142160c970a38e9b49ef2459bd602001`。该版本仍是候选，不据此推定插件已通过发行验收。实际上传分支与 Wago API key 有效性尚未验证；本轮未向 Wago 上传。
 
+2026-12-19 Mists 1.27.0 CF 发布后复核：发布前核对 workflow run `50436744539` 再次成功，公开版本解析未发现 Wago 上的 `1.27.0` 匹配，上传 job 因选择“仅验证”跳过。Wago 公开 Releases 页面仍显示当前 Mists 稳定版 `1.26.6`。浏览器进入 Developer Dashboard 时被重定向到开发者登录页，因此未能核实隐藏或审核中的版本；这项人工核对和“无并发手工上传”声明仍待作者后台确认，不能据公开列表推断通过。本轮未触发上传。
+
 演练 workflow 两个 job：构建固定 Mists ZIP 与 SHA256、保存一日 artifact，另一 job 下载同一 ZIP 并校验源 job 输出的 SHA256；模拟事务使用本机 127.0.0.1 HTTP 假服务核对 multipart 元数据和原 ZIP 哈希。它不传 Wago token、不向 Wago 上传。此演练不验证真实审核配置、不等同发行验收，也不证明 Wago API 或客户端兼容。
