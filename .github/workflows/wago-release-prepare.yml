@@ -9,6 +9,7 @@ on:
         type: choice
         options:
           - YiboCore
+          - YiboTaskHub
       target:
         description: Client target
         required: true
