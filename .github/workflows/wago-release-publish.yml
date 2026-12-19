@@ -144,7 +144,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.verify-candidate.outputs.source_sha }}
+          ref: ${{ github.sha }}
       - uses: actions/download-artifact@v4
         with:
           name: wago-verified-candidate
