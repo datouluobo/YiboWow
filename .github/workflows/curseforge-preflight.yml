@@ -1,0 +1,79 @@
+name: CurseForge preflight (no upload)
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Client target to build and verify
+        required: true
+        type: choice
+        options:
+          - Mists
+          - Forever
+          - Retail
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    environment: curseforge-production
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install PyYAML for release metadata validation
+        run: python -m pip install pyyaml
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Build Lua 5.1 compiler
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $luaRoot = Join-Path $env:RUNNER_TEMP 'lua-build'
+          New-Item -ItemType Directory -Path $luaRoot | Out-Null
+          Invoke-WebRequest 'https://www.lua.org/ftp/lua-5.1.5.tar.gz' -OutFile "$luaRoot/lua.tar.gz"
+          if ((Get-FileHash "$luaRoot/lua.tar.gz" -Algorithm SHA256).Hash -ne '2640fc56a795f29d28ef15e13c34a47e223960b0240e8cb0a82d9b0738695333') { throw 'Lua source checksum mismatch' }
+          tar -xzf "$luaRoot/lua.tar.gz" -C $luaRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Lua extraction failed' }
+          $sources = Get-ChildItem "$luaRoot/lua-5.1.5/src/*.c" | Where-Object Name -ne 'lua.c' | ForEach-Object FullName
+          Push-Location $luaRoot
+          try {
+            & cl.exe /nologo /O2 /W3 /Fe:luac.exe $sources
+            if ($LASTEXITCODE -ne 0) { throw 'Lua compiler build failed' }
+          } finally { Pop-Location }
+          $luaRoot | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Build the YiboCore candidate
+        id: candidate
+        shell: pwsh
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $output = Join-Path $env:RUNNER_TEMP 'curseforge-build'
+          $result = & ./Tools/Test-CiPackage.ps1 -Addon YiboCore -Target $env:TARGET -OutputRoot $output
+          "package=$($result.Player)" >> $env:GITHUB_OUTPUT
+          "addonRoot=$((Join-Path (Get-Location) 'YiboCore'))" >> $env:GITHUB_OUTPUT
+      - name: Validate CurseForge token and metadata (read only)
+        shell: pwsh
+        env:
+          CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
+          PACKAGE: ${{ steps.candidate.outputs.package }}
+          ADDON_ROOT: ${{ steps.candidate.outputs.addonRoot }}
+          TARGET: ${{ inputs.target }}
+          PREFLIGHT_OUTPUT: ${{ runner.temp }}/curseforge-preflight
+        run: |
+          $ErrorActionPreference = 'Stop'
+          ./Tools/Test-CurseForgePreflight.ps1 -Package $env:PACKAGE -AddonRoot $env:ADDON_ROOT -Target $env:TARGET -OutputDirectory $env:PREFLIGHT_OUTPUT
+      - uses: actions/upload-artifact@v4
+        with:
+          name: curseforge-preflight-YiboCore-${{ inputs.target }}
+          path: ${{ runner.temp }}/curseforge-preflight/*
+          if-no-files-found: error
+          retention-days: 7
