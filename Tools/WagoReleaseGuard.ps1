@@ -12,9 +12,12 @@ function New-WagoGitHubReservation {
     if ($Repository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' -or $Commit -notmatch '^[a-fA-F0-9]{40}$' -or -not $CreateReference) { throw 'Invalid GitHub reservation configuration.' }
     $ref = Get-WagoReservationRef $ProjectID $Target $Version
     # Only HTTP 201 is success; a timeout or any error remains blocked, never retry automatically.
-    try { $status = & $CreateReference $Repository $ref $Commit }
+    try { $result = & $CreateReference $Repository $ref $Commit }
     catch { throw "GitHub reservation outcome unknown for $ref; inspect the reference before retrying." }
-    if ($status -ne 201) { throw "GitHub reservation refused or uncertain (HTTP $status): $ref" }
+    $status = if ($result -is [System.Collections.IDictionary]) { [int]$result.StatusCode } elseif ($result.PSObject.Properties['StatusCode']) { [int]$result.StatusCode } else { [int]$result }
+    $message = if ($result -is [System.Collections.IDictionary]) { [string]$result['Message'] } elseif ($result.PSObject.Properties['Message']) { [string]$result.Message } else { '' }
+    $detail = if (-not [string]::IsNullOrWhiteSpace($message)) { ": $message" } else { '' }
+    if ($status -ne 201) { throw "GitHub reservation refused or uncertain (HTTP $status)$detail; inspect the reference before retrying: $ref" }
     return $ref
 }
 
