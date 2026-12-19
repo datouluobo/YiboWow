@@ -752,6 +752,7 @@ Core.Locale:Register("YiboCore", "zh", {
     ["FLOATING.TOOLTIP_OBSERVED"] = "记录于 %s",
     ["FLOATING.TOOLTIP_SOURCE"] = "来源：%s",
     ["FLOATING.NAME_SEPARATOR"] = "、",
+    ["FLOATING.FOR_WHOM"] = "为 %s",
     ["FLOATING.ALL_SHOWN"] = "悬浮框已显示",
     ["FLOATING.ALL_HIDDEN"] = "悬浮框已隐藏（本次登录有效）",
     ["FLOATING.DISABLED"] = "悬浮显示已在设置中关闭",

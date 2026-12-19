@@ -246,21 +246,30 @@ local function RowID(value)
         and value ~= F.MORE_ROW_ID
 end
 
+local function CharacterIDs(list)
+    if type(list) ~= "table" then return nil end
+    local ids, seen = {}, {}
+    for _, id in ipairs(list) do
+        if type(id) == "string" and id ~= "" and #id <= 128 and not id:find("[|%c]") and not seen[id] and #ids < F.WHO_LIMIT then
+            seen[id] = true
+            ids[#ids + 1] = id
+        end
+    end
+    return #ids > 0 and ids or nil
+end
+
 local function NormalizeRow(row)
     if type(row) ~= "table" or not RowID(row.id) then return nil end
     local R = Readings()
     local result = { id = row.id, text = Clean(row.text, F.TEXT_WIDTH) }
     result.section = Clean(row.section, F.SECTION_WIDTH)
-    if type(row.who) == "table" then
-        local who, seen = {}, {}
-        for _, id in ipairs(row.who) do
-            if type(id) == "string" and id ~= "" and #id <= 128 and not id:find("[|%c]") and not seen[id] and #who < F.WHO_LIMIT then
-                seen[id] = true
-                who[#who + 1] = id
-            end
-        end
-        if #who > 0 then result.who = who end
-    end
+    result.who = CharacterIDs(row.who)
+    -- floating-display:2 (2026-12-19): characters the row is for, drawn by
+    -- Core after the text as "为 <names>" in class colour, and one plain
+    -- phrase of the text (an NPC or place name) drawn in the accent colour.
+    result.forWhom = CharacterIDs(row.forWhom)
+    local emphasis = Clean(row.emphasis, F.TEXT_WIDTH)
+    if emphasis and result.text and result.text:find(emphasis, 1, true) then result.emphasis = emphasis end
     if row.value ~= nil then
         local reading = R and R.ValidReading(row.value)
         if reading and (reading.status == "ok" or reading.status == "stale") then result.value = Copy(reading) end

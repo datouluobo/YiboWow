@@ -43,7 +43,7 @@ if ($manifest.curseForge.flavor -cnotin @('mists','forever','retail')) { throw '
 # Validate the author token with a read-only request. This workflow never calls an upload endpoint.
 $headers = @{ 'X-Api-Token' = $env:CURSEFORGE_API_TOKEN; Accept = 'application/json' }
 try {
-    $response = Invoke-WebRequest -Method Get -Uri 'https://www.curseforge.com/api/game/versions' -Headers $headers -SkipHttpErrorCheck
+    $response = Invoke-WebRequest -Method Get -Uri 'https://wow.curseforge.com/api/game/versions' -Headers $headers -SkipHttpErrorCheck
 } catch {
     throw 'CurseForge token check could not reach the read-only game-version endpoint.'
 }

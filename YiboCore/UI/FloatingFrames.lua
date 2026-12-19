@@ -788,17 +788,34 @@ end
 -- Character names of a feed row (`who` = Core character IDs, resolved here
 -- so providers never bake names into text): short names in class colour,
 -- emphasizing whose row it is (2026-12-18).  Falls back to whoNames.
-local function WhoLabel(row)
+local function ClassNames(ids)
     local parts = {}
-    if type(row.who) == "table" and Core.Characters then
-        for index, id in ipairs(row.who) do parts[index] = CharacterLabel(id, { classColor = true }) end
-    else
-        for index, name in ipairs(row.whoNames or {}) do parts[index] = name end
+    if type(ids) == "table" and Core.Characters then
+        for index, id in ipairs(ids) do parts[index] = CharacterLabel(id, { classColor = true }) end
     end
     if #parts == 0 then return nil end
     return table.concat(parts, Core:Text("FLOATING.NAME_SEPARATOR"))
 end
+
+local function WhoLabel(row)
+    if type(row.who) == "table" and Core.Characters then return ClassNames(row.who) end
+    local parts = {}
+    for index, name in ipairs(row.whoNames or {}) do parts[index] = name end
+    if #parts == 0 then return nil end
+    return table.concat(parts, Core:Text("FLOATING.NAME_SEPARATOR"))
+end
 FF.WhoLabel = WhoLabel
+
+-- The row's emphasis phrase (an NPC or place name the provider marked, plain
+-- text already present in `text`) in the accent colour; first occurrence only.
+local function Emphasize(text, phrase)
+    if type(phrase) ~= "string" or phrase == "" then return text end
+    local first, last = text:find(phrase, 1, true)
+    if not first then return text end
+    local r, g, b = Color("accent")
+    return text:sub(1, first - 1) .. HexColor(r, g, b) .. phrase .. "|r" .. text:sub(last + 1)
+end
+FF.Emphasize = Emphasize
 
 -- Standalone numbers (" 9 ") of a character summary row ("农场操作 等 9 项待办")
 -- in the accent colour so the count stands out.
@@ -813,12 +830,17 @@ FF.HighlightCounts = HighlightCounts
 local function FeedLabel(row)
     local text = row.text or ""
     local names = WhoLabel(row)
-    if names then
-        if text ~= "" then text = HighlightCounts(text) end
-        text = text ~= "" and (names .. " " .. text) or names
+    if names and text ~= "" then text = HighlightCounts(text) end
+    text = Emphasize(text, row.emphasis)
+    local forNames = ClassNames(row.forWhom)
+    if forNames then
+        local suffix = Core:Text("FLOATING.FOR_WHOM", forNames)
+        text = text ~= "" and (text .. " " .. suffix) or suffix
     end
+    if names then text = text ~= "" and (names .. " " .. text) or names end
     return text
 end
+FF.FeedLabel = FeedLabel
 
 function FF:IsFeedInteractive(frameID, appearance)
     appearance = appearance or self:GetAppearance(frameID)
@@ -1916,4 +1938,5 @@ Core.Events:Register("UI_SCALE_CHANGED", FF, function(owner) owner:Reposition() 
 Core.Events:Register("DISPLAY_SIZE_CHANGED", FF, function(owner) owner:Reposition() end)
 if Core:IsInitialized() then FF:Start() end
 
-Core.Capabilities:Register("floating-display", 1)
+-- 2: FeedRow `forWhom` and `emphasis` (2026-12-19, Core Mists 1.28.0 / Forever 0.17.0 / Retail 0.14.0).
+Core.Capabilities:Register("floating-display", 2)

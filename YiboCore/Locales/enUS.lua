@@ -752,6 +752,7 @@ Core.Locale:Register("YiboCore", "en", {
     ["FLOATING.TOOLTIP_OBSERVED"] = "Recorded %s",
     ["FLOATING.TOOLTIP_SOURCE"] = "Source: %s",
     ["FLOATING.NAME_SEPARATOR"] = ", ",
+    ["FLOATING.FOR_WHOM"] = "for %s",
     ["FLOATING.ALL_SHOWN"] = "Floating frames shown",
     ["FLOATING.ALL_HIDDEN"] = "Floating frames hidden (this session)",
     ["FLOATING.DISABLED"] = "Floating display is turned off in settings",

@@ -422,6 +422,25 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     Check(byID.me.name.text == "Mine", target .. ": row without who unchanged")
     Check(byID.alt.name.text:find(hex .. "ProbeCharacter|r", 1, true) == 1 and byID.alt.name.text:find("|cff%x+9|r"),
         target .. ": who name class-coloured first, count highlighted")
+
+    -- floating-display:2 (2026-12-19 Forever report: "此处" rows all white):
+    -- forWhom names follow the text in class colour, emphasis in accent.
+    Check(core:HasCapability("floating-display", 2), target .. ": floating-display:2 registered")
+    hub.rows = {
+        { id = "vendor", section = "Here", text = "Grim sells 3", emphasis = "Grim", forWhom = { currentID } },
+        { id = "bad", section = "Here", text = "Nobody here", emphasis = "Absent", forWhom = { 5, "" } },
+    }
+    F:MarkDirty("HubAddon:feed"); Run(1)
+    FF:InvalidateLayout(feedID); Run()
+    byID = {}
+    for _, row in ipairs(ShownRows(feed)) do if row.rowID then byID[row.rowID] = row end end
+    local ar, ag, ab = core.UITheme.Colors.accent[1], core.UITheme.Colors.accent[2], core.UITheme.Colors.accent[3]
+    local accent = string.format("|cff%02x%02x%02x", math.floor(ar * 255 + 0.5), math.floor(ag * 255 + 0.5), math.floor(ab * 255 + 0.5))
+    local vendorText = byID.vendor.name.text
+    Check(vendorText:find(accent .. "Grim|r sells 3", 1, true) == 1, target .. ": emphasis drawn in accent")
+    Check(vendorText:find(core:Text("FLOATING.FOR_WHOM", hex .. "ProbeCharacter|r"), 1, true),
+        target .. ": forWhom names class-coloured after the text")
+    Check(byID.bad.name.text == "Nobody here", target .. ": emphasis absent from text and invalid forWhom ignored")
     ---------------------------------------------------------------------------
     -- Master switch, runtime toggle, per-frame flag, delete
     ---------------------------------------------------------------------------

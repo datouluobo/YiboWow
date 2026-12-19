@@ -1,6 +1,15 @@
 # YiboCore 更新日志
 
-## 1.27.0（MoP）/ 0.17.0（无限服）/ 0.14.0（正式服）· API16 — 未发布
+## 1.28.0（MoP）· API16 — 未发布
+
+MoP 1.27.0 已于 2026-12-19 发布，此后的改动记在这里；无限服 0.17.0、正式服 0.14.0 尚未发布，下列改动直接并入这两个版本。
+
+- 悬浮动态框（如行动中心中枢）的行更好读：「为 某某」里的角色名按职业着色，NPC 名、地点名以强调色显示（以前这类行在无限服全是白字）。
+- 开发者：`floating-display:2`，FeedRow 新增可选 `forWhom`（受益角色 ID）与 `emphasis`（文字中要强调的一段），见 `Docs/API-v16-悬浮显示与统一项目菜单.md` §1.0。
+
+English: Floating feed rows (such as the Action Hub) now show "for <character>" names in class colour and highlight NPC or place names. Developers: `floating-display:2` adds optional FeedRow `forWhom` and `emphasis`.
+
+## 1.27.0（MoP）/ 0.17.0（无限服）/ 0.14.0（正式服）· API16 — MoP 已发布（2026-12-19），无限服／正式服未发布
 
 - 新增 NPC 位置记录：打开商人、训练师、银行、飞行管理员或与 NPC 对话时，记下该 NPC 所在的地图和位置，账号内共享，供以后的行动中心等功能查询。同一 NPC 在不同地点出现时最多保留 5 处。
 - 为悬浮显示预留账号设置存储，暂无界面变化。

@@ -19,6 +19,17 @@ Core 负责悬浮框的保存、排布、外观、格式化、刷新调度和角
 | 单框外观（2026-12-18 增补） | `Core.FloatingFrames:GetAppearance(frameID, key?)`、`Core.FloatingFrames:SetAppearance(frameID, key, value)`，见下文 | [§7.1](Core-悬浮显示设计方案.md#71-外观) |
 | 外观设置组件（2026-12-18 增补，`floating-settings:1`） | `Core.FloatingSettings:BuildAppearanceEditor(parent, frameID, options)`、`OpenAppearance(frameID)`、`FF:OpenAppearanceSettings(frameID)`、`FF:ResolveCollapsedIcon(frameID, automatic)`，见 §1.3 | [§5](Core-悬浮显示设计方案.md#5-core-设置页)、[§6.7](Core-悬浮显示设计方案.md#67-收缩2026-12-17-新增) |
 
+### 1.0 `floating-display:2`：FeedRow 受益角色与强调（2026-12-19，Core Mists 1.28.0／Forever 0.17.0／Retail 0.14.0，API16 内向后兼容）
+
+Forever 实测「此处」行全是白字：「为 暴风、雷霆」的角色名由提供者拼进文字，而 Core 为测宽会清除行文字里的颜色码。v2 让提供者把这些放进结构字段，由 Core 上色：
+
+| 字段 | 说明 |
+| --- | --- |
+| `forWhom` | 可选，Core 角色 ID 列表（规则同 `who`，最多 8 个）。Core 在行文字后显示「为 <角色>」，角色名按职业色；不认识的 ID 显示原 ID |
+| `emphasis` | 可选，`text` 中的一段纯文字（NPC 名、地点名）。Core 以强调色画它在文字里第一次出现的位置；不在 `text` 中则忽略 |
+
+提供者用 `Core:HasCapability("floating-display", 2)` 判断：有则只传字段、不把名字写进 `text`；没有则照旧把名字写进文字（v1 Core 忽略未知字段，不报错）。YiboTaskHub 1.0.0 是首个使用方。
+
 ### 1.1 单框外观读写（2026-12-18 增补，API16 内向后兼容）
 
 业务插件需要改自己框的某个外观项时（例如行动中心的「中枢图标大小」），通过这两个函数读写，不要直接改 `settings.floatingDisplay`。动态框的 frameID 用 `Core.FloatingFeeds:FindFrame(providerID)` 查得（返回 `frameID, frame`；框尚未创建时返回 nil）。

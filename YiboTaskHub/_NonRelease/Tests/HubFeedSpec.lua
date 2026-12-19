@@ -83,7 +83,17 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     local rows = result.rows
     local here = Find(rows, "o:here:1")
     Check(here and here.section == L("HUB.SECTION.here") and here.attention == true and here.tone == "warn", target .. ": here row, priority 1 attention + warn tone")
-    Check(here.text:find("Grim", 1, true) and here.text:find(L("HUB.FOR", "Stormy"), 1, true), target .. ": where label and for-whom short name")
+    -- floating-display:2 Core: names leave the text and ride in forWhom (Core
+    -- class-colours them); the place is the emphasis phrase.
+    Check(Feed.RichRows() == true, target .. ": Core floating-display:2 detected")
+    Check(here.text:find("Grim", 1, true) and not here.text:find("Stormy", 1, true)
+        and here.forWhom and here.forWhom[1] == "Player-Alt-2" and here.emphasis == "Grim", target .. ": where label, forWhom ids, emphasis")
+    local saved = Feed.RichRows
+    Feed.RichRows = function() return false end
+    local legacy = Feed:OpportunityRow({ title = "sells 3", where = { label = "Grim" }, who = { currentID }, forWhom = { "Player-Alt-2" } }, "here", currentID)
+    Check(legacy.text:find(L("HUB.FOR", "Stormy"), 1, true) and legacy.forWhom == nil and legacy.emphasis == nil,
+        target .. ": older Core keeps plain names in the text")
+    Feed.RichRows = saved
     -- A title that already names the place is not prefixed again (Crafting
     -- vendor rows, 2026-12-19 Forever screenshot "塔琳·闪线 · 塔琳·闪线 在卖…").
     local named = Feed:OpportunityRow({ title = "Grim sells 3", where = { label = "Grim" }, who = { currentID }, forWhom = {} }, "here", currentID)

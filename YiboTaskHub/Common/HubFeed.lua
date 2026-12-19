@@ -38,6 +38,13 @@ function HubFeed.ShortName(characterID)
     return type(name) == "string" and name ~= "" and name or tostring(characterID)
 end
 
+-- Core draws FeedRow forWhom / emphasis (floating-display:2, Core Mists
+-- 1.28.0 / Forever 0.17.0 / Retail 0.14.0).
+function HubFeed.RichRows()
+    local core = Core()
+    return core and type(core.HasCapability) == "function" and core:HasCapability("floating-display", 2) or false
+end
+
 function HubFeed.Names(ids)
     local names = {}
     for index, id in ipairs(ids or {}) do names[index] = HubFeed.ShortName(id) end
@@ -104,11 +111,19 @@ function HubFeed:OpportunityRow(opportunity, group, currentID, routes)
     if type(label) == "string" and label ~= "" and not (type(text) == "string" and text:find(label, 1, true)) then
         text = T("HUB.WHERE_TITLE", label, text)
     end
+    -- floating-display:2 Core draws "为 <names>" in class colour from
+    -- `forWhom` and the place in the accent colour from `emphasis`; older
+    -- Core gets the plain names in the text as before.
+    local rich = HubFeed.RichRows()
     local forOthers = Without(opportunity.forWhom, opportunity.who)
-    if #forOthers > 0 then text = text .. " " .. T("HUB.FOR", HubFeed.Names(forOthers)) end
+    if #forOthers > 0 and not rich then text = text .. " " .. T("HUB.FOR", HubFeed.Names(forOthers)) end
     local row = { id = HubFeed.RowID("o:", opportunity.id), section = T("HUB.SECTION." .. group), text = text,
         tone = TONES[opportunity.priority], attention = opportunity.priority == 1, expiresAt = opportunity.expiresAt,
         detail = self:Detail(opportunity, routes) }
+    if rich then
+        if #forOthers > 0 then row.forWhom = forOthers end
+        if type(label) == "string" and label ~= "" then row.emphasis = label end
+    end
     if HasOther(opportunity.who, currentID) then row.who = opportunity.who end
     return row
 end
