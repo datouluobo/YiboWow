@@ -84,6 +84,13 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     local here = Find(rows, "o:here:1")
     Check(here and here.section == L("HUB.SECTION.here") and here.attention == true and here.tone == "warn", target .. ": here row, priority 1 attention + warn tone")
     Check(here.text:find("Grim", 1, true) and here.text:find(L("HUB.FOR", "Stormy"), 1, true), target .. ": where label and for-whom short name")
+    -- A title that already names the place is not prefixed again (Crafting
+    -- vendor rows, 2026-12-19 Forever screenshot "塔琳·闪线 · 塔琳·闪线 在卖…").
+    local named = Feed:OpportunityRow({ title = "Grim sells 3", where = { label = "Grim" }, who = { currentID }, forWhom = {} }, "here", currentID)
+    local _, repeats = named.text:gsub("Grim", "")
+    Check(repeats == 1, target .. ": where label not repeated when the title names it")
+    local plain = Feed:OpportunityRow({ title = "sells 3", where = { label = "Grim" }, who = { currentID }, forWhom = {} }, "here", currentID)
+    Check(plain.text == L("HUB.WHERE_TITLE", "Grim", "sells 3"), target .. ": where label prefixed otherwise")
     Check(here.who == nil, target .. ": current character alone is not repeated as who")
     Check(Has(here.detail, "sells A") and Has(here.detail, L("HUB.DETAIL_FOR", "Stormy")), target .. ": detail lines")
     Check(here.expiresAt == EXPIRY, target .. ": expiresAt forwarded")

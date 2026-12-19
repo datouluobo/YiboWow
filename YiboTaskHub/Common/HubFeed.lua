@@ -98,8 +98,11 @@ end
 
 function HubFeed:OpportunityRow(opportunity, group, currentID, routes)
     local text = opportunity.title
-    if group == "here" and opportunity.where and opportunity.where.label then
-        text = T("HUB.WHERE_TITLE", opportunity.where.label, text)
+    -- "Here" rows lead with the place, unless the source's title already
+    -- names it (Crafting: "<vendor> 在卖 N 个未学配方"), so it never repeats.
+    local label = group == "here" and opportunity.where and opportunity.where.label
+    if type(label) == "string" and label ~= "" and not (type(text) == "string" and text:find(label, 1, true)) then
+        text = T("HUB.WHERE_TITLE", label, text)
     end
     local forOthers = Without(opportunity.forWhom, opportunity.who)
     if #forOthers > 0 then text = text .. " " .. T("HUB.FOR", HubFeed.Names(forOthers)) end

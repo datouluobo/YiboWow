@@ -95,7 +95,9 @@ jobs:
           $sections = [regex]::Matches($sourceChangelog, '(?ms)^## (?<heading>[^\r\n]+)\r?\n(?<body>.*?)(?=^## |\z)')
           $versionPattern = '(?<![0-9.])' + [regex]::Escape([string]$targetInfo[0].version) + '(?![0-9.])'
           $matchingSections = @($sections | Where-Object { $_.Groups['heading'].Value -match $versionPattern })
-          if ($matchingSections.Count -ne 1) { throw 'Could not identify exactly one changelog section for the packaged target version.' }
+          if ($matchingSections.Count -lt 1) { throw 'Could not identify a changelog section for the packaged target version.' }
+          # Changelogs are newest-first; older combined target headings can repeat a version number.
+          $matchingSections = @($matchingSections[0])
           $heading = $matchingSections[0].Groups['heading'].Value -replace '\s*[—-]\s*未发布\s*$', ''
           $changelog = "## $heading`n`n$($matchingSections[0].Groups['body'].Value.Trim())`n"
 
