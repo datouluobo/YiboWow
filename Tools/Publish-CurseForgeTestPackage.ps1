@@ -17,7 +17,7 @@ if (Test-Path -LiteralPath $OutputDirectory) { throw 'Output directory already e
 $candidateDirectory = Join-Path $OutputDirectory 'candidate'
 & (Join-Path $PSScriptRoot 'Test-CurseForgePreflight.ps1') `
     -Package $Package -AddonRoot $AddonRoot -Target Mists `
-    -OutputDirectory $candidateDirectory -MarkForManualRelease
+    -OutputDirectory $candidateDirectory
 if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) { throw 'CurseForge candidate preflight failed.' }
 
 $metadataPath = Join-Path $candidateDirectory 'curseforge-metadata.json'
@@ -25,7 +25,7 @@ $candidatePackage = Join-Path $candidateDirectory ([IO.Path]::GetFileName($Packa
 $metadata = Get-Content -LiteralPath $metadataPath -Raw -Encoding UTF8 | ConvertFrom-Json
 if ($metadata.displayName -cne 'YiboCore-mists-v1.28.0-api16' -or
     @($metadata.gameVersionNames).Count -ne 1 -or $metadata.gameVersionNames[0] -cne '5.5.4' -or
-    $metadata.releaseType -cne 'release' -or -not $metadata.isMarkedForManualRelease) {
+    $metadata.releaseType -cne 'release' -or $metadata.isMarkedForManualRelease) {
     throw 'Upload metadata does not match the one-file YiboCore Mists test.'
 }
 
@@ -62,7 +62,7 @@ $report = [ordered]@{
     packageSHA256 = $packageHash
     gameVersionNames = @('5.5.4')
     releaseType = 'release'
-    manualReleaseAfterApproval = $true
+    manualReleaseAfterApproval = $false
     uploadPerformed = $true
 }
 $reportPath = Join-Path $OutputDirectory 'curseforge-upload-report.json'
