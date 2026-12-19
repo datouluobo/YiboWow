@@ -48,15 +48,16 @@ $duplicates = @($published | Where-Object { $_.label -match $versionPattern })
 if ($duplicates.Count -and $Upload) { throw "Wago already has a public release matching version $($targetData.version): $(($duplicates.label) -join ', '). Inspect all targets before proceeding." }
 $metadata = [ordered]@{ label=$label; stability=$Stability; changelog=$changelog }
 $metadata["supported_${flavor}_patches"] = $patches
-$reviewTemplate = [ordered]@{ schemaVersion=1; projectID=$projectID; target=$Target; version=$targetData.version; packageSHA256=$hash; changelogSHA256=$changelogHash; commit=$env:GITHUB_SHA; reviewedBy=''; reviewedAtUTC=''; evidence=''; publicAndPrivateChecked=$false; noConcurrentManualUpload=$false; duplicateFound=$null }
+$reviewCommit = if ($env:CANDIDATE_COMMIT -match '^[a-fA-F0-9]{40}$') { $env:CANDIDATE_COMMIT } else { $env:GITHUB_SHA }
+$reviewTemplate = [ordered]@{ schemaVersion=1; projectID=$projectID; target=$Target; version=$targetData.version; packageSHA256=$hash; changelogSHA256=$changelogHash; commit=$reviewCommit; reviewedBy=''; reviewedAtUTC=''; evidence=''; publicAndPrivateChecked=$false; noConcurrentManualUpload=$false; duplicateFound=$null }
 $plan = [ordered]@{ addon=$manifest.addon; projectID=$projectID; target=$Target; version=$targetData.version; patches=$patches; label=$label; stability=$Stability; package=$packagePath; sha256=$hash; changelog=$changelog; existingPublicMatches=@($duplicates | ForEach-Object { $_.label }); reviewTemplate=$reviewTemplate; uploadRequested=[bool]$Upload }
 $plan | ConvertTo-Json -Depth 8 | Write-Host
 if (-not $Upload) { Write-Host 'Check only: no upload requested.'; return }
 if ([string]::IsNullOrWhiteSpace($env:WAGO_API_TOKEN)) { throw 'WAGO_API_TOKEN is required for upload.' }
-if ($env:GITHUB_REPOSITORY -cne 'datouluobo/YiboWow' -or $env:GITHUB_SHA -notmatch '^[a-fA-F0-9]{40}$' -or [string]::IsNullOrWhiteSpace($env:GH_RESERVATION_TOKEN)) { throw 'A GitHub Actions repository, commit and reservation token are required for upload.' }
+if ($env:GITHUB_REPOSITORY -cne 'datouluobo/YiboWow' -or $env:CANDIDATE_COMMIT -notmatch '^[a-fA-F0-9]{40}$' -or [string]::IsNullOrWhiteSpace($env:GH_RESERVATION_TOKEN)) { throw 'A GitHub Actions repository, candidate commit and reservation token are required for upload.' }
 if ([string]::IsNullOrWhiteSpace($ReviewFile)) { throw 'A completed Wago manual review file is required.' }
 $review = Get-Content -LiteralPath (Resolve-Path -LiteralPath $ReviewFile).Path -Raw -Encoding UTF8 | ConvertFrom-Json
-Test-WagoManualReview -Review $review -ProjectID $projectID -Target $Target -Version $targetData.version -PackageSHA256 $hash -ChangelogSHA256 $changelogHash -Commit $env:GITHUB_SHA | Out-Null
+Test-WagoManualReview -Review $review -ProjectID $projectID -Target $Target -Version $targetData.version -PackageSHA256 $hash -ChangelogSHA256 $changelogHash -Commit $env:CANDIDATE_COMMIT | Out-Null
 if ((Get-FileHash -LiteralPath $packagePath -Algorithm SHA256).Hash -ine $hash) { throw 'Package changed after validation.' }
 $createReference = { param($repository,$ref,$commit)
     $headers = @{Authorization="Bearer $env:GH_RESERVATION_TOKEN"; Accept='application/vnd.github+json'; 'X-GitHub-Api-Version'='2022-11-28'; 'User-Agent'='YiboWow-release-guard'}
@@ -64,12 +65,12 @@ $createReference = { param($repository,$ref,$commit)
     $r = Invoke-WebRequest -Method Post -Uri "https://api.github.com/repos/$repository/git/refs" -Headers $headers -ContentType 'application/json' -Body $body -SkipHttpErrorCheck
     return [int]$r.StatusCode
 }
-$checkReview = { Test-WagoManualReview -Review $review -ProjectID $projectID -Target $Target -Version $targetData.version -PackageSHA256 $hash -ChangelogSHA256 $changelogHash -Commit $env:GITHUB_SHA | Out-Null }
+$checkReview = { Test-WagoManualReview -Review $review -ProjectID $projectID -Target $Target -Version $targetData.version -PackageSHA256 $hash -ChangelogSHA256 $changelogHash -Commit $env:CANDIDATE_COMMIT | Out-Null }
 $checkPublic = {
     $items = @(Get-WagoPublicReleases -ProjectID $projectID -Slug $config[$manifest.addon].Slug -FetchPage $fetchPage)
     if (@($items | Where-Object { $_.label -match $versionPattern }).Count) { throw 'Public Wago release already exists; inspect before proceeding.' }
 }
-$reserve = { New-WagoGitHubReservation -ProjectID $projectID -Target $Target -Version $targetData.version -Repository $env:GITHUB_REPOSITORY -Commit $env:GITHUB_SHA -CreateReference $createReference }
+$reserve = { New-WagoGitHubReservation -ProjectID $projectID -Target $Target -Version $targetData.version -Repository $env:GITHUB_REPOSITORY -Commit $env:CANDIDATE_COMMIT -CreateReference $createReference }
 $send = {
   if ((Get-FileHash -LiteralPath $packagePath -Algorithm SHA256).Hash -ine $hash) { throw 'Package changed before upload.' }
   $client = [Net.Http.HttpClient]::new()
