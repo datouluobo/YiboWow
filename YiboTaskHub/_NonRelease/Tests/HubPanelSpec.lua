@@ -280,8 +280,10 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     Check(Widgets(Panel, "check") >= 5, target .. ": checkboxes rendered")
 
     -- Core settings workbench registration.
-    local registered = core.SettingsRegistry._panels.YiboTaskHub
-    Check(registered and registered.title == L("HUB.TITLE"), target .. ": Core settings panel registered")
+    local page = core.AccountView._pages.taskhub
+    local registered = page.settings
+    Check(registered and page.title == L("HUB.TITLE") and not core.SettingsRegistry._panels.YiboTaskHub,
+        target .. ": settings belong to the account page without a duplicate standalone panel")
     local host = env.CreateFrame("Frame", nil, env.UIParent)
     local height = registered.CreateSettingsPanel(host, {})
     Check(type(height) == "number" and height > 0 and host.yiboTaskHub[2].checked == true, target .. ": settings panel renders current values")
@@ -355,6 +357,15 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     FF:RunMenuItem("appearance")
     Check(core.AccountView.settingsTargetPageID == "floatingAppearance"
         and core.AccountView._settingsKit.floating.appearanceSelected == hubFrameID, target .. ": right-click 外观… opens the hub's appearance")
+    local settingsButton, settingsCount = nil, 0
+    for _, button in ipairs(core.AccountView.frame.navButtons) do
+        if button:IsShown() and button.label:GetText() == L("HUB.TITLE") then
+            settingsButton, settingsCount = button, settingsCount + 1
+        end
+    end
+    Check(settingsCount == 1 and settingsButton.settingsTargetID == "taskhub", target .. ": exactly one Action Hub settings entry")
+    settingsButton:Fire("OnClick")
+    Check(core.AccountView.settingsTargetPageID == "taskhub", target .. ": sidebar opens Action Hub business settings")
     core.AccountView.frame:Hide()
     -- Older Core without the shared editor: the size slider fallback.
     local shared = core.FloatingSettings

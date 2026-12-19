@@ -805,3 +805,19 @@ Core.Locale:Register("YiboCore", "en", {
     ["ITEM_ACTIONS.SETTINGS_MODE_MENU"] = "Top-right button (...)",
     ["ITEM_ACTIONS.SETTINGS_NOTE"] = "The chosen method opens the item actions menu: add to Action Center or pin to screen. Remove added targets in Action Center.",
 })
+
+-- Player release notes (Runtime/ReleaseNotes.lua, UI/ReleaseNotes.lua).
+Core.Locale:Register("YiboCore", "en", {
+    ["RELEASE_NOTES.POPUP_TITLE"] = "Yibo addon release notes",
+    ["RELEASE_NOTES.PAGE_TITLE"] = "Release Notes",
+    ["RELEASE_NOTES.PAGE_INTRO"] = "Recent changes in each installed addon, up to 5 versions per addon.",
+    ["RELEASE_NOTES.EMPTY"] = "The installed addons do not include release notes yet.",
+    ["RELEASE_NOTES.CLOSE"] = "Close",
+    ["RELEASE_NOTES.VERSION"] = "v%s",
+    ["RELEASE_NOTES.VERSION_DATE"] = "v%s · %s",
+    ["RELEASE_NOTES.NOTICE"] = "Important: %s",
+    ["RELEASE_NOTES.ADDED"] = "New",
+    ["RELEASE_NOTES.IMPROVED"] = "Improved",
+    ["RELEASE_NOTES.FIXED"] = "Fixed",
+    ["RELEASE_NOTES.ITEM"] = "• %s",
+})

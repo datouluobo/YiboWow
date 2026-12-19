@@ -1,3 +1,5 @@
+2026-12-19 CAP-004 YiboTaskHub 1.0.0（Mists／Forever）将业务设置挂在已有账号页 `taskhub`，由同一个设置目标承接侧栏及账号页的设置入口。最低 Core API16，写库前检查 `account-view:2` 和 `settings-workbench:2`，业务控件沿用 Core 主题及 owner 双语资源。HubPanelSpec 双端确认设置导航单项可点击、提醒可改、中枢外观与 Core 同步；记部分接入，实机显示及保存恢复待验。
+
 2026-12-18 CAP-005／CAP-008／CAP-023 YiboTaskHub 1.0.0 工作树（Mists／Forever，未发布），部分接入，离线通过，实机待验。CAP-005：消费 `action.opportunities` v1 与 `action.targets` v1，重开已完成需求时向 Normalize 传 `restart = true`。CAP-008：经 Needs 提供 `action.demands` v1.1，统一菜单「加入行动中心」。CAP-023：作为 `display.feeds` 消费方的来源提供 `YiboTaskHub:hub`。CAP-004：账号汇总页仍用 Core 目录登记的 `taskhub`（`AccountView:RegisterPage`，角色准入与排序沿用 Core），Core `AddonCatalog` 的 TaskHub `supportedTargets` 增加 Forever，`Forever/Metadata.lua` 补帮助条目。已发现两处 Core 缺口，记作后续：动态内容框创建时不能指定初始收缩状态（TaskHub 暂用公开 `FloatingFrames:Collapse`）；`action.targets` v1 没有搜索方法（中枢面板无法按名称搜索添加）。
 
 2026-12-17 CAP-024 新增 Core 能力 `npc-locations:1` 与 Core 自注册服务 `npc.locations` v1（Core Mists 1.27.0／Forever 0.17.0／Retail 0.14.0，API16，schema 13，工作树，未发布）。打开商人、训练师、银行、飞行管理员或对话时自采 NPC 位置，按 uiMapID 提供静态组按需加载接口（本版无静态表）。三端 `NPCLocationsSpec` 216 项及 Core 既有专项离线通过，实机待验；暂无业务消费方。接口见 [API-v16-NPC位置服务](API-v16-NPC位置服务.md)。

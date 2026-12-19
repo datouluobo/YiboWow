@@ -10,6 +10,7 @@
 
 **这是不兼容更新。** 行动中心按《行动中心重做方案》重写为「需求、关注、机会」模型，旧目标不迁移。
 
+- 修复无限服与 MoP 的设置侧栏出现两条「行动中心」的问题。账号汇总页直接托管原有业务设置，打开唯一的「行动中心」即可调整提醒和中枢外观。
 - 中枢行的角色（2026-12-18 实机反馈）：其他角色的汇总行只把 Core 角色 ID 放在 `who`，行文字不含角色名；名字由 Core 按角色身份以职业色画在行首（收缩提示与展开框一致）。HubFeedSpec 锁定这一拆分。
 - 多目标：源码默认 `YiboTaskHub.toc` 只做缺目标提示；`YiboTaskHub_Mists.toc`（50504）与 `YiboTaskHub_Forever.toc`（16001）各自加载本目标运行链。
 - 新存档：Mists `YiboTaskHubMistsDB`，Forever `YiboTaskHubForeverDB`。旧 `YiboTaskHubDB` 不再声明、读取或写入，留在存档中不影响运行；首次运行在聊天框提示一次「旧目标不会保留」。

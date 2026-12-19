@@ -68,6 +68,7 @@ Mists\PVPRating.lua
 Data\Fields\CharacterArchive.lua
 Data\AddonCatalog.lua
 Runtime\AddonStatus.lua
+Runtime\ReleaseNotes.lua
 Data\Profile.lua
 Util\LevelFilter.lua
 Util\CharacterSort.lua
@@ -98,7 +99,9 @@ UI\AccountPages\SettingsFields.lua
 UI\AccountPages\SettingsFloating.lua
 UI\AccountPages\SettingsFloatingAppearance.lua
 UI\AccountPages\SettingsWorkbench.lua
+UI\ReleaseNotes.lua
 UI\AccountPages\Help.lua
+UI\AccountPages\ReleaseNotes.lua
 UI\AccountPages\About.lua
 UI\Entry.lua
 UI\EntryBar.lua

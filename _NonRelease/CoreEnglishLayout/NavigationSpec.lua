@@ -9,7 +9,7 @@ local GROUPS = {
     { key = "NAV.RESOURCES", addons = { "YiboCrafting", "YiboCurrency", "YiboMail", "YiboVault" } },
     { key = "NAV.COLLECTIONS", addons = { "YiboBeastPaths", "YiboMounts", "YiboTransmog" } },
     { key = "NAV.OTHER", addons = {} },
-    { key = "NAV.HELP", pages = { "help", "about" } },
+    { key = "NAV.HELP", pages = { "help", "release-notes", "about" } },
 }
 local GROUP_OF = {}
 for index, group in ipairs(GROUPS) do
@@ -19,7 +19,7 @@ local OTHER = 6
 
 -- Registered fixture pages only (discovery entries excluded), frozen order.
 local REGISTERED = "overview characters builds roster quest-blocker taskhub todo "
-    .. "boss.first boss.a boss.b legacy crafting vault pets mounts ungrouped help about"
+    .. "boss.first boss.a boss.b legacy crafting vault pets mounts ungrouped help release-notes about"
 
 for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     for _, language in ipairs({ "zhCN", "enUS" }) do

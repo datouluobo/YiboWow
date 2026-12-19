@@ -1217,7 +1217,7 @@ function AccountView:UpdateHeaderControls(pageID)
         frame.settingsButton.kind = settings and "primary" or "secondary"
         frame.settingsButton:SetState("default")
     end
-    local show = not frame.preview and page and not settings and pageID ~= "about"
+    local show = not frame.preview and page and not settings and pageID ~= "about" and pageID ~= "release-notes"
     frame.sortButton:SetShown(show)
     if not show then
         frame.sortButton.menu:Hide()
@@ -1695,7 +1695,7 @@ local NAVIGATION_GROUPS = {
     { title = "NAV.RESOURCES", addons = { YiboCrafting = true, YiboCurrency = true, YiboMail = true, YiboVault = true } },
     { title = "NAV.COLLECTIONS", addons = { YiboBeastPaths = true, YiboMounts = true, YiboTransmog = true } },
     UNGROUPED_NAVIGATION,
-    { title = "NAV.HELP", pages = { "help", "about" } },
+    { title = "NAV.HELP", pages = { "help", "release-notes", "about" } },
 }
 
 local NAVIGATION_ICONS = {
@@ -1703,6 +1703,7 @@ local NAVIGATION_ICONS = {
     characters = "Interface\\Icons\\INV_Misc_Book_11",
     help = "Interface\\Icons\\INV_Misc_QuestionMark",
     about = "Interface\\Icons\\INV_Misc_Note_01",
+    ["release-notes"] = "Interface\\Icons\\INV_Scroll_03",
 }
 
 local function NavigationGroup(page)

@@ -1,4 +1,4 @@
-## Interface: 120105, 120107, 120200
+## Interface: 120107
 ## Title: |cff20e070[Yibo]|r YiboCore - Character Hub
 ## Title-zhCN: |cff20e070[Yibo]|r YiboCore - 角色中枢
 ## Title-zhTW: |cff20e070[Yibo]|r YiboCore - 角色中樞
@@ -65,6 +65,7 @@ Retail\PVPRating.lua
 Data\Fields\CharacterArchive.lua
 Data\AddonCatalog.lua
 Runtime\AddonStatus.lua
+Runtime\ReleaseNotes.lua
 Data\Profile.lua
 Util\LevelFilter.lua
 Util\CharacterSort.lua
@@ -95,7 +96,9 @@ UI\AccountPages\SettingsFields.lua
 UI\AccountPages\SettingsFloating.lua
 UI\AccountPages\SettingsFloatingAppearance.lua
 UI\AccountPages\SettingsWorkbench.lua
+UI\ReleaseNotes.lua
 UI\AccountPages\Help.lua
+UI\AccountPages\ReleaseNotes.lua
 UI\AccountPages\About.lua
 UI\Entry.lua
 UI\EntryBar.lua

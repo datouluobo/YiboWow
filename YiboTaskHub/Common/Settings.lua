@@ -1,6 +1,5 @@
 -- Hub settings (redo plan §5.1, §8.3): three account-level switches,
--- shown in the 关注 tab and registered with Core's settings workbench
--- (Core:RegisterSettingsPanel) so they also appear beside other addons.
+-- shown in the 关注 tab and hosted by the account page's Core settings entry.
 --   chatDefault  chat line for priority 1 opportunities whose interest has
 --                no explicit notify mode (default on)
 --   sound        play a sound with a chat notification (default off)
@@ -264,17 +263,4 @@ function Settings:LegacyIconSize(parent, controls, Theme, y, rowHeight)
     slider.available = available
     slider:Show()
     return y + rowHeight
-end
-
-function Settings:Register()
-    if self.panel then return true end
-    local core = Addon.Core
-    if not (core and type(core.RegisterSettingsPanel) == "function") then return false end
-    local panel = core:RegisterSettingsPanel(Addon.NAME, {
-        id = Addon.NAME, title = Addon:T("HUB.TITLE"),
-        icon = "Interface\\AddOns\\YiboTaskHub\\Media\\YiboTaskHubIcon-32",
-        CreateSettingsPanel = function(parent, host) return Settings:CreatePanel(parent, host) end,
-    })
-    self.panel = panel
-    return panel ~= nil
 end

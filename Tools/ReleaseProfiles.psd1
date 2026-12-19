@@ -201,9 +201,9 @@
                     SourceToc = 'YiboCore_Mainline.toc'
                     LoadToc = 'YiboCore.toc'
                     VersionFile = 'Retail/Target.lua'
-                    Interfaces = @(120105, 120107, 120200)
+                    Interfaces = @(120107)
                     CurseForgeFlavor = 'retail'
-                    CurseForgeVersionNames = @('12.1.5', '12.1.7', '12.2.0')
+                    CurseForgeVersionNames = @('12.1.7')
                     LuaVersion = '5.1'
                     ValidationState = 'retail-0.13.7-user-source-tested-20261215'
                 }

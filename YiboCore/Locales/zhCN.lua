@@ -805,3 +805,19 @@ Core.Locale:Register("YiboCore", "zh", {
     ["ITEM_ACTIONS.SETTINGS_MODE_MENU"] = "右上角按钮（...）",
     ["ITEM_ACTIONS.SETTINGS_NOTE"] = "所选方式打开项目操作菜单，可加入行动中心或固定到屏幕。已加入的目标请在行动中心中移除。",
 })
+
+-- Player release notes (Runtime/ReleaseNotes.lua, UI/ReleaseNotes.lua).
+Core.Locale:Register("YiboCore", "zh", {
+    ["RELEASE_NOTES.POPUP_TITLE"] = "Yibo 插件更新说明",
+    ["RELEASE_NOTES.PAGE_TITLE"] = "更新说明",
+    ["RELEASE_NOTES.PAGE_INTRO"] = "本次安装的各插件最近更新内容，每个插件最多 5 个版本。",
+    ["RELEASE_NOTES.EMPTY"] = "已安装的插件暂未附带更新说明。",
+    ["RELEASE_NOTES.CLOSE"] = "关闭",
+    ["RELEASE_NOTES.VERSION"] = "v%s",
+    ["RELEASE_NOTES.VERSION_DATE"] = "v%s · %s",
+    ["RELEASE_NOTES.NOTICE"] = "重要：%s",
+    ["RELEASE_NOTES.ADDED"] = "新增",
+    ["RELEASE_NOTES.IMPROVED"] = "优化",
+    ["RELEASE_NOTES.FIXED"] = "修复",
+    ["RELEASE_NOTES.ITEM"] = "• %s",
+})

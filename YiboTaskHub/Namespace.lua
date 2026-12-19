@@ -8,6 +8,8 @@ Addon.REQUIRED_CORE_API = 16
 -- is created; a missing one stops initialization with an upgrade message.
 Addon.REQUIRED_CAPABILITIES = {
     localization = 1,
+    ["account-view"] = 2,
+    ["settings-workbench"] = 2,
     ["business-providers"] = 1,
     ["business-services"] = 1,
     ["floating-display"] = 1,

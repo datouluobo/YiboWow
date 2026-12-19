@@ -68,7 +68,6 @@ function Lifecycle:Initialize(target)
     Addon.HubPanel:Start()
     local fed, feedErr = Addon.HubFeed:Start()
     if not fed then Addon:Print(Addon:T("ERROR.HUB_FEED", tostring(feedErr))) end
-    Addon.Settings:Register()
     local summarized, summaryErr = Addon.Summary:Register()
     if not summarized then Addon:Print(Addon:T("ERROR.SUMMARY", tostring(summaryErr))) end
     Addon.initialized = true

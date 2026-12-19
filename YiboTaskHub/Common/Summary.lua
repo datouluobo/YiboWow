@@ -278,6 +278,9 @@ function Summary:Register()
     local page, err = view:RegisterPage(Addon.NAME, {
         id = self.PAGE_ID, title = T("HUB.TITLE"), icon = "Interface\\AddOns\\YiboTaskHub\\Media\\YiboTaskHubIcon-128",
         defaultEnabled = true, previewEnabled = false,
+        settings = {
+            CreateSettingsPanel = function(parent, host) return Addon.Settings:CreatePanel(parent, host) end,
+        },
         Create = function(parent) Summary:Create(parent) end,
         Refresh = function(parent, context) Summary:Refresh(parent, context) end,
         GetSummary = function(characters) return T("SUMMARY.COUNT", #(characters or {}), #Addon.Needs:ListNotes()) end,
