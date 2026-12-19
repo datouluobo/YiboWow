@@ -285,12 +285,33 @@ function HubFeed:RunMenuItem(itemID)
     return nil, "unknown-item"
 end
 
+-- Mouse over a shown frame: the region method Frame:IsMouseOver() (never the
+-- legacy global MouseIsOver, missing or broken on Forever, 2026-12-19).
+local function IsOver(frame)
+    local Theme = Core().UITheme
+    if Theme and Theme.IsMouseInside then return Theme:IsMouseInside(frame) end
+    if not (frame and frame.IsShown and frame:IsShown() and frame.IsMouseOver) then return false end
+    local ok, over = pcall(frame.IsMouseOver, frame)
+    return ok and over == true
+end
+
+-- Rows: Core's flat menu rows when available (Core 1.28.0 / 0.17.0 / 0.14.0
+-- worktree), otherwise the older themed buttons.
+local function NewRow(menu)
+    local Theme = Core().UITheme
+    local row = Theme.CreateMenuRow and Theme:CreateMenuRow(menu) or Theme:CreateButton(menu, 1, "", "secondary")
+    -- A press starting on a row is inside the menu whatever the hit test says.
+    row:HookScript("OnMouseDown", function() menu.yiboPressInside = true end)
+    return row
+end
+
 function HubFeed:EnsureMenu()
     if self.menu then return self.menu end
     local Theme = Core().UITheme
     local menu = CreateFrame("Frame", "YiboTaskHubFeedMenu", UIParent, "BackdropTemplate")
     Theme:ApplyPixelBackdrop(menu)
-    menu:SetBackdropColor(unpack(Theme.Colors.panel)); menu:SetBackdropBorderColor(unpack(Theme.Colors.line))
+    local panel, line = Theme.Colors.panel, Theme.Colors.line
+    menu:SetBackdropColor(panel[1], panel[2], panel[3], 0.96); menu:SetBackdropBorderColor(unpack(line))
     menu:SetFrameStrata("DIALOG")
     menu:SetClampedToScreen(true)
     menu:EnableMouse(true)
@@ -298,10 +319,19 @@ function HubFeed:EnsureMenu()
     menu.buttons, menu.headers = {}, {}
     menu:Hide()
     if UISpecialFrames then table.insert(UISpecialFrames, "YiboTaskHubFeedMenu") end
-    -- Close on any click outside the menu.
+    -- Close on a press outside the menu, checked one frame later so a press
+    -- on a row is never closed on mouse DOWN before its OnClick (mouse UP).
     pcall(menu.RegisterEvent, menu, "GLOBAL_MOUSE_DOWN")
     menu:SetScript("OnEvent", function(control)
-        if control:IsShown() and not (MouseIsOver and MouseIsOver(control)) then control:Hide() end
+        if not control:IsShown() then return end
+        local serial = control.yiboMenuSerial
+        if IsOver(control) then control.yiboPressInside = true end
+        Addon:After(0, function()
+            local inside = control.yiboPressInside == true
+            control.yiboPressInside = nil
+            if control.yiboMenuSerial ~= serial or not control:IsShown() then return end
+            if not inside and not IsOver(control) then control:Hide() end
+        end)
     end)
     self.menu = menu
     return menu
@@ -313,9 +343,13 @@ function HubFeed:OpenMenu(opportunity)
     if not (CreateFrame and UIParent and Core().UITheme) then return items end
     local Theme = Core().UITheme
     local menu = self:EnsureMenu()
-    local inset, height = Theme.Space.xxs, Theme.Size.standard
+    menu.yiboMenuSerial, menu.yiboPressInside = (menu.yiboMenuSerial or 0) + 1, nil
+    local metrics = Theme.MenuRow
+    local inset = metrics and metrics.inset or Theme.Space.xxs
+    local height = metrics and metrics.height or Theme.Size.standard
+    local padding = metrics and metrics.padding or Theme.Space.md
     local width = 160
-    for _, item in ipairs(items) do width = math.max(width, Theme:MeasureText(Theme.Font.body, item.label) + Theme.Space.md * 2) end
+    for _, item in ipairs(items) do width = math.max(width, Theme:MeasureText(Theme.Font.body, item.label) + padding * 2) end
     for _, button in ipairs(menu.buttons) do button:Hide() end
     for _, header in ipairs(menu.headers) do header:Hide() end
     local y, buttons, headers = inset, 0, 0
@@ -325,18 +359,18 @@ function HubFeed:OpenMenu(opportunity)
             local header = menu.headers[headers] or Theme:CreateText(menu, Theme.Font.assist, Theme.Colors.muted, "LEFT")
             menu.headers[headers] = header
             header:ClearAllPoints()
-            header:SetPoint("TOPLEFT", Theme.Space.sm, -y - 4)
+            header:SetPoint("TOPLEFT", inset + padding, -y - 4)
             header:SetText(item.label)
             header:Show()
             y = y + Theme.Size.compact
         else
             buttons = buttons + 1
-            local button = menu.buttons[buttons] or Theme:CreateButton(menu, width, "", "secondary")
+            local button = menu.buttons[buttons] or NewRow(menu)
             menu.buttons[buttons] = button
             button:ClearAllPoints()
             button:SetPoint("TOPLEFT", inset, -y)
             button:SetPoint("RIGHT", menu, "RIGHT", -inset, 0)
-            button.kind = "secondary"
+            button:SetHeight(height)
             button:SetText(item.label)
             button:SetEnabled(not item.disabled)
             button:SetState(item.disabled and "disabled" or "default")

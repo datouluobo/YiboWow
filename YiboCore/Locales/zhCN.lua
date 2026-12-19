@@ -780,6 +780,7 @@ Core.Locale:Register("YiboCore", "zh", {
     ["FLOATING.MENU_APPEARANCE"] = "外观…",
     ["FLOATING.MENU_SETTINGS"] = "设置",
     ["FLOATING.ALT_MOVE_HINT"] = "按住 Alt 拖动可移动（按住 Shift 不贴边）",
+    ["FLOATING.COLLAPSE_HINT"] = "收缩为小图标，点击图标即可展开",
     ["ITEM_ACTIONS.TITLE"] = "%s · %s",
     ["ITEM_ACTIONS.TITLE_PLAIN"] = "项目操作",
     ["ITEM_ACTIONS.BUTTON_TOOLTIP"] = "点击打开项目操作菜单：加入行动中心、固定到屏幕等。",

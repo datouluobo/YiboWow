@@ -184,6 +184,16 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     local shownButtons = 0
     for _, button in ipairs(Feed.menu.buttons) do if button:IsShown() then shownButtons = shownButtons + 1 end end
     Check(shownButtons == 8, target .. ": menu renders 8 actions")
+    local Theme = core.UITheme
+    Check(Feed.menu.buttons[1]:GetHeight() == Theme.MenuRow.height and Feed.menu.buttons[1].label.fontSize == Theme.Font.body,
+        target .. ": flat Core menu rows")
+    -- 2026-12-19 Forever: a press on a row (GLOBAL_MOUSE_DOWN, no MouseIsOver
+    -- global) must not close the menu before the row's OnClick.
+    Check(env.MouseIsOver == nil, target .. ": MouseIsOver global absent")
+    env.TEST_MOUSE_OVER = Feed.menu.buttons[1]
+    hub.event("GLOBAL_MOUSE_DOWN", "LeftButton"); hub.run(0)
+    Check(Feed.menu:IsShown(), target .. ": press on a row keeps the menu open")
+    env.TEST_MOUSE_OVER = nil
     Feed.menu.buttons[1].scripts.OnClick(Feed.menu.buttons[1])
     Check(not Feed.menu:IsShown() and addon.Snooze.session["buy:here:1"], target .. ": 本次登录内 snoozes for the session")
     hub.run(1)
@@ -195,6 +205,11 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     Check(zoneSkip.disabled == true, target .. ": zone items disabled outside the here group")
     local hereOpp
     for _, opportunity in ipairs(O:GetSnapshot().groups.here) do if opportunity.id == "here:1" then hereOpp = opportunity end end
+    Feed:OpenMenu(hereOpp)
+    hub.event("GLOBAL_MOUSE_DOWN", "LeftButton")
+    Check(Feed.menu:IsShown(), target .. ": outside press closes only after the deferred check")
+    hub.run(0)
+    Check(not Feed.menu:IsShown(), target .. ": outside press closes the menu")
     Feed:OpenMenu(hereOpp)
     Check(Feed:RunMenuItem("snooze-1h") and addon.db.snooze.snoozed["buy:here:1"].untilAt == hub.server + 3600, target .. ": 1 小时")
     addon.Snooze:Restore("snoozed", "buy:here:1")

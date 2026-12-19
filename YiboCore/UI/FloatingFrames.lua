@@ -13,7 +13,8 @@ if Core.FloatingFrames then return end
 -- corner and keeps its reads (the badge needs data); a frame hidden by a
 -- condition stops its reads.  Placement mode (§6.1-6.4) lives in
 -- UI/FloatingLayout.lua; this file only honours SetEditMode and offers the
--- quick entries (Alt lock button, collapsed widget right-click menu) and
+-- quick entries (hover / Alt 编辑摆放 and 收缩 buttons, collapsed widget
+-- right-click menu) and
 -- forwards Alt presses for Alt move (FloatingLayout:AltMouseDown).
 -- An enabled feed frame is always drawn, with a title + muted placeholder
 -- line when it has no rows (§3.8); only empty item frames stay hidden.
@@ -84,11 +85,16 @@ FF.DOT_SIZE = 10
 FF.BADGE_CHARS = 4
 FF.BADGE_FONT = 10
 FF.BAR_NAME_WIDTH = 8
-FF.COLLAPSE_BUTTON = 12
+-- Quick buttons beside an expanded frame (编辑摆放 / 收缩): box size, icon
+-- size, gap, and the grace before they hide after the cursor leaves.
+FF.HOVER_BUTTON = 20
+FF.HOVER_ICON = 14
+FF.HOVER_GAP = 2
+FF.HOVER_GRACE = 0.3
 FF.FLASH_DURATION = 0.6
 FF.CORE_ICON = "Interface\\AddOns\\YiboCore\\Media\\YiboCoreIcon"
 FF.COLLAPSE_TEXTURE = "Interface\\Buttons\\UI-MinusButton-Up"
--- Alt quick edit button (lock icon): native texture, no glyph.
+-- Quick edit button (lock icon): native texture, no glyph.
 FF.EDIT_TEXTURE = "Interface\\Buttons\\LockButton-Unlocked-Up"
 FF.MENU_WIDTH = 120
 FF.DOT_MASK = "Interface\\CHARACTERFRAME\\TempPortraitAlphaMask"
@@ -539,8 +545,12 @@ local function NewRow(widget)
     row.marker = row:CreateTexture(nil, "ARTWORK")
     row.strike = row:CreateTexture(nil, "OVERLAY")
     if row.RegisterForClicks then row:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
-    row:SetScript("OnEnter", function(control) FF:SetHover(control.widget, true); FF:ShowTooltip(control) end)
-    row:SetScript("OnLeave", function(control) HideTooltip(control); FF:CheckHover(control.widget) end)
+    row:SetScript("OnEnter", function(control)
+        FF:SetHover(control.widget, true); FF:NoteQuickHover(control.widget, true); FF:ShowTooltip(control)
+    end)
+    row:SetScript("OnLeave", function(control)
+        HideTooltip(control); FF:CheckHover(control.widget); FF:NoteQuickHover(control.widget, false)
+    end)
     row:SetScript("OnClick", function(control, button)
         if SwallowClick(control) then return end
         FF:OnRowClick(control, button)
@@ -560,8 +570,8 @@ local function EnsureWidget(frameID)
     if widget.SetFrameLevel then widget:SetFrameLevel(FF.FRAME_LEVEL) end
     widget:SetClampedToScreen(true)
     widget:EnableMouse(false)
-    widget:SetScript("OnEnter", function(control) FF:SetHover(control, true) end)
-    widget:SetScript("OnLeave", function(control) FF:CheckHover(control) end)
+    widget:SetScript("OnEnter", function(control) FF:SetHover(control, true); FF:NoteQuickHover(control, true) end)
+    widget:SetScript("OnLeave", function(control) FF:CheckHover(control); FF:NoteQuickHover(control, false) end)
     widget:SetScript("OnMouseDown", function(control, button) AltMouseDown(control, control.frameID, button) end)
     widget:SetScript("OnMouseUp", function(control, button) AltMouseUp(control, button) end)
     local theme = Theme()
@@ -1391,7 +1401,7 @@ end
 function FF:GetCollapsedMenuItems(frameID)
     return {
         { id = "expand", label = Core:Text("FLOATING.MENU_EXPAND"), run = function() return FF:Expand(frameID) end },
-        { id = "edit", label = Core:Text("FLOATING.EDIT_LAYOUT"), disabled = self._inCombat == true,
+        { id = "edit", label = Core:Text("FLOATING.EDIT_LAYOUT"), disabled = self._inCombat == true, separatorBefore = true,
             run = function() return FF:EnterEdit() end },
         { id = "appearance", label = Core:Text("FLOATING.MENU_APPEARANCE"), disabled = self._inCombat == true,
             run = function() return FF:OpenAppearanceSettings(frameID) end },
@@ -1414,6 +1424,12 @@ function FF:RunMenuItem(itemID)
     return nil, "unknown-item"
 end
 
+-- The collapsed widget's menu (restyled 2026-12-19): one themed panel of
+-- flat rows (Theme:CreateMenuRow), a 1 px separator between 展开 and the
+-- settings group.  Outside clicks close it through Theme:BindMenuAutoClose:
+-- the old handler called the global MouseIsOver, which the Forever client
+-- lacks (or which errors there), so every press - including one on a row -
+-- hid the menu on mouse DOWN and the row's OnClick (mouse UP) never ran.
 local function EnsureMenu()
     if FF.menu then return FF.menu end
     local theme = Theme()
@@ -1424,18 +1440,27 @@ local function EnsureMenu()
         local lr, lg, lb = Color("line"); menu:SetBackdropBorderColor(lr, lg, lb, 1)
     end
     menu:SetFrameStrata("DIALOG")
+    if menu.SetToplevel then menu:SetToplevel(true) end
     menu:SetClampedToScreen(true)
     menu:EnableMouse(true)
-    menu.buttons = {}
+    menu.buttons, menu.separators = {}, {}
     menu:Hide()
     if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "YiboCoreFloatingMenu") end
-    -- Close on any click outside the menu.
-    pcall(menu.RegisterEvent, menu, "GLOBAL_MOUSE_DOWN")
-    menu:SetScript("OnEvent", function(control)
-        if control:IsShown() and not (MouseIsOver and MouseIsOver(control)) then control:Hide() end
-    end)
+    if theme and theme.BindMenuAutoClose then
+        theme:BindMenuAutoClose(menu, function(delay, callback) FF._timer(delay, callback) end)
+    end
     FF.menu = menu
     return menu
+end
+
+local function NewMenuRow(menu)
+    local theme = Theme()
+    if theme and theme.CreateMenuRow then return theme:CreateMenuRow(menu) end
+    local row = CreateFrame("Button", nil, menu)
+    row.label = NewText(row, "LEFT"); row.label:SetPoint("LEFT", row, "LEFT", 12, 0)
+    function row:SetText(text) self.label:SetText(text) end
+    function row:SetState(state) self.state = state; self:SetEnabled(state ~= "disabled") end
+    return row
 end
 
 function FF:OpenCollapsedMenu(frameID, owner)
@@ -1444,33 +1469,50 @@ function FF:OpenCollapsedMenu(frameID, owner)
     HideTooltip(owner)
     local theme = Theme()
     local menu = EnsureMenu()
-    local height, inset = 22, 2
-    local width = FF.MENU_WIDTH
-    for _, item in ipairs(items) do width = math.max(width, Measure(12, item.label) + 24) end
+    if theme and theme.NoteMenuOpened then theme:NoteMenuOpened(menu) end
+    local metrics = theme and theme.MenuRow or { height = 24, padding = 12, inset = 4, separator = 9 }
+    local height, inset = metrics.height, metrics.inset
+    local labels = {}
+    for index, item in ipairs(items) do labels[index] = item.label end
+    local width = theme and theme.MeasureMenuWidth and theme:MeasureMenuWidth(labels, FF.MENU_WIDTH) or FF.MENU_WIDTH
+    if not (theme and theme.MeasureMenuWidth) then
+        for _, item in ipairs(items) do width = math.max(width, Measure(FF.BASE_FONT, item.label) + metrics.padding * 2) end
+    end
+    width = Snap(menu, width)
+    local y, separators = inset, 0
+    for _, separator in ipairs(menu.separators) do separator:Hide() end
     for index, item in ipairs(items) do
+        if item.separatorBefore and index > 1 then
+            separators = separators + 1
+            local separator = menu.separators[separators]
+            if not separator then
+                separator = theme and theme.CreateMenuSeparator and theme:CreateMenuSeparator(menu) or menu:CreateTexture(nil, "ARTWORK")
+                menu.separators[separators] = separator
+            end
+            local middle = Snap(menu, y + math.floor(metrics.separator / 2))
+            separator:ClearAllPoints()
+            separator:SetPoint("TOPLEFT", menu, "TOPLEFT", inset + metrics.padding / 2, -middle)
+            separator:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -(inset + metrics.padding / 2), -middle)
+            separator:Show()
+            y = y + metrics.separator
+        end
         local button = menu.buttons[index]
         if not button then
-            if theme and theme.CreateButton then
-                button = theme:CreateButton(menu, width, "", "secondary")
-            else
-                button = CreateFrame("Button", nil, menu)
-                button.label = NewText(button, "CENTER"); button.label:SetAllPoints(button)
-                function button:SetText(text) self.label:SetText(text) end
-            end
+            button = NewMenuRow(menu)
             menu.buttons[index] = button
         end
         button:ClearAllPoints()
-        button:SetPoint("TOPLEFT", menu, "TOPLEFT", inset, -inset - (index - 1) * height)
+        button:SetPoint("TOPLEFT", menu, "TOPLEFT", inset, -Snap(menu, y))
         button:SetSize(width, height)
         button:SetText(item.label)
-        button:SetEnabled(not item.disabled)
-        if button.SetState then button:SetState(item.disabled and "disabled" or "default") end
+        button:SetState(item.disabled and "disabled" or "default")
         button.itemID = item.id
         button:SetScript("OnClick", function(control) FF:RunMenuItem(control.itemID) end)
         button:Show()
+        y = y + height
     end
     for index = #items + 1, #menu.buttons do menu.buttons[index]:Hide() end
-    menu:SetSize(width + inset * 2, #items * height + inset * 2)
+    menu:SetSize(width + inset * 2, Snap(menu, y + inset))
     menu:ClearAllPoints()
     local fraction = FF.ANCHORS[owner and owner.layoutAnchor or "TOPRIGHT"] or FF.ANCHORS.TOPRIGHT
     if owner then
@@ -1544,6 +1586,139 @@ local function ApplyCollapsedMouse(collapsed)
     if not enabled then HideTooltip(collapsed) end
 end
 
+-- Quick buttons (2026-12-19): 编辑摆放 and 收缩 beside the top corner of an
+-- expanded frame, outside it on the side facing the screen centre (a frame
+-- on the right half gets them on its left), so they never cover a title or
+-- value.  They show while the cursor is over an interactive frame (a feed
+-- frame that is not click-through, out of combat) and, for every frame,
+-- while Alt is held (click-through frames: the only way to reach them).
+-- Leaving the frame and its buttons hides them after HOVER_GRACE seconds,
+-- so moving from the frame onto a button keeps them.  Never in placement
+-- mode; 编辑摆放 never in combat (placement refuses combat), 收缩 in combat
+-- only through Alt.
+local function QuickTooltip(control, title, hint)
+    if not GameTooltip then return end
+    local fraction = FF.ANCHORS[control.widget and control.widget.layoutAnchor or "TOPRIGHT"] or FF.ANCHORS.TOPRIGHT
+    GameTooltip:SetOwner(control, fraction[1] > 0.5 and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
+    FF._tooltipOwner = control
+    if GameTooltip.ClearLines then GameTooltip:ClearLines() end
+    GameTooltip:AddLine(title, Color("text"))
+    if hint then GameTooltip:AddLine(hint, Color("muted")) end
+    GameTooltip:Show()
+end
+
+local function NewQuickButton(widget, texture, onClick, title, hint)
+    local button = CreateFrame("Button", nil, widget, "BackdropTemplate")
+    button.widget = widget
+    button:SetSize(FF.HOVER_BUTTON, FF.HOVER_BUTTON)
+    if button.SetFrameLevel and widget.GetFrameLevel then button:SetFrameLevel((widget:GetFrameLevel() or 1) + 5) end
+    local theme = Theme()
+    if theme and theme.ApplyPixelBackdrop and button.SetBackdrop then
+        theme:ApplyPixelBackdrop(button)
+        local r, g, b = Color("panel"); button:SetBackdropColor(r, g, b, 0.96)
+        local lr, lg, lb = Color("line"); button:SetBackdropBorderColor(lr, lg, lb, 1)
+    end
+    button.texture = button:CreateTexture(nil, "OVERLAY")
+    button.texture:SetSize(FF.HOVER_ICON, FF.HOVER_ICON)
+    button.texture:SetPoint("CENTER", button, "CENTER", 0, 0)
+    button.texture:SetTexture(texture)
+    if button.RegisterForClicks then button:RegisterForClicks("LeftButtonUp") end
+    button:SetScript("OnClick", function(control) if control.yiboMouse then onClick(control.widget) end end)
+    button:SetScript("OnEnter", function(control)
+        FF:SetHover(control.widget, true)
+        FF:NoteQuickHover(control.widget, true)
+        if control.SetBackdropBorderColor then control:SetBackdropBorderColor(Color("accent")) end
+        QuickTooltip(control, Core:Text(title), hint and Core:Text(hint) or nil)
+    end)
+    button:SetScript("OnLeave", function(control)
+        if control.SetBackdropBorderColor then local r, g, b = Color("line"); control:SetBackdropBorderColor(r, g, b, 1) end
+        HideTooltip(control); FF:CheckHover(control.widget); FF:NoteQuickHover(control.widget, false)
+    end)
+    button:Hide()
+    return button
+end
+
+-- Places the pair outside the top corner facing the screen centre:
+-- [编辑][收缩]|frame  or  frame|[收缩][编辑].
+local function PlaceQuickButtons(widget)
+    local collapse, edit = widget.collapseButton, widget.editButton
+    local fraction = FF.ANCHORS[widget.layoutAnchor or "TOPRIGHT"] or FF.ANCHORS.TOPRIGHT
+    local gap = FF.HOVER_GAP
+    if collapse then
+        collapse:ClearAllPoints()
+        if fraction[1] > 0.5 then collapse:SetPoint("TOPRIGHT", widget, "TOPLEFT", -gap, 0)
+        else collapse:SetPoint("TOPLEFT", widget, "TOPRIGHT", gap, 0) end
+    end
+    if edit then
+        edit:ClearAllPoints()
+        local beside = collapse and collapse:IsShown() and collapse or widget
+        if fraction[1] > 0.5 then edit:SetPoint("TOPRIGHT", beside, "TOPLEFT", -gap, 0)
+        else edit:SetPoint("TOPLEFT", beside, "TOPRIGHT", gap, 0) end
+    end
+end
+
+local function UpdateQuickButtons(widget)
+    local base = widget:IsShown() == true and not FF._editMode
+    local alt = base and FF._alt == true
+    local hover = base and widget.yiboHoverable == true and widget.yiboHoverShown == true
+    local collapseShown = alt or hover
+    local editShown = (alt or hover) and not FF._inCombat
+    if collapseShown and not widget.collapseButton then
+        widget.collapseButton = NewQuickButton(widget, FF.COLLAPSE_TEXTURE,
+            function(owner) FF:Collapse(owner.frameID) end, "FLOATING.COLLAPSE", "FLOATING.COLLAPSE_HINT")
+    end
+    if editShown and not widget.editButton then
+        widget.editButton = NewQuickButton(widget, FF.EDIT_TEXTURE,
+            function() FF:EnterEdit() end, "FLOATING.EDIT_LAYOUT", "FLOATING.ALT_MOVE_HINT")
+    end
+    local collapse, edit = widget.collapseButton, widget.editButton
+    if collapse then
+        if collapseShown then collapse:Show() else collapse:Hide() end
+        SetMouse(collapse, collapseShown)
+    end
+    if edit then
+        if editShown then edit:Show() else edit:Hide() end
+        SetMouse(edit, editShown)
+    end
+    if collapseShown or editShown then PlaceQuickButtons(widget) end
+end
+
+local function IsOver(region)
+    if not (region and region.IsShown and region:IsShown() and region.IsMouseOver) then return false end
+    local ok, over = pcall(region.IsMouseOver, region)
+    return ok and over == true
+end
+
+-- NoteQuickHover(widget, inside): OnEnter / OnLeave of the frame body, its
+-- rows and its quick buttons.  Entering shows the buttons of a hoverable
+-- frame and cancels a pending hide; leaving re-checks after HOVER_GRACE.
+function FF:NoteQuickHover(widget, inside)
+    if not widget or widget.isCollapsed then return end
+    widget.yiboHoverSerial = (widget.yiboHoverSerial or 0) + 1
+    if inside then
+        if widget.yiboHoverable and not widget.yiboHoverShown then
+            widget.yiboHoverShown = true
+            UpdateQuickButtons(widget)
+        end
+        return
+    end
+    if not widget.yiboHoverShown then return end
+    local serial = widget.yiboHoverSerial
+    self._timer(FF.HOVER_GRACE, function()
+        if widget.yiboHoverSerial ~= serial or not widget.yiboHoverShown then return end
+        if IsOver(widget) or IsOver(widget.collapseButton) or IsOver(widget.editButton) then return end
+        widget.yiboHoverShown = nil
+        UpdateQuickButtons(widget)
+    end)
+end
+
+-- Whether the quick buttons of an expanded frame are shown (spec helper).
+function FF:AreQuickButtonsShown(frameID)
+    local widget = self._widgets[frameID]
+    local collapse = widget and widget.collapseButton
+    return collapse ~= nil and collapse:IsShown() == true
+end
+
 local function ApplyMouse(widget)
     local isFeed = widget.kind == "feed"
     local interactive = isFeed and FF:IsFeedInteractive(widget.frameID, widget.appearance) or (not isFeed and FF._alt == true)
@@ -1553,74 +1728,15 @@ local function ApplyMouse(widget)
     for _, row in ipairs(widget.rows) do
         SetMouse(row, interactive and row:IsShown() and (not isFeed or row.rowID ~= nil))
     end
-    -- Alt: a collapse button at the top-right corner of an expanded frame.
     local altShown = FF._alt == true and not FF._editMode and widget:IsShown() == true
-    local button = widget.collapseButton
-    if altShown and not button then
-        button = CreateFrame("Button", nil, widget)
-        button.widget = widget
-        button:SetSize(FF.COLLAPSE_BUTTON, FF.COLLAPSE_BUTTON)
-        button:SetPoint("TOPRIGHT", widget, "TOPRIGHT", -1, -1)
-        if button.SetFrameLevel and widget.GetFrameLevel then button:SetFrameLevel((widget:GetFrameLevel() or 1) + 5) end
-        button.texture = button:CreateTexture(nil, "OVERLAY")
-        button.texture:SetAllPoints(button)
-        button.texture:SetTexture(FF.COLLAPSE_TEXTURE)
-        if button.RegisterForClicks then button:RegisterForClicks("LeftButtonUp") end
-        button:SetScript("OnClick", function(control)
-            if control.yiboMouse then FF:Collapse(control.widget.frameID) end
-        end)
-        button:SetScript("OnEnter", function(control)
-            FF:SetHover(control.widget, true)
-            if not GameTooltip then return end
-            GameTooltip:SetOwner(control, "ANCHOR_RIGHT")
-            FF._tooltipOwner = control
-            if GameTooltip.ClearLines then GameTooltip:ClearLines() end
-            GameTooltip:AddLine(Core:Text("FLOATING.COLLAPSE"), Color("text"))
-            GameTooltip:Show()
-        end)
-        button:SetScript("OnLeave", function(control) HideTooltip(control); FF:CheckHover(control.widget) end)
-        widget.collapseButton = button
-    end
-    if button then
-        if altShown then button:Show() else button:Hide() end
-        SetMouse(button, altShown)
-    end
-    -- Alt: an edit (lock) button left of the collapse button enters
-    -- placement mode; hidden in combat (placement refuses combat anyway).
-    local editShown = altShown and not FF._inCombat
-    local edit = widget.editButton
-    if editShown and not edit then
-        edit = CreateFrame("Button", nil, widget)
-        edit.widget = widget
-        edit:SetSize(FF.COLLAPSE_BUTTON, FF.COLLAPSE_BUTTON)
-        edit:SetPoint("TOPRIGHT", widget, "TOPRIGHT", -(FF.COLLAPSE_BUTTON + 3), -1)
-        if edit.SetFrameLevel and widget.GetFrameLevel then edit:SetFrameLevel((widget:GetFrameLevel() or 1) + 5) end
-        edit.texture = edit:CreateTexture(nil, "OVERLAY")
-        edit.texture:SetAllPoints(edit)
-        edit.texture:SetTexture(FF.EDIT_TEXTURE)
-        if edit.RegisterForClicks then edit:RegisterForClicks("LeftButtonUp") end
-        edit:SetScript("OnClick", function(control) if control.yiboMouse then FF:EnterEdit() end end)
-        edit:SetScript("OnEnter", function(control)
-            FF:SetHover(control.widget, true)
-            if not GameTooltip then return end
-            GameTooltip:SetOwner(control, "ANCHOR_RIGHT")
-            FF._tooltipOwner = control
-            if GameTooltip.ClearLines then GameTooltip:ClearLines() end
-            GameTooltip:AddLine(Core:Text("FLOATING.EDIT_LAYOUT"), Color("text"))
-            GameTooltip:AddLine(Core:Text("FLOATING.ALT_MOVE_HINT"), Color("muted"))
-            GameTooltip:Show()
-        end)
-        edit:SetScript("OnLeave", function(control) HideTooltip(control); FF:CheckHover(control.widget) end)
-        widget.editButton = edit
-    end
-    if edit then
-        if editShown then edit:Show() else edit:Hide() end
-        SetMouse(edit, editShown)
-    end
-    -- The frame body takes the mouse only while Alt is held: for Alt move
-    -- (out of combat) and for mouseoverFade.
+    -- Hover quick buttons: frames that take clicks without Alt.
+    widget.yiboHoverable = isFeed and interactive and not FF._inCombat and widget:IsShown() == true or nil
+    if not widget.yiboHoverable then widget.yiboHoverShown = nil end
+    UpdateQuickButtons(widget)
+    -- The frame body takes the mouse while Alt is held (Alt move out of
+    -- combat, mouseoverFade) and on a hoverable frame (hover detection).
     local conditions = FF:GetConditions(widget.frameID)
-    widget.yiboBodyMouse = altShown and (not FF._inCombat or conditions.mouseoverFade == true)
+    widget.yiboBodyMouse = (altShown and (not FF._inCombat or conditions.mouseoverFade == true)) or widget.yiboHoverable == true
     widget:EnableMouse(widget.yiboBodyMouse)
     if not altShown and widget.hovered then FF:SetHover(widget, false) end
 end

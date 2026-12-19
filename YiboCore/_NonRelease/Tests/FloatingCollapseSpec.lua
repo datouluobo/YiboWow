@@ -376,11 +376,18 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     Check(FF:IsFrameMouseEnabled(f1), target .. ": Alt makes it clickable")
     collapsed:Fire("OnClick", "LeftButton")
     Check(not FF:IsCollapsed(f1), target .. ": Alt + click expands")
-    -- Alt on the expanded frame shows the collapse button.
+    -- Alt on the expanded (click-through item) frame shows the quick
+    -- buttons outside its top corner facing the screen centre (BOTTOMLEFT
+    -- anchor: to the right of the frame).
     local button = widget.collapseButton
     Check(button and button.shown and button.yiboMouse, target .. ": Alt shows the collapse button")
     local bp = Point(button)
-    Check(bp[1] == "TOPRIGHT" and bp[3] == "TOPRIGHT", target .. ": collapse button at top-right")
+    Check(bp[1] == "TOPLEFT" and bp[2] == widget and bp[3] == "TOPRIGHT" and bp[4] == FF.HOVER_GAP,
+        target .. ": collapse button outside the top-right corner (frame on the left half)")
+    Check(button:GetWidth() == FF.HOVER_BUTTON and button.texture.texture == FF.COLLAPSE_TEXTURE, target .. ": collapse button size and icon")
+    button:Fire("OnEnter")
+    Check(env.GameTooltip.owner == button and env.GameTooltip.lines[1].text == "收缩", target .. ": collapse button tooltip 收缩")
+    button:Fire("OnLeave")
     button:Fire("OnClick", "LeftButton")
     Check(FF:IsCollapsed(f1) and display.frames[f1].collapsed == true, target .. ": collapse button collapses")
     FF:Expand(f1)
@@ -397,7 +404,10 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     Check(edit and edit.shown and edit.yiboMouse and edit.texture.texture == FF.EDIT_TEXTURE,
         target .. ": Alt shows the edit (lock) button with a native texture")
     local ep = Point(edit)
-    Check(ep[1] == "TOPRIGHT" and ep[4] == -(FF.COLLAPSE_BUTTON + 3), target .. ": edit button beside the collapse button")
+    Check(ep[1] == "TOPLEFT" and ep[2] == widget.collapseButton and ep[3] == "TOPRIGHT", target .. ": edit button beside the collapse button")
+    edit:Fire("OnEnter")
+    Check(env.GameTooltip.owner == edit and env.GameTooltip.lines[1].text == "编辑摆放", target .. ": edit button tooltip 编辑摆放")
+    edit:Fire("OnLeave")
     edit:Fire("OnClick", "LeftButton")
     Check(L:IsActive() and FF:IsEditMode(), target .. ": edit button enters placement mode")
     Check(not edit.shown, target .. ": edit button hidden in placement mode")
@@ -408,9 +418,12 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     world.alt = true
     FF:SetInCombat(true)
     FF:SetAltDown(true)
-    Check(not edit.shown, target .. ": no edit button in combat")
+    Check(not edit.shown and widget.collapseButton.shown, target .. ": no edit button in combat, Alt collapse kept")
     FF:SetInCombat(false)
     Alt(false)
+    -- Item frames are click-through: hovering without Alt shows nothing.
+    widget:Fire("OnEnter")
+    Check(not FF:AreQuickButtonsShown(f1) and widget.yiboBodyMouse == false, target .. ": click-through item frame: no hover buttons without Alt")
     -- Collapsed right-click menu: 展开 / 编辑摆放 / 设置.
     display.frames[f1].appearance = nil
     FF:Collapse(f1); FF:InvalidateLayout(f1); Run()
@@ -421,8 +434,61 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     for index, item in ipairs(FF.menuItems) do labels[index] = item.label end
     Check(table.concat(labels, "/") == "展开/编辑摆放/外观…/设置", target .. ": menu 展开 / 编辑摆放 / 外观… / 设置")
     Check(menu.buttons[1]:IsShown() and menu.buttons[4]:IsShown(), target .. ": menu buttons shown")
+    -- Restyle (2026-12-19): flat 24 px rows with body text in one panel, a
+    -- separator between 展开 and the settings group.
+    local MR = core.UITheme.MenuRow
+    Check(menu.buttons[1]:GetHeight() == MR.height and menu.buttons[1].label.fontSize == core.UITheme.Font.body
+        and menu.buttons[1].label:GetJustifyH() == "LEFT" and menu.buttons[1].template == nil, target .. ": flat 24 px rows, body font, left aligned")
+    Check(menu.separators[1] and menu.separators[1].shown and Point(menu.buttons[2])[5] == -(MR.inset + MR.height + MR.separator),
+        target .. ": separator between 展开 and the settings group")
+    Check(menu:GetHeight() == MR.inset * 2 + MR.height * 4 + MR.separator, target .. ": panel height fits rows + separator")
+    menu.buttons[2]:Fire("OnEnter")
+    Check(menu.buttons[2].fill.shown and menu.buttons[2].bar.shown, target .. ": hover row: fill + accent bar")
+    menu.buttons[2]:Fire("OnLeave")
+    Check(not menu.buttons[2].fill.shown, target .. ": leave clears the highlight")
+    -- Click inside on a client without the MouseIsOver global (Forever,
+    -- 2026-12-19 “右键菜单点了没反应”): GLOBAL_MOUSE_DOWN with the cursor over a row,
+    -- then the row's OnClick, must run the item.
+    Check(env.MouseIsOver == nil, target .. ": MouseIsOver global absent in this client")
+    env.TEST_MOUSE_OVER = menu.buttons[1]
+    event("GLOBAL_MOUSE_DOWN", "LeftButton"); Run()
+    Check(menu:IsShown(), target .. ": press on a row keeps the menu open")
     menu.buttons[1]:Fire("OnClick")
     Check(not FF:IsCollapsed(f1) and not menu:IsShown(), target .. ": 展开 expands and closes the menu")
+    env.TEST_MOUSE_OVER = nil
+    -- A legacy global that errors (Forever) is never consulted.
+    FF:Collapse(f1); Run()
+    env.MouseIsOver = function() error("removed internals") end
+    FF:OpenCollapsedMenu(f1, collapsed)
+    env.TEST_MOUSE_OVER = menu.buttons[2]
+    event("GLOBAL_MOUSE_DOWN", "LeftButton"); Run()
+    Check(menu:IsShown(), target .. ": erroring MouseIsOver global ignored")
+    -- Row hit test missed (IsMouseOver false) but the row saw the press.
+    env.TEST_MOUSE_OVER = nil
+    event("GLOBAL_MOUSE_DOWN", "LeftButton"); menu.buttons[1]:Fire("OnMouseDown", "LeftButton"); Run()
+    Check(menu:IsShown(), target .. ": press flagged by the row keeps the menu open")
+    env.MouseIsOver = nil
+    -- Outside press closes (deferred one frame).
+    event("GLOBAL_MOUSE_DOWN", "LeftButton")
+    Check(menu:IsShown(), target .. ": outside press closes only after the deferred check")
+    Run()
+    Check(not menu:IsShown() and FF:IsCollapsed(f1), target .. ": outside press closes the menu")
+    -- A close check left over from an earlier press does not hide a re-opened menu.
+    FF:OpenCollapsedMenu(f1, collapsed)
+    event("GLOBAL_MOUSE_DOWN", "LeftButton")
+    FF:OpenCollapsedMenu(f1, collapsed); Run()
+    Check(menu:IsShown(), target .. ": re-open cancels the pending close")
+    menu:Hide()
+    -- Combat: disabled rows are muted and do nothing.
+    FF:SetInCombat(true)
+    FF:OpenCollapsedMenu(f1, collapsed)
+    Check(menu.buttons[2].state == "disabled" and not menu.buttons[2]:IsEnabled(), target .. ": combat rows disabled")
+    menu.buttons[2]:Fire("OnEnter")
+    Check(not menu.buttons[2].fill.shown, target .. ": disabled rows never highlight")
+    Check(select(2, FF:RunMenuItem("edit")) == "disabled", target .. ": disabled item refused")
+    menu:Hide()
+    FF:SetInCombat(false)
+    FF:Expand(f1); Run()
     FF:Collapse(f1); Run()
     FF:OpenCollapsedMenu(f1, collapsed)
     Check(FF:RunMenuItem("edit") and L:IsActive(), target .. ": 编辑摆放 enters placement mode")
@@ -460,6 +526,67 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     Check(not FF:IsCollapsed(f1), target .. ": hidden button does nothing")
     display.frames[f1].appearance = nil
     FF:InvalidateLayout(f1); Run()
+
+    ---------------------------------------------------------------------------
+    -- Hover quick buttons on an interactive feed frame (2026-12-19)
+    ---------------------------------------------------------------------------
+    FF:Expand(feedID); Run()
+    local feedWidget = FF:GetWidget(feedID)
+    Check(feedWidget:IsShown() and feedWidget.yiboBodyMouse == true and feedWidget.yiboHoverable,
+        target .. ": interactive feed takes the mouse for hover detection")
+    Check(not FF:AreQuickButtonsShown(feedID), target .. ": no quick buttons before hover")
+    env.TEST_MOUSE_OVER = feedWidget
+    feedWidget:Fire("OnEnter")
+    local feedCollapse, feedEdit = feedWidget.collapseButton, feedWidget.editButton
+    Check(FF:AreQuickButtonsShown(feedID) and feedCollapse.yiboMouse and feedEdit.shown and feedEdit.yiboMouse,
+        target .. ": hover shows 收缩 and 编辑摆放")
+    local anchorFraction = FF.ANCHORS[feedWidget.layoutAnchor]
+    local cp = Point(feedCollapse)
+    if anchorFraction[1] > 0.5 then
+        Check(cp[1] == "TOPRIGHT" and cp[3] == "TOPLEFT" and cp[4] == -FF.HOVER_GAP, target .. ": right-half frame: buttons on its left")
+    else
+        Check(cp[1] == "TOPLEFT" and cp[3] == "TOPRIGHT", target .. ": left-half frame: buttons on its right")
+    end
+    -- Leaving the frame onto a button keeps them (grace + re-check).
+    env.TEST_MOUSE_OVER = nil
+    feedWidget:Fire("OnLeave")
+    env.TEST_MOUSE_OVER = feedEdit
+    feedEdit:Fire("OnEnter")
+    Run(FF.HOVER_GRACE + 0.1)
+    Check(FF:AreQuickButtonsShown(feedID), target .. ": moving onto a button keeps them")
+    Check(env.GameTooltip.lines[1].text == "编辑摆放", target .. ": hover button tooltip")
+    -- Row enter/leave counts as inside too.
+    env.TEST_MOUSE_OVER = nil
+    feedEdit:Fire("OnLeave")
+    Check(FF:AreQuickButtonsShown(feedID), target .. ": grace before hiding")
+    Run(FF.HOVER_GRACE + 0.1)
+    Check(not FF:AreQuickButtonsShown(feedID) and not feedEdit.shown, target .. ": leaving frame and buttons hides them")
+    -- Leave then re-enter within the grace keeps them.
+    feedWidget:Fire("OnEnter"); feedWidget:Fire("OnLeave"); feedWidget:Fire("OnEnter")
+    Run(FF.HOVER_GRACE + 0.1)
+    Check(FF:AreQuickButtonsShown(feedID), target .. ": re-entering cancels the hide")
+    feedEdit:Fire("OnClick", "LeftButton")
+    Check(L:IsActive() and not feedEdit.shown and not feedCollapse.shown, target .. ": hover 编辑摆放 enters placement mode, buttons hidden")
+    L:Exit(true); Run()
+    feedWidget:Fire("OnEnter")
+    feedCollapse:Fire("OnClick", "LeftButton"); Run()
+    Check(FF:IsCollapsed(feedID) and not feedWidget:IsShown(), target .. ": hover 收缩 collapses")
+    FF:Expand(feedID); Run()
+    -- Combat: no hover buttons; click-through feeds only with Alt.
+    FF:SetInCombat(true)
+    feedWidget:Fire("OnEnter")
+    Check(not FF:AreQuickButtonsShown(feedID) and not feedWidget.yiboHoverable, target .. ": no hover buttons in combat")
+    FF:SetInCombat(false)
+    FF:SetAppearance(feedID, "clickThrough", true); Run()
+    feedWidget:Fire("OnEnter")
+    Check(not FF:AreQuickButtonsShown(feedID) and feedWidget.yiboBodyMouse == false, target .. ": click-through feed: no hover buttons")
+    Alt(true)
+    Check(FF:AreQuickButtonsShown(feedID) and feedEdit.shown, target .. ": click-through feed: buttons while Alt is held")
+    Alt(false)
+    Check(not FF:AreQuickButtonsShown(feedID), target .. ": Alt up hides them")
+    FF:SetAppearance(feedID, "clickThrough", nil); Run()
+    FF:Collapse(feedID); Run()
+    env.TEST_MOUSE_OVER = nil
 
     ---------------------------------------------------------------------------
     -- Conditions: combat

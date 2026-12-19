@@ -927,6 +927,124 @@ function Theme:CreateButton(parent, width, label, kind)
     return button
 end
 
+-- Popup context menus (2026-12-19): one panel of flat rows instead of
+-- stacked bordered buttons.  Rows are 24 units tall with body (16) text,
+-- left-aligned with padding; hover draws a subtle fill and a 2 px accent bar
+-- at the left edge; disabled rows are muted and never highlight.
+Theme.MenuRow = { height = 24, padding = 12, inset = 4, separator = 9, highlight = { 1, 1, 1, 0.07 } }
+
+function Theme:CreateMenuRow(parent)
+    local row = CreateFrame("Button", nil, parent)
+    row:SetHeight(self.MenuRow.height)
+    row.fill = row:CreateTexture(nil, "BACKGROUND")
+    row.fill:SetAllPoints(row)
+    row.fill:SetColorTexture(Color(self.MenuRow.highlight))
+    row.fill:Hide()
+    row.bar = self:CreatePixelRule(row, "vertical", { color = self.Colors.accent, pixels = 2 })
+    row.bar:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
+    row.bar:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
+    row.bar:Hide()
+    row.label = self:CreateText(row, self.Font.body, self.Colors.text, "LEFT")
+    row.label:SetPoint("LEFT", row, "LEFT", self.MenuRow.padding, 0)
+    row.label:SetPoint("RIGHT", row, "RIGHT", -self.MenuRow.padding, 0)
+    if row.RegisterForClicks then row:RegisterForClicks("LeftButtonUp") end
+    row.SetText = function(control, text) control.label:SetText(text or "") end
+    row.SetHover = function(control, hovered)
+        hovered = hovered == true and control.state ~= "disabled"
+        control.fill:SetShown(hovered); control.bar:SetShown(hovered)
+    end
+    row.SetState = function(control, state)
+        control.state = state or "default"
+        local disabled = control.state == "disabled"
+        control:SetEnabled(not disabled)
+        control.label:SetTextColor(Color(disabled and Theme.Colors.muted or Theme.Colors.text))
+        control:SetHover(false)
+    end
+    row:SetScript("OnEnter", function(control) control:SetHover(true) end)
+    row:SetScript("OnLeave", function(control) control:SetHover(false) end)
+    -- A press that starts on a row is inside its menu, whatever the
+    -- client's hit tests say (see BindMenuAutoClose).
+    row:SetScript("OnMouseDown", function(control)
+        local menu = control:GetParent()
+        if menu then menu.yiboPressInside = true end
+    end)
+    row:SetState("default")
+    return row
+end
+
+-- IsMouseInside(frame) -> true when the cursor is over a shown frame: the
+-- region method Frame:IsMouseOver(), or the mouse focus being the frame or
+-- one of its descendants.  Never the legacy global MouseIsOver: on the
+-- Forever client it is missing or calls removed internals (2026-12-19).
+function Theme:IsMouseInside(frame)
+    if not (frame and frame.IsShown and frame:IsShown()) then return false end
+    if frame.IsMouseOver then
+        local ok, over = pcall(frame.IsMouseOver, frame)
+        if ok and over then return true end
+    end
+    local focus
+    if GetMouseFoci then
+        local ok, list = pcall(GetMouseFoci)
+        if ok and type(list) == "table" then focus = list[1] end
+    end
+    if not focus and GetMouseFocus then
+        local ok, current = pcall(GetMouseFocus)
+        if ok then focus = current end
+    end
+    local depth = 0
+    while type(focus) == "table" and depth < 32 do
+        if focus == frame then return true end
+        focus = focus.GetParent and focus:GetParent() or nil
+        depth = depth + 1
+    end
+    return false
+end
+
+-- NoteMenuOpened(menu): call on every open (also re-open while shown) so a
+-- close check scheduled by an earlier press cannot hide the new menu.
+function Theme:NoteMenuOpened(menu)
+    menu.yiboMenuSerial = (menu.yiboMenuSerial or 0) + 1
+    menu.yiboPressInside = nil
+end
+
+-- BindMenuAutoClose(menu, after?): a mouse press outside `menu` closes it.
+-- The check is deferred one frame (after(0, ...), default C_Timer.After) so
+-- a press on a row is never closed on mouse DOWN before its OnClick (mouse
+-- UP) runs; a row press also flags itself (CreateMenuRow OnMouseDown).
+function Theme:BindMenuAutoClose(menu, after)
+    after = after or function(delay, callback)
+        if C_Timer and C_Timer.After then C_Timer.After(delay, callback) else callback() end
+    end
+    pcall(menu.RegisterEvent, menu, "GLOBAL_MOUSE_DOWN")
+    menu:SetScript("OnEvent", function(control)
+        if not control:IsShown() then return end
+        local serial = control.yiboMenuSerial
+        if Theme:IsMouseInside(control) then control.yiboPressInside = true end
+        after(0, function()
+            local inside = control.yiboPressInside == true
+            control.yiboPressInside = nil
+            if control.yiboMenuSerial ~= serial or not control:IsShown() then return end
+            if not inside and not Theme:IsMouseInside(control) then control:Hide() end
+        end)
+    end)
+    return menu
+end
+
+-- A 1 px rule between menu groups; callers anchor it.
+function Theme:CreateMenuSeparator(parent)
+    return self:CreatePixelRule(parent, "horizontal", { color = self.Colors.lineSoft, pixels = 1 })
+end
+
+-- Width of a menu panel whose rows show `labels`: widest label + padding on
+-- both sides, at least minWidth.
+function Theme:MeasureMenuWidth(labels, minWidth)
+    local width = minWidth or 0
+    for _, label in ipairs(labels or {}) do
+        width = math.max(width, self:MeasureText(self.Font.body, label) + self.MenuRow.padding * 2)
+    end
+    return math.ceil(width)
+end
+
 -- Popups live under the shell rather than their controls, so track the
 -- logical ancestry explicitly. Keep an open parent's submenu, close peers.
 local openDropdowns = setmetatable({}, { __mode = "k" })

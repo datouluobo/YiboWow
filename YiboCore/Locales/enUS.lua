@@ -780,6 +780,7 @@ Core.Locale:Register("YiboCore", "en", {
     ["FLOATING.MENU_APPEARANCE"] = "Appearance...",
     ["FLOATING.MENU_SETTINGS"] = "Settings",
     ["FLOATING.ALT_MOVE_HINT"] = "Hold Alt and drag to move (Shift skips snapping)",
+    ["FLOATING.COLLAPSE_HINT"] = "Collapse to an icon; click the icon to expand",
     ["ITEM_ACTIONS.TITLE"] = "%s · %s",
     ["ITEM_ACTIONS.TITLE_PLAIN"] = "Item actions",
     ["ITEM_ACTIONS.BUTTON_TOOLTIP"] = "Click to open the item actions menu: add to Action Center, pin to screen and more.",
