@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: |cff20e070[Yibo]|r 更新说明测试（非发布）
+## Notes: Non-release: loads YiboCore/YiboTaskHub release notes from source for in-game testing. /ybrn
+## Author: YiboSoft
+## Version: 0.1.0
+## Dependencies: YiboCore
+## OptionalDeps: YiboTaskHub
+
+YiboCore-Forever.lua
+YiboTaskHub-Forever.lua
+Test.lua
