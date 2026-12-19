@@ -9,8 +9,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 if ([string]::IsNullOrWhiteSpace($env:CURSEFORGE_API_TOKEN)) { throw 'CURSEFORGE_API_TOKEN is unavailable.' }
-$packagePath = (Resolve-Path -LiteralPath $Package -PathType Leaf).Path
-$addonPath = (Resolve-Path -LiteralPath $AddonRoot -PathType Container).Path
+if (-not (Test-Path -LiteralPath $Package -PathType Leaf)) { throw 'Candidate ZIP was not found.' }
+if (-not (Test-Path -LiteralPath $AddonRoot -PathType Container)) { throw 'Addon source directory was not found.' }
+$packagePath = (Resolve-Path -LiteralPath $Package).Path
+$addonPath = (Resolve-Path -LiteralPath $AddonRoot).Path
 if ([IO.Path]::GetExtension($packagePath) -ine '.zip') { throw 'Candidate must be a ZIP player package.' }
 if (Test-Path -LiteralPath $OutputDirectory) { throw 'Output directory already exists; choose a new candidate directory.' }
 
