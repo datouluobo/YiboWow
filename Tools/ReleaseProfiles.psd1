@@ -70,7 +70,7 @@
                     CurseForgeFlavor = 'forever'
                     CurseForgeVersionNames = @('1.60.1')
                     LuaVersion = '5.1'
-                    ValidationState = 'forever-1.0.2-client-pending'
+                    ValidationState = 'forever-1.0.3-client-pending'
                 }
             }
         }

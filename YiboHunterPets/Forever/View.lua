@@ -6,6 +6,11 @@ local T = Addon.Text
 
 local mapNames = {}
 
+-- In-game teaching evidence, keyed by pet spell ID and creature NPC ID.
+local verifiedTeachers = {
+    [1265899] = { [2322] = true }, -- Dust Cloud Rank 1, Foreststrider
+}
+
 local function ClientLocale()
     local locale = GetLocale and GetLocale() or "enUS"
     return (locale == "zhCN" or locale == "zhTW") and locale or "enUS"
@@ -99,11 +104,15 @@ end
 -- Every teaching beast of a rank, sorted by level (default) or by zone.
 function Addon.SortedBeasts(id, mode)
     local rank = Addon.Rank(id)
+    local verified = verifiedTeachers[id]
     local list, here = {}, Addon.CurrentMapID()
     for _, npcID in ipairs(rank and rank.teachers or {}) do
         local beast = Addon.Beast(npcID) or { id = npcID, names = {}, coords = {} }
         local entry = { id = npcID, beast = beast, name = Addon.BeastName(npcID), zone = Addon.MapName(beast.mapID),
             here = here ~= nil and beast.mapID == here }
+        if verified and verified[npcID] then
+            entry.verifiedTeaching = T("beastVerifiedTeaching", Addon.RankLabel(id))
+        end
         list[#list + 1] = entry
     end
     local function Level(entry) return entry.beast.minLevel or math.huge end
