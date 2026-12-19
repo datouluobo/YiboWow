@@ -38,7 +38,7 @@ $cfPatches = @($manifest.curseForge.gameVersionNames | ForEach-Object { [string]
 if (-not $patches.Count -or -not $cfPatches.Count -or (@(Compare-Object -ReferenceObject ($patches | Sort-Object -Unique) -DifferenceObject ($cfPatches | Sort-Object -Unique)).Count -gt 0)) {
     throw 'CurseForge game version metadata is missing or inconsistent in the package manifest.'
 }
-if ($manifest.curseForge.flavor -cnotin @('mop','forever','retail')) { throw 'CurseForge flavor is invalid.' }
+if ($manifest.curseForge.flavor -cnotin @('mists','forever','retail')) { throw 'CurseForge flavor is invalid.' }
 
 # Validate the author token with a read-only request. This workflow never calls an upload endpoint.
 $headers = @{ 'X-Api-Token' = $env:CURSEFORGE_API_TOKEN; Accept = 'application/json' }
