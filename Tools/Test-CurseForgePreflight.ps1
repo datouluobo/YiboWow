@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory)][string]$Package,
     [Parameter(Mandatory)][string]$AddonRoot,
     [Parameter(Mandatory)][ValidateSet('Mists','Forever','Retail')][string]$Target,
-    [Parameter(Mandatory)][string]$OutputDirectory
+    [Parameter(Mandatory)][string]$OutputDirectory,
+    [switch]$MarkForManualRelease
 )
 
 $ErrorActionPreference = 'Stop'
@@ -74,7 +75,7 @@ $metadata = [ordered]@{
     displayName = $fileLabel
     gameVersionNames = $patches
     releaseType = 'release'
-    isMarkedForManualRelease = $false
+    isMarkedForManualRelease = $MarkForManualRelease.IsPresent
 }
 $packageHash = (Get-FileHash -LiteralPath $packagePath -Algorithm SHA256).Hash.ToLowerInvariant()
 New-Item -ItemType Directory -Path $OutputDirectory | Out-Null
