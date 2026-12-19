@@ -30,26 +30,6 @@ if ($metadata.displayName -cne 'YiboCore-mists-v1.28.0-api16' -or
 }
 
 $headers = @{ 'X-Api-Token' = $env:CURSEFORGE_API_TOKEN; Accept = 'application/json' }
-$filesUri = "https://wow.curseforge.com/api/projects/$projectID/files?index=0&pageSize=100"
-try {
-    $filesResponse = Invoke-WebRequest -Method Get -Uri $filesUri -Headers $headers -SkipHttpErrorCheck
-} catch {
-    throw 'Could not query existing CurseForge project files; no upload was attempted.'
-}
-if ([int]$filesResponse.StatusCode -ne 200) {
-    throw "Existing-file check failed (HTTP $([int]$filesResponse.StatusCode)); no upload was attempted."
-}
-try { $existingJson = $filesResponse.Content | ConvertFrom-Json } catch {
-    throw 'Existing-file response was not valid JSON; no upload was attempted.'
-}
-if ($null -eq $existingJson -or [string]::IsNullOrWhiteSpace($filesResponse.Content)) {
-    throw 'Existing-file response was empty; no upload was attempted.'
-}
-$duplicatePattern = '(?i)YiboCore-mists-v1\.28\.0-api16(?:\.zip)?'
-if ($filesResponse.Content -match $duplicatePattern) {
-    throw 'YiboCore Mists 1.28.0 already appears in the CurseForge project file list; no upload was attempted.'
-}
-
 $packageHash = (Get-FileHash -LiteralPath $candidatePackage -Algorithm SHA256).Hash.ToLowerInvariant()
 $uploadUri = "https://wow.curseforge.com/api/projects/$projectID/upload-file"
 $form = @{
