@@ -31,4 +31,6 @@
 
 2026-12-19 补充：后续正式运行 `50440564203`、`50440978779` 均在人工记录校验处失败。GitHub 保留内置 `GITHUB_SHA`，且发布 job 从候选源码提交检出了旧版发布脚本，因此工作流更新没有进入该 job。均未创建占位、未调用 Wago 上传接口。已改为让发布 job 从当前工作流提交检出脚本，并用独立 `CANDIDATE_COMMIT` 绑定候选 SHA；待本地验证、推送后以相同候选制品重跑。
 
+2026-12-19 上传完成：publish workflow run `50441252572` 的候选核验与发布 job 均成功。上传接口返回 HTTP 201，GitHub 防重占位 `refs/tags/wago-reservations/d9c00706d65af35462ca2e52818307804245ab7bbd42013e3a6cc7971ee32e4e` 已创建并保留，指向候选提交 `90561758d45d55514904a0d43a8d9b79275a5d6b`。随后只读公开版本核对发现 `YiboCore-mists-v1.27.0-api16`，包 SHA-256 为 `010670f6c4687bdeb7a38299a879a0de142160c970a38e9b49ef2459bd602001`。Wago 公开版本页已列出该版本。
+
 演练 workflow 两个 job：构建固定 Mists ZIP 与 SHA256、保存一日 artifact，另一 job 下载同一 ZIP 并校验源 job 输出的 SHA256；模拟事务使用本机 127.0.0.1 HTTP 假服务核对 multipart 元数据和原 ZIP 哈希。它不传 Wago token、不向 Wago 上传。此演练不验证真实审核配置、不等同发行验收，也不证明 Wago API 或客户端兼容。
