@@ -159,6 +159,7 @@ jobs:
           EXPECTED_PACKAGE_SHA256: ${{ needs.verify-candidate.outputs.package_sha256 }}
           EXPECTED_CHANGELOG_SHA256: ${{ needs.verify-candidate.outputs.changelog_sha256 }}
           REVIEW_JSON: ${{ inputs.review_json }}
+          GITHUB_SHA: ${{ needs.verify-candidate.outputs.source_sha }}
           WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
           GH_RESERVATION_TOKEN: ${{ github.token }}
         run: |
