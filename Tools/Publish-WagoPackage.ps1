@@ -59,15 +59,23 @@ if ([string]::IsNullOrWhiteSpace($ReviewFile)) { throw 'A completed Wago manual 
 $review = Get-Content -LiteralPath (Resolve-Path -LiteralPath $ReviewFile).Path -Raw -Encoding UTF8 | ConvertFrom-Json
 Test-WagoManualReview -Review $review -ProjectID $projectID -Target $Target -Version $targetData.version -PackageSHA256 $hash -ChangelogSHA256 $changelogHash -Commit $env:CANDIDATE_COMMIT | Out-Null
 if ((Get-FileHash -LiteralPath $packagePath -Algorithm SHA256).Hash -ine $hash) { throw 'Package changed after validation.' }
+$reservationHeaders = @{Authorization="Bearer $env:GH_RESERVATION_TOKEN"; Accept='application/vnd.github+json'; 'X-GitHub-Api-Version'='2022-11-28'; 'User-Agent'='YiboWow-release-guard'}
+$tokenUser = Invoke-RestMethod -Uri 'https://api.github.com/user' -Headers $reservationHeaders
+$tokenRepository = Invoke-RestMethod -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY" -Headers $reservationHeaders
+if ($tokenUser.login -cne 'datouluobo' -or $tokenRepository.full_name -cne $env:GITHUB_REPOSITORY) { throw 'GitHub reservation token identity or repository does not match the configured owner and repository.' }
+$tokenPermissions = $tokenRepository.permissions
+Write-Host "Reservation token identity verified: $($tokenUser.login); repository push=$($tokenPermissions.push); admin=$($tokenPermissions.admin)."
+if (-not $tokenPermissions.push) { throw 'GitHub reservation token does not have repository push access.' }
 $createReference = { param($repository,$ref,$commit)
-    $headers = @{Authorization="Bearer $env:GH_RESERVATION_TOKEN"; Accept='application/vnd.github+json'; 'X-GitHub-Api-Version'='2022-11-28'; 'User-Agent'='YiboWow-release-guard'}
     $body = @{ref=$ref;sha=$commit} | ConvertTo-Json -Compress
-    $r = Invoke-WebRequest -Method Post -Uri "https://api.github.com/repos/$repository/git/refs" -Headers $headers -ContentType 'application/json' -Body $body -SkipHttpErrorCheck
+    $r = Invoke-WebRequest -Method Post -Uri "https://api.github.com/repos/$repository/git/refs" -Headers $reservationHeaders -ContentType 'application/json' -Body $body -SkipHttpErrorCheck
     $message = ''
     if ($r.Content) {
         try { $message = [string](($r.Content | ConvertFrom-Json).message) }
         catch { $message = 'GitHub returned a non-JSON error response.' }
     }
+    $accepted = [string]$r.Headers['X-Accepted-GitHub-Permissions']
+    if ($accepted) { $message += "; required permissions: $accepted" }
     return @{ StatusCode = [int]$r.StatusCode; Message = $message }
 }
 $checkReview = { Test-WagoManualReview -Review $review -ProjectID $projectID -Target $Target -Version $targetData.version -PackageSHA256 $hash -ChangelogSHA256 $changelogHash -Commit $env:CANDIDATE_COMMIT | Out-Null }
