@@ -2054,5 +2054,5 @@ Core.Events:Register("UI_SCALE_CHANGED", FF, function(owner) owner:Reposition() 
 Core.Events:Register("DISPLAY_SIZE_CHANGED", FF, function(owner) owner:Reposition() end)
 if Core:IsInitialized() then FF:Start() end
 
--- 2: FeedRow `forWhom` and `emphasis` (2026-12-19, Core Mists 1.28.0 / Forever 0.17.0 / Retail 0.14.0).
+-- 2: FeedRow `forWhom` and `emphasis` (2026-12-19, Core Mists 1.28.0 / Forever 0.18.0 / Retail 0.15.0).
 Core.Capabilities:Register("floating-display", 2)

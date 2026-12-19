@@ -1,8 +1,8 @@
 # YiboCore 更新日志
 
-## 1.28.0（MoP）· API16 — 未发布
+## 1.28.0（MoP）/ 0.18.0（无限服）/ 0.15.0（正式服）· API16 — 未发布
 
-MoP 1.27.0 已于 2026-12-19 发布，此后的改动记在这里；无限服 0.17.0、正式服 0.14.0 尚未发布，下列改动直接并入这两个版本。
+1.27.0／0.17.0／0.14.0 已于 2026-12-19 发布（CurseForge、Wago），此后的改动记在这里。
 
 - 悬浮动态框（如行动中心中枢）的行更好读：「为 某某」里的角色名按职业着色，NPC 名、地点名以强调色显示（以前这类行在无限服全是白字）。
 - 修复无限服上收缩图标的右键菜单点了没反应（2026-12-19 实机反馈）：菜单判断「点在菜单外」时用了旧的全局函数 MouseIsOver，无限服没有它（或调用即报错），于是在菜单里按下鼠标也被当成点在外面，菜单在按下时就关闭，松开时的点击不再执行。现改用框体自身的 IsMouseOver，并把「点外面关闭」推迟一帧判断，点菜单项总能执行；行动中心中枢行的右键菜单同样修复。
@@ -12,7 +12,7 @@ MoP 1.27.0 已于 2026-12-19 发布，此后的改动记在这里；无限服 0.
 
 English: Floating feed rows (such as the Action Hub) now show "for <character>" names in class colour and highlight NPC or place names. Fixed the collapsed icon's right-click menu doing nothing on Forever (the outside-click check used the missing global MouseIsOver, so every press closed the menu before the click); the Action Hub row menu had the same fix. Menus are now one panel of 24 px rows with hover highlight and a separator. Hovering an interactive expanded frame shows Edit layout and Collapse buttons beside its top corner (click-through frames: hold Alt). Developers: `floating-display:2` adds optional FeedRow `forWhom` and `emphasis`.
 
-## 1.27.0（MoP）/ 0.17.0（无限服）/ 0.14.0（正式服）· API16 — MoP 已发布（2026-12-19），无限服／正式服未发布
+## 1.27.0（MoP）/ 0.17.0（无限服）/ 0.14.0（正式服）· API16 — 已发布（2026-12-19）
 
 - 新增 NPC 位置记录：打开商人、训练师、银行、飞行管理员或与 NPC 对话时，记下该 NPC 所在的地图和位置，账号内共享，供以后的行动中心等功能查询。同一 NPC 在不同地点出现时最多保留 5 处。
 - 为悬浮显示预留账号设置存储，暂无界面变化。

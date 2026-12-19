@@ -41,7 +41,7 @@ local deleted = { "HUD.lua", "Reminders.lua", "Displays.lua", "GoalEditor.lua", 
     "Goals.lua", "GoalContracts.lua", "Common/Goals.lua", "Contracts.lua", "CoreIntegration.lua", "Bootstrap.lua", "BossTargets.lua" }
 for _, target in ipairs({ "Mists", "Forever" }) do
     local toc = Read("YiboTaskHub/YiboTaskHub_" .. target .. ".toc")
-    Check(toc:find("## Version: 1.0.0", 1, true), target .. ": version 1.0.0")
+    Check(toc:find("## Version: 1.1.0", 1, true), target .. ": version 1.1.0")
     Check(not toc:find("YiboTaskHubDB\n", 1, true) and not toc:find("YiboTaskHubDB\r", 1, true) and not toc:match("YiboTaskHubDB%s*$"),
         target .. ": TOC never lists the old store")
     Check(not toc:find("TocHint", 1, true), target .. ": target TOC does not load the hint")
@@ -66,7 +66,7 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     -- Any read of the old global is a failure: wrap the environment.
     local hub = H.Boot(target, { legacy = legacy })
     local addon, env, core = hub.addon, hub.env, hub.core
-    Check(hub.tocVersion == "1.0.0" and addon.VERSION == hub.tocVersion, target .. ": runtime version matches TOC")
+    Check(hub.tocVersion == "1.1.0" and addon.VERSION == hub.tocVersion, target .. ": runtime version matches TOC")
     Check(hub.tocSaved == (target == "Forever" and "YiboTaskHubForeverDB" or "YiboTaskHubMistsDB"), target .. ": TOC declares the target store")
     Check(addon.initialized == true and addon.target == target, target .. ": initialized for " .. target)
     local db = env[hub.sv]

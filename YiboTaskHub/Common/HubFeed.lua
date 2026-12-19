@@ -39,7 +39,7 @@ function HubFeed.ShortName(characterID)
 end
 
 -- Core draws FeedRow forWhom / emphasis (floating-display:2, Core Mists
--- 1.28.0 / Forever 0.17.0 / Retail 0.14.0).
+-- 1.28.0 / Forever 0.18.0 / Retail 0.15.0).
 function HubFeed.RichRows()
     local core = Core()
     return core and type(core.HasCapability) == "function" and core:HasCapability("floating-display", 2) or false

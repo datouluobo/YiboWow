@@ -19,7 +19,7 @@ Core 负责悬浮框的保存、排布、外观、格式化、刷新调度和角
 | 单框外观（2026-12-18 增补） | `Core.FloatingFrames:GetAppearance(frameID, key?)`、`Core.FloatingFrames:SetAppearance(frameID, key, value)`，见下文 | [§7.1](Core-悬浮显示设计方案.md#71-外观) |
 | 外观设置组件（2026-12-18 增补，`floating-settings:1`） | `Core.FloatingSettings:BuildAppearanceEditor(parent, frameID, options)`、`OpenAppearance(frameID)`、`FF:OpenAppearanceSettings(frameID)`、`FF:ResolveCollapsedIcon(frameID, automatic)`，见 §1.3 | [§5](Core-悬浮显示设计方案.md#5-core-设置页)、[§6.7](Core-悬浮显示设计方案.md#67-收缩2026-12-17-新增) |
 
-### 1.0 `floating-display:2`：FeedRow 受益角色与强调（2026-12-19，Core Mists 1.28.0／Forever 0.17.0／Retail 0.14.0，API16 内向后兼容）
+### 1.0 `floating-display:2`：FeedRow 受益角色与强调（2026-12-19，Core Mists 1.28.0／Forever 0.18.0／Retail 0.15.0，API16 内向后兼容）
 
 Forever 实测「此处」行全是白字：「为 暴风、雷霆」的角色名由提供者拼进文字，而 Core 为测宽会清除行文字里的颜色码。v2 让提供者把这些放进结构字段，由 Core 上色：
 
