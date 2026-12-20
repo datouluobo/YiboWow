@@ -137,6 +137,16 @@ local function PaintCell(cell, ctx, key, field)
     cell.glyph:SetGlyph(state)
     cell.glyph:Show()
     local text = Addon.Format.Value(field, value)
+    -- A profession with branches is never shown as a bare peer of them
+    -- (B-002): the kept current value says the branch is not set yet, any
+    -- other parent (an older plan's lock) means any branch.
+    if Model.IsProfField(field) and value ~= nil then
+        local kept = false
+        for _, slot in ipairs(Model.ProfFields(Addon.professionSlots)) do
+            if char.existing and char.current and char.current[slot] == value then kept = true end
+        end
+        text = kept and Addon.Format.NodeCurrent(value) or Addon.Format.NodeChoice(value)
+    end
     local textColor = state == "fixed" and C.muted or C.text
     local unknownProf = char.existing and char.profUnknown and Model.IsProfField(field) and value == nil
     if field == "build" and value == nil and char.existing and not ctx.view then

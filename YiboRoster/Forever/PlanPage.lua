@@ -1,6 +1,6 @@
 local name, Addon = ...
 -- Page controller (round2 design): a header line with the Core business
--- tabs 规划 / 起名 / 已保存, the page summary, the plan dropdown and 保存方案;
+-- tabs 规划 / 已保存, the page summary, the plan dropdown and 保存方案;
 -- then three blocks top-down: 条件 (summary rows 范围 / 必须 / 偏好 with a
 -- fixed label column), 结果 (primary / A / B, stats, regenerate, table or
 -- suggestion cards) and 详情 (reasons and handoff). Only the result block
@@ -24,8 +24,10 @@ Addon.pageID = "roster"
 -- Page and entry icon (Media/YiboRosterIcon.tga, 64px; design record Docs/Design/YiboRoster-Logo).
 Addon.ICON = "Interface\\AddOns\\YiboRoster\\Media\\YiboRosterIcon"
 
-local TABS = { "plan", "names", "saved" }
-local TAB_KEYS = { plan = "tabPlan", names = "tabNames", saved = "tabSaved" }
+-- 起名 was removed in 0.2.1 (product doc §13.1); unknown tab IDs fall back
+-- to the plan tab.
+local TABS = { "plan", "saved" }
+local TAB_KEYS = { plan = "tabPlan", saved = "tabSaved" }
 Page.COMPACT_BELOW = 940
 -- Vertical budget constants (the only place to tune them).
 Page.MIN_ROWS = 6                                  -- guaranteed result rows: min(characters, MIN_ROWS)
@@ -47,7 +49,7 @@ local NEW_PLAN = "__new"
 Page.tab = "plan"
 
 function Page.SelectTab(tab)
-    Page.tab = tab
+    Page.tab = TAB_KEYS[tab] and tab or "plan"
     if Addon.CellEditor then Addon.CellEditor.Close() end
     if Addon.ConditionEditor and Addon.ConditionEditor.open then Addon.ConditionEditor.open = false end
     Addon.Notify()
@@ -131,14 +133,8 @@ local function CreatePage(page)
 
     page.detail = Addon.Detail.Create(main)
 
-    -- Other tabs
+    -- Saved plans tab
     page.saved = Addon.SavedList.Create(main)
-    page.names = W.Panel(main)
-    page.names.title = W.Text(page.names, theme.Font.body)
-    page.names.title:SetPoint("TOPLEFT", 16, -16)
-    page.names.text = W.Text(page.names, theme.Font.assist, theme.Colors.muted)
-    page.names.text:SetPoint("TOPLEFT", 16, -44)
-    page.names.text:SetWordWrap(true)
     Page.instance = page
 end
 
@@ -555,20 +551,15 @@ local function RefreshPage(page, context)
     local inset, width, height = Geometry(context, page)
     local compact = width < Page.COMPACT_BELOW
     local x, top = inset, inset
+    if not TAB_KEYS[Page.tab] then Page.tab = "plan" end
     local y = LayoutHeader(page, x, top, width)
     local planTab = Page.tab == "plan"
     for _, frame in ipairs({ page.cond, page.result, page.detail }) do frame:SetShown(planTab) end
     page.saved:SetShown(Page.tab == "saved")
-    page.names:SetShown(Page.tab == "names")
     local bottom = top + height
     if Page.tab == "saved" then
         page.saved:ClearAllPoints(); page.saved:SetPoint("TOPLEFT", page.main, "TOPLEFT", x, -y)
         Addon.SavedList.Render(page.saved, width, math.max(1, bottom - y))
-    elseif Page.tab == "names" then
-        page.names:ClearAllPoints(); page.names:SetPoint("TOPLEFT", page.main, "TOPLEFT", x, -y)
-        page.names:SetSize(width, math.max(80, math.min(140, bottom - y)))
-        page.names.title:SetText(T("comingSoon"))
-        page.names.text:SetText(T("namesPlaceholder")); page.names.text:SetWidth(width - 32)
     end
     if not planTab then
         Addon.core.AccountView:UpdateColumnPager(page.result.grid.legend, Addon.pageID, "rows", nil, page.result.grid.pagerAnchor)

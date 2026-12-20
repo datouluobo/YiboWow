@@ -619,12 +619,17 @@ local function StoredResult()
     return { status = "ok", truncated = result.truncated, solutionsFound = result.solutionsFound, plans = Model.Copy(result.plans), view = S.view, round = S.round }
 end
 
+-- A plan with an ID that is still saved is updated in place; anything else
+-- (a new draft, or a plan whose saved entry was deleted meanwhile) always
+-- becomes a new saved plan with a fresh number and name (B-004).
 function Session.Save()
     local store = Addon.db
     local id = S.planID
     if not (id and store.plans[id]) then
-        id = Data.NewPlanID(store)
-        S.planName = Addon:T("defaultPlanName", tonumber(string.match(id, "%d+")) or 1)
+        local function NameFor(n) return Addon:T("defaultPlanName", n) end
+        local number
+        id, number = Data.NewPlanID(store, NameFor)
+        S.planName = NameFor(number)
     end
     store.plans[id] = { name = S.planName, updatedAt = Now(), plan = Model.Copy(S.plan), result = StoredResult() }
     store.current = id
@@ -688,7 +693,7 @@ end
 function Session.ClearAll()
     local store = Addon.db
     for id in pairs(store.plans) do store.plans[id] = nil end
-    store.current = nil
+    store.current, store.lastPlanNumber = nil, nil
     store.settings.currentBuilds = {}
     store.settings.currentBranches = {}
     if S.planID then S.planID, S.planName, S.dirty = nil, nil, true end

@@ -61,7 +61,15 @@ core = {
     Characters = {
         GetCurrentID = function() return "Player-1-A" end,
         Get = function(_, id) local c = byID[id]; return c and { id = c.id, name = c.name, class = c.class, faction = c.faction } end,
-        DisplayName = function(_, c) return c and c.name or "?" end,
+        -- B-005: every call must name its nameMode; "short" returns the
+        -- short name the player set in Core (SHORT_NAMES).
+        DisplayName = function(_, c, options)
+            NAME_CALLS = (NAME_CALLS or 0) + 1
+            local mode = type(options) == "table" and options.nameMode
+            if mode ~= "short" and mode ~= "original" then NAME_MODE_MISSING = (NAME_MODE_MISSING or 0) + 1 end
+            if mode == "short" and c and SHORT_NAMES and SHORT_NAMES[c.id] then return SHORT_NAMES[c.id] end
+            return c and c.name or "?"
+        end,
         GetDisplayColor = function() return 1, 1, 1 end,
         InvalidateAllCache = function() end,
     },
@@ -250,6 +258,106 @@ editor.pick.onValueChanged(choice)
 Check(plan.characters[1].fields[field] == choice or Addon.Model.GetCharacter(plan, key).fields[field] == choice, "picked value locked")
 editor.states[3]:Fire("OnClick")
 Check(plan.state[key][field] == nil, "don't care")
+-- B-002 / B-003: profession choices group branches under "任一分支" and
+-- keep unavailable values listed, greyed, with a reason.
+do
+    language = "zh"
+    local CE = Addon.CellEditor
+    CE.Open(key, "prof1", profCell)
+    Render()
+    local options = editor.pick.options
+    local byValue, eng, gnomish, goblin = {}, nil, nil, nil
+    for i, option in ipairs(options) do
+        byValue[option.value] = option
+        if option.value == "engineering" then eng = i end
+        if option.value == "engineering.gnomish" then gnomish = i end
+        if option.value == "engineering.goblin" then goblin = i end
+    end
+    local engOption = byValue.engineering
+    Check(engOption and engOption.label:find("任一分支", 1, true) ~= nil, "engineering offered as 工程（任一分支） (" .. tostring(engOption and engOption.label) .. ")")
+    Check(eng and gnomish and goblin and eng < gnomish and gnomish < goblin, "branches listed under their profession")
+    local parentCount = 0
+    for _, option in ipairs(options) do if option.value == "engineering" then parentCount = parentCount + 1 end end
+    Check(parentCount == 1, "engineering appears once, not as a third peer")
+    -- Exclude goblin engineering: it stays listed, disabled, with a reason.
+    Addon.Model.AddExcluded(plan, key, "prof1", "engineering.goblin")
+    Render()
+    local goblinOption
+    for _, option in ipairs(editor.pick.options) do if option.value == "engineering.goblin" then goblinOption = option end end
+    Check(goblinOption and goblinOption.disabled and goblinOption.reason == Addon:T("why_excluded"),
+        "excluded branch stays listed, disabled, with reason (" .. tostring(goblinOption and goblinOption.reason) .. ")")
+    Check(editor.pickHint:IsShown(), "dropdown says some values are unavailable")
+    -- Picking a disabled row does nothing; the menu row shows the reason on hover.
+    local beforePick = Addon.Model.GetCharacter(plan, key).fields.prof1
+    editor.pick:Fire("OnClick")
+    local row
+    for _, button in ipairs(editor.pick.menu.buttons) do
+        if button:IsShown() and button.option == goblinOption then row = button end
+    end
+    if not row then
+        -- Paged menu: find the page holding the option.
+        while editor.pick.menu.next and editor.pick.menu.next:IsEnabled() and not row do
+            editor.pick.menu.next:Fire("OnClick")
+            for _, button in ipairs(editor.pick.menu.buttons) do
+                if button:IsShown() and button.option == goblinOption then row = button end
+            end
+        end
+    end
+    Check(row ~= nil and row.enabled == false, "disabled row rendered in the menu")
+    if row then
+        GameTooltip.lines = nil
+        row:Fire("OnEnter")
+        local shown = false
+        for _, line in ipairs(GameTooltip.lines or {}) do if line.text == goblinOption.reason then shown = true end end
+        Check(shown, "disabled row tooltip shows the reason")
+        row:Fire("OnLeave")
+        row:Fire("OnClick")
+    end
+    editor.pick.menu:Hide()
+    Check(Addon.Model.GetCharacter(plan, key).fields.prof1 == beforePick and S.CellState(key, "prof1") ~= "lock",
+        "clicking a disabled value changes nothing")
+    Addon.Model.RemoveExcluded(plan, key, "prof1", "engineering.goblin")
+    -- Required condition reason on the build cell.
+    S.AddConstraint({ kind = "excludeClass", class = "DRUID" })
+    local newKey0
+    S.SetNewCount(1)
+    for _, c in ipairs(plan.characters) do if not c.existing then newKey0 = c.key end end
+    CE.Open(newKey0, "build", profCell)
+    Render()
+    local feral
+    for _, option in ipairs(editor.pick.options) do if option.value == "DRUID.feral" then feral = option end end
+    Check(feral and feral.disabled and feral.reason == Addon:T("why_constraint", #plan.constraints),
+        "build blocked by a required condition names the condition (" .. tostring(feral and feral.reason) .. ")")
+    S.RemoveConstraint(#plan.constraints)
+    S.SetNewCount(0)
+    -- Tri-state: visible but disabled with a reason while solving and for fixed cells.
+    CE.Open(key, "prof1", profCell)
+    Render()
+    S.Generate()
+    Render()
+    Check(editor.states[1]:IsShown() and editor.states[1].enabled == false and editor.stateReason:IsShown()
+        and editor.stateReason:GetText() == Addon:T("stateWhy_solving"), "tri-state stays visible and says the solver is running")
+    GameTooltip.lines = nil
+    editor.states[2]:Fire("OnEnter")
+    local said = false
+    for _, line in ipairs(GameTooltip.lines or {}) do if line.text == Addon:T("stateWhy_solving") then said = true end end
+    Check(said, "disabled tri-state button explains itself on hover")
+    editor.states[2]:Fire("OnLeave")
+    local stateBefore = plan.state[key] and plan.state[key].prof1
+    editor.states[2]:Fire("OnClick")
+    Check((plan.state[key] and plan.state[key].prof1) == stateBefore, "disabled tri-state ignores clicks")
+    S.RunToCompletion()
+    Render()
+    CE.Open(key, "class", profCell)
+    Render()
+    Check(editor.states[1]:IsShown() and editor.states[1].enabled == false and editor.note:GetText() == Addon:T("fixedClassNote"),
+        "fixed class cell shows the disabled tri-state with its note")
+    Check(not editor.pick:IsShown(), "fixed cell has nothing to pick")
+end
+-- B-005: rows, dropdowns and the condition editor use the short name.
+SHORT_NAMES = { ["Player-1-A"] = "Dru" }
+NAME_MODE_MISSING = 0
+Check(Addon.Format.CharacterPlain(plan, "Player-1-A") == "Dru", "plan rows use the Core short name")
 -- Current talent direction (manual).
 Addon.CellEditor.Open(key, "build", profCell)
 Render()
@@ -262,6 +370,35 @@ pageRef.cond.edit:Fire("OnClick")
 Render()
 local ce = Addon.ConditionEditor.frame
 Check(ce and ce:IsShown(), "condition editor opens")
+local shortListed = false
+for _, check in ipairs(ce.checks.items) do
+    if check:IsShown() and check.label:GetText() == "Dru" then shortListed = true end
+end
+Check(shortListed, "included characters list uses the short name")
+Check(NAME_CALLS > 0 and NAME_MODE_MISSING == 0, "every character name call passes nameMode")
+-- B-002: profession condition options show the parent as "any branch".
+ce.kind.onValueChanged("profession")
+Render()
+local engOptions = 0
+for _, option in ipairs(ce.first.options) do
+    if option.value == "engineering" then
+        engOptions = engOptions + 1
+        Check(option.label == Addon:T("nodeAnyBranch", Addon.Format.Node("engineering")), "condition option 工程（任一分支）")
+    end
+end
+Check(engOptions == 1, "engineering is one condition option")
+ce.first.onValueChanged("engineering")
+Render()
+local hinted = false
+for _, label in ipairs(ce.labels.items) do
+    if label:IsShown() and label:GetText() == Addon:T("hintAnyBranch", Addon.Format.Node("engineering")) then hinted = true end
+end
+Check(hinted, "any-branch counting hint shown")
+Check(Addon.Format.Constraint(plan, { kind = "profession", node = "engineering", min = 1 })
+    == Addon:T("cProfession", Addon:T("nodeAnyBranch", Addon.Format.Node("engineering")), 1), "old saved parent condition reads as any branch")
+ce.kind.onValueChanged("role")
+Render()
+SHORT_NAMES = nil
 for _, kind in ipairs({ "role", "solo", "soloFor", "profession", "feed", "includeClass", "race", "excludeClass", "excludeRace", "buildFor" }) do
     ce.kind.onValueChanged(kind)
     Render()
@@ -419,8 +556,14 @@ end
 language = "zh"
 S.Delete(p1id)
 Check(S.Load(id), "original saved plan still loads")
+-- 起名 removed in 0.2.1: two tabs, and a stale "names" tab falls back to plan.
+Check(pageRef.tabs.buttons.names == nil and pageRef.tabs.buttons.plan and pageRef.tabs.buttons.saved, "tabs are plan and saved only")
 Addon.Page.SelectTab("names")
 Render()
+Check(Addon.Page.tab == "plan" and pageRef.result:IsShown(), "old names tab falls back to plan")
+Addon.Page.tab = "names"
+Render()
+Check(Addon.Page.tab == "plan", "stale names tab state falls back to plan on refresh")
 Addon.Page.SelectTab("plan")
 
 -- Character deletion marks saved rows.
@@ -701,6 +844,129 @@ do
     Window(1000, 500)
     Check(pageRef.cond.meta:GetText():find("required", 1, true) ~= nil, "english summary line")
     language = "zh"
+end
+
+-------------------------------------------------------------------------------
+-- B-004 (2026-12-19): an existing 方案 1, then 新建方案 → 生成 → 保存 must
+-- leave two plans with 方案 1 untouched, in the same session and after a
+-- reload from SavedVariables. Every step goes through the real header
+-- controls (plan dropdown menu, generate and save buttons).
+-------------------------------------------------------------------------------
+
+do
+    local function Copy(value)
+        if type(value) ~= "table" then return value end
+        local out = {}
+        for k, v in pairs(value) do out[Copy(k)] = Copy(v) end
+        return out
+    end
+    -- Order-independent text form of a saved entry for "unchanged" checks.
+    local function Dump(value)
+        if type(value) ~= "table" then return type(value) .. ":" .. tostring(value) end
+        local keys = {}
+        for k in pairs(value) do keys[#keys + 1] = k end
+        table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+        local parts = {}
+        for _, k in ipairs(keys) do parts[#parts + 1] = tostring(k) .. "=" .. Dump(value[k]) end
+        return "{" .. table.concat(parts, ",") .. "}"
+    end
+    local function PlanCount(store)
+        local n = 0
+        for _ in pairs(store.plans) do n = n + 1 end
+        return n
+    end
+    -- Fresh addon instance on the given SavedVariables (a /reload).
+    local function Boot(saved)
+        YiboRosterForeverDB = saved
+        local A = Load(18)
+        A.startup:Fire("OnEvent", "PLAYER_LOGIN")
+        local host = CreateFrame("Frame", nil, UIParent)
+        host:SetSize(1240, 820)
+        local ctx = { characters = context.characters, surfaceAvailableWidth = 1240, surfaceAvailableHeight = 820, preview = false }
+        pageDef.Create(host, ctx)
+        local function R() pageDef.Refresh(host, ctx) end
+        R()
+        return A, A.Page.instance, R
+    end
+    -- Picks a plan dropdown entry the way the player does: open the menu and
+    -- click the row whose option has this value.
+    local function PickPlan(pageObj, value)
+        local picker = pageObj.planPicker
+        picker:Fire("OnClick")
+        for _, button in ipairs(picker.menu.buttons) do
+            if button:IsShown() and button.option and button.option.value == value then
+                button:Fire("OnClick")
+                return true
+            end
+        end
+        picker.menu:Hide()
+        return false
+    end
+    local function GenerateAndSave(A, pageObj, R)
+        pageObj.result.run:Fire("OnClick")
+        A.Session.RunToCompletion()
+        R()
+        pageObj.save:Fire("OnClick")
+        R()
+    end
+
+    -- Same session.
+    local A, P, R = Boot(nil)
+    GenerateAndSave(A, P, R)
+    local store = A.db
+    Check(PlanCount(store) == 1 and store.plans["plan:1"] ~= nil, "B-004: first save creates plan:1")
+    local first = Dump(store.plans["plan:1"])
+    Check(PickPlan(P, "__new"), "B-004: new plan chosen from the plan dropdown")
+    R()
+    Check(A.Session.state.planID == nil and A.Session.state.round == 0, "B-004: new plan is an unsaved draft")
+    -- Redraws with a programmatic picker value never load a plan.
+    P.planPicker:SetValue("plan:1"); R(); R()
+    Check(A.Session.state.planID == nil, "B-004: redraw does not reload the previous plan")
+    GenerateAndSave(A, P, R)
+    Check(PlanCount(store) == 2, "B-004: new plan saved as a second plan (" .. PlanCount(store) .. ")")
+    Check(Dump(store.plans["plan:1"]) == first, "B-004: plan 1 unchanged after saving the new plan")
+    Check(A.Session.state.planID ~= "plan:1", "B-004: new plan has its own ID")
+
+    -- Reload from SavedVariables, then new → generate → save.
+    local saved = Copy(YiboRosterForeverDB)
+    saved.plans["plan:2"] = nil
+    saved.current = "plan:1"
+    A, P, R = Boot(saved)
+    store = A.db
+    Check(PlanCount(store) == 1, "B-004: reload keeps plan 1")
+    first = Dump(store.plans["plan:1"])
+    Check(PickPlan(P, "__new"), "B-004: new plan after reload")
+    R()
+    GenerateAndSave(A, P, R)
+    Check(PlanCount(store) == 2 and Dump(store.plans["plan:1"]) == first, "B-004: reload → new → save keeps both plans")
+    -- Also when the reloaded session first loads plan 1 from the dropdown.
+    Check(PickPlan(P, "plan:1") and A.Session.state.planID == "plan:1", "B-004: plan 1 loaded from the dropdown")
+    R()
+    first = Dump(store.plans["plan:1"])
+    PickPlan(P, "__new"); R()
+    GenerateAndSave(A, P, R)
+    Check(PlanCount(store) == 3 and Dump(store.plans["plan:1"]) == first, "B-004: load → new → save keeps plan 1")
+
+    -- Hardening: a deleted number is not handed out again, and a new plan
+    -- never takes a name another saved plan already shows.
+    A, P, R = Boot(nil)
+    store = A.db
+    GenerateAndSave(A, P, R)                      -- plan:1 / 方案 1
+    A.Session.Delete("plan:1")
+    R()
+    PickPlan(P, "__new"); R()
+    GenerateAndSave(A, P, R)
+    local id = A.Session.state.planID
+    Check(id ~= "plan:1" and store.plans[id].name ~= A:T("defaultPlanName", 1),
+        "B-004: after deleting 方案 1 the next save is not 方案 1 again (" .. tostring(id) .. ")")
+    A.Session.Rename(id, A:T("defaultPlanName", 3))
+    PickPlan(P, "__new"); R()
+    GenerateAndSave(A, P, R)
+    local names = {}
+    for _, entry in pairs(store.plans) do names[entry.name] = (names[entry.name] or 0) + 1 end
+    local unique = true
+    for _, n in pairs(names) do if n > 1 then unique = false end end
+    Check(unique and PlanCount(store) == 2, "B-004: new plan name never repeats a saved plan name")
 end
 
 -------------------------------------------------------------------------------
