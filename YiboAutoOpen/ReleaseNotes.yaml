@@ -2,6 +2,33 @@ format: 1
 addon: YiboAutoOpen
 
 releases:
+  - date: 2026-12-20
+    versions:
+      Mists: 1.2.13
+      Forever: 0.1.6
+    added:
+      - zh: 新增 /yao on、/yao off，用命令暂停或恢复自动开包。
+        en: New /yao on and /yao off commands pause or resume auto opening.
+      - zh: 新增 /yao retry 重试本次跳过的物品，/yao help 列出命令。
+        en: /yao retry retries items skipped this session; /yao help lists all commands.
+      - zh: 新增「副本内不自动开包」选项，离开副本后自动恢复。
+        en: New "Don't auto open in instances" option; opening resumes when you leave.
+    improved:
+      - zh: 团队掷骰窗口打开时暂停自动开包，掷完再继续。
+        en: Auto opening now waits while a loot roll window is open.
+      - zh: 默认目录移除了 MoP 中不存在的物品。
+        en: Removed items that don't exist in MoP from the default catalog.
+        targets: [Mists]
+      - zh: 深渊蚌只能手动开启，现在不再加入目录，添加时直接提示。
+        en: Abyssal Clam can only be opened by hand, so it can no longer be added to the catalog.
+        targets: [Mists]
+    fixed:
+      - zh: 修复未装 YiboCore 时，按名称添加刚上线未加载的物品会提示找不到。
+        en: Fixed adding an item by name failing right after login when YiboCore is not installed.
+        targets: [Mists]
+      - zh: 修复名称前后带全角空格时无法添加物品。
+        en: Fixed item names with full-width spaces around them not being recognised.
+        targets: [Mists]
   # 基线（2026-12-19 建立）：记录建立时各目标的当前版本，不含说明条目，游戏内不显示。
   # 以后每次升版本号，在最前面加一条新版本记录（规范：Docs/玩家更新说明规范.md §7）。
   - date: 2026-12-15

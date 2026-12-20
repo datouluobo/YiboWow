@@ -10,6 +10,7 @@ function Database:Normalize()
     db.schemaVersion = 1; db.catalogVersion = math.max(1, math.floor(tonumber(db.catalogVersion) or 1))
     db.confirmSourceVersion = math.max(1, math.floor(tonumber(db.confirmSourceVersion) or 1))
     db.enabled = db.enabled ~= false; db.scanExistingOnLogin = db.scanExistingOnLogin ~= false; db.bindConfirmFollowCursor = db.bindConfirmFollowCursor ~= false
+    db.pauseInInstance = db.pauseInInstance == true
     db.minFreeSlots = math.max(Addon.LIMITS.minFreeSlots.min, math.min(Addon.LIMITS.minFreeSlots.max, math.floor(tonumber(db.minFreeSlots) or 5)))
     if db.notificationMode ~= "silent" and db.notificationMode ~= "issues" and db.notificationMode ~= "verbose" then db.notificationMode = "issues" end
     db.catalog = type(db.catalog) == "table" and db.catalog or {}; local clean, seen = {}, {}
@@ -44,7 +45,18 @@ function Database:MigrateCatalog()
     local db = self.db
     if #db.catalog.order == 0 and not db.catalogSeeded then db.catalog.order = CopyOrder(Addon.Catalog.defaultOrder); db.catalog.entries = BuildEntries(db.catalog.order); db.catalogSeeded = true end
     for _, migration in ipairs(Addon.Catalog.migrations) do
-        if db.catalogVersion < migration.toVersion then for _, id in ipairs(migration.addedIDs) do self:AddItem(id) end; db.catalogVersion = migration.toVersion end
+        if db.catalogVersion < migration.toVersion then
+            for _, id in ipairs(migration.addedIDs or {}) do self:AddItem(id) end
+            for _, id in ipairs(migration.removedIDs or {}) do
+                if db.catalog.entries[id] then
+                    db.catalog.entries[id] = nil
+                    for index = #db.catalog.order, 1, -1 do
+                        if db.catalog.order[index] == id then table.remove(db.catalog.order, index) end
+                    end
+                end
+            end
+            db.catalogVersion = migration.toVersion
+        end
     end
     db.catalogVersion = math.max(db.catalogVersion, Addon.Catalog.version)
 end

@@ -182,7 +182,13 @@ function Queue:ProcessNext()
         Addon.runtime.pauseReason = reason
         local now = GetTime and GetTime() or 0
         local worldRetryActive = Addon.runtime.recoveryUntil and now < Addon.runtime.recoveryUntil
-        if reason == "BAG_DATA_PENDING" or (worldRetryActive and (reason == "WORLD_LOADING" or reason == "PLAYER_UNAVAILABLE" or reason == "CASTING" or reason == "IN_COMBAT")) then
+        if reason == "LOOT_ROLL" then
+            -- Rolling hides the frame without a reliable close event on
+            -- every client, so poll until the roll windows are gone.
+            Addon.runtime.queueState = "WAITING_READY"
+            Addon.runtime.warned.space = nil
+            self:ScheduleDeferredScan(1.0)
+        elseif reason == "BAG_DATA_PENDING" or (worldRetryActive and (reason == "WORLD_LOADING" or reason == "PLAYER_UNAVAILABLE" or reason == "CASTING" or reason == "IN_COMBAT")) then
             Addon.runtime.queueState = "WAITING_READY"
             Addon.runtime.warned.space = nil
             self:ScheduleDeferredScan(0.5)

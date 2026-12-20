@@ -1,8 +1,8 @@
 # YiboAutoOpen
 
-源码目标为 MoP 1.2.11 和无限服 0.1.4。MoP 可独立运行。无限服需要 Core API13 及对应能力，初次使用时目录为空，由玩家自行添加；适用容器和保护动作按本服证据验收。下文的默认容器、蚌壳限制和独立运行说明适用于 MoP。[无限服实现与待验项](Docs/Forever-容器取证与适配准备.md)
+源码目标为 MoP 1.2.13 和无限服 0.1.6。MoP 可独立运行。无限服需要 Core API13 及对应能力，初次使用时目录为空，由玩家自行添加；适用容器和保护动作按本服证据验收。下文的默认容器、蚌壳限制和独立运行说明适用于 MoP。[无限服实现与待验项](Docs/Forever-容器取证与适配准备.md)
 
-Source targets are MoP 1.2.11 and Forever 0.1.4. The MoP build can run without Core. The Forever build requires Core API 13 and starts with an empty allowlist. The default items and standalone instructions below apply to MoP.
+Source targets are MoP 1.2.13 and Forever 0.1.6. The MoP build can run without Core. The Forever build requires Core API 13 and starts with an empty allowlist. The default items and standalone instructions below apply to MoP.
 
 在 Core 设置的「自动开包」页右上角，点击绿色暂停图标停止自动开包，点击红色播放图标恢复。恢复后会重新扫描背包。
 
@@ -22,16 +22,19 @@ Jaggal Clam (24476) is manual-only on MoP Classic. Adding it shows a manual-open
 
 裂纹的蚌壳（24476）在 MoP 中仅支持手动开启。添加时直接提示，不进入自动开包列表；加载时清理目录中已保存的该物品，背包中的蚌壳请手动右键开启。
 
-YiboCore is optional and is not required to run the addon. Without Core, automatic opening and all four `/yao` commands work independently. The commands let you add, remove, and review catalog items and inspect runtime status. The shared settings workbench requires YiboCore API v13 with `localization:1`; a compatible Core can manage the automatic-opening toggle, login scan, free-space threshold, chat notifications, catalog, and confirmation-dialog position.
+YiboCore is optional and is not required to run the addon. Without Core, automatic opening and all `/yao` commands work independently. The commands let you pause or resume opening, retry isolated items, add, remove, and review catalog items, and inspect runtime status. The shared settings workbench requires YiboCore API v13 with `localization:1`; a compatible Core can manage the automatic-opening toggle, login scan, free-space threshold, chat notifications, catalog, and confirmation-dialog position.
 
 ### Using YiboAutoOpen without YiboCore
 
-Automatic opening is enabled by default and existing bag items are scanned at login. The default minimum is 5 free general bag slots; chat notifications show issues only; eligible Bind on Pickup dialogs follow the cursor. Without the Core settings page, these runtime options cannot be changed with `/yao`; install YiboCore API v13 with `localization:1` to adjust them. You can still fully manage the allowlist and inspect status with these commands:
+Automatic opening is enabled by default and existing bag items are scanned at login. The default minimum is 5 free general bag slots; chat notifications show issues only; eligible Bind on Pickup dialogs follow the cursor. Without the Core settings page, these runtime options cannot be changed with `/yao`; install YiboCore API v13 with `localization:1` to adjust them. You can still pause or resume opening, fully manage the allowlist and inspect status with these commands:
 
+- `/yao on` / `/yao off` — resume or pause automatic opening. Pausing keeps your catalog and settings.
+- `/yao retry` — clear this login's failure isolation and rescan bags.
 - `/yao add <item link, ID, or name>` — add an item to the allowlist. Names must resolve uniquely; use an item link or ID if a name is ambiguous. Matching items in your bags enter the opening queue.
 - `/yao del <item link, ID, or name>` — remove an item from the allowlist. This does not remove the item from your bags.
 - `/yao list [page]` — list catalog items, up to 20 per page. For example, `/yao list 2` shows the next page. Items marked “manual only” are restricted by the game and will not be opened automatically.
 - `/yao status` — show whether the queue is running or paused and why, the next eligible catalog item, items isolated for this login, and pending confirmation details.
+- `/yao help` — list all commands.
 
 For example, enter `/yao add 12345` or provide an item link to add it. In the Core settings workbench, you can also drag an item from your bags into the catalog. Use `/yao del 12345` to remove it and `/yao list` to review the catalog. If nothing opens, use `/yao status` to see whether combat, a sensitive interface, low free space, or the absence of an eligible item is holding the queue.
 
@@ -46,7 +49,7 @@ With YiboCore installed, confirmation-dialog positioning applies only to allowli
 - If you cancel a Bind on Pickup prompt, that item is skipped for the rest of the login session. Only a manual retry or removing and re-adding the item clears this choice.
 - New-item events clear automatic-failure isolation but do not override a player's cancellation.
 
-YiboAutoOpen does not change Auto Loot, click confirmation dialogs, or choose rewards. When opening an item triggers a Bind on Pickup prompt, the native dialog may move under the cursor, but you must click Confirm or Cancel yourself. Abyssal Clam (52340) is manual-only on MoP Classic and is skipped. The queue pauses during combat, death, vehicles, casting, loot windows, sensitive interfaces, or insufficient general bag space. Other candidate items continue to receive their turn before individual failed items are retried and isolated. See [queue and recovery rules](../Docs/YiboAutoOpen-队列与失败恢复规则.md) for details.
+YiboAutoOpen does not change Auto Loot, click confirmation dialogs, or choose rewards. When opening an item triggers a Bind on Pickup prompt, the native dialog may move under the cursor, but you must click Confirm or Cancel yourself. Jaggal Clam (24476) and Abyssal Clam (52340) can only be opened manually on MoP Classic, so they cannot be added to the catalog. The queue pauses during combat, death, vehicles, casting, loot windows, loot roll windows, sensitive interfaces, or insufficient general bag space. With “Don't auto open in instances” enabled in the Core settings page, it also pauses inside dungeons, raids, battlegrounds and arenas, and resumes when you leave. Other candidate items continue to receive their turn before individual failed items are retried and isolated. See [queue and recovery rules](../Docs/YiboAutoOpen-队列与失败恢复规则.md) for details.
 
 For example, when a whitelisted source such as Imperial Silk triggers a Bind on Pickup prompt, the native confirmation dialog appears under the cursor. The source must be enabled, and you decide whether to confirm or cancel.
 
@@ -62,22 +65,25 @@ The current icon uses `Media/YiboAutoOpenIcon`: the default TGA is 64 px and the
 
 ---
 
-# YiboAutoOpen 1.2.11（Mists）
+# YiboAutoOpen 1.2.13（Mists）
 
 安全地逐个开启账号目录中的容器。目录是明确的允许列表，不依赖客户端并不稳定的“可拾取”标记；默认会在登录时扫描已有物品。
 
 MoP 客户端中，目录里已锁的箱子会被静默跳过。手动解锁后，下次扫描背包时就能参与自动开启。
 
-YiboCore 是可选增强，不是运行依赖。未安装 Core 时，自动开包和下方四个 `/yao` 命令仍可独立使用；物品目录可通过命令添加、删除和查看。统一设置工作台要求 YiboCore API v13 与 `localization:1`；兼容版本可管理自动开包开关、登录扫描、空位阈值、聊天提示、目录和确认框位置。
+YiboCore 是可选增强，不是运行依赖。未安装 Core 时，自动开包和下方 `/yao` 命令仍可独立使用；可以用命令暂停或恢复自动开包、重新尝试隔离物品，以及添加、删除和查看目录。统一设置工作台要求 YiboCore API v13 与 `localization:1`；兼容版本可管理自动开包开关、登录扫描、空位阈值、聊天提示、目录和确认框位置。
 
 ### 未安装 YiboCore 时
 
-插件默认启用自动开包，并在登录时扫描已有背包物品。默认至少保留 5 个通用背包空位，聊天仅提示问题；符合条件的拾取后绑定确认框默认跟随鼠标。没有 Core 设置页时，这些运行选项不能通过 `/yao` 修改；如需调整，请安装 YiboCore API v13 且提供 `localization:1` 的版本。命令仍可完整管理自动开包目录并查看运行状态：
+插件默认启用自动开包，并在登录时扫描已有背包物品。默认至少保留 5 个通用背包空位，聊天仅提示问题；符合条件的拾取后绑定确认框默认跟随鼠标。没有 Core 设置页时，这些运行选项不能通过 `/yao` 修改；如需调整，请安装 YiboCore API v13 且提供 `localization:1` 的版本。命令仍可暂停或恢复自动开包、完整管理目录并查看运行状态：
 
+- `/yao on`／`/yao off`：恢复或暂停自动开包。暂停时保留目录和设置。
+- `/yao retry`：清除本次登录的失败隔离并重新扫描背包。
 - `/yao add <物品链接、ID 或名称>`：把物品加入允许自动开启的目录。名称必须能唯一匹配；有重名时请使用物品链接或 ID。加入后，背包中该物品会进入自动开启队列。
 - `/yao del <物品链接、ID 或名称>`：从目录移除物品，不会删除背包中的物品。
 - `/yao list [页码]`：按页查看目录，每页最多 20 项；输入 `/yao list 2` 等可查看后续页。标记“仅手动开启”的物品受游戏限制，不会被自动开启。
 - `/yao status`：查看暂停或运行原因、下一个可开启的目录物品、临时隔离项目和待处理的确认框信息。
+- `/yao help`：列出全部命令。
 
 例如，输入 `/yao add 12345` 或把物品链接作为参数添加；也可以在兼容的 Core 设置工作台中拖放背包物品加入目录。输入 `/yao del 12345` 移除，输入 `/yao list` 核对目录。若暂时没有物品开启，可用 `/yao status` 查看是否因战斗、敏感界面、空位不足或当前没有合适物品而暂停。
 
@@ -85,10 +91,13 @@ YiboCore 是可选增强，不是运行依赖。未安装 Core 时，自动开�
 
 命令：
 
+- `/yao on`／`/yao off`
+- `/yao retry`
 - `/yao add <物品链接、ID 或名称>`
 - `/yao del <物品链接、ID 或名称>`
 - `/yao list [页码]`
 - `/yao status`
+- `/yao help`
 
 失败隔离清除规则：
 
@@ -99,7 +108,7 @@ YiboCore 是可选增强，不是运行依赖。未安装 Core 时，自动开�
 - 玩家主动取消“拾取后绑定”确认造成的 `bind-cancelled` 隔离，会保留到本次登录结束；只有设置页“重新尝试”、删除后重新加入目录等明确人工操作可以清除。
 - 新物品事件只清除自动失败隔离，不会覆盖玩家主动取消的决定。
 
-插件不会改变游戏的自动拾取设置、不会点击确认框，也不会选择奖励。YAO 自动开启物品而触发“拾取后绑定”确认时，会把该游戏原生确认框临时移到触发时的鼠标位置，仍须由玩家亲自点“确定”或“取消”；取消后该物品仅在本次登录跳过。深渊蚌（52340）在 MoP 客户端只能手动开启，YAO 会跳过它。战斗、死亡、载具、施法、拾取窗口、敏感界面或通用背包空位不足时会暂停。队列中其它不同物品先各自获得处理机会；候选耗尽后，对单项有界重试并隔离失败项，不会让一个坏物品堵住整个队列。完整规则见 `Docs/YiboAutoOpen-队列与失败恢复规则.md`。
+插件不会改变游戏的自动拾取设置、不会点击确认框，也不会选择奖励。YAO 自动开启物品而触发“拾取后绑定”确认时，会把该游戏原生确认框临时移到触发时的鼠标位置，仍须由玩家亲自点“确定”或“取消”；取消后该物品仅在本次登录跳过。裂纹的蚌壳（24476）和深渊蚌（52340）在 MoP 客户端只能手动开启，不能加入目录。战斗、死亡、载具、施法、拾取窗口、团队掷骰窗口、敏感界面或通用背包空位不足时会暂停。在 Core 设置页勾选「副本内不自动开包」后，进入地下城、团队副本、战场和竞技场时也会暂停，离开后自动恢复。队列中其它不同物品先各自获得处理机会；候选耗尽后，对单项有界重试并隔离失败项，不会让一个坏物品堵住整个队列。完整规则见 `Docs/YiboAutoOpen-队列与失败恢复规则.md`。
 
 例如，帝王丝绸等白名单来源触发“拾取后绑定”提示时，游戏原生确认框会出现在鼠标下方；该来源必须已启用，是否确定或取消仍由你决定。
 

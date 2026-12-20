@@ -1,5 +1,15 @@
 local Addon = _G.YiboAutoOpen
-local function Usage() Addon:Print(Addon:T("COMMAND.ADD")); Addon:Print(Addon:T("COMMAND.DELETE")); Addon:Print(Addon:T("COMMAND.LIST")); Addon:Print(Addon:T("COMMAND.STATUS")) end
+local function Usage()
+    Addon:Print(Addon:T("COMMAND.HELP_TITLE"))
+    for _, key in ipairs({ "COMMAND.ON", "COMMAND.OFF", "COMMAND.RETRY", "COMMAND.ADD", "COMMAND.DELETE", "COMMAND.LIST", "COMMAND.STATUS", "COMMAND.HELP" }) do Addon:Print(Addon:T(key)) end
+end
+local function SetEnabled(enabled)
+    local changed
+    if Addon.CoreIntegration and Addon.CoreIntegration.SetEnabled then changed = Addon.CoreIntegration:SetEnabled(enabled)
+    elseif (Addon.db.enabled == true) ~= (enabled == true) then Addon:ToggleEnabled(); changed = true end
+    if enabled then Addon:Print(changed and Addon:T("COMMAND.ENABLED") or Addon:T("COMMAND.ALREADY_ENABLED"))
+    else Addon:Print(changed and Addon:T("COMMAND.DISABLED") or Addon:T("COMMAND.ALREADY_DISABLED")) end
+end
 local function ItemText(id) local info = Addon.ItemResolver:GetInfo(id); local name, link = info.name, info.link; return link or (name and (name .. " (" .. id .. ")")) or (Addon:T("ITEM.UNKNOWN", id)) end
 local function IsManualOnly(id) return Addon.Catalog and Addon.Catalog:IsManualOnly(id) end
 local function ManualOnlyText(id) return ItemText(id) .. Addon:T("ITEM.MANUAL_SUFFIX") end
@@ -7,10 +17,18 @@ SLASH_YIBOAUTOOPEN1 = "/yao"
 SlashCmdList.YIBOAUTOOPEN = function(message)
     if Addon.Target and not Addon:Initialize() then return end
     local command, argument = tostring(message or ""):match("^%s*(%S*)%s*(.-)%s*$"); command = (command or ""):lower()
-    if command == "add" or command == "del" then
+    if command == "on" or command == "off" then
+        Addon.Database:EnsureInitialized()
+        SetEnabled(command == "on")
+    elseif command == "retry" then
+        Addon.Database:EnsureInitialized()
+        Addon:RetryAll()
+        if Addon.Settings and Addon.Settings.panel and Addon.Settings.panel.host then Addon.Settings.panel.host.refreshPage() end
+        Addon:Print(Addon.db.enabled and Addon:T("COMMAND.RETRIED") or Addon:T("COMMAND.RETRIED_DISABLED"))
+    elseif command == "add" or command == "del" then
         if argument == "" then Usage(); return end
         local id, errorCode, candidates = Addon.ItemResolver:Resolve(argument)
-        if not id then Addon:Print(errorCode == "ambiguous" and (Addon:T("ITEM.AMBIGUOUS_IDS") .. table.concat(candidates, ", ")) or Addon:T("ITEM.NOT_FOUND")); return end
+        if not id then Addon:Print(errorCode == "ambiguous" and (Addon:T("ITEM.AMBIGUOUS_IDS") .. table.concat(candidates, ", ")) or (errorCode == "pending" and Addon:T("ITEM.PENDING")) or Addon:T("ITEM.NOT_FOUND")); return end
         local ok, result
         if command == "add" then
             ok, result = Addon.Database:AddItem(id)

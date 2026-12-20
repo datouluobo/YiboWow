@@ -72,6 +72,8 @@ function Settings:CreatePanel(parent, host)
         panel.refresh = theme:CreateButton(panel, 80, Addon:T("ACTION.REFRESH"), "secondary")
         panel.checks[1] = host.createCheckbox(panel, Addon:T("SETTING.LOGIN")); panel.checks[1]:SetWidth(260)
         panel.checks[2] = host.createCheckbox(panel, Addon:T("SETTING.CURSOR")); panel.checks[2]:SetWidth(300)
+        panel.checks[3] = host.createCheckbox(panel, Addon:T("SETTING.INSTANCE")); panel.checks[3]:SetWidth(300)
+        if host.bindTooltip then host.bindTooltip(panel.checks[3], Addon:T("SETTING.INSTANCE"), { Addon:T("TOOLTIP.INSTANCE") }) end
         panel.itemInfoEvents = CreateFrame("Frame")
         panel.itemInfoEvents:RegisterEvent("GET_ITEM_INFO_RECEIVED")
         panel.itemInfoEvents:SetScript("OnEvent", function(_, _, itemID, success)
@@ -93,10 +95,11 @@ function Settings:CreatePanel(parent, host)
         frame:ClearAllPoints(); frame:SetPoint(point, relativeTo, relativePoint, x, y)
     end
     if medium then
-        panel.checks[1]:SetWidth(260); panel.checks[2]:SetWidth(300)
+        panel.checks[1]:SetWidth(260); panel.checks[2]:SetWidth(300); panel.checks[3]:SetWidth(300)
     end
     if compact then
         Anchor(panel.checks[1], "TOPLEFT", panel, "TOPLEFT", 12, -34)
+        Anchor(panel.checks[3], "TOPLEFT", panel, "TOPLEFT", 290, -34)
         Anchor(panel.confirmHeader, "TOPLEFT", panel, "TOPLEFT", 12, -62)
         Anchor(panel.checks[2], "TOPLEFT", panel, "TOPLEFT", 12, -82)
         Anchor(panel.spaceLabel, "TOPLEFT", panel, "TOPLEFT", 12, -110)
@@ -115,6 +118,7 @@ function Settings:CreatePanel(parent, host)
         -- control rows even when it is not wide enough for the two-row form.
         -- Keep the checkboxes together so the business controls start higher.
         Anchor(panel.checks[1], "TOPLEFT", panel, "TOPLEFT", 12, -34)
+        Anchor(panel.checks[3], "TOPLEFT", panel, "TOPLEFT", 300, -34)
         Anchor(panel.confirmHeader, "TOPLEFT", panel, "TOPLEFT", 12, -62)
         Anchor(panel.checks[2], "TOPLEFT", panel, "TOPLEFT", 12, -82)
         Anchor(panel.spaceLabel, "TOPLEFT", panel, "TOPLEFT", 12, -110)
@@ -130,7 +134,11 @@ function Settings:CreatePanel(parent, host)
         panel.listTop = 224
     else
         for _, check in ipairs(panel.checks) do check:SetWidth(math.max(1, availableWidth - 24)) end
+        -- Narrow pages share the first row between the two scan toggles.
+        local halfWidth = math.max(1, math.floor((availableWidth - 24) / 2))
+        panel.checks[1]:SetWidth(halfWidth); panel.checks[3]:SetWidth(halfWidth)
         Anchor(panel.checks[1], "TOPLEFT", panel, "TOPLEFT", 12, -34)
+        Anchor(panel.checks[3], "TOPLEFT", panel, "TOPLEFT", 12 + halfWidth, -34)
         Anchor(panel.confirmHeader, "TOPLEFT", panel, "TOPLEFT", 12, -62)
         Anchor(panel.checks[2], "TOPLEFT", panel, "TOPLEFT", 12, -80)
         Anchor(panel.spaceLabel, "TOPLEFT", panel, "TOPLEFT", 12, -110)
@@ -160,6 +168,7 @@ function Settings:CreatePanel(parent, host)
     panel.pauseButton:SetState(enabled and "default" or "selected")
     panel.checks[1]:SetChecked(Addon.db.scanExistingOnLogin); panel.checks[1]:SetScript("OnClick", function(c) Addon.db.scanExistingOnLogin = not c:GetChecked(); Refresh() end)
     panel.checks[2]:SetChecked(Addon.db.bindConfirmFollowCursor); panel.checks[2]:SetScript("OnClick", function(c) Addon.db.bindConfirmFollowCursor = not c:GetChecked(); Refresh() end)
+    panel.checks[3]:SetChecked(Addon.db.pauseInInstance); panel.checks[3]:SetScript("OnClick", function(c) Addon.db.pauseInInstance = not c:GetChecked(); Addon:Refresh(); Refresh() end)
     panel.spaceLabel:SetText(Addon:T("SETTING.SPACE")) ; panel.space:SetText(Addon.db.minFreeSlots)
     local function SaveSpace(c)
         local value = tonumber(c:GetText())
@@ -173,9 +182,7 @@ function Settings:CreatePanel(parent, host)
     local summary, quarantined = self:GetStatusSummary()
     panel.status:SetText(summary)
     local function RetryScan()
-        Addon:ResetAllItemRuntimeState()
-        if Addon.Safety and Addon.Safety.ReconcileSensitiveFrames then Addon.Safety:ReconcileSensitiveFrames() end
-        if Addon.Queue then Addon.Queue:RequestRecoveryScan(5) else Addon:Refresh() end
+        Addon:RetryAll()
         Refresh()
     end
     panel.retry:SetShown(quarantined > 0); panel.retry:SetScript("OnClick", RetryScan)
@@ -332,7 +339,7 @@ function Settings:CreatePanel(parent, host)
     for i = #recentSources + 1, #panel.recentSourceRows do panel.recentSourceRows[i]:Hide() end
     local function AddInput(raw, fromDrop)
         local id, err = Addon.ItemResolver:Resolve(raw)
-        if not id then panel.message:SetText(err == "ambiguous" and Addon:T("ITEM.AMBIGUOUS") or Addon:T("ITEM.NOT_FOUND")); return end
+        if not id then panel.message:SetText(err == "ambiguous" and Addon:T("ITEM.AMBIGUOUS") or (err == "pending" and Addon:T("ITEM.PENDING")) or Addon:T("ITEM.NOT_FOUND")); return end
         local ok, result = Addon.Database:AddItem(id)
         local manualOnly = Addon.Catalog and Addon.Catalog:IsManualOnly(id)
         if ok then
