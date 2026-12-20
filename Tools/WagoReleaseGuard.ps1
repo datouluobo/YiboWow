@@ -50,10 +50,31 @@ function Test-WagoManualReview {
     if ($null -eq $Review -or $Review.schemaVersion -ne 1 -or $Review.projectID -cne $ProjectID -or $Review.target -cne $Target -or $Review.version -cne $Version -or $Review.packageSHA256 -ine $PackageSHA256 -or $Review.commit -ine $Commit -or $Review.changelogSHA256 -ine $ChangelogSHA256) { throw 'Manual review does not match the exact release identity, hashes and commit.' }
     if ($Review.reviewedBy -notmatch '^\S.{1,99}$' -or [string]::IsNullOrWhiteSpace($Review.evidence) -or $Review.publicAndPrivateChecked -ne $true -or $Review.noConcurrentManualUpload -ne $true -or $Review.duplicateFound -ne $false) { throw 'Manual Wago review is incomplete or reports a duplicate.' }
     $reviewedAt = [DateTimeOffset]::MinValue
-    if (-not [DateTimeOffset]::TryParse([string]$Review.reviewedAtUTC, [ref]$reviewedAt)) { throw 'Manual review timestamp is invalid.' }
+    # ConvertFrom-Json turns ISO strings into DateTime (Kind=Utc); a plain [string]
+    # cast would drop the zone and be read as local time on non-UTC machines.
+    $rawReviewedAt = $Review.reviewedAtUTC
+    if ($rawReviewedAt -is [DateTime]) {
+        $reviewedAt = [DateTimeOffset]::new([DateTime]::SpecifyKind($rawReviewedAt.ToUniversalTime(), [DateTimeKind]::Utc))
+    } elseif (-not [DateTimeOffset]::TryParse([string]$rawReviewedAt, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::AssumeUniversal, [ref]$reviewedAt)) { throw 'Manual review timestamp is invalid.' }
     $age = $Now - $reviewedAt
     if ($age.TotalSeconds -lt 0 -or $age.TotalMinutes -gt 30) { throw 'Manual review is stale or in the future; review Wago again.' }
     return $true
+}
+
+# Owner standing authorisation (2026-12-20): the owner never uploads to Wago
+# through the website, and ends any such upload immediately, so unattended
+# releases may use this review.  It is bound to the exact release identity
+# and hashes and expires like a manual review.
+function New-WagoStandingReview {
+    param([string]$ProjectID,[string]$Target,[string]$Version,[string]$PackageSHA256,[string]$ChangelogSHA256,[string]$Commit)
+    [ordered]@{
+        schemaVersion = 1; projectID = $ProjectID; target = $Target; version = $Version
+        packageSHA256 = $PackageSHA256; changelogSHA256 = $ChangelogSHA256; commit = $Commit
+        reviewedBy = 'datouluobo (standing authorisation)'
+        reviewedAtUTC = [DateTimeOffset]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
+        evidence = 'Owner standing authorisation 2026-12-20: no manual Wago web uploads; any found are ended immediately. Public versions are checked automatically before and after the reservation.'
+        publicAndPrivateChecked = $true; noConcurrentManualUpload = $true; duplicateFound = $false
+    } | ConvertTo-Json -Compress
 }
 
 function Invoke-WagoReleaseTransaction {

@@ -2,6 +2,14 @@
 
 当前状态：GitHub Actions 已具备候选核对和真实上传流程；Mists 1.27.0 已通过 Actions 上传。正式发布使用 `wago-production` 环境密钥 `WAGO_API_TOKEN`。跨运行防重引用由发布 job 的 Actions `GITHUB_TOKEN` 创建，并通过同一 ref 的原子冲突防止重复发布。
 
+
+## 2026-12-20 起的规则（用户拍板，优先于下文旧流程）
+
+- **不再二次确认。** 用户承诺不在 Wago 网页手动上传，发现有就立即处理掉，不会卡住自动上传。发布工作流 `wago-release-publish.yml` 默认就上传；`review_json` 留空时，由 `New-WagoStandingReview`（`Tools/WagoReleaseGuard.ps1`）按本次的项目、目标、版本、包和说明哈希生成核对记录。公开版本查重、GitHub 原子占位、哈希校验照旧。
+- **不再需要 GitHub 批准。** `wago-production` 环境已去掉 required reviewers，只保留“仅 main 分支”的部署限制。
+- **更新说明改用玩家版。** prepare 与 CurseForge preflight 都改由 `Tools/Get-ChannelReleaseNotes.ps1` 从 `ReleaseNotes.yaml` 生成（英文在前、中文在后，只含本目标本版本），不再读开发用的 `CHANGELOG.md`。
+- 顺带修复：`Test-WagoManualReview` 在非 UTC 机器上把 `reviewedAtUTC` 当本地时间读，导致判为“未来时间”；现按 UTC 解析。
+- 发布步骤：`gh workflow run wago-release-prepare.yml -f addon=<插件> -f target=<目标> -f stability=stable`，成功后 `gh workflow run wago-release-publish.yml -f prepare_run_id=<run id>`。
 1. 固定已通过发行验收的提交、插件、目标、版本、玩家 ZIP、SHA-256 和更新说明。运行 `Tools/Publish-WagoPackage.ps1` 的默认检查，查看公开版本匹配和 `reviewTemplate`。本机运行时模板的 commit 需填将用于 Actions 的完整提交 SHA；工作流中来自 `GITHUB_SHA`。更新说明哈希对 UTF-8 解码后的文字重新编码计算。
 2. 在 Wago 作者后台核查对应项目的所有目标、Stable／Beta／Alpha，以及后台可见的审核中、隐藏、未处理和已上传记录。按版本与实际文件核查，而非只看显示名；存在相同版本或无法确定时停止。公开页面可能缺少非公开文件或使用不可解析的自定义名称，脚本不能证明不存在。
 3. 约定整个发布期间不使用 Wago 网页、其他脚本或其他管理者并行上传。手工确认是操作约束，不是平台锁；外部操作仍可能绕过 GitHub 占位。

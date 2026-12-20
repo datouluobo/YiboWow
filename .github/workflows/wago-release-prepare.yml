@@ -78,8 +78,6 @@ jobs:
           $projectMap = Import-PowerShellDataFile ./Tools/WagoProjects.psd1
           if (-not $projectMap.ContainsKey($env:ADDON)) { throw 'No Wago project mapping exists for this addon.' }
           $addonRoot = Join-Path (Get-Location) $env:ADDON
-          $sourceChangelogPath = Join-Path $addonRoot 'CHANGELOG.md'
-          if (-not (Test-Path -LiteralPath $sourceChangelogPath -PathType Leaf)) { throw 'Addon changelog is missing.' }
 
           $out = Join-Path $env:RUNNER_TEMP 'wago-candidate'
           $build = & ./Tools/Test-CiPackage.ps1 -Addon $env:ADDON -Target $env:TARGET -OutputRoot $out
@@ -95,15 +93,9 @@ jobs:
           $targetInfo = @($manifest.registeredTargets | Where-Object { $_.target -ceq $env:TARGET })
           if ($targetInfo.Count -ne 1) { throw 'Package target metadata is ambiguous.' }
 
-          $sourceChangelog = [IO.File]::ReadAllText($sourceChangelogPath, [Text.Encoding]::UTF8)
-          $sections = [regex]::Matches($sourceChangelog, '(?ms)^## (?<heading>[^\r\n]+)\r?\n(?<body>.*?)(?=^## |\z)')
-          $versionPattern = '(?<![0-9.])' + [regex]::Escape([string]$targetInfo[0].version) + '(?![0-9.])'
-          $matchingSections = @($sections | Where-Object { $_.Groups['heading'].Value -match $versionPattern })
-          if ($matchingSections.Count -lt 1) { throw 'Could not identify a changelog section for the packaged target version.' }
-          # Changelogs are newest-first; older combined target headings can repeat a version number.
-          $matchingSections = @($matchingSections[0])
-          $heading = $matchingSections[0].Groups['heading'].Value -replace '\s*[—-]\s*未发布\s*$', ''
-          $changelog = "## $heading`n`n$($matchingSections[0].Groups['body'].Value.Trim())`n"
+          # Player-facing notes from ReleaseNotes.yaml (English, then Chinese); never CHANGELOG.md.
+          $changelog = (& ./Tools/Get-ChannelReleaseNotes.ps1 -AddonRoot $addonRoot -Target $env:TARGET -Version ([string]$targetInfo[0].version)) -join "`n"
+          if ([string]::IsNullOrWhiteSpace($changelog)) { throw 'Player release notes are empty.' }
 
           $packageHash = (Get-FileHash -LiteralPath $build.Player -Algorithm SHA256).Hash.ToLowerInvariant()
           $changelogHash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($changelog))).ToLowerInvariant()

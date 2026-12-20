@@ -55,17 +55,10 @@ if (-not $availableNames.Count) { throw 'CurseForge returned no game-version nam
 $missingPatches = @($patches | Where-Object { $_ -cnotin $availableNames })
 if ($missingPatches.Count) { throw "CurseForge does not recognize configured game versions: $($missingPatches -join ', ')." }
 
-$changelogPath = Join-Path $addonPath 'CHANGELOG.md'
-if (-not (Test-Path -LiteralPath $changelogPath -PathType Leaf)) { throw 'Addon CHANGELOG.md is missing.' }
-$changelogText = [IO.File]::ReadAllText($changelogPath, [Text.Encoding]::UTF8)
 $version = [string]$targetRecord.version
-$sections = [regex]::Matches($changelogText, '(?ms)^## (?<heading>[^\r\n]+)\r?\n(?<body>.*?)(?=^## |\z)')
-$versionPattern = '(?<![0-9.])' + [regex]::Escape($version) + '(?![0-9.])'
-$matching = @($sections | Where-Object { $_.Groups['heading'].Value -match $versionPattern })
-if (-not $matching.Count) { throw "No changelog section matches target version $version." }
-$heading = $matching[0].Groups['heading'].Value -replace '\s*[—-]\s*未发布\s*$', ''
-$changelog = "## $heading`n`n$($matching[0].Groups['body'].Value.Trim())`n"
-if ([string]::IsNullOrWhiteSpace($changelog)) { throw 'Target changelog section is empty.' }
+# Player-facing notes from ReleaseNotes.yaml (English, then Chinese); never CHANGELOG.md.
+$changelog = (& (Join-Path $PSScriptRoot 'Get-ChannelReleaseNotes.ps1') -AddonRoot $addonPath -Target $Target -Version $version) -join "`n"
+if ([string]::IsNullOrWhiteSpace($changelog)) { throw 'Player release notes are empty.' }
 
 $fileLabel = [IO.Path]::GetFileNameWithoutExtension($packagePath)
 $metadata = [ordered]@{

@@ -21,6 +21,13 @@
 
 本地玩家包（`Builds/`，与 CI 包哈希不同，因构建时间戳不同，不作为渠道文件）：Mists `9764f7c7…0f88`，Forever `40299d45…8d`。
 
-## Wago
+## Wago（项目 96EyMa6g，`yiboautoopen-auto-open`）
 
-YiboAutoOpen 在 Wago 上尚无项目。待用户在 Wago 后台创建项目后，把 ID 和 slug 登记到 `Tools/WagoProjects.psd1`，再按 [Wago 自动上传操作与核对](Wago自动上传操作与核对.md) 走 prepare → 人工核对 → publish。`wago-release-prepare.yml` 已加入 YiboAutoOpen 选项。
+项目由 2026-12-20 用户与 Alma 在网页上创建（Custom 方式，分类 Bags & Inventory，描述中英双语）。用户确认后台无任何既有版本、不手动上传。
+
+| 目标 | 版本 | prepare run | publish run | HTTP | 包 SHA-256 | 防重占位 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Mists | 1.2.13 | 50564253932 | 50564765578 | 201 | `5973d07640f2aa0c59449a06cd399572599c7c1b67c27d894e5b71020d7ce19c` | `wago-reservations/bd32853d…1cc0` |
+| Forever | 0.1.6 | 50564263402 | 50564777863 | 201 | `a7135936503d808adb8b63723fcfd7b4bfaf57c0dfd40822b15511d66c465485` | `wago-reservations/fd550460…1f0b` |
+
+公开版本页（stable）已列出 `YiboAutoOpen-mists-v1.2.13` 与 `YiboAutoOpen-forever-v0.1.6`。本次渠道说明仍取自 CHANGELOG 开发记录（CurseForge 同）；此后两渠道都改为 ReleaseNotes.yaml 玩家版，见 [Wago 自动上传操作与核对](Wago自动上传操作与核对.md) 2026-12-20 规则。
