@@ -10,6 +10,7 @@ on:
         options:
           - YiboCore
           - YiboTaskHub
+          - YiboAutoOpen
       target:
         description: Client target
         required: true
