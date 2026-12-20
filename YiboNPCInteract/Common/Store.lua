@@ -61,6 +61,9 @@ function YQB.InitializeStore()
     -- missing value becomes true.
     if type(runtime.serviceShortcut) ~= "boolean" then runtime.serviceShortcut = true end
     if type(runtime.autoSingleDialogue) ~= "boolean" then runtime.autoSingleDialogue = true end
+    -- Chat notice for automatic service / dialogue choices (2026-12-20 UX):
+    -- on by default; only a missing value is filled.
+    if type(runtime.reportAutomation) ~= "boolean" then runtime.reportAutomation = true end
     YQB.MigrateAutomationOrder(runtime)
     -- Attached panel expansion default (plan §3.1 item 5).
     local panel = type(db.settings.panel) == "table" and db.settings.panel or {}
@@ -253,7 +256,17 @@ function YQB.IsAutoTurnInEnabled() return not YQB.IsProcessingPaused() and db.se
 function YQB.IsServiceShortcutEnabled() return not YQB.IsProcessingPaused() and db.settings.runtime.serviceShortcut == true end
 
 local PROCESSING_KEYS = { autoReject = true, autoAbandon = true, paused = true, autoAccept = true, autoTurnIn = true,
-    serviceShortcut = true, autoSingleDialogue = true }
+    serviceShortcut = true, autoSingleDialogue = true, reportAutomation = true }
+
+function YQB.IsAutomationReportEnabled() return db.settings.runtime.reportAutomation == true end
+
+-- One chat line about an automatic service / dialogue choice, with its own
+-- switch (separate from the block-rule report).  Returns true when printed.
+function YQB.ReportAutomation(message)
+    if not message or not YQB.IsAutomationReportEnabled() or not DEFAULT_CHAT_FRAME then return false end
+    DEFAULT_CHAT_FRAME:AddMessage(YQB.PREFIX .. message)
+    return true
+end
 
 local PANEL_STATES = { open = true, closed = true, last = true }
 

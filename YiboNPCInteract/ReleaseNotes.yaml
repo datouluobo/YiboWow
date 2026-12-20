@@ -2,6 +2,16 @@ format: 1
 addon: YiboNPCInteract
 
 releases:
+  - date: 2026-12-20
+    versions:
+      Forever: 1.0.6
+      Mists: 4.0.8
+    added:
+      - zh: 自动打开服务或选择对话时，聊天栏说明原因，并提示按住 Shift 可跳过。
+        en: Chat now explains automatic service and dialogue choices; hold Shift to skip them.
+    improved:
+      - zh: 其它插件接管自动对话或接交时，说明交给了它哪些功能，并在优先级中标出。
+        en: When another addon takes over dialogue or quests, you now see what it handles.
   # 基线（2026-12-19 建立）：记录建立时各目标的当前版本，不含说明条目，游戏内不显示。
   # 以后每次升版本号，在最前面加一条新版本记录（规范：Docs/玩家更新说明规范.md §7）。
   - date: 2026-12-12

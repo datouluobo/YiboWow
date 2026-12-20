@@ -24,6 +24,7 @@ YQB.AutomationOptions = {
     { key = "autoTurnIn", label = "SETTINGS.AUTO_TURN_IN", tooltip = "SETTINGS.AUTOMATION_HELP" },
     { key = "serviceShortcut", label = "SETTINGS.SERVICE_SHORTCUT", tooltip = "SETTINGS.SERVICE_SHORTCUT_HELP" },
     { key = "autoSingleDialogue", label = "SETTINGS.AUTO_SINGLE_DIALOGUE", tooltip = "SETTINGS.AUTO_SINGLE_DIALOGUE_HELP" },
+    { key = "reportAutomation", label = "SETTINGS.REPORT_AUTOMATION", tooltip = "SETTINGS.REPORT_AUTOMATION_TOOLTIP" },
 }
 
 YQB.PanelDefaultOptions = {
@@ -192,6 +193,15 @@ end
 -- rows carry the 自动交付任务 / 自动接取任务 checkbox themselves; 服务直达 is
 -- the one switch of all six services and sits on the list heading line.
 local ROW_TOGGLES = { turnIn = "autoTurnIn", accept = "autoAccept" }
+
+-- The addon handling an item instead of YNI (2026-12-20 UX), or nil: the
+-- quest yield for the two quest items, the dialogue yield for services.
+local function ItemYield(item)
+    local Auto = YQB.AutoQuest
+    if not Auto then return nil end
+    if YQB.IsAutomationQuestItem(item) then return Auto.GetYield() end
+    return Auto.GetDialogueYield()
+end
 local CHECK_INSET = 24 -- Core checkbox: 16 px box + 8 px gap before its label.
 
 local function OptionFor(key)
@@ -218,7 +228,13 @@ local function LayoutAutomationOrder(section, panel, context, width, top)
     local toggles = AutomationToggles(section, panel)
     local labelWidth, dropdownWidth = 0, math.max(56, math.ceil(Theme:MeasureText(Theme.Font.body, default)) + 40)
     for _, item in ipairs(items) do
-        local need = math.ceil(Theme:MeasureText(Theme.Font.body, YQB.T("SETTINGS.ORDER_ITEM_OFF", OrderLabel(item))))
+        local yielded = ItemYield(item)
+        local longest = YQB.T("SETTINGS.ORDER_ITEM_OFF", OrderLabel(item))
+        if yielded then
+            local yieldText = YQB.T("SETTINGS.ORDER_ITEM_YIELDED", OrderLabel(item), yielded)
+            if Theme:MeasureText(Theme.Font.body, yieldText) > Theme:MeasureText(Theme.Font.body, longest) then longest = yieldText end
+        end
+        local need = math.ceil(Theme:MeasureText(Theme.Font.body, longest))
         if ROW_TOGGLES[item] then need = need + CHECK_INSET end
         labelWidth = math.max(labelWidth, need)
     end
@@ -236,6 +252,16 @@ local function LayoutAutomationOrder(section, panel, context, width, top)
     dialogue:SetPoint("TOPLEFT", section, "TOPLEFT", SECTION_INSET, -top)
     dialogue:SetWidth(innerWidth)
     dialogue:Show()
+    top = top + rowHeight
+
+    -- 在聊天栏说明自动操作 (2026-12-20 UX): directly under the single-dialogue switch.
+    local report = toggles.reportAutomation
+    report.label:SetText(YQB.T(OptionFor("reportAutomation").label))
+    report:SetChecked(OptionChecked(OptionFor("reportAutomation")))
+    report:ClearAllPoints()
+    report:SetPoint("TOPLEFT", section, "TOPLEFT", SECTION_INSET, -top)
+    report:SetWidth(innerWidth)
+    report:Show()
     top = top + rowHeight + Theme.Space.xs
 
     -- Heading line: 自动化优先级（1 最高） on the left, the 服务直达 switch on
@@ -287,7 +313,12 @@ local function LayoutAutomationOrder(section, panel, context, width, top)
             end
             row.dropdown:HookScript("OnEnter", function(self)
                 local lines = { YQB.T(ORDER_TOOLTIP_KEYS[item] or "SETTINGS.ORDER_SERVICE_HELP") }
-                if not YQB.IsAutomationItemEnabled(item) then lines[#lines + 1] = YQB.T("SETTINGS.ORDER_OFF_HELP") end
+                if not YQB.IsAutomationItemEnabled(item) then
+                    lines[#lines + 1] = YQB.T("SETTINGS.ORDER_OFF_HELP")
+                else
+                    local yielded = ItemYield(item)
+                    if yielded then lines[#lines + 1] = YQB.T("SETTINGS.ORDER_YIELDED_HELP", yielded) end
+                end
                 Theme:ShowTooltip(self, OrderLabel(item), lines)
             end)
             row.dropdown:HookScript("OnLeave", HideTooltip)
@@ -303,9 +334,16 @@ local function LayoutAutomationOrder(section, panel, context, width, top)
         row.dropdown:SetOptions(options)
         row.dropdown:SetValue(rank or 0)
         local enabled = YQB.IsAutomationItemEnabled(item)
-        row.enabled, row.rank = enabled, rank
-        row.label:SetText(enabled and OrderLabel(item) or YQB.T("SETTINGS.ORDER_ITEM_OFF", OrderLabel(item)))
-        local color = enabled and (rank and Theme.Colors.text or Theme.Colors.muted) or Theme.Colors.muted
+        local yielded = enabled and ItemYield(item) or nil
+        row.enabled, row.rank, row.yielded = enabled, rank, yielded
+        local text = OrderLabel(item)
+        if not enabled then
+            text = YQB.T("SETTINGS.ORDER_ITEM_OFF", text)
+        elseif yielded then
+            text = YQB.T("SETTINGS.ORDER_ITEM_YIELDED", text, yielded)
+        end
+        row.label:SetText(text)
+        local color = (enabled and not yielded) and (rank and Theme.Colors.text or Theme.Colors.muted) or Theme.Colors.muted
         row.label:SetTextColor(color[1], color[2], color[3], color[4] or 1)
         local column = math.floor((index - 1) / perColumn)
         local x = SECTION_INSET + column * (columnWidth + Theme.Space.sm)

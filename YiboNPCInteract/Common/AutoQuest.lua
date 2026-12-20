@@ -426,10 +426,19 @@ end
 -- the option is a service picked by 服务直达 (not by a priority entry), so
 -- that switch must be on.  The quest yield does not apply here; the
 -- dialogue yield does not apply to quests.
+local NoticeDialogueYield
 local function DialogueBlocked(current, shortcut)
     if current.actions >= MAX_ACTIONS then return "SKIP_LIMIT" end
     local yield = Auto.GetDialogueYield()
-    if yield then return "SKIP_DIALOGUE_YIELD", yield end
+    if yield then
+        -- Tell the player only when YNI itself would have acted: not paused,
+        -- and 服务直达 on for a shortcut service.
+        local paused = YQB.IsProcessingPaused and YQB.IsProcessingPaused()
+        if not paused and (not shortcut or YQB.IsServiceShortcutEnabled()) then
+            NoticeDialogueYield("SKIP_DIALOGUE_YIELD", yield)
+        end
+        return "SKIP_DIALOGUE_YIELD", yield
+    end
     if YQB.IsProcessingPaused and YQB.IsProcessingPaused() then return "SKIP_PAUSED" end
     if shortcut and not YQB.IsServiceShortcutEnabled() then return "SKIP_OFF_SERVICE" end
 end
@@ -445,12 +454,46 @@ local TRACE_TYPES = {
 -- Only selects the option, which opens the window (shop, bank, trainer,
 -- flight map, innkeeper).  Learning, resetting, flight paths, binding and
 -- every confirmation stay with the player.
+-- Chat notice (2026-12-20 UX): every automatic service or dialogue choice
+-- says which rule chose it; the first one of a login also says that Shift
+-- skips automation.  Quests are not reported here: the client already
+-- prints accepted / completed quests.
+local shiftHintShown, yieldNoticeShown = false, {}
+
+local function OptionLabel(option)
+    local text = type(option.text) == "string" and option.text ~= "" and option.text or YQB.T("NPC.UNNAMED_OPTION")
+    return text
+end
+
+local function NoticeChoice(option, traceKey, rank)
+    local message
+    if traceKey == "SERVICE_OPEN" then
+        local key = YQB.NPCChoices.TYPE_LABEL_KEYS[option.type] or "NPC.OPTION_TYPE_OTHER"
+        message = YQB.T("NOTICE.SERVICE", YQB.T(key))
+    elseif traceKey == "PRIORITY_OPTION" then
+        message = YQB.T("NOTICE.PRIORITY", rank or 0, OptionLabel(option))
+    else
+        message = YQB.T("NOTICE.SINGLE_DIALOGUE", OptionLabel(option))
+    end
+    if not shiftHintShown then message = message .. " " .. YQB.T("NOTICE.SHIFT_HINT") end
+    if YQB.ReportAutomation(message) then shiftHintShown = true end
+end
+
+-- Once per login and addon: another addon's auto-dialogue stopped a service
+-- or dialogue choice YNI would have made.  The panel state line and the
+-- settings note keep showing it; this line only makes it noticeable.
+function NoticeDialogueYield(reason, detail)
+    if reason ~= "SKIP_DIALOGUE_YIELD" or not detail or yieldNoticeShown[detail] then return end
+    if YQB.ReportAutomation(YQB.T("NOTICE.DIALOGUE_YIELDED", detail)) then yieldNoticeShown[detail] = true end
+end
+
 local function ChooseOption(current, option, traceKey, rank)
     current.actions, current.choiceDone = current.actions + 1, true
     if not YQB.NPCChoices.SelectOption(option) then
         Trace("OPTION_FAILED", tostring(option.id or option.index or "-"))
         return
     end
+    NoticeChoice(option, traceKey, rank)
     local typeText = { TRACE_TYPES[option.type] or "TYPE_OTHER" }
     if rank then
         Trace(traceKey, rank, tostring(option.id or option.index or "-"), typeText)
