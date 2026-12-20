@@ -12,6 +12,7 @@ on:
           - YiboTaskHub
           - YiboAutoOpen
           - YiboNPCInteract
+          - YiboRoster
       target:
         description: Client target
         required: true

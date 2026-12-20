@@ -3,4 +3,5 @@
     YiboTaskHub = @{ ID = 1739626; Slug = 'yibotaskhub-action-hub' }
     YiboAutoOpen = @{ ID = 1696556; Slug = 'yiboautoopen' }
     YiboNPCInteract = @{ ID = 1570489; Slug = 'yibonpcinteract' }
+    YiboRoster = @{ ID = 1864765; Slug = 'yiboroster-alt-roster-planner' }
 }

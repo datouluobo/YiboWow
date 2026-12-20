@@ -12,6 +12,7 @@ on:
           - YiboTaskHub
           - YiboAutoOpen
           - YiboNPCInteract
+          - YiboRoster
       target:
         description: Client target
         required: true
@@ -81,7 +82,7 @@ jobs:
           EXPECTED_VERSION: ${{ inputs.expected_version }}
         run: |
           $ErrorActionPreference = 'Stop'
-          if ($env:ADDON -notin @('YiboCore','YiboTaskHub','YiboAutoOpen','YiboNPCInteract') -or $env:EXPECTED_VERSION -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid release identity.' }
+          if ($env:ADDON -notin @('YiboCore','YiboTaskHub','YiboAutoOpen','YiboNPCInteract','YiboRoster') -or $env:EXPECTED_VERSION -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid release identity.' }
           $out = Join-Path $env:RUNNER_TEMP 'curseforge-release-build'
           $result = & ./Tools/Test-CiPackage.ps1 -Addon $env:ADDON -Target $env:TARGET -OutputRoot $out
           Add-Type -AssemblyName System.IO.Compression.FileSystem
