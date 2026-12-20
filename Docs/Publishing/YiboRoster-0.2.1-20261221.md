@@ -16,10 +16,23 @@
 | --- | --- | --- | --- | --- | --- |
 | Forever | 0.2.1 | 50654310852 | 10473469 | 200 | `f1ffdd462a763a5cb63197b8a28d1f45117cab954cb20f49446f976145f37ec6` |
 
-release 类型，审核后自动发布。渠道说明取自 `ReleaseNotes.yaml` 玩家版。
+release 类型，审核后自动发布。2026-12-21 用公共 API 核对：`fileStatus` 4（已批准），`isAvailable` true。渠道说明取自 `ReleaseNotes.yaml` 玩家版。
 
 本地玩家包 `Builds/YiboRoster-forever-v0.2.1.zip`（构建时间戳不同，哈希与 CI 不同）：`f3bf2a98…`。
 
-## Wago
+## Wago（项目 QN5BD76B，`yiboroster-alt-roster-planner`）
 
-Roster 尚无 Wago 项目，工作流已登记 `YiboRoster`。待用户在网页创建项目后登记 `Tools/WagoProjects.psd1`，再走 prepare → publish。
+项目由 2026-12-21 用户与 Alma 在网页创建（Custom 方式，分类 Professions，Website／License 指 CF 项目页，Support 指 CF 评论页，Logo 用 `Media/YiboRosterIcon-512.png` 经 ChromeRelayUpload 直接上传）。Description 由用户粘贴 `Docs/Publishing/Wago-YiboRoster-description.md`。登记提交 `41a6c2c`。
+
+按 2026-12-20 规则：不二次确认，不需要 GitHub 批准，核对记录由 `New-WagoStandingReview` 自动生成。
+
+| 目标 | 版本 | prepare run | publish run | 包 SHA-256 | 防重占位 |
+| --- | --- | --- | --- | --- | --- |
+| Forever | 0.2.1 | 50655443919 | 50655567721 | `bcc3c259296b6fcbd33733fc35dcdd8c8379ec535c8437cff06dde61a5128b37` | `wago-reservations/fd550460…1f0b` |
+
+公开版本页（stable）已列出 `YiboRoster-forever-v0.2.1`（1.60.1，1.49 MB），Wago 版本 ID `7QBG3v2d`。
+
+## 待办
+
+- 按 Roster 规划 13.4 实测，重点是 B-004 原始现象。
+- Wago App／CF App 的实际安装和覆盖更新未验证。
