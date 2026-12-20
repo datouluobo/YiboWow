@@ -11,6 +11,7 @@ on:
           - YiboCore
           - YiboTaskHub
           - YiboAutoOpen
+          - YiboNPCInteract
       target:
         description: Client target
         required: true
