@@ -4,4 +4,5 @@
     YiboAutoOpen = @{ ID = 1696556; Slug = 'yiboautoopen' }
     YiboNPCInteract = @{ ID = 1570489; Slug = 'yibonpcinteract' }
     YiboRoster = @{ ID = 1864765; Slug = 'yiboroster-alt-roster-planner' }
+    YiboLegacy = @{ ID = 1849160; Slug = 'yibolegacy-legacy-progress-tracker' }
 }
