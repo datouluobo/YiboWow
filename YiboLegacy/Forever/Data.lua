@@ -91,6 +91,9 @@ local function ReadChallenges(currencyID)
     return list, byID
 end
 
+-- Builds the explorer region list (account catalog) and, from the same read,
+-- the logged-in character's own explored flags. A region without any boolean
+-- reading is left out of `observed`, so it never replaces an older reading.
 local function ReadExploration(row, byID, observed, explorer, parentName)
     local region
     for _, criterion in ipairs(row.criteria) do
@@ -101,27 +104,43 @@ local function ReadExploration(row, byID, observed, explorer, parentName)
                 region = { id = row.id, name = row.title, parentName = parentName, completed = row.completed, areas = {} }
                 region.mapID, region.completedOn = explorationMaps[row.id], row.completedOn
                 explorer.regions[#explorer.regions + 1] = region
-                observed[row.id] = {}
             end
             local area = { region = row.id, id = criterion.asset, name = criterion.name }
             region.areas[#region.areas + 1] = area
             explorer.areas[#explorer.areas + 1] = area
-            if type(criterion.done) == "boolean" then observed[row.id][criterion.asset] = criterion.done end
+            if type(criterion.done) == "boolean" then
+                observed[row.id] = observed[row.id] or {}
+                observed[row.id][criterion.asset] = criterion.done
+            end
         end
     end
+end
+
+-- Character-layer re-read of one region's explored flags (type 43 criteria
+-- are the logged-in character's own). nil when nothing could be read.
+local function ObserveRegion(region)
+    local seen, any = {}, false
+    for index = 1, GetAchievementNumCriteria(region.id) or 0 do
+        local _, kind, done, _, _, _, _, asset = GetAchievementCriteriaInfo(region.id, index)
+        if kind == 43 and asset and type(done) == "boolean" then seen[asset], any = done, true end
+    end
+    return any and seen or nil
 end
 
 function Addon.ExplorationMapArt(mapID)
     if not (mapID and C_Map and C_Map.GetMapArtLayers and C_Map.GetMapArtLayerTextures) then return end
     local layers = C_Map.GetMapArtLayers(mapID)
     local layer = layers and layers[1]
-    if not (layer and layer.layerWidth > 0 and layer.layerHeight > 0 and layer.tileWidth > 0 and layer.tileHeight > 0) then return end
+    if not layer then return end
+    local width, height = tonumber(layer.layerWidth) or 0, tonumber(layer.layerHeight) or 0
+    local tileWidth, tileHeight = tonumber(layer.tileWidth) or 0, tonumber(layer.tileHeight) or 0
+    if not (width > 0 and height > 0 and tileWidth > 0 and tileHeight > 0) then return end
     local textures = C_Map.GetMapArtLayerTextures(mapID, 1)
-    local columns = math.ceil(layer.layerWidth / layer.tileWidth)
-    local rows = math.ceil(layer.layerHeight / layer.tileHeight)
+    local columns = math.ceil(width / tileWidth)
+    local rows = math.ceil(height / tileHeight)
     if not textures or #textures ~= rows * columns then return end
-    return { width = layer.layerWidth, height = layer.layerHeight, tileWidth = layer.tileWidth,
-        tileHeight = layer.tileHeight, columns = columns, textures = textures }
+    return { width = width, height = height, tileWidth = tileWidth,
+        tileHeight = tileHeight, columns = columns, textures = textures }
 end
 
 local function ReadTraits(constants, currencyID, earned)
@@ -186,34 +205,48 @@ local function ReadRewards(faction)
     return rewards
 end
 
-function Addon.Capture()
+-- Every capture bumps the revision; view caches (hover model) key on it so
+-- they are rebuilt only after data changed.
+Addon.revision = 0
+function Addon.Invalidate()
+    Addon.revision = Addon.revision + 1
+    Addon.hoverCache = nil
+end
+
+local function Ready()
     local constants = Constants and Constants.LegacyConsts
     local currentID = Addon.core.Characters:GetCurrentID()
     local mode = C_GameRules and C_GameRules.GetActiveGameMode and C_GameRules.GetActiveGameMode()
     if not (currentID and mode and constants and constants.LEGACY_POINTS_TRAIT_CURRENCY_ID
-        and constants.LEGACY_REWARD_TRACK_FACTION_ID and GetCategoryList and GetCategoryInfo
-        and GetCategoryNumAchievements and GetAchievementInfo and GetAchievementNumCriteria and GetAchievementCriteriaInfo
-        and C_Traits and C_Traits.GetTraitCurrencyForAchievement
+        and constants.LEGACY_REWARD_TRACK_FACTION_ID and C_Traits
         and C_MajorFactions and C_MajorFactions.GetCurrentRenownLevel) then return end
+    return constants, currentID, mode
+end
+
+local function ReadEarned(constants)
+    local ok, earned = pcall(C_MajorFactions.GetCurrentRenownLevel, constants.LEGACY_REWARD_TRACK_FACTION_ID)
+    return ok and type(earned) == "number" and earned or nil
+end
+
+-- Account layer: the challenge catalog with account completion, account
+-- points, reward track and the explorer region list. This is the expensive
+-- read (every achievement category and criterion). On success it also
+-- returns the logged-in character's explored flags from the same read.
+function Addon.CaptureAccount()
+    local constants, _, mode = Ready()
+    if not (constants and GetCategoryList and GetCategoryInfo and GetCategoryNumAchievements and GetAchievementInfo
+        and GetAchievementNumCriteria and GetAchievementCriteriaInfo and C_Traits.GetTraitCurrencyForAchievement) then return end
     local faction, currency = constants.LEGACY_REWARD_TRACK_FACTION_ID, constants.LEGACY_POINTS_TRAIT_CURRENCY_ID
-    local earned = C_MajorFactions.GetCurrentRenownLevel(faction)
-    if type(earned) ~= "number" then return end
+    local earned = ReadEarned(constants)
+    if not earned then return end
     local list, byID = ReadChallenges(currency)
     if #list == 0 then return end
-    local _, class = UnitClass("player")
-    local now = GetServerTime()
-    local row = { capturedAt = now, class = class, level = UnitLevel("player"), exploration = {} }
+    local observed
     local explorer = byID[62382]
     if explorer then
-        explorer.areas, explorer.regions = {}, {}
-        ReadExploration(explorer, byID, row.exploration, explorer)
+        explorer.areas, explorer.regions, observed = {}, {}, {}
+        ReadExploration(explorer, byID, observed, explorer)
     end
-    local character = Addon.db.characters[currentID] or {}
-    Addon.db.characters[currentID] = character
-    local traits = ReadTraits(constants, currency, earned)
-    if traits then traits.capturedAt = now end
-    row.traits = traits or (character[mode] and character[mode].traits)
-    character[mode] = row
     local earnedCount, totalPoints = 0, 0
     for _, challenge in ipairs(list) do
         if challenge.completed then earnedCount = earnedCount + 1 end
@@ -229,6 +262,80 @@ function Addon.Capture()
     Addon.account = { mode = mode, earned = earned, earnedCount = earnedCount,
         totalPoints = Maximum(false) or totalPoints, characterCap = Maximum(true),
         challenges = list, byID = byID, rewards = ReadRewards(faction) }
+    Addon.Invalidate()
+    return true, observed
+end
+
+-- Character-layer exploration: re-reads only the explorer regions already in
+-- the account catalog. nil when the achievement API is not usable.
+local function ObserveExploration()
+    local explorer = Addon.account and Addon.account.byID[62382]
+    if not (explorer and explorer.regions and GetAchievementNumCriteria and GetAchievementCriteriaInfo) then return end
+    local ok, observed = pcall(function()
+        local result = {}
+        for _, region in ipairs(explorer.regions) do result[region.id] = ObserveRegion(region) end
+        return result
+    end)
+    return ok and observed or nil
+end
+
+-- Character layer: class, level, committed traits and explored places of the
+-- logged-in character. Cheap; used for level/trait events and at logout.
+-- Never replaces stored data with an empty read: a missing level, trait or
+-- region reading keeps the previous value, and regions that were not read
+-- (new client regions, achievement API unavailable at logout) stay as they
+-- were. `observed` is the exploration already read by CaptureAccount.
+function Addon.CaptureCharacter(observed)
+    local constants, currentID, mode = Ready()
+    if not constants then return end
+    local character = Addon.db.characters[currentID] or {}
+    local previous = character[mode]
+    local _, class = UnitClass("player")
+    local level = UnitLevel("player")
+    if type(level) ~= "number" or level <= 0 then level = previous and previous.level end
+    class = class or (previous and previous.class)
+    if not (class and level) then return end
+    local now = GetServerTime()
+    local row = { capturedAt = now, class = class, level = level, exploration = {} }
+    for regionID, areas in pairs(previous and previous.exploration or {}) do row.exploration[regionID] = areas end
+    for regionID, areas in pairs(observed or ObserveExploration() or {}) do
+        -- A discovered place stays discovered: a degraded read (false where
+        -- the stored reading is true) never takes a place away.
+        local merged, old = {}, row.exploration[regionID] or {}
+        for areaID, done in pairs(areas) do merged[areaID] = done or old[areaID] == true end
+        for areaID, done in pairs(old) do if merged[areaID] == nil then merged[areaID] = done end end
+        row.exploration[regionID] = merged
+    end
+    local earned, traits = ReadEarned(constants), nil
+    -- Account renown never drops. A lower read than this session's account
+    -- or the stored snapshot (data not loaded, e.g. during logout) is treated
+    -- as no read, so it cannot turn real traits into a "locked" snapshot.
+    local floor = Addon.account and Addon.account.earned or 0
+    local old = previous and previous.traits
+    if old and old.accountEarned then floor = math.max(floor, old.accountEarned) end
+    if old and not old.locked then floor = math.max(floor, 1) end
+    if earned and earned < floor then earned = nil end
+    if earned then
+        local ok, result = pcall(ReadTraits, constants, constants.LEGACY_POINTS_TRAIT_CURRENCY_ID, earned)
+        traits = ok and result or nil
+    end
+    if traits then
+        -- Account points at capture time: an offline snapshot taken before
+        -- the account earned more points is shown as possibly out of date.
+        traits.capturedAt, traits.accountEarned = now, earned
+    end
+    row.traits = traits or (previous and previous.traits)
+    Addon.db.characters[currentID] = character
+    character[mode] = row
+    Addon.Invalidate()
+    return true
+end
+
+-- Full capture: account layer, then the character layer from the same read.
+function Addon.Capture()
+    local ok, observed = Addon.CaptureAccount()
+    if not ok then return end
+    Addon.CaptureCharacter(observed)
     return true
 end
 
@@ -237,23 +344,49 @@ function Addon.CharacterSnapshot(id)
     return Addon.account and character and character[Addon.account.mode]
 end
 
+-- Stored traits that the account has outgrown: taken while Legacy was still
+-- locked (schema-1 `locked` snapshots) or before the account earned more
+-- points. Shown as "may be out of date" until that character logs in again.
+function Addon.TraitsStale(traits, account)
+    if not (traits and account and account.earned > 0) then return false end
+    if traits.locked then return true end
+    return traits.accountEarned ~= nil and traits.accountEarned < account.earned
+end
+
+-- Places that the character's snapshot has no reading for (regions added to
+-- the client after that character's last capture) are not counted as
+-- explored or listed as missing; they are counted in `unknown` so the
+-- remaining number can say "含 n 处未采集". Only a list without any reading
+-- is unscanned.
 local function ExplorationProgress(snapshot, areas, detail)
-    local done, missing = 0, detail and {} or nil
+    local done, unknown, missing = 0, 0, detail and {} or nil
     for _, area in ipairs(areas) do
         local region = snapshot.exploration[area.region]
         local explored = region and region[area.id]
-        if explored == nil then return end
-        if explored then done = done + 1
+        if explored == nil then unknown = unknown + 1
+        elseif explored then done = done + 1
         elseif missing then missing[#missing + 1] = area end
     end
-    return done, #areas, missing, snapshot.capturedAt
+    if unknown == #areas then return end
+    return done, #areas, missing, snapshot.capturedAt, nil, unknown
+end
+
+-- Core profession profile of one character. Inside a page refresh the
+-- (deep-copied) profile is read once per character and reused.
+local function ProfessionData(characterID)
+    local render = Addon.View and Addon.View.render
+    local cached = render and render.skills[characterID]
+    if cached ~= nil then return cached or nil end
+    local profile = Addon.core.DataDomains:Get(characterID, "professions")
+    local data = profile and profile.state == "known" and profile.data or false
+    if render then render.skills[characterID] = data end
+    return data or nil
 end
 
 -- A character's own skill on a profession challenge ladder, from the Core
 -- profession profile. Returns skill, state ("known"/"unlearned"/"unscanned"), observedAt.
 function Addon.CharacterSkill(characterID, skillLine)
-    local profile = Addon.core.DataDomains:Get(characterID, "professions")
-    local data = profile and profile.state == "known" and profile.data
+    local data = ProfessionData(characterID)
     if not data or not data.skillLineIDsAuthoritative then return nil, "unscanned" end
     for _, profession in pairs(data.primaryProfessions) do
         if profession.id == skillLine or profession.id == parentProfession[skillLine] then
@@ -264,6 +397,16 @@ function Addon.CharacterSkill(characterID, skillLine)
 end
 
 function Addon.CharacterProgress(challenge, characterID, region)
+    -- Professions come from the Core profile, not the Legacy snapshot, so
+    -- 全部 and 专业 agree for characters without a Legacy capture yet.
+    if challenge.group == "profession" and not classByAchievement[challenge.id] then
+        local criterion = challenge.criteria[1]
+        if not criterion or criterion.kind ~= 7 then return end
+        local skill, state, observedAt = Addon.CharacterSkill(characterID, criterion.asset)
+        if state == "known" then return math.min(skill, criterion.goal), criterion.goal, nil, observedAt end
+        if state == "unlearned" then return nil, nil, nil, observedAt, "unlearned" end
+        return
+    end
     local snapshot = Addon.CharacterSnapshot(characterID)
     if not snapshot then return nil end
     local classRule = classByAchievement[challenge.id]
@@ -271,12 +414,6 @@ function Addon.CharacterProgress(challenge, characterID, region)
         if snapshot.class == classRule.class then
             return math.min(snapshot.level, classRule.goal), classRule.goal, nil, snapshot.capturedAt
         end
-    elseif challenge.group == "profession" then
-        local criterion = challenge.criteria[1]
-        if not criterion or criterion.kind ~= 7 then return end
-        local skill, state, observedAt = Addon.CharacterSkill(characterID, criterion.asset)
-        if state == "known" then return math.min(skill, criterion.goal), criterion.goal, nil, observedAt end
-        if state == "unlearned" then return nil, nil, nil, observedAt, "unlearned" end
     elseif region then
         return ExplorationProgress(snapshot, region.areas, true)
     elseif challenge.areas and #challenge.areas > 0 then

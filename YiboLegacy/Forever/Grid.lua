@@ -7,10 +7,11 @@ Addon.Grid = Grid
 local function T(...) return Addon.Text(...) end
 
 local stateColors = {
-    earned = "accent", done = "accent", conditionDone = "accent", explored = "accent", reached = "accent",
-    collected = "accent", current = "accent", pending = "text", progress = "text", unexplored = "text",
+    earned = "accent", done = "accent", conditionDone = "accent", reached = "accent",
+    collected = "accent", current = "accent", pending = "text", progress = "text",
     text = "text", claimAt = "warning", conditionOpen = "muted", unscanned = "muted", na = "muted",
-    noCharacter = "muted", notOpen = "muted", unconfirmed = "muted", unlearned = "muted", locked = "muted",
+    noCharacter = "muted", unconfirmed = "muted", unlearned = "muted", locked = "muted",
+    stale = "muted", staleLocked = "muted",
 }
 
 function Grid.Color(state)
@@ -47,12 +48,6 @@ end
 Grid.ICON = 18
 function Grid.IconWidth(row)
     return (row.classIcon or row.icon) and Grid.ICON + Addon.core.UITheme.Table.iconTextGap + 2 or 0
-end
-
--- Class icons in character headers come from Core (`character-header-icon:1`,
--- required at startup).
-function Grid.HeaderIcons()
-    return true
 end
 
 function Grid.Create(parent)
@@ -315,7 +310,8 @@ local function Columns(grid, model, context, width, options)
             end
         end
         minimum = math.ceil(math.min(minimum + insets, options.cellMax or 200))
-        local preferred = math.max(minimum, theme:GetCharacterMatrixColumnWidth(context, characters, { classIcon = Grid.HeaderIcons() }))
+        -- Class icons in character headers come from Core (`character-header-icon:1`, required at startup).
+        local preferred = math.max(minimum, theme:GetCharacterMatrixColumnWidth(context, characters, { classIcon = true }))
         characterWidth = view:FitRepeatedColumnWidth(width, labelMinimum + fixedTotal, #characters, preferred, minimum)
         characters, info = view:GetColumnPage(Addon.pageID, options.pageKey, characters, width, labelMinimum + fixedTotal, characterWidth)
     end
@@ -447,7 +443,7 @@ function Grid.Render(grid, model, options)
         cells = cells + 1
         local header = HeaderCell(grid, cells)
         header:ClearAllPoints(); header:SetPoint("TOPLEFT", grid.header, "TOPLEFT", x, 0); header:SetWidth(layout.characterWidth)
-        theme:SetCharacterHeader(header, character, context, { nameMode = "short", classIcon = Grid.HeaderIcons() })
+        theme:SetCharacterHeader(header, character, context, { nameMode = "short", classIcon = true })
         if character.id == currentID then currentX, currentHeader = x, header end
         x = x + layout.characterWidth
     end
@@ -520,7 +516,7 @@ function Grid.PaintRow(row, data, layout, model, options, index, characterX)
         -- Category bands carry their native category icon before the title.
         if data.kind == "band" and Grid.SetIcon(row.icon, data.icon) then
             row.icon:ClearAllPoints(); row.icon:SetPoint("LEFT", left, 0)
-            row.icon:SetDesaturated(data.muted == true)
+            row.icon:SetDesaturated(false)
             left = left + Grid.ICON + theme.Table.iconTextGap + 2
         end
         row.text:ClearAllPoints()
@@ -529,9 +525,8 @@ function Grid.PaintRow(row, data, layout, model, options, index, characterX)
         row.text:SetHeight(height)
         theme:ApplyTextStyle(row.text, (data.kind == "subband" or more) and theme.Font.assist or theme.Font.body)
         row.text:SetText(data.text or "")
-        local color = data.kind == "notice" and colors.warning
-            or (more and colors.accent)
-            or ((data.muted or data.kind == "subband") and colors.muted or colors.text)
+        local color = (more and colors.accent)
+            or (data.kind == "subband" and colors.muted or colors.text)
         Paint(row.text, color)
         row.text:Show()
         if linked then

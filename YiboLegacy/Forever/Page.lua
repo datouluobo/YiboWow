@@ -13,6 +13,42 @@ local TABS = { "challenges", "points", "rewards" }
 local function Notify()
     Addon.core.AccountView:NotifyPageChanged(pageID)
 end
+Addon.NotifyPage = Notify
+
+-- Reward item names / quality arrive asynchronously. Panels.ItemInfo records
+-- the items it could not read yet; GET_ITEM_INFO_RECEIVED for one of them
+-- schedules a single repaint (several items arriving together merge into it).
+local ITEM_REPAINT_DELAY = 0.5
+function Addon.WatchItemInfo()
+    local watcher = Addon.itemWatcher
+    if not watcher then
+        watcher = CreateFrame("Frame")
+        Addon.itemWatcher = watcher
+        watcher:SetScript("OnEvent", function(self, _, itemID)
+            local pending = Addon.Panels.pendingItems
+            if not (pending and pending[itemID]) then return end
+            pending[itemID] = nil
+            if next(pending) == nil then self:UnregisterEvent("GET_ITEM_INFO_RECEIVED") end
+            if self.repaintQueued then return end
+            self.repaintQueued = true
+            local function Repaint()
+                self.repaintQueued = nil
+                Notify()
+            end
+            if C_Timer and C_Timer.After then C_Timer.After(ITEM_REPAINT_DELAY, Repaint) else Repaint() end
+        end)
+    end
+    watcher:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+end
+
+-- 仅看当前角色 applies to the pages that compare characters side by side:
+-- 挑战·全部 / 专业 / 冒险 and 配点. Elsewhere it is ignored and not shown.
+local SCOPED_SUBS = { all = true, profession = true, adventure = true }
+local function ScopeApplies(page)
+    if page.tab == "points" then return true end
+    return page.tab == "challenges" and SCOPED_SUBS[page.sub] == true
+end
+Addon.ScopeApplies = ScopeApplies
 
 local function OpenNative(id)
     if type(ShowLegacyChallenge) == "function" then ShowLegacyChallenge(id, false)
@@ -65,7 +101,9 @@ local function CreateMain(page)
     page.refresh = theme:CreateButton(main, 72, T("refresh"), "secondary")
     page.refresh:SetWidth(math.max(60, theme:MeasureText(theme.Font.body, T("refresh")) + theme.Space.md * 2))
     page.refresh:SetScript("OnClick", function()
-        Addon.Capture()
+        -- A failed read keeps the previous data and says so on the header
+        -- line until the next successful capture.
+        Addon.refreshFailed = not Addon.Capture() or nil
         Notify()
     end)
     page.summary = theme:CreateText(main, theme.Font.body, theme.Colors.text)
@@ -118,14 +156,13 @@ local function CreatePreview(page)
 end
 
 local function CreatePage(page)
-    page.tab, page.sub, page.needsCapture = "challenges", "all", true
-    page:HookScript("OnHide", function() page.needsCapture = true end)
+    page.tab, page.sub = "challenges", "all"
     CreateMain(page)
     CreatePreview(page)
 end
 
 local function ContentCharacters(page, characters)
-    if not page.onlyCurrent then return characters end
+    if not (page.onlyCurrent and ScopeApplies(page)) then return characters end
     local currentID, result = Addon.core.Characters:GetCurrentID(), {}
     for _, character in ipairs(characters) do
         if character.id == currentID then result[#result + 1] = character end
@@ -137,6 +174,8 @@ end
 local function LayoutHeader(page, account, x, y, width)
     local theme = Addon.core.UITheme
     local tabsWidth = 0
+    -- `buttons` (indexed by tab ID) is part of the documented return value of
+    -- Core `CreateBusinessTabs` (API v6 增量接入指南), not a private field.
     for _, key in ipairs(TABS) do tabsWidth = tabsWidth + page.tabs.buttons[key]:GetWidth() end
     page.tabs:ClearAllPoints(); page.tabs:SetPoint("TOPLEFT", page.main, "TOPLEFT", x, -y)
     page.tabs:SetSize(tabsWidth, theme.Size.action)
@@ -147,10 +186,14 @@ local function LayoutHeader(page, account, x, y, width)
     local gap = theme.Space.sm
     local room = width - tabsWidth - refreshWidth - gap * 2
     -- Full sentence when it fits beside the tabs; otherwise the short form
-    -- ("1/65 点 · 下一奖励 14"); only then its own line.
+    -- ("1/65 点 · 下一奖励 14"); only then its own line. A failed 刷新 keeps
+    -- the previous data and puts the notice in front of the summary.
+    local failed = Addon.refreshFailed and account
+    if failed then summary = T("refreshFailed", summary) end
     local inline = theme:MeasureText(theme.Font.body, summary) <= room
     if not inline and account then
         local short = Addon.View.Summary(account, true)
+        if failed then short = T("refreshFailed", short) end
         if theme:MeasureText(theme.Font.body, short) <= room then summary, inline = short, true end
     end
     page.summaryText = summary
@@ -241,8 +284,7 @@ local function RefreshMain(page, context)
         y = y + choiceHeight + theme.Space.xs
         local state = { showAll = page.showAll, query = Addon.View.Query(page.search:GetText()), expanded = page.expanded }
         local model = Addon.View.builders[page.sub](account, characters, state)
-        local compares = #(model.characters or {}) > 0 or page.onlyCurrent
-        y = LayoutToolbar(page, x, y, width, true, compares)
+        y = LayoutToolbar(page, x, y, width, true, ScopeApplies(page))
         RenderGrid(page, model, context, x, y, width, bottom,
             { pageKey = "challenges-" .. page.sub, canOpen = account.earned > 0 })
     elseif page.tab == "points" then
@@ -282,7 +324,7 @@ local function RefreshPreview(page, context)
         hover.track:Hide(); hover.grid:Hide()
         return
     end
-    local summary, model = Addon.Panels.HoverModel(account, context.characters)
+    local summary, model = Addon.HoverModels(context.characters)
     page.hoverModel = summary
     hover.title:SetText(summary.title)
     hover.track:ClearAllPoints(); hover.track:SetPoint("TOPLEFT", theme.Space.xs, -layout.trackTop)
@@ -298,15 +340,31 @@ local function RefreshPreview(page, context)
         height = math.max(1, math.min(layout.gridHeight, room)), labelMax = 150, cellMax = 260 })
 end
 
+-- Hover model shared by GetHoverMetrics and RefreshPreview. Keyed on the
+-- capture revision, the language and the admitted character IDs; any capture
+-- invalidates it (Addon.Invalidate).
+function Addon.HoverModels(characters)
+    local account = Addon.account
+    if not account then return end
+    local ids = {}
+    for index, character in ipairs(characters) do ids[index] = tostring(character.id) end
+    local key = table.concat(ids, "\001") .. "\002" .. tostring(T("title"))
+    local cache = Addon.hoverCache
+    if cache and cache.revision == Addon.revision and cache.key == key then return cache.summary, cache.model end
+    local summary, model = Addon.View.Render(account, Addon.Panels.HoverModel, account, characters)
+    Addon.hoverCache = { revision = Addon.revision, key = key, summary = summary, model = model }
+    return summary, model
+end
+
+-- Data comes from the capture events in Bootstrap.lua (login, level, traits,
+-- achievements, logout) and the 刷新 button; a page refresh captures only
+-- when nothing has been read yet this session.
 local function RefreshPage(page, context)
-    if not context.preview and (page.needsCapture or page.wasPreview or not Addon.account) then
-        Addon.Capture()
-        page.needsCapture = nil
-    end
-    page.wasPreview = context.preview
+    if not Addon.account then Addon.Capture() end
     page.main:SetShown(not context.preview)
     page.hover:SetShown(context.preview == true)
-    if context.preview then RefreshPreview(page, context) else RefreshMain(page, context) end
+    if context.preview then RefreshPreview(page, context)
+    else Addon.View.Render(Addon.account, RefreshMain, page, context) end
 end
 
 function Addon.RegisterPage(name)
@@ -336,7 +394,7 @@ function Addon.RegisterPage(name)
         GetHoverMetrics = function(context)
             local natural
             if Addon.account then
-                local _, model = Addon.Panels.HoverModel(Addon.account, context.characters)
+                local _, model = Addon.HoverModels(context.characters)
                 natural = Addon.Panels.HoverNaturalWidth(model)
             end
             return Addon.Panels.HoverMetrics(#context.characters, natural)

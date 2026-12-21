@@ -4,6 +4,27 @@ addon: YiboLegacy
 releases:
   # 基线（2026-12-19 建立）：记录建立时各目标的当前版本，不含说明条目，游戏内不显示。
   # 以后每次升版本号，在最前面加一条新版本记录（规范：Docs/玩家更新说明规范.md §7）。
+  - date: 2026-12-21
+    versions:
+      Forever: 0.3.0
+    improved:
+      - zh: 升级、配点、获得挑战点后自动更新，退出游戏时保存当前角色进度。
+        en: Updates after level-ups, trait changes and earned points, and saves your character on logout.
+      - zh: 其他角色的配点比账号数据旧时，会淡色提示「可能已过期」。
+        en: Other characters' traits show a faint "may be out of date" note when the account has moved on.
+      - zh: 刷新失败时，页面顶部会提示并保留上次数据。
+        en: If Refresh fails, the page says so and keeps the last data.
+    fixed:
+      - zh: 修复解锁传承后，旧角色配点仍显示「未解锁」。
+        en: Fixed older characters still showing "Locked" for traits after Legacy was unlocked.
+      - zh: 修复新增地区让离线角色的探索整格变成「未采集」。
+        en: Fixed new regions turning offline characters' exploration into "Not scanned".
+      - zh: 修复专业进度在「全部」和「专业」页显示不一致。
+        en: Fixed profession progress differing between the All and Professions pages.
+      - zh: 修复勾选「仅看当前角色」后，「职业」等页面少算其他角色。
+        en: Fixed "Current character only" leaving other characters out of Class and similar pages.
+      - zh: 修复奖励卡片首次打开时缺少品质颜色。
+        en: Fixed reward cards missing their quality color on first open.
   - date: 2026-12-12
     versions:
       Forever: 0.2.0

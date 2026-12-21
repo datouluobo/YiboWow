@@ -1,5 +1,5 @@
 local name, Addon = ...
-Addon.VERSION = "0.2.0"
+Addon.VERSION = "0.3.0"
 -- API15 for `adaptive-choice:1` (challenge categories: tabs or dropdown).
 -- `character-header-icon:1` marks Core 0.8.0, which also registers newly
 -- created Forever characters when GetRealmName() returns "" (build 71139).
@@ -20,11 +20,23 @@ local capabilities = {
     ["account-surface-budget"] = 2, ["adaptive-choice"] = 1, ["character-header-icon"] = 1,
     ["character-display-name"] = 1,
 }
-local viewMethods = { "RegisterPage", "NotifyPageChanged", "Toggle", "GetScrollSurfaceWidth",
-    "FitRepeatedColumnWidth", "GetColumnPage", "UpdateColumnPager" }
-local themeMethods = { "CreateBusinessTabs", "CreateAdaptiveChoice", "CreateInput", "CreateCheckbox", "CreateMatrixHeader",
-    "SetMatrixHeader", "SetCharacterHeader", "UpdateCurrentCharacterColumnOutline",
-    "ApplyDataColumnTints", "BindTooltip", "ClearTooltip" }
+-- Every Core method the Forever files call, by Core module. Startup refuses
+-- an incomplete Core before any save write instead of failing mid-render.
+local requiredMethods = {
+    AccountView = { "RegisterPage", "NotifyPageChanged", "Toggle", "GetScrollSurfaceWidth",
+        "FitRepeatedColumnWidth", "GetColumnPage", "UpdateColumnPager" },
+    UITheme = { "CreateBusinessTabs", "CreateAdaptiveChoice", "CreateInput", "CreateCheckbox", "CreateButton",
+        "CreateText", "CreateScrollFrame", "CreateMatrixHeader", "SetMatrixHeader", "SetCharacterHeader",
+        "GetCharacterHeaderHeight", "GetCharacterMatrixColumnWidth", "GetCharacterNameColor", "GetDataRowColor",
+        "CreateCurrentCharacterOutline", "UpdateCurrentCharacterColumnOutline", "ApplyDataColumnTints",
+        "ApplyPixelBackdrop", "ApplyPixelRule", "ApplyTextStyle", "MeasureText", "BindTooltip", "ClearTooltip" },
+    Characters = { "GetCurrentID", "DisplayName" },
+    DataDomains = { "Get" },
+    CharacterCleanup = { "RegisterOwner" },
+    Entry = { "RegisterBusinessEntry" },
+    Events = { "Register" },
+    Locale = { "Register", "Get" },
+}
 
 local function HasMethods(object, names)
     if type(object) ~= "table" then return false end
@@ -36,11 +48,15 @@ end
 
 local function CheckCore(core)
     if not (core and core.IsInitialized and core:IsInitialized() and core.CheckAPIVersion
-        and core:CheckAPIVersion(Addon.REQUIRED_CORE_API) and core.HasCapability) then return false end
+        and core:CheckAPIVersion(Addon.REQUIRED_CORE_API) and core.HasCapability
+        and type(core.RegisterAddon) == "function") then return false end
     for capability, version in pairs(capabilities) do
         if not core:HasCapability(capability, version) then return false end
     end
-    return HasMethods(core.UITheme, themeMethods) and HasMethods(core.AccountView, viewMethods)
+    for module, methods in pairs(requiredMethods) do
+        if not HasMethods(core[module], methods) then return false end
+    end
+    return true
 end
 
 local function Initialize()
@@ -71,11 +87,82 @@ local function Initialize()
     if not registered then return nil, err end
     _G.YiboLegacyForeverDB = store
     core.Events:Register("DATA_DOMAIN_UPDATED", Addon, function(_, payload)
-        if payload.domainID == "professions" then core.AccountView:NotifyPageChanged(Addon.pageID) end
+        if payload.domainID == "professions" then
+            Addon.Invalidate()
+            core.AccountView:NotifyPageChanged(Addon.pageID)
+        end
     end)
     SLASH_YIBOLEGACY1 = "/ylc"
     SlashCmdList.YIBOLEGACY = function() core.AccountView:Toggle(Addon.pageID) end
     return true
+end
+
+-- Event-driven capture. Account events (achievement earned, criteria
+-- changes) need the full catalog read; level and trait changes only the
+-- character layer. Events are merged: the first one schedules a run DELAY
+-- seconds later, later ones push it back (CRITERIA_UPDATE fires 6-27 times
+-- at login), and MAX_WAIT bounds the postponement. One run serves every
+-- event of the burst. In combat the run waits for PLAYER_REGEN_ENABLED.
+local Capture = { DELAY = 1.5, MAX_WAIT = 6, RETRY = { 2, 5, 10 } }
+Addon.CaptureQueue = Capture
+local accountEvents = { ACHIEVEMENT_EARNED = true, CRITERIA_UPDATE = true, PLAYER_ENTERING_WORLD = true }
+local characterEvents = { PLAYER_LEVEL_UP = true, TRAIT_CONFIG_UPDATED = true }
+
+local function Now() return GetTime and GetTime() or 0 end
+local function After(delay, callback)
+    if C_Timer and C_Timer.After then C_Timer.After(delay, callback) else callback() end
+end
+
+function Capture.Run()
+    Capture.timer = nil
+    local scope = Capture.scope
+    if not scope then return end
+    if InCombatLockdown and InCombatLockdown() then
+        Capture.combat = true
+        Addon.startup:RegisterEvent("PLAYER_REGEN_ENABLED")
+        return
+    end
+    Capture.scope, Capture.firstAt, Capture.dueAt = nil, nil, nil
+    local ok
+    if scope == "account" or not Addon.account then ok = Addon.Capture() else ok = Addon.CaptureCharacter() end
+    if ok then
+        Capture.retries = 0
+        Addon.refreshFailed = nil
+        Addon.core.AccountView:NotifyPageChanged(Addon.pageID)
+    elseif (Capture.retries or 0) < #Capture.RETRY then
+        -- Achievement data is often not ready on the first read: back off
+        -- and try again a few times, keeping whatever was stored.
+        Capture.retries = (Capture.retries or 0) + 1
+        Capture.Request(scope, Capture.RETRY[Capture.retries], true)
+    end
+end
+
+local function Tick()
+    local now = Now()
+    if Capture.dueAt and now < Capture.dueAt and now - Capture.firstAt < Capture.MAX_WAIT then
+        Capture.timer = true
+        After(math.min(Capture.dueAt, Capture.firstAt + Capture.MAX_WAIT) - now, Tick)
+        return
+    end
+    Capture.Run()
+end
+
+function Capture.Request(scope, delay, retry)
+    if not retry then Capture.retries = 0 end
+    if Capture.scope ~= "account" then Capture.scope = scope end
+    local now = Now()
+    Capture.firstAt = Capture.firstAt or now
+    Capture.dueAt = now + (delay or Capture.DELAY)
+    if Capture.timer or Capture.combat then return end
+    Capture.timer = true
+    After(delay or Capture.DELAY, Tick)
+end
+
+-- Logout: character layer only, synchronously. Reads that are unavailable
+-- while the client tears down keep the stored values (CaptureCharacter never
+-- writes an empty read), and nothing here may raise.
+local function CaptureAtLogout()
+    if Addon.db then pcall(Addon.CaptureCharacter) end
 end
 
 if Addon.startup then return end
@@ -87,12 +174,23 @@ frame:SetScript("OnEvent", function(self, event)
         self:UnregisterEvent(event)
         local ok, err = Initialize()
         if ok then
-            self:RegisterEvent("PLAYER_ENTERING_WORLD")
+            for _, name in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_LEVEL_UP", "TRAIT_CONFIG_UPDATED",
+                "ACHIEVEMENT_EARNED", "CRITERIA_UPDATE", "PLAYER_LOGOUT" }) do
+                self:RegisterEvent(name)
+            end
         elseif err and DEFAULT_CHAT_FRAME then
             DEFAULT_CHAT_FRAME:AddMessage(Addon.Text("startFailed", tostring(err)))
         end
-    elseif Addon.Capture() then
+    elseif event == "PLAYER_LOGOUT" then
+        CaptureAtLogout()
+    elseif event == "PLAYER_REGEN_ENABLED" then
         self:UnregisterEvent(event)
-        Addon.core.AccountView:NotifyPageChanged(Addon.pageID)
+        Capture.combat = nil
+        Capture.Run()
+    else
+        -- Only the first entering-world of the session needs a capture;
+        -- zoning and instance changes do not change Legacy data.
+        if event == "PLAYER_ENTERING_WORLD" then self:UnregisterEvent(event) end
+        Capture.Request(accountEvents[event] and "account" or (characterEvents[event] and "character") or "account")
     end
 end)
