@@ -1,7 +1,7 @@
 -- Core settings page 页面与入口 (settings-workbench:2): one switch table,
---   页面 | 显示 | 小地图 | Broker | 内置条
+--   页面 | 显示 | 小地图 | Broker | Yibo 图标栏
 -- for Core and every business page.  Fields and hover live on 字段与悬停;
--- the bar's appearance and order live on 信息条.  Column widths are measured
+-- the bar's appearance and order live on Yibo 图标栏.  Column widths are measured
 -- from the header and title text, never a percentage of the pane.
 local Core = _G.YiboCore
 local AccountView = Core.AccountView

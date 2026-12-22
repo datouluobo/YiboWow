@@ -626,7 +626,7 @@ Core.Locale:Register("YiboCore", "en", {
     ["ENTRY.INVALID_PAUSE_ICON"] = "An entry's pause icon requires a valid pause state callback and texture path.",
     ["ENTRY.CHANNEL_MINIMAP"] = "Minimap",
     ["ENTRY.CHANNEL_BROKER"] = "External Broker",
-    ["ENTRY.CHANNEL_BUILTINBAR"] = "Built-in bar",
+    ["ENTRY.CHANNEL_BUILTINBAR"] = "Yibo Icon Bar",
     ["ENTRY.CHANNELS"] = "Entry channels",
     ["ENTRY.HOVER_OPTIONS"] = "Hover options",
     ["FRIENDS.SHOW_PRESENCE"] = "Show friends’ current game information",
@@ -639,14 +639,14 @@ Core.Locale:Register("YiboCore", "en", {
     ["FRIENDS.PRESENCE_NORMAL_ZHCN"] = "普通",
     ["FRIENDS.PRESENCE_COVERED"] = "Another addon draws its own friends list over Blizzard's (for example EllesmereUI's Custom Friends List), so this information is not visible there. Turn that list off to see it.",
     ["ENTRY.HOVER_MAIN"] = "Show hover previews while the main window is open",
-    ["ENTRY.BAR_TITLE"] = "Built-in entry bar",
-    ["ENTRY.BAR_ENABLED"] = "Enable built-in entry bar",
+    ["ENTRY.BAR_TITLE"] = "Yibo Icon Bar",
+    ["ENTRY.BAR_ENABLED"] = "Enable Yibo Icon Bar",
     ["ENTRY.BAR_COUNT"] = "Selected available entries: %d",
-    ["ENTRY.BAR_DISABLED_HINT"] = "Enable the built-in bar to adjust its controls. Saved selections are retained.",
-    ["ENTRY.BAR_EMPTY"] = "Select bar buttons in Display & entries.",
+    ["ENTRY.BAR_DISABLED_HINT"] = "Enable the Yibo Icon Bar to adjust its controls. Saved selections are retained.",
+    ["ENTRY.BAR_EMPTY"] = "Select Yibo Icon Bar buttons in Pages & entries.",
     ["ENTRY.BAR_LOCKED"] = "Lock position",
     ["ENTRY.BAR_NAMES"] = "Show entry names",
-    ["ENTRY.BAR_RESET"] = "Reset bar position",
+    ["ENTRY.BAR_RESET"] = "Reset Yibo Icon Bar position",
     ["ENTRY.BAR_SIZE"] = "Icon size",
     ["ENTRY.BAR_SPACING"] = "Icon spacing",
     ["ENTRY.BROKER_LIMIT"] = "Hide external icons in their display addon.",
@@ -655,8 +655,8 @@ Core.Locale:Register("YiboCore", "en", {
 Core.Locale:Register("YiboCore", "en", {
     ["ENTRY.TAB_GENERAL"] = "General",
     ["ENTRY.TAB_ENTRIES"] = "Pages & entries",
-    ["ENTRY.TAB_BAR"] = "Entry bar",
-    ["ENTRY.BAR_STATUS"] = "%d available buttons selected. Choose Built-in bar in Display & entries.",
+    ["ENTRY.TAB_BAR"] = "Yibo Icon Bar",
+    ["ENTRY.BAR_STATUS"] = "%d available buttons selected. Choose Yibo Icon Bar in Pages & entries.",
     ["ENTRY.BAR_APPEARANCE"] = "Appearance & position",
     ["ENTRY.BAR_BORDER"] = "Show border",
     ["ENTRY.BAR_BACKGROUND"] = "Background",
@@ -672,7 +672,7 @@ Core.Locale:Register("YiboCore", "en", {
     ["ENTRY.ORDER_NEXT"] = "Move later",
     ["ENTRY.ORDER_RESET"] = "Reset button order",
     ["ENTRY.BAR_ORDER_HINT"] = "Drag bar icons to reorder.",
-    ["ENTRY.ENTRIES_HINT"] = "Choose each entry channel independently. Enable and style the built-in bar in Entry bar.",
+    ["ENTRY.ENTRIES_HINT"] = "Choose each channel independently. Open Yibo Icon Bar to enable it and adjust its appearance.",
     ["ENTRY.PAGE_NUMBER"] = "Page %d of %d",
     ["ENTRY.PLUGIN_PAGES"] = "Addon list",
 })
@@ -690,14 +690,14 @@ Core.Locale:Register("YiboCore", "en", {
 })
 
 Core.Locale:Register("YiboCore", "en", {
-    ["ENTRY.BAR_PAGE_HINT"] = "Manage the built-in bar appearance, position and button order.",
+    ["ENTRY.BAR_PAGE_HINT"] = "Manage the Yibo Icon Bar appearance, position and button order.",
 })
 
 Core.Locale:Register("YiboCore", "en", {
     ["ENTRY.HEADER_PAGE"] = "Page",
     ["ENTRY.HEADER_SHOW"] = "Show",
     ["ENTRY.HEADER_BROKER"] = "Broker",
-    ["ENTRY.HEADER_BAR"] = "Bar",
+    ["ENTRY.HEADER_BAR"] = "Yibo Icon Bar",
     ["ENTRY.HEADER_LAYOUT"] = "Layout",
     ["ENTRY.ADDON_COUNT"] = "%d business addons registered",
     ["CORE.BUILDS_CURRENT_EQUIPMENT"] = "Current character worn equipment snapshot.",

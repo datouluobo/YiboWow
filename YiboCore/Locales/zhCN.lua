@@ -626,7 +626,7 @@ Core.Locale:Register("YiboCore", "zh", {
     ["ENTRY.INVALID_PAUSE_ICON"] = "入口暂停图标需要有效的暂停状态回调和贴图路径。",
     ["ENTRY.CHANNEL_MINIMAP"] = "小地图",
     ["ENTRY.CHANNEL_BROKER"] = "外部 Broker",
-    ["ENTRY.CHANNEL_BUILTINBAR"] = "内置条",
+    ["ENTRY.CHANNEL_BUILTINBAR"] = "Yibo 图标栏",
     ["ENTRY.CHANNELS"] = "入口展示",
     ["ENTRY.HOVER_OPTIONS"] = "通用悬停选项",
     ["FRIENDS.SHOW_PRESENCE"] = "显示好友当前所在信息",
@@ -639,14 +639,14 @@ Core.Locale:Register("YiboCore", "zh", {
     ["FRIENDS.PRESENCE_NORMAL_ZHCN"] = "普通",
     ["FRIENDS.PRESENCE_COVERED"] = "另一个插件正用自己的好友列表盖住暴雪好友列表（如 EllesmereUI 的“自定义好友列表”），这一项在那里看不到。关掉那个列表后即可显示。",
     ["ENTRY.HOVER_MAIN"] = "主窗口打开时仍显示悬停",
-    ["ENTRY.BAR_TITLE"] = "内置信息条",
-    ["ENTRY.BAR_ENABLED"] = "启用内置信息条",
+    ["ENTRY.BAR_TITLE"] = "Yibo 图标栏",
+    ["ENTRY.BAR_ENABLED"] = "启用 Yibo 图标栏",
     ["ENTRY.BAR_COUNT"] = "已选择且可用的入口：%d",
-    ["ENTRY.BAR_DISABLED_HINT"] = "启用内置信息条后可调整；已有勾选会保留。",
-    ["ENTRY.BAR_EMPTY"] = "请在“显示与入口”中选择内置条按钮。",
+    ["ENTRY.BAR_DISABLED_HINT"] = "启用 Yibo 图标栏后可调整；已有勾选会保留。",
+    ["ENTRY.BAR_EMPTY"] = "请在“页面与入口”中选择 Yibo 图标栏按钮。",
     ["ENTRY.BAR_LOCKED"] = "锁定位置",
     ["ENTRY.BAR_NAMES"] = "显示入口名称",
-    ["ENTRY.BAR_RESET"] = "重置信息条位置",
+    ["ENTRY.BAR_RESET"] = "重置 Yibo 图标栏位置",
     ["ENTRY.BAR_SIZE"] = "图标大小",
     ["ENTRY.BAR_SPACING"] = "图标间距",
     ["ENTRY.BROKER_LIMIT"] = "外部图标需在对应信息条中隐藏。",
@@ -655,8 +655,8 @@ Core.Locale:Register("YiboCore", "zh", {
 Core.Locale:Register("YiboCore", "zh", {
     ["ENTRY.TAB_GENERAL"] = "通用",
     ["ENTRY.TAB_ENTRIES"] = "页面与入口",
-    ["ENTRY.TAB_BAR"] = "信息条",
-    ["ENTRY.BAR_STATUS"] = "已选择 %d 个可用按钮；在“显示与入口”中勾选内置条。",
+    ["ENTRY.TAB_BAR"] = "Yibo 图标栏",
+    ["ENTRY.BAR_STATUS"] = "已选择 %d 个可用按钮；在“页面与入口”中勾选 Yibo 图标栏。",
     ["ENTRY.BAR_APPEARANCE"] = "外观与位置",
     ["ENTRY.BAR_BORDER"] = "显示外框",
     ["ENTRY.BAR_BACKGROUND"] = "背景颜色",
@@ -672,7 +672,7 @@ Core.Locale:Register("YiboCore", "zh", {
     ["ENTRY.ORDER_NEXT"] = "后移",
     ["ENTRY.ORDER_RESET"] = "恢复默认顺序",
     ["ENTRY.BAR_ORDER_HINT"] = "拖动条上图标可调序。",
-    ["ENTRY.ENTRIES_HINT"] = "三处入口独立选择。内置条总开关和外观位于左侧“信息条”。",
+    ["ENTRY.ENTRIES_HINT"] = "三处入口独立选择。Yibo 图标栏总开关和外观位于左侧“Yibo 图标栏”。",
     ["ENTRY.PAGE_NUMBER"] = "第 %d / %d 页",
     ["ENTRY.PLUGIN_PAGES"] = "插件列表",
 })
@@ -690,14 +690,14 @@ Core.Locale:Register("YiboCore", "zh", {
 })
 
 Core.Locale:Register("YiboCore", "zh", {
-    ["ENTRY.BAR_PAGE_HINT"] = "管理内置信息条的外观、位置与按钮顺序。",
+    ["ENTRY.BAR_PAGE_HINT"] = "管理 Yibo 图标栏的外观、位置与按钮顺序。",
 })
 
 Core.Locale:Register("YiboCore", "zh", {
     ["ENTRY.HEADER_PAGE"] = "页面",
     ["ENTRY.HEADER_SHOW"] = "显示",
     ["ENTRY.HEADER_BROKER"] = "Broker",
-    ["ENTRY.HEADER_BAR"] = "内置条",
+    ["ENTRY.HEADER_BAR"] = "Yibo 图标栏",
     ["ENTRY.HEADER_LAYOUT"] = "布局",
     ["ENTRY.ADDON_COUNT"] = "已注册 %d 个业务插件",
     ["CORE.BUILDS_CURRENT_EQUIPMENT"] = "当前角色已穿戴装备快照。",
