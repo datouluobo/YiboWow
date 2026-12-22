@@ -50,6 +50,8 @@ function Addon:Initialize()
     if not ok then self:Print(err); return false end
     ok, err = self.AccountPage:Register(); if not ok then self:Print(err); return false end
     if self.CraftingLinks then self.CraftingLinks:Initialize() end
+    -- Optional Add to Action Center (API16 + business-item-actions:5); gated inside.
+    if self.GoalTargets then self.GoalTargets:Initialize() end
     self.initialized, self._unsupportedEvents = true, {}
     local function Register(event)
         local registered, reason = pcall(self.Frame.RegisterEvent, self.Frame, event)
@@ -74,6 +76,8 @@ end
 Addon.Frame:RegisterEvent("ADDON_LOADED")
 Addon.Frame:SetScript("OnEvent", function(_, event, ...)
     if event == "ADDON_LOADED" then if (...) == Addon.NAME then Addon:Initialize() end
+    elseif Addon.initialized and event == "BAG_UPDATE_DELAYED" then
+        if Addon.Scanner.inWorld then Addon.AccountPage:RefreshOpenDetail() end
     elseif Addon.initialized then
         Addon.Scanner:OnEvent(event, ...)
         if event == "PLAYER_ENTERING_WORLD" then

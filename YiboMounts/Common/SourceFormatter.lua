@@ -132,13 +132,15 @@ function NS.SourceFormatter:FormatSource(record, source)
             local formatted = FormatMoney(cost.amountCopper)
             if formatted then table.insert(costs, formatted) end
         elseif cost.type == "currency" and cost.currencyID and cost.amount then
-            table.insert(costs, tostring(cost.amount) .. " currency:" .. tostring(cost.currencyID))
+            local name = NS.Target.GetCurrencyName and NS.Target:GetCurrencyName(cost.currencyID)
+            table.insert(costs, tostring(cost.amount) .. " " .. (name or ("currency:" .. tostring(cost.currencyID))))
         elseif cost.type == "item" and cost.itemID and cost.amount then
-            table.insert(costs, tostring(cost.amount) .. " item:" .. tostring(cost.itemID))
+            local resolver = _G.YiboCore and _G.YiboCore.ItemResolver
+            local info = resolver and resolver:GetInfo(cost.itemID)
+            table.insert(costs, tostring(cost.amount) .. " " .. (info and info.name or ("item:" .. tostring(cost.itemID))))
         end
     end
     local costText = Join(costs, " / ")
-    if costText ~= "" then table.insert(conditions, costText) end
 
     -- `notes` is maintenance evidence and must never leak into the player UI.
     -- Only an explicitly curated, short tooltip note may enter this line.
@@ -153,22 +155,24 @@ function NS.SourceFormatter:FormatSource(record, source)
     end
 
     local secondary = Join(conditions, NS:L("CONDITION_SEPARATOR"))
-    return primary, secondary ~= "" and secondary or nil
+    return primary, secondary ~= "" and secondary or nil, costText ~= "" and costText or nil
 end
 
 function NS.SourceFormatter:Format(record)
-    return self:FormatSource(record, NS.Catalog:GetPrimarySource(record))
+    local primary, secondary, cost = self:FormatSource(record, NS.Catalog:GetPrimarySource(record))
+    local result = Join({ cost or "", secondary or "" }, NS:L("CONDITION_SEPARATOR"))
+    return primary, result ~= "" and result or nil
 end
 
 function NS.SourceFormatter:FormatAll(record)
     local entries = {}
     local seen = {}
     for _, source in ipairs(NS.Catalog:GetTooltipSources(record)) do
-        local primary, secondary = self:FormatSource(record, source)
-        local signature = primary and (primary .. "\031" .. (secondary or ""))
+        local primary, secondary, cost = self:FormatSource(record, source)
+        local signature = primary and (primary .. "\031" .. (secondary or "") .. "\031" .. (cost or ""))
         if signature and not seen[signature] then
             seen[signature] = true
-            table.insert(entries, { primary = primary, secondary = secondary, sourceID = source.sourceID })
+            table.insert(entries, { primary = primary, secondary = secondary, cost = cost, sourceID = source.sourceID })
         end
     end
     return entries

@@ -127,6 +127,8 @@ function Addon:Initialize()
     if self.FEATURES.contacts then self.Recipients:RequestFriends(true) end
     self:PruneHistory()
     if self.GoalTargets then self.GoalTargets:Initialize() end
+    if self.DisplayReadings then self.DisplayReadings:Initialize() end
+    if self.Opportunities then self.Opportunities:Initialize() end
     if self.ActionTodo then local ready, reason=self.ActionTodo:Initialize(); if not ready then self:Print(reason) end end
     return true
 end

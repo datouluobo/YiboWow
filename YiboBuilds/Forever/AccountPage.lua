@@ -249,6 +249,7 @@ local function RenderDoll(doll, width, height, snapshot, modelSource, detailSlot
     doll.appearanceFallback:SetShown(not showingModel)
 end
 function Page:Create(parent)
+    self._activeParent = parent
     parent.roster = EquipmentView.CreateCharacterSelector(parent, Addon:T("FOREVER.CHARACTERS"), function(id)
         parent.selectedCharacterID = id
         parent.scroll:SetVerticalScroll(0)
@@ -534,6 +535,7 @@ function Page:RefreshEquipmentPreview(parent, context)
             if preferences[PreviewFieldID(slot)] ~= false then visibleSlots[#visibleSlots + 1] = slot end
         end
     end
+    if context.OrderFields then visibleSlots = context:OrderFields(visibleSlots, PreviewFieldID) end
     local characters = context.characters or {}
     local columns = {{id="character", title=#characters == 0 and Addon:T("FOREVER.UNKNOWN") or Core:Text("CORE.CHARACTER"), width=nameWidth}}
     if kind == "talents" then
@@ -683,6 +685,8 @@ local function RenderEnchantCandidates(detail, slot, item, current, context, cha
         row.slot, row.itemLink, row.candidate = slot, item.itemLink, candidate
         row.name:SetText(candidate.name)
         row.action:SetText(Addon:T(candidate.ready and "FOREVER.ENCHANT_APPLY" or "FOREVER.ENCHANT_OPEN_RECIPE"))
+        -- 加入行动中心: "apply this enchant to this equipped item" (current build).
+        if Addon.GoalTargets then Addon.GoalTargets:BindCandidate(row.action, characterID, slot, item, candidate) end
         local lines = {}
         for _, material in ipairs(candidate.materials) do
             local cached = materialInfo[material.id]
@@ -991,6 +995,15 @@ function Page:Refresh(parent,context)
     self:PaintRows(parent)
     parent.layoutInProgress = nil
 end
+function Page:RefreshOpenDetail()
+    local parent = self._activeParent
+    if parent and parent:IsShown() and parent.detailSlot and parent.slotDetail:IsShown()
+        and not parent.context.preview and parent.buildMode ~= "backup"
+        and parent.selectedCharacterID == Core.Characters:GetCurrentID() then
+        Addon:NotifyChanged()
+    end
+end
+
 function Page:PaintRows(parent)
     if not parent.renderedRows or parent.context.preview then return end
     if parent.showDoll or parent.showTree or not parent.scroll:IsShown() then
@@ -1043,7 +1056,7 @@ function Page:Register()
         return Addon.Store:HasSnapshot(character.id)
     end
     local icon = "Interface\\AddOns\\YiboBuilds\\Media\\YiboBuildsIcon"
-    local ok,err=Core.AccountView:RegisterPage(Addon.NAME,{id=Addon.PAGE_ID,title=Addon:T("FOREVER.TITLE"),icon=icon,fields=self:Fields(),defaultEnabled=true,previewEnabled=true,
+    local ok,err=Core.AccountView:RegisterPage(Addon.NAME,{id=Addon.PAGE_ID,title=Addon:T("FOREVER.TITLE"),icon=icon,fields=self:Fields(),defaultEnabled=true,previewEnabled=true,fieldOrder=1,
         scope={mode="realms"},
         HasCharacterSnapshot=HasSnapshot,
         GetEligibleCharacters=function(characters)

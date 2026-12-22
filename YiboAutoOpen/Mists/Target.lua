@@ -39,11 +39,18 @@ function Addon.Target.GetContainerRescanDelay(event, unit, _, spellID)
 end
 
 Addon.Target.catalog = {
-    version = 1,
-    defaultOrder = { 39883,44751,45724,199210,200239,200238,45328,46007,44113,52676,44663,54535,37586,54516,20393,34077,45072,34863,35348,33857,33844,25419,25423,35512,54536,52340,72201,90735,86623,87391,92960,95601,95602,90839,90840,98133,93724,95469,104272,104273 },
+    version = 2,
+    defaultOrder = { 39883,44751,45724,45328,46007,44113,52676,44663,54535,37586,54516,20393,34077,45072,34863,35348,33857,33844,25419,25423,35512,54536,72201,90735,86623,87391,92960,95601,95602,90839,90840,98133,93724,95469,104272,104273 },
     -- These clams are spell-use items on MoP Classic. Calling their use action
     -- from an addon is forbidden, while ordinary container items remain safe.
+    -- Both are rejected on add and removed from saved catalogs on load.
     manualOnly = { [52340] = true, [24476] = true },
-    excludedFromCatalog = { [24476] = true },
-    migrations = {},
+    excludedFromCatalog = { [52340] = true, [24476] = true },
+    -- Catalog migrations run once per saved profile, in order.  addedIDs push
+    -- new default items to existing profiles; removedIDs drop IDs that do not
+    -- exist on this client.  A player can still add a removed ID again.
+    migrations = {
+        -- 2: drop Dragonflight-era IDs that never existed on MoP Classic.
+        { toVersion = 2, removedIDs = { 199210, 200238, 200239 } },
+    },
 }

@@ -6,7 +6,7 @@
 ## Notes-zhCN: 多角色货币余额总览
 ## Notes-zhTW: 多角色貨幣餘額總覽
 ## Author: YiboSoft
-## Version: 1.1.7
+## Version: 1.2.0
 ## IconTexture: Interface\AddOns\YiboCurrency\Media\YiboCurrencyIcon-128
 ## SavedVariables: YiboCurrencyDB
 ## RequiredDeps: YiboCore
@@ -30,4 +30,6 @@ Common/Settings.lua
 ArchiveProvider.lua
 CoreIntegration.lua
 Common/GoalTargets.lua
+Common/DisplayReadings.lua
+Common/Opportunities.lua
 Mists/Commands.lua

@@ -1,0 +1,13 @@
+name: Test Wago environment protection (no secrets)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-environment:
+    runs-on: ubuntu-latest
+    environment: wago-production
+    timeout-minutes: 5
+    steps:
+      - name: Confirm protected job started
+        run: echo 'Protected test job started. No secrets or Wago requests were used.'

@@ -170,13 +170,15 @@ Hover.GAP = 16
 Hover.MIN_WIDTH = 320
 Hover.MAX_WIDTH = 760
 
-local function Columns(model, fields)
+local function Columns(model, fields, context)
     local theme = Theme()
     local body = theme.Font.body
-    local columns = { { id = "character", title = T("colCharacter"), width = W.Measure(body, T("colCharacter")) } }
+    local columns = {}
     for _, id in ipairs(Hover.COLUMNS) do
         if fields[id] then columns[#columns + 1] = { id = id, title = T(COLUMN_KEYS[id]), width = W.Measure(body, T(COLUMN_KEYS[id])) } end
     end
+    if context and context.OrderFields then columns = context:OrderFields(columns) end
+    table.insert(columns, 1, { id = "character", title = T("colCharacter"), width = W.Measure(body, T("colCharacter")) })
     for _, row in ipairs(model.rows or {}) do
         for _, column in ipairs(columns) do
             local text = column.id == "character" and row.name
@@ -189,7 +191,7 @@ local function Columns(model, fields)
 end
 
 -- Content geometry for a model: width, fixed (title area) and rows height.
-function Hover.Measure(model, fields)
+function Hover.Measure(model, fields, context)
     local theme = Theme()
     local inset = theme.Geometry.previewInset or theme.Space.xs
     local head = theme.Size.standard
@@ -198,7 +200,7 @@ function Hover.Measure(model, fields)
         local lines = math.max(1, math.ceil(W.Measure(theme.Font.body, T("hoverEmpty")) / (width - inset * 2)))
         return { width = width, fixed = inset * 2 + lines * head, rows = 0 }
     end
-    local columns = Columns(model, fields or Hover.GetPreviewFields())
+    local columns = Columns(model, fields or Hover.GetPreviewFields(), context)
     local tableWidth = 0
     for _, column in ipairs(columns) do tableWidth = tableWidth + column.width end
     local titleWidth = math.max(W.Measure(theme.Font.body, T("hoverPlanTitle", model.name)),
@@ -210,7 +212,7 @@ end
 
 function Hover.GetHoverMetrics(context)
     local theme = Theme()
-    local measured = Hover.Measure(Hover.Model(context))
+    local measured = Hover.Measure(Hover.Model(context), nil, context)
     local shellWidth = theme.Geometry.shellBorder * 2
     local shellHeight = theme.Geometry.titleBar + theme.Geometry.shellBorder * 2
     local minRows = math.min(measured.rows, Hover.ROW_H)
@@ -289,7 +291,7 @@ function Hover.Render(page, context)
     hover:Show()
     local model = Hover.Model(context)
     local fields = Hover.GetPreviewFields()
-    local measured = Hover.Measure(model, fields)
+    local measured = Hover.Measure(model, fields, context)
     local inset = theme.Geometry.previewInset or theme.Space.xs
     local width = math.max(1, page:GetWidth() - inset * 2)
     local head = theme.Size.standard

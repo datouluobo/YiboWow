@@ -42,6 +42,22 @@ function Format.Node(id)
     return T("nodeJoin", T(index.nodes[node.root].nameKey), T(node.nameKey))
 end
 
+-- Label of a node offered as a choice or named by a condition (B-002): a
+-- node with branches means "any of its branches" and says so
+-- ("工程（任一分支）"), so it never reads as a peer of its branches.
+function Format.NodeChoice(id)
+    local node = id and Index().nodes[id]
+    if node and #node.children > 0 then return T("nodeAnyBranch", Format.Node(id)) end
+    return Format.Node(id)
+end
+
+-- An existing character's current value without a recorded branch.
+function Format.NodeCurrent(id)
+    local node = id and Index().nodes[id]
+    if node and #node.children > 0 then return T("nodeNoBranch", Format.Node(id)) end
+    return Format.Node(id)
+end
+
 -- Short form used for the "原 xx" badge (branch only when it is a branch).
 function Format.NodeShort(id)
     local node = id and Index().nodes[id]
@@ -72,7 +88,8 @@ function Format.FieldLabel(field)
 end
 
 -- Character label and class colour. Existing characters use the Core
--- display name; new characters are numbered; deleted ones keep a marker.
+-- display name (short name when the player set one); new characters are
+-- numbered; deleted ones keep a marker.
 function Format.Character(plan, key)
     local char = plan and Model.GetCharacter(plan, key)
     local core = Addon.core
@@ -80,7 +97,7 @@ function Format.Character(plan, key)
         local record = not char.missing and core.Characters:Get(key, { identityOnly = true })
         if record then
             local r, g, b = core.Characters:GetDisplayColor(record)
-            return core.Characters:DisplayName(record), { r, g, b }
+            return core.Characters:DisplayName(record, { nameMode = "short" }), { r, g, b }
         end
         return char.missingName or T("missingCharacter"), Addon.core.UITheme.Colors.muted
     end
@@ -102,7 +119,7 @@ function Format.Constraint(plan, c)
             if match.kind == "solo" then return T("tierChip" .. match.value) end
             if match.kind == "class" then return Format.Class(match.value) end
             if match.kind == "race" then return Format.Race(match.value) end
-            return Format.Node(match.value)
+            return Format.NodeChoice(match.value)
         end
         local scope = c.scope == "character" and (c.targetName or Format.CharacterPlain(plan, c.char))
             or T("scope_" .. (c.scope or "all"))
@@ -114,7 +131,7 @@ function Format.Constraint(plan, c)
     if kind == "role" then return T("cRole", Format.Role(c.role), min) end
     if kind == "solo" then return T("cSolo", T("tierChip" .. math.max(1, c.tier or 1)), min) end
     if kind == "soloFor" then return T("cSoloFor", Format.CharacterPlain(plan, c.char), T("tierChip" .. math.max(1, c.tier or 1))) end
-    if kind == "profession" then return T("cProfession", Format.Node(c.node), min) end
+    if kind == "profession" then return T("cProfession", Format.NodeChoice(c.node), min) end
     if kind == "feed" then return T("cFeed", Format.Node(c.from)) end
     if kind == "includeClass" then return T("cIncludeClass", Format.Class(c.class), min) end
     if kind == "excludeClass" then return T("cExcludeClass", Format.Class(c.class)) end
@@ -278,6 +295,30 @@ function Format.Suggestion(plan, s)
     local rec = s.kind == "addCharacter" and Recommend(s.recommend)
     if rec then lines[#lines + 1] = rec end
     return Format.SuggestionPart(plan, s), lines
+end
+
+-- Short reason why a cell value cannot be chosen (Engine rejection, B-003).
+function Format.Rejection(plan, field, r)
+    local reason = r.reason
+    if reason == "excluded" then
+        if r.by ~= nil and r.by ~= r.value then return T("why_excludedBy", Format.Value(field, r.by)) end
+        return T("why_excluded")
+    elseif reason == "locked" then
+        return T("why_locked", Format.Value(field, r.by))
+    elseif reason == "lockedOther" then
+        local other = r.field or field
+        return T("why_lockedOther", Format.FieldLabel(other), Format.Value(other, r.by))
+    elseif reason == "excludeClass" or reason == "excludeRace" or reason == "buildFor" or reason == "soloFor" then
+        if r.index then return T("why_constraint", r.index) end
+        return T("why_unavailable")
+    elseif reason == "protected" then
+        return T("why_protected", T("policy_" .. tostring(r.field)))
+    elseif reason == "raceClass" then
+        return T("why_raceClass")
+    elseif reason == "emptySlot" then
+        return T("why_emptySlot")
+    end
+    return T("why_unavailable")
 end
 
 function Format.Estimate(s)

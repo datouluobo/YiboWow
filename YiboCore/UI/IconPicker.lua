@@ -61,7 +61,7 @@ function Core:ShowIconPicker(config)
         picker:SetScript("OnHide", function() picker.config = nil end)
         function picker:Refresh()
             local list = icons or {}
-            self.hint:SetText(#list == 0 and Core:Text("CORE.CLIENT_ICON_LIST_IS_UNAVAILABLE_USE_AN") or (self.selected and Core:Text("CORE.ICON_SELECTED_CONFIRM_TO_SAVE") or Core:Text("CORE.AUTOMATIC_ICON_USE_THE_RECIPIENT_S_CLASS")))
+            self.hint:SetText(#list == 0 and Core:Text("CORE.CLIENT_ICON_LIST_IS_UNAVAILABLE_USE_AN") or (self.selected and Core:Text("CORE.ICON_SELECTED_CONFIRM_TO_SAVE") or self.config.autoHint or Core:Text("CORE.AUTOMATIC_ICON_USE_THE_RECIPIENT_S_CLASS")))
             local gridTop = math.max(96, 56 + self.hint:GetStringHeight())
             local columns = math.max(1, math.floor((self:GetWidth() - 24) / 40))
             local rows = math.max(1, math.floor((self:GetHeight() - gridTop - 84) / 40))

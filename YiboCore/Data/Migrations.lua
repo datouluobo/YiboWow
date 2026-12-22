@@ -3,7 +3,7 @@ local Core = _G.YiboCore
 local Migrations = {}
 Core.Migrations = Migrations
 
-Migrations.CURRENT_SCHEMA = 12
+Migrations.CURRENT_SCHEMA = 13
 Migrations._steps = Migrations._steps or {}
 
 function Migrations:Register(version, callback)
@@ -229,4 +229,72 @@ Migrations:Register(12, function(db)
     db.settings = type(db.settings) == "table" and db.settings or {}
     db.settings.accountView = type(db.settings.accountView) == "table" and db.settings.accountView or {}
     Migrations.CleanPageCharacterSorts(db.settings.accountView)
+end)
+
+-- Schema 13: floating display settings and the account-level NPC location
+-- cache (npc-locations:1).  Normalizers only do type sanity: malformed
+-- entries are dropped, valid ones kept.  Frame contents are validated by the
+-- floating display runtime.  Both run on every load and are idempotent.
+local function Positive(value) return type(value) == "number" and value > 0 and value % 1 == 0 and value < math.huge end
+local function Ratio(value) return type(value) == "number" and value == value and value >= 0 and value <= 1 end
+Migrations.NPC_LOCATION_MAX_POINTS = 5
+
+function Migrations.NormalizeFloatingDisplay(settings)
+    if type(settings) ~= "table" then return nil end
+    local display = type(settings.floatingDisplay) == "table" and settings.floatingDisplay or {}
+    settings.floatingDisplay = display
+    if not Positive(display.version) then display.version = 1 end
+    if type(display.enabled) ~= "boolean" then display.enabled = true end
+    display.frames = type(display.frames) == "table" and display.frames or {}
+    display.defaults = type(display.defaults) == "table" and display.defaults or {}
+    local keys = {}
+    for id in pairs(display.frames) do keys[#keys + 1] = id end
+    for _, id in ipairs(keys) do
+        if type(id) ~= "string" or id == "" or type(display.frames[id]) ~= "table" then display.frames[id] = nil end
+    end
+    local order, seen = {}, {}
+    for _, id in ipairs(type(display.frameOrder) == "table" and display.frameOrder or {}) do
+        if type(id) == "string" and display.frames[id] and not seen[id] then seen[id] = true; order[#order + 1] = id end
+    end
+    display.frameOrder = order
+    return display
+end
+
+function Migrations.NormalizeNPCLocations(db)
+    if type(db) ~= "table" then return nil end
+    local store = type(db.npcLocations) == "table" and db.npcLocations or {}
+    db.npcLocations = store
+    if not Positive(store.version) then store.version = 1 end
+    local byNPC = type(store.byNPC) == "table" and store.byNPC or {}
+    store.byNPC = byNPC
+    local keys = {}
+    for npcID in pairs(byNPC) do keys[#keys + 1] = npcID end
+    for _, npcID in ipairs(keys) do
+        local entry, points = byNPC[npcID], {}
+        if Positive(npcID) and type(entry) == "table" and type(entry.points) == "table" then
+            for _, point in ipairs(entry.points) do
+                if type(point) == "table" and Positive(point.uiMapID) and Ratio(point.x) and Ratio(point.y) then
+                    if type(point.observedAt) ~= "number" then point.observedAt = 0 end
+                    if point.kind ~= nil and type(point.kind) ~= "string" then point.kind = nil end
+                    points[#points + 1] = point
+                end
+            end
+        end
+        if #points == 0 then
+            byNPC[npcID] = nil
+        else
+            table.sort(points, function(left, right) return left.observedAt > right.observedAt end)
+            for index = #points, Migrations.NPC_LOCATION_MAX_POINTS + 1, -1 do points[index] = nil end
+            entry.points = points
+            if entry.name ~= nil and type(entry.name) ~= "string" then entry.name = nil end
+            if entry.kind ~= nil and type(entry.kind) ~= "string" then entry.kind = nil end
+        end
+    end
+    return store
+end
+
+Migrations:Register(13, function(db)
+    db.settings = type(db.settings) == "table" and db.settings or {}
+    Migrations.NormalizeFloatingDisplay(db.settings)
+    Migrations.NormalizeNPCLocations(db)
 end)

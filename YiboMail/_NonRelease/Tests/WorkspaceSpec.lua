@@ -532,7 +532,8 @@ assert(#Addon.db.byCharacter.Scan.history == 1 and Addon.db.byCharacter.Scan.rec
 local coreDB = { settings = {} }
 YiboCore.Database = { GetDB = function() return coreDB end }
 YiboCore.CharacterSort = { NormalizeSettings = function(_, value) return value or {} end, NormalizeOrder = function(_, value) return value or {} end }
-YiboCore.Events = { Register = function() end }; YiboCore.Capabilities = { Register = function() end }
+YiboCore.Events = { Register = function() end }
+dofile("YiboCore/Runtime/Capabilities.lua")
 YiboCore.Defaults = { Copy = function(_, value) return Addon.Copy(value) end }
 dofile("YiboCore/UI/AccountView.lua")
 YiboCore.AccountView._pages[definition.id] = definition

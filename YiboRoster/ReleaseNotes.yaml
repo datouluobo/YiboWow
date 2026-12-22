@@ -1,0 +1,26 @@
+format: 1
+addon: YiboRoster
+
+releases:
+  - date: 2026-12-20
+    versions:
+      Forever: 0.2.1
+    improved:
+      - zh: 工程等有分支的专业只算一种，显示为「工程（任一分支）」，结果给出具体分支。
+        en: Branched professions count once, show as "Engineering (any branch)", and resolve to a branch.
+      - zh: 「指定为」中不能选的项会灰显，悬停可看原因。
+        en: Values you can't pick under "Set to" are greyed out; hover to see why.
+      - zh: 格子暂时不能改时，锁定／必须改／不在意仍会显示并说明原因。
+        en: Lock / Must change / Don't care stay visible with a reason when a cell can't be changed.
+      - zh: 角色名使用在 YiboCore 中设置的短名。
+        en: Character names use the short names set in YiboCore.
+      - zh: 移除尚未提供的「起名」页签。
+        en: Removed the unfinished Names tab.
+    fixed:
+      - zh: 修复删除方案后再保存新方案，会沿用旧方案编号和名称的问题。
+        en: Fixed a new plan reusing a deleted plan's number and name when saved.
+  # 基线（2026-12-19 建立）：记录建立时各目标的当前版本，不含说明条目，游戏内不显示。
+  # 以后每次升版本号，在最前面加一条新版本记录（规范：Docs/玩家更新说明规范.md §7）。
+  - date: 2026-12-11
+    versions:
+      Forever: 0.2.0

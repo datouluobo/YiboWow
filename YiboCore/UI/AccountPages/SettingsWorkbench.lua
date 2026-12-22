@@ -153,6 +153,7 @@ local function RenderBusiness(form, parent, target)
 end
 
 local function RefreshSettings(parent, context)
+    if parent.cancelFieldDrag then parent.cancelFieldDrag(); parent.cancelFieldDrag = nil end
     -- The settings host follows the available right pane.  Individual controls
     -- may stay compact, but hosted plugin sections can use the spare width
     -- instead of leaving a narrow legacy panel stranded on the left.
@@ -195,6 +196,13 @@ AccountView._pages.settings = Core.Locale:Bind(function() return {
 Core.Events:Register("ADDON_AVAILABILITY_CHANGED", AccountView._pages, function()
     AccountView:NotifyPageChanged("settings")
 end)
+-- The 项目操作 block also follows `display.readings` providers (the pin
+-- operation, business-item-actions:5), which are not a declared feature.
+for _, eventName in ipairs({ "BUSINESS_CONTRACT_REGISTERED", "BUSINESS_CONTRACT_UNREGISTERED" }) do
+    Core.Events:Register(eventName, AccountView._pages, function(_, descriptor)
+        if type(descriptor) == "table" and descriptor.name == "display.readings" then AccountView:NotifyPageChanged("settings") end
+    end)
+end
 -- Pages, entries and fields registered or removed while settings are open
 -- (business addon late load / disable) repaint 页面与入口 and 字段与悬停.
 for _, eventName in ipairs({ "ACCOUNT_VIEW_PAGE_REGISTERED", "ACCOUNT_VIEW_PAGE_UNREGISTERED" }) do
@@ -205,3 +213,16 @@ end
 
 Core.Capabilities:Register("account-preview-field-groups", 1)
 Core.Capabilities:Register("settings-workbench", 2)
+
+-- 悬浮显示 follows 信息条 in the Core group as two pages (2026-12-18):
+-- 悬浮框 · 内容 (SettingsFloating.lua: frames and items) and 悬浮框 · 外观
+-- (SettingsFloatingAppearance.lua: appearance and display conditions).
+if Kit.pages.floating and not AccountView:IsCoreSettingsTarget("floating") then
+    local pages = AccountView.CORE_SETTINGS_PAGES
+    local at = #pages + 1
+    for index, item in ipairs(pages) do if item.id == "bar" then at = index + 1 end end
+    table.insert(pages, at, { id = "floating", titleKey = "SETTINGS.NAV_FLOATING_CONTENT" })
+    if Kit.pages.floatingAppearance then
+        table.insert(pages, at + 1, { id = "floatingAppearance", titleKey = "SETTINGS.NAV_FLOATING_APPEARANCE" })
+    end
+end

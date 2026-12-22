@@ -60,6 +60,8 @@ YiboCrafting.Store.db.characters.A={professions={[333]={learnedRecipeIDs={[1]=tr
 dofile("YiboCrafting/Common/RecipeProduct.lua")
 dofile("YiboCrafting/Common/RecipeMatrix.lua")
 dofile("YiboCrafting/Common/RecipeService.lua")
+dofile("YiboCrafting/Common/MerchantRecipes.lua")
+dofile("YiboCrafting/Common/MerchantRecipeDisplay.lua")
 dofile("YiboCrafting/Mists/AccountPage.lua")
 local Page=YiboCrafting.AccountPage;assert(Page:Register())
 assert(registered.previewEnabled and registered.settings)

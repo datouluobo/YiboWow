@@ -54,6 +54,8 @@ function Integration:Initialize()
     local page, pageError = Core.AccountView:RegisterPage(Addon.NAME, {
         id = PAGE_ID, columnPager = true, title = Addon:T("CURRENCY.CURRENCY_OVERVIEW_370A71"), icon = ICON, order = 50, previewEnabled = true, defaultEnabled = true, autoFitWidth = true, scope = { mode = "realms", allTitle = Addon:T("CURRENCY.ALL_REALMS_A166AB") },
         viewModes = Addon:GetCurrencyViewModes(),
+        fieldOrder = 1,
+        GetFieldOrderDefinitions = function() return Addon:GetCatalogOrderFields() end,
         characterFilter = {
             defaultExpression = "",
             GetExpression = function() return Addon:GetSettings().levelExpr or "" end,
@@ -96,12 +98,18 @@ function Integration:Initialize()
         end)
     end
     if Addon.GoalTargets then Addon.GoalTargets:Initialize() end
+    if Addon.DisplayReadings then Addon.DisplayReadings:Initialize() end
+    if Addon.Opportunities then Addon.Opportunities:Initialize() end
     self.initialized = true
     Addon.Scanner:Initialize()
     return true
 end
-function Addon:NotifyChanged()
+-- characterID: one character's snapshot was committed; nil: catalog,
+-- settings, admission or freshness changed for every character.
+function Addon:NotifyChanged(characterID)
     if self.GoalTargets then self.GoalTargets:NotifyChanged() end
+    if self.DisplayReadings then self.DisplayReadings:NotifyChanged(characterID) end
+    if self.Opportunities then self.Opportunities:NotifyChanged() end
     if Core and Core.AccountView then Core.AccountView:NotifyPageChanged(PAGE_ID) end
 end
 function Addon:OpenAccountPage()

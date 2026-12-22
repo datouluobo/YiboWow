@@ -10,10 +10,6 @@ local function T(...) return Addon.Text(...) end
 -- Listing every pending challenge would repeat the category pages as one
 -- ~70-row scroll; searching lifts the cap.
 View.OVERVIEW_LIMIT = 5
--- Official CN announcement (2026-10-21, wow.blizzard.cn/news/24303009): the
--- first three raids unlock on 2026-12-10 (UTC+8). This only labels raid
--- challenges as not open; it never marks them incomplete.
-View.RAID_OPEN_AT = 1796832000
 -- Official per-character spend cap. The client read (GetMaxAvailableTraitCurrency)
 -- takes precedence whenever it is available.
 View.CHARACTER_CAP_RULE = 16
@@ -21,12 +17,29 @@ View.subTabs = { "all", "class", "profession", "adventure", "dungeon", "raid", "
 -- Challenge kinds whose per-character progress comes from the character's own data.
 local comparable = { class = true, profession = true }
 
-function View.Now()
-    return GetServerTime and GetServerTime() or time()
+-- Render context: one per page / hover refresh. The clock, each character's
+-- Core profession profile (a deep copy per DataDomains:Get), the reward model
+-- and the category counts are read once and shared by every builder of that
+-- refresh. Outside a refresh nothing is cached.
+function View.Render(account, fn, ...)
+    local outer = View.render
+    View.render = { account = account, now = GetServerTime and GetServerTime() or time(), skills = {} }
+    local results = { pcall(fn, ...) }
+    View.render = outer
+    if not results[1] then error(results[2], 0) end
+    return unpack(results, 2, table.maxn(results))
 end
 
-function View.RaidOpen(now)
-    return (now or View.Now()) >= View.RAID_OPEN_AT
+local function Cached(key, account, build)
+    local render = View.render
+    if not (render and render.account == account) then return build() end
+    if render[key] == nil then render[key] = build() end
+    return render[key]
+end
+
+function View.Now()
+    if View.render then return View.render.now end
+    return GetServerTime and GetServerTime() or time()
 end
 
 function View.FormatTime(timestamp, now)
@@ -84,16 +97,23 @@ function View.MatchChallenge(challenge, query)
     return false
 end
 
-local function ExplorationCell(done, total, missing)
+-- `unknown` places (no reading in this character's snapshot) count as
+-- remaining and are named in the summary; they are never listed as missing.
+local function ExplorationCell(done, total, missing, _, _, unknown)
     if done == nil then return Cell("unscanned") end
     local complete = done >= total
     return Cell(complete and "done" or "progress", T("progress", done, total),
         { ratio = complete and 1 or done / total, remaining = total - done, unit = "places",
-            missing = missing, done = done, total = total })
+            missing = missing, done = done, total = total, unknown = unknown or 0 })
 end
 
 function View.ExplorationSummary(cell)
-    if cell.remaining > 0 then return T("explorationRemaining", cell.done, cell.total, cell.remaining) end
+    if cell.remaining > 0 then
+        if (cell.unknown or 0) > 0 then
+            return T("explorationRemainingUnknown", cell.done, cell.total, cell.remaining, cell.unknown)
+        end
+        return T("explorationRemaining", cell.done, cell.total, cell.remaining)
+    end
     return T("explorationComplete", cell.done, cell.total)
 end
 
@@ -103,8 +123,8 @@ end
 
 -- One character's own progress on one challenge. Kinds whose attribution has
 -- not been verified in the client return "unconfirmed", never a guess.
-function View.ChallengeCell(challenge, character, now)
-    if challenge.group == "raid" then return Cell(View.RaidOpen(now) and "unconfirmed" or "notOpen") end
+function View.ChallengeCell(challenge, character)
+    if challenge.group == "raid" then return Cell("unconfirmed") end
     local rule = Addon.ClassRule(challenge.id)
     if not (comparable[challenge.group] or rule or challenge.areas) then return Cell("unconfirmed") end
     local snapshot = Addon.CharacterSnapshot(character.id)
@@ -112,8 +132,8 @@ function View.ChallengeCell(challenge, character, now)
     -- Another class's milestone is not applicable: leave the cell empty
     -- instead of filling most of the row with dashes.
     if rule and class and class ~= rule.class then return Cell("na", "") end
-    local current, goal, missing, timestamp, state = Addon.CharacterProgress(challenge, character.id)
-    if challenge.areas then return ExplorationCell(current, goal, missing) end
+    local current, goal, missing, timestamp, state, unknown = Addon.CharacterProgress(challenge, character.id)
+    if challenge.areas then return ExplorationCell(current, goal, missing, nil, nil, unknown) end
     if state == "unlearned" then return Cell("unlearned") end
     if not current then return Cell("unscanned") end
     local unit = rule and "level" or "skill"
@@ -136,6 +156,10 @@ function View.MarkNearest(cells)
 end
 
 function View.CategoryCounts(account)
+    return Cached("counts", account, function() return View.CountCategories(account) end)
+end
+
+function View.CountCategories(account)
     local counts = { all = { earned = 0, total = 0, pending = 0 } }
     for _, group in ipairs(Addon.challengeGroups) do counts[group] = { earned = 0, total = 0, pending = 0 } end
     for _, challenge in ipairs(account.challenges) do
@@ -174,17 +198,17 @@ function View.ChallengeLabel(challenge)
     return challenge.completed and T("earnedSuffix", challenge.title) or challenge.title
 end
 
-local function ChallengeRow(challenge, characters, now)
+local function ChallengeRow(challenge, characters)
     local row = { kind = "row", label = View.ChallengeLabel(challenge), challenge = challenge, earned = challenge.completed,
         icon = challenge.icon }
     if HasCharacterProgress(challenge) then
         row.cells = {}
-        for _, character in ipairs(characters) do row.cells[character.id] = View.ChallengeCell(challenge, character, now) end
+        for _, character in ipairs(characters) do row.cells[character.id] = View.ChallengeCell(challenge, character) end
         row.best = View.MarkNearest(row.cells)
     else
         -- No per-character attribution: one merged cell states what the
         -- account reading does show (criteria count) or why nothing is shown.
-        local merged = View.ChallengeCell(challenge, characters[1] or {}, now)
+        local merged = View.ChallengeCell(challenge, characters[1] or {})
         local total, done = #challenge.criteria, 0
         for _, criterion in ipairs(challenge.criteria) do if criterion.done then done = done + 1 end end
         if merged.state == "unconfirmed" and total > 1 then
@@ -198,7 +222,7 @@ end
 -- 挑战·全部: pending challenges grouped by category, the most advanced first.
 -- Each category header and its "另有 N 项" row open that category.
 function View.Overview(account, characters, state)
-    local now, rows, hidden = View.Now(), {}, 0
+    local rows, hidden = {}, 0
     local limit = state.query == "" and View.OVERVIEW_LIMIT or math.huge
     for _, group in ipairs(Addon.challengeGroups) do
         local items, pending = {}, 0
@@ -206,30 +230,27 @@ function View.Overview(account, characters, state)
             if challenge.group == group then
                 if not challenge.completed then pending = pending + 1 end
                 if (state.showAll or not challenge.completed) and View.MatchChallenge(challenge, state.query) then
-                    local row = ChallengeRow(challenge, characters, now)
+                    local row = ChallengeRow(challenge, characters)
                     row.order = index
                     items[#items + 1] = row
                 end
             end
         end
         if #items > 0 then
-            local closed = group == "raid" and not View.RaidOpen(now)
-            rows[#rows + 1] = { kind = "band", link = group, muted = closed, icon = View.GroupIcon(account, group),
-                text = T(closed and "bandClosed" or "bandPending", T(group), pending) }
-            if not closed then
-                table.sort(items, function(a, b)
-                    if a.challenge.completed ~= b.challenge.completed then return not a.challenge.completed end
-                    if (a.best or -1) ~= (b.best or -1) then return (a.best or -1) > (b.best or -1) end
-                    return a.order < b.order
-                end)
-                local more = 0
-                for index, row in ipairs(items) do
-                    if index <= limit then rows[#rows + 1] = row else more = more + 1 end
-                end
-                if more > 0 then
-                    hidden = hidden + more
-                    rows[#rows + 1] = { kind = "more", link = group, text = T("moreInCategory", more, T(group)) }
-                end
+            rows[#rows + 1] = { kind = "band", link = group, icon = View.GroupIcon(account, group),
+                text = T("bandPending", T(group), pending) }
+            table.sort(items, function(a, b)
+                if a.challenge.completed ~= b.challenge.completed then return not a.challenge.completed end
+                if (a.best or -1) ~= (b.best or -1) then return (a.best or -1) > (b.best or -1) end
+                return a.order < b.order
+            end)
+            local more = 0
+            for index, row in ipairs(items) do
+                if index <= limit then rows[#rows + 1] = row else more = more + 1 end
+            end
+            if more > 0 then
+                hidden = hidden + more
+                rows[#rows + 1] = { kind = "more", link = group, text = T("moreInCategory", more, T(group)) }
             end
         end
     end
@@ -344,7 +365,7 @@ end
 -- 挑战·冒险: explorer region comparison with inline missing locations for one
 -- character, followed by the other adventure challenges.
 function View.Adventure(account, characters, state)
-    local rows, now, others = {}, View.Now(), {}
+    local rows, others = {}, {}
     local explorer = account.byID[62382]
     local explorerOpen = explorer and explorer.regions and (state.showAll or not explorer.completed)
     if explorerOpen then
@@ -392,12 +413,12 @@ function View.Adventure(account, characters, state)
                 T(explorer.completed and "state_earned" or "state_pending")) }
             for _, row in ipairs(regionRows) do rows[#rows + 1] = row end
         end
-        if View.MatchChallenge(explorer, state.query) then others[1] = ChallengeRow(explorer, characters, now) end
+        if View.MatchChallenge(explorer, state.query) then others[1] = ChallengeRow(explorer, characters) end
     end
     for _, challenge in ipairs(account.challenges) do
         if challenge.group == "adventure" and challenge ~= explorer and (state.showAll or not challenge.completed)
             and View.MatchChallenge(challenge, state.query) then
-            others[#others + 1] = ChallengeRow(challenge, characters, now)
+            others[#others + 1] = ChallengeRow(challenge, characters)
         end
     end
     if #others > 0 then
@@ -411,31 +432,28 @@ end
 -- attribution is unverified, so these pages carry no character columns at all
 -- (a column of "进度待确认" per character only repeated one fact).
 local function Checklist(account, _, state, group)
-    local rows, now = {}, View.Now()
-    local closed = group == "raid" and not View.RaidOpen(now)
-    if closed then rows[#rows + 1] = { kind = "notice", text = T("raidNotice") } end
+    local rows = {}
     for _, challenge in ipairs(account.challenges) do
         if challenge.group == group and (state.showAll or not challenge.completed) and View.MatchChallenge(challenge, state.query) then
             local done = 0
             for _, criterion in ipairs(challenge.criteria) do if criterion.done then done = done + 1 end end
-            local status = T(closed and "state_notOpen" or (challenge.completed and "state_earned" or "state_pending"))
-            rows[#rows + 1] = { kind = "band", muted = closed, challenge = challenge,
-                text = (#challenge.criteria > 0 and not closed)
+            local status = T(challenge.completed and "state_earned" or "state_pending")
+            rows[#rows + 1] = { kind = "band", challenge = challenge,
+                text = #challenge.criteria > 0
                     and T("checklistBand", challenge.title, status, done, #challenge.criteria)
                     or T("checklistBandShort", challenge.title, status) }
             if #challenge.criteria == 0 then
                 rows[#rows + 1] = { kind = "row", label = challenge.title, indent = true,
-                    fixed = { closed and Cell("notOpen") or View.AccountCell(challenge) } }
+                    fixed = { View.AccountCell(challenge) } }
             end
             for _, criterion in ipairs(challenge.criteria) do
                 rows[#rows + 1] = { kind = "row", label = criterion.name, indent = true,
-                    fixed = { closed and Cell("notOpen") or Cell(criterion.done and "conditionDone" or "conditionOpen") } }
+                    fixed = { Cell(criterion.done and "conditionDone" or "conditionOpen") } }
             end
         end
     end
-    local footer = group == "raid" and (closed and "raidFooterClosed" or "raidFooter") or "dungeonFooter"
     return { labelTitle = T(group == "raid" and "colRaid" or "colDungeon"), columns = { T("colCondition") },
-        characters = {}, rows = rows, footer = T(footer) }
+        characters = {}, rows = rows, footer = T(group == "raid" and "raidFooter" or "dungeonFooter") }
 end
 
 function View.Dungeons(account, characters, state) return Checklist(account, characters, state, "dungeon") end
@@ -471,10 +489,10 @@ end
 -- 其他: catalog challenges outside the known root categories. Character
 -- columns appear only when at least one row has per-character progress.
 function View.Other(account, characters, state)
-    local rows, now, compares = {}, View.Now(), false
+    local rows, compares = {}, false
     for _, challenge in ipairs(account.challenges) do
         if challenge.group == "other" and (state.showAll or not challenge.completed) and View.MatchChallenge(challenge, state.query) then
-            local row = ChallengeRow(challenge, characters, now)
+            local row = ChallengeRow(challenge, characters)
             compares = compares or row.cells ~= nil
             rows[#rows + 1] = row
         end
@@ -495,9 +513,19 @@ function View.CharacterRows(account, characters)
         local traits = snapshot and snapshot.traits
         rows[#rows + 1] = { id = character.id, character = character, name = View.Name(character), class = character.class,
             current = character.id == currentID, scanned = snapshot ~= nil, traits = traits,
+            stale = Addon.TraitsStale(traits, account),
             full = traits and (traits.spent or 0) >= cap or false }
     end
     return { earned = account and account.earned, total = account and account.totalPoints, cap = cap, rows = rows }
+end
+
+-- An offline snapshot is out of date when the account state is newer than
+-- it: the traits were read while Legacy was locked, or before the account
+-- earned its latest points. The logged-in character is re-read on events.
+function View.TraitsState(row)
+    if not row.traits then return "unscanned" end
+    if row.traits.locked then return row.stale and "staleLocked" or "locked" end
+    return "scanned"
 end
 
 -- Page summary on the header line, where sibling pages put theirs:
@@ -519,10 +547,9 @@ function View.Traits(account, characters)
     local roster, now = View.CharacterRows(account, characters), View.Now()
     for _, row in ipairs(roster.rows) do
         local traits = row.traits
-        if not traits then row.state = "unscanned"
-        elseif traits.locked then row.state = "locked"
-        else
-            row.state, row.trees = "scanned", {}
+        row.state = View.TraitsState(row)
+        if row.state == "scanned" then
+            row.trees = {}
             row.at = View.FormatTime(traits.capturedAt, now)
             for _, tree in ipairs(traits.trees) do
                 local nodes = {}
@@ -543,6 +570,10 @@ end
 -- Every reward keeps its native item (icon, itemID, description) so the page
 -- can draw the item icon and its game tooltip; nothing is filled in locally.
 function View.Rewards(account)
+    return Cached("rewards", account, function() return View.BuildRewards(account) end)
+end
+
+function View.BuildRewards(account)
     local rows, marks, nextReward, items = {}, {}, nil, {}
     for _, reward in ipairs(account.rewards) do
         local reached = reward.locked == false or account.earned >= reward.level
@@ -574,7 +605,7 @@ end
 
 -- Hover preview: one compact row per character plus the account summary.
 function View.Hover(account, characters)
-    local roster, now = View.CharacterRows(account, characters), View.Now()
+    local roster = View.CharacterRows(account, characters)
     local explorer = account.byID[62382]
     for _, row in ipairs(roster.rows) do
         local best
@@ -584,7 +615,7 @@ function View.Hover(account, characters)
         if Addon.CharacterSnapshot(row.id) then
             for _, challenge in ipairs(account.challenges) do
                 if not challenge.completed and (Addon.ClassRule(challenge.id) or challenge.group == "profession") then
-                    local cell = View.ChallengeCell(challenge, row.character, now)
+                    local cell = View.ChallengeCell(challenge, row.character)
                     if cell.state == "progress" then
                         Consider(cell.ratio, T("closest", challenge.title, T(cell.unit .. "Left", cell.remaining)))
                     end
@@ -600,9 +631,11 @@ function View.Hover(account, characters)
             end
         end
         row.closest = best and best.text or T("state_na")
-        if row.traits and not row.traits.locked then
+        local traitsState = View.TraitsState(row)
+        if traitsState == "scanned" then
             row.traitsText = T("hoverTraits", row.traits.spent or 0, roster.cap, row.traits.available or 0)
-        elseif row.traits then row.traitsText = T("spentOfCap", 0, roster.cap)
+        elseif traitsState == "staleLocked" then row.traitsText = T("state_staleLocked")
+        elseif traitsState == "locked" then row.traitsText = T("spentOfCap", 0, roster.cap)
         else row.traitsText = T("state_unscanned") end
     end
     local counts, parts = View.CategoryCounts(account), {}

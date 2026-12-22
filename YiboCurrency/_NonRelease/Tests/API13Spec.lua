@@ -149,7 +149,8 @@ check(not entryDefinition.defaultChannels.minimap and not entryDefinition.defaul
 local page = view._pages.currency
 check(view:GetPageViewMode(page.id, page.viewModes) == "character-rows" and not settings.hoverTranspose,
     "legacy hover orientation migrates into Core on registration")
-check(#view:GetFieldDefinitions("currency") == 0, "Currency only registers layout in Core")
+check(#view:GetFieldDefinitions("currency") == 0 and #view:GetFieldDefinitions("currency", true) > 0,
+    "Currency publishes its catalog order without transferring its visibility settings")
 check(not Addon:IsVisible({ id = "money" }) and not Addon:IsVisible({ id = "currency:392" }),
     "Core's explicit false and the older addon choice both survive migration")
 check(Addon:SetCurrencyDisplay("money", "main", true) and Addon:SetCurrencyDisplay("currency:392", "main", true), "Currency owns the imported choices")
@@ -256,6 +257,19 @@ local transposedValue, transposedState = Addon:ProjectionValue(parent.currencyRo
 check(parent.currencyRows[2].cells[2]:GetText() == Addon:FormatLimitCell(transposedValue, transposedState, moneyEntry, Addon.FormatCell), "transposed value agrees with source snapshot")
 local transposedMetrics = Addon:GetCurrencySurfaceMetrics(previewContext)
 check(transposedMetrics.naturalContentHeight >= (#characters + 1) * Core.UITheme.Table.rowHeight, "hover sizing measures every transposed row")
+local fields = view:GetFieldDefinitions(page.id, true)
+check(view:MoveField(page.id, fields, fields, "currency:392", "money", false), "save a new currency order")
+local reordered = HoverContext()
+Addon:RefreshCurrencyPage(parent, reordered)
+local firstCurrency = Addon:GetCatalogEntry("currency:392")
+local expectedTotal = Addon:ProjectionTotal(parent.currencyRows[1].projection, characters, firstCurrency)
+check(parent.currencyRows[1].cells[2]:GetText():find(Addon:FormatCompact({ quantity = expectedTotal.quantity }, firstCurrency), 1, true),
+    "transposed hover reorders currency columns and totals together")
+local reorderedMain = view:BuildContext(page)
+reorderedMain.characters, reorderedMain.surfaceAvailableWidth = characters, 1400
+Addon:RefreshCurrencyPage(parent, reorderedMain)
+check(parent.currencyRows[1].entry.id == "currency:392", "main table follows the same order as transposed hover")
+view:ResetFieldOrder(page.id)
 Addon:RefreshCurrencyPage(parent, { characters = characters, scope = "all", preview = false, surfaceAvailableWidth = 1400 })
 check(parent.currencyRows[1].entry.id == "money", "hover transpose never transposes the main window")
 check(view:SetPageViewMode(page.id, "currency-rows"), "Core restores normal hover")

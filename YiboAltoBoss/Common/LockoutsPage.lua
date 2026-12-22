@@ -163,7 +163,10 @@ function YAB.RefreshProgressPage(instance, context, view, compact)
     local definitions = {}
     if view.goalActions and #keys > 0 and #columns > 0 and YAB.GoalTargets and YAB.GoalTargets.ref then
         for index, column in ipairs(columns) do
-            local definition = YAB.TargetCatalog:FindInstance(column.instanceID, column.plannedCatalogID)
+            -- Forever resolves goal-capable columns through its own adapter;
+            -- Mists matches the column against the shared target catalog.
+            local definition = view.goalDefinition and view.goalDefinition(column)
+                or not view.goalDefinition and YAB.TargetCatalog:FindInstance(column.instanceID, column.plannedCatalogID)
             if definition then
                 if column.plannedCatalogID or not column.difficultyID then
                     definitions[index] = definition

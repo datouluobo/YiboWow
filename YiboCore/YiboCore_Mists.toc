@@ -5,7 +5,7 @@
 ## Notes: Shared runtime and account data foundation for Yibo WoW addons.
 ## Notes-zhCN: Yibo 系列插件的运行时与账号数据基础框架。
 ## Author: YiboSoft
-## Version: 1.26.5
+## Version: 1.28.0
 ## IconTexture: Interface\AddOns\YiboCore\Media\YiboCoreIcon-128
 ## SavedVariables: YiboCoreDB
 ## OptionalDeps: LibDataBroker-1.1
@@ -35,6 +35,9 @@ Mists\Surface.lua
 Mists\Calendar.lua
 Runtime\Contracts.lua
 Runtime\Addons.lua
+Runtime\NPCLocations.lua
+Runtime\FloatingReadings.lua
+Runtime\FloatingFeeds.lua
 Runtime\DataDomains.lua
 Runtime\Resources.lua
 Runtime\ItemResolver.lua
@@ -65,6 +68,7 @@ Mists\PVPRating.lua
 Data\Fields\CharacterArchive.lua
 Data\AddonCatalog.lua
 Runtime\AddonStatus.lua
+Runtime\ReleaseNotes.lua
 Data\Profile.lua
 Util\LevelFilter.lua
 Util\CharacterSort.lua
@@ -76,7 +80,11 @@ UI\Input.lua
 UI\ItemConfirmation.lua
 UI\ItemPicker.lua
 UI\IconPicker.lua
+UI\ItemActionsMenu.lua
 UI\BusinessItemActions.lua
+UI\FloatingFormat.lua
+UI\FloatingFrames.lua
+UI\FloatingLayout.lua
 UI\AttachedPanel.lua
 UI\AccountView.lua
 UI\AccountPages\Overview.lua
@@ -88,8 +96,12 @@ UI\AccountPages\SettingsRoster.lua
 UI\AccountPages\SettingsOrdering.lua
 UI\AccountPages\SettingsEntries.lua
 UI\AccountPages\SettingsFields.lua
+UI\AccountPages\SettingsFloating.lua
+UI\AccountPages\SettingsFloatingAppearance.lua
 UI\AccountPages\SettingsWorkbench.lua
+UI\ReleaseNotes.lua
 UI\AccountPages\Help.lua
+UI\AccountPages\ReleaseNotes.lua
 UI\AccountPages\About.lua
 UI\Entry.lua
 UI\EntryBar.lua

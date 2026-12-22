@@ -38,6 +38,10 @@ function Addon:Initialize()
         Delete = function(character, _, context) return Addon.Store:Delete(character, context) end })
     if not ok then self:Print(err); return false end
     ok, err = self:RegisterMatrixPage({ ShowScopeBar = function() return true end }); if not ok then self:Print(err); return false end
+    -- Optional 固定到屏幕 (API16): gated inside; the API14 baseline above is unchanged.
+    if self.DisplayReadings then self.DisplayReadings:Initialize() end
+    -- Optional Add to Action Center (API16 + business-item-actions:5): gated inside.
+    if self.GoalTargets then self.GoalTargets:Initialize() end
     self.initialized, self._unsupportedEvents = true, {}
     for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_LEAVING_WORLD", "PLAYER_LOGOUT", "UPDATE_FACTION", "FACTION_STANDING_CHANGED", "BAG_UPDATE_DELAYED" }) do
         local registered, reason = pcall(self.Frame.RegisterEvent, self.Frame, event)

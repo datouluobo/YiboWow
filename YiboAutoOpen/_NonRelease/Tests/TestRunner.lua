@@ -16,6 +16,8 @@ local specs = {
     "QueueSpec.lua",
     "StartupLifecycleSpec.lua",
     "SensitiveReconcileSpec.lua",
+    "SafetyGuardSpec.lua",
+    "ToggleCommandsSpec.lua",
 }
 
 for _, name in ipairs(specs) do dofile("YiboAutoOpen/_NonRelease/Tests/" .. name) end

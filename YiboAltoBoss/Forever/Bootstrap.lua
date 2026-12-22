@@ -22,6 +22,8 @@ local function Initialize()
     registered, err = YAB.RegisterForeverPages()
     if not registered then return nil, err end
     YAB.RegisterForeverInstanceEvents()
+    -- Optional Add to Action Center (API16 + business-item-actions:5); gated inside.
+    if YAB.GoalTargets then YAB.GoalTargets:Initialize() end
     SLASH_YIBOALTOBOSS1 = "/yab"
     SlashCmdList.YIBOALTOBOSS = function() Core.AccountView:Toggle(YAB.GetAccountBusinessPageID()) end
     return true

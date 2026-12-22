@@ -27,6 +27,12 @@ O5 当前语义：每角色一条新邮件查看提醒，用户查看但未取�
 
 > 插件功能以仓库当前主线 `.toc` 和运行时代码为准；`dist/`、`Builds/` 等历史/打包副本不作为当前 API 来源。
 
+> 2026-12-18 工作树补记（未发布，实机待验）：`action.opportunities` v1.0 提供方——YiboMail（`YiboMail:opportunities`，Mists 1.9.0-api1／Forever 0.8.0-api1；另消费 `vault.items` ≥1.1 `GetPersonalCounts`）、YiboVault（`YiboVault:opportunities`，1.7.0-api1／0.11.0-api1）、YiboCrafting（`YiboCrafting:opportunities`，1.5.0／0.5.0；可选消费 `npc.locations` v1）、YiboCurrency（`YiboCurrency:opportunities`，1.2.0／0.3.0）、YiboTodo（`YiboTodo:opportunities`，1.5.0，仅 Mists；旧 `action.todo` v1 仍注册但 TaskHub 1.0 不再读取）。消费方 YiboTaskHub 1.0。均要求 Core API16＋`business-providers:1`。契约见 [行动中心重做方案第 4 节](行动中心-重做方案.md#4-契约-actionopportunities-v1)。
+
+> 2026-12-17 工作树补记（未发布，实机待验）：YiboCore Mists 1.27.0／Forever 0.17.0／Retail 0.14.0 为 Public API 16，新增 `floating-display:1`（消费 `display.readings` v1、`display.feeds` v1）、`npc-locations:1`（Core 服务 `npc.locations` v1）与 `business-item-actions:5`（手势统一弹出项目操作菜单）。`display.readings` v1 提供方：YiboCurrency（`YiboCurrency:readings`，Mists 1.1.8／Forever 0.2.5）、YiboMail（`YiboMail:readings`，Mists 1.8.0-api1／Forever 0.7.0-api1）、YiboReputation（`YiboReputation:readings`，Mists 1.11.0／Forever 0.5.0）。接口见 [API v16](../YiboCore/Docs/API-v16-悬浮显示与统一项目菜单.md) 与 [NPC 位置服务](../YiboCore/Docs/API-v16-NPC位置服务.md)。
+
+> 2026-12-18 YiboTaskHub 补记（上表 TaskHub 行仍是 0.5.0 记录，以本条为准；未发布，实机待验）：YiboTaskHub **1.0.0** 重做，Mists＋Forever 双端，需要 Core API16 与 `business-providers:1`、`business-services:1`、`floating-display:1`、`business-item-actions:5`。提供 `action.demands` v1.1（需求，Core 统一菜单「加入行动中心」）、`display.feeds` v1 来源 `YiboTaskHub:hub`（中枢框），Mists 继续提供 `task.boss-targets` v1；消费 `action.opportunities` v1（机会可选字段 `step`、`itemID`／`itemIDs` 用于建议路线）与 `action.targets` v1（重开已完成需求时 Normalize 带 `restart = true`）。0.x 的 `action.todo` 消费、HUD、目标编辑器与复制已移除。Core 账号页 `taskhub` 改为只读汇总（全部角色／全部备忘）。见[重做方案](行动中心-重做方案.md)。
+
 ## 2. YiboCore Public API v11（保留 v9／v10）
 
 Core 是共享运行时与通用角色事实层，不是所有业务数据的集中数据库。业务插件仍保存自己的业务快照和设置。

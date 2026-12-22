@@ -1,4 +1,4 @@
-local Addon={NAME="YiboCrafting",VERSION="0.3.5",PAGE_ID="crafting"}
+local Addon={NAME="YiboCrafting",VERSION="0.5.0",PAGE_ID="crafting"}
 _G.YiboCrafting=Addon
 Addon.Frame=CreateFrame("Frame")
 function Addon:T(key,...) return _G.YiboCore.Locale:Get(self.NAME,key,...) end
@@ -7,6 +7,7 @@ function Addon:NotifyChanged()
     if not self.Core then return end
     self.RecipeService:NotifyChanged()
     self.Core.AccountView:NotifyPageChanged(self.PAGE_ID)
+    self.MerchantRecipeDisplay:Refresh()
 end
 function Addon:GetProfessionProfile()
     local id=self.Core and self.Core.Characters:GetCurrentID()

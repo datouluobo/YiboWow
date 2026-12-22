@@ -47,18 +47,23 @@ local function NewContext(plan, catalog, opts)
         plan = plan, catalog = catalog, index = Model.IndexCatalog(catalog), slots = opts.professionSlots,
         profFields = Model.ProfFields(opts.professionSlots), active = {},
         excludeClass = {}, excludeRace = {}, buildFor = {}, soloFor = {}, raceCache = {},
+        -- Constraint index behind each unary rule (rejection reasons).
+        buildForIndex = {}, soloForIndex = {},
     }
     for i, c in ipairs(plan.constraints or {}) do
         if not c.disabled then
             table.insert(ctx.active, { index = i, c = c })
             if c.kind == "excludeClass" then
-                ctx.excludeClass[c.class] = true
+                ctx.excludeClass[c.class] = ctx.excludeClass[c.class] or i
             elseif c.kind == "excludeRace" then
-                ctx.excludeRace[c.race] = true
+                ctx.excludeRace[c.race] = ctx.excludeRace[c.race] or i
             elseif c.kind == "buildFor" then
                 ctx.buildFor[c.char] = ctx.buildFor[c.char] or {}
                 table.insert(ctx.buildFor[c.char], c.build)
+                ctx.buildForIndex[c.char] = ctx.buildForIndex[c.char] or {}
+                ctx.buildForIndex[c.char][c.build] = ctx.buildForIndex[c.char][c.build] or i
             elseif c.kind == "soloFor" then
+                if (c.tier or 0) > (ctx.soloFor[c.char] or -1) then ctx.soloForIndex[c.char] = i end
                 ctx.soloFor[c.char] = math.max(ctx.soloFor[c.char] or 0, c.tier or 0)
             end
         end
@@ -170,15 +175,23 @@ local function MakeProfValue(index, nodes)
     return value
 end
 
--- Candidate nodes for a free slot are the leaves; a lock anywhere in the tree
--- admits that node and its subtree; the current and previous values stay
--- available so an unspecialised parent can be kept as is.
+-- Candidate nodes are concrete branches (leaves). A branched profession is
+-- one profession whose branches are alternatives (B-002): a lock or a
+-- condition on a parent node means "any of its branches", so the parent
+-- and inner nodes are never offered as a separate end point. The only
+-- exception is an existing character's current value, which may be a
+-- parent whose branch is not recorded; it can be kept as is.
 local function ProfCandidateNodes(ctx, char)
     local index = ctx.index
     local reqs, excluded = ProfRequirements(ctx, char)
-    local seen, candidates = {}, {}
+    local seen, candidates, current = {}, {}, {}
+    for _, field in ipairs(ctx.profFields) do
+        local value = char.existing and char.current and char.current[field]
+        if value then current[value] = true end
+    end
     local function Add(id)
-        if id and index.nodes[id] and not seen[id] then
+        local node = id and index.nodes[id]
+        if node and not seen[id] and (node.leaf or current[id]) then
             seen[id] = true
             table.insert(candidates, id)
         end
@@ -1716,14 +1729,202 @@ function Engine.ClearExcluded(plan, charKey, field)
     return removed
 end
 
+-- Values a cell could show at all, in catalog order: every class and race
+-- of the plan faction, the builds of the class the cell can have (all
+-- classes when the class is open), and every concrete profession branch
+-- plus the character's current professions.
+local function CellUniverse(ctx, char, field)
+    local plan, index, list = ctx.plan, ctx.index, {}
+    local function FactionClass(classId) return #Model.RacesFor(index, plan.faction, classId) > 0 end
+    if field == "class" then
+        for _, classId in ipairs(index.classOrder) do
+            if FactionClass(classId) then list[#list + 1] = classId end
+        end
+    elseif field == "race" then
+        for _, race in ipairs(index.raceOrder) do
+            for _, classId in ipairs(index.classOrder) do
+                if Model.IsRaceAllowed(index, plan.faction, classId, race) then
+                    list[#list + 1] = race
+                    break
+                end
+            end
+        end
+    elseif field == "build" then
+        local state, value = Model.GetCellState(plan, ctx.catalog, char.key, "class")
+        local only = IsLockedState(state) and value or nil
+        for _, classId in ipairs(index.classOrder) do
+            if (only == nil and FactionClass(classId)) or classId == only then
+                for _, build in ipairs(index.buildsByClass[classId] or {}) do list[#list + 1] = build.id end
+            end
+        end
+    elseif Model.IsProfField(field) then
+        local current = {}
+        for _, f in ipairs(ctx.profFields) do
+            local v = char.existing and char.current and char.current[f]
+            if v then current[v] = true end
+        end
+        for _, id in ipairs(index.nodeOrder) do
+            if index.nodes[id].leaf or current[id] then list[#list + 1] = id end
+        end
+    end
+    return list
+end
+
+-- Why one value is not a candidate of the cell (B-003): the first rule that
+-- rules it out, as { reason, index?, field?, by? }. reason is a stable key:
+--   excluded      the value (or, for professions, a node above it) is on the
+--                 cell's exclusion list; by = the listed value
+--   locked        the cell itself is locked to another value; by = that value
+--   lockedOther   another cell of the character is locked; field, by
+--   excludeClass / excludeRace / buildFor / soloFor
+--                 a required condition; index = its position in constraints
+--   protected     a change rule (options.protection); field = rule name
+--   raceClass     no allowed class of the character can have this race
+--   emptySlot     the slot is kept empty by the change rules
+--   unavailable   none of the above can be named (combination effects)
+local function RejectReason(ctx, char, field, value)
+    local plan, index, catalog = ctx.plan, ctx.index, ctx.catalog
+    local function Locked(f)
+        local state, v = Model.GetCellState(plan, catalog, char.key, f)
+        if IsLockedState(state) and v ~= nil then return v end
+    end
+    if Model.IsProfField(field) then
+        local node = index.nodes[value]
+        if not node then return { reason = "unavailable" } end
+        local policy = plan.options.protection or {}
+        if policy.empty == "preserve" and char.existing and not char.profUnknown
+            and not (char.current and char.current[field]) then
+            return { reason = "emptySlot", field = "empty" }
+        end
+        for _, f in ipairs(ctx.profFields) do
+            for _, ex in ipairs(Model.GetExcluded(plan, char.key, f)) do
+                if Model.IsUnder(index, value, ex) then return { reason = "excluded", by = ex } end
+            end
+        end
+        local own = Locked(field)
+        if own and index.nodes[own] and not Model.IsUnder(index, value, own) then return { reason = "locked", by = own } end
+        for _, f in ipairs(ctx.profFields) do
+            local other = f ~= field and Locked(f)
+            if other and index.nodes[other] and index.nodes[other].root == node.root then
+                return { reason = "lockedOther", field = f, by = other }
+            end
+        end
+        if char.existing and char.current then
+            for _, f in ipairs(ctx.profFields) do
+                local current = char.current[f]
+                local cnode = current and index.nodes[current]
+                if cnode and cnode.root == node.root and current ~= cnode.root and not Model.IsUnder(index, value, current)
+                    and Model.IsProtected(plan, char, "branch", f) then
+                    return { reason = "protected", field = "branch", by = current }
+                end
+            end
+            -- Every slot holds a protected profession of another root.
+            local held = 0
+            for _, f in ipairs(ctx.profFields) do
+                local current = char.current[f]
+                if current and index.nodes[current] and index.nodes[current].root ~= node.root
+                    and Model.IsProtected(plan, char, "profession", f) then
+                    held = held + 1
+                end
+            end
+            if held >= #ctx.profFields then return { reason = "protected", field = "profession" } end
+        end
+        return { reason = "unavailable" }
+    end
+    local classOf = field == "class" and value or (field == "build" and index.builds[value] and index.builds[value].class)
+    if field == "race" then
+        if ctx.excludeRace[value] then return { reason = "excludeRace", index = ctx.excludeRace[value] } end
+        if Model.IsExcluded(plan, char.key, "race", value) then return { reason = "excluded", by = value } end
+        local own = Locked("race")
+        if own and own ~= value then return { reason = "locked", by = own } end
+        local fit = false
+        for _, build in ipairs(BuildDomain(ctx, char)) do
+            if Model.IsRaceAllowed(index, plan.faction, build.class, value) then fit = true; break end
+        end
+        if not fit then
+            local lockedClass = Locked("class")
+            if lockedClass then return { reason = "lockedOther", field = "class", by = lockedClass } end
+            return { reason = "raceClass" }
+        end
+        return { reason = "unavailable" }
+    end
+    if not classOf then return { reason = "unavailable" } end
+    if ctx.excludeClass[classOf] then return { reason = "excludeClass", index = ctx.excludeClass[classOf] } end
+    if Model.IsExcluded(plan, char.key, "class", classOf) then
+        return field == "class" and { reason = "excluded", by = classOf } or { reason = "lockedOther", field = "class", by = classOf }
+    end
+    local lockedClass = Locked("class")
+    if lockedClass and lockedClass ~= classOf then
+        return field == "class" and { reason = "locked", by = lockedClass } or { reason = "lockedOther", field = "class", by = lockedClass }
+    end
+    local lockedRace = Locked("race")
+    if lockedRace and not Model.IsRaceAllowed(index, plan.faction, classOf, lockedRace) then
+        return { reason = "lockedOther", field = "race", by = lockedRace }
+    end
+    local builds = field == "build" and { index.builds[value] } or (index.buildsByClass[classOf] or {})
+    local lockedBuild = Locked("build")
+    local protected = Model.IsProtected(plan, char, "build") and char.current and char.current.build
+    local required = ctx.buildFor[char.key]
+    local tier = ctx.soloFor[char.key] or 0
+    -- For a class, a build-level reason applies only when every build of
+    -- the class is ruled out; the first build's reason is reported.
+    local found
+    for _, build in ipairs(builds) do
+        local why
+        if field == "build" and Model.IsExcluded(plan, char.key, "build", build.id) then
+            why = { reason = "excluded", by = build.id }
+        elseif lockedBuild and build.id ~= lockedBuild then
+            why = field == "build" and { reason = "locked", by = lockedBuild } or { reason = "lockedOther", field = "build", by = lockedBuild }
+        elseif protected and build.id ~= protected then
+            why = { reason = "protected", field = "build", by = protected }
+        elseif (build.solo or 0) < tier then
+            why = { reason = "soloFor", index = ctx.soloForIndex[char.key] }
+        elseif required then
+            for _, id in ipairs(required) do
+                if id ~= build.id then why = { reason = "buildFor", index = ctx.buildForIndex[char.key][id] }; break end
+            end
+        end
+        if not why then return { reason = "unavailable" } end
+        found = found or why
+    end
+    return found or { reason = "unavailable" }
+end
+
+local CellCandidates
+
 -- Remaining candidates for one cell under the current locks, exclusions and
 -- unary conditions. Returns count, values. A "must" cell with count 0 should
 -- be flagged in the UI immediately.
+-- opts.reasons = true adds a third result (B-003): rejected = { { value,
+-- reason, index?, field?, by? }, ... } for every value of the cell's
+-- universe (CellUniverse) that is not a candidate, in catalog order; see
+-- RejectReason for the keys. Without that option the call returns exactly
+-- count, values as before.
 function Engine.CheckCellCandidates(plan, catalog, charKey, field, opts)
+    local wantReasons = opts and opts.reasons
     opts = MergeOptions(opts)
     local char = Model.GetCharacter(plan, charKey)
-    if not char then return 0, {} end
+    if not char then
+        if wantReasons then return 0, {}, {} end
+        return 0, {}
+    end
     local ctx = NewContext(plan, catalog, opts)
+    local count, values = CellCandidates(ctx, char, field)
+    if not wantReasons then return count, values end
+    local accepted, rejected = {}, {}
+    for _, v in ipairs(values) do accepted[v] = true end
+    for _, v in ipairs(CellUniverse(ctx, char, field)) do
+        if not accepted[v] then
+            local why = RejectReason(ctx, char, field, v)
+            why.value = v
+            rejected[#rejected + 1] = why
+        end
+    end
+    return count, values, rejected
+end
+
+CellCandidates = function(ctx, char, field)
+    local plan = ctx.plan
     local values, seen = {}, {}
     local function Add(v)
         if v ~= nil and not seen[v] then

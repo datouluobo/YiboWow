@@ -26,25 +26,118 @@ function Editor.Close()
     if Editor.frame then Editor.frame:Hide() end
 end
 
--- Values the cell may be set to: the engine's candidates with this cell's
--- own lock lifted, plus parent nodes whose subtree holds a candidate (locks
--- work on any tree level).
+-- Options of "指定为" (B-002 / B-003), in catalog order:
+--   { value, label, disabled?, reason? }
+-- The engine's candidates with this cell's own lock lifted are enabled;
+-- every other value the cell could show stays listed, disabled, with the
+-- engine's reason in words, so nothing disappears without an explanation.
+-- A profession with branches appears once, as "工程（任一分支）" (locking it
+-- means any branch), followed by its concrete branches; it is never a peer
+-- choice. Inner groups (锻造 · 武器) are listed the same way.
 function Editor.Choices(key, field)
     local plan = Addon.Session.GetPlan()
     local copy = Model.Copy(plan)
     if copy.state[key] then copy.state[key][field] = nil end
     copy.options.allowChange = copy.options.allowChange or {}
     copy.options.allowChange[key] = true
-    local _, values = Engine.CheckCellCandidates(copy, Catalog(), key, field, { professionSlots = Addon.professionSlots })
-    if not Model.IsProfField(field) then return values end
-    local index, seen, list = Index(), {}, {}
+    local _, values, rejected = Engine.CheckCellCandidates(copy, Catalog(), key, field,
+        { professionSlots = Addon.professionSlots, reasons = true })
+    local Format = Addon.Format
+    local enabled, why = {}, {}
+    for _, value in ipairs(values) do enabled[value] = true end
+    for _, r in ipairs(rejected or {}) do why[r.value] = r end
+    local function Option(value, label)
+        if enabled[value] then return { value = value, label = label } end
+        local r = why[value] or { reason = "unavailable", value = value }
+        return { value = value, label = T("optionUnavailable", label), disabled = true,
+            reason = Format.Rejection(copy, field, r) }
+    end
+    local list = {}
+    if not Model.IsProfField(field) then
+        for _, value in ipairs(values) do list[#list + 1] = Option(value, Format.Value(field, value)) end
+        for _, r in ipairs(rejected or {}) do list[#list + 1] = Option(r.value, Format.Value(field, r.value)) end
+        -- Catalog order for both kinds of rows.
+        local index, order = Index(), {}
+        local source = field == "class" and index.classOrder or field == "race" and index.raceOrder or index.buildOrder
+        for i, id in ipairs(source) do order[id] = i end
+        table.sort(list, function(a, b) return (order[a.value] or math.huge) < (order[b.value] or math.huge) end)
+        return list
+    end
+    local index = Index()
+    local any = {}
     for _, id in ipairs(values) do
-        for _, ancestor in ipairs(Model.Ancestors(index, id)) do seen[ancestor] = true end
+        for _, ancestor in ipairs(Model.Ancestors(index, id)) do
+            if ancestor ~= id then any[ancestor] = true end
+        end
     end
     for _, id in ipairs(index.nodeOrder) do
-        if seen[id] then list[#list + 1] = id end
+        local node = index.nodes[id]
+        if #node.children > 0 then
+            -- Group head: "any branch"; also covers a kept parent value.
+            if any[id] then
+                list[#list + 1] = { value = id, label = Format.NodeChoice(id) }
+            elseif enabled[id] then
+                list[#list + 1] = { value = id, label = Format.NodeCurrent(id) }
+            else
+                -- No branch is open: the first branch's reason explains the group.
+                local reasonOf
+                for _, other in ipairs(index.nodeOrder) do
+                    if not reasonOf and other ~= id and Model.IsUnder(index, other, id) and why[other] then reasonOf = why[other] end
+                end
+                list[#list + 1] = { value = id, label = T("optionUnavailable", Format.NodeChoice(id)), disabled = true,
+                    reason = Format.Rejection(copy, field, reasonOf or { reason = "unavailable" }) }
+            end
+        elseif enabled[id] or why[id] then
+            local label = node.parent and T("optionBranch", Format.Node(id)) or Format.Node(id)
+            list[#list + 1] = Option(id, label)
+        end
     end
     return list
+end
+
+-- Menu rows of a dropdown show option.reason on hover. Hooked once per row
+-- button (Core reuses the buttons across options and pages), so the
+-- hover highlight of enabled rows stays intact.
+local function ShowReason(button)
+    local option = button.option
+    if not (option and option.disabled and option.reason) then return end
+    Theme():ShowTooltip(button, option.label, { option.reason })
+    button.reasonShown = true
+end
+local function HideReason(button)
+    if not button.reasonShown then return end
+    button.reasonShown = nil
+    if GameTooltip then GameTooltip:Hide() end
+    if GameTooltip and GameTooltip.YiboOpaqueBackground then GameTooltip.YiboOpaqueBackground:Hide() end
+end
+function Editor.BindOptionTooltips(dropdown)
+    local function Bind()
+        for _, button in ipairs(dropdown.menu.buttons) do
+            if not button.reasonHooked then
+                button.reasonHooked = true
+                button:HookScript("OnEnter", ShowReason)
+                button:HookScript("OnLeave", HideReason)
+            end
+        end
+    end
+    Bind()
+    if not dropdown.reasonHooked then
+        dropdown.reasonHooked = true
+        dropdown:HookScript("OnClick", Bind)
+    end
+end
+
+-- Why the three-state row cannot be used right now (B-003), or nil.
+function Editor.StateLock(key, field)
+    local S = Addon.Session
+    local char = Model.GetCharacter(S.GetPlan(), key)
+    if not char then return T("stateWhy_unavailable") end
+    if char.missing then return T("stateWhy_missing") end
+    if S.IsSolving() then return T("stateWhy_solving") end
+    if not S.IsChangeable(key, field) then
+        return field == "class" and T("fixedClassNote") or field == "race" and T("fixedRaceNote") or T("stateWhy_unavailable")
+    end
+    return nil
 end
 
 local function Create(parent)
@@ -66,13 +159,18 @@ local function Create(parent)
         button.label:ClearAllPoints(); button.label:SetPoint("LEFT", button.glyph, "RIGHT", 4, 0); button.label:SetPoint("RIGHT", -4, 0)
         button.glyph:SetGlyph(item[1])
         button.cellState = item[1]
+        -- Disabled state buttons explain themselves on hover (B-003).
+        button:HookScript("OnEnter", ShowReason)
+        button:HookScript("OnLeave", HideReason)
         frame.states[#frame.states + 1] = button
     end
+    frame.stateReason = W.Text(frame, theme.Font.assist, theme.Colors.muted)
     frame.warning = W.Text(frame, theme.Font.assist, W.Colors().red)
     frame.warning:SetWordWrap(true)
     frame.pickLabel = W.Text(frame, theme.Font.assist, theme.Colors.muted)
     frame.pick = theme:CreateDropdown(frame, WIDTH - 110, {})
     frame.pick:SetMenuPageSize(10)
+    frame.pickHint = W.Text(frame, theme.Font.meta or theme.Font.assist, theme.Colors.muted)
     frame.currentLabel = W.Text(frame, theme.Font.assist, theme.Colors.muted)
     frame.current = theme:CreateDropdown(frame, WIDTH - 110, {})
     frame.current:SetMenuPageSize(10)
@@ -137,7 +235,8 @@ function Editor.Render(page)
     frame.title:SetText(T("cellTitle", Addon.Format.CharacterPlain(plan, key), Addon.Format.FieldLabel(field)))
     local y = 44
     local state, _, implicit = S.CellState(key, field)
-    local changeable = S.IsChangeable(key, field) and not S.IsSolving()
+    local lockReason = Editor.StateLock(key, field)
+    local changeable = lockReason == nil
     -- Note: why a cell is fixed, implicitly locked or not scanned.
     local note
     if char.missing then note = T("missingCharacter")
@@ -152,19 +251,39 @@ function Editor.Render(page)
         frame.note:SetHeight(lines * 18)
         y = y + lines * 18 + 8
     end
-    -- Three-state switch; glyph and label carry the state together.
+    -- Three-state switch; glyph and label carry the state together. When it
+    -- cannot be used it stays visible, disabled, with the reason on hover
+    -- and below the row (B-003).
     local stateWidth = math.floor(inner / 3)
     for i, button in ipairs(frame.states) do
-        button:SetShown(changeable)
+        button:Show()
         button:ClearAllPoints(); button:SetPoint("TOPLEFT", 12 + (i - 1) * stateWidth, -y)
         button:SetSize(stateWidth, theme.Size.standard)
         local active = (state or "free") == button.cellState
-        button:SetState(active and "selected" or "default")
-        button:SetScript("OnClick", function()
-            S.SetCellState(key, field, button.cellState ~= "free" and button.cellState or nil)
-        end)
+        button:SetEnabled(changeable)
+        button.option = not changeable and { disabled = true, label = T("stateDisabledTitle"), reason = lockReason } or nil
+        if changeable then
+            button:SetState(active and "selected" or "default")
+            button:SetScript("OnClick", function()
+                S.SetCellState(key, field, button.cellState ~= "free" and button.cellState or nil)
+            end)
+        else
+            button:SetState(active and "selected" or "disabled")
+            button:SetScript("OnClick", nil)
+        end
     end
-    if changeable then y = y + theme.Size.standard + 10 end
+    y = y + theme.Size.standard + 6
+    -- The fixed / deleted notes above already say why; other reasons
+    -- (solving) get one line under the row.
+    local showReason = not changeable and note == nil
+    frame.stateReason:SetShown(showReason)
+    if showReason then
+        frame.stateReason:SetText(lockReason)
+        frame.stateReason:ClearAllPoints(); frame.stateReason:SetPoint("TOPLEFT", 12, -y); frame.stateReason:SetWidth(inner)
+        frame.stateReason:SetHeight(18)
+        y = y + 20
+    end
+    y = y + 4
     -- Must change with nothing left: immediate warning (plan §3.1).
     local count = changeable and state == "must" and S.Candidates(key, field) or nil
     frame.warning:SetShown(count == 0)
@@ -174,20 +293,46 @@ function Editor.Render(page)
         frame.warning:SetHeight(36)
         y = y + 40
     end
-    -- Pick a value (locks it).
-    frame.pickLabel:SetShown(changeable); frame.pick:SetShown(changeable)
-    if changeable then
-        local options = {}
-        for _, value in ipairs(Editor.Choices(key, field)) do
-            options[#options + 1] = { value = value, label = Addon.Format.Value(field, value) }
+    -- Pick a value (locks it). Values the cell cannot take stay listed,
+    -- greyed, with the reason in the row tooltip (B-003). While the cell
+    -- cannot be changed the dropdown shows the value but does not open.
+    -- Deleted characters and fixed cells have nothing to pick.
+    local pickable = not char.missing and state ~= "fixed"
+    frame.pickLabel:SetShown(pickable); frame.pick:SetShown(pickable)
+    if pickable then
+        local options = changeable and Editor.Choices(key, field) or {}
+        local shown = S.DisplayValue(key, field)
+        if not changeable then
+            options[1] = { value = shown, label = Addon.Format.Value(field, shown) }
         end
         frame.pick:SetOptions(options)
-        frame.pick:SetValue(S.DisplayValue(key, field))
-        frame.pick:SetOnValueChanged(function(value) S.PickValue(key, field, value) end)
+        frame.pick:SetValue(shown)
+        Editor.BindOptionTooltips(frame.pick)
+        frame.pick:SetOnValueChanged(function(value, option)
+            if option and option.disabled then return end
+            S.PickValue(key, field, value)
+        end)
+        W.SetEnabled(frame.pick, changeable)
         frame.pickLabel:SetText(T("pickValue"))
         frame.pickLabel:ClearAllPoints(); frame.pickLabel:SetPoint("TOPLEFT", 12, -(y + 6)); frame.pickLabel:SetWidth(90)
         frame.pick:ClearAllPoints(); frame.pick:SetPoint("TOPLEFT", 108, -y); frame.pick:SetWidth(inner - 96)
-        y = y + theme.Size.standard + 8
+        y = y + theme.Size.standard + 4
+        if changeable then
+            local blocked = 0
+            for _, option in ipairs(options) do if option.disabled then blocked = blocked + 1 end end
+            frame.pickHint:SetShown(blocked > 0)
+            if blocked > 0 then
+                frame.pickHint:SetText(T("pickUnavailableHint", blocked))
+                frame.pickHint:ClearAllPoints(); frame.pickHint:SetPoint("TOPLEFT", 108, -y); frame.pickHint:SetWidth(inner - 96)
+                frame.pickHint:SetHeight(18)
+                y = y + 18
+            end
+        else
+            frame.pickHint:Hide()
+        end
+        y = y + 4
+    else
+        frame.pickHint:Hide()
     end
     -- Current value of an existing character (manual talent direction or branch).
     local currentOptions
@@ -205,9 +350,12 @@ function Editor.Render(page)
         local root = node and index.nodes[node.root]
         if root and #root.children > 0 then
             currentOptions = {}
+            -- What the character has now: "工程（未选分支）" or a branch (an
+            -- inner node such as 锻造 · 武器 is a real state too).
             for _, id in ipairs(index.nodeOrder) do
                 if Model.IsUnder(index, id, root.id) then
-                    currentOptions[#currentOptions + 1] = { value = id, label = Addon.Format.Node(id) }
+                    local label = index.nodes[id].leaf and T("optionBranch", Addon.Format.Node(id)) or Addon.Format.NodeCurrent(id)
+                    currentOptions[#currentOptions + 1] = { value = id, label = label }
                 end
             end
             frame.current:SetOnValueChanged(function(value) S.SetCurrentBranch(key, field, value) end)

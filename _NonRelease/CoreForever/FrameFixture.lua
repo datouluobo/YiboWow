@@ -114,6 +114,17 @@ function methods:SetVerticalScroll(v) if self.offset ~= v then self.offset = v; 
 function methods:SetChecked(v) self.checked = not not v end
 function methods:GetChecked() return self.checked end
 function methods:GetBottom() return 500 end
+-- Region:IsMouseOver(): true when the simulated cursor (TEST_MOUSE_OVER, a
+-- region) is over this shown region or one of its descendants.
+function methods:IsMouseOver()
+    local over = TEST_MOUSE_OVER
+    if not over or not self:IsShown() then return false end
+    while over do
+        if over == self then return true end
+        over = over.parent
+    end
+    return false
+end
 function CreateFrame(_, _, parent) return Frame(parent) end
 UIParent, GameTooltip = Frame(), Frame()
 

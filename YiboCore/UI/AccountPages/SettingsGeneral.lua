@@ -13,15 +13,16 @@ Kit.pages = Kit.pages or {}
 ---------------------------------------------------------------------------
 -- 常规
 ---------------------------------------------------------------------------
-local function ActionCenterSection(form)
-    -- Only meaningful while a compatible Action Center service exists
-    -- (`addon-availability:1`); the page re-renders when it registers.
-    if not Core.Addons:IsFeatureAvailable("action-center") then return end
-    form:Heading(Core:Text("CORE.ADD_TO_ACTION_CENTER"), "itemActions")
+local function ItemActionsSection(form)
+    -- Only meaningful while some item operation exists (Action Center or a
+    -- floating-display reading provider; `addon-availability:1`). The page
+    -- re-renders when either kind of provider registers.
     local actions = Core.BusinessItemActions
+    if not actions:IsAvailable() then return end
+    form:Heading(Core:Text("ITEM_ACTIONS.SETTINGS_HEADING"), "itemActions")
     local options = actions:GetOptions()
     local modes = {
-        { value = "menu", label = Core:Text("CORE.TOP_RIGHT_BUTTON_CHECK") },
+        { value = "menu", label = Core:Text("ITEM_ACTIONS.SETTINGS_MODE_MENU") },
         { value = "middle", label = Core:Text("CORE.MIDDLE_CLICK_443") },
         { value = "ctrlLeft", label = Core:Text("CORE.CTRL_CLICK_444") },
     }
@@ -32,13 +33,15 @@ local function ActionCenterSection(form)
         local ok, err = actions:SetOptions(change)
         if not ok then Core:Print(err) end
     end
-    form:Dropdown(Core:Text("CORE.ADD_METHOD_CHOOSE_ONE"), options.mode, modes, function(value) Apply({ mode = value }) end,
+    form:Dropdown(Core:Text("ITEM_ACTIONS.SETTINGS_MODE"), options.mode, modes, function(value) Apply({ mode = value }) end,
         { key = "itemActions.mode" })
-    form:Dropdown(Core:Text("CORE.ADDED_TARGET_MARK"), options.markerStyle, {
-        { value = "corner", label = Core:Text("CORE.GOLD_CORNER_AT_BOTTOM_LEFT") },
-        { value = "dot", label = Core:Text("CORE.TEAL_DOT_AT_BOTTOM_LEFT") },
-    }, function(value) Apply({ markerStyle = value }) end, { key = "itemActions.marker" })
-    form:Note(Core:Text("CORE.MIDDLE_CLICK_OR_CTRL_CLICK_AGAIN_TO"))
+    if Core.Addons:IsFeatureAvailable("action-center") then
+        form:Dropdown(Core:Text("CORE.ADDED_TARGET_MARK"), options.markerStyle, {
+            { value = "corner", label = Core:Text("CORE.GOLD_CORNER_AT_BOTTOM_LEFT") },
+            { value = "dot", label = Core:Text("CORE.TEAL_DOT_AT_BOTTOM_LEFT") },
+        }, function(value) Apply({ markerStyle = value }) end, { key = "itemActions.marker" })
+    end
+    form:Note(Core:Text("ITEM_ACTIONS.SETTINGS_NOTE"))
 end
 
 local function RestoreGeneralDefaults()
@@ -47,7 +50,7 @@ local function RestoreGeneralDefaults()
     settings.entry.showPreviewWhileMainWindowOpen = false
     local friends = Core._private and Core._private.friendPresenceUI
     if friends then friends:SetEnabled(true) end
-    if Core.Addons:IsFeatureAvailable("action-center") then
+    if Core.BusinessItemActions:IsAvailable() then
         local ok, err = Core.BusinessItemActions:SetOptions({ mode = "middle", markerStyle = "corner" })
         if not ok then Core:Print(err) end
     end
@@ -99,11 +102,11 @@ Kit.pages.general = {
                 section:Note(Core:Text("FRIENDS.PRESENCE_COVERED"), COLORS.warning).settingKey = "showFriendPresence.covered"
             end
         end
-        local actionCenter = Core.Addons:IsFeatureAvailable("action-center") and ActionCenterSection or nil
+        local actionCenter = Core.BusinessItemActions:IsAvailable() and ItemActionsSection or nil
         -- Measured column minimum: the widest label, its dropdown and a
         -- readable note width; a narrower pane stacks the sections.
         local labelWidest = math.max(Kit:Measure(languageLabel, Theme.Font.assist), Kit:Measure(hoverLabel, Theme.Font.assist),
-            Kit:Measure(Core:Text("CORE.ADD_METHOD_CHOOSE_ONE"), Theme.Font.assist), Kit:Measure(Core:Text("CORE.ADDED_TARGET_MARK"), Theme.Font.assist))
+            Kit:Measure(Core:Text("ITEM_ACTIONS.SETTINGS_MODE"), Theme.Font.assist), Kit:Measure(Core:Text("CORE.ADDED_TARGET_MARK"), Theme.Font.assist))
         local minWidth = math.max(280, labelWidest + Kit.LABEL_GAP + 180,
             Kit:Measure(Core:Text("ENTRY.HOVER_MAIN")) + 32, Kit:Measure(Core:Text("FRIENDS.SHOW_PRESENCE")) + 32)
         form:Sections(minWidth, { Language, Hover })

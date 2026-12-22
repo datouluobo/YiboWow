@@ -120,6 +120,12 @@ function Panels.TraitsModel(account, characters)
             summary.cells[id] = Cell("unscanned")
             for _, key in ipairs(treeOrder) do trees[key].cells[id] = Cell("na") end
             stamp.cells[id] = Cell("unscanned", T("loginToScan"))
+        elseif row.state == "staleLocked" then
+            -- Captured before the account unlocked Legacy: the character
+            -- may well have points now, so it is not shown as locked.
+            summary.cells[id] = Cell("staleLocked")
+            for _, key in ipairs(treeOrder) do trees[key].cells[id] = Cell("na") end
+            stamp.cells[id] = Cell("staleLocked", T("loginToUpdate"))
         elseif row.state == "locked" then
             summary.cells[id] = Cell("locked")
             for _, key in ipairs(treeOrder) do trees[key].cells[id] = Cell("na") end
@@ -145,7 +151,10 @@ function Panels.TraitsModel(account, characters)
                     target.height = math.max(target.height, #nodes * Panels.NODE_HEIGHT + 8)
                 end
             end
-            stamp.cells[id] = Cell("text", row.at or T("state_na"))
+            -- A snapshot older than the account state gets a muted
+            -- "may be out of date" note next to its scan time.
+            stamp.cells[id] = row.stale and Cell("stale", T("staleAt", row.at or T("state_na")))
+                or Cell("text", row.at or T("state_na"))
         end
     end
     local rows = { summary }
@@ -161,6 +170,23 @@ end
 -- tooltip; shift-click links the item like any other item button.
 Panels.REWARD_TILE_HEIGHT = 64
 local REWARD_ICON = 40
+
+-- Native item info: C_Item.GetItemInfo where the client has it, else the
+-- global GetItemInfo. Item data not cached yet returns nil; the item is then
+-- remembered and GET_ITEM_INFO_RECEIVED repaints the page once it arrives.
+function Panels.ItemInfo(itemID)
+    if not itemID then return end
+    local read = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    if not read then return end
+    local name, link, quality = read(itemID)
+    if name == nil then
+        Panels.pendingItems = Panels.pendingItems or {}
+        Panels.pendingItems[itemID] = true
+        if Addon.WatchItemInfo then Addon.WatchItemInfo() end
+        return
+    end
+    return name, link, quality
+end
 
 local function ShowItemTooltip(tile)
     local item = tile.item
@@ -204,7 +230,7 @@ local function RewardTile(strip, index)
     tile:SetScript("OnEnter", ShowItemTooltip)
     tile:SetScript("OnLeave", function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
     tile:SetScript("OnClick", function(self)
-        local link = self.item and self.item.itemID and select(2, GetItemInfo and GetItemInfo(self.item.itemID))
+        local link = self.item and select(2, Panels.ItemInfo(self.item.itemID))
         if link and IsModifiedClick and IsModifiedClick("CHATLINK") and ChatEdit_InsertLink then ChatEdit_InsertLink(link) end
     end)
     strip.tiles[index] = tile
@@ -242,7 +268,7 @@ function Panels.RefreshRewardStrip(strip, items, width)
         tile.icon:SetAlpha(item.reached and 1 or 0.6)
         -- Native item quality colours the name (and icon frame) once the
         -- client has the item; otherwise the theme text colour is kept.
-        local quality = item.itemID and GetItemInfo and select(3, GetItemInfo(item.itemID))
+        local quality = select(3, Panels.ItemInfo(item.itemID))
         local qualityColor = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
         if qualityColor then
             tile.name:SetTextColor(qualityColor.r, qualityColor.g, qualityColor.b)
@@ -273,8 +299,10 @@ function Panels.HoverModel(account, characters)
     local hover = Addon.View.Hover(account, characters)
     local rows = {}
     for _, row in ipairs(hover.rows) do
-        local traits = Cell(row.traits and (row.full and "done" or "text") or "unscanned", row.traitsText)
-        if row.traits and (row.traits.available or 0) > 0 then traits.nearest = true end
+        local state = row.traits and (row.full and "done" or "text") or "unscanned"
+        if row.stale then state = "stale" end
+        local traits = Cell(state, row.traitsText)
+        if row.traits and not row.stale and (row.traits.available or 0) > 0 then traits.nearest = true end
         rows[#rows + 1] = { kind = "row", classIcon = row.class,
             label = row.current and T("currentName", row.name) or row.name,
             fixed = { traits, Cell(row.closest == T("state_na") and "na" or "text", row.closest) } }

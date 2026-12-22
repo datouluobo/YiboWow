@@ -4,7 +4,7 @@
 ## Title-zhTW: |cff20e070[Yibo]|r YiboReputation - 聲望之路
 ## Notes: 多角色声望浏览与比较
 ## Author: YiboSoft
-## Version: 1.10.0
+## Version: 1.11.0
 ## IconTexture: Interface\AddOns\YiboReputation\Media\YiboReputationIcon-128
 ## SavedVariables: YiboReputationDB
 ## RequiredDeps: YiboCore
@@ -27,6 +27,7 @@ Mists/MatrixData.lua
 Common/AccountMatrixView.lua
 Common/Page.lua
 Common/Settings.lua
-Mists/GoalTargets.lua
+Common/DisplayReadings.lua
+Common/GoalTargets.lua
 Mists/CoreIntegration.lua
 Mists/Commands.lua

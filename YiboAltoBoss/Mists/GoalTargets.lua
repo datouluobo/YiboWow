@@ -90,7 +90,10 @@ function Targets:Normalize(r)
             options[#options + 1] = { value = d.id, label = d.name }
             if d.id == YAB.TargetCatalog:CanonicalDifficulty(raw.catalogID, raw.difficultyID) then selected = d end
         end end
+        -- Default: the column's own difficulty, else the first trackable one,
+        -- so a menu add completes without a form (TaskHub fills defaults).
         fields[#fields + 1] = { id = "difficultyID", label = Text("UI.INSTANCE_DIFFICULTY"), kind = "select", options = options,
+            default = selected and selected.id or (options[1] and options[1].value),
             canonicalValue = selected and selected.id, clears = { "encounterIDs" } }
         local final
         for _, encounter in ipairs(selected and selected.encounters or {}) do

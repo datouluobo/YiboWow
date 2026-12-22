@@ -1232,6 +1232,75 @@ local function Run(client)
     legacy.Open(NPC_A)
     check(legacy.Calls() == "SelectGossipOption:1", "legacy client: single plain gossip selected by index")
     legacy.Close()
+    -- 2026-12-20 UX: chat notice for automatic service / dialogue choices.
+    -- A fresh session so the once-per-login hints start unset.
+    local n = Session(Boot(client))
+    local nEnv, nYni = n.env, n.yni
+    local chat = {}
+    nEnv.DEFAULT_CHAT_FRAME = { AddMessage = function(_, text) chat[#chat + 1] = text end }
+    local function Chat() return table.concat(chat, "\n") end
+    local function Has(text) return Chat():find(text, 1, true) ~= nil end
+    n.Menu({ Opt(801, "看看你的商品", VENDOR) })
+    n.Open()
+    check(n.Calls() == "SelectOption:801" and #chat == 1
+        and Has(nYni.T("NOTICE.SERVICE", nYni.T("NPC.OPTION_TYPE_VENDOR"))) and Has(nYni.T("NOTICE.SHIFT_HINT")),
+        "service shortcut explains itself, first time with the Shift hint (" .. Chat() .. ")")
+    n.Close()
+    chat = {}
+    n.Menu({ Opt(802, "训练我", TRAINER) })
+    n.Open()
+    check(#chat == 1 and Has(nYni.T("NOTICE.SERVICE", nYni.T("NPC.OPTION_TYPE_TRAINER"))) and not Has(nYni.T("NOTICE.SHIFT_HINT")),
+        "later notices skip the Shift hint")
+    n.Close()
+    chat = {}
+    n.Menu({ Opt(803, "再跟我多讲讲", GOSSIP) })
+    n.Open()
+    check(#chat == 1 and Has(nYni.T("NOTICE.SINGLE_DIALOGUE", "再跟我多讲讲")), "single dialogue choice is explained")
+    n.Close()
+    chat = {}
+    local keyN = nYni.NPCCatalog.KeyForGUID(NPC_B)
+    n.Add(keyN, { kind = "option", option = { id = 805, text = "第二条", type = "gossip" } })
+    n.Menu({ Opt(804, "第一条", GOSSIP), Opt(805, "第二条", GOSSIP) })
+    n.Open(NPC_B)
+    check(n.Calls() == "SelectOption:805" and #chat == 1 and Has(nYni.T("NOTICE.PRIORITY", 1, "第二条")),
+        "priority choice names its rank and option")
+    n.Close()
+    nYni.NPCChoices.Clear(keyN)
+    chat = {}
+    n.Set("autoAccept", true)
+    n.Menu({}, { { id = 806, title = "Offer" } })
+    n.Open()
+    check(n.Calls() == "SelectAvailable:806,AcceptQuest:806" and #chat == 0, "quest automation adds no notice (the client reports it)")
+    n.Close()
+    n.Set("autoAccept", false)
+    n.Set("reportAutomation", false)
+    n.Menu({ Opt(801, "看看你的商品", VENDOR) })
+    n.Open()
+    check(n.Calls() == "SelectOption:801" and #chat == 0, "notice switch off: no chat line, shop still opens")
+    n.Close()
+    n.Set("reportAutomation", true)
+    -- Dialogue yield: one line per login naming the addon, only when YNI would
+    -- have acted.
+    nEnv.TEST_LOADED["!Pig"] = true
+    nEnv.PIGA = { Interaction = { AutoDialogue = true, AutoJierenwu = false, AutoJiaorenwu = false } }
+    n.Set("serviceShortcut", false)
+    n.Menu({ Opt(801, "看看你的商品", VENDOR) })
+    n.Open()
+    check(#n.env.TEST_CALLS == 0 and #chat == 0, "dialogue yield with 服务直达 off: nothing to tell")
+    n.Close()
+    n.Set("serviceShortcut", true)
+    n.Menu({ Opt(801, "看看你的商品", VENDOR) })
+    n.Open()
+    check(#n.env.TEST_CALLS == 0 and #chat == 1 and Has(nYni.T("NOTICE.DIALOGUE_YIELDED", "!Pig")),
+        "dialogue yield is told once, naming the addon (" .. Chat() .. ")")
+    check(not Has("AutoDialogue") and not Has("PIGA"), "the notice does not describe the other addon's settings")
+    n.Close()
+    n.Menu({ Opt(802, "训练我", TRAINER) })
+    n.Open()
+    check(#chat == 1, "dialogue yield notice is not repeated in the same login")
+    n.Close()
+    nEnv.TEST_LOADED["!Pig"], nEnv.PIGA = nil, nil
+    check(#nEnv.TEST_ERRORS == 0, "chat notices raise no Lua errors")
     check(not s.handle.errorReported and #env.TEST_ERRORS == 0 and #legacy.env.TEST_ERRORS == 0 and #kept.env.TEST_ERRORS == 0,
         "no render or Lua errors")
     return checker.Report()

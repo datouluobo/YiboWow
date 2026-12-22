@@ -205,8 +205,8 @@ function Expiry:OnScan(snapshot, character, mails, coverage)
     end
     if complete then
         for key, entry in pairs(snapshot.expiryEntries or {}) do
-            if entry.expiresAtEstimate and now < entry.expiresAtEstimate
-                and (entry.expirySource == "missing" or now >= entry.arrivesAt + DELIVERY_WINDOW) then
+            if entry.expirySource == "missing" or (entry.expirySource == "send"
+                and coverage.clockSource == "server" and now >= entry.arrivesAt + DELIVERY_WINDOW) then
                 snapshot.expiryEntries[key] = nil
                 if entry.expirySource == "send" and entry.money > 0 then moneyChanged = true end
             end
@@ -268,8 +268,13 @@ function Expiry:GetPreview(characterID, auctions, now)
     end
     for _, entry in pairs(snapshot and snapshot.expiryEntries or {}) do
         local kind, deadline = entry.expirySource, entry.expiresAtEstimate
-        if kind == "send" or kind == "missing" then Include(kind, deadline) end
-        if kind == "send" and deadline > now then
+        local coverage = snapshot.coverage or {}
+        local verifiedAbsent = (coverage.status == "known" or coverage.status == "known-empty")
+            and coverage.clockSource == "server" and type(coverage.observedAt) == "number"
+            and ((kind == "missing" and coverage.observedAt >= (entry.observedAt or deadline))
+                or (kind == "send" and entry.arrivesAt and coverage.observedAt >= entry.arrivesAt + DELIVERY_WINDOW))
+        if not verifiedAbsent and (kind == "send" or kind == "missing") then Include(kind, deadline) end
+        if not verifiedAbsent and kind == "send" and deadline > now then
             preview.transitCopper = preview.transitCopper + (entry.money or 0)
         end
     end
@@ -286,7 +291,12 @@ function Expiry:GetPreview(characterID, auctions, now)
     for _, auction in ipairs(records) do
         if auction.status == "expired" then
             local itemKey = Addon.Encode({ auction.itemID, auction.quantity })
-            if not MatchAuctionReceipt(receipts[itemKey], used, auction) then Include("auction", auction.endedAt + MAIL_LIFETIME) end
+            local matched = MatchAuctionReceipt(receipts[itemKey], used, auction)
+            local coverage = snapshot and snapshot.coverage or {}
+            local checked = (coverage.status == "known" or coverage.status == "known-empty")
+                and coverage.clockSource == "server" and type(coverage.observedAt) == "number"
+                and coverage.observedAt >= auction.endedAt + DELIVERY_WINDOW
+            if not matched and not checked then Include("auction", auction.endedAt + MAIL_LIFETIME) end
         elseif auction.status == "active" and auction.endsAt > now then
             Include("listing", auction.endsAt + MAIL_LIFETIME)
         end

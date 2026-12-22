@@ -149,7 +149,7 @@ for _, forever in ipairs({ false, true }) do
     local nativeExpiry = now + 2 * DAY
     now = nativeExpiry + 3600
     entries = Scan({ Coins(27), Coins(27) })
-    Check(#entries == 2 and Times().missing == -3600 and MatchesPreview(mail:T("EXPIRY.PREVIEW_UNVERIFIED", "-1.0h")), "vanished native mail is signed in the hover")
+    Check(#entries == 2 and not Times().missing and not MatchesPreview(mail:T("EXPIRY.PREVIEW_UNVERIFIED", "-1.0h")), "complete scan removes disappeared mail from the current inbox preview")
     Check(mail.AccountPage:GetSummary(recipient)._counts.expired == 0 and not mail.AccountPage:GetSummary(recipient).expires:find("-", 1, true),
         "normal account and login summary remain scoped to the current inbox snapshot")
     fire("PLAYER_LOGIN"); flush()
@@ -292,14 +292,20 @@ for _, forever in ipairs({ false, true }) do
     Send("Never seen", 1, false, {})
     active = recipient
     now = now + 31 * DAY
+    Check(Times().send == -DAY, "overdue forecast remains visible before a new complete scan")
     box.open = true; fire("MAIL_SHOW")
+    Scan({}, {}, 1)
+    Check(Times().send == -DAY and Times().auction == -DAY, "partial scan preserves uncertain forecasts")
     Scan({})
-    Check(Times().send == -DAY and MatchesPreview(mail:T("EXPIRY.PREVIEW_UNVERIFIED", mail:T("EXPIRY.PREVIEW_TRANSIT", "-1.0d"))), "unseen in-transit deadline survives a late empty scan")
+    Check(not Times().send, "complete late empty scan clears stale transit forecast")
     Check(Preview().transitCopper == 0 and not MatchesPreview(GoldLabel(1)), "overdue money is not displayed as still in transit")
-    Check(Times().auction == -DAY and MatchesPreview(mail:T("EXPIRY.PREVIEW_UNVERIFIED", mail:T("EXPIRY.PREVIEW_AUCTION_RETURN", "-1.0d"))),
-        "unseen confirmed auction return is signed and remains unverified after the deadline")
+    Check(not Times().auction,
+        "complete late empty scan suppresses obsolete auction forecast")
+    snapshot.expiryEntries["missing:legacy"] = { expirySource = "missing", observedAt = now - 40 * DAY, expiresAtEstimate = now - DAY }
+    Check(not Times().missing, "an existing saved ghost is hidden after a complete later scan")
+    snapshot.expiryEntries["missing:legacy"] = nil
     Check(core.Contracts:Unregister(vault.NAME, vault.Items.serviceRef) and not mail.Expiry:ReadAuctionTimings(context.characters)
-        and Times().send == -DAY, "Vault removal leaves local hover data available")
+        and not Times().send, "Vault removal leaves local hover data available")
     VaultMail(unscanned)
     Check(core.Contracts:Unregister(mail.NAME, mail.Items.serviceRef), "Mail service can be removed")
     flush()

@@ -1,0 +1,11 @@
+format: 1
+addon: YiboHunterPets
+
+releases:
+  # 基线（2026-12-19 建立）：记录建立时各目标的当前版本，不含说明条目，游戏内不显示。
+  # 以后每次升版本号，在最前面加一条新版本记录（规范：Docs/玩家更新说明规范.md §7）。
+  - date: 2026-12-19
+    versions:
+      Forever: 1.0.3
+      Mists: 2.0.1
+      Retail: 2.0.1

@@ -136,7 +136,7 @@ Core.AddonCatalog = Core.Locale:Bind(function()
     },
     {
         name = "YiboMounts",
-        supportedTargets = { Mists = true },
+        supportedTargets = { Mists = true, Forever = true },
         title = Core:Text("CORE.MOUNT_JOURNAL"),
         relation = "optional-core",
         icon = "Interface\\AddOns\\YiboMounts\\Media\\YiboMountsIcon",
@@ -145,7 +145,7 @@ Core.AddonCatalog = Core.Locale:Bind(function()
     },
     }
     addons[#addons + 1] = {
-        name = "YiboTaskHub", accountPageID = "taskhub", supportedTargets = { Mists = true },
+        name = "YiboTaskHub", accountPageID = "taskhub", supportedTargets = { Mists = true, Forever = true },
         title = Core:Text("CORE.ACTION_HUB"), relation = "core-child",
         icon = "Interface\\AddOns\\YiboTaskHub\\Media\\YiboTaskHubIcon-128",
         description = Core:Text("CORE.TASK_HUB_SOURCE_TARGETS"),

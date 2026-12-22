@@ -10,13 +10,12 @@ frame:SetScript("OnEvent", function(_, event, name)
         end
         return
     end
-    if event == "ADDON_LOADED" and name == ADDON_NAME then
+    if event == "PLAYER_LOGIN" and NS.CoreIntegration then
         if not NS.Data or NS.Data.schemaVersion ~= 1 then return end
-        NS:EnsureDB()
-    elseif event == "PLAYER_LOGIN" and NS.CoreIntegration then
-        -- Core-backed status text/settings are enabled only for API 13. The
-        -- independent source tooltip keeps its bundled bilingual catalog.
-        NS.CoreIntegration:Initialize()
-        NS.Tooltip:Initialize()
+        if NS.CoreIntegration:Initialize() then
+            NS:EnsureDB()
+            NS:RegisterCommands()
+            NS.Tooltip:Initialize()
+        end
     end
 end)

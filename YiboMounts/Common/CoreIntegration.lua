@@ -1,8 +1,6 @@
 local _, NS = ...
 
--- Optional YiboCore API13 / localization:1 integration (settings panel and
--- Core language service). Target-agnostic: Core is discovered via _G.YiboCore
--- and plain chat output goes through NS.Target:Output.
+-- Required Core integration. Business initialization follows capability checks.
 local Core = _G.YiboCore
 local Integration = {}
 NS.CoreIntegration = Integration
@@ -25,54 +23,36 @@ function Integration:IsCollectionStatusAvailable()
     return self.initialized == true
 end
 
-local function AddText(context, parent, text, size, color)
-    local label = context.createText(parent, size, color, "LEFT")
-    -- Keep the client's localized Blizzard font object.  Replacing it with
-    -- STANDARD_TEXT_FONT can bypass the CJK fallback and produce distorted
-    -- glyphs on some clients.
-    label:SetFontObject("GameFontNormalSmall")
-    label:SetText(text)
-    label:SetWordWrap(true)
-    return label
-end
-
 function Integration:CreateSettingsPanel(parent, context)
-    local Theme = Core.UITheme
     local settings = NS:GetSettings().collectionStatus
     local panel = parent.yiboMountsSettings
     if not panel then
-        local section = context.createSection(parent, NS:L("SETTINGS_COLLECTION_STATUS"), parent:GetWidth(), 154)
+        local section = context.createSection(parent, NS:L("SETTINGS_COLLECTION_STATUS"), parent:GetWidth(), 205)
         section:ClearAllPoints()
         section:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
-        local description = AddText(context, section, NS:L("SETTINGS_COLLECTION_STATUS_DESCRIPTION"), Theme.Font.assist, Theme.Colors.muted)
-        description:SetPoint("TOPLEFT", 12, -42)
-        description:SetPoint("TOPRIGHT", -12, 0)
-        description:SetHeight(34)
-        local collected = context.createCheckbox(section, NS:L("SETTINGS_COLLECTION_STATUS_COLLECTED"))
-        collected:SetPoint("TOPLEFT", 12, -82)
-        collected.label:SetFontObject("GameFontNormalSmall")
-        local uncollected = context.createCheckbox(section, NS:L("SETTINGS_COLLECTION_STATUS_UNCOLLECTED"))
-        uncollected:SetPoint("LEFT", collected, "RIGHT", 28, 0)
-        uncollected.label:SetFontObject("GameFontNormalSmall")
-        panel = { section = section, collected = collected, uncollected = uncollected }
+        local keys = { "showName", "showSource", "showCost", "showCollected", "showUncollected" }
+        local labels = { "SETTINGS_SHOW_NAME", "SETTINGS_SHOW_SOURCE", "SETTINGS_SHOW_COST", "SETTINGS_COLLECTION_STATUS_COLLECTED", "SETTINGS_COLLECTION_STATUS_UNCOLLECTED" }
+        panel = { section = section, controls = {} }
+        for i, key in ipairs(keys) do
+            local control = context.createCheckbox(section, NS:L(labels[i]))
+            control:SetPoint("TOPLEFT", 12, -38 - (i - 1) * 30)
+            control.label:SetFontObject("GameFontNormalSmall")
+            panel.controls[key] = control
+        end
         parent.yiboMountsSettings = panel
     end
-    local collected, uncollected = panel.collected, panel.uncollected
     panel.section:SetWidth(parent:GetWidth())
     panel.section:Show()
-    collected:SetChecked(settings.showCollected)
-    uncollected:SetChecked(settings.showUncollected)
+    for key, control in pairs(panel.controls) do
+        local settingKey = key
+        control:SetChecked(settings[key])
+        control:SetScript("OnClick", function(box)
+            settings[settingKey] = box:GetCheckState() ~= "checked"
+            box:SetChecked(settings[settingKey])
+        end)
+    end
 
-    collected:SetScript("OnClick", function(control)
-        settings.showCollected = control:GetCheckState() ~= "checked"
-        control:SetChecked(settings.showCollected)
-    end)
-    uncollected:SetScript("OnClick", function(control)
-        settings.showUncollected = control:GetCheckState() ~= "checked"
-        control:SetChecked(settings.showUncollected)
-    end)
-
-    return 154
+    return 205
 end
 
 function Integration:Initialize()
@@ -81,20 +61,32 @@ function Integration:Initialize()
         WarnUnavailable()
         return nil, "core-unavailable"
     end
-    if not (Core.CheckAPIVersion and Core:CheckAPIVersion(13)
+    if not (Core.CheckAPIVersion and Core:CheckAPIVersion(15)
         and Core.HasCapability and Core:HasCapability("localization", 1)
+        and Core:HasCapability("settings-entry", 4) and Core:HasCapability("builtin-entry-bar", 1)
+        and Core:HasCapability("addon-availability", 1) and Core.Addons and Core.Addons.IsSupported
+        and Core:HasCapability("item-resolver", 1) and Core.ItemResolver and Core.ItemResolver.GetInfo
+        and Core.Entry and Core.Entry.RegisterSettingsEntry
+        and Core.AccountView and Core.AccountView.ShowSettings
         and Core.IsInitialized and Core:IsInitialized()
         and Core.RegisterAddon and Core.RegisterSettingsPanel and Core.UITheme
         and Core.Locale and Core.Locale.Register and Core.Locale.Get) then
         WarnUnavailable()
         return nil, "core-api-incompatible"
     end
+    if not Core.Addons:IsSupported(NS.NAME) then
+        if not self.warned then
+            self.warned = true
+            NS.Target:Output("|cff20e070[Yibo]|r YiboMounts: " .. NS:L("CORE_TARGET_REQUIRED"))
+        end
+        return nil, "core-target-metadata-outdated"
+    end
 
     Core.Locale:Register(NS.NAME, "zh", NS.Locale.zhCN)
     Core.Locale:Register(NS.NAME, "en", NS.Locale.enUS)
     self.localeAvailable = true
 
-    local addon, addonError = Core:RegisterAddon(NS.NAME, { version = NS.VERSION, requiredAPI = 13 })
+    local addon, addonError = Core:RegisterAddon(NS.NAME, { version = NS.VERSION, requiredAPI = 15 })
     if not addon then
         self.localeAvailable = false
         if type(Core.Print) == "function" then Core:Print(addonError) end
@@ -110,6 +102,15 @@ function Integration:Initialize()
         self.localeAvailable = false
         if type(Core.Print) == "function" then Core:Print(panelError) end
         return nil, panelError
+    end
+    local entry, entryError = Core.Entry:RegisterSettingsEntry(NS.NAME, {
+        id = NS.NAME, settingsPanelID = SETTINGS_ID, defaultBuiltinBar = false,
+        OnActivate = function() Core.AccountView:ShowSettings("addon-settings:" .. SETTINGS_ID) end,
+        GetTooltip = function() return { NS:L("SETTINGS_TITLE") } end,
+    })
+    if not entry then
+        if type(Core.Print) == "function" then Core:Print(entryError) end
+        return nil, entryError
     end
     self.initialized = true
     return true

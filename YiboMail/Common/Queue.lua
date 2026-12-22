@@ -53,9 +53,6 @@ function Queue:Pause(reason, code)
     Addon.Scanner:Schedule(true)
     self:Notify()
 end
-local function HasRegularBagSpace()
-    return Addon.CollectionRuntime:HasRegularBagSpace()
-end
 local function CurrentInboxIndex(queue, originalIndex)
     if queue.positions then return queue.positions[originalIndex] end
     local removedBefore = 0
@@ -412,11 +409,8 @@ function Queue:Next()
             if item.attachmentIndex == action.slot and item.variantKey == action.item.variantKey and item.quantity == action.item.quantity then match = index end
         end
         if not match then self:Pause(Addon:T("UI.TEXT_0632")); return end
-        if not action.item.currencyID then
-            local hasSpace = HasRegularBagSpace()
-            if hasSpace == nil then self:Pause(Addon:T("UI.TEXT_0367"), "bag-space-unknown"); return end
-            if not hasSpace then self:Pause(Addon:T("UI.TEXT_0377"), "bag-full"); return end
-        end
+        -- The client decides whether the attachment fits, including existing stacks
+        -- and specialized bags. A free regular slot alone cannot answer this.
         table.remove(expected.attachments, match)
     end
     expected.signature = Addon.Scanner:Signature(expected)
@@ -666,11 +660,6 @@ function Queue:OnEvent(event, ...)
                 Addon.NativeUI.inbox.notice, Addon.NativeUI.inbox.selection = nil, {}
                 Addon.NativeUI.inbox.keepTilesDuringQueue = nil
             end
-            self:Notify()
-        end
-    elseif event == "BAG_UPDATE_DELAYED" then
-        if self.state == "paused" and self.pauseCode == "bag-full" and HasRegularBagSpace() then
-            self:Discard()
             self:Notify()
         end
     elseif self.pending then

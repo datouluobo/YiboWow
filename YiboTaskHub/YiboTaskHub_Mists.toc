@@ -1,0 +1,34 @@
+## Interface: 50504
+## Title: |cff20e070[Yibo]|r YiboTaskHub - Action Hub
+## Title-zhCN: |cff20e070[Yibo]|r YiboTaskHub - 行动中心
+## Title-zhTW: |cff20e070[Yibo]|r YiboTaskHub - 行動中心
+## Notes: Needs, interests and opportunities across your characters. Requires YiboCore API16.
+## Notes-zhCN: 需求、关注与随动作出现的机会，跨角色汇总。需要 YiboCore API16。
+## Author: YiboSoft
+## Version: 1.1.0
+## RequiredDeps: YiboCore
+## Group: YiboCore
+## IconTexture: Interface\AddOns\YiboTaskHub\Media\YiboTaskHubIcon-128
+## LoadOnDemand: 0
+## SavedVariables: YiboTaskHubMistsDB
+## X-Yibo-Target: Mists
+
+Namespace.lua
+Locales/zh.lua
+Locales/en.lua
+Database.lua
+Common/Needs.lua
+Common/Interests.lua
+Common/Snooze.lua
+Common/Context.lua
+Common/Opportunities.lua
+Common/Settings.lua
+Common/MapPin.lua
+Common/Notify.lua
+Common/HubFeed.lua
+Common/Routes.lua
+Common/HubPanel.lua
+Common/Summary.lua
+Mists/BossTargets.lua
+Common/Lifecycle.lua
+Mists/Bootstrap.lua

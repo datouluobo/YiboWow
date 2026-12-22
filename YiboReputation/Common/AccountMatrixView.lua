@@ -194,6 +194,7 @@ function Addon:GetMatrixLayout(context)
     local characters = context.characters or {}
     local fields = {}
     for _, field in ipairs(context.fields or self:GetMatrixFields()) do fields[field.id] = true end
+    fields.detailOrder = self.Display:OrderDetails(context)
     local labelWidths = {}
     local body = Theme.Font.body
     local function Width(cache, font, text)

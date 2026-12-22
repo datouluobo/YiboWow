@@ -1,0 +1,224 @@
+local Addon, Core = _G.YiboCrafting, _G.YiboCore
+local Display, Recipes = {}, Addon.MerchantRecipes
+Addon.MerchantRecipeDisplay = Display
+
+local function L(key, ...)
+    return Core.Locale:Get(Addon.NAME, "UI." .. key, ...)
+end
+
+local function OnSaleTab()
+    return MerchantFrame and MerchantFrame:IsShown() and MerchantFrame.selectedTab == 1
+end
+
+local marks, bound, merchantButtons = {}, {}, {}
+local function IsReadable(value)
+    return type(issecretvalue) ~= "function" or not issecretvalue(value)
+end
+
+local markerAtlases = {
+    learned = "common-icon-checkmark",
+    unlearned = "common-icon-redx",
+}
+local markers = {
+    learned = "|A:" .. markerAtlases.learned .. ":14:14|a",
+    mixed = "|cffffd34e○|r",
+    unlearned = "|A:" .. markerAtlases.unlearned .. ":14:14|a",
+    unknown = "|cffb1b6bd?|r",
+}
+
+local function SkillText(level, maximum)
+    if not IsReadable(level) or type(level) ~= "number" or level < 0 or level % 1 ~= 0 then return "—" end
+    if not IsReadable(maximum) or type(maximum) ~= "number" or maximum < math.max(1, level)
+        or maximum % 1 ~= 0 then return tostring(level) end
+    return level .. "/" .. maximum
+end
+
+local function Mark(button, state, row)
+    local mark = marks[button]
+    if not state then
+        if mark then mark:Hide() end
+        return
+    end
+    if not mark then
+        mark = CreateFrame("Frame", nil, button)
+        mark:SetSize(19, 19)
+        mark:SetFrameLevel(button:GetFrameLevel() + 5)
+        if row then mark:SetPoint("RIGHT", button, "LEFT", 1, 0)
+        else mark:SetPoint("TOPRIGHT", button, "TOPRIGHT", -1, -1) end
+        mark:EnableMouse(false)
+        mark.icon = mark:CreateTexture(nil, "OVERLAY")
+        mark.icon:SetSize(17, 17)
+        mark.icon:SetPoint("CENTER")
+        mark.text = mark:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        mark.fontFace = mark.text:GetFont()
+        mark.text:SetPoint("CENTER")
+        marks[button] = mark
+    end
+    local atlas = markerAtlases[state]
+    if atlas then
+        mark.icon:SetAtlas(atlas)
+    else
+        mark.text:SetFont(mark.fontFace, state == "mixed" and 22 or 19, "THICKOUTLINE")
+        mark.text:SetText(markers[state])
+    end
+    mark.icon:SetShown(atlas ~= nil)
+    mark.text:SetShown(atlas == nil)
+    mark:Show()
+end
+
+local function Roster()
+    return Core.Characters:GetCurrentID(), Core.Characters:GetAllCached({ identityOnly = true })
+end
+
+function Display:Bind(button, item, row)
+    if not button then return end
+    local recipe = Recipes:Find(item)
+    bound[button] = recipe or nil
+    Mark(button, recipe and Recipes:Summarize(recipe, Roster()), row)
+end
+
+local function RefreshMerchant()
+    if not (MerchantFrame and MerchantFrame:IsShown()) then return end
+    local sales = OnSaleTab()
+    for slot = 1, math.max(MERCHANT_ITEMS_PER_PAGE, BUYBACK_ITEMS_PER_PAGE or 0) do
+        local button = _G["MerchantItem" .. slot .. "ItemButton"]
+        if button then
+            merchantButtons[button] = true
+            local link
+            if button:IsShown() then
+                if sales and slot <= MERCHANT_ITEMS_PER_PAGE and button.hasItem then
+                    link = GetMerchantItemLink(button:GetID())
+                elseif not sales and GetBuybackItemLink and slot <= (BUYBACK_ITEMS_PER_PAGE or 0) then
+                    link = GetBuybackItemLink(slot)
+                end
+            end
+            Display:Bind(button, link)
+        end
+    end
+end
+
+function Display:Refresh()
+    if not self.installed then return end
+    local currentID, characters = Roster()
+    for button, recipe in pairs(bound) do
+        if button:IsShown() then Mark(button, Recipes:Summarize(recipe, currentID, characters)) end
+    end
+end
+
+local function ClearMerchant()
+    for button in pairs(merchantButtons) do Display:Bind(button) end
+end
+
+local applied = setmetatable({}, { __mode = "k" })
+function Display:AddTooltip(tooltip, item)
+    if not tooltip or tooltip:IsForbidden() or applied[tooltip] or not IsReadable(item) or tooltip:NumLines() < 1 then return end
+    if item == nil and tooltip.GetItem then
+        local _, link = tooltip:GetItem()
+        item = link
+    end
+    local recipe = Recipes:Find(item)
+    if not recipe then return end
+    local currentID, characters = Roster()
+    local badge, rows, profession = Recipes:Summarize(recipe, currentID, characters)
+    applied[tooltip] = true
+    tooltip:AddLine(" ")
+    tooltip:AddLine(markers[badge] .. " " .. L("MERCHANT_RECIPE_HEADER", profession or L("PROFESSION_" .. recipe.professionID)))
+    local current = currentID and Core.Characters:Get(currentID, { identityOnly = true })
+    local nameOptions = { nameMode = "short", realmMode = "sameRealm", referenceRealm = current and current.realm }
+    for _, row in ipairs(rows) do
+        local name = Core.Characters:DisplayName(row.character, nameOptions)
+        local r, g, b = Core.Characters:GetDisplayColor(row.character)
+        tooltip:AddDoubleLine(markers[row.state] .. " " .. name,
+            SkillText(row.skillLevel, row.maxSkillLevel), r, g, b, 1, 1, 1)
+    end
+    return true
+end
+
+local function AddTooltip(tooltip, item)
+    return Display:AddTooltip(tooltip, item)
+end
+
+local watched = setmetatable({}, { __mode = "k" })
+local function WatchTooltip(tooltip)
+    if watched[tooltip] then return end
+    watched[tooltip] = true
+    tooltip:HookScript("OnTooltipCleared", function(tip) applied[tip] = nil end)
+end
+
+local function InstallTooltip(tooltip)
+    WatchTooltip(tooltip)
+    pcall(tooltip.HookScript, tooltip, "OnTooltipSetItem", AddTooltip)
+    tooltip:HookScript("OnShow", AddTooltip)
+    if tooltip.SetHyperlink then
+        hooksecurefunc(tooltip, "SetHyperlink", function(tip, link)
+            if AddTooltip(tip, link) then tip:Show() end
+        end)
+    end
+    if tooltip.SetSpellByID then
+        hooksecurefunc(tooltip, "SetSpellByID", function(tip, id)
+            if IsReadable(id) and type(id) == "number" and AddTooltip(tip, "spell:" .. id) then tip:Show() end
+        end)
+    end
+end
+
+local function InstallMerchant()
+    if Display.merchantInstalled or not (MerchantFrame and GetMerchantItemLink and MERCHANT_ITEMS_PER_PAGE
+        and MerchantFrame_UpdateMerchantInfo and MerchantFrame_UpdateBuybackInfo) then return end
+    Display.merchantInstalled = true
+    hooksecurefunc("MerchantFrame_UpdateMerchantInfo", RefreshMerchant)
+    hooksecurefunc("MerchantFrame_UpdateBuybackInfo", RefreshMerchant)
+    if type(MerchantFrame_UpdateItemQualityBorders) == "function" then
+        hooksecurefunc("MerchantFrame_UpdateItemQualityBorders", RefreshMerchant)
+    end
+    MerchantFrame:HookScript("OnHide", ClearMerchant)
+    if GameTooltip.SetMerchantItem then
+        hooksecurefunc(GameTooltip, "SetMerchantItem", function(tip, index)
+            if OnSaleTab() and AddTooltip(tip, GetMerchantItemLink(index)) then tip:Show() end
+        end)
+    end
+    if GameTooltip.SetBuybackItem and GetBuybackItemLink then
+        hooksecurefunc(GameTooltip, "SetBuybackItem", function(tip, index)
+            if AddTooltip(tip, GetBuybackItemLink(index)) then tip:Show() end
+        end)
+    end
+    RefreshMerchant()
+end
+
+function Display:Install()
+    if not (GameTooltip and hooksecurefunc) then return end
+    if not self.installed then
+        self.installed = true
+        InstallTooltip(GameTooltip)
+        if ItemRefTooltip then InstallTooltip(ItemRefTooltip) end
+        local types = Enum and Enum.TooltipDataType
+        if types and TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall then
+            local function PostCall(tooltip, data, isSpell)
+                if tooltip:IsForbidden() then return end
+                WatchTooltip(tooltip)
+                if not IsReadable(data) or not data then return end
+                local id = data.id
+                if isSpell then
+                    if IsReadable(id) and type(id) == "number" then AddTooltip(tooltip, "spell:" .. id) end
+                else AddTooltip(tooltip, id) end
+            end
+            if types.Item then
+                TooltipDataProcessor.AddTooltipPostCall(types.Item, function(tooltip, data) PostCall(tooltip, data) end)
+            end
+            if types.Spell then
+                TooltipDataProcessor.AddTooltipPostCall(types.Spell, function(tooltip, data) PostCall(tooltip, data, true) end)
+            end
+        end
+    end
+    if not self.qualityInstalled and type(SetItemButtonQuality) == "function" then
+        self.qualityInstalled = true
+        hooksecurefunc("SetItemButtonQuality", function(button, _, item)
+            if button and not button:IsForbidden() then self:Bind(button, item) end
+        end)
+    end
+    InstallMerchant()
+    if self.InstallAuction then self:InstallAuction() end
+    if self.InstallLegacyAuction then self:InstallLegacyAuction() end
+    if self.InstallLoot then self:InstallLoot() end
+    if self.InstallBags then self:InstallBags() end
+    return true
+end

@@ -162,21 +162,26 @@ local function HasCharacterSnapshot(character)
         or (nativeChars and nativeChars[id] ~= nil and next(nativeChars[id]) ~= nil)
 end
 
+-- Page admission; the floating account total aggregates the same set.
+function Addon:GetEligibleCurrencyCharacters(characters)
+    local result = {}
+    for _, character in ipairs(characters or {}) do
+        if HasCharacterSnapshot(character) then result[#result + 1] = character end
+    end
+    return result
+end
+
 function Page:Register()
     local ok, err = Core.AccountView:RegisterPage(Addon.NAME, { id = Addon.PAGE_ID, columnPager = true,
         title = Addon:T("FOREVER.TITLE"), defaultEnabled = true, previewEnabled = true,
         viewModes = Addon:GetCurrencyViewModes(),
+        fieldOrder = 1,
+        GetFieldOrderDefinitions = function() return Addon:GetCatalogOrderFields() end,
         settings = { title = Addon:T("FOREVER.TITLE"), description = Addon:T("UI.DISPLAY_SETTINGS_LOCATION"),
             CreateSettingsPanel = function(parent, context) return Addon:CreateSettingsPanel(parent, context) end },
         scope = { mode = "realms", allTitle = Addon:T("CURRENCY.ALL_REALMS_A166AB") },
         HasCharacterSnapshot = HasCharacterSnapshot,
-        GetEligibleCharacters = function(characters)
-            local result = {}
-            for _, character in ipairs(characters) do
-                if HasCharacterSnapshot(character) then result[#result + 1] = character end
-            end
-            return result
-        end,
+        GetEligibleCharacters = function(characters) return Addon:GetEligibleCurrencyCharacters(characters) end,
         GetSurfaceMetrics = function(context) return Addon:GetCurrencySurfaceMetrics(context) end,
         Create = function(parent)
             Addon:CreateCurrencyPage(parent)

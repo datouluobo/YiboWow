@@ -1,13 +1,16 @@
 [CmdletBinding(SupportsShouldProcess)]
 param(
-    [string]$ConfigPath = (Join-Path $PSScriptRoot 'ClientPaths.psd1'),
+    [string]$ConfigPath,
     [string]$MopPath,
     [string]$ForeverPath
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-$sourceRoot = Split-Path -Parent $PSScriptRoot
+# Windows PowerShell 5.1 leaves $PSScriptRoot empty inside param defaults; resolve here.
+$scriptRoot = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
+if (-not $ConfigPath) { $ConfigPath = Join-Path $scriptRoot 'ClientPaths.psd1' }
+$sourceRoot = Split-Path -Parent $scriptRoot
 $config = Import-PowerShellDataFile -LiteralPath $ConfigPath
 if (-not $MopPath) { $MopPath = $config.Mop }
 if (-not $ForeverPath) { $ForeverPath = $config.Forever }

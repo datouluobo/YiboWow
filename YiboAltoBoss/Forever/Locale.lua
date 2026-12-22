@@ -18,6 +18,10 @@ Core.Locale:Register("YiboAltoBoss", "zh", {
     ["FOREVER.ENCOUNTER_ID"] = "遭遇 %d",
     ["FOREVER.STORE_MISMATCH"] = "无限服存档格式不兼容，加载已停止。",
     ["FOREVER.START_FAILED"] = "首领追踪加载失败：%s",
+    ["FOREVER.GOAL_UNSUPPORTED"] = "无限服目前只能把首领名单已核实的普通副本（暴风城监狱）整本加入行动中心",
+    ["FOREVER.GOAL_ONCE_HELP"] = "加入后进本并击杀全部首领即完成；无限服的副本重置周期尚未核实，暂不按周期重复。",
+    ["FOREVER.GOAL_PENDING"] = "加入后还没有观察到进本记录",
+    ["FOREVER.GOAL_UPGRADE"] = "加入行动中心需要 YiboCore API16（business-item-actions:5、business-providers:1）；首领追踪页面照常可用。",
 })
 Core.Locale:Register("YiboAltoBoss", "en", {
     ["FOREVER.TITLE"] = "AltoBoss",
@@ -37,4 +41,8 @@ Core.Locale:Register("YiboAltoBoss", "en", {
     ["FOREVER.ENCOUNTER_ID"] = "Encounter %d",
     ["FOREVER.STORE_MISMATCH"] = "The Forever saved data format is incompatible. Loading stopped.",
     ["FOREVER.START_FAILED"] = "Targets and Instance Progress could not start: %s",
+    ["FOREVER.GOAL_UNSUPPORTED"] = "On Forever only normal dungeons with a verified boss list (The Stockade) can be added to the Action Center as a whole instance",
+    ["FOREVER.GOAL_ONCE_HELP"] = "Completes when a run after adding defeats every boss. Forever reset cycles are not verified yet, so the goal does not repeat.",
+    ["FOREVER.GOAL_PENDING"] = "No run observed since this goal was added",
+    ["FOREVER.GOAL_UPGRADE"] = "Add to Action Center requires YiboCore API16 (business-item-actions:5, business-providers:1). The AltoBoss pages keep working.",
 })

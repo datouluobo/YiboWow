@@ -2,18 +2,29 @@ local Addon = _G.YiboVault
 local Targets = { PROVIDER = "YiboVault:targets" }
 Addon.GoalTargets = Targets
 local presets = { bags = { "bags" }, bank = { "bank" }, equipment = { "equipment" }, mail = { "mail" }, personal = { "bags", "bank", "equipment", "mail" } }
+-- Default target (one-click add): keep in stock what the character holds now
+-- in bags, bank, equipment and mail (at least 1). The need is satisfied
+-- today and reminds again when the stock drops below that amount.
+local function DefaultQuantity(itemID, characterID)
+    if not characterID or not Addon.Items or type(Addon.Items.Query) ~= "function" then return 1 end
+    local ok, value = pcall(Addon.Items.Query, Addon.Items, { itemID = itemID, sources = presets.personal,
+        scope = { mode = "characters", characterIDs = { characterID } }, includeStale = true })
+    local held = ok and type(value) == "table" and type(value.totals) == "table" and tonumber(value.totals.totalQuantity) or 0
+    return math.max(1, math.min(100000000, held))
+end
 function Targets:Normalize(r)
     local intent = r.intent
     if type(intent) ~= "table" or type(intent.objectID) ~= "number" or intent.objectID <= 0 or intent.objectID % 1 ~= 0 then return nil, Addon:T("TEXT.SELECT_A_VALID_ITEM_4D751E") end
     local clean = Addon.Copy(intent); clean.conditions = clean.conditions or {}; clean.scope = clean.scope or { mode = "character" }
     local c, scope = clean.conditions, clean.scope
     local fields = {
-        { id = "quantity", label = Addon:T("TEXT.TARGET_QUANTITY_411625"), kind = "number" },
-        { id = "storage", label = Addon:T("TEXT.COUNT_STORAGE_652698"), kind = "select", options = {
+        { id = "quantity", label = Addon:T("TEXT.TARGET_QUANTITY_411625"), kind = "number", min = 1, step = 1,
+            default = c.quantity == nil and DefaultQuantity(intent.objectID, scope.characterID) or nil, description = Addon:T("GOAL.QUANTITY_HELP") },
+        { id = "storage", label = Addon:T("TEXT.COUNT_STORAGE_652698"), kind = "select", default = "personal", description = Addon:T("GOAL.STORAGE_HELP"), options = {
             { value = "bags", label = Addon:T("TEXT.BAGS_FF3D08") }, { value = "bank", label = Addon:T("TEXT.BANK_CB8A39") }, { value = "equipment", label = Addon:T("TEXT.EQUIPMENT_1FAF33") },
             { value = "mail", label = Addon:T("TEXT.MAIL_SHARED_INVENTORY_SOURCE_DA0B58") }, { value = "personal", label = Addon:T("TEXT.BAGS_BANK_EQUIPMENT_AND_MAIL_1AD38E") } } },
-        { id = "mode", label = Addon:T("TEXT.COMPLETION_MODE_51E9D2"), kind = "select", options = { { value = "once", label = Addon:T("TEXT.COMPLETE_ONCE_CF8A80") }, { value = "maintain", label = Addon:T("TEXT.KEEP_IN_STOCK_CA133E") } } },
-        { id = "scopeMode", label = Addon:T("TEXT.COUNTING_SCOPE_174FD6"), kind = "select", options = { { value = "character", label = Addon:T("TEXT.SELECTED_CHARACTER_F0B093") }, { value = "account", label = Addon:T("TEXT.ACCOUNT_CHARACTERS_SAVE_THE_CURRENT_DIRECT_68F438") } } },
+        { id = "mode", label = Addon:T("TEXT.COMPLETION_MODE_51E9D2"), kind = "select", default = "maintain", description = Addon:T("GOAL.MODE_HELP"), options = { { value = "once", label = Addon:T("TEXT.COMPLETE_ONCE_CF8A80") }, { value = "maintain", label = Addon:T("TEXT.KEEP_IN_STOCK_CA133E") } } },
+        { id = "scopeMode", label = Addon:T("TEXT.COUNTING_SCOPE_174FD6"), kind = "select", default = "character", description = Addon:T("GOAL.SCOPE_HELP"), options = { { value = "character", label = Addon:T("TEXT.SELECTED_CHARACTER_F0B093") }, { value = "account", label = Addon:T("TEXT.ACCOUNT_CHARACTERS_SAVE_THE_CURRENT_DIRECT_68F438") } } },
     }
     if not c.quantity or not c.storage or not c.mode or not c.scopeMode then return { needsConfiguration = true, fields = fields } end
     if type(c.quantity) ~= "number" or c.quantity % 1 ~= 0 or c.quantity < 1 or c.quantity > 100000000 then return nil, Addon:T("TEXT.QUANTITY_MUST_BE_A_WHOLE_NUMBER_FROM_1_TO_EE5267") end

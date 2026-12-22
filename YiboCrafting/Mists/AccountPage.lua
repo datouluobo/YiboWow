@@ -1016,10 +1016,10 @@ end
 function Page:Register()
     local page, err = Core.AccountView:RegisterPage(Addon.NAME, {
         id = ID, title = L("PAGE_TITLE"), order = 50, defaultEnabled = true,
-        previewEnabled = true, autoFitWidth = true,
+        previewEnabled = true, autoFitWidth = true, fieldOrder = 1,
         compactLayout = true,
         fields = {
-            { id = "recipe-name", title = L("RECIPE_NAME"), defaultVisible = true },
+            { id = "recipe-name", title = L("RECIPE_NAME"), defaultVisible = true, orderable = false },
             { id = "recipe-state", title = L("LEARNING_STATE"), defaultVisible = true },
         },
         HasCharacterSnapshot = function(character)
@@ -1089,4 +1089,5 @@ end
 
 function Addon:NotifyPageChanged()
     Core.AccountView:NotifyPageChanged(ID)
+    self.MerchantRecipeDisplay:Refresh()
 end

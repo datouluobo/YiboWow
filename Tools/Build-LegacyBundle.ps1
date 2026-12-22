@@ -3,7 +3,8 @@
 param(
     [Parameter(Mandatory=$true)][string]$Addon,
     [string]$Target='Universal',
-    [ValidateSet('Both','CurseForge','GitHub')][string]$Channel='CurseForge',
+    # 'Player' is the preferred name for the installation package; 'CurseForge' is a compatible alias.
+    [ValidateSet('Both','Player','CurseForge','GitHub')][string]$Channel='CurseForge',
     [string]$WorkspaceRoot,
     [string]$OutputRoot,
     [string]$Version,
@@ -13,6 +14,7 @@ param(
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName 'System.IO.Compression'
 Add-Type -AssemblyName 'System.IO.Compression.FileSystem'
+if ($Channel -eq 'CurseForge') { $Channel='Player' }
 if (-not $WorkspaceRoot) { $WorkspaceRoot = (Split-Path $PSScriptRoot -Parent) }
 . (Join-Path $PSScriptRoot 'Release.Common.ps1')
 $config=Import-PowerShellDataFile -LiteralPath (Join-Path $PSScriptRoot 'ReleaseProfiles.psd1')
@@ -93,13 +95,14 @@ foreach ($entry in $publicEntries) {
 }
 Test-YiboLuaEntries $runtimeEntries '5.1'
 $plan=[pscustomobject]@{Addon=$Addon;Target='Universal';SupportedTargets=@($definition.SupportedTargets);Version=$releaseVersion;APIVersion=$null;RequiredCoreAPI=$requiredCoreAPI;SourceSHA256=$sourceHash;
-    CurseForge=$(if($Channel -in @('Both','CurseForge')) {Join-Path $outputPath $names.CurseForge} else {$null});
+    Player=$(if($Channel -in @('Both','Player')) {Join-Path $outputPath $names.Player} else {$null});
+    CurseForge=$(if($Channel -in @('Both','Player')) {Join-Path $outputPath $names.Player} else {$null});
     GitHub=$(if($Channel -in @('Both','GitHub')) {Join-Path $outputPath $names.GitHub} else {$null});Archived=0;ValidationOnly=[bool]$ValidateOnly}
 if ($ValidateOnly) { return $plan }
 $artifacts=@()
-foreach ($selected in @('CurseForge','GitHub')) {
+foreach ($selected in @('Player','GitHub')) {
     if ($Channel -notin @('Both',$selected)) { continue }
-    $entries=if($selected -eq 'CurseForge') {$runtimeEntries} else {$publicEntries}
+    $entries=if($selected -eq 'Player') {$runtimeEntries} else {$publicEntries}
     $manifest=@{schemaVersion=1;addon=$Addon;channel=$selected;sourceSHA256=$sourceHash;bundle='existing-multi-toc';slug=$definition.Slug;version=$releaseVersion;supportedTargets=@($definition.SupportedTargets);
         registeredTargets=$targetStates;files=@($entries.Relative);purpose=$(if($selected -eq 'GitHub') {'all-target-source-and-public-documentation'} else {'existing-maintenance-installation-bundle'})}
     $entries+= [pscustomobject]@{Relative='YiboReleaseManifest.json';Source=$null;Content=($manifest | ConvertTo-Json -Depth 10)}

@@ -80,6 +80,7 @@ function Integration:Initialize()
         if not cleanupRegistered then return nil, cleanupError end
     end
     local page, pageError = Core.AccountView:RegisterPage("YiboQuestBlocker", {
+        fieldOrder = 1,
         id = PAGE_ID, columnPager = true, title = YQB.T("PAGE.TITLE"), icon = "Interface\\AddOns\\YiboNPCInteract\\Media\\YiboNPCInteractIcon", order = 40, previewEnabled = true,
         fields = {
             { id = "global", title = YQB.T("PAGE.GLOBAL_FIELD"), defaultVisible = true },

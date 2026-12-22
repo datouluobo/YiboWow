@@ -1,0 +1,81 @@
+name: CurseForge test upload (YiboCore Mists 1.28.0)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_upload:
+        description: Upload the single YiboCore Mists 1.28.0 candidate to CurseForge
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: curseforge-yibocore-1653084-mists-1.28.0
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    if: inputs.confirm_upload == true
+    runs-on: windows-2022
+    timeout-minutes: 20
+    environment: curseforge-production
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install PyYAML for release metadata validation
+        run: python -m pip install pyyaml
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Build Lua 5.1 compiler
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $luaRoot = Join-Path $env:RUNNER_TEMP 'lua-build'
+          New-Item -ItemType Directory -Path $luaRoot | Out-Null
+          Invoke-WebRequest 'https://www.lua.org/ftp/lua-5.1.5.tar.gz' -OutFile "$luaRoot/lua.tar.gz"
+          if ((Get-FileHash "$luaRoot/lua.tar.gz" -Algorithm SHA256).Hash -ne '2640fc56a795f29d28ef15e13c34a47e223960b0240e8cb0a82d9b0738695333') { throw 'Lua source checksum mismatch' }
+          tar -xzf "$luaRoot/lua.tar.gz" -C $luaRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Lua extraction failed' }
+          $sources = Get-ChildItem "$luaRoot/lua-5.1.5/src/*.c" | Where-Object Name -ne 'lua.c' | ForEach-Object FullName
+          Push-Location $luaRoot
+          try {
+            & cl.exe /nologo /O2 /W3 /Fe:luac.exe $sources
+            if ($LASTEXITCODE -ne 0) { throw 'Lua compiler build failed' }
+          } finally { Pop-Location }
+          $luaRoot | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Build the authorized YiboCore Mists package
+        id: candidate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $output = Join-Path $env:RUNNER_TEMP 'curseforge-test-build'
+          $result = & ./Tools/Test-CiPackage.ps1 -Addon YiboCore -Target Mists -OutputRoot $output
+          if ($result.Version -cne '1.28.0') { throw "Expected YiboCore Mists 1.28.0; builder returned $($result.Version)." }
+          "package=$($result.Player)" >> $env:GITHUB_OUTPUT
+          "addonRoot=$(Join-Path (Get-Location) 'YiboCore')" >> $env:GITHUB_OUTPUT
+      - name: Run read-only preflight and upload one file
+        shell: pwsh
+        env:
+          CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
+          PACKAGE: ${{ steps.candidate.outputs.package }}
+          ADDON_ROOT: ${{ steps.candidate.outputs.addonRoot }}
+          UPLOAD_OUTPUT: ${{ runner.temp }}/curseforge-upload
+        run: |
+          $ErrorActionPreference = 'Stop'
+          ./Tools/Publish-CurseForgeTestPackage.ps1 -Package $env:PACKAGE -AddonRoot $env:ADDON_ROOT -OutputDirectory $env:UPLOAD_OUTPUT
+      - uses: actions/upload-artifact@v4
+        with:
+          name: curseforge-upload-YiboCore-Mists-1.28.0
+          path: |
+            ${{ runner.temp }}/curseforge-upload/curseforge-upload-report.json
+            ${{ runner.temp }}/curseforge-upload/curseforge-metadata.json
+          if-no-files-found: error
+          retention-days: 90

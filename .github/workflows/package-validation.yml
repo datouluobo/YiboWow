@@ -1,0 +1,66 @@
+name: Validate addon package
+
+on:
+  workflow_dispatch:
+    inputs:
+      addon:
+        description: Addon technical name
+        required: true
+        default: YiboCore
+        type: string
+      target:
+        description: Client target
+        required: true
+        type: choice
+        options:
+          - Mists
+          - Forever
+          - Retail
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install PyYAML for release notes validation
+        run: python -m pip install pyyaml
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Build Lua 5.1 compiler
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $luaRoot = Join-Path $env:RUNNER_TEMP 'lua-build'
+          New-Item -ItemType Directory -Path $luaRoot | Out-Null
+          Invoke-WebRequest 'https://www.lua.org/ftp/lua-5.1.5.tar.gz' -OutFile "$luaRoot/lua.tar.gz"
+          if ((Get-FileHash "$luaRoot/lua.tar.gz" -Algorithm SHA256).Hash -ne '2640fc56a795f29d28ef15e13c34a47e223960b0240e8cb0a82d9b0738695333') { throw 'Lua source checksum mismatch' }
+          tar -xzf "$luaRoot/lua.tar.gz" -C $luaRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Lua extraction failed' }
+          $sources = Get-ChildItem "$luaRoot/lua-5.1.5/src/*.c" | Where-Object Name -ne 'lua.c' | ForEach-Object FullName
+          Push-Location $luaRoot
+          try {
+            & cl.exe /nologo /O2 /W3 /Fe:luac.exe $sources
+            if ($LASTEXITCODE -ne 0) { throw 'Lua compiler build failed' }
+          } finally { Pop-Location }
+          $luaRoot | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Validate and build selected package
+        shell: pwsh
+        env:
+          ADDON: ${{ inputs.addon }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:ADDON -notmatch '^Yibo[A-Za-z0-9]+$') { throw 'Invalid addon name' }
+          $output = Join-Path $env:RUNNER_TEMP 'yibo-package'
+          $result = & ./Tools/Test-CiPackage.ps1 -Addon $env:ADDON -Target $env:TARGET -OutputRoot $output
+          $projects = Import-PowerShellDataFile ./Tools/WagoProjects.psd1
+          if ($projects.ContainsKey($env:ADDON)) {
+            $changelog = Join-Path $env:RUNNER_TEMP 'wago-check-changelog.md'
+            [IO.File]::WriteAllText($changelog, 'Validation only. Not a release changelog.', [Text.UTF8Encoding]::new($false))
+            & ./Tools/Publish-WagoPackage.ps1 -Package $result.Player -Target $env:TARGET -ChangelogFile $changelog
+          } else { Write-Host 'No Wago project mapping; upload check skipped.' }

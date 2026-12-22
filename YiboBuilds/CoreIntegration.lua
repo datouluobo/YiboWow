@@ -54,7 +54,7 @@ function Integration:Initialize()
         self.cleanupRegistered = true
     end
     local page, pageError = Core.AccountView:RegisterPage(Addon.NAME, {
-        id = Addon.PAGE_ID, title = Addon:T("UI.CHARACTER_BUILDS"), icon = Addon.ICON, order = -15,
+        id = Addon.PAGE_ID, fieldOrder = 1, title = Addon:T("UI.CHARACTER_BUILDS"), icon = Addon.ICON, order = -15,
         defaultEnabled = true, previewEnabled = true, compactWidth = true,
         firstUseTip = { title = Addon:T("UI.EQUIPMENT_MODEL"), lines = { Addon:T("UI.DRAG_THE_MODEL_TO_ROTATE_IT_SCROLL_TO_ZOOM") } },
         scope = { mode = "realms", allTitle = Addon:T("UI.ALL_REALMS") },

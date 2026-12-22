@@ -50,6 +50,45 @@ function Page:HasSnapshot(character)
 end
 
 local summaryStats = setmetatable({}, { __mode = "k" })
+
+-- Unified item menu (business-item-actions): the character row and its
+-- expiry/alert cells offer "pin to screen" when the readings provider is
+-- registered (API16), next to the existing mailbox view target.  Without
+-- either operation the binding is removed and the original click runs.
+function Page:BindItemActions(control, character, itemType, original, pinOnly)
+    local actions, display, targets = Core.BusinessItemActions, Addon.DisplayReadings, Addon.GoalTargets
+    local pinReady = display and display:IsReady()
+    if not pinReady then
+        if targets and targets.ref and not pinOnly then targets:Bind(control, "view-mailbox", character.id, original)
+        elseif actions then
+            actions:Unbind(control)
+            control:SetScript("OnClick", original)
+        end
+        return
+    end
+    local intent = not pinOnly and targets and targets:Intent("view-mailbox", character.id)
+    actions:Bind(control, { owner = Addon.NAME, GetIntent = intent and function() return intent end or nil,
+        payloads = { pin = function() return display:PinRef(itemType, character.id) end },
+        label = function() return display:Label(itemType) end,
+        ctrlLeftSafe = true, reservedButtons = { LeftButton = original ~= nil } })
+    control:RegisterForClicks("AnyUp")
+    control:SetScript("OnClick", function(self, button)
+        if actions:Handle(self, button) then return end
+        if original and button == "LeftButton" then original(self, button) end
+    end)
+end
+
+function Page:AddItemActionLines(control)
+    local actions = Core.BusinessItemActions
+    if not (GameTooltip and actions) then return end
+    if Addon.DisplayReadings and Addon.DisplayReadings:IsReady() then
+        for _, line in ipairs(actions:TooltipLines({}, control)) do
+            if line.kind == "text" and line.text then GameTooltip:AddLine(line.text) end
+        end
+    elseif Addon.GoalTargets and Addon.GoalTargets.ref then
+        GameTooltip:AddLine(actions:GestureLabel() .. Addon:T("UI.TEXT_0656"))
+    end
+end
 local function Statistics(character, snapshot, now)
     local coverage = snapshot.coverage
     local cached = summaryStats[snapshot]
@@ -101,6 +140,12 @@ local function Statistics(character, snapshot, now)
     if cacheable then summaryStats[snapshot] = stats end
     return stats
 end
+local function ExpiryText(text, severity)
+    local color = severity >= 2 and Theme.Colors.limitReached or severity == 1 and Theme.Colors.warning
+    if not color then return text end
+    return string.format("|cff%02x%02x%02x%s|r", math.floor(color[1] * 255 + 0.5),
+        math.floor(color[2] * 255 + 0.5), math.floor(color[3] * 255 + 0.5), text)
+end
 local function Summary(character, context)
     local snapshot = Addon.db.byCharacter[character.id] or UNSCANNED
     local coverage = snapshot.coverage
@@ -132,18 +177,18 @@ local function Summary(character, context)
         money = availableMoney > 0 and (money .. " · " .. transit) or transit
     end
     if preview and next(preview.times) then
-        local parts = expires ~= "—" and { expires } or {}
+        local parts = expires ~= "—" and { ExpiryText(expires, expiryColorSeverity) } or {}
         for _, kind in ipairs(previewExpiryKinds) do
             local remaining = preview.times[kind[1]]
             if remaining then
                 local text = Addon:T(kind[2], Addon.Expiry:FormatDuration(remaining))
                 if remaining < 0 and kind[1] ~= "missing" then text = Addon:T("EXPIRY.PREVIEW_UNVERIFIED", text) end
-                parts[#parts + 1] = text
-                if remaining <= 259200 then expiryColorSeverity = 2
-                elseif remaining <= 604800 then expiryColorSeverity = math.max(expiryColorSeverity, 1) end
+                local severity = remaining <= 259200 and 2 or remaining <= 604800 and 1 or 0
+                parts[#parts + 1] = ExpiryText(text, severity)
             end
         end
         expires = table.concat(parts, " · ")
+        expiryColorSeverity = 0 -- Each component carries its own risk color.
     end
 
     local status = coverage.observedAt and date("%m-%d %H:%M", coverage.observedAt) or "—"
@@ -231,6 +276,7 @@ local function GetPreviewColumns(context)
             widths[field.id] = Measure(field.title) + 8
         end
     end
+    if context.OrderFields then columns = context:OrderFields(columns) end
     for _, character in ipairs(context.characters or {}) do
         local values = Summary(character, context)
         for _, field in ipairs(columns) do
@@ -437,19 +483,20 @@ function Page:RefreshSummary(parent, context)
         row:SetScript("OnClick", character and not context.preview and function()
             if parent.onCharacter then parent.onCharacter(character.id) end
         end or nil)
-        if character and not context.preview and Addon.GoalTargets and Addon.GoalTargets.ref then
-            Addon.GoalTargets:Bind(row, "view-mailbox", character.id, row:GetScript("OnClick"))
+        if character and not context.preview then
+            Page:BindItemActions(row, character, "unread", row:GetScript("OnClick"))
         elseif Core.BusinessItemActions then Core.BusinessItemActions:Unbind(row) end
-        row:SetScript("OnEnter", character and function()
+        row:SetScript("OnEnter", character and function(control)
             if GameTooltip then
-                GameTooltip:SetOwner(row, "ANCHOR_RIGHT"); GameTooltip:SetText(values.character)
+                control = control or row
+                GameTooltip:SetOwner(control, "ANCHOR_RIGHT"); GameTooltip:SetText(values.character)
                 local coverage = self:HasSnapshot(character) and Addon.CacheModel:Coverage(character) or Addon:T("EXPIRY.UNSCANNED")
                 GameTooltip:AddLine(coverage, 1, 1, 1, true)
                 GameTooltip:AddLine(values.alert, 1, 1, 1, true)
                 for _, field in ipairs(columns) do
                     GameTooltip:AddLine(field.title .. Addon:T("UI.TEXT_0653") .. tostring(values[field.id] or "—"), 1, 1, 1, true)
                 end
-                if Addon.GoalTargets and Addon.GoalTargets.ref then GameTooltip:AddLine(Core.BusinessItemActions:GestureLabel() .. Addon:T("UI.TEXT_0656")) end
+                Page:AddItemActionLines(control)
                 GameTooltip:Show()
             end
         end or nil)
@@ -465,6 +512,7 @@ function Page:RefreshSummary(parent, context)
                     local link = row.links[linkCount] or CreateFrame("Button", nil, row); row.links[linkCount] = link
                     link:ClearAllPoints(); link:SetPoint("TOPLEFT", offset, 0); link:SetSize(columnWidths[field.id], 24)
                     link:SetScript("OnClick", function() if parent.onCharacter then parent.onCharacter(character.id, risk) end end)
+                    Page:BindItemActions(link, character, "expiry", link:GetScript("OnClick"), true)
                     link:SetScript("OnEnter", row:GetScript("OnEnter")); link:SetScript("OnLeave", row:GetScript("OnLeave")); link:Show()
                 end
                 offset = offset + columnWidths[field.id]
@@ -628,6 +676,7 @@ function Page:Register()
     local registered, err = Core.AccountView:RegisterPage(Addon.NAME, {
         id = self.ID,
         title = Addon:T("UI.TEXT_0592"),
+        fieldOrder = 1,
         fields = pageFields,
         defaultEnabled = true,
         previewEnabled = true,

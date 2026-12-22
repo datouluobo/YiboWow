@@ -45,10 +45,14 @@ function Targets:Initialize()
         methods = { GetEntry = function() return { title = Addon:T("UI.TEXT_0417"), pageID = "mail-inbox" } end, Normalize = function(r) return Targets:Normalize(r) end, Evaluate = function(r) return Targets:Evaluate(r) end } }
     self.ref = core.Contracts:Register("YiboMail", self.definition); return self.ref ~= nil
 end
+function Targets:Intent(objectID, characterID)
+    if not self.ref then return nil end
+    return { providerID = self.PROVIDER, objectID = objectID, scope = { mode = "character", characterID = characterID }, conditions = {} }
+end
 function Targets:Bind(control, objectID, characterID, original)
     if not self.ref then return end
     local core = Addon.Core
-    local intent = { providerID = self.PROVIDER, objectID = objectID, scope = { mode = "character", characterID = characterID }, conditions = {} }
+    local intent = self:Intent(objectID, characterID)
     core.BusinessItemActions:Bind(control, { owner = "YiboMail", GetIntent = function() return intent end, ctrlLeftSafe = true, reservedButtons = { LeftButton = original ~= nil } })
     control:RegisterForClicks("AnyUp"); control:SetScript("OnClick", function(self, button)
         if core.BusinessItemActions:Handle(self, button) then return end

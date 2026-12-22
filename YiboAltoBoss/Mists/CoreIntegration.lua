@@ -220,15 +220,16 @@ function Integration:Initialize()
         YiboAltoBossDB.filters.levelExpr = "90"
     end
     local page, errorMessage = Core.AccountView:RegisterPage("YiboAltoBoss", {
+        fieldOrder = 1,
         id = PAGE_ID, columnPager = true,
         title = addonTitle,
         icon = "Interface\\AddOns\\YiboAltoBoss\\Media\\YiboAltoBossIcon",
         order = 30,
         previewEnabled = true,
         fields = {
-            { id = "kills", title = _G.YiboCore.Locale:Get("YiboAltoBoss", "UI.KILLS_3"), defaultVisible = true },
             { id = "action", title = _G.YiboCore.Locale:Get("YiboAltoBoss", "UI.ACTION_2"), defaultVisible = true },
             { id = "phase", title = _G.YiboCore.Locale:Get("YiboAltoBoss", "UI.PHASE_2"), defaultVisible = true },
+            { id = "kills", title = _G.YiboCore.Locale:Get("YiboAltoBoss", "UI.KILLS_3"), defaultVisible = true },
         },
         viewModes = {
             { id = "character-rows", title = _G.YiboCore.Locale:Get("YiboAltoBoss", "UI.CHARACTERS_AS_ROWS") },

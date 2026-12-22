@@ -57,7 +57,14 @@ local function FirstOptions(kind, plan)
     elseif kind == "soloFor" or kind == "buildFor" then
         list = CharacterOptions(plan)
     elseif kind == "profession" then
-        for _, id in ipairs(index.nodeOrder) do list[#list + 1] = { value = id, label = Addon.Format.Node(id) } end
+        -- A profession with branches is one entry "工程（任一分支）" that
+        -- counts once whichever branch is learned, followed by its branches
+        -- (B-002); it is never a third peer of its own branches.
+        for _, id in ipairs(index.nodeOrder) do
+            local node = index.nodes[id]
+            local label = (node.parent and node.leaf) and T("optionBranch", Addon.Format.Node(id)) or Addon.Format.NodeChoice(id)
+            list[#list + 1] = { value = id, label = label }
+        end
     elseif kind == "feed" then
         local seen = {}
         for _, feed in ipairs(index.feedList) do
@@ -303,7 +310,7 @@ function Editor.Render(page, x, y, width, height)
     local shown = 0
     for _, info in ipairs(roster) do
         local check = frame.checks:Take()
-        local label = Addon.core.Characters:DisplayName(info.character)
+        local label = Addon.core.Characters:DisplayName(info.character, { nameMode = "short" })
         local enabled = info.eligible and info.faction == plan.faction
         if not info.eligible then label = T("charNoIdentity", label)
         elseif info.faction ~= plan.faction then label = T("charOtherFaction", label) end
@@ -593,6 +600,17 @@ function Editor.Render(page, x, y, width, height)
         end
     end)
     cy = cy + theme.Size.standard + 8
+    -- One-line hints for the two rules players most often misread (B-003
+    -- review): a profession with branches counts once whichever branch is
+    -- learned, and "尽量" only ranks plans while "必须" removes them.
+    local hint
+    if draft.kind == "profession" then
+        local node = draft.first and Index().nodes[draft.first]
+        hint = node and #node.children > 0 and T("hintAnyBranch", Addon.Format.Node(draft.first)) or T("hintProfession")
+    elseif countMode then
+        hint = draft.soft and T("hintSoft") or T("hintHard")
+    end
+    if hint then cy = ResultNote(hint, cy) + 4 end
     if prefFull then
         Label(T("prefCapacity"), 0, cy, inner)
         cy = cy + theme.Size.standard

@@ -59,6 +59,9 @@ function Core._private.ValidateStore(saved)
     if not Records(saved.characterDeletionHistory, function(record)
         return Tables(record, { "character", "aliases", "acknowledgedOwners", "failures", "requiredOwners" })
     end) then return false end
+    -- settings.floatingDisplay and npcLocations (schema 13) may hold any
+    -- serializable value: Migrations.NormalizeFloatingDisplay/NormalizeNPCLocations
+    -- replace malformed tables and drop bad entries instead of rejecting the store.
     if not Tables(saved.settings, { "accountView", "businessItemGesture", "businessItemActions" }) then return false end
     local view = saved.settings and saved.settings.accountView
     if not Tables(view, { "pages", "fields", "firstUseHints", "hiddenCharacters", "pageCharacterSorts",

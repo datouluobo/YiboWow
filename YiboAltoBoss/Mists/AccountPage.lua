@@ -537,7 +537,15 @@ local function SetHolidayPhase(control, boss)
     control:SetScript("OnClick", function() YAB.Holiday:OpenRoleSelector(control) end)
 end
 
-local function RefreshHeaders(instance, context, keys, showAction, showPhase, showKills, bossNameWidth)
+local function BossFields(context, showAction, showPhase, showKills)
+    local fields = {}
+    if showAction then fields[#fields + 1] = { id = "action" } end
+    if showPhase then fields[#fields + 1] = { id = "phase" } end
+    if showKills then fields[#fields + 1] = { id = "kills" } end
+    return context.OrderFields and context:OrderFields(fields) or fields
+end
+
+local function RefreshHeaders(instance, context, keys, fields, bossNameWidth)
     local x, index = 0, 0
     local headerHeight = GetHeaderHeight(context)
     instance.currentColumnX = nil
@@ -556,32 +564,43 @@ local function RefreshHeaders(instance, context, keys, showAction, showPhase, sh
         return header
     end
     Place(_G.YiboCore.Locale:Get("YiboAltoBoss", "UI.BOSS_TARGET"), bossNameWidth, nil, nil, true)
-    if showAction then Place(_G.YiboCore.Locale:Get("YiboAltoBoss", "UI.ACTION_2"), ACTION_WIDTH, nil, nil, true) end
-    if showPhase then Place(PhaseTitle(), PHASE_WIDTH, nil, nil, true) end
-    instance.fixedWidth = x
-    instance.header.fixedDivider:ClearAllPoints()
-    instance.header.fixedDivider:SetPoint("TOPLEFT", instance.header, "TOPLEFT", instance.fixedWidth, 0)
-    instance.header.fixedDivider:SetPoint("BOTTOMLEFT", instance.header, "BOTTOMLEFT", instance.fixedWidth, 0)
-    instance.header.fixedDivider:SetShown(showKills)
-    if showKills then
-        x = x + GROUP_GAP
-        local currentKey = YAB.GetCurrentCharKey()
-        for characterIndex, key in ipairs(keys) do
-            local name, realm = CharacterInfo(key)
-            -- The realm is redundant in a realm-scoped view.  Keep the second
-            -- header line exclusively for the cross-realm comparison where it
-            -- disambiguates characters with the same name.
-            local realmSubtitle = context.scope == "all" and realm or ""
-            local columnWidth, titleFont = GetCharacterColumnMetrics(key, context, instance.characterColumnWidth)
-            instance.characterWidths[characterIndex] = columnWidth
-            if key == currentKey then
-                instance.currentColumnX = x
-                instance.currentColumnWidth = columnWidth
+    instance.fieldOffsets = {}
+    instance.columnWidths = { { width = bossNameWidth } }
+    for _, field in ipairs(fields) do
+        instance.fieldOffsets[field.id] = x
+        if field.id == "action" then
+            Place(_G.YiboCore.Locale:Get("YiboAltoBoss", "UI.ACTION_2"), ACTION_WIDTH, nil, nil, true)
+            instance.columnWidths[#instance.columnWidths + 1] = { width = ACTION_WIDTH }
+        elseif field.id == "phase" then
+            Place(PhaseTitle(), PHASE_WIDTH, nil, nil, true)
+            instance.columnWidths[#instance.columnWidths + 1] = { width = PHASE_WIDTH }
+        else
+            instance.header.fixedDivider:ClearAllPoints()
+            instance.header.fixedDivider:SetPoint("TOPLEFT", instance.header, "TOPLEFT", x, 0)
+            instance.header.fixedDivider:SetPoint("BOTTOMLEFT", instance.header, "BOTTOMLEFT", x, 0)
+            x = x + GROUP_GAP
+            instance.columnWidths[#instance.columnWidths + 1] = { width = GROUP_GAP }
+            local currentKey = YAB.GetCurrentCharKey()
+            for characterIndex, key in ipairs(keys) do
+                local name, realm = CharacterInfo(key)
+                -- The realm is redundant in a realm-scoped view.  Keep the second
+                -- header line exclusively for the cross-realm comparison where it
+                -- disambiguates characters with the same name.
+                local realmSubtitle = context.scope == "all" and realm or ""
+                local columnWidth, titleFont = GetCharacterColumnMetrics(key, context, instance.characterColumnWidth)
+                instance.characterWidths[characterIndex] = columnWidth
+                instance.columnWidths[#instance.columnWidths + 1] = { width = columnWidth }
+                if key == currentKey then
+                    instance.currentColumnX = x
+                    instance.currentColumnWidth = columnWidth
+                end
+                local header = Place(name, columnWidth, realmSubtitle, CharacterColor(key), false, titleFont)
+                Theme:BindTooltip(header, YAB.FormatCharacterName(key, "all", true))
             end
-            local header = Place(name, columnWidth, realmSubtitle, CharacterColor(key), false, titleFont)
-            Theme:BindTooltip(header, YAB.FormatCharacterName(key, "all", true))
         end
     end
+    instance.fixedWidth = instance.fieldOffsets.kills or x
+    instance.header.fixedDivider:SetShown(instance.fieldOffsets.kills ~= nil)
     Release(instance.headers, index + 1)
     instance.gridWidth = x
 end
@@ -656,7 +675,7 @@ local function RefreshAccountPageByCharacterColumns(instance, context)
         keys, pageInfo = _G.YiboCore.AccountView:GetColumnPage("alto-boss", "characters", allKeys, availableWidth, fixedWidth, instance.characterColumnWidth, YAB.GetCurrentCharKey and YAB.GetCurrentCharKey() or nil)
     end
     _G.YiboCore.AccountView:UpdateColumnPager(instance, "alto-boss", "characters", pageInfo, instance.header, _G.YiboCore.Locale:Get("YiboAltoBoss", "UI.CHARACTER"))
-    RefreshHeaders(instance, context, keys, showAction, showPhase, showKills, bossNameWidth)
+    RefreshHeaders(instance, context, keys, BossFields(context, showAction, showPhase, showKills), bossNameWidth)
 
     for rowIndex, boss in ipairs(bosses) do
         local row = GetRow(instance, rowIndex)
@@ -667,22 +686,17 @@ local function RefreshAccountPageByCharacterColumns(instance, context)
         -- The frozen boss/action segment is still part of this data row.
         -- Give it the same parity tone instead of a single flat slab.
         row.fixedBackground:SetColorTexture(rowTone[1], rowTone[2], rowTone[3], rowTone[4] or 0.88)
-        local columnWidths = { { width = bossNameWidth } }
-        if showAction then columnWidths[#columnWidths + 1] = { width = ACTION_WIDTH } end
-        if showPhase then columnWidths[#columnWidths + 1] = { width = PHASE_WIDTH } end
-        for _ = 1, #keys do columnWidths[#columnWidths + 1] = { width = instance.characterColumnWidth } end
-        Theme:ApplyDataColumnTints(row, columnWidths, ROW_H)
+        Theme:ApplyDataColumnTints(row, instance.columnWidths, ROW_H)
         row.fixedBackground:SetWidth(instance.fixedWidth)
         row.groupGap:ClearAllPoints()
         row.groupGap:SetPoint("TOPLEFT", row, "TOPLEFT", instance.fixedWidth, 0)
         row.groupGap:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", instance.fixedWidth, 0)
         row.groupGap:SetShown(showKills)
-        local x = 0
-        row.name:ClearAllPoints(); row.name:SetPoint("LEFT", row, "LEFT", Theme.Table.cellPadding, 0); row.name:SetWidth(Theme:GetTableCellContentWidth(bossNameWidth)); row.name:SetText(boss.name); x = x + bossNameWidth
+        row.name:ClearAllPoints(); row.name:SetPoint("LEFT", row, "LEFT", Theme.Table.cellPadding, 0); row.name:SetWidth(Theme:GetTableCellContentWidth(bossNameWidth)); row.name:SetText(boss.name)
 
         row.action:ClearAllPoints(); row.action:SetShown(showAction)
         if showAction then
-            row.action:SetPoint("LEFT", x + 1, 0); x = x + ACTION_WIDTH
+            row.action:SetPoint("LEFT", instance.fieldOffsets.action + 1, 0)
             if YAB.Holiday and YAB.Holiday:IsBoss(boss) then
                 SetHolidayAction(row.action, boss)
             elseif boss.hideAction then
@@ -696,7 +710,7 @@ local function RefreshAccountPageByCharacterColumns(instance, context)
 
         row.phase:ClearAllPoints(); row.phase:SetShown(showPhase)
         if showPhase then
-            row.phase:SetPoint("LEFT", x + 1, 0); x = x + PHASE_WIDTH
+            row.phase:SetPoint("LEFT", instance.fieldOffsets.phase + 1, 0)
             if YAB.Holiday and YAB.Holiday:IsBoss(boss) then
                 SetHolidayPhase(row.phase, boss)
             elseif boss.hidePhase then
@@ -709,7 +723,7 @@ local function RefreshAccountPageByCharacterColumns(instance, context)
         end
 
         if showKills then
-            x = x + GROUP_GAP
+            local x = instance.fieldOffsets.kills + GROUP_GAP
             for cellIndex, key in ipairs(keys) do
                 local cell = GetCell(row, cellIndex)
                 local columnWidth = instance.characterWidths[cellIndex] or instance.characterColumnWidth or CHARACTER_MIN_WIDTH
@@ -806,60 +820,62 @@ function YAB.RefreshAccountPage(instance, context)
         Theme:ApplyDataColumnTints(row, widths, ROW_H)
     end
     local rowIndex = 0
-    if showAction then
-        rowIndex = rowIndex + 1
-        local row = GetRow(instance, rowIndex); PrepareRow(row, rowIndex)
-        row.professionIcon:Hide(); row.name:ClearAllPoints(); row.name:SetPoint("LEFT", Theme.Table.cellPadding, 0); row.name:SetWidth(Theme:GetTableCellContentWidth(characterWidth)); row.name:SetText(_G.YiboCore.Locale:Get("YiboAltoBoss", "UI.ACTION_2")); row.name:SetTextColor(C.muted[1], C.muted[2], C.muted[3]); row.name:Show()
-        local x = characterWidth
-        for bossIndex, boss in ipairs(bosses) do
-            local cell = GetCell(row, bossIndex); cell:SetWidth(BOSS_WIDTH - 2); cell:ClearAllPoints(); cell:SetPoint("LEFT", x + 1, 0); cell:Show()
-            if YAB.Holiday and YAB.Holiday:IsBoss(boss) then SetHolidayAction(cell, boss)
-            elseif boss.hideAction then SetEmptyButton(cell) else
-                local candidate = PickBestAction(boss, context.scope, phaseSnapshot(boss))
-                SetSemanticButton(cell, candidate and candidate.text or "—", actionFills[candidate and candidate.kind or ""] or FIXED_CELL, boss.name .. _G.YiboCore.Locale:Get("YiboAltoBoss", "UI.ACTION"), BuildActionTooltip(boss, candidate, context.scope))
-            end
-            x = x + BOSS_WIDTH
-        end
-        Release(row.cells, showBossColumns and (#bosses + 1) or 1); Theme:UpdateCurrentCharacterRowOutline(row, false); row:Show()
-    end
-    if showPhase then
-        rowIndex = rowIndex + 1
-        local row = GetRow(instance, rowIndex); PrepareRow(row, rowIndex)
-        row.professionIcon:Hide(); row.name:ClearAllPoints(); row.name:SetPoint("LEFT", Theme.Table.cellPadding, 0); row.name:SetWidth(Theme:GetTableCellContentWidth(characterWidth)); row.name:SetText(PhaseTitle()); row.name:SetTextColor(C.muted[1], C.muted[2], C.muted[3]); row.name:Show()
-        local x = characterWidth
-        for bossIndex, boss in ipairs(bosses) do
-            local cell = GetCell(row, bossIndex); cell:SetWidth(BOSS_WIDTH - 2); cell:ClearAllPoints(); cell:SetPoint("LEFT", x + 1, 0); cell:Show()
-            if YAB.Holiday and YAB.Holiday:IsBoss(boss) then SetHolidayPhase(cell, boss)
-            elseif boss.hidePhase then SetEmptyButton(cell) else
-                local summary, lines, hasKill, hasObserve = BuildPhaseSummary(boss, context.scope, phaseSnapshot(boss))
-                SetSemanticButton(cell, summary, hasKill and C.timer or (hasObserve and C.current or FIXED_CELL), boss.name .. _G.YiboCore.Locale:Get("YiboAltoBoss", "UI.PHASE_3"), lines)
-            end
-            x = x + BOSS_WIDTH
-        end
-        Release(row.cells, showBossColumns and (#bosses + 1) or 1); Theme:UpdateCurrentCharacterRowOutline(row, false); row:Show()
-    end
-    for _, key in ipairs(keys) do
-        rowIndex = rowIndex + 1
-        local row = GetRow(instance, rowIndex)
-        PrepareRow(row, rowIndex)
-        Theme:UpdateCurrentCharacterRowOutline(row, key == currentKey)
-
-        local name, realm = CharacterInfo(key)
-        local color = CharacterColor(key)
-        row.professionIcon:Hide()
-        row.name:ClearAllPoints(); row.name:SetPoint("LEFT", Theme.Table.cellPadding, 0)
-        row.name:SetWidth(Theme:GetTableCellContentWidth(characterWidth))
-        row.name:SetText(YAB.FormatCharacterName(key, context.scope == "all" and "all" or "current")); row.name:SetTextColor(color.r or color[1], color.g or color[2], color.b or color[3]); row.name:Show()
-        local x = characterWidth
-        if showKills then
+    for _, field in ipairs(BossFields(context, showAction, showPhase, true)) do
+        if field.id == "action" then
+            rowIndex = rowIndex + 1
+            local row = GetRow(instance, rowIndex); PrepareRow(row, rowIndex)
+            row.professionIcon:Hide(); row.name:ClearAllPoints(); row.name:SetPoint("LEFT", Theme.Table.cellPadding, 0); row.name:SetWidth(Theme:GetTableCellContentWidth(characterWidth)); row.name:SetText(_G.YiboCore.Locale:Get("YiboAltoBoss", "UI.ACTION_2")); row.name:SetTextColor(C.muted[1], C.muted[2], C.muted[3]); row.name:Show()
+            local x = characterWidth
             for bossIndex, boss in ipairs(bosses) do
-                local cell = GetCell(row, bossIndex)
-                cell:SetWidth(BOSS_WIDTH - 2); cell:ClearAllPoints(); cell:SetPoint("LEFT", x + 1, 0); cell:Show()
-                SetStatus(cell, YAB.GetBossKillStatus(key, boss.key), key, boss); x = x + BOSS_WIDTH
+                local cell = GetCell(row, bossIndex); cell:SetWidth(BOSS_WIDTH - 2); cell:ClearAllPoints(); cell:SetPoint("LEFT", x + 1, 0); cell:Show()
+                if YAB.Holiday and YAB.Holiday:IsBoss(boss) then SetHolidayAction(cell, boss)
+                elseif boss.hideAction then SetEmptyButton(cell) else
+                    local candidate = PickBestAction(boss, context.scope, phaseSnapshot(boss))
+                    SetSemanticButton(cell, candidate and candidate.text or "—", actionFills[candidate and candidate.kind or ""] or FIXED_CELL, boss.name .. _G.YiboCore.Locale:Get("YiboAltoBoss", "UI.ACTION"), BuildActionTooltip(boss, candidate, context.scope))
+                end
+                x = x + BOSS_WIDTH
+            end
+            Release(row.cells, showBossColumns and (#bosses + 1) or 1); Theme:UpdateCurrentCharacterRowOutline(row, false); row:Show()
+        elseif field.id == "phase" then
+            rowIndex = rowIndex + 1
+            local row = GetRow(instance, rowIndex); PrepareRow(row, rowIndex)
+            row.professionIcon:Hide(); row.name:ClearAllPoints(); row.name:SetPoint("LEFT", Theme.Table.cellPadding, 0); row.name:SetWidth(Theme:GetTableCellContentWidth(characterWidth)); row.name:SetText(PhaseTitle()); row.name:SetTextColor(C.muted[1], C.muted[2], C.muted[3]); row.name:Show()
+            local x = characterWidth
+            for bossIndex, boss in ipairs(bosses) do
+                local cell = GetCell(row, bossIndex); cell:SetWidth(BOSS_WIDTH - 2); cell:ClearAllPoints(); cell:SetPoint("LEFT", x + 1, 0); cell:Show()
+                if YAB.Holiday and YAB.Holiday:IsBoss(boss) then SetHolidayPhase(cell, boss)
+                elseif boss.hidePhase then SetEmptyButton(cell) else
+                    local summary, lines, hasKill, hasObserve = BuildPhaseSummary(boss, context.scope, phaseSnapshot(boss))
+                    SetSemanticButton(cell, summary, hasKill and C.timer or (hasObserve and C.current or FIXED_CELL), boss.name .. _G.YiboCore.Locale:Get("YiboAltoBoss", "UI.PHASE_3"), lines)
+                end
+                x = x + BOSS_WIDTH
+            end
+            Release(row.cells, showBossColumns and (#bosses + 1) or 1); Theme:UpdateCurrentCharacterRowOutline(row, false); row:Show()
+        else
+            for _, key in ipairs(keys) do
+                rowIndex = rowIndex + 1
+                local row = GetRow(instance, rowIndex)
+                PrepareRow(row, rowIndex)
+                Theme:UpdateCurrentCharacterRowOutline(row, key == currentKey)
+
+                local name, realm = CharacterInfo(key)
+                local color = CharacterColor(key)
+                row.professionIcon:Hide()
+                row.name:ClearAllPoints(); row.name:SetPoint("LEFT", Theme.Table.cellPadding, 0)
+                row.name:SetWidth(Theme:GetTableCellContentWidth(characterWidth))
+                row.name:SetText(YAB.FormatCharacterName(key, context.scope == "all" and "all" or "current")); row.name:SetTextColor(color.r or color[1], color.g or color[2], color.b or color[3]); row.name:Show()
+                local x = characterWidth
+                if showKills then
+                    for bossIndex, boss in ipairs(bosses) do
+                        local cell = GetCell(row, bossIndex)
+                        cell:SetWidth(BOSS_WIDTH - 2); cell:ClearAllPoints(); cell:SetPoint("LEFT", x + 1, 0); cell:Show()
+                        SetStatus(cell, YAB.GetBossKillStatus(key, boss.key), key, boss); x = x + BOSS_WIDTH
+                    end
+                end
+                Release(row.cells, showKills and (#bosses + 1) or 1)
+                row:Show()
             end
         end
-        Release(row.cells, showKills and (#bosses + 1) or 1)
-        row:Show()
     end
     Release(instance.rows, rowIndex + 1)
     instance.body:SetSize(instance.gridWidth, math.max(1, rowIndex * ROW_H))

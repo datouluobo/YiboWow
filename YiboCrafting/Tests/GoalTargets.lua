@@ -47,7 +47,7 @@ YiboCrafting = {
     },
 }
 function GetServerTime() return 1 end
-dofile("YiboCrafting/Mists/GoalTargets.lua")
+dofile("YiboCrafting/Common/GoalTargets.lua")
 
 local base = {
     providerID = "YiboCrafting:targets", objectID = 500, scope = { mode = "account" },

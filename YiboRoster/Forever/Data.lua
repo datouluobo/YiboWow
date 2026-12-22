@@ -72,10 +72,30 @@ function Data.CountPlans(store)
     return count
 end
 
-function Data.NewPlanID(store)
-    local n = 1
-    while store.plans["plan:" .. n] do n = n + 1 end
-    return "plan:" .. n
+-- Number of a "plan:<n>" ID, or nil.
+local function PlanNumber(id)
+    return tonumber(string.match(tostring(id), "^plan:(%d+)$"))
+end
+
+-- Next free plan ID and its number (B-004). Numbers only grow within the
+-- store: a deleted plan's number is never handed out again, so a new plan
+-- can never look like the plan it replaced. nameFor(n) (optional) gives the
+-- default name for n; numbers whose default name is already used by a saved
+-- plan (for example after a rename) are skipped as well. The high-water mark
+-- lastPlanNumber is an optional schema-1 field; a missing or malformed value
+-- falls back to the highest saved number.
+function Data.NewPlanID(store, nameFor)
+    local n = tonumber(store.lastPlanNumber) or 0
+    local names = {}
+    for id, entry in pairs(store.plans) do
+        n = math.max(n, PlanNumber(id) or 0)
+        if type(entry.name) == "string" then names[entry.name] = true end
+    end
+    repeat
+        n = n + 1
+    until not store.plans["plan:" .. n] and not (nameFor and names[nameFor(n)])
+    store.lastPlanNumber = n
+    return "plan:" .. n, n
 end
 
 -- Saved plans sorted by most recent update.

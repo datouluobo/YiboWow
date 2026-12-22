@@ -53,4 +53,16 @@ function Hooks:Install(tooltipModule)
     local function ClearMarker(owner) tooltipModule:ClearMarker(owner) end
     tooltip:HookScript("OnTooltipCleared", ClearMarker)
     tooltip:HookScript("OnHide", ClearMarker)
+    local itemRef = _G.ItemRefTooltip
+    if itemRef and itemRef ~= tooltip then
+        if type(itemRef.SetHyperlink) == "function" then
+            hooksecurefunc(itemRef, "SetHyperlink", function(owner, link)
+                tooltipModule:ApplyHyperlink(owner, link)
+            end)
+        end
+        if type(itemRef.HookScript) == "function" then
+            itemRef:HookScript("OnTooltipCleared", ClearMarker)
+            itemRef:HookScript("OnHide", ClearMarker)
+        end
+    end
 end

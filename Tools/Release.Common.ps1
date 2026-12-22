@@ -145,8 +145,11 @@ function Get-YiboPackageNames {
     if ($SourceVersion -notmatch '^\d+\.\d+(?:\.\d+)?(?:[-+][0-9A-Za-z.-]+)*$') { throw 'Invalid source archive version.' }
     $sourcePackageVersion = $SourceVersion
     if ($null -ne $PublicAPI -and -not $VersionIncludesAPI) { $sourcePackageVersion += "-api$PublicAPI" }
+    $playerName = "$Addon-$Slug-v$packageVersion.zip"
+    # Player is the preferred key for the target installation package; CurseForge is a compatible alias.
     return [pscustomobject]@{
-        CurseForge = "$Addon-$Slug-v$packageVersion-curseforge.zip"
+        Player = $playerName
+        CurseForge = $playerName
         GitHub = "$Addon-$sourceTargetLabel-v$sourcePackageVersion-src.$($SourceHash.Substring(0, 12))-github.zip"
     }
 }
@@ -197,7 +200,7 @@ function Get-YiboTransitionRoots {
         if ($version -ne $Profile.Version) { throw "Transition TOC version '$version' does not match package version '$($Profile.Version)': $rootName" }
         $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
         $entries = @([pscustomobject]@{ Relative = $targetDefinition.LoadToc; Source = $tocPath; Content = $null; ArchiveRoot = $rootName })
-        if ($targetDefinition.IncludeSourceToc) {
+        if ($targetDefinition.ContainsKey('IncludeSourceToc') -and $targetDefinition.IncludeSourceToc) {
             $suffix = if ($Profile.Target -eq 'Retail') { 'Mainline' } else { $Profile.Target }
             $sourceName = [IO.Path]::GetFileName($tocPath)
             if ($sourceName -cne "${rootName}_$suffix.toc") { throw "Invalid transition TOC for retained target selection: $sourceName" }
@@ -378,15 +381,16 @@ function Publish-YiboPackages {
         $selected = $false
         foreach ($artifact in $Artifacts) {
             if ($artifact.Channel -eq 'GitHub' -and $file.Name.EndsWith('-github.zip')) { $selected = $true }
-            if ($artifact.Channel -eq 'CurseForge' -and $file.Name.EndsWith('-curseforge.zip')) {
+            if ($artifact.Channel -in @('Player', 'CurseForge') -and -not $file.Name.EndsWith('-github.zip', [StringComparison]::OrdinalIgnoreCase)) {
                 $fileTarget = $null
                 foreach ($id in $Profile.Config.Targets.Keys) {
                     $slug = $Profile.Config.Targets[$id].Slug
                     $prefix = $Profile.Addon + '-' + $slug + '-v'
-                    if ($file.Name.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase) -or
+                    $modernPattern = '^' + [regex]::Escape($prefix) + '\d+\.\d+(?:\.\d+)?(?:[-+][0-9A-Za-z.-]+)*\.zip$'
+                    if ($file.Name -match $modernPattern -or
                         $file.Name.EndsWith('-' + $slug + '-curseforge.zip', [StringComparison]::OrdinalIgnoreCase)) { $fileTarget = $id; break }
                 }
-                if ($file.Name.StartsWith($Profile.Addon + '-universal-v', [StringComparison]::OrdinalIgnoreCase) -or
+                if ($file.Name -match ('^' + [regex]::Escape($Profile.Addon) + '-universal-v\d+\.\d+(?:\.\d+)?(?:[-+][0-9A-Za-z.-]+)*\.zip$') -or
                     $file.Name.EndsWith('-universal-curseforge.zip', [StringComparison]::OrdinalIgnoreCase)) { $fileTarget = 'Universal' }
                 $legacyPattern = '^' + [regex]::Escape($Profile.Addon) + '-v\d+\.\d+(?:\.\d+)?(?:-(?:test|alpha|beta|rc)(?:[.-][0-9A-Za-z]+)*)?(?:-api\d+)?-curseforge\.zip$'
                 if ($null -eq $fileTarget -and $file.Name -match $legacyPattern) {

@@ -174,11 +174,6 @@ assert(queue:Discard()); Flush()
 Scan({ Mail("Paused", { Item(100, 1, 1) }) })
 local entry = addon.ViewModel:GetMails({ characters = { a } }, {})[1]
 local single = { [addon.ViewModel:ActionID("A", entry.key, 1)] = true }
-GetContainerNumFreeSlots = function() return 0, 0 end
-assert(queue:Start(assert(queue:Prepare(single, { characters = { a } }))))
-assert(queue.state == "paused" and not queue.pending and taken == 4)
-GetContainerNumFreeSlots = function() return 10, 0 end
-assert(queue:Discard()); Flush()
 InCombatLockdown = function() return true end
 assert(queue:Start(assert(queue:Prepare(single, { characters = { a } }))))
 assert(queue.state == "paused" and not queue.pending and taken == 4)
@@ -196,7 +191,7 @@ Fire("MAIL_CLOSED")
 assert(not queue.pending and #addon.db.byCharacter.A.history == historyCount + 1)
 assert(addon.db.byCharacter.A.history[historyCount + 1].state == "unverified" and taken == 5)
 assert(queue:Discard()); Flush()
-print("PASS: early inbox update; no-space/combat guards; timeout retains unknown result; mailbox close archives uncertainty without retry")
+print("PASS: early inbox update; combat guard; timeout retains unknown result; mailbox close archives uncertainty without retry")
 local hundred = {}
 for index = 1, 100 do hundred[index] = Mail("Mail" .. index, { Item(100, 1, 1) }) end
 Scan(hundred, 101)

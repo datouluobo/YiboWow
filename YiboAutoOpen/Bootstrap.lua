@@ -1,6 +1,6 @@
 local Addon = _G.YiboAutoOpen or {}
 _G.YiboAutoOpen = Addon
-Addon.NAME, Addon.VERSION = "YiboAutoOpen", "1.2.12"
+Addon.NAME, Addon.VERSION = "YiboAutoOpen", "1.2.13"
 Addon.runtime = { initialized = false, loggedIn = false, startupScansStarted = false, worldLoading = false, recoveryUntil = nil, queueState = "IDLE", pauseReason = nil, generation = 0, pending = nil, scanQueued = false, candidateQueue = {}, candidateSet = {}, deferredScanGeneration = 0, worldScanGeneration = 0, quarantined = {}, quarantineReasons = {}, quarantineTokens = {}, failures = {}, warned = {}, sensitiveFrames = {}, pandariaDarkSoilLoot = nil, confirmLootSourceKey = nil, recentConfirmObjects = {}, recentConfirmObjectOrder = {} }
 
 function Addon:Print(message, level)
@@ -69,6 +69,14 @@ end
 function Addon:ToggleEnabled()
     self.db.enabled = not self.db.enabled
     if self.db.enabled then self:Refresh() else self.Queue:Clear() end
+end
+
+-- Clears this session's failure quarantine and rescans bags.  Shared by the
+-- settings Retry/Refresh buttons and /yao retry.
+function Addon:RetryAll()
+    self:ResetAllItemRuntimeState()
+    if self.Safety and self.Safety.ReconcileSensitiveFrames then self.Safety:ReconcileSensitiveFrames() end
+    if self.Queue then self.Queue:RequestRecoveryScan(5) else self:Refresh() end
 end
 
 function Addon:StatusText(state, reason)

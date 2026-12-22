@@ -11,6 +11,14 @@ function Integration:ToggleEnabled()
     end
 end
 
+-- Sets the enabled state and keeps the entry icon and settings page in sync.
+-- Returns false when the state was already the requested one.
+function Integration:SetEnabled(enabled)
+    if (Addon.db.enabled == true) == (enabled == true) then return false end
+    self:ToggleEnabled()
+    return true
+end
+
 function Integration:RegisterEntry()
     if self.entry or not Addon.runtime.initialized then return end
     local Core = Addon.Core

@@ -1,5 +1,5 @@
 local Addon = _G.YiboMail
-Addon.VERSION = "0.6.2-api1"
+Addon.VERSION = "0.8.0-api1"
 Addon.REQUIRED_CORE_API = 15
 Addon.Target = { id = "Forever", savedVariable = "YiboMailForeverDB", storageScope = "current-character" }
 Addon.INBOX_QUERY_SCOPE = "account"

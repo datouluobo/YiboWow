@@ -70,7 +70,7 @@
                     CurseForgeFlavor = 'forever'
                     CurseForgeVersionNames = @('1.60.1')
                     LuaVersion = '5.1'
-                    ValidationState = 'forever-1.0.2-client-pending'
+                    ValidationState = 'forever-1.0.3-client-pending'
                 }
             }
         }
@@ -90,7 +90,7 @@
                     CurseForgeFlavor = 'forever'
                     CurseForgeVersionNames = @('1.60.1')
                     LuaVersion = '5.1'
-                    ValidationState = 'forever-0.2.0-client-pending'
+                    ValidationState = 'forever-0.3.0-offline-pass-client-pending-20261221'
                 }
             }
         }
@@ -201,9 +201,9 @@
                     SourceToc = 'YiboCore_Mainline.toc'
                     LoadToc = 'YiboCore.toc'
                     VersionFile = 'Retail/Target.lua'
-                    Interfaces = @(120105, 120107, 120200)
+                    Interfaces = @(120107)
                     CurseForgeFlavor = 'retail'
-                    CurseForgeVersionNames = @('12.1.5', '12.1.7', '12.2.0')
+                    CurseForgeVersionNames = @('12.1.7')
                     LuaVersion = '5.1'
                     ValidationState = 'retail-0.13.7-user-source-tested-20261215'
                 }
@@ -224,7 +224,7 @@
                     CurseForgeFlavor = 'forever'
                     CurseForgeVersionNames = @('1.60.1')
                     LuaVersion = '5.1'
-                    ValidationState = 'forever-0.16.5-character-archive-offline-pass-client-pending-20261215'
+                    ValidationState = 'forever-0.16.7-mounts-metadata-client-pending-20261217'
                 }
             }
         }
@@ -350,6 +350,8 @@
         YiboMounts = @{
             VersionFile = 'Mists/Target.lua'
             VersionPattern = '^\s*version\s*=\s*"([^"]+)"'
+            RequiredCoreFile = 'Common/CoreIntegration.lua'
+            RequiredCorePattern = 'Core:CheckAPIVersion\((\d+)\)'
             VersionIncludesAPI = $false
             ResourceDirectories = @('Media')
             ExtraFiles = @()
@@ -361,7 +363,7 @@
                     CurseForgeFlavor = 'mists'
                     CurseForgeVersionNames = @('5.5.4')
                     LuaVersion = '5.1'
-                    ValidationState = 'mists-1.0.6-status-text-shared-change-client-pending-20261213'
+                    ValidationState = 'mists-1.1.0-client-pending-20261217'
                 }
                 Forever = @{
                     SourceToc = 'YiboMounts_Forever.toc'
@@ -372,7 +374,7 @@
                     CurseForgeFlavor = 'forever'
                     CurseForgeVersionNames = @('1.60.1')
                     LuaVersion = '5.1'
-                    ValidationState = 'forever-0.2.0-catalog-client-pending-20261213'
+                    ValidationState = 'forever-0.3.0-client-pending-20261217'
                 }
             }
         }
@@ -521,13 +523,22 @@
             ExtraFiles = @()
             Targets = @{
                 Mists = @{
-                    SourceToc = 'YiboTaskHub.toc'
+                    SourceToc = 'YiboTaskHub_Mists.toc'
                     LoadToc = 'YiboTaskHub.toc'
                     Interfaces = @(50504)
                     CurseForgeFlavor = 'mists'
                     CurseForgeVersionNames = @('5.5.4')
                     LuaVersion = '5.1'
-                    ValidationState = 'existing-mists-baseline'
+                    ValidationState = 'mists-1.0.0-rewrite-unreleased-client-pending'
+                }
+                Forever = @{
+                    SourceToc = 'YiboTaskHub_Forever.toc'
+                    LoadToc = 'YiboTaskHub.toc'
+                    Interfaces = @(16001)
+                    CurseForgeFlavor = 'forever'
+                    CurseForgeVersionNames = @('1.60.1')
+                    LuaVersion = '5.1'
+                    ValidationState = 'forever-1.0.0-rewrite-unreleased-client-pending'
                 }
             }
         }

@@ -5,7 +5,7 @@
 ## Notes: Current character observed reputation snapshots. Requires YiboCore API14.
 ## Notes-zhCN: 当前角色已观察声望快照，需要 YiboCore API14。
 ## Author: YiboSoft
-## Version: 0.4.0
+## Version: 0.5.0
 ## IconTexture: Interface\AddOns\YiboReputation\Media\YiboReputationIcon-128
 ## SavedVariables: YiboReputationForeverDB
 ## RequiredDeps: YiboCore
@@ -23,4 +23,6 @@ Forever/MatrixData.lua
 Common/AccountMatrixView.lua
 Common/Page.lua
 Common/Settings.lua
+Common/DisplayReadings.lua
+Common/GoalTargets.lua
 Forever/Bootstrap.lua

@@ -60,7 +60,7 @@ function Addon:FormatReputation(data, options)
  local friend = self:GetFriendship(data)
  if friend then
   if not friend.rank and not HasFriendProgress(friend) then return self:T("STATE.FRIENDSHIP_UNREADY") end
-  if friend.maxRank and friend.rank >= friend.maxRank then return self:T("FRIENDSHIP.FALLBACK_6") end
+  if friend.rank and friend.maxRank and friend.rank >= friend.maxRank then return self:T("FRIENDSHIP.FALLBACK_6") end
   if data.factionID == 1359 and self.GetNomiDisplay then return self:GetNomiDisplay(data) end
   local current, min, max = tonumber(friend.current), tonumber(friend.min), tonumber(friend.max)
   local progress = current and min and max and max > min and self:T("FORMAT.PROGRESS", current-min, max-min, math.floor((current-min)*100/(max-min))) or self:T("STATE.FRIENDSHIP_UNREADY")
@@ -78,7 +78,7 @@ function Addon:FormatCompact(data)
  local friend = self:GetFriendship(data)
  if friend then
   if not friend.rank and not HasFriendProgress(friend) then return "?" end
-  if friend.maxRank and friend.rank >= friend.maxRank then return self:T("FRIENDSHIP.FALLBACK_6") end
+  if friend.rank and friend.maxRank and friend.rank >= friend.maxRank then return self:T("FRIENDSHIP.FALLBACK_6") end
   local current, min, max = tonumber(friend.current), tonumber(friend.min), tonumber(friend.max)
   if current and min and max and max > min and current - min >= max - min - 1 then return self:T("FRIENDSHIP.FALLBACK_6") end
   return current and min and max and max > min and tostring(current-min) or "?"

@@ -99,8 +99,12 @@ assert(addon.Frame.events.MAIL_INBOX_UPDATE and addon.Frame.events.MAIL_SUCCESS)
 assert(addon.Frame.events.MAIL_SEND_SUCCESS and addon.Frame.events.MAIL_SEND_INFO_UPDATE)
 SlashCmdList.YIBOMAIL("")
 SlashCmdList.YIBOMAIL("status")
-assert(#messages == 3 and messages[1] == addon:T("APP.PREFIX") .. addon:T("UI.TEXT_0099")
-    and messages[2] == addon:T("APP.PREFIX") .. addon:T("UI.TEXT_0495") and messages[3]:find("not-yet-scanned", 1, true))
+-- API15 Core: each optional enhancement stops with its own one-line upgrade
+-- prompt (view target, pin-to-screen readings, action todo); base mail runs.
+assert(#messages == 4 and messages[1] == addon:T("APP.PREFIX") .. addon:T("UI.TEXT_0099")
+    and messages[2] == addon:T("APP.PREFIX") .. addon:T("DISPLAY.CORE_REQUIRED")
+    and messages[3] == addon:T("APP.PREFIX") .. addon:T("UI.TEXT_0495") and messages[4]:find("not-yet-scanned", 1, true))
+assert(addon.DisplayReadings.ref == nil and not registeredContracts['display.readings'])
 assert(addon.GoalTargets.ref == nil and addon.initialized) -- New enhancement stops explicitly; base remains available.
 assert(addon.ActionTodo.ref == nil and addon.initialized) -- Missing optional provider capability preserves base mail.
 assert(registeredAddons == 1 and registeredContracts['mail.items'] and not registeredContracts['action.todo']

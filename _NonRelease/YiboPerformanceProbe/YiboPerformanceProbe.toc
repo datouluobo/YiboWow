@@ -3,7 +3,8 @@
 ## Notes: Non-release, opt-in callback timing and long-frame recorder.
 ## Author: YiboSoft
 ## Version: 0.4.2
-## SavedVariables: YiboPerformanceProbeDB, YiboPerformanceProbeMemoryDB
+## SavedVariables: YiboPerformanceProbeDB, YiboPerformanceProbeMemoryDB, YiboPerformanceProbeStartupDB
 ## OptionalDeps: YiboCore, YiboAltoBoss, YiboAutoOpen, YiboBeastPaths, YiboBuilds, YiboCrafting, YiboCurrency, YiboLegendary, YiboMail, YiboQuestBlocker, YiboReputation, YiboTodo, YiboVault, NDui, NDui_Plus
 
 Probe.lua
+StartupMemory.lua

@@ -5,14 +5,22 @@ local _, NS = ...
 -- checks product IDs or calls these client globals itself.
 local Target = {
     id = "Mists",
-    version = "1.0.6",
+    version = "1.1.0",
     -- Manifest Interface (must equal `## Interface` of YiboMounts_Mists.toc).
     -- The runtime gate is Target:IsClient(), not this number.
     interface = 50504,
     -- SavedVariables identity is unchanged by the multi-target layout.
     savedVariable = "YiboMountsDB",
+    nativeSourceLines = true,
 }
 NS.Target = Target
+
+function Target:GetCurrencyName(id)
+    if C_CurrencyInfo and type(C_CurrencyInfo.GetCurrencyInfo) == "function" then
+        local info = C_CurrencyInfo.GetCurrencyInfo(id)
+        if type(info) == "table" and type(info.name) == "string" then return info.name end
+    end
+end
 
 function Target:IsClient()
     return type(WOW_PROJECT_MISTS_CLASSIC) == "number" and WOW_PROJECT_ID == WOW_PROJECT_MISTS_CLASSIC

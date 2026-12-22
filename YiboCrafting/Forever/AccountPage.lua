@@ -11,8 +11,8 @@ end
 
 function Page:Fields()
     return {
-        {id="profession", title=Addon:T("FOREVER.PROFESSION"), defaultVisible=true},
-        {id="recipe", title=Addon:T("FOREVER.RECIPE"), defaultVisible=true},
+        {id="profession", title=Addon:T("FOREVER.PROFESSION"), defaultVisible=true, orderable=false},
+        {id="recipe", title=Addon:T("FOREVER.RECIPE"), defaultVisible=true, orderable=false},
         {id="learned", title=Addon:T("FOREVER.LEARNING"), defaultVisible=true},
         {id="state", title=Addon:T("FOREVER.DATA_STATE"), defaultVisible=true},
     }
@@ -331,6 +331,11 @@ function Page:Refresh(parent, context)
     ui.footer:SetText(context.preview and total > 0 and Addon:T("UI.PREVIEW_REMAINDER", #filtered, total)
         or Addon:T(observedOnly and "FOREVER.MATRIX_COUNTS" or "FOREVER.CATALOG_COUNTS", total, #entries))
     local showRecipes = Visible("recipe")
+    local stateFirst = false
+    for _, field in ipairs(context.fields or {}) do
+        if field.id == "state" then stateFirst = true; break end
+        if field.id == "learned" then break end
+    end
     Matrix:Render(parent, ui.panel, context, filtered, characters, {
         pageKey = context.preview and "recipe-preview" or "recipe-matrix", inlinePager = context.preview,
         fixedHeight = fixedHeight, horizontalInsets = horizontalInsets, rowHeight = ROW_HEIGHT,
@@ -338,14 +343,18 @@ function Page:Refresh(parent, context)
         paintRecipe = function(row, entry, width, tagWidth)
             Addon.RecipeDetails:Paint(row, entry, width, tagWidth, showRecipes)
         end,
-        bindCells = function(row, entry)
+        bindCells = function(row, entry, visible)
             local openDetails = showRecipes and not context.preview and function()
                 self:OpenRecipeDetails(parent, context, entry, RecipeState)
             end
             Addon.RecipeDetails:Bind(row, showRecipes and entry or nil, openDetails)
+            -- Action Center (加入行动中心): learned cells and the product icon.
+            if Addon.GoalTargets then
+                Addon.GoalTargets:BindMatrixCells(row, entry, visible or {}, openDetails, context.preview)
+            end
         end,
         getState = RecipeState, getDetail = Visible("state") and RecipeDetail or nil,
-        detailWidth = detailWidth,
+        detailWidth = detailWidth, detailFirst = stateFirst,
         professionName = function(id) return professions[id] end,
         emptyText = #entries == 0 and self:Status() or Addon:T("FOREVER.NO_MATCH"),
     })
@@ -359,7 +368,7 @@ end
 
 function Page:Register()
     local ok, err = Core.AccountView:RegisterPage(Addon.NAME, {
-        id=Addon.PAGE_ID, columnPager=true, title=Addon:T("FOREVER.TITLE"), fields=self:Fields(),
+        id=Addon.PAGE_ID, columnPager=true, title=Addon:T("FOREVER.TITLE"), fields=self:Fields(),fieldOrder=1,
         defaultEnabled=true, previewEnabled=true, scope={mode="realms"},
         HasCharacterSnapshot=HasSnapshot,
         GetEligibleCharacters=function(characters, context)

@@ -1,1 +1,0 @@
--- Goal editor moved to Common/GoalEditor.lua. Loaded only by the current TOC.

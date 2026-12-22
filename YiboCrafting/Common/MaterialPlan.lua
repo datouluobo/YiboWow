@@ -45,6 +45,8 @@ local function ReadInventory(plan)
     end
     return inventory
 end
+-- Shared with Opportunities (craft-for-need material coverage).
+Plan.ReadInventory = ReadInventory
 
 function Plan:AppendLines(panel, lines, materials, itemName, unresolved)
     lines[#lines + 1] = { kind = "section", text = L("DIRECT_MATERIALS") }

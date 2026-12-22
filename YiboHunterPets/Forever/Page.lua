@@ -151,7 +151,7 @@ local function BeastCells(entry)
     local zone = entry.zone or T("beastUnknownZone")
     if entry.here then zone = zone .. " · " .. T("beastHere") end
     return {
-        name = entry.name,
+        name = entry.verifiedTeaching and (entry.name .. " · " .. entry.verifiedTeaching) or entry.name,
         family = beast.family and Addon.FamilyName(beast.family) or T("unknownValue"),
         level = Addon.LevelText(beast),
         zone = zone,
@@ -392,6 +392,9 @@ local function BeastTooltip(row)
         { kind = "pair", label = T("colBeastZone"), value = cells.zone },
         { kind = "pair", label = T("colBeastCoords"), value = T("beastCoordCount", math.floor(#coords / 2)) },
     }
+    if entry.verifiedTeaching then
+        lines[#lines + 1] = { text = entry.verifiedTeaching, color = theme.Colors.success }
+    end
     if cells.class ~= "" then lines[#lines + 1] = { kind = "pair", label = T("colBeastClass"), value = cells.class } end
     local others = {}
     for _, id in ipairs(Addon.TeachesOf(entry.id) or {}) do

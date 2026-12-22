@@ -1,0 +1,306 @@
+local target = arg[1] or "Mists"
+local function Noop() end
+local function Region()
+    return {
+        SetSize = Noop, SetPoint = Noop,
+        SetFrameLevel = function(self, level) self.level = level end,
+        GetFrameLevel = function(self) return self.level or 1 end,
+        GetFont = function() return "test-font" end,
+        SetFont = function(self, _, size, flags) self.fontSize, self.fontFlags = size, flags end,
+        SetAtlas = function(self, atlas) self.atlas = atlas end,
+        SetText = function(self, text) self.value = text end,
+        SetVertexColor = Noop, EnableMouse = Noop,
+        IsForbidden = function() return false end,
+        SetShown = function(self, shown) self.shown = shown end,
+        Show = function(self) self.shown = true end,
+        Hide = function(self) self.shown = false end,
+        IsShown = function(self) return self.shown end,
+        IsVisible = function(self) return self.shown end,
+        RegisterEvent = Noop,
+        SetScript = function(self, script, fn) self[script] = fn end,
+        CreateTexture = function(self, _, layer)
+            assert(layer == "OVERLAY", "recipe marker must have no background texture")
+            return Region()
+        end,
+        CreateFontString = Region,
+        HookScript = function(self, script, fn) self[script] = fn end,
+    }
+end
+function CreateFrame(_, _, parent)
+    local frame = Region()
+    if parent then parent.badge = frame end
+    return frame
+end
+function hooksecurefunc(object, method, callback)
+    if type(object) == "string" then object, method, callback = _G, object, method end
+    local original = object[method]
+    object[method] = function(...) original(...); callback(...) end
+end
+
+local current, alt, third, unrelated = { id = "current" }, { id = "alt" }, { id = "third" }, { id = "unrelated" }
+local unscanned = { id = "unscanned" }
+current.realm, alt.realm = "Home", "Other"
+local roster = { alt, third, unrelated, unscanned, current }
+local currentID = current.id
+local currentHasProfession = true
+local professionID = target == "Mists" and 164 or 129
+local itemID = target == "Mists" and 66117 or 16112
+local recipeID = target == "Mists" and 1224188 or 7929
+local productID = target == "Mists" and 75124 or 6451
+YiboCore = {
+    Locale = { Get = function(_, _, key, value) return key .. (value and " " .. value or "") end },
+    ItemResolver = { Parse = function(_, link)
+        local id = tonumber(link:match("item:(%d+)"))
+        return id and { { itemID = id } }
+    end },
+    Characters = { GetCurrentID = function() return currentID end, GetAllCached = function() return roster end,
+        Get = function() return current end,
+        DisplayName = function(_, role, options)
+            assert(options.referenceRealm == "Home" and options.realmMode == "sameRealm")
+            return role.realm and role.realm ~= options.referenceRealm and (role.id .. "-" .. role.realm) or role.id
+        end,
+        GetDisplayColor = function(_, role) return role == alt and 0.5 or 1, 1, 1 end },
+    DataDomains = { Get = function(_, id)
+        if id == unscanned.id then return nil end
+        local eligible = id ~= unrelated.id and (id ~= current.id or currentHasProfession)
+        local ranks = { current = { 20, 75 }, alt = { 600, 600 }, third = {} }
+        local rank = ranks[id] or {}
+        return { state = "known", data = { skillLineIDsAuthoritative = true,
+            professions = eligible and { { id = professionID, name = "Profession",
+                skillLevel = rank[1], maxSkillLevel = rank[2] } } or {} } }
+    end },
+}
+YiboCrafting = {}
+dofile("YiboCrafting/" .. target .. "/RecipeCatalog.lua")
+if target == "Mists" then dofile("YiboCrafting/Mists/TeachingItems.lua") end
+dofile("YiboCrafting/Common/MerchantRecipes.lua")
+dofile("YiboCrafting/Common/MerchantRecipeDisplay.lua")
+dofile("YiboCrafting/Common/AuctionRecipeDisplay.lua")
+if target == "Mists" then
+    dofile("YiboCrafting/Mists/AuctionRecipeDisplay.lua")
+    dofile("YiboCrafting/Mists/LootRecipeDisplay.lua")
+    dofile("YiboCrafting/Mists/BagRecipeDisplay.lua")
+end
+local recipes, display = YiboCrafting.MerchantRecipes, YiboCrafting.MerchantRecipeDisplay
+local states = { current = "unlearned", alt = "learned", unrelated = "learned", unscanned = "learned" }
+local catalog = YiboCrafting.RecipeCatalog.professions or YiboCrafting.RecipeCatalog
+local function TeachingItems(entry, spell)
+    local items = YiboCrafting.MistsTeachingItems and YiboCrafting.MistsTeachingItems[spell]
+    if not entry.teachingItemID then return entry.teachingItems or items end
+    local merged = { entry.teachingItemID }
+    for _, item in ipairs(items or {}) do merged[#merged + 1] = item end
+    return merged
+end
+local function ReadState(id) return states[id] or "unknown" end
+recipes:Configure(catalog, TeachingItems, ReadState)
+
+local recipe = assert(recipes:Find("item:" .. itemID))
+assert(recipe.professionID == professionID and recipe.recipeID == recipeID)
+assert(not recipes:Find("item:" .. productID))
+assert(recipes:Find("enchant:" .. recipeID) == recipe)
+if target == "Mists" then assert(recipes:Find("item:5488").recipeID == 6418) end
+local badge, rows = recipes:Summarize(recipe, current.id, roster)
+assert(badge == "mixed" and #rows == 3 and rows[1].character == current)
+assert(rows[2].state == "learned" and rows[3].state == "unknown")
+for _, viewer in ipairs(roster) do
+    assert(recipes:Summarize(recipe, viewer.id, roster) == "mixed")
+end
+assert(recipes:Summarize(recipe, unrelated.id, { unrelated, alt }) == "learned")
+assert(recipes:Summarize(recipe, alt.id, { unrelated, alt }) == "learned")
+states.current = "unknown"
+assert(recipes:Summarize(recipe, alt.id, roster) == "unknown", "one learned plus missing evidence is unknown")
+states.current = "unlearned"
+states.alt = "unlearned"
+assert(recipes:Summarize(recipe, current.id, roster) == "unknown")
+states.third = "unlearned"
+assert(recipes:Summarize(recipe, current.id, roster) == "unlearned")
+states.current = "learned"
+assert(recipes:Summarize(recipe, current.id, roster) == "mixed")
+currentHasProfession = false
+badge, rows = recipes:Summarize(recipe, current.id, roster)
+assert(badge == "unlearned" and #rows == 2 and rows[1].character == alt)
+currentHasProfession = true
+states.alt, states.third = "learned", "learned"
+assert(recipes:Summarize(recipe, unrelated.id, roster) == "learned")
+assert(recipes:Summarize(recipe, unrelated.id, { unrelated, unscanned }) == "unknown")
+
+MerchantFrame = Region()
+MerchantFrame.selectedTab = 1
+MerchantFrame:Show()
+MERCHANT_ITEMS_PER_PAGE = 1
+MerchantItem1ItemButton = Region()
+MerchantItem1ItemButton:Show()
+MerchantItem1ItemButton.hasItem = true
+local slot = 11
+function MerchantItem1ItemButton:GetID() return slot end
+function GetMerchantItemLink(index) return "item:" .. (index == 11 and itemID or productID) end
+MerchantFrame_UpdateMerchantInfo = Noop
+MerchantFrame_UpdateBuybackInfo = Noop
+MerchantFrame_UpdateItemQualityBorders = Noop
+GameTooltip = Region()
+ItemRefTooltip = Region()
+for _, tip in ipairs({ GameTooltip, ItemRefTooltip }) do
+    tip.lines = {}
+    tip.SetMerchantItem, tip.SetHyperlink = Noop, Noop
+    function tip:NumLines() return 1 + #self.lines end
+    function tip:AddLine(line) self.lines[#self.lines + 1] = line end
+    tip.colors = {}
+    function tip:AddDoubleLine(name, state, ...)
+        self:AddLine(name .. " | " .. state)
+        self.colors[#self.lines] = { ... }
+    end
+end
+local lines = GameTooltip.lines
+SetItemButtonQuality = Noop
+local tooltipCallbacks = {}
+Enum = { TooltipDataType = { Item = 1, Spell = 2 } }
+TooltipDataProcessor = { AddTooltipPostCall = function(kind, fn) tooltipCallbacks[kind] = fn end }
+
+assert(display:Install() and display:Install())
+local mark = assert(MerchantItem1ItemButton.badge)
+local check, cross, circle, question = "|A:common-icon-checkmark:14:14|a", "|A:common-icon-redx:14:14|a",
+    "|cffffd34e○|r", "|cffb1b6bd?|r"
+assert(mark:IsShown() and mark.icon:IsShown() and mark.icon.atlas == "common-icon-checkmark")
+assert(not mark.text:IsShown() and mark:GetFrameLevel() > MerchantItem1ItemButton:GetFrameLevel())
+states.current, states.alt, states.third = "unlearned", "unlearned", "unlearned"
+display:Refresh()
+assert(mark.icon:IsShown() and mark.icon.atlas == "common-icon-redx" and not mark.text:IsShown())
+states.third = "unknown"
+display:Refresh()
+assert(mark.text:IsShown() and mark.text.value == question and not mark.icon:IsShown())
+states.current, states.alt = "unlearned", "learned"
+display:Refresh()
+assert(mark.text:IsShown() and mark.text.value == circle and not mark.icon:IsShown())
+assert(mark.text.fontSize == 22 and mark.text.fontFlags == "THICKOUTLINE")
+for _, viewer in ipairs(roster) do
+    currentID = viewer.id
+    display:Refresh()
+    assert(mark.text:IsShown() and mark.text.value == circle and not mark.icon:IsShown())
+end
+currentID = current.id
+GameTooltip:SetMerchantItem(11)
+GameTooltip:SetMerchantItem(11)
+assert(#lines == 5 and lines[2]:sub(1, #circle) == mark.text.value)
+assert(lines[3] == cross .. " current | 20/75")
+assert(lines[4] == check .. " alt-Other | 600/600" and GameTooltip.colors[4][1] == 0.5)
+assert(lines[5] == question .. " third | —")
+GameTooltip:OnTooltipCleared()
+lines = {}
+GameTooltip.lines = lines
+slot = 1
+MerchantFrame_UpdateMerchantInfo()
+assert(not mark:IsShown())
+GameTooltip:SetMerchantItem(slot)
+assert(#lines == 0)
+slot = 11
+MerchantFrame_UpdateItemQualityBorders()
+assert(mark:IsShown())
+MerchantFrame.selectedTab = 2
+MerchantFrame_UpdateBuybackInfo()
+assert(not mark:IsShown())
+GameTooltip:SetMerchantItem(slot)
+assert(#lines == 0)
+
+local bagButton = Region()
+bagButton:Show()
+SetItemButtonQuality(bagButton, 2, itemID)
+assert(bagButton.badge:IsShown())
+SetItemButtonQuality(bagButton, 2, productID)
+assert(not bagButton.badge:IsShown())
+SetItemButtonQuality(bagButton, 2, itemID)
+SetItemButtonQuality(bagButton)
+assert(not bagButton.badge:IsShown())
+
+tooltipCallbacks[Enum.TooltipDataType.Item](GameTooltip, { id = itemID })
+assert(#lines == 5 and lines[4] == check .. " alt-Other | 600/600")
+GameTooltip:SetHyperlink("item:" .. itemID)
+assert(#lines == 5, "tooltip is appended only once across callbacks")
+ItemRefTooltip:SetHyperlink("enchant:" .. recipeID)
+assert(#ItemRefTooltip.lines == 5)
+ItemRefTooltip:OnTooltipCleared()
+ItemRefTooltip.lines = {}
+tooltipCallbacks[Enum.TooltipDataType.Spell](ItemRefTooltip, { id = recipeID })
+assert(#ItemRefTooltip.lines == 5)
+ItemRefTooltip:OnTooltipCleared()
+ItemRefTooltip.lines = {}
+local savedRoster = roster
+roster = { unrelated, unscanned }
+tooltipCallbacks[Enum.TooltipDataType.Item](ItemRefTooltip, { id = itemID })
+assert(#ItemRefTooltip.lines == 2 and ItemRefTooltip.lines[2]:sub(1, #question) == question,
+    "no confirmed profession means an unknown header and no character rows")
+roster = savedRoster
+
+if target == "Mists" then
+    local pending, bagContents = {}, { [4] = itemID }
+    C_Timer = { After = function(_, fn) pending[#pending + 1] = fn end }
+    C_Container = { GetContainerItemID = function(bag, index)
+        assert(bag == 2)
+        return bagContents[index]
+    end }
+    NDui_Backpack, NDui_BackpackBag = Region(), Region()
+    display:Install()
+    assert(#pending == 0)
+    NDui_Backpack:Show()
+    NDui_Backpack:OnShow()
+    NDui_BackpackBag:OnShow()
+    assert(#pending == 1, "opening the root and main bag coalesces")
+    local container = { GetID = function() return 2 end }
+    local bagSlot = 4
+    NDui_BackpackSlot1 = Region()
+    NDui_BackpackSlot1:Show()
+    function NDui_BackpackSlot1:GetID() return bagSlot end
+    function NDui_BackpackSlot1:GetParent() return container end
+    table.remove(pending, 1)()
+    assert(NDui_BackpackSlot1.badge:IsShown(), "custom slot is marked without an item quality hook")
+
+    bagSlot, bagContents[5] = 5, productID
+    display.bagEvents:OnEvent("BAG_UPDATE_DELAYED")
+    table.remove(pending, 1)()
+    assert(not NDui_BackpackSlot1.badge:IsShown(), "reused slot clears the previous recipe marker")
+end
+
+-- The auction UI loads after login and recycles its visible frames.
+local modern = Region()
+modern.GetRowData = function(self) return self.data end
+local builder = {
+    AddRow = function(_, row, data) row.data = data end,
+    RemoveRow = function(_, row) row.data = nil end,
+}
+local list = { Init = function(self) self.tableBuilder = builder end,
+    ScrollBox = { ForEachFrame = Noop } }
+AuctionHouseFrame = { BrowseResultsFrame = { ItemList = list } }
+if target == "Mists" then
+    AuctionFrame = Region()
+    BrowseScrollFrame = { offset = 3 }
+    FauxScrollFrame_GetOffset = function(scroll) return scroll.offset end
+    GetAuctionItemLink = function(_, index) return "item:" .. (index == 4 and itemID or productID) end
+    AuctionFrameBrowse_Update = Noop
+    NUM_BROWSE_TO_DISPLAY = 1
+    BrowseButton1, BrowseButton1Item = Region(), Region()
+    BrowseButton1:Show()
+end
+assert(display:Install() and display:Install())
+list:Init()
+builder:AddRow(modern, { itemKey = { itemID = itemID } })
+assert(modern.badge:IsShown())
+builder:AddRow(modern, { itemKey = { itemID = productID } })
+assert(not modern.badge:IsShown())
+builder:AddRow(modern, { itemKey = { itemID = itemID } })
+builder:RemoveRow(modern)
+assert(not modern.badge:IsShown())
+if target == "Mists" then
+    assert(BrowseButton1Item.badge:IsShown())
+    BrowseScrollFrame.offset = 4
+    AuctionFrameBrowse_Update()
+    assert(not BrowseButton1Item.badge:IsShown())
+end
+
+recipes:Configure({ [professionID] = { [1] = { teachingItems = { itemID } },
+    [2] = { teachingItems = { itemID } } } }, TeachingItems, ReadState)
+assert(not recipes:Find("item:" .. itemID))
+local unique, ambiguous = 0, 0
+recipes:Configure(catalog, TeachingItems, ReadState)
+for _, match in pairs(recipes.byItem) do
+    if match then unique = unique + 1 else ambiguous = ambiguous + 1 end
+end
+print(target .. " merchant recipes OK: " .. unique .. " unique items, " .. ambiguous .. " ambiguous items")

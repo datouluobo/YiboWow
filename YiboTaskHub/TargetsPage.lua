@@ -1,1 +1,0 @@
--- Target page is loaded from Common/TargetsPage.lua by the current TOC.

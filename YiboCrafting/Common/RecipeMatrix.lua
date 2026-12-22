@@ -524,7 +524,11 @@ function Matrix:Render(parent, panel, context, entries, characters, options)
             local state = options.getState(entry, character.id)
             local text = options.showLearning and L(stateKeys[state]) or ""
             local detail = options.getDetail and options.getDetail(entry, character.id)
-            if detail then text = text ~= "" and (text .. "\n" .. detail) or detail end
+            if detail then
+                if text == "" then text = detail
+                elseif options.detailFirst then text = detail .. "\n" .. text
+                else text = text .. "\n" .. detail end
+            end
             cell:SetText(text)
             SetColor(cell, options.showLearning and stateColors[state] or C.muted)
             cell:Show()

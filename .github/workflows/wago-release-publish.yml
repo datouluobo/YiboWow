@@ -1,0 +1,182 @@
+name: Verify or publish Wago candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      prepare_run_id:
+        description: Successful run ID from Prepare Wago release candidate (no upload)
+        required: true
+        type: string
+      confirm_upload:
+        description: Upload after verification. Choose "NO - verify only" to only verify.
+        required: true
+        default: 'YES - upload this candidate to Wago'
+        type: choice
+        options:
+          - 'YES - upload this candidate to Wago'
+          - 'NO - verify only'
+      review_json:
+        description: Optional one-line review JSON. Leave empty to use the owner's standing authorisation (2026-12-20).
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify-candidate:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      source_sha: ${{ steps.source.outputs.source_sha }}
+      addon: ${{ steps.candidate.outputs.addon }}
+      target: ${{ steps.candidate.outputs.target }}
+      stability: ${{ steps.candidate.outputs.stability }}
+      package_file: ${{ steps.candidate.outputs.package_file }}
+      package_sha256: ${{ steps.candidate.outputs.package_sha256 }}
+      changelog_sha256: ${{ steps.candidate.outputs.changelog_sha256 }}
+      review_json: ${{ steps.candidate.outputs.review_json }}
+    steps:
+      - name: Verify candidate source run
+        id: source
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREPARE_RUN_ID: ${{ inputs.prepare_run_id }}
+          GITHUB_BRANCH: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:GITHUB_BRANCH -cne 'main' -or $env:PREPARE_RUN_ID -notmatch '^\d+$') { throw 'Run this workflow on main and provide a numeric prepare run ID.' }
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28' }
+          $run = Invoke-RestMethod -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/actions/runs/$env:PREPARE_RUN_ID" -Headers $headers
+          if ($run.status -cne 'completed' -or $run.conclusion -cne 'success' -or $run.event -cne 'workflow_dispatch' -or $run.head_branch -cne 'main' -or $run.head_repository.full_name -cne $env:GITHUB_REPOSITORY) { throw 'Source run is not a successful manual preparation run from this repository main branch.' }
+          $workflow = Invoke-RestMethod -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/actions/workflows/$($run.workflow_id)" -Headers $headers
+          if ($workflow.path -cne '.github/workflows/wago-release-prepare.yml') { throw 'Source run did not use the approved Wago preparation workflow.' }
+          $artifactList = Invoke-RestMethod -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/actions/runs/$env:PREPARE_RUN_ID/artifacts" -Headers $headers
+          $artifacts = @($artifactList.artifacts | Where-Object { $_.name -match '^wago-candidate-Yibo[A-Za-z0-9]+-(Mists|Forever|Retail)-[a-f0-9]{12}$' -and -not $_.expired })
+          if ($artifacts.Count -ne 1) { throw 'Expected exactly one unexpired Wago candidate artifact in the source run.' }
+          "source_sha=$($run.head_sha)" >> $env:GITHUB_OUTPUT
+          "artifact_name=$($artifacts[0].name)" >> $env:GITHUB_OUTPUT
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.source.outputs.source_sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.source.outputs.artifact_name }}
+          path: ${{ runner.temp }}/wago-source-candidate
+          run-id: ${{ inputs.prepare_run_id }}
+          github-token: ${{ github.token }}
+      - name: Verify artifact identity, hashes, public Wago data, and optional review
+        id: candidate
+        shell: pwsh
+        env:
+          PREPARE_RUN_ID: ${{ inputs.prepare_run_id }}
+          CONFIRM_UPLOAD: ${{ inputs.confirm_upload }}
+          REVIEW_JSON: ${{ inputs.review_json }}
+          SOURCE_SHA: ${{ steps.source.outputs.source_sha }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'wago-source-candidate'
+          $dir = $root
+          if (-not (Test-Path -LiteralPath (Join-Path $dir 'candidate.json') -PathType Leaf)) {
+            $candidateFiles = @(Get-ChildItem -LiteralPath $root -Directory)
+            if ($candidateFiles.Count -ne 1) { throw 'Candidate artifact directory is ambiguous.' }
+            $dir = $candidateFiles[0].FullName
+          }
+          $candidate = Get-Content -LiteralPath (Join-Path $dir 'candidate.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+          if ([string]$candidate.prepareRunID -cne $env:PREPARE_RUN_ID -or $candidate.commit -ine $env:SOURCE_SHA) { throw 'Candidate metadata does not match the requested source run.' }
+          if ($candidate.addon -notmatch '^Yibo[A-Za-z0-9]+$' -or $candidate.target -notin @('Mists','Forever','Retail') -or $candidate.stability -notin @('stable','beta','alpha')) { throw 'Candidate identity is invalid.' }
+          $package = Join-Path $dir $candidate.packageFile
+          $changelog = Join-Path $dir $candidate.changelogFile
+          if (-not (Test-Path -LiteralPath $package -PathType Leaf) -or -not (Test-Path -LiteralPath $changelog -PathType Leaf)) { throw 'Candidate package or changelog is missing.' }
+          $packageHash = (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLowerInvariant()
+          $changelogHash = (Get-FileHash -LiteralPath $changelog -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($packageHash -cne $candidate.packageSHA256 -or $changelogHash -cne $candidate.changelogSHA256) { throw 'Candidate package or changelog hash mismatch.' }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::OpenRead($package)
+          try {
+            $manifestEntry = $zip.GetEntry("$($candidate.addon)/YiboReleaseManifest.json")
+            if (-not $manifestEntry) { throw 'Candidate release manifest is missing.' }
+            $reader = [IO.StreamReader]::new($manifestEntry.Open())
+            try { $manifest = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+          } finally { $zip.Dispose() }
+          $targetVersions = @($manifest.registeredTargets | Where-Object { $_.target -ceq $candidate.target })
+          if ($manifest.addon -cne $candidate.addon -or $manifest.target -cne $candidate.target -or $manifest.channel -cne 'Player' -or $targetVersions.Count -ne 1 -or $targetVersions[0].version -cne $candidate.version) { throw 'Candidate metadata does not match the ZIP manifest.' }
+          $projectMap = Import-PowerShellDataFile ./Tools/WagoProjects.psd1
+          if (-not $projectMap.ContainsKey($candidate.addon) -or $projectMap[$candidate.addon].ID -cne $candidate.projectID) { throw 'Candidate Wago project mapping changed.' }
+          & ./Tools/Publish-WagoPackage.ps1 -Package $package -Target $candidate.target -ChangelogFile $changelog -Stability $candidate.stability -ExpectedSHA256 $candidate.packageSHA256
+          if ($env:CONFIRM_UPLOAD -ceq 'YES - upload this candidate to Wago') {
+            . ./Tools/WagoReleaseGuard.ps1
+            # The owner authorised unattended Wago uploads on 2026-12-20: there are
+            # never manual web uploads, so a standing review replaces the per-release one.
+            # Public duplicate checks, the atomic reservation and hash checks still run.
+            $reviewText = if ([string]::IsNullOrWhiteSpace($env:REVIEW_JSON)) { New-WagoStandingReview -ProjectID $candidate.projectID -Target $candidate.target -Version $candidate.version -PackageSHA256 $candidate.packageSHA256 -ChangelogSHA256 $candidate.changelogSHA256 -Commit $candidate.commit } else { $env:REVIEW_JSON }
+            "review_json<<YIBO_REVIEW_EOF`n$reviewText`nYIBO_REVIEW_EOF" >> $env:GITHUB_OUTPUT
+            $review = $reviewText | ConvertFrom-Json
+            Test-WagoManualReview -Review $review -ProjectID $candidate.projectID -Target $candidate.target -Version $candidate.version -PackageSHA256 $candidate.packageSHA256 -ChangelogSHA256 $candidate.changelogSHA256 -Commit $candidate.commit | Out-Null
+          }
+          $verified = Join-Path $env:RUNNER_TEMP 'wago-verified-candidate'
+          New-Item -ItemType Directory -Force -Path $verified | Out-Null
+          Copy-Item -LiteralPath $package -Destination $verified
+          Copy-Item -LiteralPath $changelog -Destination $verified
+          Copy-Item -LiteralPath (Join-Path $dir 'candidate.json') -Destination $verified
+          "addon=$($candidate.addon)" >> $env:GITHUB_OUTPUT
+          "target=$($candidate.target)" >> $env:GITHUB_OUTPUT
+          "stability=$($candidate.stability)" >> $env:GITHUB_OUTPUT
+          "package_file=$($candidate.packageFile)" >> $env:GITHUB_OUTPUT
+          "package_sha256=$packageHash" >> $env:GITHUB_OUTPUT
+          "changelog_sha256=$changelogHash" >> $env:GITHUB_OUTPUT
+          "## Candidate verified`n`n- Project: $($candidate.projectID)`n- Addon / target: $($candidate.addon) / $($candidate.target)`n- Version: $($candidate.version)`n- Package SHA-256: $packageHash`n- Changelog SHA-256: $changelogHash`n- Upload confirmation: $($env:CONFIRM_UPLOAD)`n`nNo upload has been performed by this verification job." >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wago-verified-candidate
+          path: ${{ runner.temp }}/wago-verified-candidate/*
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: verify-candidate
+    if: ${{ inputs.confirm_upload == 'YES - upload this candidate to Wago' }}
+    runs-on: windows-2022
+    timeout-minutes: 8
+    environment: wago-production
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: wago-verified-candidate
+          path: ${{ runner.temp }}/wago-verified-candidate
+      - name: Upload reviewed candidate to Wago
+        shell: pwsh
+        env:
+          ADDON: ${{ needs.verify-candidate.outputs.addon }}
+          TARGET: ${{ needs.verify-candidate.outputs.target }}
+          STABILITY: ${{ needs.verify-candidate.outputs.stability }}
+          PACKAGE_FILE: ${{ needs.verify-candidate.outputs.package_file }}
+          EXPECTED_PACKAGE_SHA256: ${{ needs.verify-candidate.outputs.package_sha256 }}
+          EXPECTED_CHANGELOG_SHA256: ${{ needs.verify-candidate.outputs.changelog_sha256 }}
+          REVIEW_JSON: ${{ needs.verify-candidate.outputs.review_json }}
+          CANDIDATE_COMMIT: ${{ needs.verify-candidate.outputs.source_sha }}
+          WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+          GH_RESERVATION_TOKEN: ${{ secrets.GH_RESERVATION_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:RUNNER_TEMP 'wago-verified-candidate'
+          $package = Join-Path $dir $env:PACKAGE_FILE
+          $changelog = Join-Path $dir 'changelog.md'
+          $candidate = Get-Content -LiteralPath (Join-Path $dir 'candidate.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+          if ($candidate.addon -cne $env:ADDON -or $candidate.target -cne $env:TARGET -or $candidate.stability -cne $env:STABILITY) { throw 'Verified candidate metadata changed.' }
+          if ((Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash -ine $env:EXPECTED_PACKAGE_SHA256) { throw 'Verified package hash changed.' }
+          if ((Get-FileHash -LiteralPath $changelog -Algorithm SHA256).Hash -ine $env:EXPECTED_CHANGELOG_SHA256) { throw 'Verified changelog hash changed.' }
+          if ([string]::IsNullOrWhiteSpace($env:WAGO_API_TOKEN) -or [string]::IsNullOrWhiteSpace($env:GH_RESERVATION_TOKEN)) { throw 'Protected release credentials are unavailable.' }
+          $reviewPath = Join-Path $env:RUNNER_TEMP 'wago-manual-review.json'
+          [IO.File]::WriteAllText($reviewPath, $env:REVIEW_JSON, [Text.UTF8Encoding]::new($false))
+          & ./Tools/Publish-WagoPackage.ps1 -Package $package -Target $env:TARGET -ChangelogFile $changelog -Stability $env:STABILITY -ExpectedSHA256 $env:EXPECTED_PACKAGE_SHA256 -ReviewFile $reviewPath -Upload

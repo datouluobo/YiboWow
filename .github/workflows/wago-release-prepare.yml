@@ -1,0 +1,166 @@
+name: Prepare Wago release candidate (no upload)
+
+on:
+  workflow_dispatch:
+    inputs:
+      addon:
+        description: Addon with a Wago project mapping
+        required: true
+        type: choice
+        options:
+          - YiboCore
+          - YiboTaskHub
+          - YiboAutoOpen
+          - YiboNPCInteract
+          - YiboRoster
+          - YiboLegacy
+      target:
+        description: Client target
+        required: true
+        type: choice
+        options:
+          - Mists
+          - Forever
+          - Retail
+      stability:
+        description: Wago release channel
+        required: true
+        default: stable
+        type: choice
+        options:
+          - stable
+          - beta
+          - alpha
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    outputs:
+      artifact: ${{ steps.candidate.outputs.artifact }}
+      package_sha256: ${{ steps.candidate.outputs.package_sha256 }}
+      version: ${{ steps.candidate.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install PyYAML for release notes validation
+        run: python -m pip install pyyaml
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Build Lua 5.1 compiler
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $luaRoot = Join-Path $env:RUNNER_TEMP 'lua-build'
+          New-Item -ItemType Directory -Path $luaRoot | Out-Null
+          Invoke-WebRequest 'https://www.lua.org/ftp/lua-5.1.5.tar.gz' -OutFile "$luaRoot/lua.tar.gz"
+          if ((Get-FileHash "$luaRoot/lua.tar.gz" -Algorithm SHA256).Hash -ne '2640fc56a795f29d28ef15e13c34a47e223960b0240e8cb0a82d9b0738695333') { throw 'Lua source checksum mismatch' }
+          tar -xzf "$luaRoot/lua.tar.gz" -C $luaRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Lua extraction failed' }
+          $sources = Get-ChildItem "$luaRoot/lua-5.1.5/src/*.c" | Where-Object Name -ne 'lua.c' | ForEach-Object FullName
+          Push-Location $luaRoot
+          try {
+            & cl.exe /nologo /O2 /W3 /Fe:luac.exe $sources
+            if ($LASTEXITCODE -ne 0) { throw 'Lua compiler build failed' }
+          } finally { Pop-Location }
+          $luaRoot | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Build, check Wago metadata, and prepare immutable candidate
+        id: candidate
+        shell: pwsh
+        env:
+          ADDON: ${{ inputs.addon }}
+          TARGET: ${{ inputs.target }}
+          STABILITY: ${{ inputs.stability }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:ADDON -notmatch '^Yibo[A-Za-z0-9]+$') { throw 'Invalid addon name.' }
+          $projectMap = Import-PowerShellDataFile ./Tools/WagoProjects.psd1
+          if (-not $projectMap.ContainsKey($env:ADDON)) { throw 'No Wago project mapping exists for this addon.' }
+          $addonRoot = Join-Path (Get-Location) $env:ADDON
+
+          $out = Join-Path $env:RUNNER_TEMP 'wago-candidate'
+          $build = & ./Tools/Test-CiPackage.ps1 -Addon $env:ADDON -Target $env:TARGET -OutputRoot $out
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [IO.Compression.ZipFile]::OpenRead($build.Player)
+          try {
+            $entry = $archive.GetEntry("$($env:ADDON)/YiboReleaseManifest.json")
+            if (-not $entry) { throw 'Release manifest is missing.' }
+            $reader = [IO.StreamReader]::new($entry.Open())
+            try { $manifest = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+          } finally { $archive.Dispose() }
+          $targetInfo = @($manifest.registeredTargets | Where-Object { $_.target -ceq $env:TARGET })
+          if ($targetInfo.Count -ne 1) { throw 'Package target metadata is ambiguous.' }
+
+          # Player-facing notes from ReleaseNotes.yaml (English, then Chinese); never CHANGELOG.md.
+          $changelog = (& ./Tools/Get-ChannelReleaseNotes.ps1 -AddonRoot $addonRoot -Target $env:TARGET -Version ([string]$targetInfo[0].version)) -join "`n"
+          if ([string]::IsNullOrWhiteSpace($changelog)) { throw 'Player release notes are empty.' }
+
+          $packageHash = (Get-FileHash -LiteralPath $build.Player -Algorithm SHA256).Hash.ToLowerInvariant()
+          $changelogHash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($changelog))).ToLowerInvariant()
+          $shortSha = $env:GITHUB_SHA.Substring(0,12)
+          $artifactName = "wago-candidate-$($env:ADDON)-$($env:TARGET)-$shortSha"
+          $candidateDir = Join-Path $env:RUNNER_TEMP $artifactName
+          New-Item -ItemType Directory -Path $candidateDir | Out-Null
+          $packageName = [IO.Path]::GetFileName($build.Player)
+          $candidatePackage = Join-Path $candidateDir $packageName
+          $candidateChangelog = Join-Path $candidateDir 'changelog.md'
+          Copy-Item -LiteralPath $build.Player -Destination $candidatePackage
+          [IO.File]::WriteAllText($candidateChangelog, $changelog, [Text.UTF8Encoding]::new($false))
+          & ./Tools/Publish-WagoPackage.ps1 -Package $candidatePackage -Target $env:TARGET -ChangelogFile $candidateChangelog -Stability $env:STABILITY
+
+          $review = [ordered]@{
+            schemaVersion = 1
+            projectID = $projectMap[$env:ADDON].ID
+            target = $env:TARGET
+            version = $targetInfo[0].version
+            packageSHA256 = $packageHash
+            changelogSHA256 = $changelogHash
+            commit = $env:GITHUB_SHA
+            reviewedBy = ''
+            reviewedAtUTC = ''
+            evidence = ''
+            publicAndPrivateChecked = $false
+            noConcurrentManualUpload = $false
+            duplicateFound = $null
+          }
+          $candidate = [ordered]@{
+            addon = $env:ADDON
+            projectID = $projectMap[$env:ADDON].ID
+            target = $env:TARGET
+            version = $targetInfo[0].version
+            stability = $env:STABILITY
+            patches = @($targetInfo[0].gameVersionNames)
+            packageFile = $packageName
+            packageSHA256 = $packageHash
+            changelogFile = 'changelog.md'
+            changelogSHA256 = $changelogHash
+            commit = $env:GITHUB_SHA
+            prepareRunID = $env:GITHUB_RUN_ID
+            manualReview = 'Complete review-template.json after checking public and hidden/pending versions in the Wago dashboard. Automated public-version results are in this workflow run log.'
+          }
+          $candidate | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $candidateDir 'candidate.json') -Encoding utf8
+          $review | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $candidateDir 'review-template.json') -Encoding utf8
+          "artifact=$artifactName" >> $env:GITHUB_OUTPUT
+          "package_sha256=$packageHash" >> $env:GITHUB_OUTPUT
+          "version=$($targetInfo[0].version)" >> $env:GITHUB_OUTPUT
+          @"
+          ## Wago candidate prepared (no upload)
+          - Addon / target: $($env:ADDON) / $($env:TARGET)
+          - Version: $($targetInfo[0].version)
+          - Package SHA-256: $packageHash
+          - Artifact: $artifactName
+          - Commit: $env:GITHUB_SHA
+
+          Download the artifact and inspect `candidate.json`, `changelog.md`, and `review-template.json`. Check hidden and pending versions in Wago manually. This workflow does not receive the Wago token and cannot upload.
+          "@ >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.candidate.outputs.artifact }}
+          path: ${{ runner.temp }}/${{ steps.candidate.outputs.artifact }}/*
+          if-no-files-found: error
+          retention-days: 7

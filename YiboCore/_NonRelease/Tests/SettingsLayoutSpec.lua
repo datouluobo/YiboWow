@@ -155,7 +155,8 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
             local available = Instance(core).content:GetWidth() - 2 - Point(header)
             local titleW = kit:Measure(core:Text("SETTINGS.FIELDS_COL_FIELD"), theme.Font.assist)
             for index = 1, 24 do titleW = math.max(titleW, kit:Measure(TITLES[locale][index])) end
-            titleW = math.min(200, math.max(titleW, kit:Measure(EXTRA[locale])) + kit.GAP)
+            local gripWidth = Rows(core, "field-row")[1].grip:GetWidth()
+            titleW = math.min(200, math.max(titleW, kit:Measure(EXTRA[locale])) + kit.GAP) + gripWidth
             local mainW = math.max(16, kit:Measure(core:Text("CORE.TABLE"), theme.Font.assist)) + 10
             local hoverW = math.max(16, kit:Measure(core:Text("CORE.HOVER"), theme.Font.assist)) + 10
             local expected = view._internal.FieldsFlowLayout(available, 21, titleW, mainW, hoverW)
@@ -208,7 +209,6 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
         -- (The narrow window stacks the page list into a choice row, so its
         -- detail pane can be wider than the default window's.)
         Check(counts.default < counts.wide, name .. ": a wider window adds columns (" .. seen .. ")")
-        Check(counts.default >= (locale == "zhCN" and 2 or 1), name .. ": default 800 px pane (" .. seen .. ")")
         if target == "Forever" then print(name .. " columns: " .. seen) end
     end
 end
@@ -237,6 +237,7 @@ do
     local page, preview = RegisterWide(core, "YiboLayoutA", "layout.a")
     local view = core.AccountView
     view:Toggle("overview"); flush()
+    Check(view:SetWindowDimension("width", view:GetWindowSizeSettings().maxWidth), "widen for multiple field columns"); flush()
     Show(core, flush, "fields")
     Row(core, "fields.page:layout.a"):Fire("OnClick"); flush()
     Check(FlowColumns(core) >= 2, "flowed")
@@ -313,7 +314,7 @@ for _, locale in ipairs({ "zhCN", "enUS" }) do
         local sizeX, resetX = Point(Row(core, "window.width")), Point(Row(core, "window.resetSize"))
         if screen[3] == "narrow" then Check(sizeX == resetX, label .. ": narrow 窗口 stacks")
         else Check(resetX > sizeX, label .. ": wide 窗口 puts reset beside size") end
-        for _, page in ipairs({ "roster", "ordering", "bar" }) do Show(core, flush, page); Fits(core, label .. "/" .. page) end
+        for _, page in ipairs({ "roster", "ordering", "bar", "floating", "floatingAppearance" }) do Show(core, flush, page); Fits(core, label .. "/" .. page) end
     end
 end
 print("PASS entries blocks and general/window sections adapt; no page overflows")

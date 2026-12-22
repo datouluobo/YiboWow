@@ -2,6 +2,6 @@
 ## Title: |cff20e070[Yibo]|r YiboCore - Character Hub
 ## Title-zhCN: |cff20e070[Yibo]|r YiboCore - 角色中枢
 ## Title-zhTW: |cff20e070[Yibo]|r YiboCore - 角色中樞
-## Version: 1.26.5
+## Version: 1.28.0
 ## X-Yibo-Target: Hint
 Common\TocHint.lua

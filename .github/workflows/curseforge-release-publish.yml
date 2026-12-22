@@ -1,0 +1,119 @@
+name: Publish release package to CurseForge
+
+on:
+  workflow_dispatch:
+    inputs:
+      addon:
+        description: Addon project to publish
+        required: true
+        type: choice
+        options:
+          - YiboCore
+          - YiboTaskHub
+          - YiboAutoOpen
+          - YiboNPCInteract
+          - YiboRoster
+          - YiboLegacy
+      target:
+        description: Client target
+        required: true
+        type: choice
+        options:
+          - Mists
+          - Forever
+          - Retail
+      expected_version:
+        description: Exact target version, for example 0.18.0
+        required: true
+        type: string
+      confirm_upload:
+        description: Upload this exact package to CurseForge
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: curseforge-${{ inputs.addon }}-${{ inputs.target }}-${{ inputs.expected_version }}
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    if: inputs.confirm_upload == true
+    runs-on: windows-2022
+    timeout-minutes: 20
+    environment: curseforge-production
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install PyYAML for release metadata validation
+        run: python -m pip install pyyaml
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Build Lua 5.1 compiler
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $luaRoot = Join-Path $env:RUNNER_TEMP 'lua-build'
+          New-Item -ItemType Directory -Path $luaRoot | Out-Null
+          Invoke-WebRequest 'https://www.lua.org/ftp/lua-5.1.5.tar.gz' -OutFile "$luaRoot/lua.tar.gz"
+          if ((Get-FileHash "$luaRoot/lua.tar.gz" -Algorithm SHA256).Hash -ne '2640fc56a795f29d28ef15e13c34a47e223960b0240e8cb0a82d9b0738695333') { throw 'Lua source checksum mismatch' }
+          tar -xzf "$luaRoot/lua.tar.gz" -C $luaRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Lua extraction failed' }
+          $sources = Get-ChildItem "$luaRoot/lua-5.1.5/src/*.c" | Where-Object Name -ne 'lua.c' | ForEach-Object FullName
+          Push-Location $luaRoot
+          try {
+            & cl.exe /nologo /O2 /W3 /Fe:luac.exe $sources
+            if ($LASTEXITCODE -ne 0) { throw 'Lua compiler build failed' }
+          } finally { Pop-Location }
+          $luaRoot | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Build and verify the exact release target
+        id: candidate
+        shell: pwsh
+        env:
+          ADDON: ${{ inputs.addon }}
+          TARGET: ${{ inputs.target }}
+          EXPECTED_VERSION: ${{ inputs.expected_version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:ADDON -notin @('YiboCore','YiboTaskHub','YiboAutoOpen','YiboNPCInteract','YiboRoster','YiboLegacy') -or $env:EXPECTED_VERSION -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid release identity.' }
+          $out = Join-Path $env:RUNNER_TEMP 'curseforge-release-build'
+          $result = & ./Tools/Test-CiPackage.ps1 -Addon $env:ADDON -Target $env:TARGET -OutputRoot $out
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::OpenRead($result.Player)
+          try {
+            $entry = $zip.GetEntry("$($env:ADDON)/YiboReleaseManifest.json")
+            if (-not $entry) { throw 'Release manifest is missing.' }
+            $reader = [IO.StreamReader]::new($entry.Open())
+            try { $manifest = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+          } finally { $zip.Dispose() }
+          $targetRecords = @($manifest.registeredTargets | Where-Object target -ceq $env:TARGET)
+          if ($manifest.addon -cne $env:ADDON -or $manifest.target -cne $env:TARGET -or $targetRecords.Count -ne 1 -or $targetRecords[0].version -cne $env:EXPECTED_VERSION) { throw "Built package does not match $($env:ADDON) $($env:TARGET) $($env:EXPECTED_VERSION)." }
+          "package=$($result.Player)" >> $env:GITHUB_OUTPUT
+          "addon_root=$(Join-Path (Get-Location) $env:ADDON)" >> $env:GITHUB_OUTPUT
+      - name: Upload to CurseForge
+        shell: pwsh
+        env:
+          CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
+          PACKAGE: ${{ steps.candidate.outputs.package }}
+          ADDON_ROOT: ${{ steps.candidate.outputs.addon_root }}
+          TARGET: ${{ inputs.target }}
+          UPLOAD_OUTPUT: ${{ runner.temp }}/curseforge-release-upload
+        run: |
+          $ErrorActionPreference = 'Stop'
+          ./Tools/Publish-CurseForgePackage.ps1 -Package $env:PACKAGE -AddonRoot $env:ADDON_ROOT -Target $env:TARGET -OutputDirectory $env:UPLOAD_OUTPUT
+      - uses: actions/upload-artifact@v4
+        with:
+          name: curseforge-release-${{ inputs.addon }}-${{ inputs.target }}-${{ inputs.expected_version }}
+          path: |
+            ${{ runner.temp }}/curseforge-release-upload/curseforge-upload-report.json
+            ${{ runner.temp }}/curseforge-release-upload/curseforge-metadata.json
+          if-no-files-found: error
+          retention-days: 90

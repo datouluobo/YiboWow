@@ -82,7 +82,15 @@ local function NewCore(env, language)
     function Core.Locale:Get(owner, key) return (self.tables[language] or {})[key] or key end
     function Core.Locale:GetLanguage() return language end
     function Core:CheckAPIVersion(v) return 15 >= v, 15 end
-    function Core:HasCapability(name, v) return name == "localization" and v <= 1 end
+    function Core:HasCapability(name, v)
+        return (name == "localization" and v <= 1) or (name == "settings-entry" and v <= 4)
+            or (name == "builtin-entry-bar" and v <= 1) or (name == "item-resolver" and v <= 1)
+            or (name == "addon-availability" and v <= 1)
+    end
+    Core.ItemResolver = { GetInfo = function() return {} end }
+    Core.Addons = { IsSupported = function() return true end }
+    Core.AccountView = { ShowSettings = function() end }
+    Core.Entry = { RegisterSettingsEntry = function() return {} end }
     function Core:IsInitialized() return true end
     function Core:RegisterAddon(name) self.registered[#self.registered + 1] = name; return {} end
     function Core:RegisterSettingsPanel(name, spec) self.panels = self.panels + 1; self.panel = spec; return {} end
@@ -384,11 +392,11 @@ do
             SetWordWrap = function() end, SetPoint = function() end, SetHeight = function() end } end,
         createCheckbox = function() return Checkbox() end,
     }
-    Equal(env.YiboCore.panel.CreateSettingsPanel(parent, context), 154, "settings panel builds")
+    Equal(env.YiboCore.panel.CreateSettingsPanel(parent, context), 205, "settings panel builds")
     local panel = parent.yiboMountsSettings
-    panel.collected.OnClick(panel.collected)
+    panel.controls.showCollected.OnClick(panel.controls.showCollected)
     Equal(settings.showCollected, false, "collected checkbox toggles off")
-    panel.collected.OnClick(panel.collected)
+    panel.controls.showCollected.OnClick(panel.controls.showCollected)
     Equal(settings.showCollected, true, "collected checkbox toggles on")
 end
 
@@ -397,7 +405,7 @@ do
     tip:Reset()
     tip:SetMountBySpellID(1309208)
     env:PostCall(1, { id = 1309208 })
-    Equal(#tip.lines, 0, "SetMountBySpellID marks the journal tooltip")
+    Equal(#tip.lines, 1, "journal shows status once")
     env.MountJournal = { name = "MountJournal" }
     local inner = { GetParent = function() return env.MountJournal end }
     local button = { GetParent = function() return inner end }
@@ -405,7 +413,7 @@ do
     tip.owner = button
     env:PostCall(1, { id = 1309208 })
     env:PostCall(23, { id = 3111 })
-    Equal(#tip.lines, 0, "post-calls owned by the Mount Journal stay silent")
+    Equal(#tip.lines, 1, "journal post-calls show status once")
     tip:Reset()
     tip.owner = { GetParent = function() return nil end }
     env:PostCall(1, { id = 1309208 })
@@ -463,14 +471,14 @@ do
     tip:Reset()
     tip.unit = "mouseover"
     env:PostCall(2, {})
-    Equal(#tip.lines, 0, "no name line without any status or source line")
+    Equal(#tip.lines, 1, "name remains independently visible")
     env.ns:GetSettings().collectionStatus.showCollected = true
 
     env.auras.player = { { spellId = 1300000, isHelpful = true } }
     tip:Reset()
     tip.unit = "player"
     env:PostCall(2, {})
-    Equal(#tip.lines, 0, "player's own mount aura adds no status (Mists rule)")
+    Equal(#tip.lines, 2, "player mount shows name and status")
 
     env.auras.target = { { spellId = 1300000, isHelpful = true, auraInstanceID = 77 } }
     tip:Reset()
@@ -484,7 +492,7 @@ do
     Equal(env:Texts()[1], UNCOLLECTED, "aura instance setter shows status")
     tip:Reset()
     tip:SetUnitBuff("player", 1)
-    Equal(#tip.lines, 0, "own buff setter adds no status")
+    Equal(#tip.lines, 1, "own buff setter shows status")
     env.auras.focus = { { spellId = 1300000, isHelpful = true } }
     tip:Reset()
     tip:SetUnitBuff("focus", 1)
@@ -546,12 +554,12 @@ do
     local bare = NewEnv({ core = false })
     bare:Login()
     bare:Login()
-    Check(bare.YiboMountsForeverDB ~= nil, "save initialized on the right client without Core")
+    Check(bare.YiboMountsForeverDB == nil, "save not initialized without Core")
     Check(not bare.ns.Tooltip.initialized, "no tooltip hooks without Core")
     Equal(bare.GameTooltip.hookCount + bare.ItemRefTooltip.hookCount + bare.secureHooks, 0, "no hooks without Core")
     Check(next(bare.postCalls) == nil, "no post-calls without Core")
     Equal(#bare.messages, 1, "Core notice printed once")
-    Check(bare.messages[1]:find("Forever require YiboCore", 1, true), "Forever-specific Core notice")
+    Check(bare.messages[1]:find("requires an initialized YiboCore", 1, true), "Core notice")
     Check(not bare.messages[1]:find("Standalone source", 1, true), "does not promise standalone source tooltips")
     Equal(bare.ns.CollectionState:Get(nil, 1309208), nil, "no status without Core")
 
@@ -726,12 +734,12 @@ do
     t:Reset()
     t:SetMountBySpellID(1309208)
     s:PostCall(1, { id = 1309208 })
-    Equal(#t.lines, 0, "native source not shown in the Mount Journal")
+    Equal(#t.lines, 3, "native source and status shown in the Mount Journal")
     s.MountJournal = { name = "MountJournal" }
     t:Reset()
     t.owner = { GetParent = function() return s.MountJournal end }
     s:PostCall(23, { id = 3111 })
-    Equal(#t.lines, 0, "native source not shown for journal-owned post-calls")
+    Equal(#t.lines, 3, "native source and status shown for journal-owned post-calls")
     t.owner = nil
 
     -- Erroring or missing GetMountInfoExtraByID never raises.
@@ -781,7 +789,7 @@ do
     m.GameTooltip:Reset()
     m.GameTooltip.unit = "mouseover"
     m:PostCall(2, {})
-    Equal(m:Texts()[1], COLLECTED, "flag off: no mount name line on unit hover")
+    Equal(m:Texts()[1], "Mount: 天蓝傲爪", "unit hover name is shared across targets")
     Equal(m.ns.Target:GetCapabilityState("nativeSourceText"), "unverified", "nativeSourceText capability is unverified")
 end
 

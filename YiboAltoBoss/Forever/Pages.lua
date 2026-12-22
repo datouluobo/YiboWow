@@ -139,6 +139,9 @@ end
 
 local instances = {
     id = instancesID, tab = "lockouts", title = function() return Text("UI.INSTANCES") end,
+    -- Action Center cells (Forever/GoalTargets.lua): verified dungeons only.
+    goalActions = true,
+    goalDefinition = function(column) return YAB.GoalTargets and YAB.GoalTargets:ColumnDefinition(column) end,
     empty = function(noColumns, context)
         if context and not context:GetFieldVisible("lockout") then return Text("FOREVER.FIELD_HIDDEN") end
         return Text(noColumns and "FOREVER.NO_INSTANCE_DATA" or "FOREVER.NO_CHARACTERS")

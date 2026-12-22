@@ -28,6 +28,7 @@ EXCEPTIONS = {
     'YiboHunterPets/Forever/Data.lua': 'Generated catalog: per-locale beast (pfQuest) and family (client DB2) names keyed by stable NPC and family IDs; the display picks the column for the session language.',
     'YiboMail/SendRules.lua': 'Native item-category markers used only to recognize obsolete client categories; never displayed.',
     'YiboReputation/Bootstrap.lua': 'Bilingual upgrade prompt used only when Core.Locale is unavailable; the normal startup path uses owner resources.',
+    'YiboTaskHub/Namespace.lua': 'Bilingual wrong-client / Core-upgrade startup text printed before Core.Locale may exist; runtime text uses owner resources.',
     'YiboReputation/Friendship.lua': 'Native client friendship labels used only to recognize older snapshot values; rendered fallback labels use owner resources.',
     'YiboReputation/ReputationCatalog.lua': 'Native client faction headers used only as metadata lookup keys; displayed catalog headings use stable localized IDs.',
     'YiboReputation/ReputationFormat.lua': 'Native client friendship labels used only to recognize older snapshot values; rendered status labels use owner resources.',
@@ -36,7 +37,6 @@ MEASUREMENT = {'"字"', '"字字字字"', '"字字字字字字"'}
 INPUT_PUNCTUATION = {
     'YiboCore/UI/ItemPicker.lua': {'"；"', '"，"'},
     'YiboCore/Util/LevelFilter.lua': {'"，"'},
-    'YiboTaskHub/BossTargets.lua': {'"："', '"·"', '"（"', '"）"'},
 }
 PERSISTED_TOKENS = {
     'YiboQuestBlocker/Mists/Migrations.lua': {

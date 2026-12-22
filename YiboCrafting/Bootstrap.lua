@@ -7,12 +7,12 @@ end
 
 function Addon:Initialize()
     if self.initialized then return true end
-    if not (Core and Core.CheckAPIVersion and Core:CheckAPIVersion(14) and Core.HasCapability and Core.Locale) then
-        return nil, self.STARTUP_REQUIREMENTS
+    if not (Core and Core.CheckAPIVersion and Core:CheckAPIVersion(15) and Core.HasCapability and Core.Locale) then
+        return nil, Core and Core.Locale and L("UPGRADE") or "YiboCrafting requires YiboCore API 15."
     end
     if not self.CLIENT_SUPPORTED then return nil, L("WRONG_CLIENT") end
     for name, version in pairs({ ["localization"] = 1, ["basic-input"] = 1, ["item-resolver"] = 1,
-        ["character-name-format"] = 1, ["character-identity"] = 1, ["account-view"] = 2,
+        ["character-name-format"] = 1, ["character-display-name"] = 1, ["character-identity"] = 1, ["account-view"] = 2,
         ["account-entry"] = 2, ["account-surface-budget"] = 2, ["character-cleanup"] = 1,
         ["characters"] = 1, ["data-domains"] = 1, ["events"] = 1, ["fields"] = 1,
         ["business-services"] = 1, ["business-providers"] = 1, ["business-item-actions"] = 2,
@@ -30,11 +30,13 @@ function Addon:Initialize()
         and type(Core.AccountView.ShowPage) == "function" and type(Core.AccountView.GetSettings) == "function"
         and Core.Client and type(Core.Client.IsInCombat) == "function"
         and type(Core.Characters.Get) == "function" and type(Core.DataDomains.Get) == "function"
+        and type(Core.Characters.GetCurrentID) == "function" and type(Core.Characters.GetAllCached) == "function"
         and type(Core.Events.Unregister) == "function"
         and type(Core.UITheme.CreateInput) == "function"
         and type(Core.UITheme.CreateBusinessTabs) == "function"
         and type(Core.UITheme.GetCharacterNameColor) == "function"
         and type(Core.Characters.FormatName) == "function"
+        and type(Core.Characters.DisplayName) == "function" and type(Core.Characters.GetDisplayColor) == "function"
         and type(Core.UITheme.CreateMatrixHeader) == "function"
         and type(Core.UITheme.SetCharacterHeader) == "function"
         and type(Core.UITheme.GetCharacterMatrixColumnWidth) == "function"
@@ -45,7 +47,7 @@ function Addon:Initialize()
         and type(Core.AccountView.GetScrollSurfaceWidth) == "function") then return nil, L("UPGRADE") end
     local db, errorMessage = self.Store:Initialize()
     if not db then return nil, errorMessage end
-    local registered, registerError = Core:RegisterAddon(self.NAME, { version = self.VERSION, requiredAPI = 14 })
+    local registered, registerError = Core:RegisterAddon(self.NAME, { version = self.VERSION, requiredAPI = 15 })
     if not registered then return nil, registerError end
     if Core.CharacterCleanup then
         local cleanup, cleanupError = Core.CharacterCleanup:RegisterOwner(self.NAME, {
@@ -88,12 +90,25 @@ function Addon:Initialize()
     end)
     if not service then return nil, serviceError end
     if self.GoalTargets then self.GoalTargets:Initialize() end
+    self.MerchantRecipes:Configure(self.RecipeCatalog.professions, function(entry, recipeID)
+        local items = self.MistsTeachingItems[recipeID]
+        if not entry.teachingItemID then return items end
+        local merged = { entry.teachingItemID }
+        for _, itemID in ipairs(items or {}) do merged[#merged + 1] = itemID end
+        return merged
+    end, function(id, recipe)
+        return self.Store:GetRecipeState(id, recipe.professionID, recipe.recipeID)
+    end)
     self.initialized = true
+    self.MerchantRecipeDisplay:Install()
+    -- Action Center source; optional (needs Core API16 + business-providers:1).
+    if self.Opportunities then self.Opportunities:Register() end
     return true
 end
 
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("PLAYER_LOGIN")
+frame:RegisterEvent("ADDON_LOADED")
 frame:RegisterEvent("TRADE_SKILL_SHOW")
 frame:RegisterEvent("TRADE_SKILL_UPDATE")
 frame:RegisterEvent("NEW_RECIPE_LEARNED")
@@ -138,6 +153,10 @@ local function ScheduleRecipeScan(reason, delay)
 end
 
 frame:SetScript("OnEvent", function(_, event)
+    if event == "ADDON_LOADED" then
+        if Addon.initialized then Addon.MerchantRecipeDisplay:Install() end
+        return
+    end
     if event == "PLAYER_LOGIN" then
         local initialized, message = Addon:Initialize()
         if not initialized and message then

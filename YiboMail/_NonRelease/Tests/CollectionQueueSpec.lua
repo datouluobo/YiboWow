@@ -385,7 +385,11 @@ print("PASS: paused in-flight results are isolated from subsequent external mail
 
 Reset({ Mail("Bag full", { Item(100, 1) }) })
 GetContainerNumFreeSlots = function() return 0, 0 end
-Start(); assert(Q.state == "paused" and not Q.pending and #calls == 0)
+Start(); Advance(1); Complete(1) -- Existing stacks can accept items without a free slot.
+Reset({ Mail("Actually full", { Item(100, 1) }) })
+behaviour = function() C_Timer.After(0.04, function() Fire("MAIL_FAILED") end) end
+Start(); Advance(1)
+assert(Q.state == "paused" and #calls == 1 and Archives() == 0)
 GetContainerNumFreeSlots = function() return 20, 0 end
 Reset({ Mail("Combat", { Item(100, 1) }) }); InCombatLockdown = function() return true end
 Start(); assert(Q.state == "paused" and #calls == 0); InCombatLockdown = function() return false end
@@ -393,4 +397,4 @@ Reset({ Mail("COD", { Item(100, 1) }, 0, 500) })
 local entry = A.ViewModel:GetMails({ characters = { character } }, {})[1]
 assert(not Q:Prepare({ [A.ViewModel:ActionID(character.id, entry.key, 1)] = true }, { characters = { character } }))
 assert(#calls == 0)
-print("PASS: full bags, combat and COD remain guarded")
+print("PASS: zero free slots can collect, actual failures pause, combat and COD remain guarded")

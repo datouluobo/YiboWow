@@ -1,22 +1,24 @@
--- Actual Core event bus/contracts and Hub cached snapshot completion chain.
-dofile("_NonRelease/TaskGoalIntegration/GoalsSpec.lua")
-local Core, Hub = YiboCore, YiboTaskHub
+-- Crafting cast-safe completion chain against the TaskHub 1.0 needs store:
+-- actual Core events/contracts, real Crafting source, Needs evaluation cache.
+-- A successful cast (castBarID payload) -> correct recipe count -> source
+-- change notification -> Needs cache invalidation -> once needs completed ->
+-- markers cleared. Then the product button gestures (middle, Ctrl+left,
+-- menu) against the normal item link / chat link click.
+-- Run from workspace root with Lua 5.1: lua _NonRelease/TaskGoalIntegration/CraftingCastSpec.lua
+local F = dofile("_NonRelease/TaskGoalIntegration/Fixture.lua")
+local Core, Needs, Actions, Equal = F.Core, F.Needs, F.Actions, F.Equal
 local character = { id = "enchanter", name = "Enchanter", realm = "Test Realm" }
-Core.Characters.GetAll = function() return { Core.Defaults:Copy(character) } end
-Core.Characters.GetCurrent = function() return Core.Defaults:Copy(character) end
-Core.Characters.Get = function(_, id) if id == character.id then return Core.Defaults:Copy(character) end end
+F.characters = { character }
+F.currentID = character.id
 Core.DataDomains.Get = function() return { state = "known", data = { professions = { { id = 333 } } } } end
-Hub.db.goals = { byID = {}, nextID = 0, revision = 0 }
-Hub.Goals.ref = assert(Core.Contracts:Register(Hub.NAME, Hub.Goals.definition))
-Hub.Contracts:Invalidate()
-assert(Core:RegisterAddon("YiboCrafting", { version = "test", requiredAPI = 13 }))
+F.Register("YiboCrafting", 13)
 YiboCrafting = { NAME = "YiboCrafting", Store = {
     db = {}, GetRecipeState = function() return "learned" end,
 } }
 dofile("YiboCrafting/Locales/Interface.lua")
 dofile("YiboCrafting/Locales/Targets.lua")
 dofile("YiboCrafting/Mists/RecipeCatalog.lua")
-dofile("YiboCrafting/Mists/GoalTargets.lua")
+dofile("YiboCrafting/Common/GoalTargets.lua")
 local targets, db = YiboCrafting.GoalTargets, YiboCrafting.Store.db
 assert(targets:Initialize())
 local ids = {}
@@ -25,64 +27,69 @@ for _, executor in ipairs({ "any", "character" }) do
         scope = executor == "any" and { mode = "account" } or { mode = "character", characterID = character.id },
         conditions = { professionID = 333, executorMode = executor, realmScope = "realm:Test Realm", mode = "craft-times", quantity = 1 },
     }
-    local saved = assert(Hub.Goals:Add(intent))
+    local saved = assert(Needs:Add(intent))
+    Equal(saved.existing, nil, executor .. " craft need added")
     ids[#ids + 1] = assert(saved.id)
 end
-assert(Hub.Snapshot:Build({ character }).uniqueCount == 2)
-assert(Hub.Contracts.goalCache[targets.PROVIDER], "prime the real source cache before crafting")
-local actions, controls = Core.BusinessItemActions, {}
+Equal(Needs:Evaluate(), 1, "one Crafting batch for both needs")
+for _, id in ipairs(ids) do Equal(Needs:GetEvaluation(id).task.state, "active", "need starts active") end
+Equal(Needs.cache[targets.PROVIDER] ~= nil, true, "prime the Needs source cache before crafting")
+local controls = {}
 for _, scope in ipairs({ {}, { characterID = character.id } }) do
     local control = CreateFrame("Button")
-    actions:Bind(control, { owner = "YiboCrafting", GetIntent = function()
+    Actions:Bind(control, { owner = "YiboCrafting", GetIntent = function()
         return { providerID = targets.PROVIDER, objectID = 104389, scope = scope }
     end })
     controls[#controls + 1] = control
 end
-actions:RefreshMarkers()
-for _, control in ipairs(controls) do assert(control.yiboGoalMarkerH.shown, "unfinished goals mark recipe and character controls") end
+Actions:RefreshMarkers()
+for _, control in ipairs(controls) do Equal(control.yiboGoalMarkerH.shown, true, "unfinished needs mark recipe and character controls") end
 local before = db.goalRevision or 0
 targets.frame.scripts.OnEvent(nil, "UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-enchant", 104389, 7)
-assert(db.goalCraftCounts[character.id][104389] == 1 and db.goalRevision == before + 1)
-assert(not Hub.Contracts.goalCache[targets.PROVIDER], "Core change event must invalidate Hub's source cache")
-local snapshot = Hub.Snapshot:Build({ character })
-assert(snapshot.uniqueCount == 0 and not snapshot.byCharacter[character.id], "finished goals leave the actual Hub view")
+Equal(db.goalCraftCounts[character.id][104389], 1, "castBarID payload counts the correct recipe")
+Equal(db.goalRevision, before + 1, "source revision advanced")
+Equal(Needs.cache[targets.PROVIDER], nil, "Core change event invalidates the Needs source cache")
+Equal(Needs:Evaluate(), 1, "changed source evaluated again")
 for _, id in ipairs(ids) do
-    local goal = Hub.db.goals.byID[id]
-    assert(goal.state == "completed" and #goal.history == 1)
+    Equal(Needs:Get(id).state, "completed", "finished need moves to completed")
+    Equal(Needs:GetEvaluation(id).task.state, "completed")
 end
-assert(Hub.Snapshot:Build({ character }).uniqueCount == 0, "re-reading cannot restore completed tasks")
-actions:RefreshMarkers()
+Equal(Needs:Evaluate(), 0, "completed needs are not evaluated again")
+Equal(#Needs:List({ state = "active" }), 0, "no active needs remain")
+Actions:RefreshMarkers()
 for _, control in ipairs(controls) do
-    assert(not control.yiboGoalMarkerH.shown and not control.yiboGoalMarkerV.shown,
-        "completed goals must clear both recipe and character goal markers")
-    local status = actions.bindings[control].itemStatus
-    assert(status.completed == 2 and status.active == 0, "completed history remains queryable")
+    Equal(control.yiboGoalMarkerH.shown or control.yiboGoalMarkerV.shown, false,
+        "completed needs clear both recipe and character markers")
+    local status = Actions.bindings[control].itemStatus
+    Equal(status.completed == 2 and status.active == 0, true, "completed needs remain queryable")
 end
-local reopened = Hub.db.goals.byID[ids[1]]
-assert(Hub.Goals:Update(reopened.id, reopened.revision, { state = "active", reopen = true }))
-actions:RefreshMarkers()
-assert(controls[1].yiboGoalMarkerH.shown, "an unfinished goal keeps the marker even alongside completed history")
-reopened = Hub.db.goals.byID[ids[1]]
-assert(Hub.Goals:Update(reopened.id, reopened.revision, { state = "paused" }))
-actions:RefreshMarkers()
-assert(controls[1].yiboGoalMarkerH.shown, "paused unfinished goals retain membership feedback")
-reopened = Hub.db.goals.byID[ids[1]]
-assert(Hub.Goals:Update(reopened.id, reopened.revision, { state = "removed" }))
-actions:RefreshMarkers()
-assert(not controls[1].yiboGoalMarkerH.shown, "completed history alone does not restore a cleared marker")
-print("CraftingCastSpec OK: castBarID payload -> correct recipe -> Core change -> Hub cache invalidation -> completion history -> no task rows")
+assert(Needs:Resume(ids[1]))
+Equal(Needs:Get(ids[1]).state, "active", "explicit reopen")
+Actions:RefreshMarkers()
+Equal(controls[1].yiboGoalMarkerH.shown, true, "an unfinished need keeps the marker alongside completed ones")
+assert(Needs:Pause(ids[1]))
+Actions:RefreshMarkers()
+Equal(controls[1].yiboGoalMarkerH.shown, true, "paused unfinished needs retain membership feedback")
+assert(Needs:Remove(ids[1]))
+Actions:RefreshMarkers()
+Equal(controls[1].yiboGoalMarkerH.shown, false, "completed needs alone do not restore a cleared marker")
+for _, control in ipairs(controls) do Actions:Unbind(control) end
+print("CraftingCastSpec: castBarID payload -> correct recipe -> Core change -> Needs cache invalidation -> completed needs -> markers cleared")
 
--- The actual MoP goal wrapper sits on top of the shared product button. Core
--- arbitrates its gestures before the client receives a regular item click.
+-- The actual MoP product button wrapper sits on top of the shared product
+-- button. Core arbitrates its gestures before the client receives a regular
+-- item click; every gesture opens the menu, "加入行动中心…" performs Invoke.
 dofile("YiboCrafting/Common/RecipeProduct.lua")
 GameTooltip = CreateFrame("GameTooltip")
 local product = YiboCrafting.RecipeProduct
-local entry = { id = 104389, professionID = 333, name = "Enchant", outputItemID = 74700 }
+-- 74703 is the shipped Mists catalog output of recipe 104389, so the real
+-- Normalize accepts it when the menu add reaches the needs store.
+local entry = { id = 104389, professionID = 333, name = "Enchant", outputItemID = 74703 }
 local row = CreateFrame("Button")
 row.icon = row:CreateTexture()
-local itemLink = "|Hitem:74700:0|h[Enchanting Scroll]|h"
+local itemLink = "|Hitem:74703:0|h[Enchanting Scroll]|h"
 Core.Client.ReadItemInfo = function(_, id)
-    assert(id == entry.outputItemID)
+    if id ~= entry.outputItemID then return nil, "unknown" end
     return { name = "Enchanting Scroll", link = itemLink }, "known"
 end
 local selected, itemRef, chatLink = 0
@@ -98,35 +105,53 @@ local function Select() selected = selected + 1 end
 local hit = product:Apply(row, entry.outputItemID, 135994, true, Select)
 targets:BindProductHit(hit, entry)
 local invoked = 0
-actions.Invoke = function(self, control)
+local realInvoke = Actions.Invoke
+Actions.Invoke = function(self, control, options)
     local intent = self.bindings[control].GetIntent()
-    assert(intent.conditions.mode == "holding" and intent.conditions.outputItemID == entry.outputItemID)
+    Equal(intent.conditions.mode == "holding" and intent.conditions.outputItemID == entry.outputItemID, true, "product intent is holding")
     invoked = invoked + 1
+    return realInvoke(self, control, options)
 end
-
-assert(actions:SetOptions({mode="middle"}))
+-- Each add now completes with defaults; clear it so the next gesture
+-- offers "加入行动中心…" again.
+local lastAdded
+local function MenuAdd()
+    F.MenuClick(F.ADD)
+    lastAdded = Needs:List({ state = "active" })
+    for _, need in ipairs(lastAdded) do assert(Needs:Remove(need.id)) end
+    F.Menu:Hide()
+end
+F.configuring = nil
+assert(Actions:SetOptions({ mode = "middle" }))
 hit.scripts.OnClick(hit, "MiddleButton")
-assert(invoked == 1 and selected == 0 and not itemRef)
+Equal(invoked == 0 and selected == 0 and not itemRef, true, "middle opens the menu only")
+MenuAdd()
+Equal(invoked == 1 and selected == 0 and not itemRef, true, "menu add invokes the Action Center")
+Equal(F.configuring, nil, "shared product menu add opens no form (current realm default)")
+Equal(#lastAdded, 1, "shared product stored with defaults")
+Equal(lastAdded[1].intent.conditions.realmScope ~= nil, true, "default server scope applied")
 hit.scripts.OnClick(hit, "LeftButton")
-assert(selected == 1 and itemRef == itemLink and invoked == 1)
+Equal(selected == 1 and itemRef == itemLink and invoked == 1, true, "plain left keeps item link")
 itemRef = nil
 shift = true
 hit.scripts.OnClick(hit, "LeftButton")
-assert(chatLink == itemLink and selected == 1 and not itemRef and invoked == 1)
+Equal(chatLink == itemLink and selected == 1 and not itemRef and invoked == 1, true, "shift left keeps chat link")
 shift, ctrl = false, true
-assert(actions:SetOptions({mode="ctrlLeft"}))
+assert(Actions:SetOptions({ mode = "ctrlLeft" }))
 hit.scripts.OnClick(hit, "LeftButton")
-assert(invoked == 2 and selected == 1 and not itemRef)
+MenuAdd()
+Equal(invoked == 2 and selected == 1 and not itemRef, true, "Ctrl+left is cast-safe: menu only, no item click")
 ctrl = false
-assert(actions:SetOptions({mode="menu"}))
-actions.bindings[hit].menu.scripts.OnClick()
-assert(invoked == 3 and selected == 1 and not itemRef)
-
+assert(Actions:SetOptions({ mode = "menu" }))
+Actions.bindings[hit].menu.scripts.OnClick()
+MenuAdd()
+Equal(invoked == 3 and selected == 1 and not itemRef, true, "menu button mode")
 product:Apply(row, entry.outputItemID, 135994, false, Select)
 targets:BindProductHit(hit, entry)
-assert(not hit:IsShown() and not actions.bindings[hit])
-assert(product:Apply(row, entry.outputItemID, 135994, true, Select) == hit)
+Equal(not hit:IsShown() and not Actions.bindings[hit], true, "hidden product unbinds")
+Equal(product:Apply(row, entry.outputItemID, 135994, true, Select), hit, "reused row")
 targets:BindProductHit(hit, entry)
 hit.scripts.OnClick(hit, "LeftButton")
-assert(selected == 2 and itemRef == itemLink and invoked == 3)
-print("Crafting product gestures OK: middle, Ctrl+left, menu, normal item link, chat link and reused row")
+Equal(selected == 2 and itemRef == itemLink and invoked == 3, true, "rebound product keeps item link")
+Actions.Invoke = realInvoke
+F.Done("CraftingCastSpec")

@@ -55,6 +55,7 @@ function Addon:RegisterMatrixPage(options, hasFriendship)
         options.columnPager, options.previewEnabled, options.defaultEnabled = true, true, true
         options.scope, options.header = { mode = "realms" }, { characterNameMode = "short" }
         options.fields = self:GetMatrixFields()
+        options.fieldOrder = 1
         options.settings = {
             title = options.title,
             CreateSettingsPanel = function(parent, context) return self:CreateSettingsPanel(parent, context, hasFriendship) end,

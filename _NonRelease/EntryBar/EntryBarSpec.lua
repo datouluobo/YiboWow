@@ -130,6 +130,8 @@ local methodsHF=getmetatable(UIParent).__index
 methodsHF.HasFocus=methodsHF.HasFocus or function(self) return self.focused==true end
 methodsHF.GetRegions=methodsHF.GetRegions or function() end
 Core.AddonCatalog=Core.AddonCatalog or {}
+dofile("YiboCore/UI/ItemActionsMenu.lua")
+dofile("YiboCore/UI/BusinessItemActions.lua")
 dofile("YiboCore/_NonRelease/Tests/LoadSettingsPages.lua")
 Core.Fields={GetByConsumer=function() return {} end}
 -- settings-workbench:2: legacy "display" resolves to 页面与入口.

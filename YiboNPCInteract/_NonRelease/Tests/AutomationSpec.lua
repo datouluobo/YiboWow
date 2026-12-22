@@ -708,7 +708,8 @@ local function Run(client)
     for _, row in ipairs(view.frame.instances.settings.rows) do
         if row.yqbSettings and row.yqbSettings:IsShown() then settings = row.yqbSettings end
     end
-    check(settings and settings.automationSection and #settings.automationSection.checks == 4
+    -- 2026-12-20 (intentional): a fifth switch, 在聊天栏说明自动操作.
+    check(settings and settings.automationSection and #settings.automationSection.checks == 5
         and settings.panelSection and settings.panelSection.dropdown, "settings render automation and panel sections")
     if settings then
         local checks = settings.automationSection.checks
@@ -740,7 +741,23 @@ local function Run(client)
             and settings.automationSection.yieldText:GetText() == yni.T("SETTINGS.AUTOMATION_YIELD", "NDui QuickQuest")
                 .. "\n" .. yni.T("SETTINGS.DIALOGUE_YIELD", "NDui QuickQuest"),
             "settings show the yield reason")
+        -- 2026-12-20 UX: the priority rows name the addon handling them.
+        local rows = settings.automationSection.orderRows
+        check(rows.accept.yielded == "NDui QuickQuest" and rows.vendor.yielded == "NDui QuickQuest"
+            and rows.accept.label:GetText() == yni.T("SETTINGS.ORDER_ITEM_YIELDED", yni.T("SETTINGS.ORDER_ACCEPT"), "NDui QuickQuest")
+            and rows.vendor.label:GetText() == yni.T("SETTINGS.ORDER_ITEM_YIELDED", yni.T("NPC.OPTION_TYPE_VENDOR"), "NDui QuickQuest"),
+            "priority rows show which addon handles them")
         env.TEST_LOADED["NDui"] = nil
+        view:ShowSettings("quest-blocker")
+        result.Flush()
+        check(rows.accept.yielded == nil and rows.vendor.yielded == nil
+            and rows.vendor.label:GetText() == yni.T("NPC.OPTION_TYPE_VENDOR"), "rows drop the addon once it is gone")
+        local report = settings.automationSection.checks[5]
+        check(report:IsShown() and report.label:GetText() == yni.T("SETTINGS.REPORT_AUTOMATION") and runtime.reportAutomation == true,
+            "chat notice switch shown, on by default")
+        report:GetScript("OnClick")(report)
+        check(runtime.reportAutomation == false, "chat notice switch toggles reportAutomation")
+        report:GetScript("OnClick")(report)
     end
     check(not handle.errorReported and #env.TEST_ERRORS == 0, "no render or Lua errors")
 

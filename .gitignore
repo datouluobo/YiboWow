@@ -9,6 +9,11 @@ tmp/
 *.tmp
 *.bak
 /YiboHunterPets/_NonRelease/Tools/cache/
+__pycache__/
+
+# Packaging spec fixtures (specs remove their own run directories)
+/_NonRelease/Packaging/Archive-*/
+/_NonRelease/Packaging/ArchiveNeutral-*/
 
 # YQB local test packages and unpacked addon copies
 /_NonRelease/YQB-MigrationFixtures/*.zip

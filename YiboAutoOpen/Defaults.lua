@@ -1,7 +1,7 @@
 local Addon = _G.YiboAutoOpen
 Addon.DEFAULTS = {
     schemaVersion = 1, catalogVersion = 1, confirmSourceVersion = 2, enabled = true, scanExistingOnLogin = true,
-    bindConfirmFollowCursor = true, minFreeSlots = 5, notificationMode = "issues",
+    bindConfirmFollowCursor = true, pauseInInstance = false, minFreeSlots = 5, notificationMode = "issues",
     confirmSourceOrder = { "auto-open-catalog" },
     confirmSourceEntries = {
         ["auto-open-catalog"] = { kind = "catalog", label = "SOURCE.CATALOG" },

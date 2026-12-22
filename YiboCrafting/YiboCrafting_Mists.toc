@@ -5,7 +5,7 @@
 ## Notes: Account profession recipe snapshots; catalog coverage remains unverified.
 ## Notes-zhCN: 账号级专业配方学习状态；目录覆盖仍待验证。
 ## Author: YiboSoft
-## Version: 1.3.5
+## Version: 1.5.0
 ## IconTexture: Interface\AddOns\YiboCrafting\Media\YiboCraftingIcon-128
 ## RequiredDeps: YiboCore
 ## Group: YiboCore
@@ -16,16 +16,25 @@ Namespace.lua
 Locales/Interface.lua
 Locales/Categories.lua
 Locales/Targets.lua
+Locales/Opportunities.lua
 Store.lua
 Collector.lua
 CategoryCatalog.lua
 Mists/RecipeCatalog.lua
+Mists/TeachingItems.lua
 RecipeStateScanner.lua
-Mists/GoalTargets.lua
+Common/GoalTargets.lua
 Common/RecipeProduct.lua
 Common/MaterialPlan.lua
 Common/RecipeMatrix.lua
 Common/RecipeService.lua
+Common/MerchantRecipes.lua
+Common/MerchantRecipeDisplay.lua
+Common/Opportunities.lua
+Common/AuctionRecipeDisplay.lua
+Mists/AuctionRecipeDisplay.lua
+Mists/LootRecipeDisplay.lua
+Mists/BagRecipeDisplay.lua
 Mists/AccountPage.lua
 Mists/RecipeComparison.lua
 Bootstrap.lua

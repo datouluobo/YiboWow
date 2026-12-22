@@ -138,6 +138,7 @@ Core.Locale:Register("YiboBuilds", "en", {
     ["UI.GEM_LOCATION_OR_QUANTITY_CHANGED_SELECT_IT_AGAIN"] = "Gem location or quantity changed. Select it again.",
     ["UI.GLOVES"] = "Gloves",
     ["UI.GLYPHS"] = "Glyphs",
+    ["UI.TALENTS_AND_GLYPHS"] = "Talents and glyphs",
     ["UI.HANDS"] = "Hands",
     ["UI.HEAD"] = "Head",
     ["UI.HEAD_2"] = "Head",

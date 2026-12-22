@@ -46,7 +46,7 @@ local function Client(options)
         }
         e.C_Spell = { GetSpellName = function(id)
             local names = { [1742] = "Cower", [24545] = "Natural Armor", [24549] = "Natural Armor", [16827] = "Claw",
-                [16828] = "Claw", [16830] = "Claw" }
+                [16828] = "Claw", [16830] = "Claw", [1265899] = "尘雾之云" }
             return names[id]
         end }
         e.C_Map = {
@@ -458,6 +458,27 @@ assert(main.columns.total >= main.tableWidth - 8 and main.tableWidth > main.colu
 assert(main.columns.track.x == main.columns.where.x + main.columns.where.w, "track stays adjacent when wide")
 view:NotifyPageChanged(addon.pageID); c.flush()
 assert(definition.lastError == nil, tostring(definition.lastError))
+
+-- Field verification applies to one source, independently of the selected hunter.
+do
+    local dustCloud = 1265899
+    local label = "实测可教尘雾之云 1 级"
+    local previousState = addon.HunterState(c.record(), dustCloud)
+    addon.expandedRank = dustCloud
+    view:NotifyPageChanged(addon.pageID); c.flush()
+    for _, entry in ipairs(main.entries) do
+        if entry.kind == "beast" then
+            assert(entry.beast.verifiedTeaching == (entry.beast.id == 2322 and label or nil))
+            if entry.beast.id == 2322 then
+                main.scroll:SetVerticalScroll(math.max(0, entry.y - 100))
+            end
+        end
+    end
+    assert(FindText(env, "森林陆行鸟 · " .. label), "verified Foreststrider source shown in Where to learn")
+    assert(addon.HunterState(c.record(), dustCloud) == previousState, "source evidence does not change hunter progress")
+    addon.expandedRank = 1742
+    view:NotifyPageChanged(addon.pageID); c.flush()
+end
 
 -- Filter persistence across a reload of the same account data.
 filters.source = "wild"; filters.beastSort = "zone"

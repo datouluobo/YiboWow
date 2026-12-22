@@ -1,11 +1,11 @@
-## Interface: 120105, 120107, 120200
+## Interface: 120107
 ## Title: |cff20e070[Yibo]|r YiboCore - Character Hub
 ## Title-zhCN: |cff20e070[Yibo]|r YiboCore - 角色中枢
 ## Title-zhTW: |cff20e070[Yibo]|r YiboCore - 角色中樞
 ## Notes: Retail development build: GUID directory, isolated saves and shared account UI. Client acceptance pending.
 ## Notes-zhCN: 正式服开发版：GUID角色目录、独立存档与公共账号界面，待客户端验收。
 ## Author: YiboSoft
-## Version: 0.13.7
+## Version: 0.15.0
 ## IconTexture: Interface\AddOns\YiboCore\Media\YiboCoreIcon-128
 ## SavedVariables: YiboCoreRetailDB
 ## OptionalDeps: LibDataBroker-1.1
@@ -34,6 +34,9 @@ Common\ClientSurface.lua
 Retail\Surface.lua
 Runtime\Contracts.lua
 Runtime\Addons.lua
+Runtime\NPCLocations.lua
+Runtime\FloatingReadings.lua
+Runtime\FloatingFeeds.lua
 Runtime\DataDomains.lua
 Runtime\Resources.lua
 Runtime\ItemResolver.lua
@@ -62,6 +65,7 @@ Retail\PVPRating.lua
 Data\Fields\CharacterArchive.lua
 Data\AddonCatalog.lua
 Runtime\AddonStatus.lua
+Runtime\ReleaseNotes.lua
 Data\Profile.lua
 Util\LevelFilter.lua
 Util\CharacterSort.lua
@@ -73,7 +77,11 @@ UI\Input.lua
 UI\ItemConfirmation.lua
 UI\ItemPicker.lua
 UI\IconPicker.lua
+UI\ItemActionsMenu.lua
 UI\BusinessItemActions.lua
+UI\FloatingFormat.lua
+UI\FloatingFrames.lua
+UI\FloatingLayout.lua
 UI\AttachedPanel.lua
 UI\AccountView.lua
 UI\AccountPages\Overview.lua
@@ -85,8 +93,12 @@ UI\AccountPages\SettingsRoster.lua
 UI\AccountPages\SettingsOrdering.lua
 UI\AccountPages\SettingsEntries.lua
 UI\AccountPages\SettingsFields.lua
+UI\AccountPages\SettingsFloating.lua
+UI\AccountPages\SettingsFloatingAppearance.lua
 UI\AccountPages\SettingsWorkbench.lua
+UI\ReleaseNotes.lua
 UI\AccountPages\Help.lua
+UI\AccountPages\ReleaseNotes.lua
 UI\AccountPages\About.lua
 UI\Entry.lua
 UI\EntryBar.lua

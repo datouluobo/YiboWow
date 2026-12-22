@@ -72,9 +72,11 @@ local addon = YiboReputation
 local bootstrap = frames[#frames]
 dofile("YiboReputation/Locales/Interface.lua")
 dofile("YiboReputation/Common/Display.lua")
-for _, file in ipairs({ "ReputationCatalog", "Store", "Migration", "Scanner", "ReputationHierarchy", "Friendship", "ReputationFormat", "GoalTargets", "MatrixData" }) do
+for _, file in ipairs({ "ReputationCatalog", "Store", "Migration", "Scanner", "ReputationHierarchy", "Friendship", "ReputationFormat", "MatrixData" }) do
     dofile("YiboReputation/Mists/"..file..".lua")
 end
+-- 2026-12-18: GoalTargets moved to Common/ (shared by Mists and Forever) and loads after MatrixData, as in the Mists TOC.
+dofile("YiboReputation/Common/GoalTargets.lua")
 dofile("YiboReputation/Common/AccountMatrixView.lua")
 dofile("YiboReputation/Common/Page.lua")
 dofile("YiboReputation/Mists/CoreIntegration.lua")

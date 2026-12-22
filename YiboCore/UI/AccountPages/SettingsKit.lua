@@ -115,6 +115,14 @@ Kit:RegisterKind("dropdown", function(content)
     return row
 end)
 
+Kit:RegisterKind("slider", function(content)
+    local row = CreateFrame("Frame", nil, content)
+    row:SetHeight(Theme.Size.standard)
+    row.label = AddText(row, "GameFontNormalSmall", nil, COLORS.muted)
+    row.slider = Theme:CreateValueSlider(row, 200, {})
+    return row
+end)
+
 Kit:RegisterKind("input", function(content)
     local row = CreateFrame("Frame", nil, content)
     row:SetHeight(Theme.Size.standard)
@@ -299,7 +307,7 @@ end
 
 function Form:Check(label, checked, onChange, options)
     options = options or {}
-    local row = self:Take("check")
+    local row = self:Take(options.kind or "check")
     local enabled = options.disabled ~= true
     row:SetEnabled(enabled)
     row:SetAlpha(enabled and 1 or 0.55)
@@ -370,7 +378,7 @@ end
 
 function Form:Dropdown(label, value, options, onChange, settings)
     settings = settings or {}
-    local row = self:Take("dropdown")
+    local row = self:Take(settings.kind or "dropdown")
     local enabled = settings.disabled ~= true
     local optionWidth = 0
     for _, option in ipairs(options) do optionWidth = math.max(optionWidth, Kit:Measure(option.label)) end
@@ -419,6 +427,32 @@ function Form:Input(label, value, onCommit, settings)
         row.error:SetText(message or "")
         row.error:SetShown(message ~= nil)
     end)
+    self:At(row, 0, self.y, self.width, height)
+    self:Advance(height)
+    return row
+end
+
+-- Label + horizontal value slider (Theme:CreateValueSlider).  settings:
+-- min, max, step, format, key, onPreview(value) while dragging (live, no
+-- page rebuild), maxWidth, kind (a registered row kind built like "slider";
+-- Check / Dropdown accept the same `kind` option).  onCommit(value) runs once on release and then
+-- re-renders the page.
+function Form:Slider(label, value, onCommit, settings)
+    settings = settings or {}
+    local row = self:Take(settings.kind or "slider")
+    local width = math.min(settings.maxWidth or 220, self.width)
+    local x, y, height, controlWidth = LabelLayout(self, row, label, width)
+    local slider = row.slider
+    slider:ClearAllPoints()
+    slider:SetPoint("TOPLEFT", x, y)
+    slider:SetSize(controlWidth, Kit.ROW)
+    slider:Configure({ min = settings.min, max = settings.max, step = settings.step, value = value, format = settings.format,
+        onChange = settings.onPreview,
+        onCommit = function(nextValue)
+            onCommit(nextValue)
+            AccountView:RefreshPage()
+        end })
+    row.settingKey = settings.key
     self:At(row, 0, self.y, self.width, height)
     self:Advance(height)
     return row

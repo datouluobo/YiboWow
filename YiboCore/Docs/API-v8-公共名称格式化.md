@@ -25,6 +25,8 @@ local text, errorCode = Core.Characters:FormatName(identity, options)
 
 两项策略可独立组合。精确身份提示、删除及人工确认通常使用 `nameMode="original", realmMode="full"`；紧凑显示可选择 `short`，由 UI 提供真实完整身份提示。
 
+**调用约定（2026-12-20 补充）：显示 Core 角色时必须显式传 `nameMode`，不得依赖默认值。** 正文、表头、下拉选项、行标签等常规显示用 `short`；悬停完整身份、短名编辑对照、删除等人工确认和角色档案用 `original`。默认值保持 `original` 不变，以免改动公共 API 语义。漏传会导致设置了短名的角色仍显示原名，问题和待修位置见仓库 `Docs/待修问题.md` B-005。服务器部分只通过 `realmMode` 控制，不得自行拼接「名-服务器」：无限服 target 的 `displayRealm = false`，只显示「名 姓」双名，而且 realm 可能是空字符串。
+
 ## 服务器与缺失数据
 
 - `sameRealm` 比较忽略服务器字符串中的空白和 ASCII 大小写，兼容 `Silver Moon` 与 `SilverMoon`，但不修改输出拼写。不把连接服务器、不同名称的服务器或别名自动视为同服。

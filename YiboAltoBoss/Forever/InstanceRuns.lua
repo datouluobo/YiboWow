@@ -6,6 +6,11 @@ local normalDifficulty, stockadeID = 1, 34
 local stockadeSample = { 2756, 2757, 2758, 2759, 2760 }
 local verifiedEncounters = {}
 for _, encounterID in ipairs(stockadeSample) do verifiedEncounters[encounterID] = true end
+-- Dungeons whose complete boss list is verified on this client (build 71139
+-- probe). Only these can be Action Center goals (Forever/GoalTargets.lua);
+-- other dungeons keep "pending verification" progress.
+YAB.ForeverVerifiedDungeons = { [stockadeID] = stockadeSample }
+YAB.ForeverNormalDifficulty = normalDifficulty
 
 local function GetNormalDungeon()
     local name, instanceType, difficulty, _, _, _, _, instanceID = GetInstanceInfo()
@@ -84,6 +89,9 @@ function YAB.RegisterForeverInstanceEvents()
         else
             changed = RecordKill(id, ...)
         end
-        if changed then Core.AccountView:NotifyPageChanged("alto-lockouts") end
+        if changed then
+            Core.AccountView:NotifyPageChanged("alto-lockouts")
+            if YAB.GoalTargets then YAB.GoalTargets:NotifyChanged(id) end
+        end
     end)
 end

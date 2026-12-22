@@ -99,6 +99,34 @@ function Core._private.CreateClientReader(resolve, options)
         return { id = context.characterID, name = row.name, realm = row.realm, class = row.class,
             level = row.level, race = race[2], raceFile = race[3], faction = faction[2], sex = sex[2], guild = guildName }, "known"
     end
+    -- The NPC the player is interacting with (merchant, trainer, bank, taxi,
+    -- gossip) and the player's map position at that moment. Raw facts only:
+    -- GUID classification belongs to Core.NPCLocations.
+    function reader.ReadInteractionNPC()
+        local guid, guidState = Read("GUID", "npc")
+        if not guid then return nil, guidState end
+        if not Text(guid[2]) then return nil, "not-yet-scanned" end
+        local map, mapState = Read("Map", "player")
+        if not map then return nil, mapState end
+        if not Number(map[2]) or map[2] <= 0 then return nil, "not-yet-scanned" end
+        local position, positionState = Read("MapPosition", map[2], "player")
+        if not position then return nil, positionState end
+        local vector, x, y = position[2], nil, nil
+        if type(vector) == "table" then
+            if type(vector.GetXY) == "function" then
+                local ok, left, top = pcall(vector.GetXY, vector)
+                if ok then x, y = left, top end
+            else
+                x, y = vector.x, vector.y
+            end
+        end
+        if not Number(x) or not Number(y) or x < 0 or x > 1 or y < 0 or y > 1 or (x == 0 and y == 0) then
+            return nil, "not-yet-scanned"
+        end
+        local name, now = Read("Name", "npc"), Read("Time")
+        return { guid = guid[2], name = name and Text(name[2]) and name[2] or nil, uiMapID = map[2], x = x, y = y,
+            observedAt = now and Number(now[2]) and now[2] or nil }, "known"
+    end
     function reader.ReadLocation()
         local zone, zoneState = Read("Zone")
         local subZone, subState = Read("SubZone")

@@ -50,6 +50,10 @@ local DEFAULTS = {
     },
     migrationHistory = {},
     characterDeletionHistory = {},
+    -- Player release notes: addon name -> last version whose notes this
+    -- account has seen (Runtime/ReleaseNotes.lua).  Additive and defaulted;
+    -- older Core builds ignore it, so no schema step is needed.
+    releaseNotes = { seen = {} },
 }
 
 function Database:GetDB()
@@ -64,6 +68,11 @@ function Database:Prepare(staged)
     if self.db and not staged then return true end
     local name = target.savedVariable
     local saved = _G[name]
+    -- Decided once per session, before defaults fill the store: release
+    -- notes stay silent on a fresh install (Docs/玩家更新说明规范.md §5.1).
+    if self.freshInstall == nil then
+        self.freshInstall = saved == nil or (type(saved) == "table" and next(saved) == nil)
+    end
     if not Core._private.ValidateStore(saved) then
         return false, Core:Text("CORE.CLIENT_STORE_MISMATCH")
     end
@@ -84,6 +93,9 @@ function Database:Prepare(staged)
         return false, errorMessage
     end
     Core.Defaults:Apply(candidate, DEFAULTS)
+    -- Schema 13 tables: drop malformed entries on every load, keep valid ones.
+    Core.Migrations.NormalizeFloatingDisplay(candidate.settings)
+    Core.Migrations.NormalizeNPCLocations(candidate)
     candidate.clientScope = { target = target.id, projectID = target.projectID, rulesetState = target.rulesetState }
     self._prepared = { name = name, original = saved }
     self.db, Core.db = candidate, candidate
