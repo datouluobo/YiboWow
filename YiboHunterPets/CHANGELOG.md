@@ -1,5 +1,15 @@
 # YiboHunterPets 更新日志
 
+## Forever 1.1.0／Mists／Retail 2.1.0（2026-12-23，代码完成，实机待验，未打包）
+
+DEV-018。详见 `Docs/改版进度.md`。
+
+- Forever：技能总表页新增「技能总表／按区域」页签（`Forever/Zones.lua`）。按区域汇总当前猎人未学的野外等级，区域内按等级去重计数；待确认单列，不算可学；追踪优先；当前区域可置顶。视图与置顶按账号存 `settings.view`、`settings.pinCurrentZone`。搜索、只看追踪适用，猎人、宠物类过滤在该视图隐藏。
+- Mists／Retail：离线兽栏猎人下拉新增「全部猎人」账号总表（`Stable/OfflinePetAccount.lua`），同 `displayID` 标重复，搜索可匹配猎人名。
+- Retail：野外 Tooltip「同种已拥有」（`Stable/OfflinePetTooltip.lua`、`Retail/TooltipEvidence.lua`），按 `UnitGUID` NPC ID 对兽栏 `creatureID`；证据不足不显示，从不显示「未拥有」；业务设置开关默认开。Mists 暂无可靠匹配依据（兽栏无 NPC ID，同一宠物 `displayID` 实测不稳定），不显示该行。
+- B-005：`Forever/Page.lua`、`Stable/OfflinePetPage.lua` 角色名显式 `nameMode = "short"`。
+- 离线测试 12 项通过（新增 `OfflinePetAccountSpec`，扩展 `TrackingSpec`），三目标 `-ValidateOnly` 通过。
+
 ## Mists／Retail 2.0.1（2026-12-15）
 
 - 正式服更新至 12.1.7，并随原生兽栏的宠物信息更新事件补读。额外兽栏槽返回同一只宠物两次时合并重复记录，恢复离线兽栏采集。

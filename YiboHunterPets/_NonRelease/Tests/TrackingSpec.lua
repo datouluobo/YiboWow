@@ -798,6 +798,270 @@ assert(Maps.AddTomTom(entry) == false)
 maps.env.WaypointUIAPI.Navigation.GetUserNavigation = function() error("boom") end
 assert(Maps.PlacedCount() == 0 and Maps.ClearPlaced() == 0)
 
+-- 10b. By-zone view (DEV-018): unlearned wild ranks grouped by zone.
+do
+    local z = Client({ guid = "Player-R2-9", unitName = "Zoner" })
+    local za, zenv = z.addon, z.env
+    local zrecord = z.record()
+    local zfilters = za.Filters()
+    assert(za.PageView() == "skills" and zenv.YiboHunterPetsForeverDB.settings.view == "skills", "default view is the skill table")
+    assert(za.PinCurrentZone() == true, "current zone pinned by default")
+    local wild, trainerRanks = {}, {}
+    for _, id in za.EachRank() do
+        local rank = za.Rank(id)
+        if rank.source == "wild" and #rank.teachers > 0 then wild[#wild + 1] = id else trainerRanks[id] = true end
+    end
+    local function Collect(groups)
+        local seen, perZone = {}, {}
+        for _, group in ipairs(groups) do
+            local ids = {}
+            for _, item in ipairs(group.ranks) do
+                assert(not ids[item.id], "rank listed once per zone")
+                ids[item.id] = true
+                seen[item.id] = (seen[item.id] or 0) + 1
+            end
+            perZone[group.key] = ids
+        end
+        return seen, perZone
+    end
+    -- Hunter state unconfirmed (no complete Beast Training read): every wild rank is "pending", none counts as to learn.
+    assert(not zrecord.known.complete)
+    local groups, reason, summary = za.ZoneGroups(zrecord)
+    assert(reason == nil and #groups > 0)
+    local seen = Collect(groups)
+    for _, group in ipairs(groups) do
+        assert(group.unlearned == 0 and group.pending == #group.ranks, "unconfirmed ranks are not counted as unlearned")
+        for _, item in ipairs(group.ranks) do assert(item.state == "pending") end
+    end
+    assert(summary.unlearned == 0 and summary.pending == #wild, "summary pending " .. summary.pending .. "/" .. #wild)
+    -- A positive entry (learn message) is excluded even while the snapshot is incomplete.
+    zrecord.known.ranks[1742] = true
+    groups = za.ZoneGroups(zrecord)
+    assert(not Collect(groups)[1742], "known rank never listed")
+    -- Complete snapshot: learned ranks gone, the rest "to learn"; trainer ranks never appear.
+    zrecord.known = { at = 1, complete = true, ranks = { [1742] = true, [17253] = true } }
+    groups, reason, summary = za.ZoneGroups(zrecord)
+    seen = Collect(groups)
+    for id in pairs(seen) do
+        assert(za.Rank(id).source == "wild" and not trainerRanks[id], "wild only: " .. id)
+        assert(za.HunterState(zrecord, id) == "unlearned", "unlearned only: " .. id)
+    end
+    assert(not seen[1742] and not seen[17253])
+    for _, id in ipairs(wild) do
+        if id ~= 1742 and id ~= 17253 then assert(seen[id], "every unlearned wild rank listed: " .. id) end
+    end
+    assert(summary.unlearned == #wild - 2 and summary.pending == 0, "summary counts each rank once: " .. summary.unlearned)
+    -- Per-zone counts are distinct ranks; beasts carry the ranks they teach in that zone.
+    local multiZone, sameZone
+    for _, group in ipairs(groups) do
+        local distinct = {}
+        for _, beast in ipairs(group.beasts) do
+            assert(beast.beast.mapID == group.mapID, "beast belongs to its zone")
+            for _, item in ipairs(beast.ranks) do distinct[item.id] = true end
+        end
+        local n = 0
+        for _ in pairs(distinct) do n = n + 1 end
+        assert(n == group.unlearned and n == #group.ranks, "zone count deduplicated by rank")
+        for _, item in ipairs(group.ranks) do
+            if item.beasts > 1 then sameZone = sameZone or { group = group, item = item } end
+        end
+    end
+    assert(sameZone, "a rank with several beasts in one zone exists")
+    local text = za.ZoneTitle(sameZone.group)
+    assert(text == za.Text("zoneHeader", sameZone.group.zone, #sameZone.group.beasts, sameZone.group.unlearned)
+        .. (sameZone.group.here and (" · " .. za.Text("beastHere")) or ""), text)
+    for id, count in pairs(seen) do
+        if count > 1 then multiZone = multiZone or id end
+    end
+    assert(multiZone, "a rank taught in several zones exists")
+    local maps0 = {}
+    for _, npc in ipairs(za.Rank(multiZone).teachers) do
+        local beast = za.Beast(npc)
+        if beast and beast.mapID then maps0[beast.mapID] = true end
+    end
+    local _, perZone = Collect(groups)
+    for mapID in pairs(maps0) do assert(perZone[mapID][multiZone], "multi-zone rank listed in zone " .. mapID) end
+    -- Sorting: pinned current zone (Teldrassil, 1438) first; tracked zones next; then by ranks to learn.
+    assert(groups[1].here and groups[1].mapID == 1438, "current zone pinned on top")
+    za.SetPinCurrentZone(false)
+    groups = za.ZoneGroups(zrecord)
+    for index = 2, #groups do
+        local a, b = groups[index - 1], groups[index]
+        if b.key ~= "unknown" and a.key ~= "unknown" then assert(a.unlearned >= b.unlearned, "sorted by ranks to learn") end
+    end
+    -- Track a rank of the zone with the fewest ranks: that zone moves first and lists the rank first, emphasised.
+    local last = groups[#groups]
+    if last.key == "unknown" then last = groups[#groups - 1] end
+    local trackedID = last.ranks[#last.ranks].id
+    assert(za.SetTracked(z.id(), trackedID, "hunter"))
+    groups, reason, summary = za.ZoneGroups(zrecord)
+    assert(groups[1].tracked > 0 and groups[1].ranks[1].id == trackedID and groups[1].ranks[1].tracked, "tracked zone and rank first")
+    assert(summary.tracked == 1)
+    for _, group in ipairs(groups) do
+        if group.tracked > 0 then
+            assert(group.ranks[1].tracked, "tracked rank first in every zone that teaches it")
+            assert(za.ZoneTitle(group):find(za.Text("zoneTrackedCount", group.tracked), 1, true))
+        end
+    end
+    assert(za.ZoneRanksText(groups[1].ranks, true):find(za.Text("zoneRankTracked", za.RankLabel(trackedID)), 1, true))
+    za.SetPinCurrentZone(true)
+    groups = za.ZoneGroups(zrecord)
+    assert(groups[1].here, "pin wins over tracking when on")
+    -- Search acts on rank, beast and zone; tracked-only keeps tracked ranks only.
+    zfilters.search = "Teldrassil"
+    groups = za.ZoneGroups(zrecord)
+    assert(#groups == 1 and groups[1].mapID == 1438, "zone search")
+    zfilters.search = "Cower"
+    groups = za.ZoneGroups(zrecord)
+    for _, group in ipairs(groups) do
+        for _, item in ipairs(group.ranks) do assert(item.rank.ability == "cower") end
+    end
+    assert(#groups > 0)
+    zfilters.search = za.BeastName(sameZone.group.beasts[1].id)
+    groups = za.ZoneGroups(zrecord)
+    local foundBeast = false
+    for _, group in ipairs(groups) do
+        for _, beast in ipairs(group.beasts) do foundBeast = foundBeast or beast.id == sameZone.group.beasts[1].id end
+    end
+    assert(foundBeast, "beast name search")
+    zfilters.search = "zzzz"
+    groups, reason = za.ZoneGroups(zrecord)
+    assert(#groups == 0 and reason == "emptySearch")
+    zfilters.search = ""
+    zfilters.tracked = true
+    groups, reason, summary = za.ZoneGroups(zrecord)
+    assert(reason == nil and summary.unlearned == 1 and summary.tracked == 1)
+    for _, group in ipairs(groups) do assert(#group.ranks == 1 and group.ranks[1].id == trackedID) end
+    -- Table-only filters do not act on this view.
+    zfilters.source, zfilters.hunter, zfilters.pet = "trainer", "known", "stable2"
+    assert(#za.ZoneGroups(zrecord) == #groups, "source/hunter/pet filters ignored")
+    zfilters.source, zfilters.hunter, zfilters.pet = "all", "all", "all"
+    assert(za.ZoneFiltersActive())
+    zrecord.known.ranks[trackedID] = true
+    groups, reason = za.ZoneGroups(zrecord)
+    assert(#groups == 0 and reason == "zonesTrackedNone", tostring(reason))
+    zrecord.known.ranks[trackedID] = nil
+    za.SetTracked(z.id(), trackedID, nil)
+    groups, reason = za.ZoneGroups(zrecord)
+    assert(#groups == 0 and reason == "emptyTracked")
+    za.ClearZoneFilters()
+    assert(not za.ZoneFiltersActive())
+    -- Trainer-only tracking does not create a zone.
+    assert(za.SetTracked(z.id(), 24545, "hunter"))
+    zfilters.tracked = true
+    groups, reason = za.ZoneGroups(zrecord)
+    assert(reason == "zonesTrackedNone", tostring(reason))
+    zfilters.tracked = false
+    za.SetTracked(z.id(), 24545, nil)
+
+    -- Page: switch through the toolbar, render, expand a zone, no lastError.
+    local zview = z.core.AccountView
+    local zdef = zview._pages[za.pageID]
+    zenv.SlashCmdList.YIBOHUNTERPETS(); z.flush()
+    local zmain = zview.frame.instances[za.pageID].mainFrame
+    assert(zdef.lastError == nil, tostring(zdef.lastError))
+    assert(zmain.view == "skills" and zmain.header:IsShown() and not zmain.pinZone:IsShown())
+    assert(FindText(zenv, za.Text("viewSkills")) and FindText(zenv, za.Text("viewZones")), "view switch rendered")
+    zmain.viewButtons.zones.scripts.OnClick(zmain.viewButtons.zones); z.flush()
+    assert(zdef.lastError == nil, tostring(zdef.lastError))
+    assert(zenv.YiboHunterPetsForeverDB.settings.view == "zones" and zmain.view == "zones", "view saved in account settings")
+    assert(zmain.viewButtons.zones.state == "selected" and zmain.viewButtons.skills.state == "default")
+    assert(not zmain.header:IsShown(), "no skill-table header in the zone view")
+    for key, dropdown in pairs(zmain.filterMenus) do assert(not dropdown:IsShown(), "table filter hidden: " .. key) end
+    assert(zmain.search:IsShown() and zmain.trackedOnly:IsShown() and zmain.pinZone:IsShown() and zmain.pinZone:GetChecked())
+    assert(FindText(zenv, za.Text("zonesScope")), "scope note explains the applicable filters")
+    assert(zmain.summary.text:find(za.Text("zonesSummary", #wild - 2, #zmain.zoneGroups), 1, true), tostring(zmain.summary.text))
+    local zoneRows = {}
+    for _, row in ipairs(zmain.pools.zone) do if row:IsShown() then zoneRows[#zoneRows + 1] = row end end
+    assert(#zoneRows > 0 and zoneRows[1].group == zmain.zoneGroups[1])
+    assert(zoneRows[1].title.text:find(za.ZoneTitle(zmain.zoneGroups[1]), 1, true), tostring(zoneRows[1].title.text))
+    assert(zmain.zoneGroups[1].here and zoneRows[1].title.text:find(za.Text("beastHere"), 1, true), "current zone marked")
+    local first = zoneRows[1]
+    first.scripts.OnEnter(first)
+    first.scripts.OnLeave(first)
+    first.scripts.OnClick(first); z.flush()
+    assert(zdef.lastError == nil, tostring(zdef.lastError))
+    assert(za.expandedZones[zmain.zoneGroups[1].key], "zone expanded")
+    local zoneBeasts = 0
+    for _, entry in ipairs(zmain.entries) do if entry.kind == "zonebeast" then zoneBeasts = zoneBeasts + 1 end end
+    assert(zoneBeasts == #zmain.zoneGroups[1].beasts, "expanded zone lists every beast: " .. zoneBeasts)
+    local beastRow
+    for _, row in ipairs(zmain.pools.zonebeast) do if row:IsShown() then beastRow = beastRow or row end end
+    assert(beastRow and beastRow.entry and beastRow.cells.teaches.text ~= "", "beast row lists the ranks it teaches")
+    assert(not beastRow.mark:IsShown(), "no Mark button without map add-ons")
+    assert(Point(beastRow) == zmain.content and select(2, Point(beastRow)) == 16, "beast rows indented under the zone")
+    beastRow.scripts.OnEnter(beastRow); beastRow.scripts.OnLeave(beastRow)
+    assert(FindText(zenv, za.Text("colZoneTeaches")), "beast sub-table header")
+    -- Search in the zone view; empty reason and clear.
+    zmain.search:InputText("zzzz"); z.flush()
+    assert(zdef.lastError == nil, tostring(zdef.lastError))
+    assert(FindText(zenv, za.Text("zonesEmptySearch", "zzzz")) and zmain.empty.clear:IsShown(), "empty search reason")
+    zmain.empty.clear.scripts.OnClick(zmain.empty.clear); z.flush()
+    assert(zfilters.search == "" and #zmain.zoneGroups > 0 and not zmain.empty:IsShown())
+    -- Clear filters in the zone view leaves the hidden table filters alone.
+    zfilters.source = "trainer"; zfilters.tracked = true
+    zmain.clear.scripts.OnClick(zmain.clear); z.flush()
+    assert(zfilters.source == "trainer" and zfilters.tracked == false, "zone clear keeps table filters")
+    zfilters.source = "all"
+    -- Pin toggle from the toolbar.
+    zmain.pinZone.scripts.OnClick(zmain.pinZone); z.flush()
+    assert(zenv.YiboHunterPetsForeverDB.settings.pinCurrentZone == false)
+    -- Every wild rank learned: explanation without a clear button.
+    local all = { at = 2, complete = true, ranks = {} }
+    for _, id in ipairs(wild) do all.ranks[id] = true end
+    local keep = zrecord.known
+    zrecord.known = all
+    zview:NotifyPageChanged(za.pageID); z.flush()
+    assert(zdef.lastError == nil, tostring(zdef.lastError))
+    assert(FindText(zenv, za.Text("zonesAllLearned")) and not zmain.empty.clear:IsShown(), "all learned explained")
+    zrecord.known = keep
+    -- Back to the table: filters visible again.
+    zmain.viewButtons.skills.scripts.OnClick(zmain.viewButtons.skills); z.flush()
+    assert(zdef.lastError == nil and zmain.header:IsShown() and not zmain.pinZone:IsShown())
+    for _, dropdown in pairs(zmain.filterMenus) do assert(dropdown:IsShown()) end
+    zmain.viewButtons.zones.scripts.OnClick(zmain.viewButtons.zones); z.flush()
+    zview.frame:Hide()
+    -- Reload: view and pin restored from the account settings.
+    local zsaved = zenv.YiboHunterPetsForeverDB
+    local zr = Client({ saved = zsaved, core = zenv.YiboCoreForeverDB, guid = "Player-R2-9", unitName = "Zoner" })
+    assert(zr.addon.PageView() == "zones" and zr.addon.PinCurrentZone() == false, "view and pin persisted")
+    zr.env.SlashCmdList.YIBOHUNTERPETS(); zr.flush()
+    local zrdef = zr.core.AccountView._pages[zr.addon.pageID]
+    assert(zrdef.lastError == nil, tostring(zrdef.lastError))
+    local zrmain = zr.core.AccountView.frame.instances[zr.addon.pageID].mainFrame
+    assert(zrmain.view == "zones", "reopens in the zone view")
+    -- B-005: the hunter selector uses the Core short name explicitly.
+    local coreDB = zr.core.Database:GetDB()
+    coreDB.characterDisplay = coreDB.characterDisplay or {}
+    coreDB.characterDisplay[zr.id()] = { shortName = "ZShort" }
+    zr.core.AccountView:NotifyPageChanged(zr.addon.pageID); zr.flush()
+    local labels = {}
+    for _, option in ipairs(zrmain.characterSelect.options) do labels[option.value] = option.label end
+    assert(labels[zr.id()] == "ZShort", "short name shown in the hunter selector: " .. tostring(labels[zr.id()]))
+    coreDB.characterDisplay[zr.id()] = nil
+    -- Malformed stored values fall back to defaults.
+    local bad = Client({ saved = { settings = { view = "matrix", pinCurrentZone = "yes" } } })
+    assert(bad.addon.PageView() == "skills" and bad.addon.PinCurrentZone() == true)
+    -- With map add-ons the Mark button is shown and sends the beast with its first (tracked-first) rank.
+    local marked
+    local mz = Client({ globals = { TomTom = { AddWaypoint = function(_, m, x, y, opts) marked = { m, x, y, opts.title }; return {} end } } })
+    mz.addon.SetPageView("zones")
+    mz.env.SlashCmdList.YIBOHUNTERPETS(); mz.flush()
+    local mzview = mz.core.AccountView
+    local mzmain = mzview.frame.instances[mz.addon.pageID].mainFrame
+    local zrow
+    for _, row in ipairs(mzmain.pools.zone) do if row:IsShown() then zrow = zrow or row end end
+    zrow.scripts.OnClick(zrow); mz.flush()
+    local mrow
+    for _, row in ipairs(mzmain.pools.zonebeast) do if row:IsShown() and row.mark:IsShown() then mrow = mrow or row end end
+    assert(mrow, "Mark shown in the zone view with a provider")
+    mrow.mark.scripts.OnClick(mrow.mark); mz.flush()
+    assert(marked and marked[1] == mrow.entry.beast.mapID and marked[4] == mrow.entry.name, "Mark sends the beast")
+    assert(mrow.mark.rankID == mrow.entry.ranks[1].id)
+    assert(mzview._pages[mz.addon.pageID].lastError == nil)
+    mzview.frame:Hide()
+end
+
 -- 11. Reload restores everything without opening a window.
 local restored = Client({ saved = saved, core = env.YiboCoreForeverDB })
 local rRecord = restored.record()

@@ -1,0 +1,240 @@
+-- DEV-018 Mists/Retail: account pet table, duplicate appearance marks,
+-- search/family filters, Tooltip "owned" matching and target differences.
+-- Run from the repository root with Lua 5.1.
+local Boot = dofile("_NonRelease/CoreRetailR2/Harness.lua")
+local checks = 0
+local function check(value, message) checks = checks + 1; assert(value, message) end
+
+local function group(items, at, complete)
+    if complete == false then return nil end
+    return { capturedAt = at or 100, completeness = "complete", coverage = "synthetic", sourceBuild = "fixture", items = items }
+end
+
+for _, target in ipairs({ "Retail", "Mists" }) do
+    local env, core, fire, flush = Boot(target)
+    local createFrame = env.CreateFrame
+    env.CreateFrame = function(kind, ...)
+        local frame = createFrame(kind, ...)
+        if kind == "PlayerModel" then
+            function frame:SetDisplayInfo(id) self.displayID = id end
+            function frame:ClearModel() self.displayID = nil end
+        end
+        return frame
+    end
+    fire("ADDON_LOADED"); fire("PLAYER_LOGIN"); flush()
+    check(core:IsInitialized())
+    check(core:RegisterAddon("YiboBeastPaths", { requiredAPI = 14, version = "2.0.1" }))
+    local ns = { pets = {}, routeNodeTooltips = {} }
+    local function load(path)
+        local chunk = assert(loadfile("YiboHunterPets/" .. path))
+        setfenv(chunk, env); chunk("YiboHunterPets", ns)
+    end
+    load(target .. "/Target.lua")
+    for _, name in ipairs({ "OfflinePetSnapshot", "OfflinePetCoreGate", "OfflinePetAccount", "OfflinePetTooltip",
+        "OfflinePetPage", "OfflinePetRenderer" }) do load("Stable/" .. name .. ".lua") end
+    -- Target reader differences: only Retail supplies Tooltip evidence.
+    if target == "Retail" then load("Retail/TooltipEvidence.lua") end
+    local Account, Tooltip = ns.OfflinePetAccount, ns.OfflinePetTooltip
+    check(Tooltip.Supported() == (target == "Retail"), "Tooltip evidence only on Retail")
+
+    local root = { offlinePets = { schema = 1, target = target, characters = {
+        alpha = { active = group({ { slotID = 1, name = "Wolfie", family = "Wolf", level = 90, displayID = 500, creatureID = 7001 } }),
+            stable = group({ { slotID = 9, name = "Kitty", family = "Cat", level = 85, displayID = 600, creatureID = 7002 },
+                { slotID = 7, name = "Wolf Two", family = "Wolf", level = 80, displayID = 500, creatureID = 7003 } }) },
+        beta = { active = group({ { slotID = 2, name = "Spot", family = "Cat", level = 90, displayID = 600, creatureID = 7002 } }),
+            stable = group({}) },
+        -- Observation only: completeness unverified, still projected and labelled.
+        gamma = { observation = { completeness = "unverified", capturedAt = 300, sourceBuild = "fixture", coverage = "candidate",
+            active = { { slotID = 1, name = "Seen", family = "Bear", level = 70, displayID = 700 } }, stable = {} } },
+        mage = { active = group({ { slotID = 1, name = "Ghost", family = "Wolf", displayID = 500 } }), stable = group({}) },
+    } } }
+    local characters = {
+        { id = "alpha", class = "HUNTER", name = "Alpha", realm = "R" },
+        { id = "beta", class = "HUNTER", name = "Beta", realm = "R" },
+        { id = "gamma", class = "HUNTER", name = "Gamma", realm = "R" },
+        { id = "mage", class = "MAGE", name = "Mage", realm = "R" },
+        { id = "empty", class = "HUNTER", name = "Empty", realm = "R" },
+    }
+    local function text(key, ...)
+        local args = { ... }
+        for i = 1, select("#", ...) do args[i] = tostring(args[i]) end
+        return #args > 0 and (key .. "(" .. table.concat(args, "|") .. ")") or key
+    end
+    local function name(character) return character.name end
+
+    -- Merge: only hunters with snapshots, every group, positions by slot order.
+    local rows = ns.OfflinePetPage.Project(root, target, characters, name)
+    check(#rows == 3, "alpha, beta, gamma only")
+    local entries = Account.Build(rows)
+    check(#entries == 5, "all pets merged")
+    local byName = {}
+    for _, entry in ipairs(entries) do byName[entry.pet.name] = entry end
+    check(byName["Wolf Two"].group == "stable" and byName["Wolf Two"].position == 1)
+    check(byName.Kitty.position == 2 and Account.Position(byName.Kitty, text) == "OFFLINE_POSITION_STABLE(2)")
+    check(Account.Position(byName.Wolfie, text) == "OFFLINE_POSITION_ACTIVE")
+    check(byName.Seen.complete == false and byName.Wolfie.complete == true)
+    check(byName.Ghost == nil, "non-hunter never merged")
+    -- Duplicate appearance: displayID 500 and 600 appear twice, 700 once.
+    check(Account.IsDuplicate(byName.Wolfie) and byName.Wolfie.sameAppearance == 2)
+    check(Account.IsDuplicate(byName.Spot) and Account.IsDuplicate(byName.Kitty))
+    check(not Account.IsDuplicate(byName.Seen))
+    local noID = Account.Build({ { id = "x", name = "X", active = group({ { slotID = 1, name = "A" }, { slotID = 2, name = "B" } }) } })
+    check(not Account.IsDuplicate(noID[1]) and not Account.IsDuplicate(noID[2]), "unknown display IDs are never duplicates")
+    -- Search and family filters, alone and combined; hunter name searchable.
+    check(#Account.Filter(entries, "", "Wolf", text) == 2)
+    check(#Account.Filter(entries, "kit", "", text) == 1)
+    check(#Account.Filter(entries, "beta", "", text) == 1)
+    check(#Account.Filter(entries, "wolf", "Cat", text) == 0)
+    check(#Account.Filter(entries, "TWO", "Wolf", text) == 1)
+    local families = Account.Families(entries, text)
+    check(#families == 3 and families[1] == "Bear")
+
+    -- Tooltip matching (pure policy).
+    local hitDisplay = Tooltip.Match(entries, { displayID = 600 })
+    check(hitDisplay.kind == "appearance" and #hitDisplay.hits == 2)
+    local line = Tooltip.FormatLine(hitDisplay, text)
+    check(line:find("^TOOLTIP_OWNED_APPEARANCE") and line:find("Alpha", 1, true) and line:find("Beta", 1, true))
+    local species = Tooltip.Match(entries, { npcID = 7002 })
+    check(species.kind == "species" and #species.hits == 2)
+    check(Tooltip.FormatLine(species, text):find("^TOOLTIP_OWNED_SPECIES"))
+    check(Tooltip.Match(entries, { npcID = 9999 }) == nil, "miss shows nothing")
+    check(Tooltip.Match(entries, {}) == nil and Tooltip.Match(entries, nil) == nil, "no evidence shows nothing")
+    check(Tooltip.Match(entries, { displayID = 0 / 0 }) == nil)
+    local many = {}
+    for i = 1, 5 do many[i] = { characterName = "H" .. i, group = "stable", position = i, pet = { creatureID = 1 } } end
+    local merged = Tooltip.FormatLine(Tooltip.Match(many, { npcID = 1 }), text)
+    check(merged:find("TOOLTIP_OWNED_MORE", 1, true) and merged:find("|5)", 1, true) and not merged:find("H4", 1, true))
+
+    -- Whole decision for a hovered unit with a controllable environment.
+    local state = { ready = true, hunter = true, tameable = true }
+    local tipEnv = { root = root, target = target, text = text, formatName = name,
+        ready = function() return state.ready end, isHunter = function() return state.hunter end,
+        isTameableTarget = function() return state.tameable end, characters = function() return characters end }
+    env.UnitGUID = function() return state.guid end
+    state.guid = "Creature-0-1-2-3-7002-0000ABCD"
+    local unitLine = Tooltip.LineForUnit(tipEnv, "mouseover")
+    if target == "Retail" then
+        check(unitLine and unitLine:find("^TOOLTIP_OWNED_SPECIES"), "Retail npcID == creatureID → same species")
+        check(not unitLine:find("APPEARANCE"), "Retail never claims same appearance")
+        state.guid = "Creature-0-1-2-3-4242-0000ABCD"
+        check(Tooltip.LineForUnit(tipEnv, "mouseover") == nil, "miss → nothing, never 'not owned'")
+        state.guid = "Player-1-0000ABCD"
+        check(Tooltip.LineForUnit(tipEnv, "mouseover") == nil, "non-creature GUID → no evidence")
+        state.guid = nil
+        check(Tooltip.LineForUnit(tipEnv, "mouseover") == nil, "missing GUID → no evidence")
+        env.issecretvalue = function() return true end
+        state.guid = "Creature-0-1-2-3-7002-0000ABCD"
+        check(Tooltip.LineForUnit(tipEnv, "mouseover") == nil, "secret GUID → no evidence")
+        env.issecretvalue = nil
+        check(Tooltip.LineForUnit(tipEnv, "mouseover"))
+        state.hunter = false
+        check(Tooltip.LineForUnit(tipEnv, "mouseover") == nil, "non-hunter")
+        state.hunter, state.tameable = true, false
+        check(Tooltip.LineForUnit(tipEnv, "mouseover") == nil, "not tameable / player")
+        state.tameable, state.ready = true, false
+        check(Tooltip.LineForUnit(tipEnv, "mouseover") == nil, "Core not ready")
+        state.ready = true
+        check(Tooltip.IsEnabled(root), "switch defaults on")
+        check(Tooltip.SetEnabled(root, false) and Tooltip.LineForUnit(tipEnv, "mouseover") == nil, "switch off")
+        check(root.settings.tooltipOwned == false)
+        Tooltip.SetEnabled(root, true)
+        -- Missing or incomplete snapshots never produce a line.
+        local saved = root.offlinePets
+        root.offlinePets = nil
+        check(Tooltip.LineForUnit(tipEnv, "mouseover") == nil, "no snapshot → nothing")
+        root.offlinePets = "future store"
+        check(Tooltip.LineForUnit(tipEnv, "mouseover") == nil, "unknown store → nothing")
+        root.offlinePets = saved
+        -- Live environment: player/family checks.
+        local live = Tooltip.LiveEnv(core, root, target, text)
+        env.UnitIsPlayer = function() return false end
+        env.UnitCreatureFamily = function() return "Cat" end
+        check(live.isTameableTarget("mouseover"))
+        env.UnitCreatureFamily = function() return nil end
+        check(not live.isTameableTarget("mouseover"))
+        env.UnitIsPlayer = function() return true end
+        env.UnitCreatureFamily = function() return "Cat" end
+        check(not live.isTameableTarget("mouseover"))
+    else
+        check(unitLine == nil, "Mists has no reliable evidence → no Tooltip line")
+    end
+
+    -- Hook installation: once, Retail only.
+    local posts = 0
+    env.Enum = { TooltipDataType = { Unit = 2 } }
+    env.TooltipDataProcessor = { AddTooltipPostCall = function() posts = posts + 1 end }
+    Tooltip.Install(core, root, target, text); Tooltip.Install(core, root, target, text)
+    check(posts == (target == "Retail" and 1 or 0), "single install on Retail, none on Mists")
+
+    -- Real page: "All hunters" option, account table, filters, B-005 short name.
+    core.Characters.FormatName = function(_, character, options)
+        check(type(options) == "table" and options.nameMode == "short", "B-005: explicit short name")
+        return "short:" .. character.name
+    end
+    ns.CreateMaintenanceSettingsPanel = function() return 5 end
+    local renderer = ns.CreateOfflinePetRenderer(core, text)
+    local page = ns.OfflinePetPage.New(core, root, target, renderer, text)
+    check(page:Start() and page:Start())
+    local definition = core.AccountView._pages["yibo-beastpaths-offline-pets"]
+    local container = env.CreateFrame("Frame")
+    definition.Create(container, {})
+    local ctx = { characters = characters }
+    definition.Refresh(container, ctx)
+    local main = container.ybpSurfaces.main
+    check(main.characterSelect.options[1].value == renderer.ALL, "All hunters option first")
+    check(main.characterSelect.options[2].label == "short:Alpha")
+    check(not main.accountMode)
+    main.characterSelect.onValueChanged(renderer.ALL)
+    definition.Refresh(container, ctx)
+    check(main.accountMode and #main.accountEntries == 5, "account table shows every pet")
+    local shown = 0
+    for _, row in ipairs(main.accountRows) do if row:IsShown() then shown = shown + 1 end end
+    check(shown == 5)
+    for _, card in ipairs(main.cards) do check(not card:IsShown(), "cards hidden in account view") end
+    local first = main.accountEntries[1]
+    check(renderer.AccountCell(first, "hunter") == "short:Alpha")
+    local seen = byName.Seen
+    for _, entry in ipairs(main.accountEntries) do if entry.pet.name == "Seen" then seen = entry end end
+    check(renderer.AccountCell(seen, "captured"):find("ACCOUNT_CAPTURED_UNVERIFIED", 1, true), "unverified snapshot labelled")
+    for _, entry in ipairs(main.accountEntries) do
+        if entry.pet.name == "Wolfie" then check(renderer.AccountCell(entry, "duplicate") == "ACCOUNT_DUPLICATE(2)") end
+        if entry.pet.name == "Seen" then check(renderer.AccountCell(entry, "duplicate") == "") end
+    end
+    main.familySelect.onValueChanged("Cat")
+    definition.Refresh(container, ctx)
+    check(#main.accountEntries == 2)
+    main.search:InputText("beta")
+    definition.Refresh(container, ctx)
+    check(#main.accountEntries == 1 and main.accountEntries[1].pet.name == "Spot")
+    main.search:InputText("nomatch")
+    definition.Refresh(container, ctx)
+    check(#main.accountEntries == 0 and main.headers[2].text == "STABLE_NO_MATCH")
+    main.search:InputText(""); main.familySelect.onValueChanged("")
+    -- Back to one hunter: table hidden, cards return.
+    main.characterSelect.onValueChanged("beta")
+    definition.Refresh(container, ctx)
+    check(not main.accountMode)
+    for _, row in ipairs(main.accountRows) do check(not row:IsShown()) end
+    check(main.cards[1]:IsShown() and main.cards[1].entry.pet.name == "Spot")
+    -- Settings: Retail hosts the switch above maintenance; Mists keeps maintenance as-is.
+    if target == "Retail" then
+        check(definition.settings.CreateSettingsPanel ~= ns.CreateMaintenanceSettingsPanel)
+        local host = { createSection = function(parent) return env.CreateFrame("Frame", nil, parent) end,
+            createText = function(parent) return core.UITheme:CreateText(parent, 12, {}, "LEFT") end,
+            createCheckbox = function(parent, label) return core.UITheme:CreateCheckbox(parent, label) end }
+        local row = env.CreateFrame("Frame"); row:SetWidth(600)
+        local height = definition.settings.CreateSettingsPanel(row, host)
+        local panel = row.yiboHunterPetsBusiness
+        check(height == 96 + 8 + 5 and panel.check:GetChecked() == true)
+        panel.check:Fire("OnClick")
+        check(root.settings.tooltipOwned == false and panel.check:GetChecked() == false)
+        definition.settings.CreateSettingsPanel(row, host)
+        check(row.yiboHunterPetsBusiness == panel, "panel reused")
+        panel.check:Fire("OnClick")
+        check(root.settings.tooltipOwned == true)
+    else
+        check(definition.settings.CreateSettingsPanel == ns.CreateMaintenanceSettingsPanel)
+    end
+    check(root.offlinePets.characters.alpha.stable.items[1].name == "Kitty", "store untouched")
+end
+print("OfflinePetAccountSpec: " .. checks .. " checks passed")

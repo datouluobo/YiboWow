@@ -44,7 +44,61 @@ function Page.New(core, root, target, renderer, text, invalidateCapture)
     local self = { active = false, cleanupRegistered = false, pageRegistered = false, entryRegistered = false }
     local owner, pageID = "YiboBeastPaths", "yibo-beastpaths-offline-pets"
     local icon = "Interface\\AddOns\\YiboHunterPets\\Media\\YiboHunterPetsIcon"
-    local settingsPanel = ns.CreateMaintenanceSettingsPanel
+    local maintenancePanel = ns.CreateMaintenanceSettingsPanel
+    local Tooltip = ns.OfflinePetTooltip
+    local tooltipSetting = Tooltip and Tooltip.Supported()
+    -- Business settings: the Tooltip "owned" switch (only on targets whose
+    -- adapter supplies target evidence) above the existing route maintenance.
+    -- Without the Tooltip switch (Mists) the maintenance panel is hosted as
+    -- before, unchanged.
+    local settingsPanel = maintenancePanel
+    if tooltipSetting then
+        settingsPanel = function(row, host)
+            local width = math.max(1, row:GetWidth() or 560)
+            local panel = row.yiboHunterPetsBusiness
+            local sectionHeight = tooltipSetting and 96 or 0
+            if not panel then
+                panel = {}
+                if tooltipSetting then
+                    local theme = core.UITheme
+                    panel.section = host.createSection(row, text("SETTINGS_TOOLTIP_SECTION"), width, sectionHeight)
+                    panel.section:ClearAllPoints(); panel.section:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
+                    panel.note = host.createText(panel.section, theme.Font.assist, theme.Colors.muted, "LEFT")
+                    panel.note:SetPoint("TOPLEFT", 12, -40); panel.note:SetPoint("TOPRIGHT", -12, -40)
+                    panel.note:SetText(text("SETTINGS_TOOLTIP_OWNED_NOTE"))
+                    panel.check = host.createCheckbox(panel.section, text("SETTINGS_TOOLTIP_OWNED"))
+                    panel.check:SetPoint("TOPLEFT", 12, -64); panel.check:SetPoint("RIGHT", panel.section, "RIGHT", -12, 0)
+                    panel.check:SetScript("OnClick", function(control)
+                        Tooltip.SetEnabled(root, not Tooltip.IsEnabled(root))
+                        control:SetChecked(Tooltip.IsEnabled(root))
+                    end)
+                end
+                if maintenancePanel then
+                    panel.maintenance = CreateFrame("Frame", nil, row)
+                    if panel.section then
+                        panel.maintenance:SetPoint("TOPLEFT", panel.section, "BOTTOMLEFT", 0, -8)
+                    else
+                        panel.maintenance:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
+                    end
+                end
+                row.yiboHunterPetsBusiness = panel
+            end
+            local height = 0
+            if panel.section then
+                panel.section:SetWidth(width); panel.section:Show()
+                panel.check:SetChecked(Tooltip.IsEnabled(root))
+                height = sectionHeight + 8
+            end
+            if panel.maintenance then
+                panel.maintenance:SetWidth(width); panel.maintenance:Show()
+                local maintenanceHeight = tonumber(maintenancePanel(panel.maintenance, host)) or 1
+                panel.maintenance:SetHeight(math.max(1, maintenanceHeight))
+                height = height + maintenanceHeight
+            end
+            return math.max(1, height)
+        end
+    end
+    self.CreateSettingsPanel = settingsPanel
     local function admitted(character)
         return #Page.Eligible(root, target, { character }) == 1
     end
@@ -76,7 +130,7 @@ function Page.New(core, root, target, renderer, text, invalidateCapture)
         end
         if not self.pageRegistered then
             local page, err = core.AccountView:RegisterPage(owner, {
-                id = pageID, title = text(settingsPanel and "TITLE" or "OFFLINE_TITLE"), icon = icon, defaultEnabled = true,
+                id = pageID, title = text(maintenancePanel and "TITLE" or "OFFLINE_TITLE"), icon = icon, defaultEnabled = true,
                 settings = settingsPanel and { CreateSettingsPanel = settingsPanel } or nil,
                 previewEnabled = true, scope = { mode = "realms" },
                 HasCharacterSnapshot = admitted,
@@ -98,7 +152,7 @@ function Page.New(core, root, target, renderer, text, invalidateCapture)
                 end,
                 Refresh = function(parent, context)
                     local rows = Page.Project(root, target, context.characters or {}, function(character)
-                        return core.Characters:FormatName(character)
+                        return core.Characters:FormatName(character, { nameMode = "short" })
                     end)
                     local visible = not context.preview or previewEnabled()
                     if type(context.fields) == "table" then
@@ -129,6 +183,7 @@ function Page.New(core, root, target, renderer, text, invalidateCapture)
             end
             self.entryRegistered = true
         end
+        if Tooltip then Tooltip.Install(core, root, target, text) end
         self.active = true
         return true
     end

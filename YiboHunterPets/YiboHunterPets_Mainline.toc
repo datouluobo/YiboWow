@@ -6,7 +6,7 @@
 ## Notes-zhCN: 隐兽寻踪（原 Beast Paths）。
 ## Notes-zhTW: 隱獸尋蹤（原 Beast Paths）。
 ## Author: 天堂暴风
-## Version: 2.0.1
+## Version: 2.1.0
 ## IconTexture: Interface\AddOns\YiboHunterPets\Media\YiboHunterPetsIcon-128
 ## SavedVariables: YiboHunterPetsDB, YiboHunterPetsDebugDB
 ## OptionalDeps: YiboCore, YiboBeastPaths
@@ -43,8 +43,11 @@ Maintenance/CoreDebugAdapter.lua
 Stable/OfflinePetSnapshot.lua
 Stable/OfflinePetCapture.lua
 Stable/OfflinePetCoreGate.lua
+Stable/OfflinePetAccount.lua
+Stable/OfflinePetTooltip.lua
 Stable/OfflinePetPage.lua
 Stable/OfflinePetRenderer.lua
 Retail/OfflinePetReader.lua
+Retail/TooltipEvidence.lua
 Stable/OfflinePetRuntime.lua
 Paths/Commands.lua

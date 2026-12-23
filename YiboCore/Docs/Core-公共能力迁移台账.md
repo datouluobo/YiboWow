@@ -394,7 +394,7 @@ ameMode=original/short` 与 `realmMode=omit/sameRealm/full` 独立选择；同�
 | YiboBuilds | 部分接入（代码／离线通过，客户端验收完成） | 主表角色行与预览CharacterLabel统一调用FormatName；短名／所有服务器策略复用Core | Core13Spec（1057项）验证单服／全服与短名策略；最低API13 / character-name-format:1；2026-10-15；客户端验收完成：用户确认 2026-10-16 |
 | YiboCrafting | 部分接入（代码完成／客户端验收完成） | 1.2.0 / API13；FormatName、共享角色表头、真实身份悬停全部接入，最低能力检查 | CoreNameIntegration／CoreAdaptation；中英文、短名、职业色及全服显示客户端验收完成 / 2026-10-12；客户端验收完成：用户确认 2026-10-16 |
 | YiboCurrency | 部分接入（适用代码完成／客户端验收完成） | 0.9.1工作树 / API13，检查 character-name-format:1；主矩阵共享表头及货币／库存提示角色标签使用Core格式化，不再本地拼接名称 | API13Spec四组各52项、CharacterNames77项通过；短名／全服／完整身份实机验收完成 / 2026-10-15；客户端验收完成：用户确认 2026-10-16 |
-| YiboHunterPets | 部分接入（代码／离线通过，待实机） | Forever 1.0.0 工作树，API15 检查 `character-name-format:1`；主窗口猎人选择和悬停分组的角色名用 `Characters:FormatName` | TrackingSpec 覆盖两名猎人加一名非猎人；短名和跨服实机待验 / 2026-12-12 |
+| YiboHunterPets | 部分接入（代码／离线通过，待实机） | Forever 1.0.0 工作树，API15 检查 `character-name-format:1`；主窗口猎人选择和悬停分组的角色名用 `Characters:FormatName`；2026-12-23 Forever 工作树按 B-005 显式传 `nameMode = "short"`（`Forever/Page.lua`），`Stable/OfflinePetPage.lua`（Mists／Retail）仍待修 | TrackingSpec 覆盖两名猎人加一名非猎人，并断言设了 Core 短名的猎人在下拉中显示短名；短名实机待验 / 2026-12-23 |
 | YiboLegacy | 部分接入 | Forever 0.1.0 以 Core ID 关联快照，主表和预览复用 `character-name-format:1` 的短名接口 | 回放通过；客户端短名和预览待验 / 2026-12-03 |
 | YiboLegendary | 部分接入（API13 代码完成／客户端验收完成） | 工作树 2.2.0 检查 API13 / `character-name-format:1` 与 FormatName；角色行、行动标题按账号范围格式化，人工确认使用 original/full 身份 | 悬停、列表与完整身份客户端核对待做；名称历史状态不可由自动化或共享表头推定；当前范围验收确认 2026-10-16，语言候选延期见 CAP-009 |
 | YiboMail | 当前适用范围实机已收口 | 当前工作树 1.2.9-api1 / API13；角色总览与预览复用 FormatName，能力要求见最低版本基线 | 用户2026-10-16确认当前功能实机收口；历史接口、实现观察和兼容边界保留，后续变更按实际范围审查 |

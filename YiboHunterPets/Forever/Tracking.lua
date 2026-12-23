@@ -18,7 +18,9 @@ Addon.DB_VERSION = 1
 --                       trainingPoints, at }
 --   }
 --   settings = { tooltip = { unlearned, learned, unconfirmed, tracking, attack }, filters = { ... },
---                maps = { tomtom, waypointui, handynotes } }   map providers used by the Mark button
+--                maps = { tomtom, waypointui, handynotes },   map providers used by the Mark button
+--                view = "skills" | "zones",   main window view (skill table or by-zone list), default "skills"
+--                pinCurrentZone = boolean }   by-zone view: the player's zone first, default true
 --   (Map placements of this session are kept in memory only, see Maps.lua.)
 --   liveNames[clientLocale][npcID] = name   unit names read in game that differ from the catalog
 -- A failed or partial read never clears a stored value.
@@ -43,6 +45,8 @@ function Addon.NormalizeDB(db)
         if type(tooltip[key]) ~= "boolean" then tooltip[key] = true end
     end
     Table(settings, "filters")
+    if settings.view ~= "zones" then settings.view = "skills" end
+    if type(settings.pinCurrentZone) ~= "boolean" then settings.pinCurrentZone = true end
     local maps = Table(settings, "maps")
     for _, key in ipairs(MAP_PROVIDERS) do
         if type(maps[key]) ~= "boolean" then maps[key] = true end

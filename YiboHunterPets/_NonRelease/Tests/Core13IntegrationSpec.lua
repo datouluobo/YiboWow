@@ -38,7 +38,7 @@ local function scenario(options)
         end
         function core:RegisterAddon(_, metadata)
             check(metadata.requiredAPI == 14)
-            check(metadata.version == "2.0.1", "Registered version must match the release")
+            check(metadata.version == "2.1.0", "Registered version must match the release")
             counts.addons = counts.addons + 1; return {}
         end
         function core:RegisterSettingsPanel(_, definition)

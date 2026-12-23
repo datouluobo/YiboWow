@@ -28,7 +28,7 @@ def main():
             ("Mists", "Mists", "Retail", 50504),
             ("Retail", "Mainline", "Mists", 120107),
         ]:
-            package = builds / f"{new}-{target.lower()}-v2.0.1-curseforge.zip"
+            package = builds / f"{new}-{target.lower()}-v2.1.0-curseforge.zip"
             with ZipFile(package) as archive:
                 names = set(archive.namelist())
                 assert {name.split("/")[0] for name in names} == {new, old}

@@ -1,0 +1,135 @@
+local _, ns = ...
+if not ns.YBP_TARGET_OK then return end
+
+-- Wild-target "already owned" Tooltip line (DEV-018). Shared policy only:
+-- the target adapter decides what a hovered unit reliably exposes through
+-- ns.ReadTooltipTargetEvidence(unit) and this module never calls client APIs
+-- for identity itself. Evidence strength decides the wording:
+--   displayID -> "same appearance owned", npcID -> "same species owned".
+-- No evidence, no snapshot or no hit -> no line. "Not owned" is never shown.
+local Tooltip = { installed = false, MAX_NAMES = 3 }
+ns.OfflinePetTooltip = Tooltip
+
+local Account = ns.OfflinePetAccount
+
+function Tooltip.Supported()
+    return type(ns.ReadTooltipTargetEvidence) == "function"
+end
+
+function Tooltip.IsEnabled(root)
+    local settings = type(root) == "table" and root.settings
+    return type(settings) ~= "table" or settings.tooltipOwned ~= false
+end
+
+function Tooltip.SetEnabled(root, enabled)
+    if type(root) ~= "table" or (root.settings ~= nil and type(root.settings) ~= "table") then return false end
+    root.settings = root.settings or {}
+    root.settings.tooltipOwned = enabled == true
+    return true
+end
+
+-- Pure match over account entries (OfflinePetAccount.Build). Returns
+-- { kind = "appearance"|"species", hits = { entry, ... } } or nil.
+function Tooltip.Match(entries, evidence)
+    if type(evidence) ~= "table" then return nil end
+    local kind, field, value
+    if Account.ValidID(evidence.displayID) then
+        kind, field, value = "appearance", "displayID", evidence.displayID
+    elseif Account.ValidID(evidence.npcID) then
+        kind, field, value = "species", "creatureID", evidence.npcID
+    else
+        return nil
+    end
+    local hits = {}
+    for _, entry in ipairs(entries or {}) do
+        if entry.pet[field] == value then hits[#hits + 1] = entry end
+    end
+    if #hits == 0 then return nil end
+    return { kind = kind, hits = hits }
+end
+
+function Tooltip.FormatLine(match, text)
+    if not match then return nil end
+    local parts, limit = {}, Tooltip.MAX_NAMES
+    for index = 1, math.min(#match.hits, limit) do
+        local entry = match.hits[index]
+        parts[#parts + 1] = text("TOOLTIP_OWNED_ENTRY", tostring(entry.characterName), Account.Position(entry, text))
+    end
+    local list = table.concat(parts, text("TOOLTIP_OWNED_SEPARATOR"))
+    if #match.hits > limit then list = text("TOOLTIP_OWNED_MORE", list, tostring(#match.hits)) end
+    return text(match.kind == "appearance" and "TOOLTIP_OWNED_APPEARANCE" or "TOOLTIP_OWNED_SPECIES", list)
+end
+
+-- Whole decision for one hovered unit. `env` supplies the session facts so
+-- tests can drive every branch: core, root, target, text, isHunter, unit
+-- reading helpers. Returns the line or nil.
+function Tooltip.LineForUnit(env, unit)
+    if not Tooltip.Supported() or not env.ready() then return nil end
+    if not Tooltip.IsEnabled(env.root) then return nil end
+    if not env.isHunter() then return nil end
+    if not env.isTameableTarget(unit) then return nil end
+    local ok, evidence = pcall(ns.ReadTooltipTargetEvidence, unit)
+    if not ok or type(evidence) ~= "table" then return nil end
+    local rows = ns.OfflinePetPage.Project(env.root, env.target, env.characters(), env.formatName)
+    return Tooltip.FormatLine(Tooltip.Match(Account.Build(rows), evidence), env.text)
+end
+
+local function Plain(value)
+    return not (type(_G.issecretvalue) == "function" and _G.issecretvalue(value))
+end
+
+local function Read(api, ...)
+    if type(api) ~= "function" then return nil end
+    local ok, first = pcall(api, ...)
+    if ok and Plain(first) then return first end
+end
+
+-- Default session environment for the live client.
+function Tooltip.LiveEnv(core, root, target, text)
+    return {
+        root = root, target = target, text = text,
+        ready = function()
+            return type(ns.IsUnifiedPageReady) == "function" and ns.IsUnifiedPageReady() == true
+        end,
+        isHunter = function()
+            local ok, _, class = pcall(_G.UnitClass, "player")
+            return ok and Plain(class) and class == "HUNTER"
+        end,
+        isTameableTarget = function(unit)
+            if type(unit) ~= "string" or not Plain(unit) then return false end
+            if Read(_G.UnitIsPlayer, unit) ~= false then return false end
+            local family = Read(_G.UnitCreatureFamily, unit)
+            return type(family) == "string" and family ~= ""
+        end,
+        characters = function()
+            local view = core.AccountView
+            if type(view.GetVisibleCharacters) == "function" then return view:GetVisibleCharacters() end
+            return core.Characters:GetAll()
+        end,
+        formatName = function(character)
+            return core.Characters:FormatName(character, { nameMode = "short" })
+        end,
+    }
+end
+
+-- Idempotent; only installs on targets whose adapter supplies evidence.
+function Tooltip.Install(core, root, target, text)
+    if Tooltip.installed or not Tooltip.Supported() then return Tooltip.installed end
+    local processor, enum = _G.TooltipDataProcessor, _G.Enum
+    local unitType = enum and enum.TooltipDataType and enum.TooltipDataType.Unit
+    if not (processor and type(processor.AddTooltipPostCall) == "function" and unitType) then return false end
+    local env = Tooltip.LiveEnv(core, root, target, text)
+    Tooltip.installed = true
+    processor.AddTooltipPostCall(unitType, function(tooltip)
+        if tooltip ~= _G.GameTooltip or type(tooltip.GetUnit) ~= "function" then return end
+        local ok, _, unit = pcall(tooltip.GetUnit, tooltip)
+        if not ok or not unit then return end
+        local fine, line = pcall(Tooltip.LineForUnit, env, unit)
+        if fine and type(line) == "string" then
+            local colors = core.UITheme and core.UITheme.Colors
+            local color = colors and colors.accent or { 0.13, 0.88, 0.44 }
+            tooltip:AddLine(line, color[1], color[2], color[3])
+        end
+    end)
+    return true
+end

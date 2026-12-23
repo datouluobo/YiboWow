@@ -1,6 +1,6 @@
 local addonName, ns = ...
 if not ns.YBP_TARGET_OK then return end
-ns.VERSION = "2.0.1"
+ns.VERSION = "2.1.0"
 
 local oldName = "YiboBeastPaths"
 local addons = C_AddOns

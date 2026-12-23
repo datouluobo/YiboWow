@@ -6,13 +6,13 @@
 
 技术名 `YiboHunterPets`，三端统一显示名「猎宠图志」（繁中「獵寵圖誌」）／Hunter Pet Almanac。详见[产品与多端实施方案](../Docs/猎人宠物助手-产品与多端实施方案.md)。
 
-## Mists／Retail 2.0.1
+## Mists／Retail 2.1.0
 
 路线功能「隐兽寻踪」／Hunter Pet Routes 承接 `YiboBeastPaths` 1.11.0。路线可独立使用，离线兽栏与维护需要满足要求的 YiboCore（最低 API14）。用 `/ypt` 切换路线，`/ypt stable` 查看离线兽栏，`/ypt debug` 打开维护。过渡期 `/ybp` 仍可用。
 
 从旧版更新时，选对应客户端的双目录安装包，首次登录同时启用「猎宠图志」与「猎宠图志（存档交接）」。确认导入并退出游戏保存后，可以移除旧插件目录 `YiboBeastPaths`。两端验收范围见[验收清单](Docs/Mists与Retail承接回归清单.md)。
 
-## Forever 1.0.3
+## Forever 1.1.0
 
 用 `/ypt` 或在 Core「目标与进度」侧栏中打开。猎人角色登录后自动建档；其他职业也能打开，查看各猎人的记录。
 
@@ -20,6 +20,7 @@
 - **宠物三列。** 每格显示这只宠物对该等级的状态：已会、可教、需 N 级、需 N 点、猎人未学、猎人待确认、—（族系学不了）、空、未读取。列头显示宠物名、族系、等级、剩余训练点（只有随身宠物有）和读取时间。随身宠物实时读取；兽栏宠物来自最近一次打开兽栏的记录，按 `slotID` 从小到大排为兽栏 1、兽栏 2。
 - **去哪学。** 训练师技能写「宠物训练师」。野外技能写「N 只野兽」，点开后列出全部野兽：名字、族系、等级范围、区域、坐标、精英／稀有，在玩家当前区域的加「当前区域」并用强调色。可切换按等级／按区域排序。
 - **过滤。** 顶部可切换猎人。搜索（技能名、野兽名、区域名），来源、猎人、宠物（选中某只宠物时只显示该族系能学的）、宠物状态（可教／差等级或训练点／已会）、宠物等级（不高于所选宠物），只看追踪。过滤组合生效；结果为空时说明是哪项过滤导致的，并提供「清除过滤」。过滤状态按账号保存。
+- **按区域（工作树，DEV-018）。** 页面顶部「技能总表 / 按区域」切换，选择按账号保存。按区域时把所选猎人未学的野外等级按野兽所在区域分组：组头「区域名 · N 只野兽 · 可学 M 个等级」，M 是本区域按等级去重的数；同一等级在几个区域都有野兽就每个区域都列。待确认的等级单独标出，不算可学也不算已学。追踪项强调并排在前；区域按可选的「当前区域置顶」→ 含追踪项 → 可学等级数排序。展开区域列出野兽（名字、族系、等级、坐标、精英／稀有、可教等级、「标注」）。搜索和「只看追踪」生效，猎人与宠物四个过滤在该视图隐藏。
 - **追踪。** 每个等级可选「猎人学会」或「教给 某只宠物」。宠物只能选该猎人自己记录中的宠物，族系学不了的不出现在选项里。按 `petNumber` 识别，换宠不改变对象。
 - **悬停。** 只列有追踪项的猎人（最多 20 名）。每项一行「技能等级 · 对象 · 下一步」，猎人未学时下面列出全部野兽或「宠物训练师」。下一步依次为：猎人未学 → 召出该宠物 → 宠物需 N 级 → 需 N 点 → 去「训练野兽」教 → 已完成。没有追踪项时只显示一句引导。内容长时纵向滚动，宽度按最长一行测量。
 - **野外 Tooltip。** 只对猎人显示。目录中的野兽每个可教等级一行：未学绿色「可学：…」、已学灰色「已学：…」、待确认白色「可教：…（待确认）」，追踪中的等级改为强调色并加「追踪」前缀；攻速白色「攻速 2.0 秒（即时）」。不在目录里的野兽只显示攻速。五项显示内容在「设置 → 猎宠图志 → 业务设置」中分别开关，默认全开。
@@ -43,7 +44,7 @@
 
 - 适用目标为 Forever，Interface 16001。源码默认 `YiboHunterPets.toc` 只加载缺目标提示，`YiboHunterPets_Forever.toc` 加载本目标。统一构建器把后者输出为玩家安装的 `YiboHunterPets.toc`，包内附 `NOTICE.txt`。
 - 入口在注册前检查客户端产品、Core 就绪、API15，以及 `localization:1`、`characters:1`、`character-name-format:1`、`character-cleanup:2`、`account-view:2`、`account-entry:2`、`settings-workbench:2`、`basic-input:1`、`pixel-line:1`。误目标在写库前返回；单次初始化。`RequiredDeps: YiboCore`。
-- **账号级存档** `## SavedVariables: YiboHunterPetsForeverDB`（原为每角色）：`version = 1`；`characters[Core 角色 ID]` 只为猎人建立，含 `known`（猎人掌握快照）、`trainer`（游戏内读到的等级和训练点）、`tracked`（追踪对象）、`pets`（`active`、`stable[slotID]`、`stableAt`、`seen`）；`settings.tooltip` 五项开关、`settings.filters` 过滤；`liveNames`。读取失败或只读到一部分时不清空已存值。1.0.0 未发布，本机 0.1.0 存档均为空，不做迁移。注册为 Core `CharacterCleanup` 数据所有者，Core 删除角色缓存时同步删除该猎人记录。
+- **账号级存档** `## SavedVariables: YiboHunterPetsForeverDB`（原为每角色）：`version = 1`；`characters[Core 角色 ID]` 只为猎人建立，含 `known`（猎人掌握快照）、`trainer`（游戏内读到的等级和训练点）、`tracked`（追踪对象）、`pets`（`active`、`stable[slotID]`、`stableAt`、`seen`）；`settings.tooltip` 五项开关、`settings.filters` 过滤、`settings.view`（`skills`／`zones`）与 `settings.pinCurrentZone`（按区域视图当前区域置顶，默认开；两项缺失或非法时取默认，无需迁移）；`liveNames`。读取失败或只读到一部分时不清空已存值。1.0.0 未发布，本机 0.1.0 存档均为空，不做迁移。注册为 Core `CharacterCleanup` 数据所有者，Core 删除角色缓存时同步删除该猎人记录。
 - **兽栏读取。** 只在 `PET_STABLE_SHOW` 之后、`PET_STABLE_CLOSED` 之前读取 `C_StableInfo.GetStabledPetList()`，开窗读两次，`PET_STABLE_UPDATE` 后再延迟读两次。不使用 `IsAtStableMaster`（关窗时不可靠）。整栏读取失败时保留上一次记录。`petAbilities` 按法术 ID 列表读取，其中非数字项会把这只宠物的技能列表标为不完整，未学的等级显示「待确认」。兽栏槽位是否已解锁没有可靠 API，只显示「空」或「未读取」，不推断「未解锁」。
 - 离线测试 `_NonRelease/Tests/TrackingSpec.lua`（在仓库根目录用 Lua 5.1 运行）：生成数据形状、两名猎人和一名非猎人的账号存档、兽栏读取与失败保留、按族系的宠物状态、每项过滤单独与组合、空结果原因与持久化、展开列出全部野兽、两种追踪及换宠、悬停（只含猎人、全部野兽）、Tooltip 颜色和五项开关、TomTom／WaypointUI／HandyNotes 有无与重复注册保护、设置面板、页面与悬停无 `lastError`、重载恢复、误目标与旧 Core 拦截。
 - 实机待验，见[改版进度](Docs/改版进度.md#接下来)。

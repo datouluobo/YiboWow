@@ -47,7 +47,7 @@
                     CurseForgeFlavor = 'mists'
                     CurseForgeVersionNames = @('5.5.4')
                     LuaVersion = '5.1'
-                    ValidationState = 'mists-2.0.1-package-pending-client-overlay'
+                    ValidationState = 'mists-2.1.0-client-pending'
                 }
                 Retail = @{
                     SourceToc = 'YiboHunterPets_Mainline.toc'
@@ -61,7 +61,7 @@
                     CurseForgeFlavor = 'retail'
                     CurseForgeVersionNames = @('12.1.7')
                     LuaVersion = '5.1'
-                    ValidationState = 'retail-2.0.1-package-pending-client-overlay'
+                    ValidationState = 'retail-2.1.0-client-pending'
                 }
                 Forever = @{
                     SourceToc = 'YiboHunterPets_Forever.toc'
@@ -70,7 +70,7 @@
                     CurseForgeFlavor = 'forever'
                     CurseForgeVersionNames = @('1.60.1')
                     LuaVersion = '5.1'
-                    ValidationState = 'forever-1.0.3-client-pending'
+                    ValidationState = 'forever-1.1.0-client-pending'
                 }
             }
         }

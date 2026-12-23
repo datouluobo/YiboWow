@@ -132,7 +132,8 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     sharedPreview.scroll:SetVerticalScroll(0)
     root.offlinePets.characters.fixture.stable.items = originalPreviewItems
     definition.Refresh(container, { characters = pair })
-    assert(#parent.characterSelect.options == 2)
+    -- DEV-018: the first option is the account-wide "All hunters" view.
+    assert(#parent.characterSelect.options == 3 and parent.characterSelect.options[1].value == "__all__")
     parent.characterSelect.onValueChanged("other")
     definition.Refresh(container, { characters = pair })
     local otherVisible = false

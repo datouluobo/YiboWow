@@ -5,7 +5,7 @@ local icon = "Interface\\AddOns\\YiboHunterPets\\Media\\YiboHunterPetsIcon"
 -- Main window: one table of all 152 ranks grouped by ability, with filters.
 -- Hover preview: tracked items grouped by hunter. Both read Tracking/View state.
 
-local ROW = { group = 28, rank = 26, beast = 26, beasthead = 24, sort = 32, gap = 6 }
+local ROW = { group = 28, rank = 26, beast = 26, beasthead = 24, sort = 32, gap = 6, zone = 30, zoneLine = 18 }
 local INDENT = 16
 local view = { characterID = nil }
 
@@ -42,7 +42,7 @@ Addon.EligibleCharacters = Eligible
 
 local function FormatCharacter(character)
     local core = Addon.core
-    return core.Characters:FormatName(character) or character.name or "?"
+    return core.Characters:FormatName(character, { nameMode = "short" }) or character.name or "?"
 end
 
 local function SelectCharacter(characters)
@@ -224,9 +224,25 @@ local function FitDropdown(dropdown, options)
     dropdown:SetWidth(width + 40)
 end
 
+local function ClearActiveFilters()
+    if Addon.PageView() == "zones" then Addon.ClearZoneFilters() else Addon.ClearFilters() end
+end
+
+local VIEW_LABELS = { skills = "viewSkills", zones = "viewZones" }
+
 local function CreateToolbar(page)
     local theme = Theme()
     page.tools = {}
+    page.viewButtons = {}
+    for _, key in ipairs(Addon.PAGE_VIEWS) do
+        local label = T(VIEW_LABELS[key])
+        local button = theme:CreateButton(page, Measure(theme.Font.body, label) + theme.Space.md * 2, label, "view")
+        button:SetScript("OnClick", function()
+            if Addon.SetPageView(key) then Notify() end
+        end)
+        page.viewButtons[key] = button
+        page.tools[#page.tools + 1] = button
+    end
     page.characterSelect = theme:CreateDropdown(page, 180, {}, "character")
     page.characterSelect:SetMenuPageSize(12)
     page.characterSelect:SetOnValueChanged(function(value) view.characterID = value; Notify() end)
@@ -253,10 +269,19 @@ local function CreateToolbar(page)
         Notify()
     end)
     page.tools[#page.tools + 1] = page.trackedOnly
+    page.pinZone = theme:CreateCheckbox(page, T("zonesPinCurrent"))
+    page.pinZone:SetWidth(Measure(theme.Font.body, T("zonesPinCurrent")) + 32)
+    page.pinZone:SetScript("OnClick", function(control)
+        Addon.SetPinCurrentZone(not control:GetChecked())
+        Notify()
+    end)
+    page.tools[#page.tools + 1] = page.pinZone
     page.clear = theme:CreateButton(page, Measure(theme.Font.body, T("clearFilters")) + 24, T("clearFilters"), "secondary")
-    page.clear:SetScript("OnClick", function() Addon.ClearFilters(); page.search:SetValue(""); Notify() end)
+    page.clear:SetScript("OnClick", function() ClearActiveFilters(); page.search:SetValue(""); Notify() end)
     page.tools[#page.tools + 1] = page.clear
     page.summary = theme:CreateText(page, theme.Font.assist, theme.Colors.muted, "LEFT")
+    page.zoneNote = theme:CreateText(page, theme.Font.assist, theme.Colors.muted, "LEFT")
+    page.zoneNote:Hide()
 end
 
 -- Flow toolbar controls left to right, wrapping when the row is full.
@@ -265,11 +290,14 @@ local function FlowToolbar(page, width)
     local inset, gap, rowHeight = theme.Geometry.mainInset, theme.Space.xxs, theme.Size.standard
     local x, y = 0, 0
     for _, control in ipairs(page.tools) do
-        local w = control:GetWidth()
-        if x > 0 and x + w > width then x, y = 0, y + rowHeight + gap end
-        control:ClearAllPoints()
-        control:SetPoint("TOPLEFT", page, "TOPLEFT", inset + x, -(inset + y))
-        x = x + w + gap
+        if not control.notInView then
+            local w = control:GetWidth()
+            if x > 0 and x + w > width then x, y = 0, y + rowHeight + gap end
+            control:ClearAllPoints()
+            control:SetPoint("TOPLEFT", page, "TOPLEFT", inset + x, -(inset + y))
+            -- The view switch reads as one segmented control.
+            x = x + w + (control == page.viewButtons.skills and 0 or gap)
+        end
     end
     local summaryWidth = Measure(theme.Font.assist, page.summary:GetText() or "")
     if x > 0 and x + summaryWidth > width then x, y = 0, y + rowHeight + gap end
@@ -418,7 +446,188 @@ local function MarkTooltip(button)
     Theme():ShowTooltip(button, T("mapMark"), lines)
 end
 
+-- By-zone view ---------------------------------------------------------------
+
+local ZONE_COLUMNS = { "name", "family", "level", "coords", "class", "teaches", "action" }
+local ZONE_TITLES = { name = "colBeastName", family = "colBeastFamily", level = "colBeastLevel", coords = "colBeastCoords",
+    class = "colBeastClass", teaches = "colZoneTeaches", action = "colBeastAction" }
+
+local function Hex(color)
+    local function Byte(value) return math.floor((value or 0) * 255 + 0.5) end
+    return string.format("|cff%02x%02x%02x", Byte(color[1]), Byte(color[2]), Byte(color[3]))
+end
+
+-- One rank of a zone group or beast: tracked ranks in the accent colour with
+-- a prefix, unconfirmed ranks with a suffix in the muted colour.
+local function ZoneRankText(item, plain)
+    local colors = Theme().Colors
+    local label = Addon.RankLabel(item.id)
+    if item.state == "pending" then label = T("zoneRankPending", label) end
+    if item.tracked then label = T("zoneRankTracked", label) end
+    if plain then return label end
+    local color = item.tracked and colors.accent or (item.state == "pending" and colors.muted or colors.text)
+    return Hex(color) .. label .. "|r"
+end
+
+local function ZoneRanksText(list, plain)
+    local parts = {}
+    for _, item in ipairs(list) do parts[#parts + 1] = ZoneRankText(item, plain) end
+    return table.concat(parts, T("listSeparator"))
+end
+Addon.ZoneRanksText = ZoneRanksText
+
+local function ZoneTitle(group)
+    local text = T("zoneHeader", group.zone, #group.beasts, group.unlearned)
+    if group.pending > 0 then text = text .. T("zonePending", group.pending) end
+    if group.tracked > 0 then text = text .. T("zoneTrackedCount", group.tracked) end
+    if group.here then text = text .. " · " .. T("beastHere") end
+    return text
+end
+Addon.ZoneTitle = ZoneTitle
+
+local function ZoneBeastCells(entry)
+    local cells = BeastCells(entry)
+    return { name = cells.name, family = cells.family, level = cells.level, coords = cells.coords, class = cells.class,
+        teaches = ZoneRanksText(entry.ranks) }
+end
+
+local function ZoneLayout(beasts, available, markable)
+    local theme = Theme()
+    local widths = {}
+    for _, key in ipairs(ZONE_COLUMNS) do
+        widths[key] = key == "action" and 0 or Measure(theme.Font.assist, T(ZONE_TITLES[key]))
+    end
+    for _, entry in ipairs(beasts) do
+        for key, text in pairs(ZoneBeastCells(entry)) do widths[key] = math.max(widths[key], Measure(theme.Font.body, text)) end
+    end
+    if markable then widths.action = math.max(MarkWidth(), Measure(theme.Font.assist, T("colBeastAction"))) end
+    local total = 0
+    for _, key in ipairs(ZONE_COLUMNS) do
+        if widths[key] > 0 then widths[key] = widths[key] + Pad() end
+        total = total + widths[key]
+    end
+    -- Too narrow: shorten the rank list and the name first (full text in the row tooltip).
+    local over = total - available
+    for _, key in ipairs({ "teaches", "name" }) do
+        if over > 0 then
+            local floor = theme.Font.body * 6 + Pad()
+            local cut = math.min(over, math.max(0, widths[key] - floor))
+            widths[key], over = widths[key] - cut, over - cut
+        end
+    end
+    local columns, x = {}, 0
+    for _, key in ipairs(ZONE_COLUMNS) do
+        columns[key] = { x = x, w = widths[key] }
+        x = x + widths[key]
+    end
+    columns.total = x
+    return columns
+end
+
+local function ZoneGroupTooltip(row)
+    local theme, group = Theme(), row.group
+    if not group then return false end
+    local lines = {}
+    for _, item in ipairs(group.ranks) do
+        lines[#lines + 1] = { text = T("zoneRankBeasts", ZoneRankText(item, true), item.beasts),
+            color = item.tracked and theme.Colors.accent or (item.state == "pending" and theme.Colors.muted or theme.Colors.text) }
+    end
+    lines[#lines + 1] = { kind = "spacer" }
+    lines[#lines + 1] = { text = T("zonesHintDedup"), color = theme.Colors.muted }
+    if group.pending > 0 then lines[#lines + 1] = { text = T("zonesHintPending"), color = theme.Colors.muted } end
+    return theme:ShowTooltip(row, group.zone, lines)
+end
+
+local function ZoneBeastTooltip(row)
+    local theme, entry = Theme(), row.entry
+    if not entry then return false end
+    local cells = BeastCells(entry)
+    local coords = entry.beast.coords or {}
+    local lines = {
+        { kind = "pair", label = T("colBeastFamily"), value = cells.family },
+        { kind = "pair", label = T("colBeastLevel"), value = cells.level },
+        { kind = "pair", label = T("colBeastZone"), value = cells.zone },
+        { kind = "pair", label = T("colBeastCoords"), value = T("beastCoordCount", math.floor(#coords / 2)) },
+    }
+    if cells.class ~= "" then lines[#lines + 1] = { kind = "pair", label = T("colBeastClass"), value = cells.class } end
+    lines[#lines + 1] = { kind = "spacer" }
+    lines[#lines + 1] = { kind = "section", text = T("zoneBeastTeaches") }
+    local listed = {}
+    for _, item in ipairs(entry.ranks) do
+        listed[item.id] = true
+        lines[#lines + 1] = { text = ZoneRankText(item, true),
+            color = item.tracked and theme.Colors.accent or (item.state == "pending" and theme.Colors.muted or theme.Colors.text) }
+    end
+    local others = {}
+    for _, id in ipairs(Addon.TeachesOf(entry.id) or {}) do
+        if not listed[id] then others[#others + 1] = Addon.RankLabel(id) end
+    end
+    if #others > 0 then
+        lines[#lines + 1] = { kind = "section", text = T("zoneBeastOther") }
+        for _, label in ipairs(others) do lines[#lines + 1] = { text = label, color = theme.Colors.muted } end
+    end
+    return theme:ShowTooltip(row, entry.name, lines)
+end
+
+local function NewZoneRow(page, kind)
+    local theme = Theme()
+    if kind == "zone" then
+        local row = CreateFrame("Button", nil, page.content)
+        row.kind = kind
+        Background(row, theme.Colors.toolbar, 0.7)
+        BindRowHover(row)
+        row.ShowRowTooltip = ZoneGroupTooltip
+        row.title = theme:CreateText(row, theme.Font.body, theme.Colors.text, "LEFT")
+        row.title:SetPoint("TOPLEFT", theme.Table.cellPadding, -4); row.title:SetPoint("TOPRIGHT", -theme.Table.cellPadding, -4)
+        row.title:SetHeight(ROW.zone - 6)
+        row.ranks = theme:CreateText(row, theme.Font.assist, theme.Colors.text, "LEFT")
+        row.ranks:SetPoint("TOPLEFT", theme.Table.cellPadding + INDENT, -(ROW.zone - 2))
+        row.ranks:SetPoint("TOPRIGHT", -theme.Table.cellPadding, -(ROW.zone - 2))
+        row.ranks:SetHeight(ROW.zoneLine)
+        row.ranks:SetWordWrap(false)
+        row:SetScript("OnClick", function(control)
+            local key = control.group and control.group.key
+            if key == nil then return end
+            Addon.expandedZones[key] = not Addon.expandedZones[key] or nil
+            Notify()
+        end)
+        return row
+    end
+    local row = CreateFrame("Frame", nil, page.content)
+    row.kind = kind
+    PanelChrome(row)
+    row.cells = {}
+    if kind == "zonebeasthead" then
+        Background(row, theme.Colors.toolbar)
+        for _, key in ipairs(ZONE_COLUMNS) do
+            row.cells[key] = theme:CreateText(row, theme.Font.assist, theme.Colors.muted, "LEFT")
+            row.cells[key]:SetText(T(ZONE_TITLES[key]))
+        end
+        return row
+    end
+    Background(row, theme.Colors.row)
+    BindRowHover(row)
+    row.ShowRowTooltip = ZoneBeastTooltip
+    for _, key in ipairs(ZONE_COLUMNS) do
+        if key ~= "action" then row.cells[key] = theme:CreateText(row, theme.Font.body, theme.Colors.text, "LEFT") end
+    end
+    row.cells.teaches:SetWordWrap(false)
+    row.mark = theme:CreateButton(row, MarkWidth(), T("mapMark"), "secondary")
+    row.mark:SetHeight(ROW.beast - 4)
+    row.mark:SetScript("OnClick", function(control)
+        Addon.Maps.Mark(control.entry, control.rankID)
+        Notify()
+    end)
+    row.mark:HookScript("OnEnter", MarkTooltip)
+    row.mark:HookScript("OnLeave", HideTooltip)
+    KeepRowHover(row, row.mark)
+    row.bottom = theme:CreatePixelRule(row, "horizontal", { color = theme.Colors.lineSoft })
+    row.bottom:SetPoint("BOTTOMLEFT"); row.bottom:SetPoint("BOTTOMRIGHT")
+    return row
+end
+
 local function NewRow(page, kind)
+    if kind:sub(1, 4) == "zone" then return NewZoneRow(page, kind) end
     local theme = Theme()
     local row = CreateFrame("Frame", nil, page.content)
     row.kind = kind
@@ -648,6 +857,70 @@ local function Entries(ids)
     return entries, y, expanded
 end
 
+local function ZoneGroupHeight() return ROW.zone + ROW.zoneLine + 4 end
+
+local function ZoneEntries(groups)
+    local entries, y, expanded = {}, 0, {}
+    for _, group in ipairs(groups) do
+        entries[#entries + 1] = { kind = "zone", group = group, y = y, h = ZoneGroupHeight() }
+        y = y + ZoneGroupHeight()
+        if Addon.expandedZones[group.key] then
+            entries[#entries + 1] = { kind = "zonebeasthead", group = group, y = y, h = ROW.beasthead }
+            y = y + ROW.beasthead
+            for index, beast in ipairs(group.beasts) do
+                expanded[#expanded + 1] = beast
+                entries[#entries + 1] = { kind = "zonebeast", group = group, beast = beast, index = index, y = y, h = ROW.beast }
+                y = y + ROW.beast
+            end
+            y = y + ROW.gap
+        end
+    end
+    return entries, y, expanded
+end
+
+local function FillZone(row, group)
+    local theme = Theme()
+    row.group = group
+    row.title:SetText(ZoneTitle(group) .. (Addon.expandedZones[group.key] and "  -" or "  +"))
+    ApplyColor(row.title, group.here and theme.Colors.accent or theme.Colors.text)
+    row.ranks:SetText(ZoneRanksText(group.ranks))
+end
+
+local function FillZoneHead(page, row)
+    local columns = page.zoneColumns
+    for _, key in ipairs(ZONE_COLUMNS) do
+        local cell = row.cells[key]
+        Place(cell, row, { x = PanelInset() + columns[key].x, w = columns[key].w }, ROW.beasthead)
+        cell:SetShown(columns[key].w > 0)
+    end
+end
+
+local function FillZoneBeast(page, row, entry, index)
+    local theme, columns = Theme(), page.zoneColumns
+    Background(row, theme:GetDataRowColor(index))
+    row.entry = entry
+    local cells = ZoneBeastCells(entry)
+    for key, text in pairs(row.cells) do
+        Place(text, row, { x = PanelInset() + columns[key].x, w = columns[key].w }, ROW.beast)
+        text:SetText(cells[key])
+    end
+    ApplyColor(row.cells.name, entry.here and theme.Colors.accent or theme.Colors.text)
+    ApplyColor(row.cells.family, theme.Colors.muted)
+    ApplyColor(row.cells.level, theme.Colors.text)
+    ApplyColor(row.cells.coords, theme.Colors.muted)
+    ApplyColor(row.cells.class, theme.Colors.warning)
+    ApplyColor(row.cells.teaches, theme.Colors.text)
+    local canMark = Addon.Maps.CanMark(entry)
+    -- HandyNotes shows every beast of one rank: the first (tracked first) rank this beast teaches here.
+    row.mark.entry, row.mark.rankID = entry, entry.ranks[1] and entry.ranks[1].id
+    row.mark:ClearAllPoints()
+    if canMark then
+        row.mark:SetPoint("LEFT", row, "LEFT", PanelInset() + columns.action.x + theme.Table.cellPadding, 0)
+        row.mark:SetWidth(MarkWidth())
+    end
+    row.mark:SetShown(canMark)
+end
+
 local function RenderVisible(page)
     if not page.entries then return end
     for _, pool in pairs(page.pools) do pool.used = 0 end
@@ -661,7 +934,7 @@ local function RenderVisible(page)
         if entry.y + entry.h >= top and entry.y <= bottom then
             local row = Acquire(page, entry.kind)
             row:ClearAllPoints()
-            if entry.kind == "rank" or entry.kind == "group" then
+            if entry.kind == "rank" or entry.kind == "group" or entry.kind == "zone" then
                 row:SetPoint("TOPLEFT", page.content, "TOPLEFT", 0, -entry.y)
                 row:SetSize(width, entry.h)
             else
@@ -682,6 +955,12 @@ local function RenderVisible(page)
                 FillBeast(page, row, entry, entry.index)
             elseif entry.kind == "beasthead" then
                 FillBeastHead(page, row)
+            elseif entry.kind == "zone" then
+                FillZone(row, entry.group)
+            elseif entry.kind == "zonebeasthead" then
+                FillZoneHead(page, row)
+            elseif entry.kind == "zonebeast" then
+                FillZoneBeast(page, row, entry.beast, entry.index)
             else
                 FillSort(row)
             end
@@ -798,7 +1077,8 @@ local function EnsureMain(instance)
     local inset = theme.Geometry.mainInset
     local page = Container(instance)
     instance.mainFrame = page
-    page.pools = { group = { used = 0 }, rank = { used = 0 }, beast = { used = 0 }, beasthead = { used = 0 }, sort = { used = 0 } }
+    page.pools = { group = { used = 0 }, rank = { used = 0 }, beast = { used = 0 }, beasthead = { used = 0 }, sort = { used = 0 },
+        zone = { used = 0 }, zonebeasthead = { used = 0 }, zonebeast = { used = 0 } }
     CreateToolbar(page)
     CreateHeader(page)
     page.scroll:HookScript("OnVerticalScroll", function() RenderVisible(page) end)
@@ -808,12 +1088,55 @@ local function EnsureMain(instance)
     page.empty.text:SetHeight(theme.Size.standard)
     page.empty.clear = theme:CreateButton(page.empty, Measure(theme.Font.body, T("clearFilters")) + 24, T("clearFilters"), "primary")
     page.empty.clear:SetPoint("TOPLEFT", 0, -(theme.Size.standard + theme.Space.xs))
-    page.empty.clear:SetScript("OnClick", function() Addon.ClearFilters(); page.search:SetValue(""); Notify() end)
+    page.empty.clear:SetScript("OnClick", function() ClearActiveFilters(); page.search:SetValue(""); Notify() end)
     page.inset = inset
     return page
 end
 
 local function CreatePage() end
+
+local function ShowEmpty(page, anchor, text, clearable)
+    local theme = Theme()
+    page.empty:ClearAllPoints()
+    page.empty:SetPoint("TOPLEFT", anchor, "TOPLEFT", 0, -theme.Space.sm)
+    page.empty:SetPoint("RIGHT", page, "RIGHT", -page.inset, 0)
+    page.empty:SetHeight(theme.Size.standard * 2 + theme.Space.xs)
+    page.empty.text:SetText(text)
+    page.empty.clear:SetShown(clearable)
+    page.empty:Show()
+end
+
+-- Zone view body: groups of zones, no column header; expanded zones list their beasts.
+local function RefreshZones(page, context, groups, reason, top)
+    local theme = Theme()
+    local inset = page.inset
+    page.header:Hide()
+    page.visibleRanks, page.emptyReason = nil, reason
+    local entries, height, expanded = ZoneEntries(groups)
+    local tableWidth = Addon.core.AccountView:GetScrollSurfaceWidth(context, page, height, page.fixedHeight) - inset * 2
+    page.entries, page.columns = entries, nil
+    page.tableWidth = math.max(1, tableWidth)
+    local markable = false
+    for _, entry in ipairs(expanded) do markable = markable or Addon.Maps.CanMark(entry) end
+    local inner = PanelInset()
+    page.zoneColumns = ZoneLayout(expanded, page.tableWidth - INDENT - inner * 2, markable)
+    page.panelWidth = math.min(page.tableWidth, INDENT + inner * 2 + page.zoneColumns.total)
+
+    page.scroll:ClearAllPoints()
+    page.scroll:SetPoint("TOPLEFT", page, "TOPLEFT", inset, -top)
+    page.scroll:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -inset, inset)
+    page.content:SetSize(page.tableWidth, math.max(1, height))
+    page.scroll:SetContentHeight(height)
+    page.scroll:Show()
+    if reason then
+        local filters = Addon.Filters()
+        local text = reason == "emptySearch" and T("zonesEmptySearch", filters.search) or T(reason)
+        ShowEmpty(page, page.scroll, text, reason ~= "zonesAllLearned")
+    else
+        page.empty:Hide()
+    end
+    RenderVisible(page)
+end
 
 local function RefreshMain(page, context)
     local theme = Theme()
@@ -833,15 +1156,48 @@ local function RefreshMain(page, context)
     if not page.search:HasFocus() then page.search:SetValue(filters.search) end
     for key, dropdown in pairs(page.filterMenus) do dropdown:SetValue(filters[key]) end
     page.trackedOnly:SetChecked(filters.tracked)
-    page.clear:SetEnabled(Addon.FiltersActive())
-    page.clear:SetState(Addon.FiltersActive() and "default" or "disabled")
+    local zones = Addon.PageView() == "zones"
+    page.view = zones and "zones" or "skills"
+    for key, button in pairs(page.viewButtons) do button:SetState(key == page.view and "selected" or "default") end
+    -- Table-only filters are hidden in the zone view; the scope line explains why.
+    for _, dropdown in pairs(page.filterMenus) do dropdown.notInView = zones; dropdown:SetShown(not zones) end
+    page.pinZone.notInView = not zones
+    page.pinZone:SetShown(zones)
+    page.pinZone:SetChecked(Addon.PinCurrentZone())
+    local active = zones and Addon.ZoneFiltersActive() or (not zones and Addon.FiltersActive())
+    page.clear:SetEnabled(active)
+    page.clear:SetState(active and "default" or "disabled")
     local known = record and record.known
-    page.summary:SetText(record and (known.complete and T("knownSummary", date("%m-%d %H:%M", known.at)) or T("knownMissing")) or "")
+    local zoneGroups, zoneReason, zoneSummary
+    if zones then zoneGroups, zoneReason, zoneSummary = Addon.ZoneGroups(record) end
+    page.zoneGroups, page.zoneSummary = zoneGroups, zoneSummary
+    local summary = record and (known.complete and T("knownSummary", date("%m-%d %H:%M", known.at)) or T("knownMissing")) or ""
+    if zoneSummary then
+        local counts = T("zonesSummary", zoneSummary.unlearned, zoneSummary.zones)
+        if zoneSummary.pending > 0 then counts = counts .. T("zonePending", zoneSummary.pending) end
+        summary = counts .. " · " .. summary
+    end
+    page.summary:SetText(summary)
 
     local available = math.max(1, (context.surfaceAvailableWidth or page:GetWidth()) - inset * 2)
     local toolbarHeight = FlowToolbar(page, available)
     local top = inset + toolbarHeight + theme.Space.xs
-    page.fixedHeight = top + theme.Size.double
+    page.zoneNote:ClearAllPoints()
+    if zones and record then
+        page.zoneNote:SetPoint("TOPLEFT", page, "TOPLEFT", inset, -top)
+        -- The scope note wraps instead of clipping when the window is narrow.
+        local lines = math.max(1, math.ceil(Measure(theme.Font.assist, T("zonesScope")) / available))
+        local noteHeight = lines * (theme.Font.assist + 6)
+        page.zoneNote:SetWordWrap(lines > 1)
+        page.zoneNote:SetSize(available, noteHeight)
+        page.zoneNote:SetText(T("zonesScope"))
+        page.zoneNote:Show()
+        top = top + noteHeight + theme.Space.xxs
+    else
+        page.zoneNote:Hide()
+    end
+    page.fixedHeight = top + (zones and 0 or theme.Size.double)
+    if zones and record then return RefreshZones(page, context, zoneGroups, zoneReason, top) end
 
     if not record then
         page.header:Hide(); page.scroll:Hide()

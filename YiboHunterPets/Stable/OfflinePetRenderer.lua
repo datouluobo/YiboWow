@@ -242,6 +242,129 @@ function ns.CreateOfflinePetRenderer(core, text)
                 .. "\n\n" .. text("STABLE_DETAIL_CAPTURE", captured) .. "\n\n" .. sourceMap(pet))
         else parent.detail.unknown:Hide(); parent.detail.info:SetText("") end
     end
+    -- "All hunters" account table (DEV-018): one row per pet across every
+    -- eligible hunter, same search/family filters, duplicate appearance mark.
+    local Account = ns.OfflinePetAccount
+    local ALL = "__all__"
+    renderer.ALL = ALL
+    local accountColumns = { { key = "hunter", weight = 0.18 }, { key = "position", weight = 0.11 },
+        { key = "name", weight = 0.2 }, { key = "family", weight = 0.13 }, { key = "level", weight = 0.08 },
+        { key = "captured", weight = 0.18 }, { key = "duplicate", weight = 0.12 } }
+    local accountHeaders = { hunter = "ACCOUNT_COL_HUNTER", position = "ACCOUNT_COL_POSITION", name = "ACCOUNT_COL_NAME",
+        family = "ACCOUNT_COL_FAMILY", level = "ACCOUNT_COL_LEVEL", captured = "ACCOUNT_COL_CAPTURED",
+        duplicate = "ACCOUNT_COL_DUPLICATE" }
+    local function accountCell(entry, key)
+        local pet = entry.pet
+        if key == "hunter" then return entry.characterName or "?" end
+        if key == "position" then return Account.Position(entry, text) end
+        if key == "name" then return petName(pet) end
+        if key == "family" then return petFamily(pet) end
+        if key == "level" then
+            return type(pet.level) == "number" and pet.level > 0 and tostring(pet.level) or "?"
+        end
+        if key == "captured" then
+            local when = type(entry.capturedAt) == "number" and date("%Y-%m-%d %H:%M", entry.capturedAt) or "?"
+            return entry.complete and when or text("ACCOUNT_CAPTURED_UNVERIFIED", when)
+        end
+        if key == "duplicate" then
+            return Account.IsDuplicate(entry) and text("ACCOUNT_DUPLICATE", tostring(entry.sameAppearance)) or ""
+        end
+    end
+    function renderer.AccountCell(entry, key) return accountCell(entry, key) end
+    local function renderAccount(parent, context, rows)
+        local width = math.max(240, (parent.scroll:GetWidth() or 0) - 16)
+        parent.content:SetWidth(width)
+        local all = Account.Build(rows)
+        local families, seen = Account.Families(all, text)
+        if familyFilter ~= "" and not seen[familyFilter] then familyFilter = "" end
+        local options = { { value = "", label = text("STABLE_ALL_FAMILIES") } }
+        for _, family in ipairs(families) do options[#options + 1] = { value = family, label = family } end
+        parent.familySelect:SetOptions(options); parent.familySelect:SetValue(familyFilter)
+        local entries = Account.Filter(all, searchQuery, familyFilter, text)
+        local duplicates = 0
+        for _, entry in ipairs(all) do if Account.IsDuplicate(entry) then duplicates = duplicates + 1 end end
+        parent.accountEntries = entries
+        local headers = { { y = 0, value = text("ACCOUNT_SUMMARY", tostring(#rows), tostring(#all), tostring(duplicates)) } }
+        local rowHeight, top = 22, 28 + 22
+        if #all == 0 then headers[2] = { y = 28, value = text("OFFLINE_NO_DATA") }
+        elseif #entries == 0 then headers[2] = { y = 28 + 22, value = text("STABLE_NO_MATCH") } end
+        for index, header in ipairs(headers) do
+            local label = parent.headers[index]
+            if not label then label = theme:CreateText(parent.content, theme.Font.body, theme.Colors.text, "LEFT"); parent.headers[index] = label end
+            label:ClearAllPoints(); label:SetPoint("TOPLEFT", 4, -header.y); label:SetWidth(width - 8); label:SetText(header.value); label:Show()
+        end
+        for index = #headers + 1, #parent.headers do parent.headers[index]:Hide() end
+        for _, card in ipairs(parent.cards) do card:Hide() end
+        parent.accountHead = parent.accountHead or {}
+        local x = 4
+        for index, column in ipairs(accountColumns) do
+            local label = parent.accountHead[index]
+            if not label then label = theme:CreateText(parent.content, theme.Font.assist, theme.Colors.muted, "LEFT"); parent.accountHead[index] = label end
+            local columnWidth = math.floor((width - 8) * column.weight)
+            label:ClearAllPoints(); label:SetPoint("TOPLEFT", x, -28); label:SetWidth(columnWidth - 4)
+            label:SetText(#all > 0 and text(accountHeaders[column.key]) or ""); label:Show()
+            x = x + columnWidth
+        end
+        local height = top + #entries * rowHeight
+        parent.content:SetHeight(math.max(1, height)); parent.scroll:SetContentHeight(height)
+        local selected
+        for _, entry in ipairs(entries) do if entry.key == selectedPet then selected = entry; break end end
+        selected = selected or entries[1]; selectedPet = selected and selected.key or nil
+        parent.accountRows = parent.accountRows or {}
+        parent.renderVisible = function()
+            local offset, viewport = parent.scroll:GetVerticalScroll() or 0, parent.scroll:GetHeight() or 0
+            if viewport < 1 then viewport = 600 end
+            local used = 0
+            for index, entry in ipairs(entries) do
+                local y = top + (index - 1) * rowHeight
+                if y + rowHeight >= offset - rowHeight and y <= offset + viewport + rowHeight then
+                    used = used + 1
+                    local row = parent.accountRows[used]
+                    if not row then
+                        row = theme:CreateButton(parent.content, 100, "", "secondary")
+                        row.label:Hide(); row.cells = {}
+                        row:SetScript("OnClick", function(self)
+                            if self.entry then selectedPet = self.entry.key; refresh() end
+                        end)
+                        parent.accountRows[used] = row
+                    end
+                    row.entry = entry
+                    row:ClearAllPoints(); row:SetPoint("TOPLEFT", 0, -y); row:SetSize(width, rowHeight - 2)
+                    row:SetState(entry.key == selectedPet and "selected" or "default")
+                    local cx = 4
+                    for c, column in ipairs(accountColumns) do
+                        local cell = row.cells[c]
+                        if not cell then cell = theme:CreateText(row, theme.Font.assist, theme.Colors.text, "LEFT"); row.cells[c] = cell end
+                        local columnWidth = math.floor((width - 8) * column.weight)
+                        cell:ClearAllPoints(); cell:SetPoint("LEFT", row, "LEFT", cx, 0); cell:SetWidth(columnWidth - 4)
+                        cell:SetText(accountCell(entry, column.key))
+                        if column.key == "hunter" then cell:SetTextColor(theme:GetCharacterNameColor(entry.class)) end
+                        cell:Show()
+                        cx = cx + columnWidth
+                    end
+                    row:Show()
+                end
+            end
+            for index = used + 1, #parent.accountRows do parent.accountRows[index]:Hide() end
+        end
+        parent.renderVisible()
+        setModel(parent.detail.model, parent.detail.unknown, selected and selected.pet, parent.detail.icon)
+        if selected then
+            local pet = selected.pet
+            local level = type(pet.level) == "number" and pet.level > 0 and text("OFFLINE_PET_LEVEL", tostring(pet.level)) or text("OFFLINE_PET_LEVEL_UNKNOWN")
+            local info = text("STABLE_DETAIL_NAME", petName(pet)) .. "\n\n" .. text("ACCOUNT_DETAIL_HUNTER", tostring(selected.characterName))
+                .. "\n\n" .. text("STABLE_DETAIL_FAMILY", petFamily(pet)) .. "\n\n" .. level .. "\n\n"
+                .. text("STABLE_DETAIL_LOCATION", Account.Position(selected, text), text("STABLE_SLOT", tostring(pet.slotID)))
+                .. "\n\n" .. text("STABLE_DETAIL_CAPTURE", accountCell(selected, "captured"))
+            if Account.IsDuplicate(selected) then info = info .. "\n\n" .. text("ACCOUNT_DUPLICATE_DETAIL", tostring(selected.sameAppearance)) end
+            parent.detail.info:SetText(info .. "\n\n" .. sourceMap(pet))
+        else parent.detail.unknown:Hide(); parent.detail.info:SetText("") end
+    end
+    local function hideAccount(parent)
+        for _, row in ipairs(parent.accountRows or {}) do row:Hide() end
+        for _, label in ipairs(parent.accountHead or {}) do label:Hide() end
+        parent.accountEntries = nil
+    end
     local function createSurface(parent, context)
         if not (context and context.preview) then
             parent.characterSelect = theme:CreateDropdown(parent, 220, {}, "character")
@@ -270,19 +393,28 @@ function ns.CreateOfflinePetRenderer(core, text)
         local selected
         if not context.preview and parent.characterSelect then
             local options = {}
+            if #rows > 0 then options[1] = { value = ALL, label = text("ACCOUNT_ALL_HUNTERS") } end
             for _, row in ipairs(rows) do
                 options[#options + 1] = { value = row.id, label = row.name, class = row.class }
                 if row.id == selectedID then selected = row end
             end
-            selected = selected or rows[1]
-            selectedID = selected and selected.id or nil
+            local all = selectedID == ALL and #rows > 0
+            selected = selected or (not all and rows[1]) or nil
+            selectedID = all and ALL or (selected and selected.id or nil)
             parent.characterSelect:SetOptions(options)
-            if selected then
-                parent.characterSelect:SetValue(selected.id)
+            if #rows > 0 then
+                parent.characterSelect:SetValue(selectedID)
                 parent.characterSelect:Show()
             else
                 parent.characterSelect:Hide()
             end
+            if all and showPets ~= false and not invalidStore then
+                parent.accountMode = true
+                renderAccount(parent, context, rows)
+                return
+            end
+            parent.accountMode = false
+            hideAccount(parent)
         end
         if not context.preview then
             renderMain(parent, context, showPets ~= false and selected or nil, invalidStore)
