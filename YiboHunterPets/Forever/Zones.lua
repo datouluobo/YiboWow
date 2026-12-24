@@ -94,10 +94,10 @@ end
 --   item    = { id, rank, state = "unlearned" | "pending", tracked, beasts = n in this zone }
 --   beast   = { id, beast, name, zone, here, ranks = { item }, tracked }  (Maps.Mark entry shape)
 --   summary = { unlearned, pending, tracked, zones }  distinct ranks across every zone
-function Addon.ZoneGroups(record)
+function Addon.ZoneGroups(record, ignoreFilters)
     if not record then return {}, "noHunters", nil end
     local filters = Addon.Filters()
-    local query = filters.search:lower():gsub("^%s+", ""):gsub("%s+$", "")
+    local query = (ignoreFilters and "" or filters.search):lower():gsub("^%s+", ""):gsub("%s+$", "")
     local candidates = {}
     for _, id in Addon.EachRank() do
         local rank = Addon.Rank(id)
@@ -107,7 +107,7 @@ function Addon.ZoneGroups(record)
         end
     end
     if #candidates == 0 then return {}, "zonesAllLearned", nil end
-    if filters.tracked then
+    if filters.tracked and not ignoreFilters then
         local kept = {}
         for _, item in ipairs(candidates) do if item.tracked then kept[#kept + 1] = item end end
         if #kept == 0 then return {}, next(record.tracked) and "zonesTrackedNone" or "emptyTracked", nil end

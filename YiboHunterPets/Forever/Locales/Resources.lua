@@ -33,6 +33,9 @@ local zh = {
     -- By-zone view
     viewSkills = "技能总表", viewZones = "按区域",
     zonesPinCurrent = "当前区域置顶",
+    zonesCurrent = "当前区域",
+    zonesAll = "全部区域",
+    zonesNoMatch = "所选区域没有符合条件的野外技能。",
     zonesScope = "只列猎人未学的野外技能等级（待确认的单独标出）；搜索与「只看追踪」生效，来源固定为野外，猎人和宠物过滤不适用。",
     zonesSummary = "共 %d 个可学等级 · %d 个区域",
     zoneHeader = "%s · %d 只野兽 · 可学 %d 个等级",
@@ -168,6 +171,9 @@ local en = {
 
     viewSkills = "All skills", viewZones = "By zone",
     zonesPinCurrent = "Your zone first",
+    zonesCurrent = "Current zone",
+    zonesAll = "All zones",
+    zonesNoMatch = "No matching wild skills in the selected zone.",
     zonesScope = "Only wild ranks the hunter has not learned (unconfirmed ones are marked); search and \"Tracked only\" apply, the source is wild, the hunter and pet filters do not apply.",
     zonesSummary = "%d ranks to learn · %d zones",
     zoneHeader = "%s · %d beasts · %d ranks to learn",

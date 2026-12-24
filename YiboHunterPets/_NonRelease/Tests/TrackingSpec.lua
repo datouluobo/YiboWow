@@ -968,8 +968,24 @@ do
     assert(zmain.viewButtons.zones.state == "selected" and zmain.viewButtons.skills.state == "default")
     assert(not zmain.header:IsShown(), "no skill-table header in the zone view")
     for key, dropdown in pairs(zmain.filterMenus) do assert(not dropdown:IsShown(), "table filter hidden: " .. key) end
-    assert(zmain.search:IsShown() and zmain.trackedOnly:IsShown() and zmain.pinZone:IsShown() and zmain.pinZone:GetChecked())
-    assert(FindText(zenv, za.Text("zonesScope")), "scope note explains the applicable filters")
+    assert(zmain.zoneSelect:IsShown() and zmain.search:IsShown() and zmain.trackedOnly:IsShown())
+    assert(not zmain.pinZone:IsShown() and #zmain.zoneGroups == 1 and zmain.zoneGroups[1].here, "current zone only by default")
+    zmain.zoneSelect.onValueChanged("all"); z.flush()
+    assert(#zmain.zoneGroups > 1 and zmain.pinZone:IsShown() and zmain.pinZone:GetChecked())
+    local otherZone = zmain.zoneGroups[2].key
+    zmain.zoneSelect.onValueChanged(otherZone); z.flush()
+    assert(#zmain.zoneGroups == 1 and zmain.zoneGroups[1].key == otherZone, "only the selected map is displayed")
+    assert(not zmain.empty:IsShown() and zmain.emptyReason == nil, "matching map hides the empty state")
+    local hunterPoint = zmain.characterSelect.points[1]
+    local tabsPoint = zmain.viewButtons.skills.points[1]
+    assert(hunterPoint[1] == "TOPLEFT" and hunterPoint[4] > tabsPoint[4] and hunterPoint[5] == tabsPoint[5],
+        "hunter sits beside the view tabs")
+    zmain.search:InputText("zzzz"); z.flush()
+    assert(zmain.zoneSelection == otherZone and #zmain.zoneGroups == 0, "search preserves zone selection")
+    zmain.search:InputText(""); z.flush()
+    assert(#zmain.zoneGroups == 1 and zmain.zoneGroups[1].key == otherZone)
+    assert(not zmain.empty:IsShown(), "clearing the search removes the empty state")
+    zmain.zoneSelect.onValueChanged("all"); z.flush()
     assert(zmain.summary.text:find(za.Text("zonesSummary", #wild - 2, #zmain.zoneGroups), 1, true), tostring(zmain.summary.text))
     local zoneRows = {}
     for _, row in ipairs(zmain.pools.zone) do if row:IsShown() then zoneRows[#zoneRows + 1] = row end end

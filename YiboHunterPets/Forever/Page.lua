@@ -241,12 +241,20 @@ local function CreateToolbar(page)
             if Addon.SetPageView(key) then Notify() end
         end)
         page.viewButtons[key] = button
-        page.tools[#page.tools + 1] = button
     end
     page.characterSelect = theme:CreateDropdown(page, 180, {}, "character")
     page.characterSelect:SetMenuPageSize(12)
     page.characterSelect:SetOnValueChanged(function(value) view.characterID = value; Notify() end)
+    page.zoneSelection = "current"
     page.tools[#page.tools + 1] = page.characterSelect
+    page.zoneSelect = theme:CreateDropdown(page, 160, {})
+    page.zoneSelect:SetMenuPageSize(12)
+    page.zoneSelect:SetOnValueChanged(function(value)
+        page.zoneSelection = value
+        page.scroll:SetVerticalScroll(0)
+        Notify()
+    end)
+    page.tools[#page.tools + 1] = page.zoneSelect
     page.search = theme:CreateInput(page, { width = 210, placeholder = T("searchPlaceholder"), clearable = true,
         OnChanged = function(value, userInput)
             if userInput then Addon.Filters().search = value or ""; Notify() end
@@ -280,31 +288,42 @@ local function CreateToolbar(page)
     page.clear:SetScript("OnClick", function() ClearActiveFilters(); page.search:SetValue(""); Notify() end)
     page.tools[#page.tools + 1] = page.clear
     page.summary = theme:CreateText(page, theme.Font.assist, theme.Colors.muted, "LEFT")
-    page.zoneNote = theme:CreateText(page, theme.Font.assist, theme.Colors.muted, "LEFT")
-    page.zoneNote:Hide()
 end
 
--- Flow toolbar controls left to right, wrapping when the row is full.
+-- Keep the view tabs together and flow the context and filters beside them.
 local function FlowToolbar(page, width)
     local theme = Theme()
     local inset, gap, rowHeight = theme.Geometry.mainInset, theme.Space.xxs, theme.Size.standard
-    local x, y = 0, 0
+    local step = rowHeight + gap
+    local skills, zones = page.viewButtons.skills, page.viewButtons.zones
+    skills:ClearAllPoints()
+    skills:SetPoint("TOPLEFT", page, "TOPLEFT", inset, -inset)
+    zones:ClearAllPoints()
+    zones:SetPoint("LEFT", skills, "RIGHT", 0, 0)
+
+    local x, y = skills:GetWidth() + zones:GetWidth() + theme.Space.md, 0
     for _, control in ipairs(page.tools) do
         if not control.notInView then
             local w = control:GetWidth()
-            if x > 0 and x + w > width then x, y = 0, y + rowHeight + gap end
+            if x > 0 and x + w > width then x, y = 0, y + step end
             control:ClearAllPoints()
             control:SetPoint("TOPLEFT", page, "TOPLEFT", inset + x, -(inset + y))
-            -- The view switch reads as one segmented control.
-            x = x + w + (control == page.viewButtons.skills and 0 or gap)
+            x = x + w + gap
         end
     end
-    local summaryWidth = Measure(theme.Font.assist, page.summary:GetText() or "")
-    if x > 0 and x + summaryWidth > width then x, y = 0, y + rowHeight + gap end
-    page.summary:ClearAllPoints()
-    page.summary:SetPoint("TOPLEFT", page, "TOPLEFT", inset + x + theme.Space.xs, -(inset + y))
-    page.summary:SetSize(math.max(1, width - x - theme.Space.xs), rowHeight)
-    return y + rowHeight
+
+    local summary = page.summary
+    summary:ClearAllPoints()
+    local text = summary:GetText() or ""
+    if text == "" then summary:Hide(); return y + rowHeight end
+    y = y + step
+    local lines = math.max(1, math.ceil(Measure(theme.Font.assist, text) / width))
+    local height = math.max(rowHeight, lines * (theme.Font.assist + 6))
+    summary:SetPoint("TOPLEFT", page, "TOPLEFT", inset, -(inset + y))
+    summary:SetWordWrap(lines > 1)
+    summary:SetSize(width, height)
+    summary:Show()
+    return y + height
 end
 
 -- Header --------------------------------------------------------------------
@@ -1131,7 +1150,7 @@ local function RefreshZones(page, context, groups, reason, top)
     if reason then
         local filters = Addon.Filters()
         local text = reason == "emptySearch" and T("zonesEmptySearch", filters.search) or T(reason)
-        ShowEmpty(page, page.scroll, text, reason ~= "zonesAllLearned")
+        ShowEmpty(page, page.scroll, text, Addon.ZoneFiltersActive())
     else
         page.empty:Hide()
     end
@@ -1161,15 +1180,50 @@ local function RefreshMain(page, context)
     for key, button in pairs(page.viewButtons) do button:SetState(key == page.view and "selected" or "default") end
     -- Table-only filters are hidden in the zone view; the scope line explains why.
     for _, dropdown in pairs(page.filterMenus) do dropdown.notInView = zones; dropdown:SetShown(not zones) end
-    page.pinZone.notInView = not zones
-    page.pinZone:SetShown(zones)
+    page.zoneSelect.notInView = not zones
+    page.zoneSelect:SetShown(zones)
+    local showPin = zones and page.zoneSelection == "all"
+    page.pinZone.notInView = not showPin
+    page.pinZone:SetShown(showPin)
     page.pinZone:SetChecked(Addon.PinCurrentZone())
     local active = zones and Addon.ZoneFiltersActive() or (not zones and Addon.FiltersActive())
     page.clear:SetEnabled(active)
     page.clear:SetState(active and "default" or "disabled")
     local known = record and record.known
     local zoneGroups, zoneReason, zoneSummary
-    if zones then zoneGroups, zoneReason, zoneSummary = Addon.ZoneGroups(record) end
+    if zones then
+        zoneGroups, zoneReason, zoneSummary = Addon.ZoneGroups(record)
+        local options = {
+            { value = "current", label = T("zonesCurrent") },
+            { value = "all", label = T("zonesAll") },
+        }
+        local availableGroups = active and Addon.ZoneGroups(record, true) or zoneGroups
+        local namedZones = {}
+        for _, group in ipairs(availableGroups) do
+            namedZones[#namedZones + 1] = { value = group.key, label = group.zone }
+        end
+        table.sort(namedZones, function(a, b)
+            if a.label == b.label then return tostring(a.value) < tostring(b.value) end
+            return a.label < b.label
+        end)
+        for _, option in ipairs(namedZones) do options[#options + 1] = option end
+        page.zoneSelect:SetOptions(options)
+        page.zoneSelect:SetValue(page.zoneSelection)
+        FitDropdown(page.zoneSelect, options)
+
+        if page.zoneSelection ~= "all" then
+            local selected
+            for _, group in ipairs(zoneGroups) do
+                if group.key == page.zoneSelection or (page.zoneSelection == "current" and group.here) then
+                    selected = group
+                    break
+                end
+            end
+            zoneGroups = selected and { selected } or {}
+            zoneSummary = selected and { zones = 1, unlearned = selected.unlearned, pending = selected.pending } or nil
+            if not selected then zoneReason = zoneReason or "zonesNoMatch" end
+        end
+    end
     page.zoneGroups, page.zoneSummary = zoneGroups, zoneSummary
     local summary = record and (known.complete and T("knownSummary", date("%m-%d %H:%M", known.at)) or T("knownMissing")) or ""
     if zoneSummary then
@@ -1182,20 +1236,6 @@ local function RefreshMain(page, context)
     local available = math.max(1, (context.surfaceAvailableWidth or page:GetWidth()) - inset * 2)
     local toolbarHeight = FlowToolbar(page, available)
     local top = inset + toolbarHeight + theme.Space.xs
-    page.zoneNote:ClearAllPoints()
-    if zones and record then
-        page.zoneNote:SetPoint("TOPLEFT", page, "TOPLEFT", inset, -top)
-        -- The scope note wraps instead of clipping when the window is narrow.
-        local lines = math.max(1, math.ceil(Measure(theme.Font.assist, T("zonesScope")) / available))
-        local noteHeight = lines * (theme.Font.assist + 6)
-        page.zoneNote:SetWordWrap(lines > 1)
-        page.zoneNote:SetSize(available, noteHeight)
-        page.zoneNote:SetText(T("zonesScope"))
-        page.zoneNote:Show()
-        top = top + noteHeight + theme.Space.xxs
-    else
-        page.zoneNote:Hide()
-    end
     page.fixedHeight = top + (zones and 0 or theme.Size.double)
     if zones and record then return RefreshZones(page, context, zoneGroups, zoneReason, top) end
 
