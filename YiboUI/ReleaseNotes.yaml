@@ -1,6 +1,24 @@
 format: 1
 addon: YiboUI
 releases:
+  - date: 2026-12-24
+    versions:
+      Mists: 0.11.0
+      Forever: 0.11.0
+    added:
+      - zh: 完整预设新增单位卡片、目标与焦点读条、任务清单和底部信息栏。
+        en: Full presets add unit cards, target and focus casts, watched quests and a status strip.
+      - zh: 主动作条、小地图与聊天区使用新的布局，保留原按键和聊天链接。
+        en: New action, minimap and chat layouts keep existing bindings and chat links.
+  - date: 2026-12-24
+    versions:
+      Mists: 0.10.0
+      Forever: 0.10.0
+    added:
+      - zh: 独立向导可预览四套完整预设，逐个选择保留或停用冲突插件。
+        en: Preview four presets and choose which conflicting addons to keep or disable.
+      - zh: 聊天、动作条、小地图和多个统计窗口可跟随预设外观。
+        en: Theme chat, action bars, the minimap and multiple meter windows together.
   - date: 2026-12-23
     versions:
       Mists: 0.9.0

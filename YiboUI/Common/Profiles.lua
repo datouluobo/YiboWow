@@ -6,6 +6,10 @@ local roles={TANK=true,HEALER=true,DAMAGER=true}
 
 function ui.validStore(s)
     if s.schema==1 then return true end
+    if s.reviewed~=nil then
+        if type(s.reviewed)~="table" then return false end
+        for _,items in pairs(s.reviewed) do if type(items)~="table" then return false end end
+    end
     if s.schema~=2 or type(s.profiles)~="table" or type(s.rules)~="table" or not s.profiles[s.default] then return false end
     for _,p in ipairs(s.profiles) do
         if type(p)~="table" or (p.preset and not ui.presets[p.preset]) or (p.themePreset and not ui.presets[p.themePreset]) or (p.mode and p.mode~="focus" and p.mode~="mixed" and p.mode~="theme" and p.mode~="off") then return false end

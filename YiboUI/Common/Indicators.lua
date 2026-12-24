@@ -22,6 +22,16 @@ function ui.horizontal(parent,r,g,b)
     return bar
 end
 
+function ui.castClock(bar)
+    if bar.seconds then return end
+    bar.seconds=ui.hudLabel(bar,"RIGHT")
+    bar.seconds:SetPoint("RIGHT",bar,"RIGHT",-5,0)
+    bar.seconds:SetWidth(52)
+    bar.label:ClearAllPoints()
+    bar.label:SetPoint("LEFT",bar,"LEFT",5,0)
+    bar.label:SetPoint("RIGHT",bar.seconds,"LEFT",-3,0)
+end
+
 local function target(bar)
     if not UnitExists("target") then bar:Hide();return end
     bar.label:SetText((UnitName("target")))
@@ -43,7 +53,7 @@ end
 
 function ui.targetIndicator(enabled)
     stop(ui.targetBar)
-    if enabled and ui.db.targetBar and not (ui.edges and ui.edges.held.TARGET) then
+    if enabled and ui.db.targetBar and not (ui.db.edges and ui.db.edges.complete and select(2,ui.edgeSource("TARGET"))=="OTHER_OWNER") and not (ui.edges and ui.edges.held.TARGET) then
         local bar=ui.targetBar or ui.horizontal(UIParent,.18,.44,.52)
         ui.targetBar=bar
         ui.place(bar,"targetBar")
@@ -58,12 +68,13 @@ function ui.targetIndicator(enabled)
 end
 
 function ui.indicators(enabled)
-    ui.classPower(enabled and ui.db.classBar)
+    ui.classPower(enabled and ui.db.classBar and not ui.retained("RESOURCE"))
     ui.targetIndicator(enabled)
     stop(ui.castBar)
     if enabled and ui.db.castBar then
         local bar=ui.castBar or ui.horizontal(UIParent,.09,.49,.54)
         ui.castBar=bar
+        ui.castClock(bar)
         ui.place(bar,"castBar")
         bar:SetScript("OnEvent",casting)
         for _,suffix in ipairs({"START","STOP","DELAYED","INTERRUPTED","FAILED","CHANNEL_START","CHANNEL_UPDATE","CHANNEL_STOP"}) do

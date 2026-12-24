@@ -11,6 +11,25 @@ local function readable(v)
     return not (issecretvalue and issecretvalue(v)) and type(v)=="number"
 end
 
+function ui.shapePower(bar,key,width,height)
+    local shape=key=="classic" and "Diamond" or key and key~="focus" and "Pearl"
+    if shape and bar.CreateMaskTexture then
+        if not bar.shapeMask then
+            local mask=bar:CreateMaskTexture()
+            mask:SetAllPoints(bar)
+            bar.shapeMask=mask
+            bar:GetStatusBarTexture():AddMaskTexture(mask)
+            bar.base:AddMaskTexture(mask)
+        end
+        bar.shapeMask:SetTexture("Interface\\AddOns\\YiboUI\\Media\\"..shape..".tga","CLAMPTOBLACKADDITIVE","CLAMPTOBLACKADDITIVE")
+        local side=math.min(width,height*1.55)
+        bar:SetSize(side,side)
+    else
+        if bar.shapeMask then bar.shapeMask:SetTexture("Interface\\Buttons\\WHITE8X8") end
+        bar:SetSize(width,height)
+    end
+end
+
 local function segment(row,i,count,color)
     local bar=row.cells[i]
     if not bar then
@@ -20,12 +39,13 @@ local function segment(row,i,count,color)
         local bg=bar:CreateTexture(nil,"BACKGROUND")
         bg:SetAllPoints(bar)
         bg:SetColorTexture(.045,.095,.13,.94)
+        bar.base=bg
         row.cells[i]=bar
     end
     local step=(row.width+3)/count
     bar:ClearAllPoints()
     bar:SetPoint("CENTER",row,"CENTER",(i-(count+1)/2)*step,0)
-    bar:SetSize(step-3,10)
+    ui.shapePower(bar,count>1 and row.shapeKey or nil,step-3,10)
     bar:SetStatusBarColor(unpack(color))
     bar:Show()
     return bar
@@ -129,6 +149,7 @@ function ui.classPower(enabled)
         ui.classRow=row
     end
     row.class=class
+    row.shapeKey=ui.db.edges and ui.db.edges.complete and ui.db.preset or nil
     row.width=ui.place(row,"classBar")
     row:RegisterEvent("PLAYER_ENTERING_WORLD")
     if class=="DRUID" then row:RegisterEvent("UPDATE_SHAPESHIFT_FORM") end

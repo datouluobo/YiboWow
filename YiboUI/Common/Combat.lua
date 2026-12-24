@@ -24,12 +24,23 @@ function ui.combatPoint(key,preset,frame,edges)
     local anchor,x,y="TOP",0,config.top
     if key=="TARGET" or key=="FOCUS" then
         x=math.max(config.units,width/2+10)*(key=="TARGET" and -1 or 1)
+        if edges and edges.complete then
+            if key=="TARGET" then x=0
+            else
+                x=math.max(240,width/2+110)
+                y=y+94
+            end
+        end
         if key=="FOCUS" and not (edges and edges.TARGET and ui.edgeSource("TARGET")) then
             local bar=ui.position("targetBar",ui.layoutFor(preset),preset)
             if preset~="classic" then x=math.max(x,(bar.size+width)/2+12) end
         end
     elseif key=="BUFF" or key=="DEBUFF" then
         anchor,x,y="TOPRIGHT",-config.auras,config.auras
+        if edges and edges.complete and (preset=="focus" or preset=="immersive") then
+            local group=ui.edgeSource("RAID") or ui.edgeSource("PARTY")
+            if group then x=x-dimensions(group)-18 end
+        end
         local map=ui.edgeSource("MAP")
         if map and map:IsShown() then
             local side=edges and edges.MAP and ui.edgePoint("MAP",preset)

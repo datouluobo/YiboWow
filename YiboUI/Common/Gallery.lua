@@ -55,7 +55,7 @@ local function create(parent,full,arc)
         trim:SetPoint("TOPLEFT",frame,"TOPLEFT",0,0)
         trim:SetPoint("TOPRIGHT",frame,"TOPRIGHT",0,0)
         trim:SetHeight(2)
-        frame.trim=trim
+        frame.trim,frame.fill=trim,fill
         if full then text(frame,"DEMO_"..key,"CENTER",0,0) end
         view.edges[key]=frame
     end
@@ -76,6 +76,43 @@ local function create(parent,full,arc)
     return view
 end
 
+-- Show the intended regions even while another addon hides the original frames.
+local function composition(v,panel,full)
+    local p=ui.presets[panel.key].colors
+    local sx,sy=full and UIParent:GetWidth()/1280 or v:GetWidth()/1280,full and UIParent:GetHeight()/720 or v:GetHeight()/720
+    local left=panel.key=="immersive" or panel.key=="focus"
+    local function card(key,anchor,x,y,w,h,count,horizontal)
+        local f=v.edges[key]
+        f:ClearAllPoints()
+        f:SetPoint(anchor,v,anchor,x*sx,y*sy)
+        f:SetSize(w*sx,h*sy)
+        f.fill:SetColorTexture(p.bg[1],p.bg[2],p.bg[3],.84)
+        f.trim:SetColorTexture(unpack(p.accent))
+        f.trim:Show()
+        f:Show()
+        f.rows=f.rows or {}
+        local gap=horizontal and (w-16)/count or (h-18)/count
+        for n=1,count do
+            local r=f.rows[n] or f:CreateTexture(nil,"ARTWORK")
+            f.rows[n]=r
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT",f,"TOPLEFT",(8+(horizontal and (n-1)*gap or 0))*sx,-(horizontal and 7 or 12+(n-1)*gap)*sy)
+            r:SetSize((horizontal and gap-4 or (w-16)*(1-n*.085))*sx,(horizontal and h-14 or gap*.53)*sy)
+            local c=n%2==0 and p.line or p.accent
+            r:SetColorTexture(c[1],c[2],c[3],full and .28 or .65)
+            r:Show()
+        end
+    end
+    for _,f in pairs(v.edges) do f:Hide() end
+    card("MAP",left and "TOPLEFT" or "TOPRIGHT",left and 22 or -22,-20,146,146,1,false)
+    card("PARTY",left and "TOPRIGHT" or "TOPLEFT",left and -22 or 22,-20,230,160,5,false)
+    card("QUEST",left and "TOPLEFT" or "TOPRIGHT",left and 22 or -22,-200,222,148,4,false)
+    card("CHAT","BOTTOMLEFT",24,34,280,120,4,false)
+    card("STATS","BOTTOMRIGHT",-24,34,242,144,3,false)
+    card("ACTIONS","BOTTOM",0,54,490,46,12,true)
+    card("FOCUS","TOP",232,-108,148,58,1,false)
+end
+
 function ui.gallery(host,parent,panel,full,width)
     local arc=ui.isArc(panel.key)
     local cache=arc and "roundView" or "flatView"
@@ -93,7 +130,10 @@ function ui.gallery(host,parent,panel,full,width)
         scale=width/1280
         v:SetSize(width,720*scale)
     end
-    local layout=ui.layoutFor(panel.key)
+    panel.referenceHeight=full and UIParent:GetHeight() or 720
+    panel.referenceWidth=full and UIParent:GetWidth() or 1280
+    local complete=panel.edges.complete and panel.draft=="focus"
+    local layout=complete and {} or ui.layoutFor(panel.key)
     local p=ui.presets[panel.key]
     for _,id in ipairs(ids) do
         local bar=v[id]
@@ -105,8 +145,12 @@ function ui.gallery(host,parent,panel,full,width)
             for i,cell in ipairs(bar.cells) do
                 cell:ClearAllPoints()
                 cell:SetPoint("CENTER",bar,"CENTER",(i-3)*w*scale/5,0)
-                cell:SetSize(math.max(1,(w/5-3)*scale),math.max(3,h*scale))
+                ui.shapePower(cell,complete and panel.key or nil,math.max(1,(w/5-3)*scale),math.max(3,h*scale))
             end
+        end
+        if id=="power" and not arc then
+            if complete then bar:SetStatusBarColor(.83,.55,.15,.95)
+            else bar:SetStatusBarColor(.22,.55,.92,.92) end
         end
         if bar.trim then bar.trim:SetColorTexture(unpack(p.colors.accent)) end
         bar:SetShown(panel.draft~="theme" and (panel[id] or (panel.draft=="focus" and (id=="life" or id=="power"))))
@@ -120,8 +164,10 @@ function ui.gallery(host,parent,panel,full,width)
     for _,id in ipairs(ui.edgeKeys) do
         local sample=v.edges[id]
         sample:Hide()
+        if sample.rows then for _,r in ipairs(sample.rows) do r:Hide() end end
+        sample.fill:SetColorTexture(.02,.04,.06,.78)
         local source=ui.edgeSource(id)
-        if source and source:IsShown() and not ui.core.Client:IsInCombat() then
+        if not complete and source and source:IsShown() and not ui.core.Client:IsInCombat() then
             local ratio=source:GetEffectiveScale()/UIParent:GetEffectiveScale()
             local selected=panel.edges[id] and layoutMode
             local anchor,x,y=ui.edgePreview(id,source,panel.key,selected,panel.edges)
@@ -138,6 +184,7 @@ function ui.gallery(host,parent,panel,full,width)
             end
         end
     end
+    if complete then composition(v,panel,full) end
     v.chip.fill:SetColorTexture(unpack(p.colors.chrome))
     v.chip.label:SetTextColor(unpack(p.colors.accent))
     v.chip.label:SetText(ui.text(p.palette).."  ·  Yibo")

@@ -10,7 +10,8 @@ local function draw(canvas)
     local panel,scale=canvas.panel,canvas.scaleFactor
     local layout=panel.layoutDraft
     for _,id in ipairs(ids) do
-        local anchor,x,y,w,h=ui.geometry(id,layout)
+        local anchor,x,y,w,h=ui.geometry(id,layout,nil,{edges=ui.db.edges,draft=ui.db.mode,
+            classBar=ui.db.classBar,referenceWidth=1280,referenceHeight=720})
         if anchor=="TOP" or anchor=="TOPLEFT" then y=y-canvas.origin end
         if anchor=="LEFT" or anchor=="TOPLEFT" then x=x-640 end
         local handle=canvas.handles[id]
@@ -22,7 +23,7 @@ local function draw(canvas)
     local id=panel.selection
     local p=ui.position(id,layout)
     local offset=tostring(p.offset)
-    if id=="castBar" then offset=offset.." → "..ui.castOffset(layout) end
+    if id=="castBar" then offset=offset.." → "..math.floor(select(3,ui.geometry(id,layout))+.5) end
     canvas.readout:SetText(ui.text(names[id] or id).."   "..(p.gap and "↔ "..p.gap.."   " or "")
         .."↓ "..offset.."   "..ui.text(p.gap and ui.isArc() and "size" or "WIDTH").." "..p.size)
 end

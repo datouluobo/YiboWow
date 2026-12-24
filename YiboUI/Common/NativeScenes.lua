@@ -103,12 +103,12 @@ function ui.nativeScenes(enabled)
         ui.nativeScene=state
     end
     state.elapsed,state.manual,state.whisper,state.ticking=0,0,0,false
-    if db.chatScene and available(ChatFrame1) then
+    if db.chatScene and (not db.edges or not db.edges.complete or ui.edgeSource("CHAT")) and available(ChatFrame1) then
         state.items.chat={frame=ChatFrame1,hold=0}
         state:RegisterEvent("CHAT_MSG_WHISPER")
         state:RegisterEvent("CHAT_MSG_BN_WHISPER")
     end
-    if db.mapScene and available(Minimap) then state.items.map={frame=Minimap,hold=0} end
+    if db.mapScene and (not db.edges or not db.edges.complete or ui.edgeSource("MAP")) and available(Minimap) then state.items.map={frame=Minimap,hold=0} end
     if not next(state.items) then return end
     for _,event in ipairs({"PLAYER_ENTERING_WORLD","PLAYER_UPDATE_RESTING","PLAYER_MOUNT_DISPLAY_CHANGED",
         "PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_CONTROL_LOST","PLAYER_CONTROL_GAINED"}) do

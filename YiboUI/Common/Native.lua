@@ -55,6 +55,7 @@ local function sync(state)
 end
 
 function ui.nativeTheme(enabled)
+    enabled=enabled and not ui.retained("SKIN")
     local state=ui.native
     if not state then
         if not enabled then return end

@@ -1,6 +1,6 @@
 local name, Addon = ...
 if not Addon.target or Addon.frame then return end
-Addon.VERSION = "0.9.0"
+Addon.VERSION = "0.11.0"
 Addon.REQUIRED_CORE_API = 16
 local core = _G.YiboCore
 local frame = CreateFrame("Frame")
@@ -8,6 +8,15 @@ Addon.frame,Addon.core = frame,core
 
 local function open()
     core.AccountView:ShowSettings("addon-settings:"..name)
+end
+
+local function firstRun()
+    if Addon.guided or not Addon.entered then return end
+    if Addon.db.mode and (Addon.db.mode~="focus" or Addon.store.disabled or Addon.store.paused) then return end
+    if core.Client:IsInCombat() then frame:RegisterEvent("PLAYER_REGEN_ENABLED");return end
+    Addon.guided=true
+    if not Addon.store.setupSeen then Addon.setup()
+    elseif Addon.needsReview() then Addon.setup(nil,true) end
 end
 
 local function initialize()
@@ -39,9 +48,8 @@ local function initialize()
     Addon.ready=true
     if Addon.db.mode then
         Addon.resolve(true)
-    elseif Addon.entered then
-        if core.Client:IsInCombat() then frame:RegisterEvent("PLAYER_REGEN_ENABLED") else open() end
     end
+    firstRun()
 end
 
 frame:RegisterEvent("ADDON_LOADED")
@@ -58,13 +66,11 @@ frame:SetScript("OnEvent",function(_,event,id)
         Addon.registerLanguage(core)
         core.Events:Register("CORE_READY",Addon,initialize)
         initialize()
-    elseif Addon.ready and Addon.db.mode then
-        Addon.resolve()
-    elseif event=="PLAYER_ENTERING_WORLD" or (Addon.entered and event=="PLAYER_REGEN_ENABLED") then
-        Addon.entered=true
-        if Addon.ready and not Addon.guided then
-            Addon.guided=not core.Client:IsInCombat()
-            if core.Client:IsInCombat() then frame:RegisterEvent("PLAYER_REGEN_ENABLED") else open() end
+    else
+        if event=="PLAYER_ENTERING_WORLD" then Addon.entered=true end
+        if Addon.ready then
+            if Addon.db.mode then Addon.resolve() end
+            if event=="PLAYER_ENTERING_WORLD" or event=="PLAYER_REGEN_ENABLED" then firstRun() end
         end
     end
 end)

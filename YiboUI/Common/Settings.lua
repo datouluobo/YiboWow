@@ -3,6 +3,7 @@ if not ui.target then return end
 
 function ui.choose(mode,life,power)
     local db=ui.db
+    ui.store.setupSeen=true
     ui.store.disabled=mode=="off"
     if not ui.store.disabled or not db.mode then db.mode=mode end
     ui.store.paused=nil
@@ -18,7 +19,8 @@ function ui.panel(parent,host)
         parent.focusUI=panel
     end
     ui.refreshPanel=host.refreshPanel
-    if panel.profile~=db then
+    if panel.profile~=db or panel.setupRevision~=ui.setupRevision then
+        panel.setupRevision=ui.setupRevision
         if ui.screen then ui.screen:Hide() end
         panel.profile,panel.stage,panel.draft,panel.layoutDraft=db,nil,nil,nil
     end
@@ -110,7 +112,7 @@ function ui.panel(parent,host)
         y=label(t(ui.isArc() and "SPACING" or "FLAT_NOTE"),y)
         for _,key in ipairs(id=="center" and {"offset"} or {"offset","size"}) do
             local value=id=="center" and "" or ui.position(id)[key]
-            if id=="castBar" and key=="offset" then value=value.." → "..ui.castOffset() end
+            if id=="castBar" and key=="offset" then value=value.." → "..math.floor(select(3,ui.geometry(id))+.5) end
             y=label(t(key=="size" and "WIDTH" or key).."  "..value,y)
             button("− 5",0,y,half,function() ui.adjust(id,key,-5);redraw() end)
             button("+ 5",half+6,y,half,function() ui.adjust(id,key,5);redraw() end)
@@ -175,13 +177,14 @@ function ui.panel(parent,host)
                 column=0
             end
             local frame,reason=ui.edgeSource(key)
-            local status=frame and (panel.edges[key] and "YES" or "NO") or reason
+            local builtin=key=="STATS" and not frame and panel.edges.complete and ui.canShowSession()
+            local status=(frame or builtin) and (panel.edges[key] and "YES" or "NO") or reason
             if ui.edges and ui.edges.yielded[key] then status="OTHER_OWNER" end
             if frame and key~="STATS" and not ui.edgePoint(key,panel.key or db.preset,frame,panel.edges) then
                 status="NO_SPACE"
             end
             if panel.edges[key] and status~="YES" then status=t("YES").." · "..t(status) else status=t(status) end
-            local suffix=key=="STATS" and frame and (" · "..t(reason)) or ""
+            local suffix=builtin and " · "..t("TITLE") or key=="STATS" and frame and (" · "..t(reason)) or ""
             option(key,status..suffix)
         end
         local supported,reason=ui.plateAvailable()
@@ -257,6 +260,10 @@ function ui.panel(parent,host)
                 panel.stage="edges"
                 redraw()
             end)
+            if db.edges and db.edges.complete then
+                button(t("REVIEW"),0,y+144,width,function() ui.setup(nil,true) end)
+                return y+180
+            end
             return y+144
         end
         return y+72
@@ -270,6 +277,7 @@ function ui.panel(parent,host)
             panel.key=mode=="theme" and db.themePreset or db.preset or "focus"
             panel.draft=mode
             panel.edges=ui.copyProfile(db.edges or {})
+            panel.edges.complete,panel.edges.strip=nil,nil
             panel.life,panel.power=db.life~=false,db.power==true
             for _,key in ipairs({"classBar","castBar","targetBar"}) do
                 panel[key]=db[key]==true or (db[key]==nil and mode=="focus" and (not db.mode or db.mode=="off" or db.mode=="theme"))
@@ -286,14 +294,26 @@ function ui.panel(parent,host)
         for i,id in ipairs({"focus","mixed","theme","off"}) do
             button(t(id=="focus" and "FULL" or id),0,y+(i-1)*40,left,function()
                 if id=="off" then finish(id);return end
+                if id=="focus" then
+                    ui.setup(function()
+                        panel.stage="current"
+                        redraw()
+                    end)
+                    return
+                end
                 showMode(id)
                 panel.stage="preview"
                 redraw()
             end)
             panel.buttons[used].previewMode=function() showMode(id) end
         end
+        button(t("CUSTOM_FULL"),0,y+160,left,function()
+            showMode("focus")
+            panel.stage="preview"
+            redraw()
+        end)
         showMode("focus")
-        return label(t("DEMO_NOTE"),y+math.max(160,right*9/16)+6)
+        return label(t("DEMO_NOTE"),y+math.max(200,right*9/16)+6)
     end
     y=label(t("PREVIEW").." · "..t("P_"..panel.key),y)
     local col=(width-12)/4

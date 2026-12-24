@@ -65,7 +65,39 @@ local slots = {both={"life","power"},life={"life"},power={"power"},
 
 local function place(root)
     for _,id in ipairs(slots.both) do
-        ui.place(root[id],id)
+        local bar=root[id]
+        ui.place(bar,id)
+        if ui.db.edges and ui.db.edges.complete then
+            local c=ui.presets[ui.db.preset].colors
+            bar.valueLabel:SetTextColor(unpack(c.accent))
+            if not bar.caption then
+                bar.caption=ui.hudLabel(bar,"CENTER")
+                if ui.isArc() then
+                    bar.caption:SetPoint("TOP",bar.valueLabel,"BOTTOM",0,-2)
+                else
+                    bar.caption:SetPoint("BOTTOMLEFT",bar,"TOPLEFT",8,3)
+                    bar.mat=bar:CreateTexture(nil,"BACKGROUND",nil,-7)
+                    bar.mat:SetPoint("TOPLEFT",bar,"TOPLEFT",-6,24)
+                    bar.mat:SetPoint("BOTTOMRIGHT",bar,"BOTTOMRIGHT",6,-7)
+                end
+            end
+            if bar.mat then bar.mat:SetColorTexture(unpack(c.bg));bar.mat:Show() end
+            if id=="life" and not ui.isArc() then bar.caption:SetText((UnitName("player")))
+            else bar.caption:SetText(ui.text("DEMO_"..id)) end
+            bar.caption:Show()
+            if not ui.isArc() then
+                if id=="life" then bar:SetStatusBarColor(.08,.62,.50,.95)
+                else bar:SetStatusBarColor(.83,.55,.15,.95) end
+            end
+        else
+            if bar.caption then bar.caption:Hide() end
+            if bar.mat then bar.mat:Hide() end
+            bar.valueLabel:SetTextColor(unpack(ui.core.UITheme.Colors.text))
+            if not ui.isArc() then
+                if id=="life" then bar:SetStatusBarColor(.1,.68,.48,.92)
+                else bar:SetStatusBarColor(.22,.55,.92,.92) end
+            end
+        end
     end
 end
 

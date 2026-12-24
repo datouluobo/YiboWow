@@ -88,6 +88,8 @@ local function setup(target, manifest, saved, outdated, late)
         assert(not core.AccountView.frame or not core.AccountView.frame:IsShown())
         return ui
     end
+    assert(ui.wizard:IsShown() and not (core.AccountView.frame and core.AccountView.frame:IsShown()))
+    ui.wizard.buttons.advanced.scripts.OnClick()
     local shell=assert(core.AccountView.frame)
     assert(shell:IsShown() and not ui.db.mode and not ui.hud)
     local panel
@@ -103,7 +105,7 @@ local function setup(target, manifest, saved, outdated, late)
     env.UnitExists=function() return false end
     env.UnitCastingInfo=function() end
     env.UnitChannelInfo=function() end
-    click(1)
+    click(5)
     assert(panel.preview and not ui.db.mode)
     assert(panel.preview.classBar:IsShown() and panel.preview.targetBar:IsShown())
     click(5)
@@ -133,6 +135,21 @@ local function setup(target, manifest, saved, outdated, late)
         assert(ui.hud.life.valueLabel:GetText()=="68%" and ui.hud.power.valueLabel:GetText()=="30")
     else
         assert((ui.hud.life.valueLabel:GetText() or "")=="")
+        env.CurveConstants={ScaleTo100={}}
+        env.UnitPowerType=function() return 0 end
+        env.UnitHealthPercent=function() return secret end
+        env.UnitPowerPercent=function(_,kind) assert(kind==0);return secret end
+        local calls=0
+        local function show(_,fmt,v)
+            assert(fmt=="%d%%" and v==secret)
+            calls=calls+1
+        end
+        ui.hud.life.valueLabel.SetFormattedText=show
+        ui.hud.power.valueLabel.SetFormattedText=show
+        ui.updateHealth(ui.hud.life)
+        ui.updatePower(ui.hud.power)
+        assert(calls==2)
+        env.CurveConstants=nil
     end
     click(8)
     assert(ui.store.paused and not ui.hud:IsShown() and not next(ui.hud.events))
@@ -525,7 +542,7 @@ local function setup(target, manifest, saved, outdated, late)
     local arcs=ui.hud
     local function preset(index,key,palette)
         click(1)
-        click(1)
+        click(5)
         click(index)
         assert(panel.key==key)
         click(25)
@@ -700,7 +717,7 @@ local function setup(target, manifest, saved, outdated, late)
     event("PLAYER_ENTERING_WORLD")
     assert(point(action)=="BOTTOM")
     click(1)
-    click(1)
+    click(5)
     click(1)
     click(5)
     assert(screen.preview.edges.MAP:GetPoint(1)=="TOPRIGHT" and point(env.MinimapCluster)=="TOPLEFT")
@@ -710,7 +727,7 @@ local function setup(target, manifest, saved, outdated, late)
     assert(screen.preview.edges.QUEST:IsShown() and select(5,point(screen.preview.edges.QUEST))==-220)
     nav[2].scripts.OnClick()
     click(24)
-    click(1)
+    click(5)
     click(2)
     click(25)
     preset(1,"balanced","jade")
@@ -759,6 +776,157 @@ local function setup(target, manifest, saved, outdated, late)
     assert(point(action)=="RIGHT" and not lines[3]:IsShown() and not next(ui.edges.events))
     ui.choose("focus")
     assert(ui.hud==arcs and not bars:IsShown() and ui.position("power").offset==10)
+    -- Exercise the actual standalone flow without touching the user's addon list.
+    local savedStore=ui.copyProfile(ui.store)
+    local buttons=ui.wizard.buttons
+    local function press(id)
+        local b=buttons[id]
+        assert(b and b:IsShown(),id)
+        b.scripts.OnClick(b)
+    end
+    local disabled,reloads={},0
+    env.UnitGUID=function() return "Player-test" end
+    env.C_AddOns.GetAddOnEnableState=function(id,who)
+        assert(who=="Player-test")
+        return disabled[id] and 0 or 2
+    end
+    env.C_AddOns.DisableAddOn=function(id,who)
+        assert(who=="Player-test")
+        disabled[id]=true
+    end
+    env.C_AddOns.EnableAddOn=function(id) disabled[id]=nil end
+    env.C_AddOns.SaveAddOns=function() end
+    env.ReloadUI=function() reloads=reloads+1 end
+    loaded.Questie,loaded.EllesmereUIActionBars=true,true
+    loaded.EllesmereUIUnitFrames=true
+    assert(#ui.conflicts()==3)
+    for _,id in ipairs({"Prat-3.0","SexyMap","EllesmereUIDataBars","EllesmereUIResourceBars","Cell","Plater"}) do loaded[id]=true end
+    ui.setup()
+    press("review")
+    assert(not buttons.apply or not buttons.apply:IsShown())
+    press("continue")
+    press("cancel")
+    for _,id in ipairs({"Prat-3.0","SexyMap","EllesmereUIDataBars","EllesmereUIResourceBars","Cell","Plater"}) do loaded[id]=nil end
+    ui.setup()
+    press("classic")
+    assert(ui.wizard.preview.edges.ACTIONS:IsShown())
+    press("review")
+    press("row1")
+    press("confirm")
+    assert(not next(disabled))
+    press("back")
+    press("cancel")
+    assert(not next(disabled) and ui.db.preset=="focus")
+    ui.setup()
+    press("review")
+    press("row1")
+    press("confirm")
+    local save=env.C_AddOns.SaveAddOns
+    env.C_AddOns.SaveAddOns=function() error("failed") end
+    press("apply")
+    assert(not next(disabled) and reloads==0 and ui.wizard:IsShown())
+    env.C_AddOns.SaveAddOns=save
+    press("apply")
+    assert(disabled.EllesmereUIActionBars and not disabled.Questie and reloads==1)
+    assert(not ui.edges.held.QUEST and not ui.edges.held.TARGET)
+    loaded.Questie,loaded.EllesmereUIActionBars,loaded.EllesmereUIUnitFrames=nil,nil,nil
+    env.PlayerFrame=original()
+    env.GetGameTime=function() return 9,5 end
+    env.GetMinimapZoneText=function() return "Temple" end
+    env.GetNetStats=function() return 0,0,42,55 end
+    env.GetFramerate=function() return 60 end
+    env.GetRealZoneText=env.GetMinimapZoneText
+    env.GetMoney=function() return 345000 end
+    env.ChatFrame1Tab=original()
+    env.ChatFrame1Tab:SetText("Guild")
+    env.C_QuestLog={
+        GetNumQuestWatches=function() return 12 end,
+        GetQuestIDForQuestWatchIndex=function(i) return i end,
+        GetTitleForQuestID=function(i) return "Watch "..i end,
+        GetQuestObjectives=function() return {{text="1 / 2"}} end,
+    }
+    env.IsInInstance=function() return false end
+    env.C_UnitAuras={GetAuraDataByIndex=function() return {name="Debuff",applications=1} end}
+    env.UnitClassification=function() return "elite" end
+    for i=2,12 do env["ActionButton"..i]=original(action) end
+    unit.unit="party1"
+    env[ui.meterWindows[1]:sub(1,-2).."3"]=original()
+    local third=env[ui.meterWindows[1]:sub(1,-2).."3"]
+    for _,key in ipairs(ui.order) do
+        ui.setup()
+        press(key)
+        press("review")
+        press("apply")
+        assert(ui.db.preset==key and ui.db.edges.complete and ui.edges.held.PLAYER)
+        assert(ui.edges.lines[third][3]:IsShown() and lines[1]:IsShown())
+        assert(ui.edges.surfaces[env.Minimap][1]:IsShown())
+        local e=ui.edges
+        local _,_,castY=ui.geometry("castBar")
+        local _,_,classY=ui.geometry("classBar")
+        assert(castY>classY and castY<env.UIParent:GetHeight()/2)
+        event("UI_SCALE_CHANGED")
+        assert(e.cards[native.TARGET].health.reading==secret)
+        assert(e.cards[native.TARGET].aura:GetText()=="Debuff")
+        assert(e.cards[native.FOCUS].name:GetText()=="Test unit")
+        assert(e.cards[unit].unit=="party1" and unit:GetScript("OnClick")==heal)
+        assert(e.mapFooter.time:GetText()=="09:05" and e.strip.text:GetText():find("34"))
+        assert(e.tabs[env.ChatFrame1Tab].caption:GetText()=="Guild")
+        assert(e.actionLayout and select(2,point(env.ActionButton12))==e.actionDock)
+        local q=assert(e.questPanel)
+        assert(q:IsShown() and q.lines[1]:GetText()=="Watch 1" and not tracker:IsShown())
+        q:Fire("OnMouseWheel",-1)
+        assert(q.lines[1]:GetText()=="1 / 2")
+        q:Fire("OnMouseWheel",1)
+        q.toggle:Fire("OnClick")
+        assert(not q:IsShown() and tracker:IsShown())
+        q.restore:Fire("OnClick")
+        assert(q:IsShown() and not tracker:IsShown())
+        env.IsInInstance=function() return true,"party" end
+        event("QUEST_LOG_UPDATE")
+        assert(not q:IsShown() and tracker:IsShown())
+        env.IsInInstance=function() return false end
+        event("QUEST_LOG_UPDATE")
+        assert(q:IsShown() and not tracker:IsShown())
+        assert(reloads==1)
+    end
+    env[ui.meterWindows[1]]=nil
+    env[ui.meterWindows[1]:sub(1,-2).."3"]=nil
+    if target=="Forever" then
+        env.Enum.DamageMeterSessionType={Current=1}
+        env.Enum.DamageMeterType={DamageDone=1,HealingDone=2}
+        env.C_DamageMeter={GetCombatSessionFromType=function(_,kind)
+            return {combatSources={{name="Player",totalAmount=kind*25}}}
+        end}
+    else
+        env.bit={band=function() return 1 end}
+        env.COMBATLOG_OBJECT_AFFILIATION_MINE=1
+        env.CombatLogGetCurrentEventInfo=function() return 0,"SWING_DAMAGE",false,"guid","Player",1,0,nil,nil,0,0,25 end
+    end
+    event("PLAYER_ENTERING_WORLD")
+    local meter=assert(ui.edges.session)
+    if target=="Mists" then event("COMBAT_LOG_EVENT_UNFILTERED") end
+    meter:Fire("OnUpdate",1)
+    assert(meter.rows[1].reading==25 and meter.rows[1].who:GetText()=="Player")
+    meter.switch:Fire("OnClick")
+    if target=="Forever" then assert(meter.rows[1].reading==50) end
+    loaded.Questie=true
+    local originalID=core.Characters.GetCurrentID
+    core.Characters.GetCurrentID=function() return "character-A" end
+    assert(ui.needsReview())
+    ui.setup(nil,true)
+    press("apply")
+    assert(not ui.needsReview())
+    core.Characters.GetCurrentID=function() return "character-B" end
+    assert(ui.needsReview())
+    core.Characters.GetCurrentID=originalID
+    loaded.Questie=nil
+    ui.choose("off")
+    assert(not ui.edges.surfaces[env.Minimap][1]:IsShown() and not ui.edges.lines[third][1]:IsShown())
+    assert(point(env.PlayerFrame)=="CENTER")
+    assert(not ui.edges.cards[native.TARGET]:IsShown() and not meter:IsShown())
+    assert(tracker:IsShown() and point(env.ActionButton12)=="CENTER")
+    assert(not ui.edges.tabs[env.ChatFrame1Tab]:IsShown())
+    ui.store=savedStore
     return ui
 end
 for _,target in ipairs({"Mists","Forever"}) do
@@ -770,11 +938,14 @@ for _,target in ipairs({"Mists","Forever"}) do
     assert(not old.db.classBar and not old.db.castBar and not old.db.targetBar)
     assert(old.store.schema==2 and old.store.paused and old.db.life and not old.hud)
     setup(target,target,{schema=1,target="Other",mode="off"})
+    local upgrade=setup(target,target,{schema=1,target=target,mode="focus",preset="focus"})
+    assert(upgrade.wizard:IsShown() and upgrade.db.preset=="focus")
     local off=setup(target,target,{schema=1,target=target,mode="off"})
     assert(not off.hud)
     setup(target,target,nil,nil,true)
     local ui=setup(target,target)
     local restored=setup(target,target,ui.store)
+    assert(not restored.wizard)
     assert(restored.hud:IsShown() and restored.position("power").offset==10)
     print(target.." Focus integration PASS")
 end

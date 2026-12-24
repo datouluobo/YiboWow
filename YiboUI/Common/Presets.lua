@@ -110,6 +110,38 @@ function ui.geometry(id,layout,key,settings)
             w=math.max(40,math.min(w,2*math.min(a.gap-a.size/8,b.gap-b.size/8)-10))
         end
     end
+    local context=settings or ui.db
+    if context.edges and context.edges.complete then
+        -- The reference uses 1920 x 1080. Keep offsets editable in UI units.
+        local height=context.draft and context.referenceHeight or UIParent:GetHeight()
+        local width=context.draft and context.referenceWidth or UIParent:GetWidth()
+        local sx,sy=width/1920,height/1080
+        local base=ui.presets[key][id]
+        local delta=pos.offset-base.offset
+        if id=="targetBar" then anchor,x,y="TOP",0,math.max(20,76*sy)+delta
+        elseif id=="castBar" or id=="classBar" then
+            anchor,x,y="CENTER",0,(id=="castBar" and 316 or 245)*sy+delta
+            if id=="castBar" and context.classBar then
+                local row=ui.position("classBar",layout,key)
+                y=math.max(y,245*sy+row.offset-ui.presets[key].classBar.offset+24)
+            end
+        elseif key=="focus" then
+            y=68*sy+delta
+            local scale=math.min(1,sy*1.32)
+            h,w=h*scale,w*scale
+            x=x*scale
+        else
+            local dx=(pos.gap or base.gap)-base.gap
+            if key=="balanced" then
+                x=(id=="life" and -1 or 1)*(348*sx+dx)
+                y=192*sy+delta
+            elseif key=="immersive" then
+                x,y=229*sx+dx,(id=="life" and 112 or 233)*sy+delta
+            else
+                x,y=198*sx+dx,(id=="life" and 366 or 487)*sy+delta
+            end
+        end
+    end
     if anchor=="LEFT" or anchor=="TOPLEFT" then x=math.max(w/2+8,x) end
     return anchor,x,y,w,h
 end

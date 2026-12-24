@@ -20,7 +20,7 @@ local groupManagers={"Cell","Grid2","VuhDo","HealBot","EllesmereUIRaidFrames","S
 local units={"EllesmereUIUnitFrames","ShadowedUnitFrames","PitBull4","XPerl","ZPerl"}
 local auras={"EllesmereUIUnitFrames","Bison"}
 local managers={
-    BUFF=auras,DEBUFF=auras,TARGET=units,FOCUS=units,BOSS=units,
+    PLAYER=units,BUFF=auras,DEBUFF=auras,TARGET=units,FOCUS=units,BOSS=units,
     PLATE={"Plater","ThreatPlates","TidyPlates_ThreatPlates","EllesmereUINameplates","Kui_Nameplates","NeatPlates"},
     ERRORS={"ErrorMonster"},WARNING={},
     QUEST={"Questie","EllesmereUIQuestTracker","KalielsTracker","!KalielsTracker"},
@@ -29,11 +29,54 @@ local managers={
     MAP={"EllesmereUIMinimap","SexyMap","BasicMinimap"},
     ACTIONS={"EllesmereUIActionBars","Bartender4","Dominos"},
 }
+local extraOwners={
+    RESOURCE="EllesmereUIResourceBars",DATA="EllesmereUIDataBars",
+    COOLDOWN="EllesmereUICooldownManager",SKIN="EllesmereUIBlizzardSkin",
+}
+function ui.retained(key)
+    local loaded=C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
+    return ui.db.edges and ui.db.edges.complete and loaded and loaded(extraOwners[key])
+end
+local suites={"ElvUI","NDui"}
+local function ownerList(key)
+    local ids={}
+    if managers[key] then
+        for _,id in ipairs(suites) do ids[#ids+1]=id end
+        for _,id in ipairs(managers[key]) do ids[#ids+1]=id end
+    end
+    return ids
+end
+
+local managerIDs={}
+for key in pairs(managers) do managerIDs[key]=ownerList(key) end
+local function owners(key) return managerIDs[key] or {} end
+
+function ui.conflicts()
+    local loaded=C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
+    local rows,index={},{}
+    local function add(id,key)
+        if not loaded or not loaded(id) then return end
+        if not index[id] then
+            index[id]={id=id,keys={}}
+            rows[#rows+1]=index[id]
+        end
+        table.insert(index[id].keys,key)
+    end
+    for _,key in ipairs(ui.edgeKeys) do
+        for _,id in ipairs(owners(key)) do add(id,key) end
+    end
+    for _,id in ipairs(owners("PLATE")) do add(id,"PLATE") end
+    for _,key in ipairs({"RESOURCE","DATA","COOLDOWN","SKIN"}) do add(extraOwners[key],key) end
+    if ui.hasSession() then
+        for _,id in ipairs(ui.externalMeters) do add(id,"METER") end
+    end
+    return rows
+end
+
 local function managed(key)
     local loaded=C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
     if not loaded then return true end
-    if loaded("ElvUI") or loaded("NDui") then return true end
-    for _,id in ipairs(managers[key]) do if loaded(id) then return true end end
+    for _,id in ipairs(owners(key)) do if loaded(id) then return true end end
 end
 
 local function accessible(frame)
@@ -61,13 +104,25 @@ function ui.plateAvailable()
     return true
 end
 
+local function windows()
+    local result={}
+    for _,id in ipairs(ui.meterWindows) do
+        local prefix=id:sub(1,-2)
+        for n=1,32 do
+            local frame=_G[prefix..n]
+            if accessible(frame) and frame.CreateTexture then
+                result[#result+1]={frame=frame,id=id}
+            end
+        end
+    end
+    return result
+end
+
 function ui.edgeSource(key)
     if ui.core.Client:IsInCombat() then return nil,"EDGE_COMBAT" end
     if key=="STATS" then
-        for _,id in ipairs(ui.meterWindows) do
-            local f=_G[id]
-            if accessible(f) and f.CreateTexture then return f,id end
-        end
+        local first=windows()[1]
+        if first then return first.frame,first.id end
         return nil,"NO_SOURCE"
     end
     if managed(key) then return nil,"OTHER_OWNER" end
@@ -80,13 +135,15 @@ function ui.edgeSource(key)
             if accessible(arena) and arena:IsShown() then return nil,"OTHER_OWNER" end
         end
     elseif key=="QUEST" then
-        f=visibleSource(ui.trackerFrames)
+        local q=ui.edges and ui.edges.questPanel
+        f=q and q.hidden and q.source or visibleSource(ui.trackerFrames)
     elseif key=="PARTY" then
         if not IsInGroup() or IsInRaid() then return nil,"NEED_PARTY" end
         f=visibleSource(partyFrames)
     elseif key=="RAID" then
         if not IsInRaid() then return nil,"NEED_RAID" end
         f=visibleSource(raidFrames)
+    elseif key=="PLAYER" then f=PlayerFrame
     elseif key=="CHAT" then f=ChatFrame1
     elseif key=="MAP" then
         f=MinimapCluster
@@ -107,7 +164,29 @@ end
 function ui.edgePoint(key,preset,frame,edges)
     if ui.combatFrames[key] then return ui.combatPoint(key,preset,frame,edges) end
     local config=presets[preset or "focus"]
+    if key=="PLAYER" then
+        if preset=="classic" then
+            local group=ui.edgeSource("PARTY") or ui.edgeSource("RAID")
+            local y=group and group:GetHeight()*group:GetEffectiveScale()/UIParent:GetEffectiveScale()+46 or 20
+            if y+frame:GetHeight()<UIParent:GetHeight()*.338-38 then return "TOPLEFT",24,-y end
+        end
+        local bottom=math.max(222,ChatFrame1 and ChatFrame1:GetHeight()+85 or 222)
+        if preset=="focus" or preset=="immersive" then
+            return "BOTTOMRIGHT",-24,math.max(222,bottom)
+        end
+        return "BOTTOMLEFT",24,bottom
+    end
     local pos=config[key]
+    if edges and edges.complete then
+        local left=preset=="focus" or preset=="immersive"
+        if key=="PARTY" or key=="RAID" then
+            pos={left and "TOPRIGHT" or "TOPLEFT",left and -24 or 24,-36}
+        elseif key=="QUEST" then
+            pos={left and "TOPLEFT" or "TOPRIGHT",left and 24 or -24,-200}
+        elseif key=="ACTIONS" then
+            pos={"BOTTOM",0,math.max(38,UIParent:GetHeight()*.067)}
+        end
+    end
     if not pos then return end
     if key~="QUEST" and key~="PARTY" and key~="RAID" then return unpack(pos) end
     local point,x,y=unpack(pos)
@@ -124,10 +203,14 @@ function ui.edgePoint(key,preset,frame,edges)
                 top=UIParent:GetHeight()-(my+map:GetHeight()/2)*ratio
             end
         end
-        if side==point and top and top<100 then y=math.min(y,-top-map:GetHeight()*ratio-12) end
+        if side==point and top and top<100 then y=math.min(y,-top-map:GetHeight()*ratio-(edges and edges.complete and 38 or 12)) end
     end
     local ratio=frame:GetEffectiveScale()/UIParent:GetEffectiveScale()
     local w,h=frame:GetWidth()*ratio,frame:GetHeight()*ratio
+    if key=="QUEST" and edges and edges.complete and not (IsInInstance and IsInInstance()) then
+        local ok,list=pcall(ui.watchRows)
+        if ok and list and #list>0 then h=math.min(346,50+#list*22) end
+    end
     -- Keep the left-mounted HUD clear of member click targets.
     if point=="TOPLEFT" and preset=="immersive" then
         local layout=ui.layoutFor(preset)
@@ -172,7 +255,7 @@ local function position(state,key,frame,preset)
             state.yielded[key]=true
             return
         end
-        if item.frame==frame and item.preset==preset and item.x==x and item.y==y and item.scale==UIParent:GetEffectiveScale()/frame:GetEffectiveScale() then return end
+        if item.frame==frame and item.preset==preset and item.point==point and item.x==x and item.y==y and item.scale==UIParent:GetEffectiveScale()/frame:GetEffectiveScale() then return end
         if item.frame~=frame then
             item.frame:ClearAllPoints()
             for _,p in ipairs(item.original) do item.frame:SetPoint(unpack(p,1,5)) end
@@ -185,7 +268,7 @@ local function position(state,key,frame,preset)
         local cx,cy=frame:GetCenter()
         item={frame=frame,original=points(frame),cx=cx,cy=cy}
     end
-    item.x,item.y=x,y
+    item.point,item.x,item.y=point,x,y
     local scale=UIParent:GetEffectiveScale()/frame:GetEffectiveScale()
     local w,h=frame:GetWidth(),frame:GetHeight()
     x,y=x*scale,y*scale
@@ -220,11 +303,7 @@ function ui.edgePreview(key,source,preset,selected,edges)
 end
 
 local function meter(state,frame,preset)
-    if state.meter and state.meter~=frame then
-        for _,line in ipairs(state.lines[state.meter]) do line:Hide() end
-    end
-    state.meter=frame
-    if not frame then return end
+
     local lines=state.lines[frame]
     if not lines then
         lines={}
@@ -251,23 +330,53 @@ local function meter(state,frame,preset)
     end
 end
 
+local function meters(state,enabled,preset)
+    local active={}
+    state.meter=nil
+    if enabled then
+        for _,item in ipairs(windows()) do
+            state.meter=state.meter or item.frame
+            active[item.frame]=true
+            meter(state,item.frame,preset)
+        end
+    end
+    for frame,lines in pairs(state.lines) do
+        if not active[frame] and accessible(frame) then
+            for _,line in ipairs(lines) do line:Hide() end
+        end
+    end
+end
+
 local function sync(state,event)
     if ui.core.Client:IsInCombat() then
+        if event=="DISPLAY_SIZE_CHANGED" or event=="UI_SCALE_CHANGED" then state.resizePending=true end
         state:RegisterEvent("PLAYER_REGEN_ENABLED")
         return
     end
     state:UnregisterEvent("PLAYER_REGEN_ENABLED")
     local preset=ui.db.preset or "focus"
+    local resized=event=="DISPLAY_SIZE_CHANGED" or event=="UI_SCALE_CHANGED" or state.resizePending
+    state.resizePending=nil
+    if resized and ui.db.edges and ui.db.edges.complete then
+        ui.apply()
+        return
+    end
+    if event=="UNIT_AURA" then
+        ui.refreshAuras(state,preset,state.enabled and ui.db.edges.complete)
+        return
+    end
     if event=="PLAYER_TARGET_CHANGED" or event=="PLAYER_FOCUS_CHANGED" or event=="INSTANCE_ENCOUNTER_ENGAGE_UNIT" then
         local key=event=="PLAYER_TARGET_CHANGED" and "TARGET" or event=="PLAYER_FOCUS_CHANGED" and "FOCUS" or "BOSS"
         local old=state.held[key]
         position(state,key,ui.edgeSource(key),preset)
+        ui.skinEdges(state,preset)
         if key=="TARGET" and old~=state.held[key] then ui.targetIndicator(true) end
         return
     end
     if event=="QUEST_LOG_UPDATE" or event=="QUEST_WATCH_UPDATE" then
         if ui.db.edges.QUEST then position(state,"QUEST",ui.edgeSource("QUEST"),preset) end
         if ui.db.edges.BOSS then position(state,"BOSS",ui.edgeSource("BOSS"),preset) end
+        ui.skinEdges(state,preset)
         return
     end
     -- Raid-style parties may use the same native container. Release the previous
@@ -282,14 +391,17 @@ local function sync(state,event)
             end
         end
     end
+    local player=state.enabled and ui.db.edges.complete and ui.db.edges.TARGET
+    if not player then state.yielded.PLAYER=nil end
+    position(state,"PLAYER",player and ui.edgeSource("PLAYER"),preset)
     local oldTarget=state.held.TARGET
     for _,key in ipairs(ui.edgeKeys) do
         local selected=state.enabled and ui.db.edges and ui.db.edges[key]
         if not selected then state.yielded[key]=nil end
-        local frame=selected and ui.edgeSource(key) or nil
-        if key=="STATS" then meter(state,frame,preset)
-        else position(state,key,frame,preset) end
+        if key=="STATS" then meters(state,selected,preset)
+        else position(state,key,selected and ui.edgeSource(key) or nil,preset) end
     end
+    ui.skinEdges(state,preset)
     if event and oldTarget~=state.held.TARGET then
         local active=not ui.store.disabled and not ui.store.paused and (ui.db.mode=="focus" or ui.db.mode=="mixed")
         ui.targetIndicator(active)
@@ -312,11 +424,19 @@ function ui.manageEdges(enabled)
     end
     state:UnregisterAllEvents()
     state.enabled=enabled
+    state:SetScript("OnUpdate",enabled and prefs.STATS and function(self,elapsed)
+        self.timer=(self.timer or 0)+elapsed
+        if self.timer<2 or ui.core.Client:IsInCombat() then return end
+        self.timer=0
+        meters(self,true,ui.db.preset or "focus")
+    end or nil)
     if not enabled or not prefs.PLATE then ui.markPlate(false) end
     if enabled then
         state:RegisterEvent("PLAYER_ENTERING_WORLD")
         state:RegisterEvent("ADDON_LOADED")
         state:RegisterEvent("UI_SCALE_CHANGED")
+        if prefs.complete then state:RegisterEvent("DISPLAY_SIZE_CHANGED") end
+        if prefs.complete and (prefs.BUFF or prefs.DEBUFF) then state:RegisterUnitEvent("UNIT_AURA","player") end
         if prefs.TARGET then state:RegisterEvent("PLAYER_TARGET_CHANGED") end
         if prefs.FOCUS then state:RegisterEvent("PLAYER_FOCUS_CHANGED") end
         if prefs.BOSS then state:RegisterEvent("INSTANCE_ENCOUNTER_ENGAGE_UNIT") end
