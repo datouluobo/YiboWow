@@ -34,6 +34,12 @@
 - 统一构建器强制执行：没有 `ReleaseNotes.yaml`，或所构建目标的 TOC 版本没有记录，打包和 `-ValidateOnly` 都会失败。游戏内数据 `ReleaseNotes.lua` 只由构建器生成并注入安装包，不得放进源码或 TOC。
 - 写法、分类、字数与禁写内容见 `Docs/玩家更新说明规范.md`（§2 写作、§7 本约定）。
 
+## 工作区与客户端联接
+
+- 只有两个工作区：`E:\Development\YiboWow` 对应 `main` 分支，是主工作区；`E:\Development\YiboWow-YiboUI` 对应 `codex/yiboui` 分支，只做 YiboUI 开发。不为发版、打包或单个插件另建 worktree，确需隔离时先征得用户同意，用完即删。
+- 开工前先 `git status` 确认工作区干净，做完一件事就提交并推送。
+- 客户端路径以 `Tools/ClientPaths.psd1` 为准。游戏 AddOns 的源码联接只用 `Tools/Link-ClientAddons.ps1` 管理：默认 `-Profile Main`；测 YiboUI 时用 `-Profile YiboUI`，此时 YiboUI 和 YiboCore 都切到 YiboUI 工作区，测完切回。现状和规则见 [客户端源码联接](Docs/客户端源码联接.md)。
+
 ## 无限服适配与发布台账
 
 - 无限服当前进度与发布就绪状态统一维护在 `Docs/无限服适配与发布验收台账.md`。开始相关适配、测试或发布工作时先核对该台账；收尾时按实际改动与用户反馈更新对应插件版本、已验范围、待测项和证据，详细用例继续保存在插件文档。
