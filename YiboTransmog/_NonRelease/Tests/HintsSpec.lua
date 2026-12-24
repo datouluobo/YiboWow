@@ -1,0 +1,380 @@
+-- Item hints on all three targets: tooltip appearance line (states, Mists
+-- class armor rule, Retail bind note), per-render dedupe across the data
+-- processor and OnTooltipSetItem paths, comparison / chat-link tooltips,
+-- carried-bag sell line, merchant badges (sale and buyback, page change),
+-- quest reward summary per target rule, settings switches, Core gating and
+-- the B-005 short-name call. Run from the repository root:
+--   lua YiboTransmog/_NonRelease/Tests/HintsSpec.lua
+local M = dofile("YiboTransmog/_NonRelease/Tests/Mocks.lua")
+
+local TARGETS = {
+    Forever = { toc = "YiboTransmog_Forever.toc", project = 18, modern = true, old = true },
+    Mists = { toc = "YiboTransmog_Mists.toc", project = 19, modern = false, old = true },
+    Retail = { toc = "YiboTransmog_Mainline.toc", project = 1, modern = true, old = false },
+}
+
+local function World()
+    local world = M.NewWorld()
+    local function Add(visualID, sources, subclass)
+        M.AddAppearance(world, 1, visualID, sources, { usable = true })
+        for _, source in ipairs(sources) do world.items[source.itemID].subclassID = subclass or 2 end
+    end
+    Add(100, { { id = 1001, itemID = 501, owned = true } })                 -- source owned
+    Add(200, { { id = 2001, itemID = 502, owned = true }, { id = 2002, itemID = 503 } }) -- 503: same appearance
+    Add(300, { { id = 3001, itemID = 504 } })                                -- uncollected leather, BoE
+    Add(400, { { id = 4001, itemID = 505 } }, 4)                             -- uncollected plate
+    Add(500, { { id = 5001, itemID = 506, quality = 0 } })                   -- grey, not yet read as owned
+    Add(600, { { id = 6001, itemID = 508, owned = "conditional" } })         -- temporary
+    Add(700, { { id = 7001, itemID = 509 } })                                -- uncollected leather
+    Add(800, { { id = 8001, itemID = 510 } })                                -- uncollected leather
+    world.items[507] = { classID = 4, subclassID = 0, equipLoc = "INVTYPE_FINGER", name = "Ring", cached = true }
+    world.items[506].quality = 0
+    world.items[504].bindType = 2
+    world.items[501].sellPrice = 100
+    return world
+end
+
+local function ItemIDOf(ref)
+    if type(ref) == "string" then return tonumber(ref:match("item:(%d+)")) end
+    return ref
+end
+
+-- Tooltip mock: scripts (OnTooltipSetItem only on the old architecture),
+-- Set* calls render through the data processor and / or OnTooltipSetItem.
+local postCalls
+local function NewTooltip(name, config)
+    local tooltip = { name = name, lines = {}, handlers = {}, shown = false, shows = 0 }
+    function tooltip:HasScript(script)
+        if script == "OnTooltipSetItem" then return config.old end
+        return script == "OnTooltipCleared" or script == "OnHide"
+    end
+    function tooltip:HookScript(script, handler)
+        self.handlers[script] = self.handlers[script] or {}
+        table.insert(self.handlers[script], handler)
+    end
+    function tooltip:Fire(script, ...)
+        for _, handler in ipairs(self.handlers[script] or {}) do handler(self, ...) end
+    end
+    function tooltip:IsForbidden() return false end
+    function tooltip:AddLine(text, r, g, b, wrap)
+        assert(type(text) == "string" and type(r) == "number", "AddLine needs text and color")
+        self.lines[#self.lines + 1] = { text = text, r = r, g = g, b = b, wrap = wrap }
+    end
+    function tooltip:GetItem() return self.link and "name" or nil, self.link end
+    function tooltip:Show() self.shown = true; self.shows = self.shows + 1 end
+    function tooltip:IsShown() return self.shown end
+    function tooltip:Hide() self.shown = false; self:Fire("OnHide") end
+    function tooltip:ClearLines() self.lines = {}; self:Fire("OnTooltipCleared") end
+    function tooltip:Render(link)
+        self:ClearLines()
+        self.link = link
+        self.lines[1] = { text = "item" }
+        if config.modern then
+            for _, callback in ipairs(postCalls) do callback(self, { id = ItemIDOf(link), hyperlink = link }) end
+        end
+        if config.old then self:Fire("OnTooltipSetItem") end
+        self:Show()
+    end
+    function tooltip:SetHyperlink(link) self:Render(link) end
+    function tooltip:SetBagItem(bag, slot) self:Render(_G.BAG_ITEMS[bag] and _G.BAG_ITEMS[bag][slot]) end
+    return tooltip
+end
+
+local function Texts(tooltip)
+    local list = {}
+    for index = 2, #tooltip.lines do list[#list + 1] = tooltip.lines[index].text end
+    return table.concat(list, " | ")
+end
+
+local function Count(tooltip, needle)
+    local count = 0
+    for _, line in ipairs(tooltip.lines) do
+        if line.text:find(needle, 1, true) then count = count + 1 end
+    end
+    return count
+end
+
+local function Boot(targetName, coreOptions)
+    local config = TARGETS[targetName]
+    local world = World()
+    M.InstallWoW(world, { projectID = config.project })
+    _G.WOW_PROJECT_MISTS_CLASSIC, _G.WOW_PROJECT_MAINLINE = 19, 1
+    _G.YiboTransmogMistsDB, _G.YiboTransmogRetailDB = nil, nil
+    if targetName == "Retail" then
+        _G.GetBuildInfo = function() return "12.1.7", "71423", "", 120107 end
+        _G.UnitClass = function() return "Druid", "DRUID", 11 end
+        _G.C_SpecializationInfo = { GetAllClassIDs = function() return { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 } end }
+        local shown = 11
+        _G.C_TransmogCollection.GetClassFilter = function() return shown end
+        _G.C_TransmogCollection.SetClassFilter = function(id) shown = id end
+        _G.C_TransmogCollection.PlayerCanCollectSource = function(sourceID) return true, sourceID ~= 4001 end
+    elseif targetName == "Mists" then
+        _G.GetBuildInfo = function() return "5.5.4", "71317", "", 50504 end
+    end
+    _G.C_Item.GetItemInfoInstant = function(ref)
+        local itemID = ItemIDOf(ref)
+        local item = world.items[itemID]
+        if not item then return nil end
+        return itemID, "type", "sub", item.equipLoc, 0, item.classID, item.subclassID
+    end
+    _G.C_Item.GetItemInfo = function(ref)
+        local item = world.items[ItemIDOf(ref)]
+        if not item or not item.cached then return nil end
+        return item.name, "link", item.quality or 2, 10, 1, "t", "s", 1, item.equipLoc, 12345,
+            item.sellPrice == nil and 25 or item.sellPrice, item.classID, item.subclassID, item.bindType or 1
+    end
+    postCalls = {}
+    _G.Enum.TooltipDataType = { Item = 0 }
+    _G.TooltipDataProcessor = config.modern and {
+        AddTooltipPostCall = function(dataType, callback)
+            assert(dataType == 0, "Item post-call")
+            postCalls[#postCalls + 1] = callback
+        end,
+    } or nil
+    _G.hooksecurefunc = function(object, method, hook)
+        if type(object) == "string" then object, method, hook = _G, object, method end
+        local original = object[method]
+        object[method] = function(...)
+            local results = { original(...) }
+            hook(...)
+            return unpack(results)
+        end
+    end
+    _G.BAG_ITEMS = { [0] = {}, [5] = {} }
+    _G.NUM_BAG_SLOTS = 4
+    for _, name in ipairs({ "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2",
+        "ItemRefShoppingTooltip1", "ItemRefShoppingTooltip2" }) do
+        _G[name] = NewTooltip(name, config)
+    end
+    -- Merchant frame with two buttons; MerchantFrame_Update* are Blizzard globals.
+    _G.MERCHANT_ITEMS_PER_PAGE, _G.BUYBACK_ITEMS_PER_PAGE = 2, 2
+    _G.MerchantFrame = M.NewRegion("Frame")
+    _G.MerchantFrame.selectedTab = 1
+    _G.MerchantFrame:Hide()
+    _G.MERCHANT = { page = 1, items = { M.ItemLink(504), M.ItemLink(501), M.ItemLink(509), M.ItemLink(503) },
+        buyback = { M.ItemLink(510), M.ItemLink(502) } }
+    for slot = 1, 2 do
+        local button = M.NewRegion("Button")
+        button.GetID = function() return (_G.MERCHANT.page - 1) * 2 + slot end
+        _G["MerchantItem" .. slot .. "ItemButton"] = button
+    end
+    _G.GetMerchantItemLink = function(index) return _G.MERCHANT.items[index] end
+    _G.GetBuybackItemLink = function(index) return _G.MERCHANT.buyback[index] end
+    _G.MerchantFrame_UpdateMerchantInfo = function() end
+    _G.MerchantFrame_UpdateBuybackInfo = function() end
+    -- Quest frame with one fixed reward and four choices.
+    _G.QuestFrame = M.NewRegion("Frame")
+    _G.QuestFrame:Hide()
+    _G.QUEST = { reward = { M.ItemLink(504) }, choice = { M.ItemLink(505), M.ItemLink(509), M.ItemLink(510), M.ItemLink(501) } }
+    _G.GetNumQuestRewards = function() return #_G.QUEST.reward end
+    _G.GetNumQuestChoices = function() return #_G.QUEST.choice end
+    _G.GetQuestItemLink = function(kind, index) return _G.QUEST[kind][index] end
+
+    local core = M.InstallCore(coreOptions)
+    local addon = M.LoadAddon("YiboTransmog", config.toc)
+    M.FireEvent("ADDON_LOADED", "YiboTransmog")
+    M.RunTimers()
+    return addon, core, world
+end
+
+local function Hover(tooltip, itemID) tooltip:SetHyperlink(M.ItemLink(itemID)); return Texts(tooltip) end
+
+-- 1. Tooltip states on every target ------------------------------------------------
+for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
+    local addon, core = Boot(targetName)
+    local label = targetName .. ": "
+    M.check(addon.initialized and addon.Index:IsReady(), label .. "boots with index ready")
+    local status = addon.ItemHooks:GetStatus()
+    M.equal(status.dataProcessor, TARGETS[targetName].modern, label .. "data processor installed where present")
+    M.check((status.scripts > 0) == TARGETS[targetName].old, label .. "OnTooltipSetItem hooks on the old architecture")
+    M.check(status.bag and status.merchant, label .. "bag and merchant hooks installed")
+    local tip = _G.GameTooltip
+    M.equal(Hover(tip, 501), "幻化：此来源已收集", label .. "source owned")
+    M.equal(Hover(tip, 503), "幻化：同外观已有（其他来源）", label .. "same appearance, other source")
+    M.equal(Hover(tip, 508), "幻化：临时入藏 | 交易期内，交易或退货后会失去", label .. "temporary with note")
+    M.equal(Hover(tip, 507), "", label .. "ring: no appearance, no line")
+    local leather = Hover(tip, 504)
+    if targetName == "Forever" then
+        M.equal(leather, "幻化：外观未收集", label .. "uncollected, no bind note on Forever")
+        M.equal(Hover(tip, 505), "幻化：外观未收集", label .. "plate collectable by any class")
+    elseif targetName == "Mists" then
+        M.equal(leather, "幻化：外观未收集 | 绑定后学会", label .. "BoE note")
+        M.equal(Hover(tip, 505), "幻化：不可收集 | 当前角色无法收集此外观", label .. "Mists class armor rule (druid, plate)")
+    else
+        M.equal(leather, "幻化：外观未收集 | 绑定后学会", label .. "Retail BoE learned once bound")
+        M.equal(Hover(tip, 505), "幻化：不可收集 | 当前角色无法收集此外观", label .. "Retail native PlayerCanCollectSource")
+    end
+    -- Uncollected state colored with the Core accent token, settled with muted.
+    tip:SetHyperlink(M.ItemLink(504))
+    M.equal(tip.lines[2].r, core.UITheme.Colors.accent[1], label .. "uncollected uses theme accent")
+    tip:SetHyperlink(M.ItemLink(501))
+    M.equal(tip.lines[2].r, core.UITheme.Colors.muted[1], label .. "source owned uses theme muted")
+
+    -- Dedupe: one line per render even when every hook path fires twice.
+    tip:SetHyperlink(M.ItemLink(504))
+    tip:Fire("OnTooltipSetItem")
+    for _, callback in ipairs(postCalls) do callback(tip, { id = 504 }) end
+    M.equal(Count(tip, "幻化："), 1, label .. "line added once per render")
+    tip:Hide()
+    tip:SetHyperlink(M.ItemLink(504))
+    M.equal(Count(tip, "幻化："), 1, label .. "next render shows the line again")
+
+    -- Chat links and comparison tooltips.
+    _G.ItemRefTooltip:SetHyperlink(M.ItemLink(503))
+    M.equal(Count(_G.ItemRefTooltip, "幻化："), 1, label .. "ItemRefTooltip (chat link)")
+    for _, name in ipairs({ "ShoppingTooltip1", "ShoppingTooltip2", "ItemRefShoppingTooltip1" }) do
+        _G[name]:SetHyperlink(M.ItemLink(501))
+        M.equal(Count(_G[name], "幻化："), 1, label .. name .. " (comparison)")
+    end
+
+    -- Cheap: a second render of the same item reads the cache.
+    local resolves = 0
+    local original = addon.Index.ResolveItem
+    addon.Index.ResolveItem = function(...) resolves = resolves + 1; return original(...) end
+    Hover(tip, 501); Hover(tip, 501); Hover(tip, 501)
+    M.equal(resolves, 0, label .. "repeated renders hit the cache")
+    addon:NotifyChanged("test")
+    Hover(tip, 501)
+    M.equal(resolves, 1, label .. "data revision invalidates the cache")
+    addon.Index.ResolveItem = original
+
+    -- 2. Carried bag: sell line; bank bag: none.
+    _G.BAG_ITEMS[0][1] = M.ItemLink(501)
+    _G.BAG_ITEMS[0][2] = M.ItemLink(504)
+    _G.BAG_ITEMS[0][3] = M.ItemLink(506)
+    _G.BAG_ITEMS[5][1] = M.ItemLink(503)
+    tip:SetBagItem(0, 1)
+    M.equal(Texts(tip), "幻化：此来源已收集 | 外观已入藏，可出售", label .. "bag: collected item safe to sell")
+    M.equal(Count(tip, "可出售"), 1, label .. "sell line once")
+    tip:SetBagItem(0, 2)
+    M.equal(Count(tip, "可出售"), 0, label .. "uncollected bag item not marked")
+    tip:SetBagItem(5, 1)
+    M.equal(Texts(tip), "幻化：同外观已有（其他来源）", label .. "bank bag: no sell line")
+    tip:SetBagItem(0, 3)
+    M.equal(Count(tip, "可出售"), targetName == "Forever" and 1 or 0, label .. "grey unlocked on loot only on Forever")
+    M.check(tip.shows >= 2, label .. "tooltip relaid out after the bag line")
+
+    -- 3. Merchant badges.
+    local badges = addon.ItemHooks.badges
+    local button1, button2 = _G.MerchantItem1ItemButton, _G.MerchantItem2ItemButton
+    _G.MerchantFrame:Show()
+    M.FireEvent("MERCHANT_SHOW")
+    M.check(badges[button1] and badges[button1].shown, label .. "merchant: new appearance badged")
+    M.check(not (badges[button2] and badges[button2].shown), label .. "merchant: collected item not badged")
+    _G.MERCHANT.page = 2
+    _G.MerchantFrame_UpdateMerchantInfo()
+    M.check(badges[button1].shown, label .. "page 2: item 509 badged")
+    M.check(not (badges[button2] and badges[button2].shown), label .. "page 2: same appearance not badged")
+    _G.MerchantFrame.selectedTab = 2
+    _G.MerchantFrame_UpdateBuybackInfo()
+    M.check(badges[button1].shown and not (badges[button2] and badges[button2].shown), label .. "buyback tab badges")
+    addon.Settings:Set("merchantBadge", false)
+    M.FireEvent("MERCHANT_UPDATE")
+    M.check(not badges[button1].shown, label .. "badge switch off hides badges")
+    addon.Settings:Set("merchantBadge", true)
+    _G.MerchantFrame:Hide()
+    _G.MerchantFrame.scripts.OnHide()
+    M.check(not badges[button1].shown, label .. "merchant close clears badges")
+    _G.MerchantFrame.selectedTab = 1
+
+    -- 4. Quest reward summary.
+    _G.QuestFrame:Show()
+    M.FireEvent("QUEST_DETAIL")
+    M.RunTimers()
+    local summary = addon.Hints:SummarizeQuest(addon.Collection:GetQuestRewardSlots())
+    local expected = ({ Forever = 4, Mists = 2, Retail = 3 })[targetName]
+    M.equal(summary.count, expected, label .. "quest summary counts per target rule")
+    local panel = addon.ItemHooks.questPanel
+    M.check(panel and panel.shown, label .. "quest panel shown")
+    M.equal(addon.ItemHooks.questLines[1].text, "完成此任务可新增 " .. expected .. " 个外观", label .. "quest title")
+    local hasNote = false
+    for _, line in ipairs(addon.ItemHooks.questLines) do
+        if line.text == "可选奖励只解锁你选择的那件" then hasNote = true end
+    end
+    M.equal(hasNote, targetName == "Mists", label .. "chosen-only note on Mists")
+    M.FireEvent("QUEST_FINISHED")
+    M.check(not panel.shown, label .. "quest panel hides with the quest frame")
+    _G.QUEST.reward, _G.QUEST.choice = { M.ItemLink(501) }, {}
+    M.FireEvent("QUEST_COMPLETE")
+    M.RunTimers()
+    M.check(not panel.shown, label .. "nothing new: no panel")
+
+    -- 5. Settings.
+    addon.Settings:Set("tooltip", false)
+    M.equal(Hover(tip, 504), "", label .. "tooltip switch off")
+    tip:SetBagItem(0, 1)
+    M.equal(Texts(tip), "外观已入藏，可出售", label .. "sell line stays with its own switch")
+    addon.Settings:Set("sellHint", false)
+    tip:SetBagItem(0, 1)
+    M.equal(Texts(tip), "", label .. "both switches off")
+    addon.Settings:Set("tooltip", true); addon.Settings:Set("sellHint", true)
+    M.equal(Hover(tip, 501), "幻化：此来源已收集", label .. "switch back on")
+    local saved = addon.Store.db.settings
+    M.check(saved.tooltip == true and saved.merchantBadge == true, label .. "switches saved in the target db")
+
+    -- Settings panel in the Core workbench.
+    local page = core.AccountView._pages.transmog
+    M.check(page.settings and type(page.settings.CreateSettingsPanel) == "function", label .. "settings panel registered")
+    local parent = M.NewRegion("Frame", UIParent)
+    parent:SetWidth(600)
+    local context = {
+        createSection = function(owner) return M.NewRegion("Frame", owner) end,
+        createText = function(owner) return core.UITheme:CreateText(owner, 14) end,
+        createCheckbox = function(owner, text)
+            local check = M.NewRegion("Button", owner)
+            check.label = text
+            check.SetChecked = function(control, value) control.checked = value end
+            check.GetChecked = function(control) return control.checked end
+            return check
+        end,
+    }
+    local height = page.settings.CreateSettingsPanel(parent, context)
+    M.check(type(height) == "number" and height > 0, label .. "panel returns its height")
+    local checks = parent.yiboTransmogSettings.checks
+    M.equal(checks.tooltip.label, "物品悬停显示外观状态", label .. "localized switch label")
+    M.check(checks.tooltip.checked == true, label .. "default on")
+    checks.questSummary:Click()
+    M.check(checks.questSummary.checked == false and not addon.Settings:IsEnabled("questSummary"), label .. "click toggles")
+    page.settings.CreateSettingsPanel(parent, context)
+    M.check(parent.yiboTransmogSettings.checks == checks, label .. "panel reused on refresh")
+
+    -- English resources.
+    core.language = "en"
+    M.equal(Hover(tip, 503), "Transmog: Appearance known (other source)", label .. "enUS line")
+    core.language = "zh"
+    M.check(next(core.missingKeys) == nil, label .. "no missing locale keys")
+
+    -- B-005: page labels pass nameMode = "short" explicitly.
+    local seen
+    local display = core.Characters.DisplayName
+    core.Characters.DisplayName = function(self, identity, options) seen = options; return display(self, identity, options) end
+    addon.Pages:CharacterLabel(core.characterID)
+    M.check(seen and seen.nameMode == "short", label .. "CharacterLabel passes nameMode short")
+    core.Characters.DisplayName = display
+end
+
+-- 6. Gating: hooks never install before Core / on the wrong client.
+do
+    local addon = Boot("Forever", { api = 14 })
+    M.check(not addon.initialized, "old Core stops")
+    M.equal(#postCalls, 0, "no tooltip post-call without Core")
+    _G.GameTooltip:SetHyperlink(M.ItemLink(504))
+    M.equal(Texts(_G.GameTooltip), "", "no line without Core")
+    addon = Boot("Forever", { missingCapability = "settings-workbench" })
+    M.check(not addon.initialized, "missing settings-workbench:2 stops")
+end
+do
+    local addon, core = Boot("Mists", { initialized = false })
+    M.check(not addon.initialized and addon.ItemHooks:GetStatus().scripts == 0, "waits for Core before hooking")
+    core.IsInitialized = function() return true end
+    core:Fire("CORE_READY")
+    M.RunTimers()
+    M.check(addon.initialized and addon.ItemHooks:GetStatus().scripts > 0, "hooks after Core ready")
+    core:Fire("CORE_READY")
+    M.FireEvent("ADDON_LOADED", "Blizzard_AuctionHouseUI")
+    _G.GameTooltip:SetHyperlink(M.ItemLink(501))
+    M.equal(Count(_G.GameTooltip, "幻化："), 1, "repeat init and ADDON_LOADED install hooks once")
+    M.equal(#_G.GameTooltip.handlers.OnTooltipSetItem, 1, "one OnTooltipSetItem hook per tooltip")
+end
+
+M.finish("HintsSpec")

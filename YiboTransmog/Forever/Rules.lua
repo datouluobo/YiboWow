@@ -83,6 +83,20 @@ end
 -- Forever unlocks every choice of a quest reward (T3).
 function Rules:QuestChoicesAllUnlock() return Addon.Target:Has("questChoicesAllUnlock") end
 
+-- Item hints (Common/Hints.lua) ---------------------------------------------
+-- Any class collects any armor on Forever (official + T3/T6): no rule makes
+-- an item uncollectable for the current character.
+function Rules:CanCollect() return nil end
+
+-- Grey and white equipment unlocks its appearance on loot (T2).
+function Rules:UnlocksOnLoot(quality)
+    return Addon.Target:Has("unlockOnLoot") and type(quality) == "number" and quality <= 1
+end
+
+-- No bind-dependent note: Forever unlock triggers depend on loot context
+-- (dungeon / raid), which a tooltip cannot see.
+function Rules:LearnNoteKey() return nil end
+
 -- Selling keeps the appearance only when it is already permanently in the
 -- collection. Temporary or unknown states are never safe.
 function Rules:IsSafeToSell(state)

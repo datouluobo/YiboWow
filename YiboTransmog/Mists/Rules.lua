@@ -32,3 +32,35 @@ function Rules:UnusableReason(kind, subclass, character)
     end
     return "other"
 end
+
+-- Item hints (Common/Hints.lua) ---------------------------------------------
+-- Mists collects armor only of the class's main (highest wearable) armor
+-- type (user test, 多版本幻化规则与分层设计.md §2). facts = { kind,
+-- armorSubclass, class, level }. Returns false when the rule rejects the
+-- item, true when it allows it, nil when it cannot judge (weapons, cloaks,
+-- unknown class or subclass).
+function Rules:CanCollect(facts)
+    if type(facts) ~= "table" or facts.kind ~= "armorTyped" then return nil end
+    local subclass = facts.armorSubclass
+    if type(subclass) ~= "number" or subclass < 1 or subclass > 4 then return nil end
+    local maximum = self:GetMaxArmorSubclass(facts.class, facts.level)
+    if not maximum then return nil end
+    return subclass == maximum
+end
+
+-- Mists keeps loot-only unlocks out: equipment unlocks once bound.
+function Rules:UnlocksOnLoot() return false end
+
+-- Only the chosen reward unlocks (user test).
+function Rules:QuestChoicesAllUnlock() return false end
+
+-- Bind on equip (bindType 2): the appearance is collected once the item binds.
+function Rules:LearnNoteKey(bindType)
+    if bindType == 2 then return "HINT.LEARN_ON_BIND" end
+    return nil
+end
+
+function Rules:IsSafeToSell(state)
+    local S = Addon.Model.STATE
+    return state == S.SOURCE_OWNED or state == S.SAME_APPEARANCE
+end

@@ -11,6 +11,7 @@ Model.STATE = {
     SOURCE_OWNED = "sourceOwned",                  -- this exact source is permanently owned
     TEMPORARY = "temporary",                       -- source owned only conditionally (trade/refund window)
     NO_APPEARANCE = "noAppearance",                -- item has no collectable appearance
+    NOT_COLLECTABLE = "notCollectable",            -- target rule: this character cannot collect it
     UNKNOWN = "unknown",                           -- unreadable / item not cached / index not ready
 }
 
@@ -20,6 +21,7 @@ Model.LABEL_KEY = {
     sourceOwned = "STATE.SOURCE_OWNED",
     temporary = "STATE.TEMPORARY",
     noAppearance = "STATE.NO_APPEARANCE",
+    notCollectable = "STATE.NOT_COLLECTABLE",
     unknown = "STATE.UNKNOWN",
 }
 

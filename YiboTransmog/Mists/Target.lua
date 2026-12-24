@@ -9,6 +9,10 @@ local Target = {
     -- WOW_PROJECT_ID == WOW_PROJECT_MISTS_CLASSIC (see Target:IsClient).
     interface = 50504,
     savedVariable = "YiboTransmogMistsDB",
+    -- Old tooltip architecture (no structured tooltip API found by the
+    -- probe): OnTooltipSetItem on the named tooltips. The data processor is
+    -- installed only if a later client exposes it.
+    itemHooks = { dataProcessor = true, scriptHooks = true },
     explicitSourceState = true,
     characterUsableFlag = true,
     capabilities = {

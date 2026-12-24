@@ -1,0 +1,245 @@
+local _, Addon = ...
+
+-- Item hints shared by every target: the appearance line on item tooltips,
+-- the 「可放心卖」 line for carried bag items, merchant badges and the quest
+-- reward summary. Pure logic over the data layer: native reads go through
+-- Addon.Collection, target rules through Addon.Rules, frame hooks live in
+-- Common/ItemHooks.lua. Results are cached per item and data revision, so a
+-- tooltip render costs one table lookup after the first resolve.
+local Hints = {}
+Addon.Hints = Hints
+
+Hints.CACHE_CAP = 256
+Hints.QUEST_LIST_LIMIT = 8
+
+local Model, Collection, Rules, Catalog, Settings
+
+local function Bind()
+    Model, Collection, Rules, Catalog, Settings = Addon.Model, Addon.Collection, Addon.Rules, Addon.Catalog, Addon.Settings
+end
+
+-- Tooltip wording: the account-level state, plus "(other source)" for the
+-- same-appearance case (the product wording of 物品与奖励提示).
+local LINE_KEY = {
+    uncollected = "STATE.UNCOLLECTED",
+    sameAppearanceOwned = "HINT.SAME_APPEARANCE",
+    sourceOwned = "STATE.SOURCE_OWNED",
+    temporary = "STATE.TEMPORARY",
+    notCollectable = "STATE.NOT_COLLECTABLE",
+    unknown = "STATE.UNKNOWN",
+}
+-- Core theme color token per state; uncollected stands out, settled states are muted.
+local COLOR_TOKEN = {
+    uncollected = "accent", sameAppearanceOwned = "text", sourceOwned = "muted",
+    temporary = "warning", notCollectable = "muted", unknown = "muted",
+}
+
+function Hints:IsActive(key)
+    Bind()
+    return Addon.initialized == true and Settings ~= nil and Settings:IsEnabled(key)
+end
+
+local function Revision()
+    return tostring(Addon:GetRevision()) .. ":" .. tostring(Addon.Index and Addon.Index.revision or 0)
+end
+
+-- Stable cache key of an item reference: the item string of a link (keeps
+-- bonus / modifier IDs, drops the display name and color), or the ID.
+function Hints:Key(item)
+    if type(item) == "number" then return "id:" .. item end
+    if type(item) ~= "string" then return nil end
+    return item:match("item:[%-%d:]+") or item
+end
+
+local function CurrentCharacter()
+    local core = Addon.Core
+    local characters = core and core.Characters
+    return characters and characters:GetCurrent() or nil
+end
+
+-- Applies the target's collect rule to an uncollected item.
+local function CollectRule(details)
+    local info = details.sourceID and Collection:GetSourceInfo(details.sourceID) or nil
+    local facts = { kind = info and info.categoryID and Catalog:GetKind(info.categoryID) or nil }
+    if facts.kind == "armorTyped" and details.itemID then
+        local class = Collection:GetItemClass(details.itemID)
+        facts.armorSubclass = class and class.classID == 4 and class.subclassID or nil
+    end
+    local character = CurrentCharacter()
+    if character then facts.class, facts.level = character.class, character.level end
+    facts.nativeCanCollect = Collection:CanCollectSource(details.sourceID)
+    return Rules:CanCollect(facts)
+end
+
+local function Resolve(item)
+    local state, details = Addon.Index:ResolveItem(item)
+    details = details or {}
+    local result = { state = state, details = details }
+    if state == Model.STATE.NO_APPEARANCE then return result end
+    local sale = Collection:GetItemSaleFacts(item)
+    result.quality, result.bindType, result.sellPrice = sale.quality, sale.bindType, sale.sellPrice
+    if state == Model.STATE.UNCOLLECTED and CollectRule(details) == false then
+        result.state = Model.STATE.NOT_COLLECTABLE
+    end
+    return result
+end
+
+-- { state, details, quality, bindType, sellPrice } for an item link or ID,
+-- or nil for an unreadable reference. Cached per data revision.
+function Hints:Describe(item)
+    Bind()
+    local key = self:Key(item)
+    if not key then return nil end
+    self.cache = self.cache or Addon:NewBoundedSet(self.CACHE_CAP)
+    local revision = Revision()
+    local cached = self.cache:Get(key)
+    if cached and cached.revision == revision then return cached.result end
+    local result = Resolve(item)
+    -- A cache miss may refresh one appearance (Index revision moves): store
+    -- under the revision after the resolve so the next render hits.
+    if result.state ~= Model.STATE.UNKNOWN then self.cache:Set(key, { revision = Revision(), result = result }) end
+    return result
+end
+
+function Hints:OnSettingsChanged() if self.cache then self.cache:Clear() end end
+
+-- The appearance would be new to the account and this character can collect it.
+function Hints:IsNewAppearance(result)
+    Bind()
+    return type(result) == "table" and result.state == Model.STATE.UNCOLLECTED
+end
+
+-- Selling keeps the appearance: already permanently collected, or a Forever
+-- grey / white item (unlocked on loot, T2). Items without a sell price are
+-- never marked.
+function Hints:IsSafeToSell(result)
+    Bind()
+    if type(result) ~= "table" or result.state == Model.STATE.NO_APPEARANCE then return false end
+    if result.sellPrice == 0 then return false end
+    if Rules:IsSafeToSell(result.state) then return true end
+    return result.state ~= Model.STATE.UNKNOWN and result.state ~= Model.STATE.TEMPORARY
+        and Rules:UnlocksOnLoot(result.quality) == true
+end
+
+local function Color(token)
+    local theme = Addon.Core and Addon.Core.UITheme
+    local color = theme and theme.Colors and theme.Colors[token]
+    if type(color) ~= "table" then return 1, 1, 1 end
+    return color[1], color[2], color[3]
+end
+
+-- Tooltip lines for a result: { { text, r, g, b, wrap }, ... }.
+-- context.bag (carried bag item) adds the sell line when enabled.
+function Hints:TooltipLines(result, options)
+    Bind()
+    options = options or {}
+    local lines = {}
+    if type(result) ~= "table" or result.state == Model.STATE.NO_APPEARANCE then return lines end
+    if options.main ~= false then
+        local state = result.state
+        local r, g, b = Color(COLOR_TOKEN[state] or "muted")
+        lines[#lines + 1] = { text = Addon:T("HINT.LINE", Addon:T(LINE_KEY[state] or "STATE.UNKNOWN")), r = r, g = g, b = b }
+        local mr, mg, mb = Color("muted")
+        if state == Model.STATE.TEMPORARY then
+            lines[#lines + 1] = { text = Addon:T("STATE.TEMPORARY_NOTE"), r = mr, g = mg, b = mb, wrap = true }
+        elseif state == Model.STATE.NOT_COLLECTABLE then
+            lines[#lines + 1] = { text = Addon:T("HINT.NOT_COLLECTABLE_NOTE"), r = mr, g = mg, b = mb, wrap = true }
+        elseif state == Model.STATE.UNCOLLECTED then
+            local noteKey = Rules:LearnNoteKey(result.bindType)
+            if noteKey then lines[#lines + 1] = { text = Addon:T(noteKey), r = mr, g = mg, b = mb, wrap = true } end
+        end
+    end
+    if options.sell and self:IsSafeToSell(result) then
+        local r, g, b = Color("accent")
+        lines[#lines + 1] = { text = Addon:T("HINT.SAFE_TO_SELL"), r = r, g = g, b = b }
+    end
+    return lines
+end
+
+-- Per-tooltip render marks: { key, main, sell }. Cleared by ItemHooks on
+-- OnTooltipCleared / OnHide, so each render gets each line exactly once even
+-- when several hook paths (data post-call, OnTooltipSetItem, SetBagItem)
+-- report the same item.
+Hints.marks = setmetatable({}, { __mode = "k" })
+
+function Hints:ClearMark(tooltip) if tooltip then self.marks[tooltip] = nil end end
+
+-- Adds the hint lines for item to tooltip. context = { bag = bagID } for a
+-- carried bag slot. Returns the number of lines added.
+function Hints:ApplyTooltip(tooltip, item, context)
+    if type(tooltip) ~= "table" or type(tooltip.AddLine) ~= "function" then return 0 end
+    local wantMain, wantSell = self:IsActive("tooltip"), context and context.bag ~= nil and self:IsActive("sellHint")
+    if not wantMain and not wantSell then return 0 end
+    local key = self:Key(item)
+    if not key then return 0 end
+    local mark = self.marks[tooltip]
+    if not mark or mark.key ~= key then
+        mark = { key = key }
+        self.marks[tooltip] = mark
+    end
+    local main = wantMain and not mark.main
+    local sell = wantSell and not mark.sell and Collection:IsCarriedBag(context.bag)
+    if not main and not sell then return 0 end
+    local result = self:Describe(item)
+    if not result then return 0 end
+    if main then mark.main = true end
+    if sell then mark.sell = true end
+    local lines = self:TooltipLines(result, { main = main, sell = sell })
+    for _, line in ipairs(lines) do tooltip:AddLine(line.text, line.r, line.g, line.b, line.wrap == true) end
+    return #lines
+end
+
+-- Quest reward summary. links = { rewards = { link|false, … }, choices = { … } }.
+-- Fixed rewards always unlock; choices unlock all together where the target
+-- rule says so (Forever T3, Retail official), otherwise only the chosen one
+-- (Mists: at most one new appearance from the choices). Appearances are
+-- counted once even when two rewards share them.
+-- Returns { count, entries = { { link, choice, state } }, unknown, choicesAllUnlock, choiceNew }.
+function Hints:SummarizeQuest(links)
+    Bind()
+    local summary = { count = 0, entries = {}, unknown = 0, choicesAllUnlock = Rules:QuestChoicesAllUnlock() == true,
+        choiceNew = 0 }
+    if type(links) ~= "table" then return summary end
+    local seen, choiceVisuals = {}, {}
+    local function Visit(list, choice)
+        for _, link in ipairs(list or {}) do
+            local result = link and self:Describe(link) or nil
+            if not result or result.state == Model.STATE.UNKNOWN then
+                summary.unknown = summary.unknown + 1
+            elseif self:IsNewAppearance(result) then
+                local visualID = result.details and result.details.visualID or link
+                if not seen[visualID] then
+                    seen[visualID] = true
+                    summary.entries[#summary.entries + 1] = { link = link, choice = choice, state = result.state }
+                    if choice then choiceVisuals[#choiceVisuals + 1] = visualID
+                    else summary.count = summary.count + 1 end
+                end
+            end
+        end
+    end
+    Visit(links.rewards, false)
+    Visit(links.choices, true)
+    summary.choiceNew = #choiceVisuals
+    if summary.choicesAllUnlock then summary.count = summary.count + #choiceVisuals
+    elseif #choiceVisuals > 0 then summary.count = summary.count + 1 end
+    return summary
+end
+
+-- Text lines of a summary for the quest panel: title, items, notes.
+function Hints:QuestLines(summary)
+    local lines = {}
+    if type(summary) ~= "table" or (summary.count == 0 and summary.unknown == 0) then return lines end
+    lines[#lines + 1] = { kind = "title", text = Addon:T("QUEST.SUMMARY", summary.count) }
+    for index, entry in ipairs(summary.entries) do
+        if index > self.QUEST_LIST_LIMIT then
+            lines[#lines + 1] = { kind = "more", text = Addon:T("QUEST.MORE", #summary.entries - self.QUEST_LIST_LIMIT) }
+            break
+        end
+        lines[#lines + 1] = { kind = "item", text = entry.choice and Addon:T("QUEST.CHOICE_ITEM", entry.link) or entry.link }
+    end
+    if not summary.choicesAllUnlock and summary.choiceNew > 0 then
+        lines[#lines + 1] = { kind = "note", text = Addon:T("QUEST.CHOSEN_ONLY") }
+    end
+    if summary.unknown > 0 then lines[#lines + 1] = { kind = "note", text = Addon:T("QUEST.UNKNOWN", summary.unknown) } end
+    return lines
+end

@@ -4,6 +4,8 @@ local Target = {
     id = "Retail",
     interfaces = { 120107, 120200 },
     savedVariable = "YiboTransmogRetailDB",
+    -- Retail tooltips are data driven: one Item post-call covers every frame.
+    itemHooks = { dataProcessor = true },
     wrongClientText = "BOOT.WRONG_CLIENT_RETAIL",
     explicitSourceState = true,
     characterUsableFlag = true,

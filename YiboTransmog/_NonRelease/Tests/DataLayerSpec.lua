@@ -276,7 +276,7 @@ do
     local forbidden = { "%f[%w_]C_%u", "GetServerTime", "WOW_PROJECT_", "issecretvalue", "CreateFrame", "DEFAULT_CHAT_FRAME",
         "GetBuildInfo", "debugprofilestop", "GetItemInfo", "%f[%w_]Unit%u%a*%(", "GetLocale", "_G%.date", "_G%.time",
         "%f[%w_]os%.%a+", "%f[%w_]date%(", "%f[%w_]time%(" }
-    local files = { "Namespace", "Model", "Store", "Index", "Journal", "Stats", "CharacterUsage" }
+    local files = { "Namespace", "Model", "Store", "Index", "Journal", "Stats", "CharacterUsage", "Settings", "Hints" }
     for _, name in ipairs(files) do
         local handle = assert(io.open("YiboTransmog/Common/" .. name .. ".lua", "r"))
         local lineNumber, violations = 0, {}

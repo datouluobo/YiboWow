@@ -1,3 +1,5 @@
+2026-12-25 CAP-001／004／009，YiboTransmog Forever 0.3.0／Mists 0.2.0／Retail 0.2.0 工作树（离线通过，实机待验）。CAP-001：`Pages:CharacterLabel` 显式传 `nameMode = "short"`，修复 B-005 的本插件条目，插件内无其它角色名显示或服务器拼接。CAP-004：账号页 `settings.CreateSettingsPanel` 接入设置工作台，新增能力检查 `settings-workbench:2`，最低 API 仍为 15。CAP-009：物品提示、任务汇总和设置文字新增 owner 资源，0 硬编码候选。物品 Tooltip 协调 Core 尚未提供，本插件在目标适配层自行挂钩（与 YiboVault 同时启用时各自追加，不互相去重），候选登记为[待合并 API 项 P-003](../../Docs/待合并API项.md)，不新增 Core API。[实施记录](../../YiboTransmog/产品讨论与开发方向.md#物品提示实施记录2026-12-25)
+
 2026-12-19 CAP-004 YiboTaskHub 1.0.0（Mists／Forever）将业务设置挂在已有账号页 `taskhub`，由同一个设置目标承接侧栏及账号页的设置入口。最低 Core API16，写库前检查 `account-view:2` 和 `settings-workbench:2`，业务控件沿用 Core 主题及 owner 双语资源。HubPanelSpec 双端确认设置导航单项可点击、提醒可改、中枢外观与 Core 同步；记部分接入，实机显示及保存恢复待验。
 
 2026-12-18 CAP-005／CAP-008／CAP-023 YiboTaskHub 1.0.0 工作树（Mists／Forever，未发布），部分接入，离线通过，实机待验。CAP-005：消费 `action.opportunities` v1 与 `action.targets` v1，重开已完成需求时向 Normalize 传 `restart = true`。CAP-008：经 Needs 提供 `action.demands` v1.1，统一菜单「加入行动中心」。CAP-023：作为 `display.feeds` 消费方的来源提供 `YiboTaskHub:hub`。CAP-004：账号汇总页仍用 Core 目录登记的 `taskhub`（`AccountView:RegisterPage`，角色准入与排序沿用 Core），Core `AddonCatalog` 的 TaskHub `supportedTargets` 增加 Forever，`Forever/Metadata.lua` 补帮助条目。已发现两处 Core 缺口，记作后续：动态内容框创建时不能指定初始收缩状态（TaskHub 暂用公开 `FloatingFrames:Collapse`）；`action.targets` v1 没有搜索方法（中枢面板无法按名称搜索添加）。
@@ -1278,7 +1280,7 @@ Core 在 API14 下提供 `account-compact-layout:2`，包含试点的 v1 测宽�
 | YiboCore | 已接入 | 角色档案全部字段：装等、双倍经验、副专业（含 Forever 动态副专业列）；`_NonRelease/TargetFeatures/Spec.lua` 491 项，按三个目标的真实清单检查。实机待验 | 2026-12-04 |
 | YiboCrafting | 待评估 | Forever 专业判断仍由业务插件自己负责；下次修改专业展示时评估是否改用 `Core.Target` | 2026-12-04 |
 | YiboRoster | 部分接入 | Forever 0.1.1 用 `Target:GetProfessionSlots().primary` 决定主专业格数（传给引擎 `professionSlots`）；启动检查 `target-features:1`。实机待验 | 2026-12-09 |
-| YiboTransmog | 部分接入 | Forever、Mists 与 Retail 共用启动契约。均在写库前检查 Core 就绪、API15、`target-features:1` 和 `Target:Has("transmog")`。注册入口复用账号页面、角色、清理和语言能力。三端启动测试离线通过；Mists 源码联接首版获用户实机确认，三端职业统计工作树待实机 | 2026-12-15 |
+| YiboTransmog | 部分接入 | Forever、Mists 与 Retail 共用启动契约。均在写库前检查 Core 就绪、API15、`target-features:1` 和 `Target:Has("transmog")`；0.3.0／0.2.0／0.2.0 起另查 `settings-workbench:2`。注册入口复用账号页面、角色、清理和语言能力。三端启动测试离线通过；Mists 源码联接首版获用户实机确认；Forever 0.2.1／Mists 0.1.1 职业统计 2026-12-25 用户确认实机通过（含旧包覆盖与完整退出恢复）；物品提示工作树待实机 | 2026-12-25 |
 | 其余插件 | 待评估 | 目前没有真实需求 | 2026-12-04 |
 
 ## CAP-020 业务插件可用性门控 `addon-availability:1`

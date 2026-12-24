@@ -76,11 +76,14 @@ function Pages:ItemName(itemID)
     return { text = display.name, r = r, g = g, b = b, state = "loaded" }
 end
 
--- Core character label and class color (character-display-name:1).
+-- Core character label and class color (character-display-name:1). Row
+-- labels and filter options use the short name (AGENTS.md: nameMode is always
+-- explicit); the realm part stays with Core (omitted here, none on Forever).
+Pages.NAME_OPTIONS = { nameMode = "short", realmMode = "omit" }
 function Pages:CharacterLabel(characterID)
     local characters = Addon.Core.Characters
     local record = type(characterID) == "string" and characters:Get(characterID) or nil
-    local text = characters:DisplayName(record or (characterID and { id = characterID }) or nil)
+    local text = characters:DisplayName(record or (characterID and { id = characterID }) or nil, self.NAME_OPTIONS)
     local r, g, b = characters:GetDisplayColor(record)
     return text, r, g, b, record
 end
@@ -262,6 +265,8 @@ function Pages:Register()
         local page, err = core.AccountView:RegisterPage(Addon.NAME, {
             id = self.PAGE_ID, title = Addon:T("TITLE"), icon = self.ICON,
             defaultEnabled = true, previewEnabled = false,
+            settings = { title = Addon:T("TITLE"),
+                CreateSettingsPanel = function(parent, context) return Addon.Settings:CreatePanel(parent, context) end },
             ShowScopeBar = function() return false end,
             Create = CreatePage,
             Refresh = RefreshPage,

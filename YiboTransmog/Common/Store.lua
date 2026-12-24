@@ -16,7 +16,8 @@ local _, Addon = ...
 --             notice appearances gained while the addon could not see them)
 --   diag      optional, last MAX_DIAG collection chat lines with what the
 --             native API reported for them (0.1.2 diagnostics)
---   settings  business settings (none user-facing yet)
+--   settings  business settings: tooltip / sellHint / merchantBadge /
+--             questSummary booleans (absent = on, Common/Settings.lua)
 local Store = {}
 Addon.Store = Store
 

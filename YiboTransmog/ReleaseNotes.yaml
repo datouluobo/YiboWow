@@ -4,6 +4,25 @@ addon: YiboTransmog
 releases:
   # 基线（2026-12-19 建立）：记录建立时各目标的当前版本，不含说明条目，游戏内不显示。
   # 以后每次升版本号，在最前面加一条新版本记录（规范：Docs/玩家更新说明规范.md §7）。
+  - date: 2026-12-25
+    versions:
+      Forever: 0.3.0
+      Mists: 0.2.0
+      Retail: 0.2.0
+    added:
+      - zh: 装备的悬停提示显示外观是否已收集，背包、商人、聊天链接等处都有。
+        en: Gear tooltips now show whether the appearance is collected, in bags, vendors, chat links and more.
+      - zh: 背包里外观已入藏的装备，悬停提示标出「外观已入藏，可出售」。
+        en: Bag gear whose appearance is already collected is marked "Appearance collected, safe to sell".
+      - zh: 商人窗口里能补新外观的物品左上角加上幻化助手图标。
+        en: Vendor items that would add a new appearance get a Transmog icon in the corner.
+      - zh: 任务窗口旁显示「完成此任务可新增 N 个外观」及外观列表。
+        en: Quest windows show "Completing this quest adds N appearances" with the list.
+      - zh: 以上提示可在设置的「幻化助手」页分别关闭。
+        en: Each of these hints can be turned off on the Transmog page in settings.
+    improved:
+      - zh: 「记录」页的角色名改为显示你设置的短名。
+        en: The Log tab now shows the short names you set for characters.
   - date: 2026-12-15
     versions:
       Forever: 0.2.1

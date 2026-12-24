@@ -25,3 +25,27 @@ end
 function Rules:UnusableReason()
     return "other"
 end
+
+-- Item hints (Common/Hints.lua) ---------------------------------------------
+-- Retail decides collectability natively (armor type and class rules change
+-- by patch): facts.nativeCanCollect comes from PlayerCanCollectSource.
+function Rules:CanCollect(facts)
+    if type(facts) ~= "table" then return nil end
+    return facts.nativeCanCollect
+end
+
+function Rules:UnlocksOnLoot() return false end
+
+-- Every quest choice unlocks on turn-in (official).
+function Rules:QuestChoicesAllUnlock() return true end
+
+-- Bind on equip items are learned once they bind (equip, use or sell).
+function Rules:LearnNoteKey(bindType)
+    if bindType == 2 then return "HINT.LEARN_ON_BIND" end
+    return nil
+end
+
+function Rules:IsSafeToSell(state)
+    local S = Addon.Model.STATE
+    return state == S.SOURCE_OWNED or state == S.SAME_APPEARANCE
+end

@@ -399,6 +399,85 @@ function Collection:GetCurrentCharacterFlags(sourceID)
     return { collected = Flag(info.appearanceIsCollected), usable = Flag(info.appearanceIsUsable) }
 end
 
+-- Item hints (Common/Hints.lua) ----------------------------------------------
+
+-- { quality, bindType, sellPrice } from the item cache (each nil when not
+-- readable). bindType follows the client enum (1 on pickup, 2 on equip, …).
+function Collection:GetItemSaleFacts(itemRef)
+    local fn = C_Item and C_Item.GetItemInfo
+    if type(fn) ~= "function" or itemRef == nil then return {} end
+    local ok, name, _, quality, _, _, _, _, _, _, _, sellPrice, _, _, bindType = pcall(fn, itemRef)
+    if not ok or name == nil then return {} end
+    local function Num(value) return (not Secret(value) and type(value) == "number") and value or nil end
+    return { quality = Num(quality), bindType = Num(bindType), sellPrice = Num(sellPrice) }
+end
+
+-- Native "can the current character collect this source": true / false, or
+-- nil when the function is missing, item data is not loaded or unreadable.
+function Collection:CanCollectSource(sourceID)
+    local fn = C_TransmogCollection and C_TransmogCollection.PlayerCanCollectSource
+    if type(fn) ~= "function" or not Positive(sourceID) then return nil end
+    local ok, hasData, canCollect = pcall(fn, sourceID)
+    if not ok or Flag(hasData) ~= true then return nil end
+    return Flag(canCollect)
+end
+
+-- Item link (or ID) shown by a tooltip, or nil. data is the tooltip data of
+-- a TooltipDataProcessor post-call when there is one.
+function Collection:ReadTooltipItem(tooltip, data)
+    if type(tooltip) ~= "table" then return nil end
+    local utility = type(TooltipUtil) == "table" and TooltipUtil.GetDisplayedItem or nil
+    local ok, _, link, id
+    if type(utility) == "function" then ok, _, link, id = pcall(utility, tooltip) end
+    if not ok and type(tooltip.GetItem) == "function" then ok, _, link, id = pcall(tooltip.GetItem, tooltip) end
+    if ok and not Secret(link) and type(link) == "string" and link:find("item:", 1, true) then return link end
+    if ok and Positive(id) then return id end
+    if type(data) == "table" and not Secret(data) then
+        local readable, dataLink = pcall(function() return data.hyperlink end)
+        if readable and not Secret(dataLink) and type(dataLink) == "string" and dataLink:find("item:", 1, true) then
+            return dataLink
+        end
+        local readableID, dataID = pcall(function() return data.id end)
+        if readableID and Positive(dataID) then return dataID end
+    end
+    return nil
+end
+
+-- Merchant item link of a merchant index (sale tab) or a buyback slot.
+function Collection:GetMerchantLink(index, buyback)
+    local fn = buyback and GetBuybackItemLink or GetMerchantItemLink
+    if type(fn) ~= "function" or not Positive(index) then return nil end
+    local ok, link = pcall(fn, index)
+    if ok and not Secret(link) and type(link) == "string" and link ~= "" then return link end
+    return nil
+end
+
+-- Item slots of the open quest NPC frame: { rewards = { link, … },
+-- choices = { link, … } }. Unreadable slots are kept as false so the count
+-- of unknown rewards stays visible.
+function Collection:GetQuestRewardSlots()
+    local result = { rewards = {}, choices = {} }
+    local function Read(countFn, kind, list)
+        if type(countFn) ~= "function" or type(GetQuestItemLink) ~= "function" then return end
+        local ok, count = pcall(countFn)
+        if not ok or not Positive(count) then return end
+        for index = 1, math.min(count, 20) do
+            local readable, link = pcall(GetQuestItemLink, kind, index)
+            list[#list + 1] = (readable and not Secret(link) and type(link) == "string" and link ~= "") and link or false
+        end
+    end
+    Read(GetNumQuestRewards, "reward", result.rewards)
+    Read(GetNumQuestChoices, "choice", result.choices)
+    return result
+end
+
+-- True for the backpack and equipped bags (not bank bags).
+function Collection:IsCarriedBag(bagID)
+    if Secret(bagID) or type(bagID) ~= "number" then return false end
+    local last = tonumber(NUM_TOTAL_EQUIPPED_BAG_SLOTS) or tonumber(NUM_BAG_SLOTS) or 4
+    return bagID >= 0 and bagID <= last
+end
+
 -- Next-frame scheduling for budgeted work. C_Timer.After when present,
 -- otherwise a private OnUpdate frame.
 local queue, driver = {}, nil

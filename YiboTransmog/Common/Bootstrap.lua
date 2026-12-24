@@ -19,6 +19,7 @@ Addon.CORE_CAPABILITIES = {
     ["basic-input"] = 1,                 -- CreateInput (collection name search)
     ["pixel-line"] = 1,                  -- ApplyPixelBackdrop
     charts = 1,                          -- CreateChart* + RegisterChartCategory
+    ["settings-workbench"] = 2,          -- page settings.CreateSettingsPanel (item hint switches)
 }
 
 local REQUIRED_METHODS = {
@@ -120,6 +121,9 @@ function Addon:Initialize()
     end
     Collection:Probe()
     self.initialized = true
+    -- Item hints read the index and settings; hooks install once (Install is
+    -- idempotent and re-run on ADDON_LOADED for late frames).
+    self.ItemHooks:Install()
     self.unsupportedEvents = {}
     for _, event in ipairs(Collection.EVENTS) do self:RegisterNative(event) end
 

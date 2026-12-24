@@ -5,7 +5,7 @@
 ## Notes: Account-wide transmog collection progress. Requires YiboCore API15.
 ## Notes-zhCN: 账号幻化收藏进度，需要 YiboCore API15。
 ## Author: YiboSoft
-## Version: 0.1.0
+## Version: 0.2.0
 ## IconTexture: Interface\AddOns\YiboTransmog\Media\YiboTransmogIcon-128
 ## SavedVariables: YiboTransmogRetailDB
 ## RequiredDeps: YiboCore
@@ -27,6 +27,9 @@ Common/Index.lua
 Common/Journal.lua
 Common/Stats.lua
 Common/CharacterUsage.lua
+Common/Settings.lua
+Common/Hints.lua
+Common/ItemHooks.lua
 Common/Pages/Page.lua
 Common/Pages/Overview.lua
 Common/Pages/Collection.lua

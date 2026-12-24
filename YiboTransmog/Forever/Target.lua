@@ -14,6 +14,10 @@ local Target = {
     -- WOW_PROJECT_ID == WOW_PROJECT_CAMELOT (see Target:IsClient).
     interface = 16001,
     savedVariable = "YiboTransmogForeverDB",
+    -- Item hint hooks (Common/ItemHooks.lua): the data processor where the
+    -- client has it, plus OnTooltipSetItem on the named tooltips; Hints
+    -- dedupes per tooltip render.
+    itemHooks = { dataProcessor = true, scriptHooks = true },
     capabilities = {
         totals = false,                 -- native totals inflated (T0), never shown
         uncollectedList = false,        -- native UI hides uncollected
