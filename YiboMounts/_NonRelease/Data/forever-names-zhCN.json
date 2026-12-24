@@ -1,0 +1,51 @@
+{
+ "_about": "Hand-maintained zhCN names for Forever catalog path nodes (NPC / quest / instance) that wago Creature-zhCN does not carry. Read by generate_forever_catalog.py before falling back to English. An entry with \"pending\": true is a known gap (no Chinese evidence yet): generation keeps the English label and lists it; any other missing name fails generation. See Docs/待修问题.md B-006.",
+ "_evidence": {
+  "wdb": "Forever client Cache/WDB/zhCN/creaturecache.wdb (2026-12-25)",
+  "wowhead": "nether.wowhead.com/classic/cn/tooltip (2026-12-25)",
+  "standard": "zhCN client standard dungeon name"
+ },
+ "npc": {
+  "384": { "zhCN": "凯蒂·亨特", "evidence": "wdb" },
+  "1261": { "zhCN": "维隆·冻石", "evidence": "wowhead" },
+  "1460": { "zhCN": "安格尔·斯塔特弗斯", "evidence": "wowhead" },
+  "2357": { "zhCN": "梅丽德丝·卡尔森", "evidence": "wowhead" },
+  "3362": { "zhCN": "奥古纳罗", "evidence": "wowhead" },
+  "3685": { "zhCN": "哈布·爪蹄", "evidence": "wowhead" },
+  "4730": { "zhCN": "莱兰奈", "evidence": "wdb" },
+  "4731": { "zhCN": "撒迦利亚·普斯特", "evidence": "wowhead" },
+  "4885": { "zhCN": "格瑞戈·玛克温斯", "evidence": "wowhead" },
+  "7952": { "zhCN": "祖尼尔", "evidence": "wowhead" },
+  "7955": { "zhCN": "米利·羽哨", "evidence": "wdb" },
+  "10440": { "zhCN": "瑞文戴尔男爵", "evidence": "wowhead" },
+  "10618": { "zhCN": "雷沃·霜翼", "evidence": "wowhead" },
+  "11701": { "zhCN": "莫维克", "evidence": "wowhead" },
+  "12783": { "zhCN": "卡特尔中尉", "evidence": "wdb" },
+  "12796": { "zhCN": "狼骑兵波尔克", "evidence": "wowhead" },
+  "13216": { "zhCN": "盖尔丁", "evidence": "wowhead" },
+  "13218": { "zhCN": "格伦达·狼心", "evidence": "wowhead" },
+  "265756": { "zhCN": "吉恩·晴风", "evidence": "wdb" },
+  "256400": { "pending": true, "enUS": "Okamache", "note": "Forever-only NPC; not on Wowhead, wago 1.60.1.71346/71619 or local WDB" },
+  "256736": { "pending": true, "enUS": "Huey Sunnydale", "note": "Forever-only NPC; not on Wowhead, wago or local WDB" },
+  "266861": { "pending": true, "enUS": "Nelanna Keeneye", "note": "Forever-only NPC; not on Wowhead, wago or local WDB" },
+  "269152": { "pending": true, "enUS": "Tylana Clawhoof", "note": "Forever-only NPC; not on Wowhead, wago or local WDB" }
+ },
+ "quest": {
+  "1661": { "zhCN": "高贵之书", "evidence": "wowhead" },
+  "4490": { "zhCN": "召唤地狱战马", "evidence": "wowhead" },
+  "7631": { "zhCN": "克索诺斯恐惧战马", "evidence": "wowhead" },
+  "7647": { "zhCN": "审判和救赎", "evidence": "wowhead" },
+  "94971": { "pending": true, "enUS": "A Paladin's Steed", "note": "Forever-only quest; not on Wowhead or local WDB" },
+  "97185": { "pending": true, "enUS": "Justice and Retribution", "note": "Forever-only quest; not on Wowhead or local WDB" },
+  "99211": { "pending": true, "enUS": "An Epic Ride (Undead)", "note": "Forever-only quest; not on Wowhead or local WDB" }
+ },
+ "instance": {
+  "230": { "zhCN": "厄运之槌", "evidence": "standard" },
+  "236": { "zhCN": "斯坦索姆", "evidence": "standard" },
+  "246": { "zhCN": "通灵学院", "evidence": "standard" }
+ },
+ "preferredVendorNpcByReputation": {
+  "_about": "Reputation factionID -> NPC shown first when several vendors sell the same mount for the same reputation (user decision 2026-12-25: show the capital-city vendor).",
+  "72": { "npc": 384, "note": "Stormwind horses: Katie Hunter, Goldshire (Elwynn Forest), nearest Stormwind" }
+ }
+}

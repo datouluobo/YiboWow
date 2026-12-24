@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "catalogVersion": "forever-0.2.0",
+ "catalogVersion": "forever-0.3.0",
  "target": {
   "flavor": "FOREVER",
   "interface": 16001
@@ -10,7 +10,8 @@
   "attLicense": "MIT License, Copyright (c) 2026 AllTheThings WoW Addon",
   "wagoBuild": "1.60.1.71346",
   "clientRows": 139,
-  "generatedOn": "2026-12-13",
+  "generatedOn": "2026-12-25",
+  "names": "forever-names-zhCN.json",
   "overrides": "_NonRelease/Data/forever-mounts-overrides.json"
  },
  "counts": {
@@ -47,73 +48,9 @@
    },
    "sources": [
     {
-     "sourceID": "att-1",
-     "type": "reputation_vendor",
-     "priority": 99,
-     "active": true,
-     "availability": "unknown",
-     "evidence": "ATT",
-     "faction": "alliance",
-     "path": [
-      {
-       "kind": "zone",
-       "refID": 1414,
-       "labels": {
-        "enUS": "卡利姆多",
-        "zhCN": "卡利姆多"
-       }
-      },
-      {
-       "kind": "zone",
-       "refID": 1445,
-       "labels": {
-        "enUS": "尘泥沼泽",
-        "zhCN": "尘泥沼泽"
-       }
-      },
-      {
-       "kind": "npc",
-       "refID": 4885,
-       "labels": {
-        "enUS": "Gregor MacVince",
-        "zhCN": "Gregor MacVince"
-       }
-      }
-     ],
-     "requirements": {
-      "reputation": {
-       "factionID": 72,
-       "standing": "EXALTED",
-       "factionName": {
-        "enUS": "暴风城",
-        "zhCN": "暴风城"
-       }
-      }
-     },
-     "npc": {
-      "id": 4885,
-      "nameEn": "Gregor MacVince",
-      "nameZh": null,
-      "titleEn": "Horse Breeder",
-      "nameZhGap": true,
-      "locations": [
-       1414,
-       1445
-      ],
-      "faction": "alliance",
-      "reputationFactionID": 72
-     },
-     "restrictions": {
-      "side": 2,
-      "lvl": 40
-     },
-     "markers": {},
-     "itemID": 5656
-    },
-    {
      "sourceID": "att-2",
      "type": "reputation_vendor",
-     "priority": 98,
+     "priority": 99,
      "active": true,
      "availability": "unknown",
      "evidence": "ATT",
@@ -125,7 +62,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -140,7 +78,7 @@
        "refID": 384,
        "labels": {
         "enUS": "Katie Hunter",
-        "zhCN": "Katie Hunter"
+        "zhCN": "凯蒂·亨特"
        }
       }
      ],
@@ -157,12 +95,75 @@
      "npc": {
       "id": 384,
       "nameEn": "Katie Hunter",
-      "nameZh": null,
+      "nameZh": "凯蒂·亨特",
       "titleEn": "Horse Breeder",
-      "nameZhGap": true,
       "locations": [
        1415,
        1429
+      ],
+      "faction": "alliance",
+      "reputationFactionID": 72
+     },
+     "restrictions": {
+      "side": 2,
+      "lvl": 40
+     },
+     "markers": {},
+     "itemID": 5656
+    },
+    {
+     "sourceID": "att-1",
+     "type": "reputation_vendor",
+     "priority": 98,
+     "active": true,
+     "availability": "unknown",
+     "evidence": "ATT",
+     "faction": "alliance",
+     "path": [
+      {
+       "kind": "zone",
+       "refID": 1414,
+       "labels": {
+        "enUS": "卡利姆多",
+        "zhCN": "卡利姆多"
+       },
+       "role": "continent"
+      },
+      {
+       "kind": "zone",
+       "refID": 1445,
+       "labels": {
+        "enUS": "尘泥沼泽",
+        "zhCN": "尘泥沼泽"
+       }
+      },
+      {
+       "kind": "npc",
+       "refID": 4885,
+       "labels": {
+        "enUS": "Gregor MacVince",
+        "zhCN": "格瑞戈·玛克温斯"
+       }
+      }
+     ],
+     "requirements": {
+      "reputation": {
+       "factionID": 72,
+       "standing": "EXALTED",
+       "factionName": {
+        "enUS": "暴风城",
+        "zhCN": "暴风城"
+       }
+      }
+     },
+     "npc": {
+      "id": 4885,
+      "nameEn": "Gregor MacVince",
+      "nameZh": "格瑞戈·玛克温斯",
+      "titleEn": "Horse Breeder",
+      "locations": [
+       1414,
+       1445
       ],
       "faction": "alliance",
       "reputationFactionID": 72
@@ -189,7 +190,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -204,7 +206,7 @@
        "refID": 2357,
        "labels": {
         "enUS": "Merideth Carlson",
-        "zhCN": "Merideth Carlson"
+        "zhCN": "梅丽德丝·卡尔森"
        }
       }
      ],
@@ -221,9 +223,8 @@
      "npc": {
       "id": 2357,
       "nameEn": "Merideth Carlson",
-      "nameZh": null,
+      "nameZh": "梅丽德丝·卡尔森",
       "titleEn": "Horse Breeder",
-      "nameZhGap": true,
       "locations": [
        1415,
        1424
@@ -253,7 +254,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -268,7 +270,7 @@
        "refID": 1460,
        "labels": {
         "enUS": "Unger Statforth",
-        "zhCN": "Unger Statforth"
+        "zhCN": "安格尔·斯塔特弗斯"
        }
       }
      ],
@@ -285,9 +287,8 @@
      "npc": {
       "id": 1460,
       "nameEn": "Unger Statforth",
-      "nameZh": null,
+      "nameZh": "安格尔·斯塔特弗斯",
       "titleEn": "Horse Breeder",
-      "nameZhGap": true,
       "locations": [
        1415,
        1437
@@ -303,7 +304,7 @@
      "itemID": 5656
     }
    ],
-   "primarySourceID": "att-1"
+   "primarySourceID": "att-2"
   },
   {
    "mountKey": "forever-459",
@@ -379,7 +380,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -394,7 +396,7 @@
        "refID": 1460,
        "labels": {
         "enUS": "Unger Statforth",
-        "zhCN": "Unger Statforth"
+        "zhCN": "安格尔·斯塔特弗斯"
        }
       }
      ],
@@ -411,9 +413,8 @@
      "npc": {
       "id": 1460,
       "nameEn": "Unger Statforth",
-      "nameZh": null,
+      "nameZh": "安格尔·斯塔特弗斯",
       "titleEn": "Horse Breeder",
-      "nameZhGap": true,
       "locations": [
        1415,
        1437
@@ -452,73 +453,9 @@
    },
    "sources": [
     {
-     "sourceID": "att-1",
-     "type": "reputation_vendor",
-     "priority": 99,
-     "active": true,
-     "availability": "unknown",
-     "evidence": "ATT",
-     "faction": "alliance",
-     "path": [
-      {
-       "kind": "zone",
-       "refID": 1414,
-       "labels": {
-        "enUS": "卡利姆多",
-        "zhCN": "卡利姆多"
-       }
-      },
-      {
-       "kind": "zone",
-       "refID": 1445,
-       "labels": {
-        "enUS": "尘泥沼泽",
-        "zhCN": "尘泥沼泽"
-       }
-      },
-      {
-       "kind": "npc",
-       "refID": 4885,
-       "labels": {
-        "enUS": "Gregor MacVince",
-        "zhCN": "Gregor MacVince"
-       }
-      }
-     ],
-     "requirements": {
-      "reputation": {
-       "factionID": 72,
-       "standing": "EXALTED",
-       "factionName": {
-        "enUS": "暴风城",
-        "zhCN": "暴风城"
-       }
-      }
-     },
-     "npc": {
-      "id": 4885,
-      "nameEn": "Gregor MacVince",
-      "nameZh": null,
-      "titleEn": "Horse Breeder",
-      "nameZhGap": true,
-      "locations": [
-       1414,
-       1445
-      ],
-      "faction": "alliance",
-      "reputationFactionID": 72
-     },
-     "restrictions": {
-      "side": 2,
-      "lvl": 40
-     },
-     "markers": {},
-     "itemID": 2414
-    },
-    {
      "sourceID": "att-2",
      "type": "reputation_vendor",
-     "priority": 98,
+     "priority": 99,
      "active": true,
      "availability": "unknown",
      "evidence": "ATT",
@@ -530,7 +467,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -545,7 +483,7 @@
        "refID": 384,
        "labels": {
         "enUS": "Katie Hunter",
-        "zhCN": "Katie Hunter"
+        "zhCN": "凯蒂·亨特"
        }
       }
      ],
@@ -562,12 +500,75 @@
      "npc": {
       "id": 384,
       "nameEn": "Katie Hunter",
-      "nameZh": null,
+      "nameZh": "凯蒂·亨特",
       "titleEn": "Horse Breeder",
-      "nameZhGap": true,
       "locations": [
        1415,
        1429
+      ],
+      "faction": "alliance",
+      "reputationFactionID": 72
+     },
+     "restrictions": {
+      "side": 2,
+      "lvl": 40
+     },
+     "markers": {},
+     "itemID": 2414
+    },
+    {
+     "sourceID": "att-1",
+     "type": "reputation_vendor",
+     "priority": 98,
+     "active": true,
+     "availability": "unknown",
+     "evidence": "ATT",
+     "faction": "alliance",
+     "path": [
+      {
+       "kind": "zone",
+       "refID": 1414,
+       "labels": {
+        "enUS": "卡利姆多",
+        "zhCN": "卡利姆多"
+       },
+       "role": "continent"
+      },
+      {
+       "kind": "zone",
+       "refID": 1445,
+       "labels": {
+        "enUS": "尘泥沼泽",
+        "zhCN": "尘泥沼泽"
+       }
+      },
+      {
+       "kind": "npc",
+       "refID": 4885,
+       "labels": {
+        "enUS": "Gregor MacVince",
+        "zhCN": "格瑞戈·玛克温斯"
+       }
+      }
+     ],
+     "requirements": {
+      "reputation": {
+       "factionID": 72,
+       "standing": "EXALTED",
+       "factionName": {
+        "enUS": "暴风城",
+        "zhCN": "暴风城"
+       }
+      }
+     },
+     "npc": {
+      "id": 4885,
+      "nameEn": "Gregor MacVince",
+      "nameZh": "格瑞戈·玛克温斯",
+      "titleEn": "Horse Breeder",
+      "locations": [
+       1414,
+       1445
       ],
       "faction": "alliance",
       "reputationFactionID": 72
@@ -594,7 +595,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -609,7 +611,7 @@
        "refID": 2357,
        "labels": {
         "enUS": "Merideth Carlson",
-        "zhCN": "Merideth Carlson"
+        "zhCN": "梅丽德丝·卡尔森"
        }
       }
      ],
@@ -626,9 +628,8 @@
      "npc": {
       "id": 2357,
       "nameEn": "Merideth Carlson",
-      "nameZh": null,
+      "nameZh": "梅丽德丝·卡尔森",
       "titleEn": "Horse Breeder",
-      "nameZhGap": true,
       "locations": [
        1415,
        1424
@@ -658,7 +659,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -673,7 +675,7 @@
        "refID": 1460,
        "labels": {
         "enUS": "Unger Statforth",
-        "zhCN": "Unger Statforth"
+        "zhCN": "安格尔·斯塔特弗斯"
        }
       }
      ],
@@ -690,9 +692,8 @@
      "npc": {
       "id": 1460,
       "nameEn": "Unger Statforth",
-      "nameZh": null,
+      "nameZh": "安格尔·斯塔特弗斯",
       "titleEn": "Horse Breeder",
-      "nameZhGap": true,
       "locations": [
        1415,
        1437
@@ -708,7 +709,7 @@
      "itemID": 2414
     }
    ],
-   "primarySourceID": "att-1"
+   "primarySourceID": "att-2"
   },
   {
    "mountKey": "forever-578",
@@ -745,7 +746,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -760,7 +762,7 @@
        "refID": 3362,
        "labels": {
         "enUS": "Ogunaro Wolfrunner",
-        "zhCN": "Ogunaro Wolfrunner"
+        "zhCN": "奥古纳罗"
        }
       }
      ],
@@ -777,9 +779,8 @@
      "npc": {
       "id": 3362,
       "nameEn": "Ogunaro Wolfrunner",
-      "nameZh": null,
+      "nameZh": "奥古纳罗",
       "titleEn": "Kennel Master",
-      "nameZhGap": true,
       "locations": [
        1414,
        1454
@@ -852,7 +853,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -867,7 +869,7 @@
        "refID": 3362,
        "labels": {
         "enUS": "Ogunaro Wolfrunner",
-        "zhCN": "Ogunaro Wolfrunner"
+        "zhCN": "奥古纳罗"
        }
       }
      ],
@@ -884,9 +886,8 @@
      "npc": {
       "id": 3362,
       "nameEn": "Ogunaro Wolfrunner",
-      "nameZh": null,
+      "nameZh": "奥古纳罗",
       "titleEn": "Kennel Master",
-      "nameZhGap": true,
       "locations": [
        1414,
        1454
@@ -984,7 +985,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -999,7 +1001,7 @@
        "refID": 4490,
        "labels": {
         "enUS": "Summon Felsteed (2/2)",
-        "zhCN": "Summon Felsteed (2/2)"
+        "zhCN": "召唤地狱战马"
        }
       }
      ],
@@ -1037,73 +1039,9 @@
    },
    "sources": [
     {
-     "sourceID": "att-1",
-     "type": "reputation_vendor",
-     "priority": 99,
-     "active": true,
-     "availability": "unknown",
-     "evidence": "ATT",
-     "faction": "alliance",
-     "path": [
-      {
-       "kind": "zone",
-       "refID": 1414,
-       "labels": {
-        "enUS": "卡利姆多",
-        "zhCN": "卡利姆多"
-       }
-      },
-      {
-       "kind": "zone",
-       "refID": 1445,
-       "labels": {
-        "enUS": "尘泥沼泽",
-        "zhCN": "尘泥沼泽"
-       }
-      },
-      {
-       "kind": "npc",
-       "refID": 4885,
-       "labels": {
-        "enUS": "Gregor MacVince",
-        "zhCN": "Gregor MacVince"
-       }
-      }
-     ],
-     "requirements": {
-      "reputation": {
-       "factionID": 72,
-       "standing": "EXALTED",
-       "factionName": {
-        "enUS": "暴风城",
-        "zhCN": "暴风城"
-       }
-      }
-     },
-     "npc": {
-      "id": 4885,
-      "nameEn": "Gregor MacVince",
-      "nameZh": null,
-      "titleEn": "Horse Breeder",
-      "nameZhGap": true,
-      "locations": [
-       1414,
-       1445
-      ],
-      "faction": "alliance",
-      "reputationFactionID": 72
-     },
-     "restrictions": {
-      "side": 2,
-      "lvl": 40
-     },
-     "markers": {},
-     "itemID": 5655
-    },
-    {
      "sourceID": "att-2",
      "type": "reputation_vendor",
-     "priority": 98,
+     "priority": 99,
      "active": true,
      "availability": "unknown",
      "evidence": "ATT",
@@ -1115,7 +1053,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -1130,7 +1069,7 @@
        "refID": 384,
        "labels": {
         "enUS": "Katie Hunter",
-        "zhCN": "Katie Hunter"
+        "zhCN": "凯蒂·亨特"
        }
       }
      ],
@@ -1147,12 +1086,75 @@
      "npc": {
       "id": 384,
       "nameEn": "Katie Hunter",
-      "nameZh": null,
+      "nameZh": "凯蒂·亨特",
       "titleEn": "Horse Breeder",
-      "nameZhGap": true,
       "locations": [
        1415,
        1429
+      ],
+      "faction": "alliance",
+      "reputationFactionID": 72
+     },
+     "restrictions": {
+      "side": 2,
+      "lvl": 40
+     },
+     "markers": {},
+     "itemID": 5655
+    },
+    {
+     "sourceID": "att-1",
+     "type": "reputation_vendor",
+     "priority": 98,
+     "active": true,
+     "availability": "unknown",
+     "evidence": "ATT",
+     "faction": "alliance",
+     "path": [
+      {
+       "kind": "zone",
+       "refID": 1414,
+       "labels": {
+        "enUS": "卡利姆多",
+        "zhCN": "卡利姆多"
+       },
+       "role": "continent"
+      },
+      {
+       "kind": "zone",
+       "refID": 1445,
+       "labels": {
+        "enUS": "尘泥沼泽",
+        "zhCN": "尘泥沼泽"
+       }
+      },
+      {
+       "kind": "npc",
+       "refID": 4885,
+       "labels": {
+        "enUS": "Gregor MacVince",
+        "zhCN": "格瑞戈·玛克温斯"
+       }
+      }
+     ],
+     "requirements": {
+      "reputation": {
+       "factionID": 72,
+       "standing": "EXALTED",
+       "factionName": {
+        "enUS": "暴风城",
+        "zhCN": "暴风城"
+       }
+      }
+     },
+     "npc": {
+      "id": 4885,
+      "nameEn": "Gregor MacVince",
+      "nameZh": "格瑞戈·玛克温斯",
+      "titleEn": "Horse Breeder",
+      "locations": [
+       1414,
+       1445
       ],
       "faction": "alliance",
       "reputationFactionID": 72
@@ -1179,7 +1181,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -1194,7 +1197,7 @@
        "refID": 2357,
        "labels": {
         "enUS": "Merideth Carlson",
-        "zhCN": "Merideth Carlson"
+        "zhCN": "梅丽德丝·卡尔森"
        }
       }
      ],
@@ -1211,9 +1214,8 @@
      "npc": {
       "id": 2357,
       "nameEn": "Merideth Carlson",
-      "nameZh": null,
+      "nameZh": "梅丽德丝·卡尔森",
       "titleEn": "Horse Breeder",
-      "nameZhGap": true,
       "locations": [
        1415,
        1424
@@ -1243,7 +1245,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -1258,7 +1261,7 @@
        "refID": 1460,
        "labels": {
         "enUS": "Unger Statforth",
-        "zhCN": "Unger Statforth"
+        "zhCN": "安格尔·斯塔特弗斯"
        }
       }
      ],
@@ -1275,9 +1278,8 @@
      "npc": {
       "id": 1460,
       "nameEn": "Unger Statforth",
-      "nameZh": null,
+      "nameZh": "安格尔·斯塔特弗斯",
       "titleEn": "Horse Breeder",
-      "nameZhGap": true,
       "locations": [
        1415,
        1437
@@ -1293,7 +1295,7 @@
      "itemID": 5655
     }
    ],
-   "primarySourceID": "att-1"
+   "primarySourceID": "att-2"
   },
   {
    "mountKey": "forever-6653",
@@ -1330,7 +1332,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -1345,7 +1348,7 @@
        "refID": 3362,
        "labels": {
         "enUS": "Ogunaro Wolfrunner",
-        "zhCN": "Ogunaro Wolfrunner"
+        "zhCN": "奥古纳罗"
        }
       }
      ],
@@ -1362,9 +1365,8 @@
      "npc": {
       "id": 3362,
       "nameEn": "Ogunaro Wolfrunner",
-      "nameZh": null,
+      "nameZh": "奥古纳罗",
       "titleEn": "Kennel Master",
-      "nameZhGap": true,
       "locations": [
        1414,
        1454
@@ -1418,7 +1420,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -1433,7 +1436,7 @@
        "refID": 3362,
        "labels": {
         "enUS": "Ogunaro Wolfrunner",
-        "zhCN": "Ogunaro Wolfrunner"
+        "zhCN": "奥古纳罗"
        }
       }
      ],
@@ -1450,9 +1453,8 @@
      "npc": {
       "id": 3362,
       "nameEn": "Ogunaro Wolfrunner",
-      "nameZh": null,
+      "nameZh": "奥古纳罗",
       "titleEn": "Kennel Master",
-      "nameZhGap": true,
       "locations": [
        1414,
        1454
@@ -1505,7 +1507,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -1520,7 +1523,7 @@
        "refID": 1261,
        "labels": {
         "enUS": "Veron Amberstill",
-        "zhCN": "Veron Amberstill"
+        "zhCN": "维隆·冻石"
        }
       }
      ],
@@ -1537,9 +1540,8 @@
      "npc": {
       "id": 1261,
       "nameEn": "Veron Amberstill",
-      "nameZh": null,
+      "nameZh": "维隆·冻石",
       "titleEn": "Ram Breeder",
-      "nameZhGap": true,
       "locations": [
        1415,
        1426
@@ -1613,7 +1615,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -1628,7 +1631,7 @@
        "refID": 1261,
        "labels": {
         "enUS": "Veron Amberstill",
-        "zhCN": "Veron Amberstill"
+        "zhCN": "维隆·冻石"
        }
       }
      ],
@@ -1645,9 +1648,8 @@
      "npc": {
       "id": 1261,
       "nameEn": "Veron Amberstill",
-      "nameZh": null,
+      "nameZh": "维隆·冻石",
       "titleEn": "Ram Breeder",
-      "nameZhGap": true,
       "locations": [
        1415,
        1426
@@ -1700,7 +1702,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -1715,7 +1718,7 @@
        "refID": 1261,
        "labels": {
         "enUS": "Veron Amberstill",
-        "zhCN": "Veron Amberstill"
+        "zhCN": "维隆·冻石"
        }
       }
      ],
@@ -1732,9 +1735,8 @@
      "npc": {
       "id": 1261,
       "nameEn": "Veron Amberstill",
-      "nameZh": null,
+      "nameZh": "维隆·冻石",
       "titleEn": "Ram Breeder",
-      "nameZhGap": true,
       "locations": [
        1415,
        1426
@@ -1787,7 +1789,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -1802,7 +1805,7 @@
        "refID": 4730,
        "labels": {
         "enUS": "Lelanai",
-        "zhCN": "Lelanai"
+        "zhCN": "莱兰奈"
        }
       }
      ],
@@ -1819,9 +1822,8 @@
      "npc": {
       "id": 4730,
       "nameEn": "Lelanai",
-      "nameZh": null,
+      "nameZh": "莱兰奈",
       "titleEn": "Saber Handler",
-      "nameZhGap": true,
       "locations": [
        1414,
        1457
@@ -1874,7 +1876,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -1889,7 +1892,7 @@
        "refID": 7952,
        "labels": {
         "enUS": "Zjolnir",
-        "zhCN": "Zjolnir"
+        "zhCN": "祖尼尔"
        }
       }
      ],
@@ -1906,9 +1909,8 @@
      "npc": {
       "id": 7952,
       "nameEn": "Zjolnir",
-      "nameZh": null,
+      "nameZh": "祖尼尔",
       "titleEn": "Raptor Handler",
-      "nameZhGap": true,
       "locations": [
        1414,
        1411
@@ -1982,7 +1984,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -1997,7 +2000,7 @@
        "refID": 4730,
        "labels": {
         "enUS": "Lelanai",
-        "zhCN": "Lelanai"
+        "zhCN": "莱兰奈"
        }
       }
      ],
@@ -2014,9 +2017,8 @@
      "npc": {
       "id": 4730,
       "nameEn": "Lelanai",
-      "nameZh": null,
+      "nameZh": "莱兰奈",
       "titleEn": "Saber Handler",
-      "nameZhGap": true,
       "locations": [
        1414,
        1457
@@ -2090,7 +2092,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -2105,7 +2108,7 @@
        "refID": 4730,
        "labels": {
         "enUS": "Lelanai",
-        "zhCN": "Lelanai"
+        "zhCN": "莱兰奈"
        }
       }
      ],
@@ -2122,9 +2125,8 @@
      "npc": {
       "id": 4730,
       "nameEn": "Lelanai",
-      "nameZh": null,
+      "nameZh": "莱兰奈",
       "titleEn": "Saber Handler",
-      "nameZhGap": true,
       "locations": [
        1414,
        1457
@@ -2195,7 +2197,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -2210,7 +2213,7 @@
        "refID": 7952,
        "labels": {
         "enUS": "Zjolnir",
-        "zhCN": "Zjolnir"
+        "zhCN": "祖尼尔"
        }
       }
      ],
@@ -2227,9 +2230,8 @@
      "npc": {
       "id": 7952,
       "nameEn": "Zjolnir",
-      "nameZh": null,
+      "nameZh": "祖尼尔",
       "titleEn": "Raptor Handler",
-      "nameZhGap": true,
       "locations": [
        1414,
        1411
@@ -2282,7 +2284,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -2297,7 +2300,7 @@
        "refID": 7952,
        "labels": {
         "enUS": "Zjolnir",
-        "zhCN": "Zjolnir"
+        "zhCN": "祖尼尔"
        }
       }
      ],
@@ -2314,9 +2317,8 @@
      "npc": {
       "id": 7952,
       "nameEn": "Zjolnir",
-      "nameZh": null,
+      "nameZh": "祖尼尔",
       "titleEn": "Raptor Handler",
-      "nameZhGap": true,
       "locations": [
        1414,
        1411
@@ -2369,7 +2371,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -2384,7 +2387,7 @@
        "refID": 7955,
        "labels": {
         "enUS": "Milli Featherwhistle",
-        "zhCN": "Milli Featherwhistle"
+        "zhCN": "米利·羽哨"
        }
       }
      ],
@@ -2401,9 +2404,8 @@
      "npc": {
       "id": 7955,
       "nameEn": "Milli Featherwhistle",
-      "nameZh": null,
+      "nameZh": "米利·羽哨",
       "titleEn": "Mechanostrider Merchant",
-      "nameZhGap": true,
       "locations": [
        1415,
        1426
@@ -2457,7 +2459,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -2472,7 +2475,7 @@
        "refID": 7955,
        "labels": {
         "enUS": "Milli Featherwhistle",
-        "zhCN": "Milli Featherwhistle"
+        "zhCN": "米利·羽哨"
        }
       }
      ],
@@ -2489,9 +2492,8 @@
      "npc": {
       "id": 7955,
       "nameEn": "Milli Featherwhistle",
-      "nameZh": null,
+      "nameZh": "米利·羽哨",
       "titleEn": "Mechanostrider Merchant",
-      "nameZhGap": true,
       "locations": [
        1415,
        1426
@@ -2573,7 +2575,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -2588,7 +2591,7 @@
        "refID": 1661,
        "labels": {
         "enUS": "The Tome of Nobility",
-        "zhCN": "The Tome of Nobility"
+        "zhCN": "高贵之书"
        }
       }
      ],
@@ -2832,7 +2835,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -2847,7 +2851,7 @@
        "refID": 10618,
        "labels": {
         "enUS": "Rivern Frostwind",
-        "zhCN": "Rivern Frostwind"
+        "zhCN": "雷沃·霜翼"
        }
       }
      ],
@@ -2864,9 +2868,8 @@
      "npc": {
       "id": 10618,
       "nameEn": "Rivern Frostwind",
-      "nameZh": null,
+      "nameZh": "雷沃·霜翼",
       "titleEn": "Wintersaber Trainer",
-      "nameZhGap": true,
       "locations": [
        1414,
        1452
@@ -2940,7 +2943,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -2955,7 +2959,7 @@
        "refID": 7955,
        "labels": {
         "enUS": "Milli Featherwhistle",
-        "zhCN": "Milli Featherwhistle"
+        "zhCN": "米利·羽哨"
        }
       }
      ],
@@ -2972,9 +2976,8 @@
      "npc": {
       "id": 7955,
       "nameEn": "Milli Featherwhistle",
-      "nameZh": null,
+      "nameZh": "米利·羽哨",
       "titleEn": "Mechanostrider Merchant",
-      "nameZhGap": true,
       "locations": [
        1415,
        1426
@@ -3028,7 +3031,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -3043,7 +3047,7 @@
        "refID": 7955,
        "labels": {
         "enUS": "Milli Featherwhistle",
-        "zhCN": "Milli Featherwhistle"
+        "zhCN": "米利·羽哨"
        }
       }
      ],
@@ -3060,9 +3064,8 @@
      "npc": {
       "id": 7955,
       "nameEn": "Milli Featherwhistle",
-      "nameZh": null,
+      "nameZh": "米利·羽哨",
       "titleEn": "Mechanostrider Merchant",
-      "nameZhGap": true,
       "locations": [
        1415,
        1426
@@ -3179,7 +3182,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -3194,7 +3198,7 @@
        "refID": 4731,
        "labels": {
         "enUS": "Zachariah Post",
-        "zhCN": "Zachariah Post"
+        "zhCN": "撒迦利亚·普斯特"
        }
       }
      ],
@@ -3211,9 +3215,8 @@
      "npc": {
       "id": 4731,
       "nameEn": "Zachariah Post",
-      "nameZh": null,
+      "nameZh": "撒迦利亚·普斯特",
       "titleEn": "Undead Horse Merchant",
-      "nameZhGap": true,
       "locations": [
        1415,
        1420
@@ -3267,7 +3270,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -3282,7 +3286,7 @@
        "refID": 4731,
        "labels": {
         "enUS": "Zachariah Post",
-        "zhCN": "Zachariah Post"
+        "zhCN": "撒迦利亚·普斯特"
        }
       }
      ],
@@ -3299,9 +3303,8 @@
      "npc": {
       "id": 4731,
       "nameEn": "Zachariah Post",
-      "nameZh": null,
+      "nameZh": "撒迦利亚·普斯特",
       "titleEn": "Undead Horse Merchant",
-      "nameZhGap": true,
       "locations": [
        1415,
        1420
@@ -3355,7 +3358,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -3370,7 +3374,7 @@
        "refID": 4731,
        "labels": {
         "enUS": "Zachariah Post",
-        "zhCN": "Zachariah Post"
+        "zhCN": "撒迦利亚·普斯特"
        }
       }
      ],
@@ -3387,9 +3391,8 @@
      "npc": {
       "id": 4731,
       "nameEn": "Zachariah Post",
-      "nameZh": null,
+      "nameZh": "撒迦利亚·普斯特",
       "titleEn": "Undead Horse Merchant",
-      "nameZhGap": true,
       "locations": [
        1415,
        1420
@@ -3443,7 +3446,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -3458,7 +3462,7 @@
        "refID": 4731,
        "labels": {
         "enUS": "Zachariah Post",
-        "zhCN": "Zachariah Post"
+        "zhCN": "撒迦利亚·普斯特"
        }
       }
      ],
@@ -3475,9 +3479,8 @@
      "npc": {
       "id": 4731,
       "nameEn": "Zachariah Post",
-      "nameZh": null,
+      "nameZh": "撒迦利亚·普斯特",
       "titleEn": "Undead Horse Merchant",
-      "nameZhGap": true,
       "locations": [
        1415,
        1420
@@ -3530,7 +3533,7 @@
        "refID": 236,
        "labels": {
         "enUS": "Stratholme",
-        "zhCN": "Stratholme"
+        "zhCN": "斯坦索姆"
        }
       },
       {
@@ -3538,7 +3541,7 @@
        "refID": 10440,
        "labels": {
         "enUS": "Baron Rivendare",
-        "zhCN": "Baron Rivendare"
+        "zhCN": "瑞文戴尔男爵"
        }
       }
      ],
@@ -3546,8 +3549,7 @@
      "npc": {
       "id": 10440,
       "nameEn": null,
-      "nameZh": null,
-      "nameZhGap": true,
+      "nameZh": "瑞文戴尔男爵",
       "locations": [
        236
       ],
@@ -3618,7 +3620,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -3633,7 +3636,7 @@
        "refID": 3685,
        "labels": {
         "enUS": "Harb Clawhoof",
-        "zhCN": "Harb Clawhoof"
+        "zhCN": "哈布·爪蹄"
        }
       }
      ],
@@ -3650,9 +3653,8 @@
      "npc": {
       "id": 3685,
       "nameEn": "Harb Clawhoof",
-      "nameZh": null,
+      "nameZh": "哈布·爪蹄",
       "titleEn": "Kodo Mounts",
-      "nameZhGap": true,
       "locations": [
        1414,
        1412
@@ -3705,7 +3707,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -3720,7 +3723,7 @@
        "refID": 3685,
        "labels": {
         "enUS": "Harb Clawhoof",
-        "zhCN": "Harb Clawhoof"
+        "zhCN": "哈布·爪蹄"
        }
       }
      ],
@@ -3737,9 +3740,8 @@
      "npc": {
       "id": 3685,
       "nameEn": "Harb Clawhoof",
-      "nameZh": null,
+      "nameZh": "哈布·爪蹄",
       "titleEn": "Kodo Mounts",
-      "nameZhGap": true,
       "locations": [
        1414,
        1412
@@ -3834,7 +3836,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -3849,7 +3852,7 @@
        "refID": 12783,
        "labels": {
         "enUS": "Lieutenant Karter",
-        "zhCN": "Lieutenant Karter"
+        "zhCN": "卡特尔中尉"
        }
       }
      ],
@@ -3864,9 +3867,8 @@
      "npc": {
       "id": 12783,
       "nameEn": "Lieutenant Karter",
-      "nameZh": null,
+      "nameZh": "卡特尔中尉",
       "titleEn": "Mount Vendor",
-      "nameZhGap": true,
       "locations": [
        1415,
        1453
@@ -3920,7 +3922,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -3934,18 +3937,17 @@
        "kind": "npc",
        "refID": 12796,
        "labels": {
-        "enUS": "Raider Bork <War Mount Quartermaster> / Raider Bork",
-        "zhCN": "Raider Bork <War Mount Quartermaster> / Raider Bork"
+        "enUS": "Raider Bork",
+        "zhCN": "狼骑兵波尔克"
        }
       }
      ],
      "requirements": {},
      "npc": {
       "id": 12796,
-      "nameEn": "Raider Bork <War Mount Quartermaster> / Raider Bork",
-      "nameZh": null,
+      "nameEn": "Raider Bork",
+      "nameZh": "狼骑兵波尔克",
       "titleEn": "Mount Quartermaster",
-      "nameZhGap": true,
       "locations": [
        1414,
        1454
@@ -3999,7 +4001,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -4014,7 +4017,7 @@
        "refID": 12783,
        "labels": {
         "enUS": "Lieutenant Karter",
-        "zhCN": "Lieutenant Karter"
+        "zhCN": "卡特尔中尉"
        }
       }
      ],
@@ -4029,9 +4032,8 @@
      "npc": {
       "id": 12783,
       "nameEn": "Lieutenant Karter",
-      "nameZh": null,
+      "nameZh": "卡特尔中尉",
       "titleEn": "Mount Vendor",
-      "nameZhGap": true,
       "locations": [
        1415,
        1453
@@ -4086,7 +4088,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -4101,7 +4104,7 @@
        "refID": 12783,
        "labels": {
         "enUS": "Lieutenant Karter",
-        "zhCN": "Lieutenant Karter"
+        "zhCN": "卡特尔中尉"
        }
       }
      ],
@@ -4116,9 +4119,8 @@
      "npc": {
       "id": 12783,
       "nameEn": "Lieutenant Karter",
-      "nameZh": null,
+      "nameZh": "卡特尔中尉",
       "titleEn": "Mount Vendor",
-      "nameZhGap": true,
       "locations": [
        1415,
        1453
@@ -4172,7 +4174,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -4186,18 +4189,17 @@
        "kind": "npc",
        "refID": 12796,
        "labels": {
-        "enUS": "Raider Bork <War Mount Quartermaster> / Raider Bork",
-        "zhCN": "Raider Bork <War Mount Quartermaster> / Raider Bork"
+        "enUS": "Raider Bork",
+        "zhCN": "狼骑兵波尔克"
        }
       }
      ],
      "requirements": {},
      "npc": {
       "id": 12796,
-      "nameEn": "Raider Bork <War Mount Quartermaster> / Raider Bork",
-      "nameZh": null,
+      "nameEn": "Raider Bork",
+      "nameZh": "狼骑兵波尔克",
       "titleEn": "Mount Quartermaster",
-      "nameZhGap": true,
       "locations": [
        1414,
        1454
@@ -4251,7 +4253,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -4265,18 +4268,17 @@
        "kind": "npc",
        "refID": 12796,
        "labels": {
-        "enUS": "Raider Bork <War Mount Quartermaster> / Raider Bork",
-        "zhCN": "Raider Bork <War Mount Quartermaster> / Raider Bork"
+        "enUS": "Raider Bork",
+        "zhCN": "狼骑兵波尔克"
        }
       }
      ],
      "requirements": {},
      "npc": {
       "id": 12796,
-      "nameEn": "Raider Bork <War Mount Quartermaster> / Raider Bork",
-      "nameZh": null,
+      "nameEn": "Raider Bork",
+      "nameZh": "狼骑兵波尔克",
       "titleEn": "Mount Quartermaster",
-      "nameZhGap": true,
       "locations": [
        1414,
        1454
@@ -4331,7 +4333,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -4346,7 +4349,7 @@
        "refID": 12783,
        "labels": {
         "enUS": "Lieutenant Karter",
-        "zhCN": "Lieutenant Karter"
+        "zhCN": "卡特尔中尉"
        }
       }
      ],
@@ -4361,9 +4364,8 @@
      "npc": {
       "id": 12783,
       "nameEn": "Lieutenant Karter",
-      "nameZh": null,
+      "nameZh": "卡特尔中尉",
       "titleEn": "Mount Vendor",
-      "nameZhGap": true,
       "locations": [
        1415,
        1453
@@ -4417,7 +4419,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -4431,18 +4434,17 @@
        "kind": "npc",
        "refID": 12796,
        "labels": {
-        "enUS": "Raider Bork <War Mount Quartermaster> / Raider Bork",
-        "zhCN": "Raider Bork <War Mount Quartermaster> / Raider Bork"
+        "enUS": "Raider Bork",
+        "zhCN": "狼骑兵波尔克"
        }
       }
      ],
      "requirements": {},
      "npc": {
       "id": 12796,
-      "nameEn": "Raider Bork <War Mount Quartermaster> / Raider Bork",
-      "nameZh": null,
+      "nameEn": "Raider Bork",
+      "nameZh": "狼骑兵波尔克",
       "titleEn": "Mount Quartermaster",
-      "nameZhGap": true,
       "locations": [
        1414,
        1454
@@ -4492,7 +4494,7 @@
        "refID": 230,
        "labels": {
         "enUS": "Dire Maul",
-        "zhCN": "Dire Maul"
+        "zhCN": "厄运之槌"
        }
       },
       {
@@ -4500,7 +4502,7 @@
        "refID": 7631,
        "labels": {
         "enUS": "Dreadsteed of Xoroth",
-        "zhCN": "Dreadsteed of Xoroth"
+        "zhCN": "克索诺斯恐惧战马"
        }
       }
      ],
@@ -4548,7 +4550,7 @@
        "refID": 246,
        "labels": {
         "enUS": "Scholomance",
-        "zhCN": "Scholomance"
+        "zhCN": "通灵学院"
        }
       },
       {
@@ -4556,7 +4558,7 @@
        "refID": 7647,
        "labels": {
         "enUS": "Judgment and Redemption",
-        "zhCN": "Judgment and Redemption"
+        "zhCN": "审判和救赎"
        }
       }
      ],
@@ -4614,7 +4616,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -4629,7 +4632,7 @@
        "refID": 4730,
        "labels": {
         "enUS": "Lelanai",
-        "zhCN": "Lelanai"
+        "zhCN": "莱兰奈"
        }
       }
      ],
@@ -4646,9 +4649,8 @@
      "npc": {
       "id": 4730,
       "nameEn": "Lelanai",
-      "nameZh": null,
+      "nameZh": "莱兰奈",
       "titleEn": "Saber Handler",
-      "nameZhGap": true,
       "locations": [
        1414,
        1457
@@ -4701,7 +4703,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -4716,7 +4719,7 @@
        "refID": 4730,
        "labels": {
         "enUS": "Lelanai",
-        "zhCN": "Lelanai"
+        "zhCN": "莱兰奈"
        }
       }
      ],
@@ -4733,9 +4736,8 @@
      "npc": {
       "id": 4730,
       "nameEn": "Lelanai",
-      "nameZh": null,
+      "nameZh": "莱兰奈",
       "titleEn": "Saber Handler",
-      "nameZhGap": true,
       "locations": [
        1414,
        1457
@@ -4788,7 +4790,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -4803,7 +4806,7 @@
        "refID": 7955,
        "labels": {
         "enUS": "Milli Featherwhistle",
-        "zhCN": "Milli Featherwhistle"
+        "zhCN": "米利·羽哨"
        }
       }
      ],
@@ -4820,9 +4823,8 @@
      "npc": {
       "id": 7955,
       "nameEn": "Milli Featherwhistle",
-      "nameZh": null,
+      "nameZh": "米利·羽哨",
       "titleEn": "Mechanostrider Merchant",
-      "nameZhGap": true,
       "locations": [
        1415,
        1426
@@ -4876,7 +4878,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -4891,7 +4894,7 @@
        "refID": 7955,
        "labels": {
         "enUS": "Milli Featherwhistle",
-        "zhCN": "Milli Featherwhistle"
+        "zhCN": "米利·羽哨"
        }
       }
      ],
@@ -4908,9 +4911,8 @@
      "npc": {
       "id": 7955,
       "nameEn": "Milli Featherwhistle",
-      "nameZh": null,
+      "nameZh": "米利·羽哨",
       "titleEn": "Mechanostrider Merchant",
-      "nameZhGap": true,
       "locations": [
        1415,
        1426
@@ -4964,7 +4966,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -4979,7 +4982,7 @@
        "refID": 7955,
        "labels": {
         "enUS": "Milli Featherwhistle",
-        "zhCN": "Milli Featherwhistle"
+        "zhCN": "米利·羽哨"
        }
       }
      ],
@@ -4996,9 +4999,8 @@
      "npc": {
       "id": 7955,
       "nameEn": "Milli Featherwhistle",
-      "nameZh": null,
+      "nameZh": "米利·羽哨",
       "titleEn": "Mechanostrider Merchant",
-      "nameZhGap": true,
       "locations": [
        1415,
        1426
@@ -5038,73 +5040,9 @@
    },
    "sources": [
     {
-     "sourceID": "att-1",
-     "type": "reputation_vendor",
-     "priority": 99,
-     "active": true,
-     "availability": "unknown",
-     "evidence": "ATT",
-     "faction": "alliance",
-     "path": [
-      {
-       "kind": "zone",
-       "refID": 1414,
-       "labels": {
-        "enUS": "卡利姆多",
-        "zhCN": "卡利姆多"
-       }
-      },
-      {
-       "kind": "zone",
-       "refID": 1445,
-       "labels": {
-        "enUS": "尘泥沼泽",
-        "zhCN": "尘泥沼泽"
-       }
-      },
-      {
-       "kind": "npc",
-       "refID": 4885,
-       "labels": {
-        "enUS": "Gregor MacVince",
-        "zhCN": "Gregor MacVince"
-       }
-      }
-     ],
-     "requirements": {
-      "reputation": {
-       "factionID": 72,
-       "standing": "EXALTED",
-       "factionName": {
-        "enUS": "暴风城",
-        "zhCN": "暴风城"
-       }
-      }
-     },
-     "npc": {
-      "id": 4885,
-      "nameEn": "Gregor MacVince",
-      "nameZh": null,
-      "titleEn": "Horse Breeder",
-      "nameZhGap": true,
-      "locations": [
-       1414,
-       1445
-      ],
-      "faction": "alliance",
-      "reputationFactionID": 72
-     },
-     "restrictions": {
-      "side": 2,
-      "lvl": 60
-     },
-     "markers": {},
-     "itemID": 18776
-    },
-    {
      "sourceID": "att-2",
      "type": "reputation_vendor",
-     "priority": 98,
+     "priority": 99,
      "active": true,
      "availability": "unknown",
      "evidence": "ATT",
@@ -5116,7 +5054,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -5131,7 +5070,7 @@
        "refID": 384,
        "labels": {
         "enUS": "Katie Hunter",
-        "zhCN": "Katie Hunter"
+        "zhCN": "凯蒂·亨特"
        }
       }
      ],
@@ -5148,12 +5087,75 @@
      "npc": {
       "id": 384,
       "nameEn": "Katie Hunter",
-      "nameZh": null,
+      "nameZh": "凯蒂·亨特",
       "titleEn": "Horse Breeder",
-      "nameZhGap": true,
       "locations": [
        1415,
        1429
+      ],
+      "faction": "alliance",
+      "reputationFactionID": 72
+     },
+     "restrictions": {
+      "side": 2,
+      "lvl": 60
+     },
+     "markers": {},
+     "itemID": 18776
+    },
+    {
+     "sourceID": "att-1",
+     "type": "reputation_vendor",
+     "priority": 98,
+     "active": true,
+     "availability": "unknown",
+     "evidence": "ATT",
+     "faction": "alliance",
+     "path": [
+      {
+       "kind": "zone",
+       "refID": 1414,
+       "labels": {
+        "enUS": "卡利姆多",
+        "zhCN": "卡利姆多"
+       },
+       "role": "continent"
+      },
+      {
+       "kind": "zone",
+       "refID": 1445,
+       "labels": {
+        "enUS": "尘泥沼泽",
+        "zhCN": "尘泥沼泽"
+       }
+      },
+      {
+       "kind": "npc",
+       "refID": 4885,
+       "labels": {
+        "enUS": "Gregor MacVince",
+        "zhCN": "格瑞戈·玛克温斯"
+       }
+      }
+     ],
+     "requirements": {
+      "reputation": {
+       "factionID": 72,
+       "standing": "EXALTED",
+       "factionName": {
+        "enUS": "暴风城",
+        "zhCN": "暴风城"
+       }
+      }
+     },
+     "npc": {
+      "id": 4885,
+      "nameEn": "Gregor MacVince",
+      "nameZh": "格瑞戈·玛克温斯",
+      "titleEn": "Horse Breeder",
+      "locations": [
+       1414,
+       1445
       ],
       "faction": "alliance",
       "reputationFactionID": 72
@@ -5180,7 +5182,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -5195,7 +5198,7 @@
        "refID": 2357,
        "labels": {
         "enUS": "Merideth Carlson",
-        "zhCN": "Merideth Carlson"
+        "zhCN": "梅丽德丝·卡尔森"
        }
       }
      ],
@@ -5212,9 +5215,8 @@
      "npc": {
       "id": 2357,
       "nameEn": "Merideth Carlson",
-      "nameZh": null,
+      "nameZh": "梅丽德丝·卡尔森",
       "titleEn": "Horse Breeder",
-      "nameZhGap": true,
       "locations": [
        1415,
        1424
@@ -5230,7 +5232,7 @@
      "itemID": 18776
     }
    ],
-   "primarySourceID": "att-1"
+   "primarySourceID": "att-2"
   },
   {
    "mountKey": "forever-23228",
@@ -5253,73 +5255,9 @@
    },
    "sources": [
     {
-     "sourceID": "att-1",
-     "type": "reputation_vendor",
-     "priority": 99,
-     "active": true,
-     "availability": "unknown",
-     "evidence": "ATT",
-     "faction": "alliance",
-     "path": [
-      {
-       "kind": "zone",
-       "refID": 1414,
-       "labels": {
-        "enUS": "卡利姆多",
-        "zhCN": "卡利姆多"
-       }
-      },
-      {
-       "kind": "zone",
-       "refID": 1445,
-       "labels": {
-        "enUS": "尘泥沼泽",
-        "zhCN": "尘泥沼泽"
-       }
-      },
-      {
-       "kind": "npc",
-       "refID": 4885,
-       "labels": {
-        "enUS": "Gregor MacVince",
-        "zhCN": "Gregor MacVince"
-       }
-      }
-     ],
-     "requirements": {
-      "reputation": {
-       "factionID": 72,
-       "standing": "EXALTED",
-       "factionName": {
-        "enUS": "暴风城",
-        "zhCN": "暴风城"
-       }
-      }
-     },
-     "npc": {
-      "id": 4885,
-      "nameEn": "Gregor MacVince",
-      "nameZh": null,
-      "titleEn": "Horse Breeder",
-      "nameZhGap": true,
-      "locations": [
-       1414,
-       1445
-      ],
-      "faction": "alliance",
-      "reputationFactionID": 72
-     },
-     "restrictions": {
-      "side": 2,
-      "lvl": 60
-     },
-     "markers": {},
-     "itemID": 18778
-    },
-    {
      "sourceID": "att-2",
      "type": "reputation_vendor",
-     "priority": 98,
+     "priority": 99,
      "active": true,
      "availability": "unknown",
      "evidence": "ATT",
@@ -5331,7 +5269,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -5346,7 +5285,7 @@
        "refID": 384,
        "labels": {
         "enUS": "Katie Hunter",
-        "zhCN": "Katie Hunter"
+        "zhCN": "凯蒂·亨特"
        }
       }
      ],
@@ -5363,12 +5302,75 @@
      "npc": {
       "id": 384,
       "nameEn": "Katie Hunter",
-      "nameZh": null,
+      "nameZh": "凯蒂·亨特",
       "titleEn": "Horse Breeder",
-      "nameZhGap": true,
       "locations": [
        1415,
        1429
+      ],
+      "faction": "alliance",
+      "reputationFactionID": 72
+     },
+     "restrictions": {
+      "side": 2,
+      "lvl": 60
+     },
+     "markers": {},
+     "itemID": 18778
+    },
+    {
+     "sourceID": "att-1",
+     "type": "reputation_vendor",
+     "priority": 98,
+     "active": true,
+     "availability": "unknown",
+     "evidence": "ATT",
+     "faction": "alliance",
+     "path": [
+      {
+       "kind": "zone",
+       "refID": 1414,
+       "labels": {
+        "enUS": "卡利姆多",
+        "zhCN": "卡利姆多"
+       },
+       "role": "continent"
+      },
+      {
+       "kind": "zone",
+       "refID": 1445,
+       "labels": {
+        "enUS": "尘泥沼泽",
+        "zhCN": "尘泥沼泽"
+       }
+      },
+      {
+       "kind": "npc",
+       "refID": 4885,
+       "labels": {
+        "enUS": "Gregor MacVince",
+        "zhCN": "格瑞戈·玛克温斯"
+       }
+      }
+     ],
+     "requirements": {
+      "reputation": {
+       "factionID": 72,
+       "standing": "EXALTED",
+       "factionName": {
+        "enUS": "暴风城",
+        "zhCN": "暴风城"
+       }
+      }
+     },
+     "npc": {
+      "id": 4885,
+      "nameEn": "Gregor MacVince",
+      "nameZh": "格瑞戈·玛克温斯",
+      "titleEn": "Horse Breeder",
+      "locations": [
+       1414,
+       1445
       ],
       "faction": "alliance",
       "reputationFactionID": 72
@@ -5395,7 +5397,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -5410,7 +5413,7 @@
        "refID": 2357,
        "labels": {
         "enUS": "Merideth Carlson",
-        "zhCN": "Merideth Carlson"
+        "zhCN": "梅丽德丝·卡尔森"
        }
       }
      ],
@@ -5427,9 +5430,8 @@
      "npc": {
       "id": 2357,
       "nameEn": "Merideth Carlson",
-      "nameZh": null,
+      "nameZh": "梅丽德丝·卡尔森",
       "titleEn": "Horse Breeder",
-      "nameZhGap": true,
       "locations": [
        1415,
        1424
@@ -5445,7 +5447,7 @@
      "itemID": 18778
     }
    ],
-   "primarySourceID": "att-1"
+   "primarySourceID": "att-2"
   },
   {
    "mountKey": "forever-23229",
@@ -5468,73 +5470,9 @@
    },
    "sources": [
     {
-     "sourceID": "att-1",
-     "type": "reputation_vendor",
-     "priority": 99,
-     "active": true,
-     "availability": "unknown",
-     "evidence": "ATT",
-     "faction": "alliance",
-     "path": [
-      {
-       "kind": "zone",
-       "refID": 1414,
-       "labels": {
-        "enUS": "卡利姆多",
-        "zhCN": "卡利姆多"
-       }
-      },
-      {
-       "kind": "zone",
-       "refID": 1445,
-       "labels": {
-        "enUS": "尘泥沼泽",
-        "zhCN": "尘泥沼泽"
-       }
-      },
-      {
-       "kind": "npc",
-       "refID": 4885,
-       "labels": {
-        "enUS": "Gregor MacVince",
-        "zhCN": "Gregor MacVince"
-       }
-      }
-     ],
-     "requirements": {
-      "reputation": {
-       "factionID": 72,
-       "standing": "EXALTED",
-       "factionName": {
-        "enUS": "暴风城",
-        "zhCN": "暴风城"
-       }
-      }
-     },
-     "npc": {
-      "id": 4885,
-      "nameEn": "Gregor MacVince",
-      "nameZh": null,
-      "titleEn": "Horse Breeder",
-      "nameZhGap": true,
-      "locations": [
-       1414,
-       1445
-      ],
-      "faction": "alliance",
-      "reputationFactionID": 72
-     },
-     "restrictions": {
-      "side": 2,
-      "lvl": 60
-     },
-     "markers": {},
-     "itemID": 18777
-    },
-    {
      "sourceID": "att-2",
      "type": "reputation_vendor",
-     "priority": 98,
+     "priority": 99,
      "active": true,
      "availability": "unknown",
      "evidence": "ATT",
@@ -5546,7 +5484,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -5561,7 +5500,7 @@
        "refID": 384,
        "labels": {
         "enUS": "Katie Hunter",
-        "zhCN": "Katie Hunter"
+        "zhCN": "凯蒂·亨特"
        }
       }
      ],
@@ -5578,12 +5517,75 @@
      "npc": {
       "id": 384,
       "nameEn": "Katie Hunter",
-      "nameZh": null,
+      "nameZh": "凯蒂·亨特",
       "titleEn": "Horse Breeder",
-      "nameZhGap": true,
       "locations": [
        1415,
        1429
+      ],
+      "faction": "alliance",
+      "reputationFactionID": 72
+     },
+     "restrictions": {
+      "side": 2,
+      "lvl": 60
+     },
+     "markers": {},
+     "itemID": 18777
+    },
+    {
+     "sourceID": "att-1",
+     "type": "reputation_vendor",
+     "priority": 98,
+     "active": true,
+     "availability": "unknown",
+     "evidence": "ATT",
+     "faction": "alliance",
+     "path": [
+      {
+       "kind": "zone",
+       "refID": 1414,
+       "labels": {
+        "enUS": "卡利姆多",
+        "zhCN": "卡利姆多"
+       },
+       "role": "continent"
+      },
+      {
+       "kind": "zone",
+       "refID": 1445,
+       "labels": {
+        "enUS": "尘泥沼泽",
+        "zhCN": "尘泥沼泽"
+       }
+      },
+      {
+       "kind": "npc",
+       "refID": 4885,
+       "labels": {
+        "enUS": "Gregor MacVince",
+        "zhCN": "格瑞戈·玛克温斯"
+       }
+      }
+     ],
+     "requirements": {
+      "reputation": {
+       "factionID": 72,
+       "standing": "EXALTED",
+       "factionName": {
+        "enUS": "暴风城",
+        "zhCN": "暴风城"
+       }
+      }
+     },
+     "npc": {
+      "id": 4885,
+      "nameEn": "Gregor MacVince",
+      "nameZh": "格瑞戈·玛克温斯",
+      "titleEn": "Horse Breeder",
+      "locations": [
+       1414,
+       1445
       ],
       "faction": "alliance",
       "reputationFactionID": 72
@@ -5610,7 +5612,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -5625,7 +5628,7 @@
        "refID": 2357,
        "labels": {
         "enUS": "Merideth Carlson",
-        "zhCN": "Merideth Carlson"
+        "zhCN": "梅丽德丝·卡尔森"
        }
       }
      ],
@@ -5642,9 +5645,8 @@
      "npc": {
       "id": 2357,
       "nameEn": "Merideth Carlson",
-      "nameZh": null,
+      "nameZh": "梅丽德丝·卡尔森",
       "titleEn": "Horse Breeder",
-      "nameZhGap": true,
       "locations": [
        1415,
        1424
@@ -5660,7 +5662,7 @@
      "itemID": 18777
     }
    ],
-   "primarySourceID": "att-1"
+   "primarySourceID": "att-2"
   },
   {
    "mountKey": "forever-23238",
@@ -5697,7 +5699,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -5712,7 +5715,7 @@
        "refID": 1261,
        "labels": {
         "enUS": "Veron Amberstill",
-        "zhCN": "Veron Amberstill"
+        "zhCN": "维隆·冻石"
        }
       }
      ],
@@ -5729,9 +5732,8 @@
      "npc": {
       "id": 1261,
       "nameEn": "Veron Amberstill",
-      "nameZh": null,
+      "nameZh": "维隆·冻石",
       "titleEn": "Ram Breeder",
-      "nameZhGap": true,
       "locations": [
        1415,
        1426
@@ -5784,7 +5786,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -5799,7 +5802,7 @@
        "refID": 1261,
        "labels": {
         "enUS": "Veron Amberstill",
-        "zhCN": "Veron Amberstill"
+        "zhCN": "维隆·冻石"
        }
       }
      ],
@@ -5816,9 +5819,8 @@
      "npc": {
       "id": 1261,
       "nameEn": "Veron Amberstill",
-      "nameZh": null,
+      "nameZh": "维隆·冻石",
       "titleEn": "Ram Breeder",
-      "nameZhGap": true,
       "locations": [
        1415,
        1426
@@ -5871,7 +5873,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -5886,7 +5889,7 @@
        "refID": 1261,
        "labels": {
         "enUS": "Veron Amberstill",
-        "zhCN": "Veron Amberstill"
+        "zhCN": "维隆·冻石"
        }
       }
      ],
@@ -5903,9 +5906,8 @@
      "npc": {
       "id": 1261,
       "nameEn": "Veron Amberstill",
-      "nameZh": null,
+      "nameZh": "维隆·冻石",
       "titleEn": "Ram Breeder",
-      "nameZhGap": true,
       "locations": [
        1415,
        1426
@@ -5958,7 +5960,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -5973,7 +5976,7 @@
        "refID": 7952,
        "labels": {
         "enUS": "Zjolnir",
-        "zhCN": "Zjolnir"
+        "zhCN": "祖尼尔"
        }
       }
      ],
@@ -5990,9 +5993,8 @@
      "npc": {
       "id": 7952,
       "nameEn": "Zjolnir",
-      "nameZh": null,
+      "nameZh": "祖尼尔",
       "titleEn": "Raptor Handler",
-      "nameZhGap": true,
       "locations": [
        1414,
        1411
@@ -6045,7 +6047,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -6060,7 +6063,7 @@
        "refID": 7952,
        "labels": {
         "enUS": "Zjolnir",
-        "zhCN": "Zjolnir"
+        "zhCN": "祖尼尔"
        }
       }
      ],
@@ -6077,9 +6080,8 @@
      "npc": {
       "id": 7952,
       "nameEn": "Zjolnir",
-      "nameZh": null,
+      "nameZh": "祖尼尔",
       "titleEn": "Raptor Handler",
-      "nameZhGap": true,
       "locations": [
        1414,
        1411
@@ -6132,7 +6134,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -6147,7 +6150,7 @@
        "refID": 7952,
        "labels": {
         "enUS": "Zjolnir",
-        "zhCN": "Zjolnir"
+        "zhCN": "祖尼尔"
        }
       }
      ],
@@ -6164,9 +6167,8 @@
      "npc": {
       "id": 7952,
       "nameEn": "Zjolnir",
-      "nameZh": null,
+      "nameZh": "祖尼尔",
       "titleEn": "Raptor Handler",
-      "nameZhGap": true,
       "locations": [
        1414,
        1411
@@ -6219,7 +6221,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -6234,7 +6237,7 @@
        "refID": 4731,
        "labels": {
         "enUS": "Zachariah Post",
-        "zhCN": "Zachariah Post"
+        "zhCN": "撒迦利亚·普斯特"
        }
       }
      ],
@@ -6251,9 +6254,8 @@
      "npc": {
       "id": 4731,
       "nameEn": "Zachariah Post",
-      "nameZh": null,
+      "nameZh": "撒迦利亚·普斯特",
       "titleEn": "Undead Horse Merchant",
-      "nameZhGap": true,
       "locations": [
        1415,
        1420
@@ -6307,7 +6309,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -6322,7 +6325,7 @@
        "refID": 3685,
        "labels": {
         "enUS": "Harb Clawhoof",
-        "zhCN": "Harb Clawhoof"
+        "zhCN": "哈布·爪蹄"
        }
       }
      ],
@@ -6339,9 +6342,8 @@
      "npc": {
       "id": 3685,
       "nameEn": "Harb Clawhoof",
-      "nameZh": null,
+      "nameZh": "哈布·爪蹄",
       "titleEn": "Kodo Mounts",
-      "nameZhGap": true,
       "locations": [
        1414,
        1412
@@ -6394,7 +6396,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -6409,7 +6412,7 @@
        "refID": 3685,
        "labels": {
         "enUS": "Harb Clawhoof",
-        "zhCN": "Harb Clawhoof"
+        "zhCN": "哈布·爪蹄"
        }
       }
      ],
@@ -6426,9 +6429,8 @@
      "npc": {
       "id": 3685,
       "nameEn": "Harb Clawhoof",
-      "nameZh": null,
+      "nameZh": "哈布·爪蹄",
       "titleEn": "Kodo Mounts",
-      "nameZhGap": true,
       "locations": [
        1414,
        1412
@@ -6481,7 +6483,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -6496,7 +6499,7 @@
        "refID": 3685,
        "labels": {
         "enUS": "Harb Clawhoof",
-        "zhCN": "Harb Clawhoof"
+        "zhCN": "哈布·爪蹄"
        }
       }
      ],
@@ -6513,9 +6516,8 @@
      "npc": {
       "id": 3685,
       "nameEn": "Harb Clawhoof",
-      "nameZh": null,
+      "nameZh": "哈布·爪蹄",
       "titleEn": "Kodo Mounts",
-      "nameZhGap": true,
       "locations": [
        1414,
        1412
@@ -6568,7 +6570,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -6583,7 +6586,7 @@
        "refID": 3362,
        "labels": {
         "enUS": "Ogunaro Wolfrunner",
-        "zhCN": "Ogunaro Wolfrunner"
+        "zhCN": "奥古纳罗"
        }
       }
      ],
@@ -6600,9 +6603,8 @@
      "npc": {
       "id": 3362,
       "nameEn": "Ogunaro Wolfrunner",
-      "nameZh": null,
+      "nameZh": "奥古纳罗",
       "titleEn": "Kennel Master",
-      "nameZhGap": true,
       "locations": [
        1414,
        1454
@@ -6655,7 +6657,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -6670,7 +6673,7 @@
        "refID": 3362,
        "labels": {
         "enUS": "Ogunaro Wolfrunner",
-        "zhCN": "Ogunaro Wolfrunner"
+        "zhCN": "奥古纳罗"
        }
       }
      ],
@@ -6687,9 +6690,8 @@
      "npc": {
       "id": 3362,
       "nameEn": "Ogunaro Wolfrunner",
-      "nameZh": null,
+      "nameZh": "奥古纳罗",
       "titleEn": "Kennel Master",
-      "nameZhGap": true,
       "locations": [
        1414,
        1454
@@ -6742,7 +6744,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -6757,7 +6760,7 @@
        "refID": 3362,
        "labels": {
         "enUS": "Ogunaro Wolfrunner",
-        "zhCN": "Ogunaro Wolfrunner"
+        "zhCN": "奥古纳罗"
        }
       }
      ],
@@ -6774,9 +6777,8 @@
      "npc": {
       "id": 3362,
       "nameEn": "Ogunaro Wolfrunner",
-      "nameZh": null,
+      "nameZh": "奥古纳罗",
       "titleEn": "Kennel Master",
-      "nameZhGap": true,
       "locations": [
        1414,
        1454
@@ -6829,7 +6831,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -6844,7 +6847,7 @@
        "refID": 4730,
        "labels": {
         "enUS": "Lelanai",
-        "zhCN": "Lelanai"
+        "zhCN": "莱兰奈"
        }
       }
      ],
@@ -6861,9 +6864,8 @@
      "npc": {
       "id": 4730,
       "nameEn": "Lelanai",
-      "nameZh": null,
+      "nameZh": "莱兰奈",
       "titleEn": "Saber Handler",
-      "nameZhGap": true,
       "locations": [
        1414,
        1457
@@ -6923,7 +6925,7 @@
        "refID": 13218,
        "labels": {
         "enUS": "Grunnda Wolfheart",
-        "zhCN": "Grunnda Wolfheart"
+        "zhCN": "格伦达·狼心"
        }
       }
      ],
@@ -6931,9 +6933,8 @@
      "npc": {
       "id": 13218,
       "nameEn": "Grunnda Wolfheart",
-      "nameZh": null,
+      "nameZh": "格伦达·狼心",
       "titleEn": "Frostwolf Supply Officer",
-      "nameZhGap": true,
       "locations": [
        1459
       ],
@@ -6991,7 +6992,7 @@
        "refID": 13216,
        "labels": {
         "enUS": "Gaelden Hammersmith",
-        "zhCN": "Gaelden Hammersmith"
+        "zhCN": "盖尔丁"
        }
       }
      ],
@@ -6999,9 +7000,8 @@
      "npc": {
       "id": 13216,
       "nameEn": "Gaelden Hammersmith",
-      "nameZh": null,
+      "nameZh": "盖尔丁",
       "titleEn": "Stormpike Supply Officer",
-      "nameZhGap": true,
       "locations": [
        1459
       ],
@@ -7235,7 +7235,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -7250,7 +7251,7 @@
        "refID": 11701,
        "labels": {
         "enUS": "Mor'vek",
-        "zhCN": "Mor'vek"
+        "zhCN": "莫维克"
        }
       }
      ],
@@ -7267,9 +7268,8 @@
      "npc": {
       "id": 11701,
       "nameEn": "Mor'vek",
-      "nameZh": null,
+      "nameZh": "莫维克",
       "titleEn": "Ravasaur Trainers",
-      "nameZhGap": true,
       "locations": [
        1414,
        1449
@@ -7436,7 +7436,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -7513,7 +7514,7 @@
        "refID": 265756,
        "labels": {
         "enUS": "Genn Fairweather",
-        "zhCN": "Genn Fairweather"
+        "zhCN": "吉恩·晴风"
        }
       }
      ],
@@ -7521,8 +7522,7 @@
      "npc": {
       "id": 265756,
       "nameEn": "Genn Fairweather",
-      "nameZh": null,
-      "nameZhGap": true,
+      "nameZh": "吉恩·晴风",
       "locations": [
        2521
       ],
@@ -7600,7 +7600,7 @@
        "refID": 265756,
        "labels": {
         "enUS": "Genn Fairweather",
-        "zhCN": "Genn Fairweather"
+        "zhCN": "吉恩·晴风"
        }
       }
      ],
@@ -7608,8 +7608,7 @@
      "npc": {
       "id": 265756,
       "nameEn": "Genn Fairweather",
-      "nameZh": null,
-      "nameZhGap": true,
+      "nameZh": "吉恩·晴风",
       "locations": [
        2521
       ],
@@ -7666,7 +7665,7 @@
        "refID": 265756,
        "labels": {
         "enUS": "Genn Fairweather",
-        "zhCN": "Genn Fairweather"
+        "zhCN": "吉恩·晴风"
        }
       }
      ],
@@ -7674,8 +7673,7 @@
      "npc": {
       "id": 265756,
       "nameEn": "Genn Fairweather",
-      "nameZh": null,
-      "nameZhGap": true,
+      "nameZh": "吉恩·晴风",
       "locations": [
        2521
       ],
@@ -7753,7 +7751,7 @@
        "refID": 265756,
        "labels": {
         "enUS": "Genn Fairweather",
-        "zhCN": "Genn Fairweather"
+        "zhCN": "吉恩·晴风"
        }
       }
      ],
@@ -7761,8 +7759,7 @@
      "npc": {
       "id": 265756,
       "nameEn": "Genn Fairweather",
-      "nameZh": null,
-      "nameZhGap": true,
+      "nameZh": "吉恩·晴风",
       "locations": [
        2521
       ],
@@ -7812,7 +7809,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -7827,7 +7825,7 @@
        "refID": 4730,
        "labels": {
         "enUS": "Lelanai",
-        "zhCN": "Lelanai"
+        "zhCN": "莱兰奈"
        }
       }
      ],
@@ -7844,9 +7842,8 @@
      "npc": {
       "id": 4730,
       "nameEn": "Lelanai",
-      "nameZh": null,
+      "nameZh": "莱兰奈",
       "titleEn": "Saber Handler",
-      "nameZhGap": true,
       "locations": [
        1414,
        1457
@@ -7901,7 +7898,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -7916,7 +7914,7 @@
        "refID": 4731,
        "labels": {
         "enUS": "Zachariah Post",
-        "zhCN": "Zachariah Post"
+        "zhCN": "撒迦利亚·普斯特"
        }
       }
      ],
@@ -7933,9 +7931,8 @@
      "npc": {
       "id": 4731,
       "nameEn": "Zachariah Post",
-      "nameZh": null,
+      "nameZh": "撒迦利亚·普斯特",
       "titleEn": "Undead Horse Merchant",
-      "nameZhGap": true,
       "locations": [
        1415,
        1420
@@ -7998,7 +7995,7 @@
        "refID": 265756,
        "labels": {
         "enUS": "Genn Fairweather",
-        "zhCN": "Genn Fairweather"
+        "zhCN": "吉恩·晴风"
        }
       }
      ],
@@ -8006,8 +8003,7 @@
      "npc": {
       "id": 265756,
       "nameEn": "Genn Fairweather",
-      "nameZh": null,
-      "nameZhGap": true,
+      "nameZh": "吉恩·晴风",
       "locations": [
        2521
       ],
@@ -8064,7 +8060,7 @@
        "refID": 265756,
        "labels": {
         "enUS": "Genn Fairweather",
-        "zhCN": "Genn Fairweather"
+        "zhCN": "吉恩·晴风"
        }
       }
      ],
@@ -8072,8 +8068,7 @@
      "npc": {
       "id": 265756,
       "nameEn": "Genn Fairweather",
-      "nameZh": null,
-      "nameZhGap": true,
+      "nameZh": "吉恩·晴风",
       "locations": [
        2521
       ],
@@ -8119,7 +8114,7 @@
        "refID": 246,
        "labels": {
         "enUS": "Scholomance",
-        "zhCN": "Scholomance"
+        "zhCN": "通灵学院"
        }
       },
       {
@@ -8182,7 +8177,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -8197,7 +8193,7 @@
        "refID": 3685,
        "labels": {
         "enUS": "Harb Clawhoof",
-        "zhCN": "Harb Clawhoof"
+        "zhCN": "哈布·爪蹄"
        }
       }
      ],
@@ -8214,9 +8210,8 @@
      "npc": {
       "id": 3685,
       "nameEn": "Harb Clawhoof",
-      "nameZh": null,
+      "nameZh": "哈布·爪蹄",
       "titleEn": "Kodo Mounts",
-      "nameZhGap": true,
       "locations": [
        1414,
        1412
@@ -8271,7 +8266,8 @@
        "labels": {
         "enUS": "东部王国",
         "zhCN": "东部王国"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -8286,7 +8282,7 @@
        "refID": 4731,
        "labels": {
         "enUS": "Zachariah Post",
-        "zhCN": "Zachariah Post"
+        "zhCN": "撒迦利亚·普斯特"
        }
       }
      ],
@@ -8303,9 +8299,8 @@
      "npc": {
       "id": 4731,
       "nameEn": "Zachariah Post",
-      "nameZh": null,
+      "nameZh": "撒迦利亚·普斯特",
       "titleEn": "Undead Horse Merchant",
-      "nameZhGap": true,
       "locations": [
        1415,
        1420
@@ -8528,7 +8523,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",
@@ -8729,7 +8725,8 @@
        "labels": {
         "enUS": "卡利姆多",
         "zhCN": "卡利姆多"
-       }
+       },
+       "role": "continent"
       },
       {
        "kind": "zone",

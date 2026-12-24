@@ -3,7 +3,7 @@
 -- Generator: YiboMounts/_NonRelease/Tools/generate_forever_catalog.py
 -- ATT commit: 715ebd74ac58b852ee6fe3d1162e8c69843ad45a (MIT License, Copyright (c) 2026 AllTheThings WoW Addon)
 -- wago.tools build: 1.60.1.71346
--- Generated: 2026-12-13
+-- Generated: 2026-12-25
 -- Facts (IDs, zones, NPCs, reputation, cost) derived from ATT; display text is YiboMounts' own.
 -- MIT License
 --
@@ -30,7 +30,7 @@ local _, NS = ...
 
 NS.Data = {
   schemaVersion = 1,
-  catalogVersion = "forever-0.2.0",
+  catalogVersion = "forever-0.3.0",
   mounts = {
     ["forever-458"] = {
       status = "unverified",
@@ -50,73 +50,9 @@ NS.Data = {
       },
       sources = {
         {
-          sourceID = "att-1",
-          type = "reputation_vendor",
-          priority = 99,
-          active = true,
-          availability = "unknown",
-          evidence = "ATT",
-          faction = "alliance",
-          path = {
-            {
-              kind = "zone",
-              refID = 1414,
-              labels = {
-                enUS = "卡利姆多",
-                zhCN = "卡利姆多",
-              },
-            },
-            {
-              kind = "zone",
-              refID = 1445,
-              labels = {
-                enUS = "尘泥沼泽",
-                zhCN = "尘泥沼泽",
-              },
-            },
-            {
-              kind = "npc",
-              refID = 4885,
-              labels = {
-                enUS = "Gregor MacVince",
-                zhCN = "Gregor MacVince",
-              },
-            },
-          },
-          requirements = {
-            reputation = {
-              factionID = 72,
-              standing = "EXALTED",
-              factionName = {
-                enUS = "暴风城",
-                zhCN = "暴风城",
-              },
-            },
-          },
-          npc = {
-            id = 4885,
-            nameEn = "Gregor MacVince",
-            nameZh = nil,
-            titleEn = "Horse Breeder",
-            nameZhGap = true,
-            locations = {
-              1414,
-              1445,
-            },
-            faction = "alliance",
-            reputationFactionID = 72,
-          },
-          restrictions = {
-            side = 2,
-            lvl = 40,
-          },
-          markers = {},
-          itemID = 5656,
-        },
-        {
           sourceID = "att-2",
           type = "reputation_vendor",
-          priority = 98,
+          priority = 99,
           active = true,
           availability = "unknown",
           evidence = "ATT",
@@ -129,6 +65,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -143,7 +80,7 @@ NS.Data = {
               refID = 384,
               labels = {
                 enUS = "Katie Hunter",
-                zhCN = "Katie Hunter",
+                zhCN = "凯蒂·亨特",
               },
             },
           },
@@ -160,12 +97,75 @@ NS.Data = {
           npc = {
             id = 384,
             nameEn = "Katie Hunter",
-            nameZh = nil,
+            nameZh = "凯蒂·亨特",
             titleEn = "Horse Breeder",
-            nameZhGap = true,
             locations = {
               1415,
               1429,
+            },
+            faction = "alliance",
+            reputationFactionID = 72,
+          },
+          restrictions = {
+            side = 2,
+            lvl = 40,
+          },
+          markers = {},
+          itemID = 5656,
+        },
+        {
+          sourceID = "att-1",
+          type = "reputation_vendor",
+          priority = 98,
+          active = true,
+          availability = "unknown",
+          evidence = "ATT",
+          faction = "alliance",
+          path = {
+            {
+              kind = "zone",
+              refID = 1414,
+              labels = {
+                enUS = "卡利姆多",
+                zhCN = "卡利姆多",
+              },
+              role = "continent",
+            },
+            {
+              kind = "zone",
+              refID = 1445,
+              labels = {
+                enUS = "尘泥沼泽",
+                zhCN = "尘泥沼泽",
+              },
+            },
+            {
+              kind = "npc",
+              refID = 4885,
+              labels = {
+                enUS = "Gregor MacVince",
+                zhCN = "格瑞戈·玛克温斯",
+              },
+            },
+          },
+          requirements = {
+            reputation = {
+              factionID = 72,
+              standing = "EXALTED",
+              factionName = {
+                enUS = "暴风城",
+                zhCN = "暴风城",
+              },
+            },
+          },
+          npc = {
+            id = 4885,
+            nameEn = "Gregor MacVince",
+            nameZh = "格瑞戈·玛克温斯",
+            titleEn = "Horse Breeder",
+            locations = {
+              1414,
+              1445,
             },
             faction = "alliance",
             reputationFactionID = 72,
@@ -193,6 +193,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -207,7 +208,7 @@ NS.Data = {
               refID = 2357,
               labels = {
                 enUS = "Merideth Carlson",
-                zhCN = "Merideth Carlson",
+                zhCN = "梅丽德丝·卡尔森",
               },
             },
           },
@@ -224,9 +225,8 @@ NS.Data = {
           npc = {
             id = 2357,
             nameEn = "Merideth Carlson",
-            nameZh = nil,
+            nameZh = "梅丽德丝·卡尔森",
             titleEn = "Horse Breeder",
-            nameZhGap = true,
             locations = {
               1415,
               1424,
@@ -257,6 +257,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -271,7 +272,7 @@ NS.Data = {
               refID = 1460,
               labels = {
                 enUS = "Unger Statforth",
-                zhCN = "Unger Statforth",
+                zhCN = "安格尔·斯塔特弗斯",
               },
             },
           },
@@ -288,9 +289,8 @@ NS.Data = {
           npc = {
             id = 1460,
             nameEn = "Unger Statforth",
-            nameZh = nil,
+            nameZh = "安格尔·斯塔特弗斯",
             titleEn = "Horse Breeder",
-            nameZhGap = true,
             locations = {
               1415,
               1437,
@@ -306,7 +306,7 @@ NS.Data = {
           itemID = 5656,
         },
       },
-      primarySourceID = "att-1",
+      primarySourceID = "att-2",
     },
     ["forever-470"] = {
       status = "unverified",
@@ -339,6 +339,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -353,7 +354,7 @@ NS.Data = {
               refID = 1460,
               labels = {
                 enUS = "Unger Statforth",
-                zhCN = "Unger Statforth",
+                zhCN = "安格尔·斯塔特弗斯",
               },
             },
           },
@@ -370,9 +371,8 @@ NS.Data = {
           npc = {
             id = 1460,
             nameEn = "Unger Statforth",
-            nameZh = nil,
+            nameZh = "安格尔·斯塔特弗斯",
             titleEn = "Horse Breeder",
-            nameZhGap = true,
             locations = {
               1415,
               1437,
@@ -406,73 +406,9 @@ NS.Data = {
       },
       sources = {
         {
-          sourceID = "att-1",
-          type = "reputation_vendor",
-          priority = 99,
-          active = true,
-          availability = "unknown",
-          evidence = "ATT",
-          faction = "alliance",
-          path = {
-            {
-              kind = "zone",
-              refID = 1414,
-              labels = {
-                enUS = "卡利姆多",
-                zhCN = "卡利姆多",
-              },
-            },
-            {
-              kind = "zone",
-              refID = 1445,
-              labels = {
-                enUS = "尘泥沼泽",
-                zhCN = "尘泥沼泽",
-              },
-            },
-            {
-              kind = "npc",
-              refID = 4885,
-              labels = {
-                enUS = "Gregor MacVince",
-                zhCN = "Gregor MacVince",
-              },
-            },
-          },
-          requirements = {
-            reputation = {
-              factionID = 72,
-              standing = "EXALTED",
-              factionName = {
-                enUS = "暴风城",
-                zhCN = "暴风城",
-              },
-            },
-          },
-          npc = {
-            id = 4885,
-            nameEn = "Gregor MacVince",
-            nameZh = nil,
-            titleEn = "Horse Breeder",
-            nameZhGap = true,
-            locations = {
-              1414,
-              1445,
-            },
-            faction = "alliance",
-            reputationFactionID = 72,
-          },
-          restrictions = {
-            side = 2,
-            lvl = 40,
-          },
-          markers = {},
-          itemID = 2414,
-        },
-        {
           sourceID = "att-2",
           type = "reputation_vendor",
-          priority = 98,
+          priority = 99,
           active = true,
           availability = "unknown",
           evidence = "ATT",
@@ -485,6 +421,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -499,7 +436,7 @@ NS.Data = {
               refID = 384,
               labels = {
                 enUS = "Katie Hunter",
-                zhCN = "Katie Hunter",
+                zhCN = "凯蒂·亨特",
               },
             },
           },
@@ -516,12 +453,75 @@ NS.Data = {
           npc = {
             id = 384,
             nameEn = "Katie Hunter",
-            nameZh = nil,
+            nameZh = "凯蒂·亨特",
             titleEn = "Horse Breeder",
-            nameZhGap = true,
             locations = {
               1415,
               1429,
+            },
+            faction = "alliance",
+            reputationFactionID = 72,
+          },
+          restrictions = {
+            side = 2,
+            lvl = 40,
+          },
+          markers = {},
+          itemID = 2414,
+        },
+        {
+          sourceID = "att-1",
+          type = "reputation_vendor",
+          priority = 98,
+          active = true,
+          availability = "unknown",
+          evidence = "ATT",
+          faction = "alliance",
+          path = {
+            {
+              kind = "zone",
+              refID = 1414,
+              labels = {
+                enUS = "卡利姆多",
+                zhCN = "卡利姆多",
+              },
+              role = "continent",
+            },
+            {
+              kind = "zone",
+              refID = 1445,
+              labels = {
+                enUS = "尘泥沼泽",
+                zhCN = "尘泥沼泽",
+              },
+            },
+            {
+              kind = "npc",
+              refID = 4885,
+              labels = {
+                enUS = "Gregor MacVince",
+                zhCN = "格瑞戈·玛克温斯",
+              },
+            },
+          },
+          requirements = {
+            reputation = {
+              factionID = 72,
+              standing = "EXALTED",
+              factionName = {
+                enUS = "暴风城",
+                zhCN = "暴风城",
+              },
+            },
+          },
+          npc = {
+            id = 4885,
+            nameEn = "Gregor MacVince",
+            nameZh = "格瑞戈·玛克温斯",
+            titleEn = "Horse Breeder",
+            locations = {
+              1414,
+              1445,
             },
             faction = "alliance",
             reputationFactionID = 72,
@@ -549,6 +549,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -563,7 +564,7 @@ NS.Data = {
               refID = 2357,
               labels = {
                 enUS = "Merideth Carlson",
-                zhCN = "Merideth Carlson",
+                zhCN = "梅丽德丝·卡尔森",
               },
             },
           },
@@ -580,9 +581,8 @@ NS.Data = {
           npc = {
             id = 2357,
             nameEn = "Merideth Carlson",
-            nameZh = nil,
+            nameZh = "梅丽德丝·卡尔森",
             titleEn = "Horse Breeder",
-            nameZhGap = true,
             locations = {
               1415,
               1424,
@@ -613,6 +613,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -627,7 +628,7 @@ NS.Data = {
               refID = 1460,
               labels = {
                 enUS = "Unger Statforth",
-                zhCN = "Unger Statforth",
+                zhCN = "安格尔·斯塔特弗斯",
               },
             },
           },
@@ -644,9 +645,8 @@ NS.Data = {
           npc = {
             id = 1460,
             nameEn = "Unger Statforth",
-            nameZh = nil,
+            nameZh = "安格尔·斯塔特弗斯",
             titleEn = "Horse Breeder",
-            nameZhGap = true,
             locations = {
               1415,
               1437,
@@ -662,7 +662,7 @@ NS.Data = {
           itemID = 2414,
         },
       },
-      primarySourceID = "att-1",
+      primarySourceID = "att-2",
     },
     ["forever-578"] = {
       status = "unverified",
@@ -695,6 +695,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -709,7 +710,7 @@ NS.Data = {
               refID = 3362,
               labels = {
                 enUS = "Ogunaro Wolfrunner",
-                zhCN = "Ogunaro Wolfrunner",
+                zhCN = "奥古纳罗",
               },
             },
           },
@@ -726,9 +727,8 @@ NS.Data = {
           npc = {
             id = 3362,
             nameEn = "Ogunaro Wolfrunner",
-            nameZh = nil,
+            nameZh = "奥古纳罗",
             titleEn = "Kennel Master",
-            nameZhGap = true,
             locations = {
               1414,
               1454,
@@ -779,6 +779,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -793,7 +794,7 @@ NS.Data = {
               refID = 3362,
               labels = {
                 enUS = "Ogunaro Wolfrunner",
-                zhCN = "Ogunaro Wolfrunner",
+                zhCN = "奥古纳罗",
               },
             },
           },
@@ -810,9 +811,8 @@ NS.Data = {
           npc = {
             id = 3362,
             nameEn = "Ogunaro Wolfrunner",
-            nameZh = nil,
+            nameZh = "奥古纳罗",
             titleEn = "Kennel Master",
-            nameZhGap = true,
             locations = {
               1414,
               1454,
@@ -885,6 +885,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -899,7 +900,7 @@ NS.Data = {
               refID = 4490,
               labels = {
                 enUS = "Summon Felsteed (2/2)",
-                zhCN = "Summon Felsteed (2/2)",
+                zhCN = "召唤地狱战马",
               },
             },
           },
@@ -932,73 +933,9 @@ NS.Data = {
       },
       sources = {
         {
-          sourceID = "att-1",
-          type = "reputation_vendor",
-          priority = 99,
-          active = true,
-          availability = "unknown",
-          evidence = "ATT",
-          faction = "alliance",
-          path = {
-            {
-              kind = "zone",
-              refID = 1414,
-              labels = {
-                enUS = "卡利姆多",
-                zhCN = "卡利姆多",
-              },
-            },
-            {
-              kind = "zone",
-              refID = 1445,
-              labels = {
-                enUS = "尘泥沼泽",
-                zhCN = "尘泥沼泽",
-              },
-            },
-            {
-              kind = "npc",
-              refID = 4885,
-              labels = {
-                enUS = "Gregor MacVince",
-                zhCN = "Gregor MacVince",
-              },
-            },
-          },
-          requirements = {
-            reputation = {
-              factionID = 72,
-              standing = "EXALTED",
-              factionName = {
-                enUS = "暴风城",
-                zhCN = "暴风城",
-              },
-            },
-          },
-          npc = {
-            id = 4885,
-            nameEn = "Gregor MacVince",
-            nameZh = nil,
-            titleEn = "Horse Breeder",
-            nameZhGap = true,
-            locations = {
-              1414,
-              1445,
-            },
-            faction = "alliance",
-            reputationFactionID = 72,
-          },
-          restrictions = {
-            side = 2,
-            lvl = 40,
-          },
-          markers = {},
-          itemID = 5655,
-        },
-        {
           sourceID = "att-2",
           type = "reputation_vendor",
-          priority = 98,
+          priority = 99,
           active = true,
           availability = "unknown",
           evidence = "ATT",
@@ -1011,6 +948,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -1025,7 +963,7 @@ NS.Data = {
               refID = 384,
               labels = {
                 enUS = "Katie Hunter",
-                zhCN = "Katie Hunter",
+                zhCN = "凯蒂·亨特",
               },
             },
           },
@@ -1042,12 +980,75 @@ NS.Data = {
           npc = {
             id = 384,
             nameEn = "Katie Hunter",
-            nameZh = nil,
+            nameZh = "凯蒂·亨特",
             titleEn = "Horse Breeder",
-            nameZhGap = true,
             locations = {
               1415,
               1429,
+            },
+            faction = "alliance",
+            reputationFactionID = 72,
+          },
+          restrictions = {
+            side = 2,
+            lvl = 40,
+          },
+          markers = {},
+          itemID = 5655,
+        },
+        {
+          sourceID = "att-1",
+          type = "reputation_vendor",
+          priority = 98,
+          active = true,
+          availability = "unknown",
+          evidence = "ATT",
+          faction = "alliance",
+          path = {
+            {
+              kind = "zone",
+              refID = 1414,
+              labels = {
+                enUS = "卡利姆多",
+                zhCN = "卡利姆多",
+              },
+              role = "continent",
+            },
+            {
+              kind = "zone",
+              refID = 1445,
+              labels = {
+                enUS = "尘泥沼泽",
+                zhCN = "尘泥沼泽",
+              },
+            },
+            {
+              kind = "npc",
+              refID = 4885,
+              labels = {
+                enUS = "Gregor MacVince",
+                zhCN = "格瑞戈·玛克温斯",
+              },
+            },
+          },
+          requirements = {
+            reputation = {
+              factionID = 72,
+              standing = "EXALTED",
+              factionName = {
+                enUS = "暴风城",
+                zhCN = "暴风城",
+              },
+            },
+          },
+          npc = {
+            id = 4885,
+            nameEn = "Gregor MacVince",
+            nameZh = "格瑞戈·玛克温斯",
+            titleEn = "Horse Breeder",
+            locations = {
+              1414,
+              1445,
             },
             faction = "alliance",
             reputationFactionID = 72,
@@ -1075,6 +1076,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -1089,7 +1091,7 @@ NS.Data = {
               refID = 2357,
               labels = {
                 enUS = "Merideth Carlson",
-                zhCN = "Merideth Carlson",
+                zhCN = "梅丽德丝·卡尔森",
               },
             },
           },
@@ -1106,9 +1108,8 @@ NS.Data = {
           npc = {
             id = 2357,
             nameEn = "Merideth Carlson",
-            nameZh = nil,
+            nameZh = "梅丽德丝·卡尔森",
             titleEn = "Horse Breeder",
-            nameZhGap = true,
             locations = {
               1415,
               1424,
@@ -1139,6 +1140,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -1153,7 +1155,7 @@ NS.Data = {
               refID = 1460,
               labels = {
                 enUS = "Unger Statforth",
-                zhCN = "Unger Statforth",
+                zhCN = "安格尔·斯塔特弗斯",
               },
             },
           },
@@ -1170,9 +1172,8 @@ NS.Data = {
           npc = {
             id = 1460,
             nameEn = "Unger Statforth",
-            nameZh = nil,
+            nameZh = "安格尔·斯塔特弗斯",
             titleEn = "Horse Breeder",
-            nameZhGap = true,
             locations = {
               1415,
               1437,
@@ -1188,7 +1189,7 @@ NS.Data = {
           itemID = 5655,
         },
       },
-      primarySourceID = "att-1",
+      primarySourceID = "att-2",
     },
     ["forever-6653"] = {
       status = "unverified",
@@ -1221,6 +1222,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -1235,7 +1237,7 @@ NS.Data = {
               refID = 3362,
               labels = {
                 enUS = "Ogunaro Wolfrunner",
-                zhCN = "Ogunaro Wolfrunner",
+                zhCN = "奥古纳罗",
               },
             },
           },
@@ -1252,9 +1254,8 @@ NS.Data = {
           npc = {
             id = 3362,
             nameEn = "Ogunaro Wolfrunner",
-            nameZh = nil,
+            nameZh = "奥古纳罗",
             titleEn = "Kennel Master",
-            nameZhGap = true,
             locations = {
               1414,
               1454,
@@ -1304,6 +1305,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -1318,7 +1320,7 @@ NS.Data = {
               refID = 3362,
               labels = {
                 enUS = "Ogunaro Wolfrunner",
-                zhCN = "Ogunaro Wolfrunner",
+                zhCN = "奥古纳罗",
               },
             },
           },
@@ -1335,9 +1337,8 @@ NS.Data = {
           npc = {
             id = 3362,
             nameEn = "Ogunaro Wolfrunner",
-            nameZh = nil,
+            nameZh = "奥古纳罗",
             titleEn = "Kennel Master",
-            nameZhGap = true,
             locations = {
               1414,
               1454,
@@ -1386,6 +1387,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -1400,7 +1402,7 @@ NS.Data = {
               refID = 1261,
               labels = {
                 enUS = "Veron Amberstill",
-                zhCN = "Veron Amberstill",
+                zhCN = "维隆·冻石",
               },
             },
           },
@@ -1417,9 +1419,8 @@ NS.Data = {
           npc = {
             id = 1261,
             nameEn = "Veron Amberstill",
-            nameZh = nil,
+            nameZh = "维隆·冻石",
             titleEn = "Ram Breeder",
-            nameZhGap = true,
             locations = {
               1415,
               1426,
@@ -1468,6 +1469,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -1482,7 +1484,7 @@ NS.Data = {
               refID = 1261,
               labels = {
                 enUS = "Veron Amberstill",
-                zhCN = "Veron Amberstill",
+                zhCN = "维隆·冻石",
               },
             },
           },
@@ -1499,9 +1501,8 @@ NS.Data = {
           npc = {
             id = 1261,
             nameEn = "Veron Amberstill",
-            nameZh = nil,
+            nameZh = "维隆·冻石",
             titleEn = "Ram Breeder",
-            nameZhGap = true,
             locations = {
               1415,
               1426,
@@ -1550,6 +1551,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -1564,7 +1566,7 @@ NS.Data = {
               refID = 1261,
               labels = {
                 enUS = "Veron Amberstill",
-                zhCN = "Veron Amberstill",
+                zhCN = "维隆·冻石",
               },
             },
           },
@@ -1581,9 +1583,8 @@ NS.Data = {
           npc = {
             id = 1261,
             nameEn = "Veron Amberstill",
-            nameZh = nil,
+            nameZh = "维隆·冻石",
             titleEn = "Ram Breeder",
-            nameZhGap = true,
             locations = {
               1415,
               1426,
@@ -1632,6 +1633,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -1646,7 +1648,7 @@ NS.Data = {
               refID = 4730,
               labels = {
                 enUS = "Lelanai",
-                zhCN = "Lelanai",
+                zhCN = "莱兰奈",
               },
             },
           },
@@ -1663,9 +1665,8 @@ NS.Data = {
           npc = {
             id = 4730,
             nameEn = "Lelanai",
-            nameZh = nil,
+            nameZh = "莱兰奈",
             titleEn = "Saber Handler",
-            nameZhGap = true,
             locations = {
               1414,
               1457,
@@ -1714,6 +1715,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -1728,7 +1730,7 @@ NS.Data = {
               refID = 7952,
               labels = {
                 enUS = "Zjolnir",
-                zhCN = "Zjolnir",
+                zhCN = "祖尼尔",
               },
             },
           },
@@ -1745,9 +1747,8 @@ NS.Data = {
           npc = {
             id = 7952,
             nameEn = "Zjolnir",
-            nameZh = nil,
+            nameZh = "祖尼尔",
             titleEn = "Raptor Handler",
-            nameZhGap = true,
             locations = {
               1414,
               1411,
@@ -1796,6 +1797,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -1810,7 +1812,7 @@ NS.Data = {
               refID = 4730,
               labels = {
                 enUS = "Lelanai",
-                zhCN = "Lelanai",
+                zhCN = "莱兰奈",
               },
             },
           },
@@ -1827,9 +1829,8 @@ NS.Data = {
           npc = {
             id = 4730,
             nameEn = "Lelanai",
-            nameZh = nil,
+            nameZh = "莱兰奈",
             titleEn = "Saber Handler",
-            nameZhGap = true,
             locations = {
               1414,
               1457,
@@ -1878,6 +1879,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -1892,7 +1894,7 @@ NS.Data = {
               refID = 4730,
               labels = {
                 enUS = "Lelanai",
-                zhCN = "Lelanai",
+                zhCN = "莱兰奈",
               },
             },
           },
@@ -1909,9 +1911,8 @@ NS.Data = {
           npc = {
             id = 4730,
             nameEn = "Lelanai",
-            nameZh = nil,
+            nameZh = "莱兰奈",
             titleEn = "Saber Handler",
-            nameZhGap = true,
             locations = {
               1414,
               1457,
@@ -1960,6 +1961,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -1974,7 +1976,7 @@ NS.Data = {
               refID = 7952,
               labels = {
                 enUS = "Zjolnir",
-                zhCN = "Zjolnir",
+                zhCN = "祖尼尔",
               },
             },
           },
@@ -1991,9 +1993,8 @@ NS.Data = {
           npc = {
             id = 7952,
             nameEn = "Zjolnir",
-            nameZh = nil,
+            nameZh = "祖尼尔",
             titleEn = "Raptor Handler",
-            nameZhGap = true,
             locations = {
               1414,
               1411,
@@ -2042,6 +2043,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -2056,7 +2058,7 @@ NS.Data = {
               refID = 7952,
               labels = {
                 enUS = "Zjolnir",
-                zhCN = "Zjolnir",
+                zhCN = "祖尼尔",
               },
             },
           },
@@ -2073,9 +2075,8 @@ NS.Data = {
           npc = {
             id = 7952,
             nameEn = "Zjolnir",
-            nameZh = nil,
+            nameZh = "祖尼尔",
             titleEn = "Raptor Handler",
-            nameZhGap = true,
             locations = {
               1414,
               1411,
@@ -2124,6 +2125,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -2138,7 +2140,7 @@ NS.Data = {
               refID = 7955,
               labels = {
                 enUS = "Milli Featherwhistle",
-                zhCN = "Milli Featherwhistle",
+                zhCN = "米利·羽哨",
               },
             },
           },
@@ -2155,9 +2157,8 @@ NS.Data = {
           npc = {
             id = 7955,
             nameEn = "Milli Featherwhistle",
-            nameZh = nil,
+            nameZh = "米利·羽哨",
             titleEn = "Mechanostrider Merchant",
-            nameZhGap = true,
             locations = {
               1415,
               1426,
@@ -2207,6 +2208,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -2221,7 +2223,7 @@ NS.Data = {
               refID = 7955,
               labels = {
                 enUS = "Milli Featherwhistle",
-                zhCN = "Milli Featherwhistle",
+                zhCN = "米利·羽哨",
               },
             },
           },
@@ -2238,9 +2240,8 @@ NS.Data = {
           npc = {
             id = 7955,
             nameEn = "Milli Featherwhistle",
-            nameZh = nil,
+            nameZh = "米利·羽哨",
             titleEn = "Mechanostrider Merchant",
-            nameZhGap = true,
             locations = {
               1415,
               1426,
@@ -2318,6 +2319,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -2332,7 +2334,7 @@ NS.Data = {
               refID = 1661,
               labels = {
                 enUS = "The Tome of Nobility",
-                zhCN = "The Tome of Nobility",
+                zhCN = "高贵之书",
               },
             },
           },
@@ -2384,6 +2386,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -2398,7 +2401,7 @@ NS.Data = {
               refID = 10618,
               labels = {
                 enUS = "Rivern Frostwind",
-                zhCN = "Rivern Frostwind",
+                zhCN = "雷沃·霜翼",
               },
             },
           },
@@ -2415,9 +2418,8 @@ NS.Data = {
           npc = {
             id = 10618,
             nameEn = "Rivern Frostwind",
-            nameZh = nil,
+            nameZh = "雷沃·霜翼",
             titleEn = "Wintersaber Trainer",
-            nameZhGap = true,
             locations = {
               1414,
               1452,
@@ -2466,6 +2468,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -2480,7 +2483,7 @@ NS.Data = {
               refID = 7955,
               labels = {
                 enUS = "Milli Featherwhistle",
-                zhCN = "Milli Featherwhistle",
+                zhCN = "米利·羽哨",
               },
             },
           },
@@ -2497,9 +2500,8 @@ NS.Data = {
           npc = {
             id = 7955,
             nameEn = "Milli Featherwhistle",
-            nameZh = nil,
+            nameZh = "米利·羽哨",
             titleEn = "Mechanostrider Merchant",
-            nameZhGap = true,
             locations = {
               1415,
               1426,
@@ -2549,6 +2551,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -2563,7 +2566,7 @@ NS.Data = {
               refID = 7955,
               labels = {
                 enUS = "Milli Featherwhistle",
-                zhCN = "Milli Featherwhistle",
+                zhCN = "米利·羽哨",
               },
             },
           },
@@ -2580,9 +2583,8 @@ NS.Data = {
           npc = {
             id = 7955,
             nameEn = "Milli Featherwhistle",
-            nameZh = nil,
+            nameZh = "米利·羽哨",
             titleEn = "Mechanostrider Merchant",
-            nameZhGap = true,
             locations = {
               1415,
               1426,
@@ -2632,6 +2634,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -2646,7 +2649,7 @@ NS.Data = {
               refID = 4731,
               labels = {
                 enUS = "Zachariah Post",
-                zhCN = "Zachariah Post",
+                zhCN = "撒迦利亚·普斯特",
               },
             },
           },
@@ -2663,9 +2666,8 @@ NS.Data = {
           npc = {
             id = 4731,
             nameEn = "Zachariah Post",
-            nameZh = nil,
+            nameZh = "撒迦利亚·普斯特",
             titleEn = "Undead Horse Merchant",
-            nameZhGap = true,
             locations = {
               1415,
               1420,
@@ -2715,6 +2717,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -2729,7 +2732,7 @@ NS.Data = {
               refID = 4731,
               labels = {
                 enUS = "Zachariah Post",
-                zhCN = "Zachariah Post",
+                zhCN = "撒迦利亚·普斯特",
               },
             },
           },
@@ -2746,9 +2749,8 @@ NS.Data = {
           npc = {
             id = 4731,
             nameEn = "Zachariah Post",
-            nameZh = nil,
+            nameZh = "撒迦利亚·普斯特",
             titleEn = "Undead Horse Merchant",
-            nameZhGap = true,
             locations = {
               1415,
               1420,
@@ -2798,6 +2800,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -2812,7 +2815,7 @@ NS.Data = {
               refID = 4731,
               labels = {
                 enUS = "Zachariah Post",
-                zhCN = "Zachariah Post",
+                zhCN = "撒迦利亚·普斯特",
               },
             },
           },
@@ -2829,9 +2832,8 @@ NS.Data = {
           npc = {
             id = 4731,
             nameEn = "Zachariah Post",
-            nameZh = nil,
+            nameZh = "撒迦利亚·普斯特",
             titleEn = "Undead Horse Merchant",
-            nameZhGap = true,
             locations = {
               1415,
               1420,
@@ -2881,6 +2883,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -2895,7 +2898,7 @@ NS.Data = {
               refID = 4731,
               labels = {
                 enUS = "Zachariah Post",
-                zhCN = "Zachariah Post",
+                zhCN = "撒迦利亚·普斯特",
               },
             },
           },
@@ -2912,9 +2915,8 @@ NS.Data = {
           npc = {
             id = 4731,
             nameEn = "Zachariah Post",
-            nameZh = nil,
+            nameZh = "撒迦利亚·普斯特",
             titleEn = "Undead Horse Merchant",
-            nameZhGap = true,
             locations = {
               1415,
               1420,
@@ -2962,7 +2964,7 @@ NS.Data = {
               refID = 236,
               labels = {
                 enUS = "Stratholme",
-                zhCN = "Stratholme",
+                zhCN = "斯坦索姆",
               },
             },
             {
@@ -2970,7 +2972,7 @@ NS.Data = {
               refID = 10440,
               labels = {
                 enUS = "Baron Rivendare",
-                zhCN = "Baron Rivendare",
+                zhCN = "瑞文戴尔男爵",
               },
             },
           },
@@ -2978,8 +2980,7 @@ NS.Data = {
           npc = {
             id = 10440,
             nameEn = nil,
-            nameZh = nil,
-            nameZhGap = true,
+            nameZh = "瑞文戴尔男爵",
             locations = {
               236,
             },
@@ -3025,6 +3026,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -3039,7 +3041,7 @@ NS.Data = {
               refID = 3685,
               labels = {
                 enUS = "Harb Clawhoof",
-                zhCN = "Harb Clawhoof",
+                zhCN = "哈布·爪蹄",
               },
             },
           },
@@ -3056,9 +3058,8 @@ NS.Data = {
           npc = {
             id = 3685,
             nameEn = "Harb Clawhoof",
-            nameZh = nil,
+            nameZh = "哈布·爪蹄",
             titleEn = "Kodo Mounts",
-            nameZhGap = true,
             locations = {
               1414,
               1412,
@@ -3107,6 +3108,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -3121,7 +3123,7 @@ NS.Data = {
               refID = 3685,
               labels = {
                 enUS = "Harb Clawhoof",
-                zhCN = "Harb Clawhoof",
+                zhCN = "哈布·爪蹄",
               },
             },
           },
@@ -3138,9 +3140,8 @@ NS.Data = {
           npc = {
             id = 3685,
             nameEn = "Harb Clawhoof",
-            nameZh = nil,
+            nameZh = "哈布·爪蹄",
             titleEn = "Kodo Mounts",
-            nameZhGap = true,
             locations = {
               1414,
               1412,
@@ -3189,6 +3190,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -3203,7 +3205,7 @@ NS.Data = {
               refID = 12783,
               labels = {
                 enUS = "Lieutenant Karter",
-                zhCN = "Lieutenant Karter",
+                zhCN = "卡特尔中尉",
               },
             },
           },
@@ -3218,9 +3220,8 @@ NS.Data = {
           npc = {
             id = 12783,
             nameEn = "Lieutenant Karter",
-            nameZh = nil,
+            nameZh = "卡特尔中尉",
             titleEn = "Mount Vendor",
-            nameZhGap = true,
             locations = {
               1415,
               1453,
@@ -3270,6 +3271,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -3283,18 +3285,17 @@ NS.Data = {
               kind = "npc",
               refID = 12796,
               labels = {
-                enUS = "Raider Bork <War Mount Quartermaster> / Raider Bork",
-                zhCN = "Raider Bork <War Mount Quartermaster> / Raider Bork",
+                enUS = "Raider Bork",
+                zhCN = "狼骑兵波尔克",
               },
             },
           },
           requirements = {},
           npc = {
             id = 12796,
-            nameEn = "Raider Bork <War Mount Quartermaster> / Raider Bork",
-            nameZh = nil,
+            nameEn = "Raider Bork",
+            nameZh = "狼骑兵波尔克",
             titleEn = "Mount Quartermaster",
-            nameZhGap = true,
             locations = {
               1414,
               1454,
@@ -3344,6 +3345,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -3358,7 +3360,7 @@ NS.Data = {
               refID = 12783,
               labels = {
                 enUS = "Lieutenant Karter",
-                zhCN = "Lieutenant Karter",
+                zhCN = "卡特尔中尉",
               },
             },
           },
@@ -3373,9 +3375,8 @@ NS.Data = {
           npc = {
             id = 12783,
             nameEn = "Lieutenant Karter",
-            nameZh = nil,
+            nameZh = "卡特尔中尉",
             titleEn = "Mount Vendor",
-            nameZhGap = true,
             locations = {
               1415,
               1453,
@@ -3426,6 +3427,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -3440,7 +3442,7 @@ NS.Data = {
               refID = 12783,
               labels = {
                 enUS = "Lieutenant Karter",
-                zhCN = "Lieutenant Karter",
+                zhCN = "卡特尔中尉",
               },
             },
           },
@@ -3455,9 +3457,8 @@ NS.Data = {
           npc = {
             id = 12783,
             nameEn = "Lieutenant Karter",
-            nameZh = nil,
+            nameZh = "卡特尔中尉",
             titleEn = "Mount Vendor",
-            nameZhGap = true,
             locations = {
               1415,
               1453,
@@ -3507,6 +3508,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -3520,18 +3522,17 @@ NS.Data = {
               kind = "npc",
               refID = 12796,
               labels = {
-                enUS = "Raider Bork <War Mount Quartermaster> / Raider Bork",
-                zhCN = "Raider Bork <War Mount Quartermaster> / Raider Bork",
+                enUS = "Raider Bork",
+                zhCN = "狼骑兵波尔克",
               },
             },
           },
           requirements = {},
           npc = {
             id = 12796,
-            nameEn = "Raider Bork <War Mount Quartermaster> / Raider Bork",
-            nameZh = nil,
+            nameEn = "Raider Bork",
+            nameZh = "狼骑兵波尔克",
             titleEn = "Mount Quartermaster",
-            nameZhGap = true,
             locations = {
               1414,
               1454,
@@ -3581,6 +3582,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -3594,18 +3596,17 @@ NS.Data = {
               kind = "npc",
               refID = 12796,
               labels = {
-                enUS = "Raider Bork <War Mount Quartermaster> / Raider Bork",
-                zhCN = "Raider Bork <War Mount Quartermaster> / Raider Bork",
+                enUS = "Raider Bork",
+                zhCN = "狼骑兵波尔克",
               },
             },
           },
           requirements = {},
           npc = {
             id = 12796,
-            nameEn = "Raider Bork <War Mount Quartermaster> / Raider Bork",
-            nameZh = nil,
+            nameEn = "Raider Bork",
+            nameZh = "狼骑兵波尔克",
             titleEn = "Mount Quartermaster",
-            nameZhGap = true,
             locations = {
               1414,
               1454,
@@ -3656,6 +3657,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -3670,7 +3672,7 @@ NS.Data = {
               refID = 12783,
               labels = {
                 enUS = "Lieutenant Karter",
-                zhCN = "Lieutenant Karter",
+                zhCN = "卡特尔中尉",
               },
             },
           },
@@ -3685,9 +3687,8 @@ NS.Data = {
           npc = {
             id = 12783,
             nameEn = "Lieutenant Karter",
-            nameZh = nil,
+            nameZh = "卡特尔中尉",
             titleEn = "Mount Vendor",
-            nameZhGap = true,
             locations = {
               1415,
               1453,
@@ -3737,6 +3738,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -3750,18 +3752,17 @@ NS.Data = {
               kind = "npc",
               refID = 12796,
               labels = {
-                enUS = "Raider Bork <War Mount Quartermaster> / Raider Bork",
-                zhCN = "Raider Bork <War Mount Quartermaster> / Raider Bork",
+                enUS = "Raider Bork",
+                zhCN = "狼骑兵波尔克",
               },
             },
           },
           requirements = {},
           npc = {
             id = 12796,
-            nameEn = "Raider Bork <War Mount Quartermaster> / Raider Bork",
-            nameZh = nil,
+            nameEn = "Raider Bork",
+            nameZh = "狼骑兵波尔克",
             titleEn = "Mount Quartermaster",
-            nameZhGap = true,
             locations = {
               1414,
               1454,
@@ -3806,7 +3807,7 @@ NS.Data = {
               refID = 230,
               labels = {
                 enUS = "Dire Maul",
-                zhCN = "Dire Maul",
+                zhCN = "厄运之槌",
               },
             },
             {
@@ -3814,7 +3815,7 @@ NS.Data = {
               refID = 7631,
               labels = {
                 enUS = "Dreadsteed of Xoroth",
-                zhCN = "Dreadsteed of Xoroth",
+                zhCN = "克索诺斯恐惧战马",
               },
             },
           },
@@ -3857,7 +3858,7 @@ NS.Data = {
               refID = 246,
               labels = {
                 enUS = "Scholomance",
-                zhCN = "Scholomance",
+                zhCN = "通灵学院",
               },
             },
             {
@@ -3865,7 +3866,7 @@ NS.Data = {
               refID = 7647,
               labels = {
                 enUS = "Judgment and Redemption",
-                zhCN = "Judgment and Redemption",
+                zhCN = "审判和救赎",
               },
             },
           },
@@ -3919,6 +3920,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -3933,7 +3935,7 @@ NS.Data = {
               refID = 4730,
               labels = {
                 enUS = "Lelanai",
-                zhCN = "Lelanai",
+                zhCN = "莱兰奈",
               },
             },
           },
@@ -3950,9 +3952,8 @@ NS.Data = {
           npc = {
             id = 4730,
             nameEn = "Lelanai",
-            nameZh = nil,
+            nameZh = "莱兰奈",
             titleEn = "Saber Handler",
-            nameZhGap = true,
             locations = {
               1414,
               1457,
@@ -4001,6 +4002,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -4015,7 +4017,7 @@ NS.Data = {
               refID = 4730,
               labels = {
                 enUS = "Lelanai",
-                zhCN = "Lelanai",
+                zhCN = "莱兰奈",
               },
             },
           },
@@ -4032,9 +4034,8 @@ NS.Data = {
           npc = {
             id = 4730,
             nameEn = "Lelanai",
-            nameZh = nil,
+            nameZh = "莱兰奈",
             titleEn = "Saber Handler",
-            nameZhGap = true,
             locations = {
               1414,
               1457,
@@ -4083,6 +4084,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -4097,7 +4099,7 @@ NS.Data = {
               refID = 7955,
               labels = {
                 enUS = "Milli Featherwhistle",
-                zhCN = "Milli Featherwhistle",
+                zhCN = "米利·羽哨",
               },
             },
           },
@@ -4114,9 +4116,8 @@ NS.Data = {
           npc = {
             id = 7955,
             nameEn = "Milli Featherwhistle",
-            nameZh = nil,
+            nameZh = "米利·羽哨",
             titleEn = "Mechanostrider Merchant",
-            nameZhGap = true,
             locations = {
               1415,
               1426,
@@ -4166,6 +4167,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -4180,7 +4182,7 @@ NS.Data = {
               refID = 7955,
               labels = {
                 enUS = "Milli Featherwhistle",
-                zhCN = "Milli Featherwhistle",
+                zhCN = "米利·羽哨",
               },
             },
           },
@@ -4197,9 +4199,8 @@ NS.Data = {
           npc = {
             id = 7955,
             nameEn = "Milli Featherwhistle",
-            nameZh = nil,
+            nameZh = "米利·羽哨",
             titleEn = "Mechanostrider Merchant",
-            nameZhGap = true,
             locations = {
               1415,
               1426,
@@ -4249,6 +4250,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -4263,7 +4265,7 @@ NS.Data = {
               refID = 7955,
               labels = {
                 enUS = "Milli Featherwhistle",
-                zhCN = "Milli Featherwhistle",
+                zhCN = "米利·羽哨",
               },
             },
           },
@@ -4280,9 +4282,8 @@ NS.Data = {
           npc = {
             id = 7955,
             nameEn = "Milli Featherwhistle",
-            nameZh = nil,
+            nameZh = "米利·羽哨",
             titleEn = "Mechanostrider Merchant",
-            nameZhGap = true,
             locations = {
               1415,
               1426,
@@ -4317,73 +4318,9 @@ NS.Data = {
       },
       sources = {
         {
-          sourceID = "att-1",
-          type = "reputation_vendor",
-          priority = 99,
-          active = true,
-          availability = "unknown",
-          evidence = "ATT",
-          faction = "alliance",
-          path = {
-            {
-              kind = "zone",
-              refID = 1414,
-              labels = {
-                enUS = "卡利姆多",
-                zhCN = "卡利姆多",
-              },
-            },
-            {
-              kind = "zone",
-              refID = 1445,
-              labels = {
-                enUS = "尘泥沼泽",
-                zhCN = "尘泥沼泽",
-              },
-            },
-            {
-              kind = "npc",
-              refID = 4885,
-              labels = {
-                enUS = "Gregor MacVince",
-                zhCN = "Gregor MacVince",
-              },
-            },
-          },
-          requirements = {
-            reputation = {
-              factionID = 72,
-              standing = "EXALTED",
-              factionName = {
-                enUS = "暴风城",
-                zhCN = "暴风城",
-              },
-            },
-          },
-          npc = {
-            id = 4885,
-            nameEn = "Gregor MacVince",
-            nameZh = nil,
-            titleEn = "Horse Breeder",
-            nameZhGap = true,
-            locations = {
-              1414,
-              1445,
-            },
-            faction = "alliance",
-            reputationFactionID = 72,
-          },
-          restrictions = {
-            side = 2,
-            lvl = 60,
-          },
-          markers = {},
-          itemID = 18776,
-        },
-        {
           sourceID = "att-2",
           type = "reputation_vendor",
-          priority = 98,
+          priority = 99,
           active = true,
           availability = "unknown",
           evidence = "ATT",
@@ -4396,6 +4333,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -4410,7 +4348,7 @@ NS.Data = {
               refID = 384,
               labels = {
                 enUS = "Katie Hunter",
-                zhCN = "Katie Hunter",
+                zhCN = "凯蒂·亨特",
               },
             },
           },
@@ -4427,12 +4365,75 @@ NS.Data = {
           npc = {
             id = 384,
             nameEn = "Katie Hunter",
-            nameZh = nil,
+            nameZh = "凯蒂·亨特",
             titleEn = "Horse Breeder",
-            nameZhGap = true,
             locations = {
               1415,
               1429,
+            },
+            faction = "alliance",
+            reputationFactionID = 72,
+          },
+          restrictions = {
+            side = 2,
+            lvl = 60,
+          },
+          markers = {},
+          itemID = 18776,
+        },
+        {
+          sourceID = "att-1",
+          type = "reputation_vendor",
+          priority = 98,
+          active = true,
+          availability = "unknown",
+          evidence = "ATT",
+          faction = "alliance",
+          path = {
+            {
+              kind = "zone",
+              refID = 1414,
+              labels = {
+                enUS = "卡利姆多",
+                zhCN = "卡利姆多",
+              },
+              role = "continent",
+            },
+            {
+              kind = "zone",
+              refID = 1445,
+              labels = {
+                enUS = "尘泥沼泽",
+                zhCN = "尘泥沼泽",
+              },
+            },
+            {
+              kind = "npc",
+              refID = 4885,
+              labels = {
+                enUS = "Gregor MacVince",
+                zhCN = "格瑞戈·玛克温斯",
+              },
+            },
+          },
+          requirements = {
+            reputation = {
+              factionID = 72,
+              standing = "EXALTED",
+              factionName = {
+                enUS = "暴风城",
+                zhCN = "暴风城",
+              },
+            },
+          },
+          npc = {
+            id = 4885,
+            nameEn = "Gregor MacVince",
+            nameZh = "格瑞戈·玛克温斯",
+            titleEn = "Horse Breeder",
+            locations = {
+              1414,
+              1445,
             },
             faction = "alliance",
             reputationFactionID = 72,
@@ -4460,6 +4461,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -4474,7 +4476,7 @@ NS.Data = {
               refID = 2357,
               labels = {
                 enUS = "Merideth Carlson",
-                zhCN = "Merideth Carlson",
+                zhCN = "梅丽德丝·卡尔森",
               },
             },
           },
@@ -4491,9 +4493,8 @@ NS.Data = {
           npc = {
             id = 2357,
             nameEn = "Merideth Carlson",
-            nameZh = nil,
+            nameZh = "梅丽德丝·卡尔森",
             titleEn = "Horse Breeder",
-            nameZhGap = true,
             locations = {
               1415,
               1424,
@@ -4509,7 +4510,7 @@ NS.Data = {
           itemID = 18776,
         },
       },
-      primarySourceID = "att-1",
+      primarySourceID = "att-2",
     },
     ["forever-23228"] = {
       status = "unverified",
@@ -4527,73 +4528,9 @@ NS.Data = {
       },
       sources = {
         {
-          sourceID = "att-1",
-          type = "reputation_vendor",
-          priority = 99,
-          active = true,
-          availability = "unknown",
-          evidence = "ATT",
-          faction = "alliance",
-          path = {
-            {
-              kind = "zone",
-              refID = 1414,
-              labels = {
-                enUS = "卡利姆多",
-                zhCN = "卡利姆多",
-              },
-            },
-            {
-              kind = "zone",
-              refID = 1445,
-              labels = {
-                enUS = "尘泥沼泽",
-                zhCN = "尘泥沼泽",
-              },
-            },
-            {
-              kind = "npc",
-              refID = 4885,
-              labels = {
-                enUS = "Gregor MacVince",
-                zhCN = "Gregor MacVince",
-              },
-            },
-          },
-          requirements = {
-            reputation = {
-              factionID = 72,
-              standing = "EXALTED",
-              factionName = {
-                enUS = "暴风城",
-                zhCN = "暴风城",
-              },
-            },
-          },
-          npc = {
-            id = 4885,
-            nameEn = "Gregor MacVince",
-            nameZh = nil,
-            titleEn = "Horse Breeder",
-            nameZhGap = true,
-            locations = {
-              1414,
-              1445,
-            },
-            faction = "alliance",
-            reputationFactionID = 72,
-          },
-          restrictions = {
-            side = 2,
-            lvl = 60,
-          },
-          markers = {},
-          itemID = 18778,
-        },
-        {
           sourceID = "att-2",
           type = "reputation_vendor",
-          priority = 98,
+          priority = 99,
           active = true,
           availability = "unknown",
           evidence = "ATT",
@@ -4606,6 +4543,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -4620,7 +4558,7 @@ NS.Data = {
               refID = 384,
               labels = {
                 enUS = "Katie Hunter",
-                zhCN = "Katie Hunter",
+                zhCN = "凯蒂·亨特",
               },
             },
           },
@@ -4637,12 +4575,75 @@ NS.Data = {
           npc = {
             id = 384,
             nameEn = "Katie Hunter",
-            nameZh = nil,
+            nameZh = "凯蒂·亨特",
             titleEn = "Horse Breeder",
-            nameZhGap = true,
             locations = {
               1415,
               1429,
+            },
+            faction = "alliance",
+            reputationFactionID = 72,
+          },
+          restrictions = {
+            side = 2,
+            lvl = 60,
+          },
+          markers = {},
+          itemID = 18778,
+        },
+        {
+          sourceID = "att-1",
+          type = "reputation_vendor",
+          priority = 98,
+          active = true,
+          availability = "unknown",
+          evidence = "ATT",
+          faction = "alliance",
+          path = {
+            {
+              kind = "zone",
+              refID = 1414,
+              labels = {
+                enUS = "卡利姆多",
+                zhCN = "卡利姆多",
+              },
+              role = "continent",
+            },
+            {
+              kind = "zone",
+              refID = 1445,
+              labels = {
+                enUS = "尘泥沼泽",
+                zhCN = "尘泥沼泽",
+              },
+            },
+            {
+              kind = "npc",
+              refID = 4885,
+              labels = {
+                enUS = "Gregor MacVince",
+                zhCN = "格瑞戈·玛克温斯",
+              },
+            },
+          },
+          requirements = {
+            reputation = {
+              factionID = 72,
+              standing = "EXALTED",
+              factionName = {
+                enUS = "暴风城",
+                zhCN = "暴风城",
+              },
+            },
+          },
+          npc = {
+            id = 4885,
+            nameEn = "Gregor MacVince",
+            nameZh = "格瑞戈·玛克温斯",
+            titleEn = "Horse Breeder",
+            locations = {
+              1414,
+              1445,
             },
             faction = "alliance",
             reputationFactionID = 72,
@@ -4670,6 +4671,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -4684,7 +4686,7 @@ NS.Data = {
               refID = 2357,
               labels = {
                 enUS = "Merideth Carlson",
-                zhCN = "Merideth Carlson",
+                zhCN = "梅丽德丝·卡尔森",
               },
             },
           },
@@ -4701,9 +4703,8 @@ NS.Data = {
           npc = {
             id = 2357,
             nameEn = "Merideth Carlson",
-            nameZh = nil,
+            nameZh = "梅丽德丝·卡尔森",
             titleEn = "Horse Breeder",
-            nameZhGap = true,
             locations = {
               1415,
               1424,
@@ -4719,7 +4720,7 @@ NS.Data = {
           itemID = 18778,
         },
       },
-      primarySourceID = "att-1",
+      primarySourceID = "att-2",
     },
     ["forever-23229"] = {
       status = "unverified",
@@ -4737,73 +4738,9 @@ NS.Data = {
       },
       sources = {
         {
-          sourceID = "att-1",
-          type = "reputation_vendor",
-          priority = 99,
-          active = true,
-          availability = "unknown",
-          evidence = "ATT",
-          faction = "alliance",
-          path = {
-            {
-              kind = "zone",
-              refID = 1414,
-              labels = {
-                enUS = "卡利姆多",
-                zhCN = "卡利姆多",
-              },
-            },
-            {
-              kind = "zone",
-              refID = 1445,
-              labels = {
-                enUS = "尘泥沼泽",
-                zhCN = "尘泥沼泽",
-              },
-            },
-            {
-              kind = "npc",
-              refID = 4885,
-              labels = {
-                enUS = "Gregor MacVince",
-                zhCN = "Gregor MacVince",
-              },
-            },
-          },
-          requirements = {
-            reputation = {
-              factionID = 72,
-              standing = "EXALTED",
-              factionName = {
-                enUS = "暴风城",
-                zhCN = "暴风城",
-              },
-            },
-          },
-          npc = {
-            id = 4885,
-            nameEn = "Gregor MacVince",
-            nameZh = nil,
-            titleEn = "Horse Breeder",
-            nameZhGap = true,
-            locations = {
-              1414,
-              1445,
-            },
-            faction = "alliance",
-            reputationFactionID = 72,
-          },
-          restrictions = {
-            side = 2,
-            lvl = 60,
-          },
-          markers = {},
-          itemID = 18777,
-        },
-        {
           sourceID = "att-2",
           type = "reputation_vendor",
-          priority = 98,
+          priority = 99,
           active = true,
           availability = "unknown",
           evidence = "ATT",
@@ -4816,6 +4753,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -4830,7 +4768,7 @@ NS.Data = {
               refID = 384,
               labels = {
                 enUS = "Katie Hunter",
-                zhCN = "Katie Hunter",
+                zhCN = "凯蒂·亨特",
               },
             },
           },
@@ -4847,12 +4785,75 @@ NS.Data = {
           npc = {
             id = 384,
             nameEn = "Katie Hunter",
-            nameZh = nil,
+            nameZh = "凯蒂·亨特",
             titleEn = "Horse Breeder",
-            nameZhGap = true,
             locations = {
               1415,
               1429,
+            },
+            faction = "alliance",
+            reputationFactionID = 72,
+          },
+          restrictions = {
+            side = 2,
+            lvl = 60,
+          },
+          markers = {},
+          itemID = 18777,
+        },
+        {
+          sourceID = "att-1",
+          type = "reputation_vendor",
+          priority = 98,
+          active = true,
+          availability = "unknown",
+          evidence = "ATT",
+          faction = "alliance",
+          path = {
+            {
+              kind = "zone",
+              refID = 1414,
+              labels = {
+                enUS = "卡利姆多",
+                zhCN = "卡利姆多",
+              },
+              role = "continent",
+            },
+            {
+              kind = "zone",
+              refID = 1445,
+              labels = {
+                enUS = "尘泥沼泽",
+                zhCN = "尘泥沼泽",
+              },
+            },
+            {
+              kind = "npc",
+              refID = 4885,
+              labels = {
+                enUS = "Gregor MacVince",
+                zhCN = "格瑞戈·玛克温斯",
+              },
+            },
+          },
+          requirements = {
+            reputation = {
+              factionID = 72,
+              standing = "EXALTED",
+              factionName = {
+                enUS = "暴风城",
+                zhCN = "暴风城",
+              },
+            },
+          },
+          npc = {
+            id = 4885,
+            nameEn = "Gregor MacVince",
+            nameZh = "格瑞戈·玛克温斯",
+            titleEn = "Horse Breeder",
+            locations = {
+              1414,
+              1445,
             },
             faction = "alliance",
             reputationFactionID = 72,
@@ -4880,6 +4881,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -4894,7 +4896,7 @@ NS.Data = {
               refID = 2357,
               labels = {
                 enUS = "Merideth Carlson",
-                zhCN = "Merideth Carlson",
+                zhCN = "梅丽德丝·卡尔森",
               },
             },
           },
@@ -4911,9 +4913,8 @@ NS.Data = {
           npc = {
             id = 2357,
             nameEn = "Merideth Carlson",
-            nameZh = nil,
+            nameZh = "梅丽德丝·卡尔森",
             titleEn = "Horse Breeder",
-            nameZhGap = true,
             locations = {
               1415,
               1424,
@@ -4929,7 +4930,7 @@ NS.Data = {
           itemID = 18777,
         },
       },
-      primarySourceID = "att-1",
+      primarySourceID = "att-2",
     },
     ["forever-23238"] = {
       status = "unverified",
@@ -4962,6 +4963,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -4976,7 +4978,7 @@ NS.Data = {
               refID = 1261,
               labels = {
                 enUS = "Veron Amberstill",
-                zhCN = "Veron Amberstill",
+                zhCN = "维隆·冻石",
               },
             },
           },
@@ -4993,9 +4995,8 @@ NS.Data = {
           npc = {
             id = 1261,
             nameEn = "Veron Amberstill",
-            nameZh = nil,
+            nameZh = "维隆·冻石",
             titleEn = "Ram Breeder",
-            nameZhGap = true,
             locations = {
               1415,
               1426,
@@ -5044,6 +5045,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -5058,7 +5060,7 @@ NS.Data = {
               refID = 1261,
               labels = {
                 enUS = "Veron Amberstill",
-                zhCN = "Veron Amberstill",
+                zhCN = "维隆·冻石",
               },
             },
           },
@@ -5075,9 +5077,8 @@ NS.Data = {
           npc = {
             id = 1261,
             nameEn = "Veron Amberstill",
-            nameZh = nil,
+            nameZh = "维隆·冻石",
             titleEn = "Ram Breeder",
-            nameZhGap = true,
             locations = {
               1415,
               1426,
@@ -5126,6 +5127,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -5140,7 +5142,7 @@ NS.Data = {
               refID = 1261,
               labels = {
                 enUS = "Veron Amberstill",
-                zhCN = "Veron Amberstill",
+                zhCN = "维隆·冻石",
               },
             },
           },
@@ -5157,9 +5159,8 @@ NS.Data = {
           npc = {
             id = 1261,
             nameEn = "Veron Amberstill",
-            nameZh = nil,
+            nameZh = "维隆·冻石",
             titleEn = "Ram Breeder",
-            nameZhGap = true,
             locations = {
               1415,
               1426,
@@ -5208,6 +5209,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -5222,7 +5224,7 @@ NS.Data = {
               refID = 7952,
               labels = {
                 enUS = "Zjolnir",
-                zhCN = "Zjolnir",
+                zhCN = "祖尼尔",
               },
             },
           },
@@ -5239,9 +5241,8 @@ NS.Data = {
           npc = {
             id = 7952,
             nameEn = "Zjolnir",
-            nameZh = nil,
+            nameZh = "祖尼尔",
             titleEn = "Raptor Handler",
-            nameZhGap = true,
             locations = {
               1414,
               1411,
@@ -5290,6 +5291,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -5304,7 +5306,7 @@ NS.Data = {
               refID = 7952,
               labels = {
                 enUS = "Zjolnir",
-                zhCN = "Zjolnir",
+                zhCN = "祖尼尔",
               },
             },
           },
@@ -5321,9 +5323,8 @@ NS.Data = {
           npc = {
             id = 7952,
             nameEn = "Zjolnir",
-            nameZh = nil,
+            nameZh = "祖尼尔",
             titleEn = "Raptor Handler",
-            nameZhGap = true,
             locations = {
               1414,
               1411,
@@ -5372,6 +5373,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -5386,7 +5388,7 @@ NS.Data = {
               refID = 7952,
               labels = {
                 enUS = "Zjolnir",
-                zhCN = "Zjolnir",
+                zhCN = "祖尼尔",
               },
             },
           },
@@ -5403,9 +5405,8 @@ NS.Data = {
           npc = {
             id = 7952,
             nameEn = "Zjolnir",
-            nameZh = nil,
+            nameZh = "祖尼尔",
             titleEn = "Raptor Handler",
-            nameZhGap = true,
             locations = {
               1414,
               1411,
@@ -5454,6 +5455,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -5468,7 +5470,7 @@ NS.Data = {
               refID = 4731,
               labels = {
                 enUS = "Zachariah Post",
-                zhCN = "Zachariah Post",
+                zhCN = "撒迦利亚·普斯特",
               },
             },
           },
@@ -5485,9 +5487,8 @@ NS.Data = {
           npc = {
             id = 4731,
             nameEn = "Zachariah Post",
-            nameZh = nil,
+            nameZh = "撒迦利亚·普斯特",
             titleEn = "Undead Horse Merchant",
-            nameZhGap = true,
             locations = {
               1415,
               1420,
@@ -5537,6 +5538,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -5551,7 +5553,7 @@ NS.Data = {
               refID = 3685,
               labels = {
                 enUS = "Harb Clawhoof",
-                zhCN = "Harb Clawhoof",
+                zhCN = "哈布·爪蹄",
               },
             },
           },
@@ -5568,9 +5570,8 @@ NS.Data = {
           npc = {
             id = 3685,
             nameEn = "Harb Clawhoof",
-            nameZh = nil,
+            nameZh = "哈布·爪蹄",
             titleEn = "Kodo Mounts",
-            nameZhGap = true,
             locations = {
               1414,
               1412,
@@ -5619,6 +5620,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -5633,7 +5635,7 @@ NS.Data = {
               refID = 3685,
               labels = {
                 enUS = "Harb Clawhoof",
-                zhCN = "Harb Clawhoof",
+                zhCN = "哈布·爪蹄",
               },
             },
           },
@@ -5650,9 +5652,8 @@ NS.Data = {
           npc = {
             id = 3685,
             nameEn = "Harb Clawhoof",
-            nameZh = nil,
+            nameZh = "哈布·爪蹄",
             titleEn = "Kodo Mounts",
-            nameZhGap = true,
             locations = {
               1414,
               1412,
@@ -5701,6 +5702,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -5715,7 +5717,7 @@ NS.Data = {
               refID = 3685,
               labels = {
                 enUS = "Harb Clawhoof",
-                zhCN = "Harb Clawhoof",
+                zhCN = "哈布·爪蹄",
               },
             },
           },
@@ -5732,9 +5734,8 @@ NS.Data = {
           npc = {
             id = 3685,
             nameEn = "Harb Clawhoof",
-            nameZh = nil,
+            nameZh = "哈布·爪蹄",
             titleEn = "Kodo Mounts",
-            nameZhGap = true,
             locations = {
               1414,
               1412,
@@ -5783,6 +5784,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -5797,7 +5799,7 @@ NS.Data = {
               refID = 3362,
               labels = {
                 enUS = "Ogunaro Wolfrunner",
-                zhCN = "Ogunaro Wolfrunner",
+                zhCN = "奥古纳罗",
               },
             },
           },
@@ -5814,9 +5816,8 @@ NS.Data = {
           npc = {
             id = 3362,
             nameEn = "Ogunaro Wolfrunner",
-            nameZh = nil,
+            nameZh = "奥古纳罗",
             titleEn = "Kennel Master",
-            nameZhGap = true,
             locations = {
               1414,
               1454,
@@ -5865,6 +5866,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -5879,7 +5881,7 @@ NS.Data = {
               refID = 3362,
               labels = {
                 enUS = "Ogunaro Wolfrunner",
-                zhCN = "Ogunaro Wolfrunner",
+                zhCN = "奥古纳罗",
               },
             },
           },
@@ -5896,9 +5898,8 @@ NS.Data = {
           npc = {
             id = 3362,
             nameEn = "Ogunaro Wolfrunner",
-            nameZh = nil,
+            nameZh = "奥古纳罗",
             titleEn = "Kennel Master",
-            nameZhGap = true,
             locations = {
               1414,
               1454,
@@ -5947,6 +5948,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -5961,7 +5963,7 @@ NS.Data = {
               refID = 3362,
               labels = {
                 enUS = "Ogunaro Wolfrunner",
-                zhCN = "Ogunaro Wolfrunner",
+                zhCN = "奥古纳罗",
               },
             },
           },
@@ -5978,9 +5980,8 @@ NS.Data = {
           npc = {
             id = 3362,
             nameEn = "Ogunaro Wolfrunner",
-            nameZh = nil,
+            nameZh = "奥古纳罗",
             titleEn = "Kennel Master",
-            nameZhGap = true,
             locations = {
               1414,
               1454,
@@ -6029,6 +6030,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -6043,7 +6045,7 @@ NS.Data = {
               refID = 4730,
               labels = {
                 enUS = "Lelanai",
-                zhCN = "Lelanai",
+                zhCN = "莱兰奈",
               },
             },
           },
@@ -6060,9 +6062,8 @@ NS.Data = {
           npc = {
             id = 4730,
             nameEn = "Lelanai",
-            nameZh = nil,
+            nameZh = "莱兰奈",
             titleEn = "Saber Handler",
-            nameZhGap = true,
             locations = {
               1414,
               1457,
@@ -6117,7 +6118,7 @@ NS.Data = {
               refID = 13218,
               labels = {
                 enUS = "Grunnda Wolfheart",
-                zhCN = "Grunnda Wolfheart",
+                zhCN = "格伦达·狼心",
               },
             },
           },
@@ -6125,9 +6126,8 @@ NS.Data = {
           npc = {
             id = 13218,
             nameEn = "Grunnda Wolfheart",
-            nameZh = nil,
+            nameZh = "格伦达·狼心",
             titleEn = "Frostwolf Supply Officer",
-            nameZhGap = true,
             locations = {
               1459,
             },
@@ -6180,7 +6180,7 @@ NS.Data = {
               refID = 13216,
               labels = {
                 enUS = "Gaelden Hammersmith",
-                zhCN = "Gaelden Hammersmith",
+                zhCN = "盖尔丁",
               },
             },
           },
@@ -6188,9 +6188,8 @@ NS.Data = {
           npc = {
             id = 13216,
             nameEn = "Gaelden Hammersmith",
-            nameZh = nil,
+            nameZh = "盖尔丁",
             titleEn = "Stormpike Supply Officer",
-            nameZhGap = true,
             locations = {
               1459,
             },
@@ -6237,6 +6236,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -6251,7 +6251,7 @@ NS.Data = {
               refID = 11701,
               labels = {
                 enUS = "Mor'vek",
-                zhCN = "Mor'vek",
+                zhCN = "莫维克",
               },
             },
           },
@@ -6268,9 +6268,8 @@ NS.Data = {
           npc = {
             id = 11701,
             nameEn = "Mor'vek",
-            nameZh = nil,
+            nameZh = "莫维克",
             titleEn = "Ravasaur Trainers",
-            nameZhGap = true,
             locations = {
               1414,
               1449,
@@ -6365,6 +6364,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -6436,7 +6436,7 @@ NS.Data = {
               refID = 265756,
               labels = {
                 enUS = "Genn Fairweather",
-                zhCN = "Genn Fairweather",
+                zhCN = "吉恩·晴风",
               },
             },
           },
@@ -6444,8 +6444,7 @@ NS.Data = {
           npc = {
             id = 265756,
             nameEn = "Genn Fairweather",
-            nameZh = nil,
-            nameZhGap = true,
+            nameZh = "吉恩·晴风",
             locations = {
               2521,
             },
@@ -6497,7 +6496,7 @@ NS.Data = {
               refID = 265756,
               labels = {
                 enUS = "Genn Fairweather",
-                zhCN = "Genn Fairweather",
+                zhCN = "吉恩·晴风",
               },
             },
           },
@@ -6505,8 +6504,7 @@ NS.Data = {
           npc = {
             id = 265756,
             nameEn = "Genn Fairweather",
-            nameZh = nil,
-            nameZhGap = true,
+            nameZh = "吉恩·晴风",
             locations = {
               2521,
             },
@@ -6558,7 +6556,7 @@ NS.Data = {
               refID = 265756,
               labels = {
                 enUS = "Genn Fairweather",
-                zhCN = "Genn Fairweather",
+                zhCN = "吉恩·晴风",
               },
             },
           },
@@ -6566,8 +6564,7 @@ NS.Data = {
           npc = {
             id = 265756,
             nameEn = "Genn Fairweather",
-            nameZh = nil,
-            nameZhGap = true,
+            nameZh = "吉恩·晴风",
             locations = {
               2521,
             },
@@ -6619,7 +6616,7 @@ NS.Data = {
               refID = 265756,
               labels = {
                 enUS = "Genn Fairweather",
-                zhCN = "Genn Fairweather",
+                zhCN = "吉恩·晴风",
               },
             },
           },
@@ -6627,8 +6624,7 @@ NS.Data = {
           npc = {
             id = 265756,
             nameEn = "Genn Fairweather",
-            nameZh = nil,
-            nameZhGap = true,
+            nameZh = "吉恩·晴风",
             locations = {
               2521,
             },
@@ -6674,6 +6670,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -6688,7 +6685,7 @@ NS.Data = {
               refID = 4730,
               labels = {
                 enUS = "Lelanai",
-                zhCN = "Lelanai",
+                zhCN = "莱兰奈",
               },
             },
           },
@@ -6705,9 +6702,8 @@ NS.Data = {
           npc = {
             id = 4730,
             nameEn = "Lelanai",
-            nameZh = nil,
+            nameZh = "莱兰奈",
             titleEn = "Saber Handler",
-            nameZhGap = true,
             locations = {
               1414,
               1457,
@@ -6758,6 +6754,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -6772,7 +6769,7 @@ NS.Data = {
               refID = 4731,
               labels = {
                 enUS = "Zachariah Post",
-                zhCN = "Zachariah Post",
+                zhCN = "撒迦利亚·普斯特",
               },
             },
           },
@@ -6789,9 +6786,8 @@ NS.Data = {
           npc = {
             id = 4731,
             nameEn = "Zachariah Post",
-            nameZh = nil,
+            nameZh = "撒迦利亚·普斯特",
             titleEn = "Undead Horse Merchant",
-            nameZhGap = true,
             locations = {
               1415,
               1420,
@@ -6849,7 +6845,7 @@ NS.Data = {
               refID = 265756,
               labels = {
                 enUS = "Genn Fairweather",
-                zhCN = "Genn Fairweather",
+                zhCN = "吉恩·晴风",
               },
             },
           },
@@ -6857,8 +6853,7 @@ NS.Data = {
           npc = {
             id = 265756,
             nameEn = "Genn Fairweather",
-            nameZh = nil,
-            nameZhGap = true,
+            nameZh = "吉恩·晴风",
             locations = {
               2521,
             },
@@ -6910,7 +6905,7 @@ NS.Data = {
               refID = 265756,
               labels = {
                 enUS = "Genn Fairweather",
-                zhCN = "Genn Fairweather",
+                zhCN = "吉恩·晴风",
               },
             },
           },
@@ -6918,8 +6913,7 @@ NS.Data = {
           npc = {
             id = 265756,
             nameEn = "Genn Fairweather",
-            nameZh = nil,
-            nameZhGap = true,
+            nameZh = "吉恩·晴风",
             locations = {
               2521,
             },
@@ -6960,7 +6954,7 @@ NS.Data = {
               refID = 246,
               labels = {
                 enUS = "Scholomance",
-                zhCN = "Scholomance",
+                zhCN = "通灵学院",
               },
             },
             {
@@ -7019,6 +7013,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -7033,7 +7028,7 @@ NS.Data = {
               refID = 3685,
               labels = {
                 enUS = "Harb Clawhoof",
-                zhCN = "Harb Clawhoof",
+                zhCN = "哈布·爪蹄",
               },
             },
           },
@@ -7050,9 +7045,8 @@ NS.Data = {
           npc = {
             id = 3685,
             nameEn = "Harb Clawhoof",
-            nameZh = nil,
+            nameZh = "哈布·爪蹄",
             titleEn = "Kodo Mounts",
-            nameZhGap = true,
             locations = {
               1414,
               1412,
@@ -7103,6 +7097,7 @@ NS.Data = {
                 enUS = "东部王国",
                 zhCN = "东部王国",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -7117,7 +7112,7 @@ NS.Data = {
               refID = 4731,
               labels = {
                 enUS = "Zachariah Post",
-                zhCN = "Zachariah Post",
+                zhCN = "撒迦利亚·普斯特",
               },
             },
           },
@@ -7134,9 +7129,8 @@ NS.Data = {
           npc = {
             id = 4731,
             nameEn = "Zachariah Post",
-            nameZh = nil,
+            nameZh = "撒迦利亚·普斯特",
             titleEn = "Undead Horse Merchant",
-            nameZhGap = true,
             locations = {
               1415,
               1420,
@@ -7345,6 +7339,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",
@@ -7473,6 +7468,7 @@ NS.Data = {
                 enUS = "卡利姆多",
                 zhCN = "卡利姆多",
               },
+              role = "continent",
             },
             {
               kind = "zone",

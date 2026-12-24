@@ -5,7 +5,7 @@
 ## Notes: Forever development build: mount acquisition sources and collection status (YiboCore API13).
 ## Notes-zhCN: 无限服开发版：在提示中显示坐骑来源和收藏状态（需要 YiboCore API13）。
 ## Author: YiboSoft
-## Version: 0.3.0
+## Version: 0.3.1
 ## RequiredDeps: YiboCore
 ## Group: YiboCore
 ## SavedVariables: YiboMountsForeverDB

@@ -86,7 +86,10 @@ function NS.SourceFormatter:FormatSource(record, source)
             and index == 1
             and (node.kind == "zone" or node.kind == "custom")
         local omitVendorFaction = source.type == "vendor" and node.kind == "faction"
-        if not omitInstanceZone and not omitLeadingDropRegion and not omitVendorFaction then
+        -- Generated catalogs tag continents (UiMap type 2). They are context
+        -- only, so drop them whenever a deeper node follows.
+        local omitContinent = node.role == "continent" and index < #sourcePath
+        if not omitInstanceZone and not omitLeadingDropRegion and not omitVendorFaction and not omitContinent then
             local text = NS:GetLocalizedText(node.labels)
             if text and text ~= "" and path[#path] ~= text then table.insert(path, text) end
         end
@@ -162,6 +165,48 @@ function NS.SourceFormatter:Format(record)
     local primary, secondary, cost = self:FormatSource(record, NS.Catalog:GetPrimarySource(record))
     local result = Join({ cost or "", secondary or "" }, NS:L("CONDITION_SEPARATOR"))
     return primary, result ~= "" and result or nil
+end
+
+-- Vendors selling the same mount under the same terms fold into one entry
+-- (the first, i.e. primary/highest priority, names the place). Other source
+-- types only drop exact duplicates: two quests are two different routes.
+local FOLDABLE_TYPES = { reputation_vendor = true, vendor = true, pvp_vendor = true }
+
+local function IsForeignFaction(source, playerFaction)
+    local side = source.faction
+    return type(playerFaction) == "string" and (side == "alliance" or side == "horde") and side ~= playerFaction
+end
+
+-- Compact view (targets opting in with NS.Target.compactSources): one entry
+-- per distinct route, opposite-faction routes hidden while an own-faction or
+-- neutral route exists. entry.places counts the folded vendors (>= 1).
+function NS.SourceFormatter:FormatCompact(record, playerFaction)
+    local sources = NS.Catalog:GetTooltipSources(record)
+    local hasOwn = false
+    for _, source in ipairs(sources) do
+        if not IsForeignFaction(source, playerFaction) then hasOwn = true break end
+    end
+
+    local entries, byKey = {}, {}
+    for _, source in ipairs(sources) do
+        if not (hasOwn and IsForeignFaction(source, playerFaction)) then
+            local primary, secondary, cost = self:FormatSource(record, source)
+            if primary then
+                local terms = (secondary or "") .. "\031" .. (cost or "")
+                local key = FOLDABLE_TYPES[source.type] and (source.type .. "\031" .. terms)
+                    or ("route\031" .. primary .. "\031" .. terms)
+                local entry = byKey[key]
+                if entry then
+                    if FOLDABLE_TYPES[source.type] then entry.places = entry.places + 1 end
+                else
+                    entry = { primary = primary, secondary = secondary, cost = cost, places = 1, sourceID = source.sourceID }
+                    byKey[key] = entry
+                    table.insert(entries, entry)
+                end
+            end
+        end
+    end
+    return entries
 end
 
 function NS.SourceFormatter:FormatAll(record)

@@ -5,7 +5,7 @@ local _, NS = ...
 -- checks product IDs or calls these client globals itself.
 local Target = {
     id = "Forever",
-    version = "0.3.0",
+    version = "0.3.1",
     -- Manifest Interface (must equal `## Interface` of YiboMounts_Forever.toc).
     -- Per Docs/多版本目标与发行标识规范.md §2.1 the runtime gate is
     -- Target:IsClient() (WOW_PROJECT_CAMELOT), not this number.
@@ -26,6 +26,12 @@ local Target = {
     -- empty catalog nothing else identifies the mount, so add "Mount: <name>"
     -- (journal name, verbatim) there. Link/spell/aura tooltips already show it.
     mountNameOnUnitHover = true,
+    -- Common/Tooltip.lua (B-006): fold vendors selling the mount on the same
+    -- terms into one line ("… and N more"), hide opposite-faction routes,
+    -- merge condition and cost into one line, cap at MAX_COMPACT_SOURCES
+    -- routes with a "N more sources" line. Reads
+    -- CollectionState:GetPlayerFaction().
+    compactSources = true,
     -- Common/CoreIntegration.lua: Forever has no standalone source tooltip,
     -- so the Core notice must not promise one.
     coreRequiredKey = "CORE_REQUIRED_FOREVER",

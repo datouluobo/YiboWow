@@ -4,6 +4,17 @@ addon: YiboMounts
 releases:
   # 基线（2026-12-19 建立）：记录建立时各目标的当前版本，不含说明条目，游戏内不显示。
   # 以后每次升版本号，在最前面加一条新版本记录（规范：Docs/玩家更新说明规范.md §7）。
+  - date: 2026-12-25
+    versions:
+      Forever: 0.3.1
+    improved:
+      - zh: 多个商人卖同一坐骑时合成一行，如「凯蒂·亨特 等 3 处」。
+        en: Vendors selling the same mount share one line, e.g. "Katie Hunter (+3 more)".
+      - zh: 来源提示只显示你所在阵营的商人，每个来源最多两行。
+        en: Source tooltips show only your faction's vendors, two lines per source at most.
+    fixed:
+      - zh: 修复中文客户端下大部分商人、任务和副本名称显示为英文的问题。
+        en: Fixed most vendor, quest and dungeon names showing in English on Chinese clients.
   - date: 2026-12-17
     versions:
       Forever: 0.3.0

@@ -793,4 +793,67 @@ do
     Equal(m.ns.Target:GetCapabilityState("nativeSourceText"), "unverified", "nativeSourceText capability is unverified")
 end
 
-print("PASS: " .. passed .. " Forever checks (TOC load order, wrong-client stop, single init, journal status, settings, journal suppression, auras, mount name, ItemRefTooltip, native source, no MoP leakage, missing APIs)")
+-- B-006. Compact sources on the real generated catalog (zhCN) ----------------
+do
+    local function Render(faction, spellID, settings)
+        local e = NewEnv({ generatedCatalog = true, language = "zh", locale = "zhCN" })
+        e.UnitFactionGroup = function() return faction end
+        e:Login()
+        for key, value in pairs(settings or {}) do e.ns:GetSettings().collectionStatus[key] = value end
+        e.GameTooltip:Reset()
+        e:PostCall(1, { id = spellID })
+        return e:Texts(), e
+    end
+
+    -- Brown Horse (458): 4 Stormwind breeders -> one line naming the capital
+    -- vendor in Chinese, continent dropped, plus one condition line.
+    local lines, e = Render("Alliance", 458)
+    Equal(lines[1], "声望｜艾尔文森林 › 凯蒂·亨特 等 3 处", "equivalent vendors fold; capital vendor first; Chinese NPC")
+    Equal(lines[2], "暴风城 崇拜", "one condition line")
+    Equal(#lines, 2, "brown horse: 2 source lines (was 8); mock journal has no status for it")
+    Equal(e.ns.Catalog:GetBySpellID(458).primarySourceID, "att-2", "Katie Hunter is the primary source")
+
+    -- Pack Kodo (1301636): one vendor per faction; only your own is shown,
+    -- condition and cost share one line.
+    lines = Render("Horde", 1301636)
+    Equal(#lines, 2, "kodo (horde): one route + detail line")
+    Check(lines[1]:find("Okamache", 1, true) ~= nil, "horde sees the horde vendor")
+    Check(lines[2]:find("崇拜", 1, true) and lines[2]:find("费用：", 1, true), "condition and cost on one line")
+    lines = Render("Alliance", 1301636)
+    Check(lines[1]:find("Huey Sunnydale", 1, true) ~= nil, "alliance sees the alliance vendor")
+
+    -- Distinct routes are not folded: class + quest stay two lines.
+    lines = Render("Alliance", 5784) -- Felsteed
+    Equal(lines[1], "职业｜术士", "class route")
+    Equal(lines[2], "任务｜贫瘠之地 › 召唤地狱战马", "quest route in Chinese, continent dropped")
+
+    -- Boss drop: instance and boss in Chinese.
+    lines = Render("Alliance", 17481)
+    Equal(lines[1], "掉落｜斯坦索姆 › 瑞文戴尔男爵", "instance and boss in Chinese")
+
+    -- Cost hidden, source shown: no detail line for cost-only routes.
+    lines = Render("Horde", 1301636, { showCost = false })
+    Equal(lines[2], "杜隆塔尔补给后勤部 崇拜", "showCost off drops the cost part only")
+
+    -- Every catalog mount: at most 4 source lines (2 routes x 2) + overflow line.
+    local all = NewEnv({ generatedCatalog = true, language = "zh", locale = "zhCN" })
+    all:Login()
+    local worst = 0
+    for spellID in pairs(all.ns.Data.mountKeyBySpellID) do
+        all.GameTooltip:Reset()
+        all:PostCall(1, { id = spellID })
+        local count = #all.GameTooltip.lines
+        if count > worst then worst = count end
+    end
+    Check(worst <= 5, "no catalog mount exceeds 5 source lines (worst " .. worst .. ")")
+
+    -- Mists-style target (flag off) keeps the full listing.
+    local full = NewEnv({ generatedCatalog = true, language = "zh", locale = "zhCN" })
+    full.ns.Target.compactSources = nil
+    full:Login()
+    full.GameTooltip:Reset()
+    full:PostCall(1, { id = 458 })
+    Equal(#full.GameTooltip.lines, 8, "flag off: all 4 vendors listed (2 lines each)")
+end
+
+print("PASS: " .. passed .. " Forever checks (TOC load order, wrong-client stop, single init, journal status, settings, journal suppression, auras, mount name, ItemRefTooltip, native source, no MoP leakage, missing APIs, compact sources)")

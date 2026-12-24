@@ -52,5 +52,7 @@ NS.Locale.enUS = {
     SETTINGS_SHOW_SOURCE = "Show mount source",
     SETTINGS_SHOW_COST = "Show price / cost",
     COST_FORMAT = "Cost: %s",
+    SOURCE_MORE_PLACES = " (+%d more)",
+    SOURCE_MORE_ROUTES = "%d more sources",
     CORE_TARGET_REQUIRED = "YiboCore does not list Mount Collection for this client. Update Core; Forever requires 0.16.7 or newer.",
 }

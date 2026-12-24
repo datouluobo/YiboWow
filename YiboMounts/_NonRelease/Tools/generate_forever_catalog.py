@@ -37,10 +37,12 @@ DEFAULT_OVERRIDES = MOUNTS_DIR / "_NonRelease" / "Data" / "forever-mounts-overri
 DEFAULT_JSON = MOUNTS_DIR / "_NonRelease" / "Data" / "forever-mounts.json"
 DEFAULT_LUA = MOUNTS_DIR / "Forever" / "Data" / "MountCatalog.lua"
 DEFAULT_CACHE = MOUNTS_DIR / "_NonRelease" / "Data" / "att-cache"
+DEFAULT_NAMES = MOUNTS_DIR / "_NonRelease" / "Data" / "forever-names-zhCN.json"
 
 ATT_COMMIT = "715ebd74ac58b852ee6fe3d1162e8c69843ad45a"
 WAGO_BUILD = "1.60.1.71346"
-CATALOG_VERSION = "forever-0.2.0"
+CATALOG_VERSION = "forever-0.3.0"
+GENERATED_ON = "2026-12-25"
 
 # ATT reputation thresholds -> schema standing tokens (Locale STANDING_*).
 STANDING = [(42000, "EXALTED"), (21000, "REVERED"), (9000, "HONORED"), (3000, "FRIENDLY"), (0, "NEUTRAL")]
@@ -66,19 +68,36 @@ def split_npc(comment: str | None) -> tuple[str | None, str | None]:
         title = match.group(1).strip()
         text = text[: match.start()].strip()
     text = re.sub(r"\s*\[[^\]]*\]\s*", " ", text).strip()
+    # Multi-version comments: "Raider Bork <War Mount Quartermaster> / Raider Bork".
+    if " / " in text:
+        text = text.split(" / ")[0]
+        text = re.sub(r"\s*<[^>]*>\s*", " ", text).strip()
     return (text or None), title
 
 
 class Facts:
     """Names and chains re-read from the git-ignored ATT cache."""
 
-    def __init__(self, cache: Path) -> None:
+    def __init__(self, cache: Path, names_path: Path = DEFAULT_NAMES) -> None:
         base = cache / ATT_COMMIT
+        # Hand-maintained zhCN names (B-006): wago Creature-zhCN only carries
+        # client-cached creatures, so vendor NPCs, quests and instances fall
+        # back to English without this table.
+        table = json.loads(names_path.read_text(encoding="utf-8")) if names_path.exists() else {}
+        self.names = {kind: {int(k): v for k, v in table.get(kind, {}).items() if not k.startswith("_")}
+                      for kind in ("npc", "quest", "instance")}
+        self.preferred_vendor = {int(k): int(v["npc"])
+                                 for k, v in table.get("preferredVendorNpcByReputation", {}).items()
+                                 if not k.startswith("_")}
+        self.missing: set[tuple[str, int]] = set()
+        self.pending: set[tuple[str, int]] = set()
         lua = att.find_lua(None)
         camelot = att.load_db(lua, base / "db" / "Camelot", with_locale=True)
         names, _files = att.scan_contrib(base / ".contrib" / ".db" / "forever")
         wago = cache / "wago" / WAGO_BUILD
-        self.uimap = {int(row["ID"]): row["Name_lang"] for row in att.read_csv(wago / "UiMap-zhCN.csv")}
+        uimap_rows = att.read_csv(wago / "UiMap-zhCN.csv")
+        self.uimap = {int(row["ID"]): row["Name_lang"] for row in uimap_rows}
+        self.uimap_type = {int(row["ID"]): int(row["Type"] or -1) for row in uimap_rows}
         self.creature = {int(row["ID"]): row["Name_lang"] for row in att.read_csv(wago / "Creature-zhCN.csv")}
         self.classes = {int(row["ID"]): row["Name_lang"] for row in att.read_csv(wago / "ChrClasses-zhCN.csv")}
         self.faction = {int(row["ID"]): row["Name_lang"] for row in att.read_csv(wago / "Faction-zhCN.csv")}
@@ -89,8 +108,18 @@ class Facts:
             if node["node"].get("_k") == "Mount":
                 self.by_spell.setdefault(int(node["node"]["_id"]), []).append(node)
 
+    def zh_name(self, kind: str, ident: int, fallback: str | None = None) -> str | None:
+        """zhCN name: hand table first, then the wago fallback. Records gaps."""
+        entry = self.names[kind].get(ident)
+        if entry and entry.get("zhCN"):
+            return entry["zhCN"]
+        if fallback:
+            return fallback
+        (self.pending if entry and entry.get("pending") else self.missing).add((kind, ident))
+        return None
+
     def npc_names(self, npc_id: int) -> dict:
-        zh = self.creature.get(npc_id) or None
+        zh = self.zh_name("npc", npc_id, self.creature.get(npc_id) or None)
         name_en, title_en = split_npc(self.comments.get(("n", npc_id)))
         record = {"id": npc_id, "nameEn": name_en, "nameZh": zh}
         if title_en:
@@ -111,14 +140,17 @@ class Facts:
 
     def quest_label(self, quest_id: int) -> dict:
         en = self.comments.get(("q", quest_id)) or f"Quest {quest_id}"
-        return {"enUS": en, "zhCN": en}
+        return {"enUS": en, "zhCN": self.zh_name("quest", quest_id) or en}
+
+    def instance_zh(self, instance_id: int, fallback: str | None) -> str | None:
+        return self.zh_name("instance", instance_id, fallback)
 
     def encounter_label(self, encounter_id: int, npc_id: int | None) -> dict:
         en = self.comments.get(("e", encounter_id))
         if not en and npc_id:
             en = split_npc(self.comments.get(("n", npc_id)))[0]
         en = en or f"Encounter {encounter_id}"
-        zh = self.creature.get(npc_id) if npc_id else None
+        zh = self.zh_name("npc", npc_id, self.creature.get(npc_id) or None) if npc_id else None
         return {"enUS": en, "zhCN": zh or en}
 
 
@@ -133,9 +165,14 @@ def zone_nodes(chain: list[dict], facts: Facts) -> list[dict]:
         if kind == "Map":
             zh = facts.uimap.get(ident)
             if zh:
-                nodes.append({"kind": "zone", "refID": ident, "labels": labels(zh, zh)})
+                node = {"kind": "zone", "refID": ident, "labels": labels(zh, zh)}
+                # UiMap Type 2 = continent. Context only; the compact tooltip
+                # drops it when a deeper zone follows (B-006).
+                if facts.uimap_type.get(ident) == 2:
+                    node["role"] = "continent"
+                nodes.append(node)
         elif kind == "Instance":
-            zh = facts.uimap.get(entry.get("mapID") or -1)
+            zh = facts.instance_zh(ident, facts.uimap.get(entry.get("mapID") or -1))
             en = facts.comments.get(("inst", ident))
             if zh or en:
                 nodes.append({"kind": "instance", "refID": ident, "labels": labels(en or zh, zh or en)})
@@ -252,6 +289,25 @@ def classify(row: dict) -> str:
     return "legacy"
 
 
+def prefer_capital_vendor(sources: list[dict], facts: Facts) -> list[dict]:
+    """Move the capital-city vendor to the front (user decision 2026-12-25).
+
+    ATT lists every breeder selling the same mount in arbitrary order; the
+    first source becomes primarySourceID, which the tooltip shows when it
+    folds equivalent vendors into one line. Priorities follow the new order.
+    """
+    def rank(source: dict) -> int:
+        rep = source.get("requirements", {}).get("reputation") or {}
+        preferred = facts.preferred_vendor.get(rep.get("factionID"))
+        npc = (source.get("npc") or {}).get("id")
+        return 0 if preferred is not None and npc == preferred else 1
+
+    ordered = sorted(sources, key=rank)  # stable: ATT order otherwise
+    for position, source in enumerate(ordered):
+        source["priority"] = 100 - (position + 1)
+    return ordered
+
+
 def build_mount(row: dict, facts: Facts) -> tuple[dict, str]:
     spell_id = row["spellID"]
     bucket = classify(row)
@@ -261,6 +317,7 @@ def build_mount(row: dict, facts: Facts) -> tuple[dict, str]:
         sources = [source for i, occ in enumerate(occurrences, start=1)
                    if (source := build_source(spell_id, i, occ, facts)) is not None
                    and not source["markers"].get("u") and not source["markers"].get("rwp")]
+        sources = prefer_capital_vendor(sources, facts)
         bucket = "auto" if sources else "unknown"
         status = "unverified" if sources else "unknown"
     elif bucket == "forever_new":
@@ -413,6 +470,14 @@ def main() -> int:
     if by_key:
         print("error: overrides with no client mount: " + ", ".join(sorted(by_key)), file=sys.stderr)
         return 1
+    if facts.missing:
+        gaps = ", ".join(f"{kind}:{ident}" for kind, ident in sorted(facts.missing))
+        print("error: no zhCN name for " + gaps + "; add it (or a pending entry) to "
+              + DEFAULT_NAMES.name, file=sys.stderr)
+        return 1
+    if facts.pending:
+        print("pending zhCN names (English shown): "
+              + ", ".join(f"{kind}:{ident}" for kind, ident in sorted(facts.pending)))
 
     catalog = {
         "schemaVersion": 1,
@@ -423,7 +488,8 @@ def main() -> int:
             "attLicense": "MIT License, Copyright (c) 2026 AllTheThings WoW Addon",
             "wagoBuild": WAGO_BUILD,
             "clientRows": coverage["client"]["rows"],
-            "generatedOn": "2026-12-13",
+            "generatedOn": GENERATED_ON,
+            "names": DEFAULT_NAMES.name,
             "overrides": str(args.overrides.relative_to(MOUNTS_DIR)).replace("\\", "/"),
         },
         "counts": dict(sorted(counts.items())),

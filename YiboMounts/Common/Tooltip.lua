@@ -18,6 +18,8 @@ local SOURCE_PRIMARY = { 0.12, 0.88, 0.44 }
 local SOURCE_SECONDARY = { 0.82, 0.82, 0.82 }
 -- Defensive bound for client-provided source text; real entries are short.
 local MAX_NATIVE_SOURCE_LINES = 8
+-- Compact layout: routes listed before the "N more sources" line.
+local MAX_COMPACT_SOURCES = 2
 
 local function IsSupportedUnit(unit)
     return unit == "player" or unit == "target"
@@ -147,6 +149,43 @@ local function AddSourceLines(tooltip, lines)
     end
 end
 
+local function PlayerFaction()
+    local state = NS.CollectionState
+    if type(state.GetPlayerFaction) ~= "function" then return nil end
+    local ok, faction = pcall(state.GetPlayerFaction, state)
+    return ok and type(faction) == "string" and faction or nil
+end
+
+-- Compact layout (NS.Target.compactSources, B-006): per route one path line
+-- ("… and N more" when vendors were folded) plus at most one detail line
+-- (conditions · cost). At most MAX_COMPACT_SOURCES routes; the rest collapse
+-- into a single "N more sources" line.
+local function CompactSourceLines(lines, entries, settings)
+    local shown = 0
+    for _, entry in ipairs(entries) do
+        if shown >= MAX_COMPACT_SOURCES then break end
+        shown = shown + 1
+        local details = {}
+        if settings.showSource and entry.secondary then details[#details + 1] = entry.secondary end
+        if settings.showCost and entry.cost then
+            details[#details + 1] = string.format(NS:L("COST_FORMAT"), entry.cost)
+        end
+        local detail = #details > 0 and table.concat(details, NS:L("CONDITION_SEPARATOR")) or nil
+        if settings.showSource then
+            local primary = entry.primary
+            if entry.places > 1 then primary = primary .. string.format(NS:L("SOURCE_MORE_PLACES"), entry.places - 1) end
+            lines[#lines + 1] = primary
+            if detail then lines[#lines + 1] = detail end
+        elseif detail then
+            lines[#lines + 1] = #entries > 1 and (entry.primary .. NS:L("CONDITION_SEPARATOR") .. detail) or detail
+        end
+    end
+    local hidden = #entries - shown
+    if hidden > 0 and settings.showSource then
+        lines[#lines + 1] = string.format(NS:L("SOURCE_MORE_ROUTES"), hidden)
+    end
+end
+
 local function AppendSource(tooltip, spellID, source, identity)
     if type(spellID) ~= "number" then return end
     local record = NS.Catalog:GetBySpellID(spellID)
@@ -155,13 +194,23 @@ local function AppendSource(tooltip, spellID, source, identity)
     local signatures = Signatures(tooltip)
     local signature = "mount:" .. spellID
     if signatures[signature] then return end
-    local entries = record and NS.SourceFormatter:FormatAll(record) or {}
+    local compact = TargetFlag("compactSources")
+    local entries
+    if record and compact then
+        entries = NS.SourceFormatter:FormatCompact(record, PlayerFaction())
+    else
+        entries = record and NS.SourceFormatter:FormatAll(record) or {}
+    end
     local native = settings.showSource and #entries == 0 and NativeSourceLines(tooltip, spellID, source) or {}
     local status, colors = ResolveCollectionStatus(tooltip, spellID, record, source, identity)
     local name = settings.showName and MountNameLine(spellID, source) or nil
     local lines = {}
     if name then lines[#lines + 1] = name end
     for _, line in ipairs(native) do lines[#lines + 1] = line end
+    if compact then
+        CompactSourceLines(lines, entries, settings)
+        entries = {}
+    end
     for _, entry in ipairs(entries) do
         if settings.showSource then
             lines[#lines + 1] = entry.primary

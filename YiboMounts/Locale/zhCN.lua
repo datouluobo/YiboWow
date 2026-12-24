@@ -52,5 +52,7 @@ NS.Locale.zhCN = {
     SETTINGS_SHOW_SOURCE = "显示坐骑来源",
     SETTINGS_SHOW_COST = "显示价格／费用",
     COST_FORMAT = "费用：%s",
+    SOURCE_MORE_PLACES = " 等 %d 处",
+    SOURCE_MORE_ROUTES = "另有 %d 个来源",
     CORE_TARGET_REQUIRED = "当前 YiboCore 未登记本客户端的坐骑图鉴，请更新 Core；无限服需要 0.16.7 或更新版本。",
 }

@@ -157,6 +157,12 @@ end
 -- description, source, ...) for NS.Target.nativeSourceLines. Only a plain,
 -- non-secret string with visible content is returned; empty text (observed
 -- for both owned sample mounts on build 70450) yields nil, never a guess.
+-- "alliance" / "horde" / nil. Read by Common/Tooltip.lua when the target sets
+-- NS.Target.compactSources, to hide opposite-faction vendors.
+function State:GetPlayerFaction()
+    return CurrentFaction()
+end
+
 function State:GetNativeSource(spellID)
     local ids, journal = JournalIDs(self, spellID)
     if not ids or type(journal.GetMountInfoExtraByID) ~= "function" then return nil end
