@@ -1361,4 +1361,4 @@ Core 在 API14 下提供 `account-compact-layout:2`，包含试点的 v1 测宽�
 
 |消费方|状态|范围与后续|最近审查|
 |---|---|---|---|
-|YiboUI|部分接入，实机待验|0.9.0 Mists／Forever，光环、单位和提示区、任务追踪、小队和团队容器等原生定位复用 Core.Client 战斗状态、统一设置与主题，四套预设和整屏引导、布局编辑器复用设置工作台和主题控件，原生面板装饰复用 UI_THEME_CHANGED、Colors 与 Core.Events，职业 HUD 沿用原生条与工作台，不增 Core 能力。档案绑定复用 characters:1 的 GetCurrentID、Get、DisplayName，注册 air、jade、pandaria、heritage，预设跟随、暂停及恢复。复用 CAP-004 设置工作台、CAP-009 本地化、设置入口和可用性门控。独立 HUD 使用原生条，未新增账号页、业务数据源或跨插件调用。源码与临时玩家包 Spec 回放通过。|2026-12-23|
+|YiboUI|部分接入，实机待验|0.11.0 Mists／Forever，新增单位卡、任务与统计视图和聊天、动作条容器复用 UITheme、Client 及本地化，独立向导使用 Core 主题控件、角色 ID 隔离冲突复查；光环、单位和提示区、任务追踪、小队和团队容器等原生定位复用 Core.Client 战斗状态、统一设置与主题，四套预设和整屏引导、布局编辑器复用设置工作台和主题控件，原生面板装饰复用 UI_THEME_CHANGED、Colors 与 Core.Events，职业 HUD 沿用原生条与工作台，不增 Core 能力。档案绑定复用 characters:1 的 GetCurrentID、Get、DisplayName，注册 air、jade、pandaria、heritage，预设跟随、暂停及恢复。复用 CAP-004 设置工作台、CAP-009 本地化、设置入口和可用性门控。独立 HUD 使用原生条，未新增账号页、业务数据源或跨插件调用。源码与临时玩家包 Spec 回放通过。|2026-12-24|
