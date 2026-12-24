@@ -21,3 +21,22 @@ __pycache__/
 /_NonRelease/YQB-MultiTarget/**/YiboCore/
 /_NonRelease/YQB-MultiTarget/**/YiboQuestBlocker/
 .alma-snapshots
+
+# Generated run output (packaging rehearsals, unzipped package replays, build reports).
+# Tools recreate these on every run; tracked files under these paths stay tracked.
+/_NonRelease/_Archive/
+/_NonRelease/**/*.zip
+/_NonRelease/Packaging/Suite/
+/_NonRelease/Packaging/Runs/
+/_NonRelease/Localization/Build/
+/_NonRelease/VaultSplit/Install-*/
+/_NonRelease/MailCollectionOptimization/Package-*/
+/_NonRelease/MailCollectionOptimization/ScopedPackage-*/
+/_NonRelease/CoreRetailR2/PackageReplay/
+/_NonRelease/CoreRetailR2/AliasFixture/
+/_NonRelease/CoreTocEntry-20261026/OverlayReplay/
+/_NonRelease/CoreTocEntry-20261026/Candidate/
+/_NonRelease/CoreEnglishLayout/Packaged-*/
+/_NonRelease/ForeverBatch/Payload-*/
+/_NonRelease/EntryBar/PackageCheck/
+/_NonRelease/*/Release-20261106/
