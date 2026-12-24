@@ -160,7 +160,7 @@
 
 本轮Hub搜索与SW身份复核：CAP-003/004保留Core输入框生命周期，Hub筛选不再隐藏活动输入框；CAP-008由AltoBoss统一Mists TBC难度及历史目标identityAliases，Hub添加/查找/复制和投影复用同一来源；CAP-009新增175/176中英文资源。无Core运行代码或最低能力版本变化。33项四语言组合、458项目录夹具、20项列投影及相关专项通过，真实客户端和覆盖安装待验，详见[实施记录](../../Docs/行动中心-搜索焦点与副本身份一致性.md)。
 
-2026-10-25 副本目录及Hub内添加：AltoBoss2.8.3／TaskHub0.6.1工作树，CAP-004复用Core搜索/单选/多选/分组/分页，CAP-008通过boss.target-catalog及action.targets元数据完成Hub内部目录选择，CAP-009新增owner资源及Mists目录名称。最低API13和能力版本不变，无Core运行代码变化；目录API/静态事实位于Mists、组合与Hub界面位于Common。456项四语言组合及相关专项通过，来源缺失/不兼容/晚注册已模拟，真实客户端和覆盖安装待验。未提高版本或发布，详见[实施记录](../../Docs/行动中心-副本首领范围修复-20261025.md)。
+2026-10-25 副本目录及Hub内添加：AltoBoss2.8.3／TaskHub0.6.1工作树，CAP-004复用Core搜索/单选/多选/分组/分页，CAP-008通过boss.target-catalog及action.targets元数据完成Hub内部目录选择，CAP-009新增owner资源及Mists目录名称。最低API13和能力版本不变，无Core运行代码变化；目录API/静态事实位于Mists、组合与Hub界面位于Common。456项四语言组合及相关专项通过，来源缺失/不兼容/晚注册已模拟，真实客户端和覆盖安装待验。未提高版本或发布，详见[实施记录](../../Docs/Archive/行动中心-副本首领范围修复-20261025.md)。
 
 2026-10-25 本轮验收与版本：用户确认附魔目标添加、制作后Hub完成清理及Crafting角标清理通过；Core1.12.9、Crafting1.2.2、Hub0.6.1更新，公开API与能力版本不变。服务器范围及完整语言／覆盖安装矩阵继续保留精确待验范围，打包与提交不等于渠道发布。
 
@@ -553,7 +553,7 @@ CoreScrollBudget10、EntryBar1133、Contracts90、CharacterNames77与84文件语
 
 2026-10-29 Mail 收件专项审查：仅 Mail 私有历史复制与 mail.items 实现优化，继续已有角色身份／目录和 Contracts 隔离，不新增 Core 公共能力、最低版本或跨业务耦合。无有效寄信时跳过收件证据解析，有寄信和重复／时间匹配契约保持；55 项当前离线回归通过，客户端待验。见[收件内存记录](../../Docs/Mail-性能排查合并记录-2026-10-29.md#批量收件内存)。
 
-2026-10-29 Mail/Vault 缓存增量：mail.items v1 GetState 可选 transfersRevision，与角色 revision 区分纯状态和全账号在途证据变更。Vault 按数值提示、状态／观察时间、注册身份复用消费者私有快照，角色目录事件独立失效；缺提示的旧提供方沿用全局 revision。Core 契约隔离保持，Vault 去掉其后的二次复制；无直接业务对象／存档读取，最低 Core API13 与服务版本保持。52 项离线回归含真实集成、旧提示缺失、晚注册、目录和在途失效，客户端待验。见[契约](../../YiboMail/Docs/邮件状态与在途缓存版本.md)和[第三轮记录](../../Docs/性能修复-第三轮-2026-10-29.md)。
+2026-10-29 Mail/Vault 缓存增量：mail.items v1 GetState 可选 transfersRevision，与角色 revision 区分纯状态和全账号在途证据变更。Vault 按数值提示、状态／观察时间、注册身份复用消费者私有快照，角色目录事件独立失效；缺提示的旧提供方沿用全局 revision。Core 契约隔离保持，Vault 去掉其后的二次复制；无直接业务对象／存档读取，最低 Core API13 与服务版本保持。52 项离线回归含真实集成、旧提示缺失、晚注册、目录和在途失效，客户端待验。见[契约](../../YiboMail/Docs/邮件状态与在途缓存版本.md)和[第三轮记录](../../Docs/Archive/性能修复-第三轮-2026-10-29.md)。
 
 R1-08复核（2026-10-27）：同方法引用重入、版本／方法变化拒绝、服务冲突、Provider聚合、晚发现和注销后的旧descriptor均按原契约验证；未新增Service或业务接入。见[本阶段记录](R1-07-08-目标元数据与通用契约实施验收.md)。
 
@@ -700,9 +700,9 @@ omi` 保留；新增 `activities` 输出其余 `monitoringProjects`，账号布�
 
 2026-10-29：Core API13 提供 character-identity:2（身份增加已知 faction）与 account-identity-context:1；默认完整目录契约保持。Mail Mists 已在业务写库前检查两项能力，登录提醒／联系人／行动与邮件查询／迁移／名称读取接入轻量路径，缺能力提示升级停止，无本地回退；62 项离线回归含真实上下文、缺能力、启动与共享目标通过，客户端待验。Core 与 Mail 须一起更新，详见[本轮记录](../../Docs/Mail-性能排查合并记录-2026-10-29.md#登录提醒与账号快照)。
 
-2026-10-29 Core 内部增量：AccountView 的角色列当前角色定位、服务器范围选择改为既有 identityOnly；第三方完整上下文和 GetAllCached 契约不变，无新 API／能力版本。业务已有门槛不变，相关窗口、范围、身份与集成离线回归包含于52项通过范围，新字节实机待验；见[第三轮记录](../../Docs/性能修复-第三轮-2026-10-29.md)。
+2026-10-29 Core 内部增量：AccountView 的角色列当前角色定位、服务器范围选择改为既有 identityOnly；第三方完整上下文和 GetAllCached 契约不变，无新 API／能力版本。业务已有门槛不变，相关窗口、范围、身份与集成离线回归包含于52项通过范围，新字节实机待验；见[第三轮记录](../../Docs/Archive/性能修复-第三轮-2026-10-29.md)。
 
-2026-10-28 性能修复增量（工作树，实机待验）：Mail Bootstrap 入口状态、Todo CoreIntegration／AccountPage、Vault Items 默认轻量范围及 PersonalCounts 显式角色范围补用已有 identityOnly；均沿用已有 API13／character-identity:1 检查，不增加回退实现或提高能力版本。Core 自有原生领域采集只取身份，第三方 Collect 完整隔离上下文保持；领域提交先比较后复制。44 项离线回归通过，含 1000 次原生派发无完整角色复制、第三方完整上下文隔离与个人计数回归。既有实机结论只覆盖原字节，新增范围待验；未触及完整查询仍为库存。CAP-005 本轮保留契约隔离与 Mail/Vault 数据所有权；CAP-009 诺米来源复用既有本地化标题。详见[性能第二轮记录](../../Docs/性能修复-第二轮-2026-10-28.md)。
+2026-10-28 性能修复增量（工作树，实机待验）：Mail Bootstrap 入口状态、Todo CoreIntegration／AccountPage、Vault Items 默认轻量范围及 PersonalCounts 显式角色范围补用已有 identityOnly；均沿用已有 API13／character-identity:1 检查，不增加回退实现或提高能力版本。Core 自有原生领域采集只取身份，第三方 Collect 完整隔离上下文保持；领域提交先比较后复制。44 项离线回归通过，含 1000 次原生派发无完整角色复制、第三方完整上下文隔离与个人计数回归。既有实机结论只覆盖原字节，新增范围待验；未触及完整查询仍为库存。CAP-005 本轮保留契约隔离与 Mail/Vault 数据所有权；CAP-009 诺米来源复用既有本地化标题。详见[性能第二轮记录](../../Docs/Archive/性能修复-第二轮-2026-10-28.md)。
 
 R2 Retail（2026-10-27）：API13／character-identity:1保持，真实GUID目录、跨服ID、等级事件和轻量副本接入，禁止legacy导入和名字fallback。用户诊断确认DRUID66、identity=known、一个角色及独立内存存档；115项专项含晚GUID、错端／错档和幂等。完整落盘恢复待验，见[本阶段记录](R2-01-02-Retail目标与构建实施验收.md)。
 

@@ -37,7 +37,7 @@
 
 - `ReturnQueueSpec.lua`：整封附件／金币、批量倒序、COD、不可退混选、附件去重与部分选择、原生权限未知／变化、确认后邮箱变化、无内容证据／无成功事件、超时、100/102 补入、重复签名、新到信、暂停、外部操作、关闭重开、战斗及明确失败。拍卖排除新增覆盖成交金币、到期／取消附件、三种发票、原生中英文主题模板及标点、混选／全不可退、确认后及队列执行前资格变化，同时核对拍卖金币／附件仍能生成收取动作。
 - `ReturnUISpec.lua`：实际收件界面配合 Core 确认实现，验证按钮显隐与封数、底部避让、单封确认、批量二次确认、取消保留选择、混选跳过原因、COD 不启用收取、会话／选择变化、隐藏关闭失效、运行／pending 禁用以及中英文标签自然宽度。拍卖排除补充验证勾选／收取保持可用、单封／全拍卖选择禁用按钮与灰色文字、混选恢复正常样式并显示跳过原因。
-- 共运行 19 组入口，17 组通过：全部退信专项、原有收件队列／Runtime／附件可用性／原生收件界面、加载／覆盖模拟、身份与在途性能、API 消费、启动能力门槛、联系人、规则寄、Vault MailProvider 及 Forever Smoke。结果保存在 `_NonRelease/MailReturn/Results.json` 与逐组日志中。
+- 共运行 19 组入口，17 组通过：全部退信专项、原有收件队列／Runtime／附件可用性／原生收件界面、加载／覆盖模拟、身份与在途性能、API 消费、启动能力门槛、联系人、规则寄、Vault MailProvider 及 Forever Smoke。结果保存在 `_NonRelease/_Archive/MailReturn/Results.json` 与逐组日志中。
 - 两组既有失败不计通过：`WorkspaceSpec.lua:349` 的业务设置固定高度断言；用 HEAD 中本次改动前的 CacheUI／NativeUI／HistoryModel 对照仍在同一行失败，见 `BaselineWorkspace.log`。`YiboVault/_NonRelease/Tests/MailItemsSpec.lua` 在 `YiboVault/MailItems.lua:157` 缺少夹具 `T` 方法，本次没有修改这两个文件，核对与 HEAD 一致。未为本功能扩大修改这些夹具。
 - 50 个 Mail Lua 文件语法检查通过；MoP 构建 `ValidateOnly` 通过，版本／TOC 为 `1.2.25-api1`／`YiboMail.toc`，未生成发行包。已查看工作区语言候选报告和 Mail 专项报告：Mail 为 0 中文硬编码候选、0 未知 key、0 缺失英文、0 重复 key、0 格式差异；全仓报告其它插件的候选和 AutoOpen 的 6 个未知 key 另行保留，不计入本次改动。
 - `CollectionLoadingSpec.lua` 按 MoP 实际清单执行干净／保留旧路径启动，检查初始化幂等、旧设置保留、收件职责单份加载，以及 Forever 清单隔离；这只是离线安装模拟。
@@ -73,9 +73,9 @@
 - 代码确认的缺口：旧版在发票类型与原生主题模板均未命中时返回非拍卖，并以原生退回许可为充分条件；缺少独立的正向发件准入。此安全缺口不等于已证明它触发了本次事件；新存档反而记录该邮件已识别为拍卖且不可退。现有模拟以已就绪的seller发票或主题模板为主，未覆盖“拍卖分类失败但退回接口许可”的危险组合。
 - 1.2.26增加canReply明确为true/1且非GM的强制门槛；旧快照没有该字段时不可退，扫描后更新。此可选观测字段不改变mailKey／签名或重置存档，不影响收取资格。仅修改Mists已有扫描器／退信职责，Core身份／确认／语言能力及最低API13继续沿用，无新增跨插件接口。
 - 新增离线用例：发票无信息、所有拍卖主题全局资源缺失、canReply为false／nil／异常字符串、GM标记；约35000铜系统金币邮件没有ReturnInboxItem调用且仍可生成收取动作。混选仅退正向准入的玩家邮件；接受确认及下一封执行前资格变化均停止请求。用户已确认1.2.26单独选择拍卖成功邮件时按钮禁用，以及普通邮件与拍卖成功邮件混选退信正常；其它补修路径仍待实机复验。
-- 已备份匹配角色的YiboMail.lua与.bak到`_NonRelease/MailReturnIncident-20261022/012301/`，原文件未修改。该角色最近保存的业务观测截至2026-10-21 00:20:53（北京时间），当前副本没有本次对应的returned-archived历史，不能据此推断金币去向。取证脚本只在受限Lua环境读取副本并提取该角色邮件摘要，备份不随发行包分发。
-- 补修离线验证：10组入口通过（退信队列／界面、原收件队列／Runtime／附件可用性／原生界面、干净／覆盖加载、启动能力门槛、API消费及Forever Smoke）；50个Lua语法通过，MoP 1.2.26构建ValidateOnly通过，Mail语言专项0硬编码／未知key／格式差异。证据位于`_NonRelease/MailReturnIncident-20261022/Results.json`及专项日志；不代替实机复验。
-- 重载后证据已备份至`_NonRelease/MailReturnIncident-20261022/AfterReload-013228/`。该角色2026-10-22 01:20:23发现“拍卖成功：紫翠玉”，39705铜（h6239）；01:21:00写入collected-archived、金额39705铜（h6245）。两条原始邮件均记录auctionMail=true、canReturn=false；当时尚无新增canReply字段。保留历史中returned-archived计数为0。提取结果见Findings.json。
+- 已备份匹配角色的YiboMail.lua与.bak到`_NonRelease/_Archive/MailReturnIncident-20261022/012301/`，原文件未修改。该角色最近保存的业务观测截至2026-10-21 00:20:53（北京时间），当前副本没有本次对应的returned-archived历史，不能据此推断金币去向。取证脚本只在受限Lua环境读取副本并提取该角色邮件摘要，备份不随发行包分发。
+- 补修离线验证：10组入口通过（退信队列／界面、原收件队列／Runtime／附件可用性／原生界面、干净／覆盖加载、启动能力门槛、API消费及Forever Smoke）；50个Lua语法通过，MoP 1.2.26构建ValidateOnly通过，Mail语言专项0硬编码／未知key／格式差异。证据位于`_NonRelease/_Archive/MailReturnIncident-20261022/Results.json`及专项日志；不代替实机复验。
+- 重载后证据已备份至`_NonRelease/_Archive/MailReturnIncident-20261022/AfterReload-013228/`。该角色2026-10-22 01:20:23发现“拍卖成功：紫翠玉”，39705铜（h6239）；01:21:00写入collected-archived、金额39705铜（h6245）。两条原始邮件均记录auctionMail=true、canReturn=false；当时尚无新增canReply字段。保留历史中returned-archived计数为0。提取结果见Findings.json。
 - 代码追溯：h6245的状态与正金币字段对应Mists/Queue.lua的收取结果归档路径；该路径在收取请求成功与邮件内容变化核实后记录，不是Returns.lua的退回归档。用户已确认这就是本次所指邮件。该记录支持收取队列确认成功，但没有独立钱包余额差值，不能据此宣布实际到账已获独立核实，也不能将本次事件记为已确认退回或删除。
 - 用户根据原生邮件同位置显示“删除”提出删除推测；原生按钮的位置与文字不能单独证明本次实际调用。核对结论为“历史已收取，实际钱包到账缺少独立证据”；原始报告与记录均保留，不记作已确认删除、已确认退回或金币已恢复。发行仍须完成剩余验收及检查，不因本次单封按钮通过宣布可发布。
 

@@ -6,15 +6,15 @@
 
 ## 审查结论与产出
 
-现有 API13 与12项能力已能满足本阶段需求，不新增宠物域、通用 Service／Provider、占位模块或版本号。Core 目录不限制职业，YBP 未来通过业务准入选择猎人。三目标生产 Lua／TOC 共87个物理文件的摘要与 R2 完全一致；schema11、能力版本与运行加载图保持，机器结果见[Results](../../_NonRelease/CoreConsumerR3/Results.json)。
+现有 API13 与12项能力已能满足本阶段需求，不新增宠物域、通用 Service／Provider、占位模块或版本号。Core 目录不限制职业，YBP 未来通过业务准入选择猎人。三目标生产 Lua／TOC 共87个物理文件的摘要与 R2 完全一致；schema11、能力版本与运行加载图保持，机器结果见[Results](../../_NonRelease/_Archive/CoreConsumerR3/Results.json)。
 
-新增根目录非发布夹具 `_NonRelease/CoreConsumerR3/`，分别加载真实 Retail／Mists／Forever 清单。`CoreR3Consumer` 是独立测试 owner，未冒用 YiboBeastPaths 注册，未执行 YBP 源码。测试宠物行、两个分组、时间与状态均为合成内存数据，没有原生宠物 API、业务 SavedVariables、客户端探针 TOC 或游戏联接。夹具代码不进入正式加载链／包内容。
+新增根目录非发布夹具 `_NonRelease/_Archive/CoreConsumerR3/`，分别加载真实 Retail／Mists／Forever 清单。`CoreR3Consumer` 是独立测试 owner，未冒用 YiboBeastPaths 注册，未执行 YBP 源码。测试宠物行、两个分组、时间与状态均为合成内存数据，没有原生宠物 API、业务 SavedVariables、客户端探针 TOC 或游戏联接。夹具代码不进入正式加载链／包内容。
 
 公开支持基线：runtime:1、events:1、characters:1、character-identity:1、character-name-format:1、character-cleanup:2、account-view:2、account-character-admission:1、account-surface-budget:2、account-entry:2、builtin-entry-bar:3、localization:1，并显式检查实际使用的方法。预览沿用默认20名，无需不限预览能力；无业务输入、物品或跨业务查询，不增加相应依赖。
 
 ## R3 专项结果
 
-三目标 × 五种语言组合：zhCN／zhTW／enUS自动、中文客户端手动英文、英文客户端手动中文；手动模式使用合成 Core 存档重新启动。专项当前 **2,463项通过**，见[Spec](../../_NonRelease/CoreConsumerR3/Spec.lua)和[原始结果](../../_NonRelease/CoreConsumerR3/TestResults.json)。
+三目标 × 五种语言组合：zhCN／zhTW／enUS自动、中文客户端手动英文、英文客户端手动中文；手动模式使用合成 Core 存档重新启动。专项当前 **2,463项通过**，见[Spec](../../_NonRelease/_Archive/CoreConsumerR3/Spec.lua)和[原始结果](../../_NonRelease/_Archive/CoreConsumerR3/TestResults.json)。
 
 | 范围 | 已验证行为 |
 | --- | --- |
@@ -35,7 +35,7 @@
 
 ## 旧目标及构建回归
 
-本阶段共执行 **34条命令，28条通过，6条非零退出**；6条为既有5组失败加1条诊断，未新增失败。日志逐条保留，无跳过失败断言。当前专项、回归结果及源文件摘要位于[非发布记录](../../_NonRelease/CoreConsumerR3/README.md)。
+本阶段共执行 **34条命令，28条通过，6条非零退出**；6条为既有5组失败加1条诊断，未新增失败。日志逐条保留，无跳过失败断言。当前专项、回归结果及源文件摘要位于[非发布记录](../../_NonRelease/_Archive/CoreConsumerR3/README.md)。
 
 | 回归 | 结果 |
 | --- | --- |

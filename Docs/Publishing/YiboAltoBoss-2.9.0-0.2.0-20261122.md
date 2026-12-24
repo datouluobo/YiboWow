@@ -29,7 +29,7 @@
 | 统一构建器 | 两目标正式构建成功：目标、Interface、版本、最低 Core API 14、引用与包内容校验通过 |
 | 包内容（实际 ZIP） | 单一顶级目录 `YiboAltoBoss/`；仅默认 `YiboAltoBoss.toc` + 本目标文件 + Media + 构建清单；无其它目标 TOC／目录、`_NonRelease`、测试、WTF、文档；TOC 引用全部存在 |
 | 覆盖更新 | Mists 2.8.7 → 2.9.0、Forever 0.1.0 → 0.2.0：旧包解压后直接覆盖新包、保留旧文件；旧包独有残留文件 0 个，覆盖后仍只有 `YiboAltoBoss.toc`，无残留 TOC／XML |
-| 打包回放 | `_NonRelease/YiboAltoBossRelease-20261122/PackagedSpec.lua` 71 项通过（Clean／Overlay × Mists／Forever 各 17 项 + 旧包生成存档 3 项）：已发布 Core 包（1.13.0／0.3.0，API14、`pixel-line:1`）下按包内 TOC 顺序加载；单次注册（RegisterAddon／入口各 1 次，重复事件不再注册）；旧版存档保留（Mists 2.8.7 设置与自定义目标、Forever 0.1.0 目标与手动标记，均由实际旧包在同一 Core 下生成）；主页面与副本页渲染、像素线刷新无错误；重载恢复；误装到另一客户端在任何写库前停止并提示；API13 Core 被拒并显示 API14 升级提示、不写库 |
+| 打包回放 | `_NonRelease/_Archive/YiboAltoBossRelease-20261122/PackagedSpec.lua` 71 项通过（Clean／Overlay × Mists／Forever 各 17 项 + 旧包生成存档 3 项）：已发布 Core 包（1.13.0／0.3.0，API14、`pixel-line:1`）下按包内 TOC 顺序加载；单次注册（RegisterAddon／入口各 1 次，重复事件不再注册）；旧版存档保留（Mists 2.8.7 设置与自定义目标、Forever 0.1.0 目标与手动标记，均由实际旧包在同一 Core 下生成）；主页面与副本页渲染、像素线刷新无错误；重载恢复；误装到另一客户端在任何写库前停止并提示；API13 Core 被拒并显示 API14 升级提示、不写库 |
 | 回归 | 10 组离线测试通过（HolidayBoss 286、InstanceKills 57、LockoutProjection 21、MultiTarget 31 及 6 组性能），与改版本前一致；`MultiTargetSpec` 版本断言同步为 0.2.0 |
 | 语法 | 3 个 TOC、36 文件通过 |
 | 实机 | 像素线迁移已由用户在本会话实机验证（源码联接加载）；打包 ZIP 本身未在客户端单独安装／覆盖测试 |

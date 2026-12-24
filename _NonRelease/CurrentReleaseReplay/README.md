@@ -39,7 +39,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File _NonRelease\CurrentReleaseRe
 
 ## 历史冻结回放（不再运行）
 
-下列目录是 2026-11-22～24 那批发布的一次性证据。它们回放的是当时**特定 ZIP 的解压副本**，结论已写入对应发布记录和台账，任务已经完成。解压副本已丢失，只剩空目录骨架，因此不再维护，也不再运行。脚本、日志和结果文本保留作记录。目录内的 `HISTORICAL.md` 注明对应的发布记录。
+下列目录是 2026-11-22～24 那批发布的一次性证据。它们回放的是当时**特定 ZIP 的解压副本**，结论已写入对应发布记录和台账，任务已经完成。解压副本已丢失，只剩空目录骨架，因此不再维护，也不再运行。脚本、日志和结果文本保留作记录。目录内的 `HISTORICAL.md` 注明对应的发布记录。2026-12-24 起，除 `YiboQuestBlockerRelease-20261122`（仍被 `YQB-MultiTarget` 引用）外，下表现存目录已移至 [`_NonRelease/_Archive/`](../_Archive/README.md)。
 
 | 目录 | 对应发布记录 |
 | --- | --- |

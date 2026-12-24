@@ -9,7 +9,7 @@
 | Mists（重建） | `Builds/YiboBuilds-mists-v1.6.0-curseforge.zip` | 1.5.4 → 1.6.0 | 50504 | 14 | 31 | 1877088 | `3C014FAFFEFCA24C5DC15C71D32ED315100AEB0303E06A6834786F702A626229` |
 | Forever | `Builds/YiboBuilds-forever-v0.2.0-curseforge.zip` | 0.1.20 → 0.2.0 | 16001 | 14 | 20 | 1751953 | `FA144443CFA9A6786B2B74EA0F3B3F57C6CEB20AF831ABB09F02E9CC743B7401` |
 
-源码／构建配置摘要：Mists 重建包 `08bbcac71428ee303aa4649bf818eff391fc8af735635b487ba1e4b2f6992bf7`（含修复、CHANGELOG 与新测试；重建后两目标 ValidateOnly 通过、摘要一致）。Forever 包未重建，包内清单仍记录首次快照 `da4f4068794e3c2ae1e5feec7b8a8f738e9f04584f27c40d38e6ea1139f1c90d`；其后变化的 `Bootstrap.lua`、`CoreIntegration.lua`、`CHANGELOG.md` 与测试均不在 `YiboBuilds_Forever.toc` 或 Forever 包内。首次 Mists 包（`0D579470E6C2E9789EE958D947D66C452E624793572E0CF7AC1C2EABDB3955B2`，1876664 字节，从未上传）已移至 `_NonRelease/YiboBuildsRelease-20261122/Superseded/`，旧解包目录在 `Superseded/Extract-r1/`；重建时构建器 `Archived=0`。重建包与被替换包相比仅 `Bootstrap.lua`、`CoreIntegration.lua`、`YiboReleaseManifest.json` 不同，文件集相同。上一发行包 `YiboBuilds-mists-v1.5.4-curseforge.zip`（`CE7BA996F4233236BD86CE93809255B9AF6FB6AE54A8E17EE9D13BED336B42C5`）与 `YiboBuilds-forever-v0.1.20-curseforge.zip`（`86B32EAE79C0803593AF31B48052875074F6AB14715AB898F380A046A7452C5F`）仍在 `Builds/Archive/YiboBuilds/`，作为覆盖起点。本轮未生成 GitHub 源码归档。SavedVariables（Mists `YiboBuildsDB`／Forever `YiboBuildsForeverDB`）与 `/ybb` 不变。
+源码／构建配置摘要：Mists 重建包 `08bbcac71428ee303aa4649bf818eff391fc8af735635b487ba1e4b2f6992bf7`（含修复、CHANGELOG 与新测试；重建后两目标 ValidateOnly 通过、摘要一致）。Forever 包未重建，包内清单仍记录首次快照 `da4f4068794e3c2ae1e5feec7b8a8f738e9f04584f27c40d38e6ea1139f1c90d`；其后变化的 `Bootstrap.lua`、`CoreIntegration.lua`、`CHANGELOG.md` 与测试均不在 `YiboBuilds_Forever.toc` 或 Forever 包内。首次 Mists 包（`0D579470E6C2E9789EE958D947D66C452E624793572E0CF7AC1C2EABDB3955B2`，1876664 字节，从未上传）已移至 `_NonRelease/_Archive/YiboBuildsRelease-20261122/Superseded/`，旧解包目录在 `Superseded/Extract-r1/`；重建时构建器 `Archived=0`。重建包与被替换包相比仅 `Bootstrap.lua`、`CoreIntegration.lua`、`YiboReleaseManifest.json` 不同，文件集相同。上一发行包 `YiboBuilds-mists-v1.5.4-curseforge.zip`（`CE7BA996F4233236BD86CE93809255B9AF6FB6AE54A8E17EE9D13BED336B42C5`）与 `YiboBuilds-forever-v0.1.20-curseforge.zip`（`86B32EAE79C0803593AF31B48052875074F6AB14715AB898F380A046A7452C5F`）仍在 `Builds/Archive/YiboBuilds/`，作为覆盖起点。本轮未生成 GitHub 源码归档。SavedVariables（Mists `YiboBuildsDB`／Forever `YiboBuildsForeverDB`）与 `/ybb` 不变。
 
 ## 发布内容
 
@@ -33,7 +33,7 @@
 | 统一构建器 | 两目标正式构建成功：目标、Interface、版本、最低 Core API 14、引用与包内容校验通过；Mists 重建同样通过，重建后两目标 ValidateOnly 通过 |
 | 包内容（实际 ZIP） | 单一顶级目录 `YiboBuilds/`；仅默认 `YiboBuilds.toc` + 本目标文件 + Media + 构建清单；无其它目标 TOC／目录、`_NonRelease`、测试、WTF、文档；TOC 引用全部存在（Mists 重建包重新核对：31 文件、TOC 20 项、无未引用 Lua） |
 | 覆盖更新 | Mists 1.5.4 → 1.6.0（重建包重新解包）、Forever 0.1.20 → 0.2.0：旧包解压后直接覆盖新包、保留旧文件；旧包独有残留文件 0 个，覆盖后仍只有 `YiboBuilds.toc`，新包文件在覆盖目录中逐字节一致 |
-| 打包回放 | `_NonRelease/YiboBuildsRelease-20261122/PackagedSpec.lua` 77 项通过（旧包生成存档 3 项；Mists Clean／Overlay 各 19 项，Forever Clean／Overlay 各 18 项）：已发布 Core 包（1.13.0／0.3.0，API14、`pixel-line:1`）下按包内 TOC 顺序加载；单次注册（RegisterAddon／页面／入口各 1 次，重复事件与重复 Initialize 不再注册）；旧版存档保留（Mists 1.5.4 设置、Forever 0.1.20 装备快照，均由实际旧包在同一 Core 下生成）；构筑页渲染与像素线刷新无错误；重载恢复；误装到另一客户端不写任何存档且**两包都只输出一条提示**（Mists 包：“这是熊猫人之谜版本……请安装与当前客户端对应的 YiboBuilds 版本”；Forever 包：“此装备清单需要无限服客户端”），Mists 包误装时真实旧存档逐字节不变；API13 Core 被拒并显示 API14 升级提示，哨兵存档与本目标真实旧版存档**逐字节不变**（Mists 不再补默认值） |
+| 打包回放 | `_NonRelease/_Archive/YiboBuildsRelease-20261122/PackagedSpec.lua` 77 项通过（旧包生成存档 3 项；Mists Clean／Overlay 各 19 项，Forever Clean／Overlay 各 18 项）：已发布 Core 包（1.13.0／0.3.0，API14、`pixel-line:1`）下按包内 TOC 顺序加载；单次注册（RegisterAddon／页面／入口各 1 次，重复事件与重复 Initialize 不再注册）；旧版存档保留（Mists 1.5.4 设置、Forever 0.1.20 装备快照，均由实际旧包在同一 Core 下生成）；构筑页渲染与像素线刷新无错误；重载恢复；误装到另一客户端不写任何存档且**两包都只输出一条提示**（Mists 包：“这是熊猫人之谜版本……请安装与当前客户端对应的 YiboBuilds 版本”；Forever 包：“此装备清单需要无限服客户端”），Mists 包误装时真实旧存档逐字节不变；API13 Core 被拒并显示 API14 升级提示，哨兵存档与本目标真实旧版存档**逐字节不变**（Mists 不再补默认值） |
 | 回归 | Core13Spec 1065、GemCandidates 228、SocketOrder 58、EquipmentAugment 通过；新增 `YiboBuilds/_NonRelease/Tests/StoreGuardSpec.lua` 20 项通过（按真实 `YiboBuilds_Mists.toc` 顺序加载：API13 下已有／缺失存档逐字节不变并提示升级；兼容 Core 下 ADDON_LOADED 不写库、PLAYER_LOGIN 单次初始化并补默认值；误装 Forever 时中／英文各一条提示、无框架、无 Core 查询、存档不变）。`MistsTargetGuardSpec.lua` 第 15 行（读取默认提示 TOC 后断言 1.5.1）与 `_NonRelease/BuildsForever/Smoke.lua` 第 148 行为既有失败，失败点不变，未修改 |
 | 语法 | 3 个 TOC、30 个 Lua 文件通过，TOC 引用无缺失 |
 | 实机 | 像素线迁移已由用户在本会话实机验证（源码联接加载）；本次修复（启动顺序与误装提示）与打包 ZIP 本身未在客户端单独安装／覆盖测试，误装提示文本按离线证据登记 |
@@ -43,7 +43,7 @@ TOC／运行入口记录：适用 Mists（重建）、Forever（未变）；实�
 ### 首次检查发现的既有行为（已在重建包修复）
 
 - Mists 包误装到 Forever：原先在任何存档写入与 Core 查询前停止但无提示 → 现输出一条中／英文安装提示。
-- Mists 在旧 Core（API13）下：原先 `ADDON_LOADED` 时 `EnsureDB` 已给 `YiboBuildsDB` 补默认结构 → 现存档逐字节不变。证据：重建前包的 `_NonRelease/YiboBuildsRelease-20261122/PreexistingProbe.lua`，重建后见上方回放。
+- Mists 在旧 Core（API13）下：原先 `ADDON_LOADED` 时 `EnsureDB` 已给 `YiboBuildsDB` 补默认结构 → 现存档逐字节不变。证据：重建前包的 `_NonRelease/_Archive/YiboBuildsRelease-20261122/PreexistingProbe.lua`，重建后见上方回放。
 
 ## 待办
 

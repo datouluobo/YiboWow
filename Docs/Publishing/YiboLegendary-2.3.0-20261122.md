@@ -30,7 +30,7 @@
 | 包内容（实际 ZIP） | 17 项，单顶级目录；只有默认 `YiboLegendary.toc`；无其它目标 TOC、`_NonRelease`、测试、文档、WTF；包内文件与源码逐字节一致 |
 | 新旧包差异 | 变更 `Bootstrap.lua`、`UI.lua`、`Locales/Interface.lua`、TOC、manifest；其余 12 项不变；无新增／移除路径 |
 | 覆盖更新 | 2.2.5 解压后直接覆盖 2.3.0，保留旧文件：残留 0 个，仍只有 `YiboLegendary.toc`，无 XML；覆盖目录与干净目录逐文件一致 |
-| 打包回放 | `_NonRelease/YiboLegendaryRelease-20261122/PackagedReplay.lua`：真实 Core Mists 1.13.0 包 + 本插件包按 TOC 与客户端事件顺序加载，Clean／Overlay 各 78 项，共 **156 项通过、0 失败**（日志 `PackagedReplay-Result.txt`） |
+| 打包回放 | `_NonRelease/_Archive/YiboLegendaryRelease-20261122/PackagedReplay.lua`：真实 Core Mists 1.13.0 包 + 本插件包按 TOC 与客户端事件顺序加载，Clean／Overlay 各 78 项，共 **156 项通过、0 失败**（日志 `PackagedReplay-Result.txt`） |
 | 安装／升级 | 新装 zhCN、上一版存档 zhCN／enUS：Core 1.13.0／API14 就绪；插件初始化；`RegisterAddon`／页面／入口各 1 次；Core 注册版本 2.3.0；重复事件与直接 `Initialize` 不重复注册；账号页渲染无错误；上一版存档（等级过滤、预览列、他角色记录）保留；重载后单次初始化且数据保留；无事件处理错误 |
 | API13 拒绝 | 已发布 Core Mists 1.12.14（API13）包：插件不初始化、零注册、中英文升级提示（含 API v14）、存档保留；Clean／Overlay 各 13 项通过 |
 | 误装目标 | Forever（Core Forever 0.3.0）、Retail（Core Retail 0.2.0）、Forever 误配 Core Mists 包，各含无存档／有存档：均不初始化、零注册、存档未改动；各 24 项通过。上一版 2.2.5 同场景 24 项通过 |

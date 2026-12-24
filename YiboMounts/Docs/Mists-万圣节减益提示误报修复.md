@@ -16,7 +16,7 @@
 - 适配契约：`ReadBuff(unit, index, filter)` 返回法术 ID 或 nil，以及光环是否存在；`Initialize(tooltip, apply)` 仅向共享渲染回调传递增益入口已解析的 ID。
 - 受影响的已支持目标仅 Mists。Forever 仍处于独立取证准备阶段，没有正式目标加载本模块。
 - 既有 `YiboMounts.toc` 加载适配模块一次；测试入口同步加载。没有改名 TOC、安装目录或 SavedVariables，旧包覆盖时沿用原清单；旧 Tooltip.lua 被同路径更新，没有新增旧路径执行入口。正式覆盖包与客户端生命周期验收仍待发布前完成。
-- 构建按 TOC 收集运行文件，Mists 构建 ValidateOnly 通过；1.0.1 安装包、源码归档与覆盖检查的实际结果保存在仓库 `_NonRelease/Mounts-1.0.1-20261025/`，渠道发布状态另行登记。
+- 构建按 TOC 收集运行文件，Mists 构建 ValidateOnly 通过；1.0.1 安装包、源码归档与覆盖检查的实际结果保存在仓库 `_NonRelease/_Archive/Mounts-1.0.1-20261025/`，渠道发布状态另行登记。
 
 ## 验证与 Core 审查
 

@@ -10,7 +10,7 @@
 
 源码摘要 `261713898cd369a47ef97c23a948fd71b19d7ca141193ecd1b35b64a2ad6f50b`（含 CHANGELOG 1.3.0 误装保护条目；构建后 ValidateOnly 复核一致）。未生成 GitHub 源码归档。
 
-- 被替代的首次构建（误装保护缺失，从未上传）：SHA256 `0C3C51B2D42F5B906E7AFE36F8DD54D350DC888CB979F6245F10E78C13396D7D`、1770830 字节、源码摘要 `a501d74a…6e9b`，已移至 `_NonRelease/YiboTodoRelease-20261122/Superseded/`（同目录保存旧 Clean／Overlay 解压目录与旧回放日志 `PackagedReplay-Result-before-wrong-target-fix.txt`）。
+- 被替代的首次构建（误装保护缺失，从未上传）：SHA256 `0C3C51B2D42F5B906E7AFE36F8DD54D350DC888CB979F6245F10E78C13396D7D`、1770830 字节、源码摘要 `a501d74a…6e9b`，已移至 `_NonRelease/_Archive/YiboTodoRelease-20261122/Superseded/`（同目录保存旧 Clean／Overlay 解压目录与旧回放日志 `PackagedReplay-Result-before-wrong-target-fix.txt`）。
 - 上一发行版 `YiboTodo-mists-v1.2.6-curseforge.zip`（SHA256 `DDF05598FA442AA7977CDD63EF81998B2A87F7EDA2C21C44D3F2FA80E2E7579E`）位于 `Builds/Archive/YiboTodo/`，仍为覆盖起点。
 
 ## 发布内容
@@ -36,7 +36,7 @@
 | 与被替代构建差异 | 仅 `Bootstrap.lua`、`CoreIntegration.lua`、`Namespace.lua`、manifest |
 | 新旧包差异（对 1.2.6） | 变更 `AccountPage.lua`、`Bootstrap.lua`、`CoreIntegration.lua`、`Locale.lua`、`Namespace.lua`、TOC、manifest；其余 36 项不变；无新增／移除路径 |
 | 覆盖更新 | 1.2.6 解压后直接覆盖新 1.3.0，保留旧文件：残留 0 个，仍只有 `YiboTodo.toc`，无 XML；覆盖目录与干净目录逐文件一致 |
-| 打包回放 | `_NonRelease/YiboTodoRelease-20261122/PackagedReplay.lua`（Spec 增加误装断言），真实 Core 包 + 重建插件包按 TOC 与客户端事件顺序加载，26 次启动、**234 通过、0 失败**；修复前首次构建为 136/8（原 Spec），同一扩展 Spec 下为 156/40。日志 `PackagedReplay-Result.txt` |
+| 打包回放 | `_NonRelease/_Archive/YiboTodoRelease-20261122/PackagedReplay.lua`（Spec 增加误装断言），真实 Core 包 + 重建插件包按 TOC 与客户端事件顺序加载，26 次启动、**234 通过、0 失败**；修复前首次构建为 136/8（原 Spec），同一扩展 Spec 下为 156/40。日志 `PackagedReplay-Result.txt` |
 | 安装／升级 | Clean／Overlay 各 41 项全部通过（新装 zhCN、上一版存档 zhCN／enUS；单次初始化与注册；重复事件与直接 `Initialize` 不重复注册；账号页渲染；存档保留；重载） |
 | API13 拒绝 | Core Mists 1.12.14（API13）：不初始化、零注册、中英文升级提示（含 API v14）、存档保留；Clean／Overlay 各 13 项通过 |
 | 误装目标 | Clean／Overlay 各 **63 通过、0 失败**：Forever（Core Forever 0.3.0）、Retail（Core Retail 0.2.0）、Forever 误配 Core Mists 1.13.0，各含无存档（zhCN）与上一版存档（enUS）。断言：不初始化；`RegisterAddon`／页面／入口／清理所有者均 0；`YiboTodoDB` 不创建、不修改；显示误装提示且不显示升级提示；英文提示无中文；重复 ADDON_LOADED／PLAYER_LOGIN／PLAYER_ENTERING_WORLD 加直接 `Initialize` 仍被拒绝、无新提示、无错误。原 `CharacterCleanup.lua:138` Lua 错误消失。上一版 1.2.6 对照仍为 14/4（预期，旧版无保护） |

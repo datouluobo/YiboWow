@@ -27,4 +27,4 @@ PNG：16/24/32/64/128/512/1024；TGA：16/32/64/128/512/1024；默认 PNG 为128
 - `Manifest.json` 现登记 19 个插件：新增 `YiboTransmog`（`external`，`Docs/Design/YiboTransmog-Logo/export-final.cjs`）。该插件用两套同构图母版：≤128px 与 312 master 取小图专用简化版，512/1024 与 Logo 取完整材质版（见其设计记录）。
 - 只运行了 `Export-YiboIcons.py --manifest-only`，其他插件 Media 未动。`Check-YiboIconAssets.py` 通过：19 套 / 247 个尺寸文件，32 个 TOC 图标正确，17 个提示/过渡 TOC 无图标，51 处 Lua 纹理引用可解析。
 
-整理清单与执行记录位于 `_NonRelease/LogoOrganization-20261014/`。
+整理清单与执行记录位于 `_NonRelease/_Archive/LogoOrganization-20261014/`。

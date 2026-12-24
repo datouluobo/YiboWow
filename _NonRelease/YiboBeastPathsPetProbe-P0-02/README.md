@@ -4,7 +4,7 @@
 
 2026-10-28：按用户要求暂停 DEV-002 P0-02 实机取样，以下已获证据和待测边界保留，后续接续，不把部分样本标为完整通过。
 
-Retail 探针：[说明与加载规则](../YiboBeastPathsRetailPetProbe/README.md)，使用 `/yrx`。Mists 探针：[说明与加载规则](../YiboBeastPathsMistsPetProbe/README.md)，使用 `/ymx`。目录各自有目标 TOC，遵守根目录非发布探针规则；Retail 目标 guard 为 project=1/Mainline=1，Mists 为 project=19。两探针均声明 Core RequiredDeps，并在任何探针存档写入前检查目标、Core API13／就绪／身份能力和当前 Core 角色 ID。
+Retail 探针：[说明与加载规则](../_Archive/YiboBeastPathsRetailPetProbe/README.md)，使用 `/yrx`。Mists 探针：[说明与加载规则](../_Archive/YiboBeastPathsMistsPetProbe/README.md)，使用 `/ymx`。目录各自有目标 TOC，遵守根目录非发布探针规则；Retail 目标 guard 为 project=1/Mainline=1，Mists 为 project=19。两探针均声明 Core RequiredDeps，并在任何探针存档写入前检查目标、Core API13／就绪／身份能力和当前 Core 角色 ID。
 
 ## 逐步流程
 
