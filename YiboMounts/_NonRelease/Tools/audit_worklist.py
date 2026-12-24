@@ -60,7 +60,7 @@ miss = [s for s in inv_by_spell if all(r['spellID'] != s for r in rows)]
 print('inventory spells not in catalog:', miss)
 
 # dump full worklist tsv
-with open(ROOT + r'\..\..\_audit_worklist.tsv', 'w', encoding='utf-8') as f:
+with open(ROOT.parent / '_audit_worklist.tsv', 'w', encoding='utf-8') as f:
     w = csv.DictWriter(f, fieldnames=list(rows[0].keys()), delimiter='\t', lineterminator='\n')
     w.writeheader()
     for r in rows:

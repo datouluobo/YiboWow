@@ -10,7 +10,7 @@
 
 源码摘要 `00c9073338c1e6c49e58b7f4203c0183a8016010af03a200d14c13ede02a4bf5`（含 CHANGELOG 0.7.0 误装保护条目；构建后 ValidateOnly 复核一致）。未生成 GitHub 源码归档。
 
-- 被替代的首次构建（误装保护缺失，从未上传）：SHA256 `42EA13823C545B49A48DE1222FB384DAD4F2C7A3E805B3ABD388887EB565634B`、1865336 字节、源码摘要 `1c8d806d…0228`，已移至 `_NonRelease/YiboTaskHubRelease-20261122/Superseded/`（同目录保存旧 Clean／Overlay 解压目录与旧回放日志 `PackagedReplay-Result-before-wrong-target-fix.txt`）。
+- 被替代的首次构建（误装保护缺失，从未上传）：SHA256 `42EA13823C545B49A48DE1222FB384DAD4F2C7A3E805B3ABD388887EB565634B`、1865336 字节、源码摘要 `1c8d806d…0228`，已移至 `_NonRelease/_Archive/YiboTaskHubRelease-20261122/Superseded/`（同目录保存旧 Clean／Overlay 解压目录与旧回放日志 `PackagedReplay-Result-before-wrong-target-fix.txt`）。
 - 上一发行版 `YiboTaskHub-mists-v0.6.4-curseforge.zip`（SHA256 `C0B0212390470C94A7F24B1430454D22AFC370A7F4D36B28EC04541FEC89E272`）位于 `Builds/Archive/YiboTaskHub/`，仍为覆盖起点。
 
 ## 发布内容
@@ -36,7 +36,7 @@
 | 与被替代构建差异 | 仅 `Bootstrap.lua`、`CoreIntegration.lua`、`Namespace.lua`、manifest |
 | 新旧包差异（对 0.6.4） | 变更 `Bootstrap.lua`、`CoreIntegration.lua`、`HUD.lua`、`Namespace.lua`、`Presentation.lua`、`Locales/en.lua`、`Locales/zh.lua`、TOC、manifest；其余 23 项不变；无新增／移除路径 |
 | 覆盖更新 | 0.6.4 解压后直接覆盖新 0.7.0，保留旧文件：残留 0 个，仍只有 `YiboTaskHub.toc`，无 XML；覆盖目录与干净目录逐文件一致 |
-| 打包回放 | `_NonRelease/YiboTaskHubRelease-20261122/PackagedReplay.lua`（Spec 增加误装断言），真实 Core 包 + 重建插件包（不装业务来源插件），26 次启动、**234 通过、0 失败**；修复前首次构建为 134/22（原 Spec），同一扩展 Spec 下为 168/66。日志 `PackagedReplay-Result.txt` |
+| 打包回放 | `_NonRelease/_Archive/YiboTaskHubRelease-20261122/PackagedReplay.lua`（Spec 增加误装断言），真实 Core 包 + 重建插件包（不装业务来源插件），26 次启动、**234 通过、0 失败**；修复前首次构建为 134/22（原 Spec），同一扩展 Spec 下为 168/66。日志 `PackagedReplay-Result.txt` |
 | 安装／升级 | Clean／Overlay 各 41 项全部通过（新装 zhCN、上一版存档 zhCN／enUS；单次初始化与注册；重复事件与直接 `Initialize` 不重复注册；账号页渲染；存档保留；重载） |
 | API13 拒绝 | Core Mists 1.12.14（API13）：不初始化、零注册、中英文升级提示（含 API 14）、存档保留；Clean／Overlay 各 13 项通过 |
 | 误装目标 | Clean／Overlay 各 **63 通过、0 失败**：Forever（Core Forever 0.3.0）、Retail（Core Retail 0.2.0）、Forever 误配 Core Mists 1.13.0，各含无存档（zhCN）与上一版存档（enUS）。断言：不初始化；`RegisterAddon`／页面／入口／清理所有者均 0；`YiboTaskHubDB` 不创建、不修改；显示误装提示且不显示升级提示；英文提示无中文；重复生命周期事件加直接 `Initialize` 仍被拒绝、无新提示、无错误。上一版 0.6.4 对照仍为 13/11（预期，旧版无保护） |

@@ -11,7 +11,7 @@
 
 源码／构建配置摘要：Mists 重建包 `9eee3429dfe4147d99433c74e451cc2cdfc293abad4b1d3e92faaab6baca72fd`（含修复与 CHANGELOG；重建后两目标 ValidateOnly 均通过、摘要一致）。Forever 包未重建，包内清单仍记录首次构建快照 `e2d75ce104421c28655ff8e83d34b5e24e556e8d62ae6b28f778d735c8115b33`；其后变化的 `Bootstrap.lua`、`CHANGELOG.md` 与测试均不在 `YiboVault_Forever.toc` 或 Forever 包内，Forever 运行内容不变。构建器读取的最低 Core API：**14**（两目标 `minimumCoreAPI=14`）。
 
-重建记录：首次 Mists 包（`E8AE59CA686F11467334F0F963AD7968DDE5B073B85D60CAD7DAB9199B027C59`，1842280 字节，从未上传）已移至 `_NonRelease/VaultRelease-20261122/Superseded/`，其解包目录移至 `Superseded/Extract-r1/`；重建时 `Builds/` 无同目标旧包，构建器 `Archived=0`。旧 Mists 1.2.6-api1、Forever 0.6.5-api1 包仍在 `Builds/Archive/YiboVault/`，作为覆盖起点。重建包与被替换包相比仅 `Bootstrap.lua` 与 `YiboReleaseManifest.json` 不同，文件集相同。本轮未生成 GitHub 源码归档。SavedVariables 身份不变（Mists `YiboVaultDB`，Forever `YiboVaultForeverDB`）。
+重建记录：首次 Mists 包（`E8AE59CA686F11467334F0F963AD7968DDE5B073B85D60CAD7DAB9199B027C59`，1842280 字节，从未上传）已移至 `_NonRelease/_Archive/VaultRelease-20261122/Superseded/`，其解包目录移至 `Superseded/Extract-r1/`；重建时 `Builds/` 无同目标旧包，构建器 `Archived=0`。旧 Mists 1.2.6-api1、Forever 0.6.5-api1 包仍在 `Builds/Archive/YiboVault/`，作为覆盖起点。重建包与被替换包相比仅 `Bootstrap.lua` 与 `YiboReleaseManifest.json` 不同，文件集相同。本轮未生成 GitHub 源码归档。SavedVariables 身份不变（Mists `YiboVaultDB`，Forever `YiboVaultForeverDB`）。
 
 版本来源：Mists `Namespace.lua` 的 `RELEASE_VERSION` 与 `YiboVault_Mists.toc`；Forever `Forever/Target.lua` 的 `RELEASE_VERSION` 与 `YiboVault_Forever.toc`；`VERSION = RELEASE_VERSION .. "-api" .. API_VERSION`，`-api1` 后缀按原方案生成。默认提示清单 `YiboVault.toc` 不带版本。`_NonRelease/VaultForever/Smoke.lua` 的 Forever 版本断言同步为 0.7.0-api1。
 
@@ -42,7 +42,7 @@ Forever 覆盖起点说明：工作树此前为 0.6.6-api1，但 0.6.6 从未进
 | 误装目标 | Mists 包装到 Forever 客户端、Forever 包装到 Mists 客户端：均只提示一次“Vault 未启动，请安装对应客户端的版本”并停止，未登记 Core，本目标与对方存档均逐字节不变 |
 | API13 Core | 已发布 API13 Core 包（Mists 1.12.14、Forever 0.2.4）：两目标均拒绝初始化、不登记，提示“需要对应客户端的 YiboCore，最低 API 14……请升级 Core”。哨兵存档与旧版真实存档（含 `known` 覆盖状态）在两目标均**逐字节不变**。重建前的 Mists 包在新断言下按预期失败（“saved store untouched (byte-identical)”），重建包通过 |
 | 真实清单回放 | `_NonRelease/VaultForever/Smoke.lua` 在干净、覆盖（0.6.5／1.2.6）、覆盖（0.6.4／1.2.6）三套包根上各 3158 项通过（Mists 根为重建包） |
-| 合计 | Vault 专项 `_NonRelease/VaultRelease-20261122/ReleaseChecks.lua` 94 项通过（API13 与误装断言改为逐字节比较）；14 个包根回放用例（含 Mail Smoke／PackageAcceptance／ReleaseChecks，Mists 侧引用重建的 Vault 包根）全部通过，记录见 `_NonRelease/VaultRelease-20261122/Replay-Transcript-rebuild.txt`（首次记录 `_NonRelease/MailRelease-20261122/Replay-Transcript.txt` 保留未改） |
+| 合计 | Vault 专项 `_NonRelease/_Archive/VaultRelease-20261122/ReleaseChecks.lua` 94 项通过（API13 与误装断言改为逐字节比较）；14 个包根回放用例（含 Mail Smoke／PackageAcceptance／ReleaseChecks，Mists 侧引用重建的 Vault 包根）全部通过，记录见 `_NonRelease/_Archive/VaultRelease-20261122/Replay-Transcript-rebuild.txt`（首次记录 `_NonRelease/_Archive/MailRelease-20261122/Replay-Transcript.txt` 保留未改） |
 | 回归 | Vault 22 组离线测试通过（`YiboVault/_NonRelease/Tests` 16 组、`_NonRelease/VaultSplit` 5 组、VaultForever Smoke 3158 项）；`_NonRelease/VaultSplit/MistsReleaseSpec.lua` 由 31 项扩为 45 项，新增 API13、缺 `pixel-line`、误装客户端三种拒绝下真实 Mists 存档逐字节不变、单条提示、不登记，以及 API13 下不创建缺失存档 |
 | 语法 | 3 个 TOC、37 个 Lua 文件通过，TOC 引用无缺失 |
 | 实机 | 像素线迁移已由用户实机确认；本次修复只调整启动检查顺序，未另做实机（API13 拒绝场景按离线证据登记） |

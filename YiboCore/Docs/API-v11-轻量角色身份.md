@@ -22,7 +22,7 @@ TaskHub 全部角色目录与身份读取、Todo 任务观察／主快照／行�
 
 ## R1兼容性复核（2026-10-27）
 
-2026-10-28 内部性能优化：Core 自有原生 DataDomains 采集使用身份投影，第三方注册的 Collect 仍收到完整隔离角色上下文；Get／GetCurrent／GetAll 的默认完整副本和 GetAllCached 的既有契约保持。没有新增公开能力或版本要求。见[修复与验证](../../Docs/性能修复-第二轮-2026-10-28.md)。
+2026-10-28 内部性能优化：Core 自有原生 DataDomains 采集使用身份投影，第三方注册的 Collect 仍收到完整隔离角色上下文；Get／GetCurrent／GetAll 的默认完整副本和 GetAllCached 的既有契约保持。没有新增公开能力或版本要求。见[修复与验证](../../Docs/Archive/性能修复-第二轮-2026-10-28.md)。
 
 当前Mists／Forever共享底座采用API13，character-identity:1契约继续兼容；当前工作树已提供下述能力2。原生读取经Core内部Client绑定；业务继续使用本页公开投影，不绑定Client或用本地化显示名关联数据。另有GetAllCached只读共享快照，不能按GetAll的可修改副本使用；暂不可读与legacy边界见[共享底座契约](API-v13-R1共享底座兼容与失败契约.md)。新字节实机恢复仍待，原历史版本说明不代表当前渠道状态。
 

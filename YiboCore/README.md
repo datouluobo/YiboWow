@@ -8,7 +8,7 @@
 
 2026-10-27 开发基线：**Mists1.12.9／Forever0.2.0／Retail0.1.0，API13／schema11**。R0～R3适用实施完成；R4的Retail／Mists本次干净安装、声明旧包覆盖和存档恢复范围已验，原联接已恢复。R5文档与台账收尾完成，Forever保留待测，扩展旧夹具、未验语言／UI、真实YBP接入及发行检查仍待；整体未判定可发布，未发布。
 
-- [R5收尾与验收边界](Docs/R5-文档与台账收尾验收.md)：区分两端已验、Forever待验及未完成发行门槛；[R4原始证据](../_NonRelease/CoreFinalR4/README.md)按冻结版本保留。
+- [R5收尾与验收边界](Docs/R5-文档与台账收尾验收.md)：区分两端已验、Forever待验及未完成发行门槛；[R4原始证据](../_NonRelease/_Archive/CoreFinalR4/README.md)按冻结版本保留。
 
 - [Retail目标与构建验收](Docs/R2-01-02-Retail目标与构建实施验收.md)：实测Mainline加载、身份／存档保护、三目标回归和包证据。
 - [R3消费者契约验收](Docs/R3-YBP离线兽栏公共契约实施验收.md)及[API13支持基线](Docs/API-v13-YBP离线兽栏公共支持契约.md)：复用12项能力，2463项三目标合成消费者检查通过；YBP业务未接入。

@@ -37,5 +37,5 @@ TOC源为YiboCore_Forever.toc、玩家实际加载名YiboCore.toc；技术名/�
 
 当前客户端仍安装此前0.2.0候选普通目录，原源码联接与4份存档备份保留于Deployment-20261105-122535记录所列路径；本次没有改写游戏安装目录或存档。正式0.2.1包可按发行说明覆盖代码目录使用。
 
-原始结果：`_NonRelease/CoreForeverRelease-20261105/`中的Build-Validation.json、Build-Result.json、Accepted-Runtime-Comparison.json、Final-Package-Checks.json。
+原始结果：`_NonRelease/_Archive/CoreForeverRelease-20261105/`中的Build-Validation.json、Build-Result.json、Accepted-Runtime-Comparison.json、Final-Package-Checks.json。
 

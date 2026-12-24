@@ -6,7 +6,7 @@
 
 > 2026-09-30 探针准备状态：独立的 `YiboMailStage0Probe 0.1.0` 已加入 `/ymp watch on|off` 只读观察。它记录脱敏邮件签名重复组、连续扫描差异、邮箱隐藏后的残留读数，以及玩家在原生邮箱手动操作时调用的函数与随后刷新。以下场景仍未取得新的客户端证据，状态不因此改为已验证。
 
-客户端采样使用仓库内的 YiboMailStage0Probe（`../../../_NonRelease/YiboMailStage0Probe/README.md`，原件不在当前工作树）。诊断结果写入独立 SavedVariables；邮件发件人和主题仅保存长度与哈希，正文不读取。
+客户端采样使用仓库内的 YiboMailStage0Probe（`../../../_NonRelease/_Archive/YiboMailStage0Probe/README.md`，原件不在当前工作树）。诊断结果写入独立 SavedVariables；邮件发件人和主题仅保存长度与哈希，正文不读取。
 
 ## 1. 已由仓库确认
 
@@ -46,7 +46,7 @@
 2. 分别观察两封完全同内容邮件、移除其中一封后的列表，以及 99、100、`total > current` 的积压邮箱。保存每次的 `current/total/unscanned`、重复签名组和 `CHANGE` 行。签名相同只说明无法唯一配对，不能给其中一封推断服务器身份。
 3. 在玩家自愿进行普通收件操作时，使用原生邮箱逐次点击取非 COD 附件、取金币；有现成背包空间不足的场景时再观察失败路径。COD 只读取头部与附件，不要求付款取信。观察 `mail.player-action`、`MAIL_INBOX_UPDATE`、`MAIL_SUCCESS`、`MAIL_FAILED`、`UI_ERROR_MESSAGE` 与之后的扫描。探针不执行这些操作，`pending-update` 也不代表成功。
 4. 关闭邮箱并再执行 `/ymp mail`；即使 API 仍返回旧列表，`coverage` 也应为 `unavailable`。之后 `/reload` 并重新打开邮箱，重复同签名与剩余时间观察。
-5. 正常退出或 `/reload` 后，提供 SavedVariables `YiboMailStage0Probe.lua`。可用 `_NonRelease/YiboMailStage0Probe/Tools/AnalyzeSavedVariables.lua` 提取摘要；原始样本用于核对附件槽位、刷新时序与客户端 build。
+5. 正常退出或 `/reload` 后，提供 SavedVariables `YiboMailStage0Probe.lua`。可用 `_NonRelease/_Archive/YiboMailStage0Probe/Tools/AnalyzeSavedVariables.lua` 提取摘要；原始样本用于核对附件槽位、刷新时序与客户端 build。
 
 阶段一正式插件的扫描器、匹配、公共 API 和 Core 页面仍等待本节只读场景评审。收件队列还需另行确认原生 API 的玩家交互要求、索引重排、部分收取、背包容量与失败恢复；发件装填属于后续阶段。
 

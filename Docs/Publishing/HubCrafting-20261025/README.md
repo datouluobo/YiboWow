@@ -29,6 +29,6 @@
 
 ## 可复验材料
 
-构建计划、逐包哈希与回放输出保存在`_NonRelease/HubCraftingRelease-20261025/BuildPlans.json`、`Verification.json`；验证脚本为同目录`Verify-Packages.py`。解压回放目录为`Clean/`和`Overlay/`。本地构建与诊断文件不进入Git提交或安装包，验证脚本与此记录入库。
+构建计划、逐包哈希与回放输出保存在`_NonRelease/_Archive/HubCraftingRelease-20261025/BuildPlans.json`、`Verification.json`；验证脚本为同目录`Verify-Packages.py`。解压回放目录为`Clean/`和`Overlay/`。本地构建与诊断文件不进入Git提交或安装包，验证脚本与此记录入库。
 
 同时更新三个插件以获得完整修复。旧任一角色目标在Hub编辑、确认服务器后保存。其它安装与验收边界见各插件版本说明及Crafting专项记录。

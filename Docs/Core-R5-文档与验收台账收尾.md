@@ -4,9 +4,9 @@
 
 ## 证据范围与工作区状态
 
-本页以[R4冻结包及动态记录](../_NonRelease/CoreFinalR4/README.md)、[阶段状态](../_NonRelease/CoreFinalR4/Stage-Status.json)、两端用户报告和离线结果为依据。它不把旧版本验收、离线模拟或目录中存在文件替代客户端证据。
+本页以[R4冻结包及动态记录](../_NonRelease/_Archive/CoreFinalR4/README.md)、[阶段状态](../_NonRelease/_Archive/CoreFinalR4/Stage-Status.json)、两端用户报告和离线结果为依据。它不把旧版本验收、离线模拟或目录中存在文件替代客户端证据。
 
-R5启动时发现15个插件目标目录被清空。用户说明刚卸载无限测试服并授权恢复；两端联接指向同一仓库，现象符合卸载沿联接影响源码，但没有卸载器内部日志，不断言具体删除实现。已从仍可读取的Git工作树对象补回未提交目标与测试文件，Core公开源码从R4冻结源码包恢复并验证完整输入摘要；15插件语法与适用回归复验通过，原5组失败及1条诊断保留，无新增失败。正式服YBP既有悬空联接已完整保留并改接恢复后的仓库；没有读写玩家SavedVariables。恢复过程、来源及限制见恢复记录（`../_NonRelease/Recovery-20261027/README.md`，原件不在当前工作树）。R4历史机器证据及冻结ZIP保持原样，源码恢复不生成新的实机通过结论。
+R5启动时发现15个插件目标目录被清空。用户说明刚卸载无限测试服并授权恢复；两端联接指向同一仓库，现象符合卸载沿联接影响源码，但没有卸载器内部日志，不断言具体删除实现。已从仍可读取的Git工作树对象补回未提交目标与测试文件，Core公开源码从R4冻结源码包恢复并验证完整输入摘要；15插件语法与适用回归复验通过，原5组失败及1条诊断保留，无新增失败。正式服YBP既有悬空联接已完整保留并改接恢复后的仓库；没有读写玩家SavedVariables。恢复过程、来源及限制见恢复记录（`../_NonRelease/_Archive/Recovery-20261027/README.md`，原件不在当前工作树）。R4历史机器证据及冻结ZIP保持原样，源码恢复不生成新的实机通过结论。
 
 ## 目标与已验边界
 
@@ -20,7 +20,7 @@ R5启动时发现15个插件目标目录被清空。用户说明刚卸载无限�
 | 完整退出恢复 | 无进程、落盘保存点及重开读回标记，用户确认/yco正常 | 同左，31名角色与排序标记保留 | 待测 |
 | 结束环境恢复 | 原源码Junction及2份原始存档曾逐项核对；后续活动存档有新写入，本轮保留现值 | 原源码Junction及4份原始存档恢复，SHA一致；3个测试目录及测试存档保留 | 无R4部署；原测试客户端Core路径当前不存在 |
 
-原始证据：[Retail实机](../_NonRelease/CoreFinalR4/Retail-Client-Evidence.json)、[Mists实机](../_NonRelease/CoreFinalR4/Mists-Client-Evidence.json)、[恢复核验](../_NonRelease/CoreFinalR4/Restoration-Verification.json)。Retail后续写入已明确区分恢复当时与后续审计结果，没有再次用旧备份覆盖现有数据。
+原始证据：[Retail实机](../_NonRelease/_Archive/CoreFinalR4/Retail-Client-Evidence.json)、[Mists实机](../_NonRelease/_Archive/CoreFinalR4/Mists-Client-Evidence.json)、[恢复核验](../_NonRelease/_Archive/CoreFinalR4/Restoration-Verification.json)。Retail后续写入已明确区分恢复当时与后续审计结果，没有再次用旧备份覆盖现有数据。
 
 本次“通过”不扩大到英文／手动语言客户端、战斗、Broker宿主、IME、全部边界布局、所有历史包起点或第三方更新工具。R1～R3未闭环项继续按原记录保留，不能将/yco正常解释为全部UI完成。
 
@@ -48,7 +48,7 @@ DEV-002仍为下一版YBP离线查看，真实Retail／Mists宠物API采证、�
 - 源码默认YiboCore.toc只作Hint；每个目标玩家包仅默认YiboCore.toc及本目标文件，均实际加载生成版本索引。不能向源码Junction解压，源码归档不能当玩家旧包升级起点。
 - 产品身份和存档预检在业务写库前执行，误目标／异常／超前存档保护离线验证通过；当前两端实际正常路径及重复初始化不重发就绪已验。真实YBP仍须自行校验目标、Core就绪、最低API及能力。
 - 稳定SavedVariables分别为YiboCoreDB、YiboCoreForeverDB、YiboCoreRetailDB；此次未跨目标导入或重置。纯文档收尾不触发运行代码迁移。
-- R4实际ZIP／保留旧文件检查1724项、7个解包场景238项通过；三目标构建已按当时输入校验。冻结源码及配置摘要为 `a638f694e5bd92c252a969dd3dc0cb0809bc8e4806ce562babfb74569b2906ae`，原产物及历史检查见[包清单](../_NonRelease/CoreFinalR4/Package-Builds.json)与[实际包检查](../_NonRelease/CoreFinalR4/Package-Checks.json)。2026-10-30按用户要求将Forever安装包及当前源码包保留在Builds根目录；R4旧源码包 `YiboCore-forever-mists-retail-v1.12.9-api13-src.a638f694e5bd-github.zip` 已归档至 `Builds/Archive/YiboCore/`，Mists与Retail旧二进制已清理。清单中的历史SHA和当时检查结果保留；原构建路径只作为历史记录。
+- R4实际ZIP／保留旧文件检查1724项、7个解包场景238项通过；三目标构建已按当时输入校验。冻结源码及配置摘要为 `a638f694e5bd92c252a969dd3dc0cb0809bc8e4806ce562babfb74569b2906ae`，原产物及历史检查见[包清单](../_NonRelease/_Archive/CoreFinalR4/Package-Builds.json)与[实际包检查](../_NonRelease/_Archive/CoreFinalR4/Package-Checks.json)。2026-10-30按用户要求将Forever安装包及当前源码包保留在Builds根目录；R4旧源码包 `YiboCore-forever-mists-retail-v1.12.9-api13-src.a638f694e5bd-github.zip` 已归档至 `Builds/Archive/YiboCore/`，Mists与Retail旧二进制已清理。清单中的历史SHA和当时检查结果保留；原构建路径只作为历史记录。
 
 ## Forever待验及继续条件
 
@@ -63,7 +63,7 @@ DEV-002仍为下一版YBP离线查看，真实Retail／Mists宠物API采证、�
 
 ## 发布门槛与未完成项
 
-R4本轮30条回归命令24条通过；原5组失败加1条独立诊断仍为非零退出，无新增失败。EntryBar／Layout均止于Mail WorkspaceSpec:349，ItemActionSettings止于GoalSourcesSpec:156（诊断为Vault夹具缺T），RuntimePerformance:109定时器断言，LocaleSpec:57旧字段nil；不跳过断言，不记录整体测试全绿。见[回归记录](../_NonRelease/CoreFinalR4/Regression.json)。
+R4本轮30条回归命令24条通过；原5组失败加1条独立诊断仍为非零退出，无新增失败。EntryBar／Layout均止于Mail WorkspaceSpec:349，ItemActionSettings止于GoalSourcesSpec:156（诊断为Vault夹具缺T），RuntimePerformance:109定时器断言，LocaleSpec:57旧字段nil；不跳过断言，不记录整体测试全绿。见[回归记录](../_NonRelease/_Archive/CoreFinalR4/Regression.json)。
 
 Forever实机、未验语言／UI范围、上述旧夹具问题、平台版本ID、渠道及适用更新工具／覆盖发行检查均保留。用户已明确不发布：不通知整体“测试通过，待发布检查”或“可发布”，不创建发行、不上传、不提交或推送。原已发布版本的历史状态不被本轮文档改写。
 

@@ -8,7 +8,7 @@
 - YiboCore is not included in this download. Core 只从其官方 CurseForge 项目获取；Vault 包不包含 Core 文件。
 - 可选的 `business-item-actions:1` 数量目标增强缺失时，仅该增强不可用；兼容的 `mail.items` 提供方通过 Core 发现，不构成 Mail 强依赖。
 - 玩家安装包：`YiboVault-mists-v1.2.4-api1-curseforge.zip`。GitHub 归档是开发源码与公开文档，包含未发布 Forever 实现，不作为玩家安装／升级包。
-- 当前候选包、源码摘要和完整 SHA256 保存在仓库非发布证据目录 `_NonRelease/VaultReleaseCheck-20261025/Followup/`；具体包及运行证据见[发布前检查](../../Docs/Mists-发布前检查-20261025.md)。正式渠道上传前核对文件哈希、Mists 游戏版本和本页状态。
+- 当前候选包、源码摘要和完整 SHA256 保存在仓库非发布证据目录 `_NonRelease/_Archive/VaultReleaseCheck-20261025/Followup/`；具体包及运行证据见[发布前检查](../../Docs/Mists-发布前检查-20261025.md)。正式渠道上传前核对文件哈希、Mists 游戏版本和本页状态。
 
 ## 升级与安装
 
