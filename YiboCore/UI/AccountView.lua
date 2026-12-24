@@ -1575,9 +1575,6 @@ function AccountView:CreateFrame()
         end
     end)
     Theme:ApplyPixelBackdrop(frame)
-    frame:SetBackdropColor(COLORS.bg[1], COLORS.bg[2], COLORS.bg[3], COLORS.bg[4])
-    frame:SetBackdropBorderColor(COLORS.line[1], COLORS.line[2], COLORS.line[3], COLORS.line[4])
-
     -- Keep the shell header in its own, higher frame level.  Page instances
     -- are child frames of `content` and can otherwise cover shell regions
     -- when a page is rebuilt or switched into preview mode.
@@ -1591,7 +1588,6 @@ function AccountView:CreateFrame()
     frame.titleBar:SetScript("OnDragStop", function() FinishWindowDrag(frame) end)
     frame.top = frame.titleBar:CreateTexture(nil, "BACKGROUND")
     frame.top:SetAllPoints()
-    frame.top:SetColorTexture(COLORS.chrome[1], COLORS.chrome[2], COLORS.chrome[3], COLORS.chrome[4])
     frame.brand = AddText(frame.titleBar, "GameFontNormalLarge", nil, COLORS.accent)
     frame.brand:Hide()
     frame.title = AddText(frame.titleBar, "GameFontNormalLarge", nil, COLORS.text)
@@ -1647,7 +1643,13 @@ function AccountView:CreateFrame()
     frame.resizeGrip = CreateWindowResizeGrip(frame)
     frame.nav = CreateFrame("Frame", nil, frame)
     frame.nav:SetPoint("TOPLEFT", 1, -(Theme.Geometry.titleBar + 1)); frame.nav:SetPoint("BOTTOMLEFT", 1, 1); frame.nav:SetWidth(Theme:GetNavigationWidth())
-    frame.nav.bg = frame.nav:CreateTexture(nil, "BACKGROUND"); frame.nav.bg:SetAllPoints(); frame.nav.bg:SetColorTexture(COLORS.nav[1], COLORS.nav[2], COLORS.nav[3], COLORS.nav[4])
+    frame.nav.bg = frame.nav:CreateTexture(nil, "BACKGROUND"); frame.nav.bg:SetAllPoints()
+    Theme:BindSurface(frame, function(shell, colors)
+        shell:SetBackdropColor(unpack(colors.bg))
+        shell:SetBackdropBorderColor(unpack(colors.line))
+        shell.top:SetColorTexture(unpack(colors.chrome))
+        shell.nav.bg:SetColorTexture(unpack(colors.nav))
+    end)
     frame.navScroll = Theme:CreateScrollFrame(frame.nav)
     frame.navScroll:SetPoint("TOPLEFT", frame.nav, "TOPLEFT")
     frame.navScroll:SetPoint("BOTTOMRIGHT", frame.nav, "BOTTOMRIGHT")
@@ -1950,6 +1952,14 @@ function AccountView:SetPreviewHoverCallbacks(onEnter, onLeave)
     end
 end
 
+local function PaintNavigationButton(button, colors)
+    local selected=button.navSelected
+    button.label:SetTextColor(unpack(selected and colors.accent or (button.navMuted and colors.muted or colors.text)))
+    button.marker:SetColorTexture(unpack(colors.accent))
+    if selected then button:SetBackdropColor(unpack(colors.selected))
+    else button:SetBackdropColor(0, 0, 0, 0) end
+end
+
 function AccountView:RefreshNavigation()
     local frame = self:CreateFrame()
     if frame.preview then return end
@@ -2060,9 +2070,9 @@ function AccountView:RefreshNavigation()
         local selected = not page.coreHeading and (page.settingsTargetID and self:NormalizeSettingsTarget(self.settingsTargetPageID) == page.settingsTargetID
             or self.activePageID == page.id)
         button.marker:SetShown(selected)
-        button.label:SetTextColor(unpack(selected and COLORS.accent or ((page.coreHeading or page.discovery) and COLORS.muted or COLORS.text)))
-        if selected then button:SetBackdropColor(unpack(COLORS.selected))
-        else button:SetBackdropColor(0, 0, 0, 0) end
+        button.navSelected=selected
+        button.navMuted=page.coreHeading or page.discovery
+        Theme:BindSurface(button, PaintNavigationButton)
         button:Show()
     end
     for index = #pages + 1, #frame.navButtons do frame.navButtons[index]:Hide() end

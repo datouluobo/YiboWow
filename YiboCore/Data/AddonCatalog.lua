@@ -151,6 +151,11 @@ Core.AddonCatalog = Core.Locale:Bind(function()
         description = Core:Text("CORE.TASK_HUB_SOURCE_TARGETS"),
         projectURL = "https://www.curseforge.com/wow/addons/yibotaskhub-action-hub",
     }
+    addons[#addons + 1] = {
+        name = "YiboUI", supportedTargets = { Mists = true, Forever = true },
+        title = Core:Text("CORE.FOCUS_UI"), relation = "core-child",
+        description = Core:Text("CORE.FOCUS_UI_DETAILS"),
+    }
     local target = Core._private and Core._private.target
     local policies = target and target.addons
     if type(policies) ~= "table" then return {} end

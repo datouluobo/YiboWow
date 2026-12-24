@@ -5,6 +5,7 @@ if target.addons then return end
 
 -- Display and cleanup policy only; it does not register or initialize business plugins.
 target.addons = {
+    YiboUI = {},
     YiboAltoBoss = {
         cleanupKey = "CORE.BOSS_TRACKER_CHARACTER_RECORDS",
         operation = { "CORE.YIBOALTOBOSS_BOSSES_LOCKOUTS", "CORE.CLICK_A_CHARACTER_TARGET_STATUS_CELL_TO" },

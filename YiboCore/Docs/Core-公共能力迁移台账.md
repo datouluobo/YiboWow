@@ -343,6 +343,7 @@ YiboMounts 1.0.0 已按 API13 接入 `localization:1` 和 API v6 独立设置注
 | CAP-021 | 统一角色排序解析 | 工作树已实现；API 15 / `character-order:1`，Core 1.21.0／0.11.0／0.10.0，schema 12，`CharacterOrderSpec` 2154 项通过，未发布 | Core 已接入；YiboMail 1.5.3／0.4.14 已接入（收件人＝系统排序）；YiboVault 兼容接口、结果一致 | 业务插件新增角色排序读取时触及即接入 `Apply`；实机待验 |
 | CAP-023 | 悬浮显示（`display.readings`／`display.feeds` 消费、悬浮框、PinRef） | 工作树已实现；API 16 / `floating-display:1`，Core 1.27.0／0.17.0／0.14.0，schema 13，未发布；统一菜单的「固定到屏幕」操作已接入；2026-12-18 MoP 实测后：0 行动态框照常显示、二期编辑功能提前交付、范围标记、快捷编辑入口、按来源分页签添加 | Core 已接入；YiboCurrency、YiboMail、YiboReputation 部分接入（代码完成，离线通过） | 其余来源按设计方案第 10 节台账接入；实机待验 |
 | CAP-024 | NPC 位置服务（自采＋静态组接口） | 工作树已实现；API 16 / `npc-locations:1`、Core 服务 `npc.locations` v1，Core 1.27.0／0.17.0／0.14.0，schema 13，`NPCLocationsSpec` 216 项三端离线通过，未发布 | Core 自采已接入；无业务消费方 | 行动中心、Crafting、Reputation、NPCInteract 在各自阶段接入；「清除自采 NPC 位置」按钮待账号级数据页；实机待验 |
+| CAP-025 | 公共窗口主题 | API16 / [ui-theme:1](API-v16-公共窗口主题.md)，Core 三目标工作树已实现，未发布 | YiboUI 已接入两端 | 实机与历史自绘控件按触及范围验证 |
 
 ### 当前插件最低版本与依赖基线
 
@@ -1353,3 +1354,11 @@ Core 在 API14 下提供 `account-compact-layout:2`，包含试点的 v1 测宽�
 2026-12-17 YiboMounts 接入补记：使用已有 `addon-availability:1` 检查目标支持，Core Forever 0.16.7 补录目标元数据；真实 Core 注册离线回放通过，无限服实机待复测。详见 [排查记录](../../YiboMounts/Docs/双端提示统一方案.md#2026-12-17-无限服悬停缺失排查)。
 
 2026-12-18 目录补正：`Data/AddonCatalog.lua` 的 YiboMounts `supportedTargets` 补上 `Forever = true`，与 Forever 目标元数据和 `YiboMounts_Forever.toc` 一致；此前 Forever 帮助页有坐骑卡片、关于页却不列出该插件。`_NonRelease/CoreEnglishLayout` 两个过期 spec 同步更新：导航顺序改为按目录推导侧边栏发现条目（91cd6f1 之后的行为），帮助页卡片数改按目标元数据中带 `operation` 的条目计算。全部 Core spec 通过。
+
+## CAP-025 公共窗口主题
+
+2026-12-23。Core Mists 1.28.0、Forever 0.18.0、Retail 0.15.0。主题注册、偏好与有效值、注销恢复、设置下拉、账号和设置外框、导航及图标栏已接入。PaletteSpec 三端回放通过。其它业务插件未要求注册主题，触及直接绘制公共背景时再评估，不视作已全部动态刷新。
+
+|消费方|状态|范围与后续|最近审查|
+|---|---|---|---|
+|YiboUI|部分接入，实机待验|0.9.0 Mists／Forever，光环、单位和提示区、任务追踪、小队和团队容器等原生定位复用 Core.Client 战斗状态、统一设置与主题，四套预设和整屏引导、布局编辑器复用设置工作台和主题控件，原生面板装饰复用 UI_THEME_CHANGED、Colors 与 Core.Events，职业 HUD 沿用原生条与工作台，不增 Core 能力。档案绑定复用 characters:1 的 GetCurrentID、Get、DisplayName，注册 air、jade、pandaria、heritage，预设跟随、暂停及恢复。复用 CAP-004 设置工作台、CAP-009 本地化、设置入口和可用性门控。独立 HUD 使用原生条，未新增账号页、业务数据源或跨插件调用。源码与临时玩家包 Spec 回放通过。|2026-12-23|

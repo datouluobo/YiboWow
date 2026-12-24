@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YiboUI · 双弧与治疗预估</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c1519;color:#e6eeec;font:14px/1.6 system-ui,sans-serif}
+main{max-width:1650px;margin:auto;padding:3vw;display:grid;grid-template-columns:1fr 285px;gap:28px}
+header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+small,a,output{color:#89dec7}h1{font-size:23px;margin:0}h2{font-size:15px;margin:0 0 14px}
+section{min-width:0}svg{display:block;background:linear-gradient(#08141722,#08141744),url(court.png) center/cover;border-radius:10px}
+p{color:#a1b4b9;font-size:13px}aside{padding:20px;background:#152328;border-radius:10px}
+button,select{font:inherit;color:inherit;background:#23383d;border:1px solid #395151;padding:5px 10px;border-radius:6px;cursor:pointer}
+button:hover,button[aria-pressed=true]{border-color:#82e5c8;color:#93ebce}
+label{display:block;margin:13px 0}input{width:100%;accent-color:#66c7b1;display:block;margin:6px 0}
+output{float:right;font-variant-numeric:tabular-nums}hr{border:0;border-top:1px solid #35484c;margin:20px 0}
+@media(max-width:930px){main{grid-template-columns:1fr;gap:12px}aside{display:grid;grid-template-columns:1fr 1fr;gap:10px}hr{display:none}label{margin:4px}}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin:15px 0}.legend span:before{content:"";display:inline-block;width:12px;height:6px;border-radius:4px;background:currentColor;margin-right:6px;vertical-align:middle}
+@media(min-width:931px){main{padding:1.25vw;gap:12px}section>p{margin:6px 0}.legend{margin:9px 0}aside{padding:15px}label{margin:8px 0}}
+</style>
+<main><header><div><small>YiboUI　/　A 组　·　0.3.0 试排</small><h1>生命、预疗与资源双弧</h1></div><a href="bars.html">比较填充方式 ↗</a></header>
+<section><svg stroke-width="24" viewBox="-640 -360 1280 720" aria-label="左侧生命与右侧资源，按高度向上填充">
+<defs><path id="curve" d="M 109.78239345681573 0 A390 390 0 0 0 109.78239345681573 512" fill="none" />
+<clipPath id="box"><rect width="128" height="512"/></clipPath>
+<clipPath id="hp"><rect id="h" width="128" height="512"/></clipPath>
+<clipPath id="mp"><rect id="m" width="128" height="512"/></clipPath><clipPath id="selfClip"><rect id="own" width="128"/></clipPath>
+<clipPath id="allyClip"><rect id="ally" width="128"/></clipPath>
+<clipPath id="shieldClip"><rect id="absorb" width="128" height="512"/></clipPath></defs>
+<g id="S" stroke-width="8" clip-path="url(#box)"><use href="#curve" stroke="#10191fee"/><use href="#curve" stroke="#40bfff" clip-path="url(#shieldClip)"/></g>
+<g id="L" clip-path="url(#box)"><use href="#curve" stroke="#10191fee"/><use href="#curve" stroke="#1ade9e" clip-path="url(#hp)"/>
+<use href="#curve" stroke="#c2ff7a" opacity=".86" clip-path="url(#selfClip)"/>
+<use href="#curve" stroke="#40deff" opacity=".86" clip-path="url(#allyClip)"/></g>
+<g id="R" clip-path="url(#box)"><use href="#curve" stroke="#10191fee"/><use href="#curve" stroke="#ffb32e" clip-path="url(#mp)"/></g>
+</svg>
+<div class="legend"><span style="color:#1ade9e">生命</span><span style="color:#c2ff7a">自己治疗</span><span style="color:#40deff">队友治疗</span><span style="color:#40bfff">外侧护盾</span><span style="color:#ffb32e">主资源</span></div>
+<p>背景为构图示意，画布宽 1280 UI 单位。切换调整对象可单独移动一侧，再选成组可保留两侧差值。</p>
+<button id="original">探针原位</button> <button id="compact">紧凑下移</button> <button id="wide">留出角色区</button>
+</section><aside><div><h2>模拟填充</h2>
+<label>生命<output></output><input id="life" type="range" value="50"></label>
+<label>资源<output></output><input id="power" type="range" value="25"></label>
+<label>自己治疗<output></output><input id="mine" type="range" value="20"></label>
+<label>队友治疗<output></output><input id="others" type="range" value="15"></label>
+<label>护盾<output></output><input id="shield" type="range" value="0"></label>
+<p id="result"></p>
+<button id="split">分段</button> <button id="cap">过量</button> <button id="low">取消</button><br> <button id="full">满值</button> <button id="empty">清空</button></div><hr>
+<div><h2>位置与尺寸</h2><select id="target" aria-label="调整对象"><option value="LR">成组调整</option><option value="L">只调生命</option><option value="R">只调资源</option></select>
+<label>距中心水平距离<output></output><input id="gap" type="range" min="65" max="290" step=".1"></label>
+<label>向下偏移<output></output><input id="offset" type="range" min="-100" max="150"></label>
+<label>弧条高度<output></output><input id="height" type="range" min="120" max="320"></label>
+<p id="readout"></p></div></aside></main>
+<script>
+const $=id=>document.getElementById(id), keys=['gap','offset','height']
+let pos
+function draw(){
+ for(const [id,side,input,sign] of [['h','L','life',1],['m','R','power',-1]]){
+  const {gap,offset,height}=pos[side],k=height/512
+  $(side).setAttribute('transform','translate('+(-sign*(gap+64*k))+' '+(offset-height/2)+') scale('+sign*k+' '+k+')')
+  $(id).setAttribute('y',512*(1-$(input).value/100))
+  $(input).previousElementSibling.value=$(input).value+'%'
+ }
+ const k=pos.L.height/512
+ $('S').setAttribute('transform','translate('+(-pos.L.gap-64*k-11*k*512/240)+' '+(pos.L.offset-pos.L.height/2)+') scale('+k+')')
+ let end=+$('life').value
+ for(const [id,input] of [['own','mine'],['ally','others']]){
+  const amount=+$(input).value
+  const next=Math.min(100,end+amount)
+  $(id).setAttribute('y',512*(1-next/100))
+  $(id).setAttribute('height',512*(next-end)/100)
+  end=next
+ }
+ $('absorb').setAttribute('y',512*(1-$('shield').value/100))
+ for(const key of ['mine','others','shield'])$(key).previousElementSibling.value=$(key).value+'%'
+ $('result').textContent='预计生命 '+end+'%　溢出 '+(+$('life').value + +$('mine').value + +$('others').value-end)+'%'
+ $('readout').textContent=['L','R'].map(s=>(s==='L'?'左':'右')+'　'+keys.map(key=>+pos[s][key].toFixed(1)).join(' / ')).join('　')
+}
+function sync(){
+ const sides=[...$('target').value]
+ for(const key of keys){
+  const a=$(key),values=sides.map(s=>pos[s][key])
+  a.value=values[0]
+  a.previousElementSibling.value=[...new Set(values.map(v=>+v.toFixed(1)))].join(' / ')
+ }
+ draw()
+}
+function layout(gap,offset,height){pos={L:{gap,offset,height},R:{gap,offset,height}};$('target').value='LR';sync()}
+for(const key of keys)$(key).oninput=()=>{
+ const a=$(key),sides=[...$('target').value],v=sides.map(s=>pos[s][key])
+ const delta=Math.max(+a.min-Math.min(...v),Math.min(+a.max-Math.max(...v),+a.value-v[0]))
+ for(const s of sides)pos[s][key]+=delta
+ sync()
+}
+$('target').onchange=sync
+const fields=['life','power','mine','others','shield']
+for(const key of fields)$(key).oninput=draw
+for(const [id,...values] of [['split',50,25,20,15,0],['cap',60,75,15,35,10],['low',19,100,0,0,25],['full',100,100,0,0,0],['empty',0,0,0,0,0]]){
+ $(id).onclick=()=>{fields.forEach((key,i)=>$(key).value=values[i]);draw()}
+}
+$('original').onclick=()=>layout(124.2,0,240)
+$('compact').onclick=()=>layout(101,48,184)
+$('wide').onclick=()=>layout(166,12,224)
+$('original').click()
+</script></html>

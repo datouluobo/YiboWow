@@ -1,0 +1,66 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yibo UI · 首次使用演示</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c141b;color:#eaf0f0;font:15px/1.65 system-ui,sans-serif}
+main{width:94%;max-width:1660px;margin:4vh auto}header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #34444d;padding-bottom:16px}strong,a{color:#86e6c5}a{text-decoration:none}
+article{display:grid;grid-template-columns:minmax(265px,26%) 1fr;gap:3vw;margin:30px 0}h1{font-size:25px;margin:0 0 18px}
+button{font:inherit;color:inherit;border:1px solid #40515d;border-radius:8px;background:#18242e;padding:9px 18px;cursor:pointer}
+button:hover,button[aria-pressed=true]{border-color:#86e6c5;background:#193934}button:focus-visible{outline:3px solid #ffc869}
+section button{display:block;width:100%;text-align:left;margin:10px 0;padding:13px 17px}small,p{display:block;font-size:14px;color:#adc0ca}
+iframe{width:100%;aspect-ratio:16/9;border:none;display:block;border-radius:9px;margin:10px 0;background:#18242e}
+#next{background:#86e6c5;color:#08201b;font-weight:bold}footer{border-top:1px solid #34444d;padding-top:18px}
+footer p{flex:1;min-width:220px}#step{font-variant-numeric:tabular-nums}#sum{border-left:2px solid #86e6c5;padding-left:12px}
+@media(max-width:850px){article{display:flex;flex-direction:column;margin:15px 0}aside{order:-1}section button{margin:6px 0;padding:8px}main{margin:12px auto}footer p{flex-basis:100%}}
+</style>
+<main><header><strong>YIBO　/　首次使用</strong><span id="step"></span><a href="index.html">四套预设对照 ↗</a></header>
+<article><section><h1 tabindex="-1" id="title"></h1><div id="list"></div></section>
+<aside><div class="line"><span id="label"></span><button id="before">对照原布局</button></div>
+<iframe title="预设效果示意" tabindex="-1"></iframe><p id="sum" aria-live="polite"></p>
+<small>离线演示 · 用经典布局模拟现有界面，组件和数值均为示例。不会读取或修改游戏设置。</small></aside></article>
+<footer><p>所有选择都可以随时在「Yibo 设置 › Yibo UI」修改，也可以重新运行引导。</p>
+<button id="back">上一步</button><button id="skip">保持现状</button><button id="next">下一步</button></footer></main>
+<script>
+const $=id=>document.getElementById(id)
+const modes=[['完整体验','按预设调整布局、主题与场景。'],['混合使用','保留指定区域，其余跟随预设。'],['仅美化界面','只换主题，保留现有位置与操作。'],['保持当前界面','不启用 Yibo UI，继续使用现有界面。']]
+const layouts=['均衡','专注','沉浸','经典'], themes=['墨','无界','丹青','典藏']
+const desc=['横向生命条，常用信息靠近底部。','双弧环绕角色，职业资源居中。','导航靠边，减少中央遮挡。','头像和单位框保持传统分区。']
+let mode=0,preset=1,page=0,original=false,keepMap=true,keepLife=false
+function preview(){
+ const old=original||mode===3,style=old?3:preset,layout=old||mode===2?3:preset
+ const map=!old&&mode===1&&keepMap,life=!old&&mode===1&&keepLife
+ const url='index.html?embed=1&health=1&layout='+layout+'&theme='+style+(map?'&keepMap=1':'')+(life||mode===2?'&form=1&shape=1':'')
+ const frame=document.querySelector('iframe')
+ if(frame.getAttribute('src')!==url)frame.src=url
+ $('label').textContent=old?'当前界面示意':layouts[layout]+'布局 · '+themes[style]+'主题'
+ $('sum').textContent=old?'保持原有位置、主题与操作。':mode===1?'保留项目　'+([map?'右侧地图与配套侧栏':'',life?'水平生命与圆点资源':''].filter(Boolean).join('、')||'无')+'。其他区域按预设调整。':modes[mode][1]
+ $('before').textContent=original?'查看新效果':'对照原布局'
+ $('before').hidden=mode===3
+}
+function render(){
+ const pages=mode===1?[0,1,2,3]:mode===3?[0]:[0,1,3]
+ $('step').textContent=page===4?'演示结束':(pages.indexOf(page)+1)+' / '+pages.length
+ $('title').textContent=['选择使用方式',mode===2?'选择主题':'选择预设','保留哪些项目？','确认界面',mode===3?'已保留原界面':'已模拟应用'][page]
+ $('back').hidden=page===0||page===4
+ $('skip').hidden=page===4||mode===3
+ $('next').textContent=page===4?'重新演示':mode===3?'保持并结束':page===3?'模拟应用':'下一步'
+ $('list').replaceChildren()
+ const options=page===0?modes:page===1?themes.map((t,i)=>[mode===2?t:layouts[i]+' · '+t,mode===2?['深灰与青玉','透明冷色','水墨与朱砂','铜金边框'][i]:desc[i]]):page===2?[['地图与配套侧栏','固定地图在右上，队伍与任务区同步避让。'],['生命与资源造型','保留水平生命和圆点资源，位置跟随预设。']]:[]
+ options.forEach(([name,detail],i)=>{
+  const b=document.createElement('button')
+  const selected=page===0?mode===i:page===1?preset===i:i===0?keepMap:keepLife
+  b.setAttribute('aria-pressed',selected)
+  b.innerHTML=(selected?'✓　':'')+name+'<small>'+detail+'</small>'
+  b.onclick=()=>{if(!page)mode=i;else if(page===1)preset=i;else if(i===0)keepMap=!keepMap;else keepLife=!keepLife;original=false;render();$('list').children[i].focus()}
+  $('list').append(b)
+ })
+ if(page>=3)$('list').textContent=modes[mode][0]+(mode===3?'': ' · '+themes[preset])+'。'+(page===3?'可返回修改，或保持当前界面。':'本次选择仅在此演示中生效。')
+ preview()
+}
+function go(p){original=false;page=p;render();$('title').focus()}
+$('next').onclick=()=>{if(page===4){mode=0;preset=1;keepMap=true;keepLife=false;go(0)}else go(mode===3||page===3?4:page===1&&mode!==1?3:page+1)}
+$('back').onclick=()=>go(page===3&&mode!==1?1:page-1)
+$('skip').onclick=()=>{mode=3;go(4)}
+$('before').onclick=()=>{original=!original;preview()}
+render()
+</script></html>

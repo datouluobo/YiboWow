@@ -46,6 +46,7 @@ end
 
 local function RestoreGeneralDefaults()
     local settings = Settings()
+    Theme:SelectPalette("follow")
     settings.entry.previewPageID = "overview"
     settings.entry.showPreviewWhileMainWindowOpen = false
     local friends = Core._private and Core._private.friendPresenceUI
@@ -80,6 +81,12 @@ Kit.pages.general = {
                 section:Note(Core:Text("LANGUAGE.ACTIVE", Core:Text(Core.Locale:GetLanguage() == "zh" and "LANGUAGE.CHINESE" or "LANGUAGE.ENGLISH")))
             end
             section:Note(Core:Text("LANGUAGE.DESCRIPTION"))
+            local palettes = Theme:PaletteOptions()
+            if palettes then
+                section:Heading(Core:Text("THEME.WINDOWS"), "windowTheme")
+                section:Dropdown(Core:Text("THEME.PALETTE"), Theme:GetSelection(), palettes,
+                    function(id) Theme:SelectPalette(id) end, { key = "windowTheme.choice" })
+            end
         end
         local function Hover(section)
             section:LabelWidth({ hoverLabel }, 140)

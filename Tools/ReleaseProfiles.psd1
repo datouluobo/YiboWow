@@ -125,6 +125,34 @@
                 }
             }
         }
+        YiboUI = @{
+            VersionFile = 'Common/Main.lua'
+            VersionPattern = '^Addon\.VERSION\s*=\s*"([^"]+)"'
+            RequiredCorePattern = '^Addon\.REQUIRED_CORE_API\s*=\s*(\d+)'
+            VersionIncludesAPI = $false
+            ResourceDirectories = @('Media')
+            ExtraFiles = @()
+            Targets = @{
+                Mists = @{
+                    SourceToc = 'YiboUI_Mists.toc'
+                    LoadToc = 'YiboUI.toc'
+                    Interfaces = @(50504)
+                    CurseForgeFlavor = 'mists'
+                    CurseForgeVersionNames = @('5.5.4')
+                    LuaVersion = '5.1'
+                    ValidationState = 'offline-only'
+                }
+                Forever = @{
+                    SourceToc = 'YiboUI_Forever.toc'
+                    LoadToc = 'YiboUI.toc'
+                    Interfaces = @(16001)
+                    CurseForgeFlavor = 'forever'
+                    CurseForgeVersionNames = @('1.60.1')
+                    LuaVersion = '5.1'
+                    ValidationState = 'offline-only'
+                }
+            }
+        }
         YiboAutoOpen = @{
             VersionFile = 'Bootstrap.lua'
             VersionPattern = '^Addon\.NAME, Addon\.VERSION\s*=\s*"YiboAutoOpen",\s*"([^"]+)"'

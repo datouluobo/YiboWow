@@ -5,6 +5,7 @@ if target.addons then return end
 
 -- Display and cleanup policy only; it does not register or initialize business plugins.
 target.addons = {
+    YiboUI = {},
     YiboAltoBoss = {
         titleKey = "CORE.ABOUT_FOREVER_ALTOBOSS",
         descriptionKey = "CORE.HELP_FOREVER_ALTOBOSS",

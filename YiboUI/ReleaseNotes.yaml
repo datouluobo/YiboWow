@@ -1,0 +1,74 @@
+format: 1
+addon: YiboUI
+releases:
+  - date: 2026-12-23
+    versions:
+      Mists: 0.9.0
+      Forever: 0.9.0
+    added:
+      - zh: 四套预设可调整增益、减益、目标、焦点、首领与战斗提示的位置。
+        en: Place buffs, debuffs, target, focus, bosses and combat messages in all four presets.
+      - zh: 可为当前敌对目标的原生姓名板添加主题标记。
+        en: Highlight the current hostile target on native nameplates.
+  - date: 2026-12-23
+    versions:
+      Mists: 0.8.0
+      Forever: 0.8.0
+    added:
+      - zh: 四套预设可分别调整任务追踪、小队和团队框架的位置，战斗中延后切换。
+        en: Position objectives, party and raid frames per preset. Changes wait until combat ends.
+  - date: 2026-12-23
+    versions:
+      Mists: 0.7.0
+      Forever: 0.7.0
+    added:
+      - zh: 四套预设可调整聊天、小地图和主动作条位置，并为统计窗口添加主题边框。
+        en: Presets can position chat, minimap and the main action bar, and accent a supported meter.
+  - date: 2026-12-23
+    versions:
+      Mists: 0.6.0
+      Forever: 0.6.0
+    added:
+      - zh: 新增均衡、沉浸、经典三套界面，可在首次引导中整屏预览，分别保留各套布局的调整。
+        en: Preview Balanced, Immersive and Classic in full screen and keep edits per layout.
+  - date: 2026-12-23
+    versions:
+      Mists: 0.5.0
+      Forever: 0.5.0
+    added:
+      - zh: 可分别淡化主聊天窗和小地图，输入、密语或鼠标移入时唤醒。
+        en: Dim main chat and minimap separately, with wake on typing, whispers or hover.
+      - zh: 可在布局编辑器拖动预览组件，确认后应用到当前档案。
+        en: Drag items in the layout preview and apply changes to the current profile.
+  - date: 2026-12-23
+    versions:
+      Mists: 0.4.0
+      Forever: 0.4.0
+    added:
+      - zh: 资源条可在休息区自动隐藏，移入、施法或进战时重新显示。
+        en: Hide resources while resting and reveal them on hover, casting or combat.
+      - zh: 可让部分游戏窗口的边框和标题装饰跟随 Yibo 配色。
+        en: Match borders and title accents on selected game windows to your Yibo palette.
+  - date: 2026-12-23
+    versions:
+      Mists: 0.3.0
+      Forever: 0.3.0
+    added:
+      - zh: 专注预设新增居中职业资源，可与双弧一起移动，也能独立调整位置。
+        en: Focus adds a class resource row. Move it with the arcs or position it separately.
+  - date: 2026-12-23
+    versions:
+      Mists: 0.2.0
+      Forever: 0.2.0
+    added:
+      - zh: 可复制界面档案，按角色、职业、职责、天赋或环境自动切换，战斗中延后切换。
+        en: Copy layouts and switch by character, class, role, talents or zone outside combat.
+  - date: 2026-12-23
+    versions:
+      Mists: 0.1.0
+      Forever: 0.1.0
+    added:
+      - zh: 在 Yibo 设置中试用专注双弧，可单独选择生命或资源，也可只切换窗口配色。
+        en: Choose health and power arcs separately or apply only the Air palette in Yibo settings.
+      - zh: 可单独开启顶部目标生命和玩家施法提示，保留原有单位框与操作。
+        en: Add optional target health and player cast displays without moving existing frames.

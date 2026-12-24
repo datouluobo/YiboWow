@@ -12,6 +12,7 @@
 | [`YiboAutoOpen`](../YiboAutoOpen/README.md) | AutoOpen | 自动开包 | Mists、Forever | Mists 可选，Forever 必需 | `/yao` |
 | [`YiboBeastPaths`](../YiboBeastPaths/README.md) | BeastPaths | 隐兽寻踪旧版；猎宠图志 2.0.1 候选附同名存档交接目录 | Mists、Retail | 旧版可选 | 过渡别名 `/ybp` |
 | [`YiboBuilds`](../YiboBuilds/README.md) | Builds | 角色构筑，查看装备与天赋快照 | Mists、Forever | 必需 | `/ybb` |
+| [专注界面（`YiboUI`）](../YiboUI/README.md) | UI | 无界窗口配色、生命与资源双弧（开发版） | Mists、Forever | 必需 | 设置工作台 |
 | [多角色总管（`YiboCore`）](../YiboCore/README.md) | Core | 角色目录、账号视图、统一设置、入口与公共能力 | Mists、Forever、Retail | 核心框架 | `/yco` |
 | [`YiboCrafting`](../YiboCrafting/README.md) | Crafting | 专业制造，查阅角色专业和配方 | Mists、Forever | 必需 | `/ycr`（Forever） |
 | [`YiboCurrency`](../YiboCurrency/README.md) | Currency | 货币管家，查看账号货币或金币快照 | Mists、Forever | 必需 | `/ycu` |
@@ -70,6 +71,7 @@
 | `YiboMailForeverProbe` | `/ymf` |
 | `YiboMountsProbe` | `/ymp` |
 | `YiboPerformanceProbe` | `/ypf` |
+| `YiboUIProbe` | `/yuip` |
 | `YiboProgressForeverProbe` | `/ypg` |
 | `YiboQuestMigrationProbe` | `/ygm` |
 | `YiboTodoProbe` | `/ytp` |

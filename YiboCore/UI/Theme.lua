@@ -64,6 +64,113 @@ do
     }
 end
 
+-- ui-theme:1. Preserve color table identities cached by existing controls.
+do
+    local base, providers = {}, {}
+    local bound = setmetatable({}, { __mode = "k" })
+    local active, following = "ink", "ink"
+    for _, key in ipairs({"bg","chrome","nav","panel","toolbar","line","lineSoft","selected","row","alternate","accent"}) do
+        base[key] = {unpack(Theme.Colors[key])}
+    end
+
+    function Theme:BindSurface(region, paint)
+        bound[region] = paint
+        paint(region, self.Colors)
+    end
+
+    local function preference()
+        return Core.Database:GetDB().settings.windowTheme or "follow"
+    end
+
+    local function apply()
+        local id = preference()
+        if id == "follow" then id = following end
+        local provider = providers[id]
+        if not provider then id = "ink" end
+        if id == active then return end
+        active = id
+        for key, original in pairs(base) do
+            local source = provider and provider.colors[key] or original
+            local color = Theme.Colors[key]
+            for i=1,#original do color[i] = source[i] end
+        end
+        for i=1,5 do
+            local ramp = Theme.Colors.chart["ramp"..i]
+            for j=1,3 do ramp[j] = Theme.Colors.accent[j] end
+        end
+        for j=1,3 do Theme.Colors.chart.up[j] = Theme.Colors.accent[j] end
+        for region, paint in pairs(bound) do paint(region, Theme.Colors) end
+        Core.Events:FireIsolated("UI_THEME_CHANGED", id)
+    end
+
+    function Theme:GetSelection()
+        return preference(), active
+    end
+
+    function Theme:PaletteOptions()
+        local options = {}
+        for id, provider in pairs(providers) do
+            options[#options+1] = {value=id, label=provider.label}
+        end
+        table.sort(options, function(a,b) return a.value < b.value end)
+        local selected = preference()
+        if #options == 0 and selected == "follow" then return end
+        if selected ~= "follow" and selected ~= "ink" and not providers[selected] then
+            options[#options+1] = {value=selected,label=Core:Text("THEME.MISSING")}
+        end
+        table.insert(options,1,{value="ink",label=Core:Text("THEME.INK")})
+        table.insert(options,1,{value="follow",label=Core:Text("THEME.FOLLOW")})
+        return options
+    end
+
+    function Theme:RegisterPalette(owner, id, version, colors, label)
+        if version ~= 1 or (label ~= nil and type(label) ~= "string") or type(owner) ~= "string" or owner == "" or type(id) ~= "string"
+            or not id:match("^[a-z][a-z0-9%-]*$") or id == "ink" or id == "follow"
+            or type(colors) ~= "table" or not next(colors) then return false end
+        if providers[id] then return providers[id].owner == owner end
+        local copy = {}
+        for key, value in pairs(colors) do
+            if not base[key] or type(value) ~= "table" or #value ~= #base[key] then return false end
+            copy[key] = {}
+            for i=1,#base[key] do
+                local n = value[i]
+                if type(n) ~= "number" or not (n >= 0 and n <= 1) then return false end
+                copy[key][i] = n
+            end
+        end
+        providers[id] = {owner=owner, colors=copy, label=label or id}
+        apply()
+        return true
+    end
+
+    function Theme:UnregisterPalette(owner, id)
+        if not providers[id] or providers[id].owner ~= owner then return false end
+        providers[id] = nil
+        apply()
+        return true
+    end
+
+    function Theme:SelectPalette(id)
+        if id ~= "follow" and id ~= "ink" and not providers[id] then return false end
+        Core.Database:GetDB().settings.windowTheme = id
+        apply()
+        return true
+    end
+
+    function Theme:FollowPalette(owner, id)
+        if id then
+            if not providers[id] or providers[id].owner ~= owner then return false end
+        elseif not providers[following] or providers[following].owner ~= owner then
+            return false
+        end
+        following = id or "ink"
+        apply()
+        return true
+    end
+
+    Core.Capabilities:Register("ui-theme", 1)
+end
+
 Theme.StatusText = Core.Locale:Bind(function() return {
     empty = "—",
     unknown = Core:Text("CORE.UNKNOWN"),

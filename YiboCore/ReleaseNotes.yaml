@@ -8,6 +8,8 @@ releases:
       Forever: 0.18.0
       Retail: 0.15.0
     added:
+      - zh: 支持由扩展提供窗口配色，扩展不可用时恢复默认配色。
+        en: Yibo windows revert to default colors if an extension palette is unavailable.
       - zh: 插件更新后首次登录会弹出更新说明，也可在「帮助与信息」中回看。
         en: After an update, the first login shows what changed; reread it any time under Help & Info.
       - zh: 展开的悬浮框悬停即显示「编辑摆放」和「收缩」按钮。

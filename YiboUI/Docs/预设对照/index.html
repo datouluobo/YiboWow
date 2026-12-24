@@ -1,0 +1,111 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>Yibo UI · 预设对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0e1319;color:#e8eced;font:14px "Microsoft YaHei",sans-serif}header,footer{display:flex;gap:16px;align-items:center;padding:14px 2vw;flex-wrap:wrap}header b{font-size:18px;color:#90ead0;letter-spacing:2px}button,select{font:inherit;background:#202b35;color:inherit;border:1px solid #45535d;padding:6px 10px;border-radius:5px;cursor:pointer}button:hover,button.on{background:#99e6c8;color:#122b28}footer{color:#aebcc4}main{position:relative;overflow:hidden;aspect-ratio:16/9;width:100%;background:#293430}#hud{width:1920px;height:1080px;transform-origin:0 0;position:absolute;background:linear-gradient(#08142348,transparent 27%,transparent 70%,#090c16a8),url(court.png) center/cover;font:20px "Microsoft YaHei";text-shadow:0 1px 4px #000,0 1px 2px #000;font-variant-numeric:tabular-nums;--a:#87ead0;--bg:#101f26ed;--edge:#6ccbb9;--rnd:3px;--hp:#2db797}
+#hud.t1{--a:#c1f9ff;--bg:#081822a6;--edge:#d8fbff66;--hp:#23cfc6;--rnd:12px}
+#hud.t2{--a:#ffe0a1;--bg:#1f2322e8;--edge:#b55736;--hp:#419887;--rnd:1px;font-family:KaiTi,serif}
+#hud.t3{--a:#ffdb87;--bg:#291d17ed;--edge:#b99454;--hp:#58a55b;--rnd:10px;font-family:SimSun,serif}
+#hud.low{--hp:#e34342}
+.panel{padding:13px 17px;background:var(--bg);border:1px solid var(--edge);border-radius:var(--rnd);box-shadow:0 4px 12px #0004}
+.t2 .panel{border-left:5px solid #bb4530;background:linear-gradient(100deg,#101f1cef,#283630db 90%,#14271eb0)}
+.t3 .panel{outline:2px solid #352619;border:3px ridge #c89f61;box-shadow:inset 0 0 12px #000,0 2px 6px #0009}
+.t1 .panel{border-width:0 0 1px;background:linear-gradient(90deg,#071526ad,#07152655);backdrop-filter:blur(3px)}
+.u{position:absolute}.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.accent,strong{color:var(--a)}.minor{font-size:17px;color:#d8dadd}.track{height:16px;background:#080e16b8;margin:6px 0;overflow:hidden;border-radius:var(--rnd);display:flex}.track i{height:100%}.buff{display:inline-block;padding:4px 9px;background:#122432c9;border:1px solid var(--edge);margin:3px;border-radius:var(--rnd)}
+.map{height:172px;position:relative;overflow:hidden;border-radius:var(--rnd);background:linear-gradient(35deg,transparent 42%,#82afbc 43% 48%,transparent 49%),repeating-radial-gradient(ellipse at 15% 22%,#8a904e 1px,#536139 22px,#767444 25px);box-shadow:inset 0 0 25px #101810}
+.t3 .map,.t2 .map{border-radius:50%}.map svg{width:100%;height:100%}
+.key{width:57px;height:57px;background:radial-gradient(circle at 30% 20%,var(--c),#101821 90%);border:2px solid var(--edge);border-radius:var(--rnd);position:relative;display:grid;place-items:center;font:34px Georgia;box-shadow:inset 0 0 8px #040c19}
+.key small{position:absolute;right:3px;top:0;font:bold 15px Arial}.keys{display:flex;gap:5px;justify-content:center;padding:7px}
+.pts{display:flex;gap:10px;justify-content:center;align-items:center;height:35px}.pt{display:block;width:23px;height:23px;border:2px solid var(--a);background:#111b24be;box-shadow:0 0 7px #000}.pt.on{background:radial-gradient(circle at 35% 25%,white,var(--a) 40%,#286650);box-shadow:0 0 9px var(--a)}
+.s0{border-radius:50%}.s1{transform:rotate(45deg);width:19px;height:19px}.s2{width:36px;height:14px}.portrait{font-size:32px;display:grid;place-items:center;width:57px;height:57px;border:3px double var(--edge);border-radius:50%;background:radial-gradient(#75875b,#0b201b)}
+table{border-collapse:collapse;width:100%;line-height:2.1}td,th{text-align:left;padding:0 10px;border-bottom:1px solid #aaa3}th{color:var(--a)}.money{color:#ffe09c}.cast{text-align:center;line-height:29px;font-size:17px;border:1px solid #ffce93;background:linear-gradient(90deg,#ad4f27 62%,#230f09ce 62%)}
+.wake{height:80px}.summon{opacity:0;transition:opacity .32s}.summon:hover,.summon:focus-within,.wake:hover+.summon{opacity:1}
+.t2 .pt.on{background:radial-gradient(circle at 30% 25%,#fff,#7bb698 43%,#215e49 67%,#efd19a)}
+.t1 .pt.on{background:#85eeff55;border:3px solid #b8f9ff}
+.t3 .key{border:3px ridge #e0ae66}
+</style>
+<header><b>YIBO / 界面试稿</b><span id="presets"></span><span id="options"></span></header>
+<main><div id="hud"></div></main>
+<footer><span id="note"></span><button id="reset">恢复自动形态</button><button id="full">整屏预览</button>模拟数据 · 场景只切换 HUD · 按键符号为占位</footer>
+<script>
+const $=k=>document.getElementById(k),hud=$('hud'),stage=hud.parentElement
+const guide=new URLSearchParams(location.search)
+if(guide.has('embed')){
+ document.querySelector('header').style.display=document.querySelector('footer').style.display='none'
+ document.body.style.overflow='hidden'
+}
+const labels=['均衡','专注','沉浸','经典'],themes=['墨','无界','丹青','典藏']
+const choices={theme:['主题',...themes],layout:['布局',...labels],form:['生命','预设','水平','弧形'],shape:['资源','自动','圆点','菱形','短段'],job:['职业','武僧','死亡骑士','德鲁伊'],health:['生命值','带盾 100%','受伤 68%','危险 19%'],scene:['场景','战斗','主城','骑乘','鼠标唤醒','商业','账号页','原生商人'],unit:['目标','常规','长名','与焦点相同','已清除']}
+$('options').innerHTML=Object.entries(choices).map(([id,[label,...v]])=>'<label> '+label+' <select id="'+id+'">'+v.map((x,i)=>'<option value="'+i+'">'+x+'</option>').join('')+'</select></label>').join('')
+$('presets').innerHTML=labels.map((v,i)=>'<button onclick="preset('+i+')">'+v+'</button>').join(' ')
+function preset(i){$('layout').value=$('theme').value=i;$('form').value=0;draw()}
+function resize(){hud.style.transform='scale('+stage.clientWidth/1920+')'}
+window.onresize=resize;document.onfullscreenchange=resize
+$('full').onclick=()=>stage.requestFullscreen();$('reset').onclick=()=>{$('shape').value=0;draw()}
+$('options').onchange=draw
+function draw(){
+ const [t,l,f,s,j,h,m,u]=Object.keys(choices).map(id=>+$ (id).value)
+ const hp=[100,68,19][h],arc=f===2||!f&&l===1,shape=s?s-1:[0,2,0,1][t], fight=m===0,ride=m===2||m===3,low=h===2
+ hud.className='t'+t+(low?' low':'')
+ let out=''
+ const add=(x,y,w,v,cls='panel')=>out+='<div class="u '+cls+'" style="left:'+x+'px;top:'+y+'px;width:'+w+'px">'+v+'</div>'
+ const row=(a,b)=>'<div class="row"><span>'+a+'</span><span>'+b+'</span></div>'
+ const track=(v,c,extra='')=>'<div class="track"><i style="width:'+v+'%;background:'+c+'"></i>'+extra+'</div>'
+ const life=track(hp,h===0?'linear-gradient(#c8f2ff 23%,var(--hp) 23%)':'var(--hp)',h===0?'':h===2?'<i style="width:15%;background:repeating-linear-gradient(45deg,#adddb6 0 4px,#516d5d 4px 7px)"></i>':'')
+ const info=h===0?'护盾 +18%':h===2?'预计治疗 +15%':'生命'
+ if(fight)add(1230,155,252,row('<strong>焦点</strong>',u===2?'石狮守卫':'守门长老')+track(u===2?82:53,'#ac6c52')+'<div class="cast">'+(u===2?'震地　1.8 秒':'焚风　0.7 秒')+'</div>')
+ const left=l===1||l===2, mapX=guide.has("keepMap")?1660:left?30:1660,energy=['能量','符文能量','法力'][j],mark=['武','符','月'][j]
+ add(mapX,28,230,'<div class="map"><svg viewBox="0 0 180 170"><path d="M-10 44 Q75 10 65 66 T120 110 L177 150 M70 88L164 23" fill="none" stroke="#d9b582" stroke-width="8"/><path fill="#fff" d="M90 69L79 95L90 89L101 95Z"/><circle cx="55" cy="52" r="7" fill="#ffdd76"/><text x="83" y="21" fill="white">北</text></svg></div>'+row('丹霞庭','21:35'))
+ if(!ride){
+ add(mapX===30?1520:30,32,368,row('<strong>队伍</strong>','5 / 5')+['青砚','晴川','疏影','苍柏','照夜'].map((v,i)=>'<div style="margin-top:7px;padding:3px 9px;background:linear-gradient(90deg,'+['#386d91','#297d70','#9b5946','#4d7746','#6c5999'][i]+' '+[hp,76,83,95,64][i]+'%,#09151d88 0)">'+row(v,['90','76','83','95','64'][i]+'%')+'</div>').join(''))
+ add(mapX===30?30:1530,290,360,'<strong>任务追踪</strong><p>镇守山门</p>'+row('　击败石狮守卫','0 / 1')+'<p>遗失的拓片</p>'+row('　搜集散落的石刻','3 / 5'))
+ add(30,844,438,'<strong>队伍　</strong>　综合　　战斗记录<p>晴川　下一次震地我来打断</p><p class="money">获得物品　[琥珀碎片] × 2</p><span class="accent">青砚　已就位。</span>')
+ add(652,1032,616,row('54.2, 31.6　　背包 23 / 120','耐久 86%　　12,580 金　　38 ms'),'minor')
+ }
+ if(fight){
+ if(u!==3)add(724,22,472,row('<b style="display:block;width:280px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden" title="'+(u===1?'丹霞庭深处的赤焰石狮守卫 · 长名测试':'石狮守卫')+'">'+(u===1?'丹霞庭深处的赤焰石狮守卫 · 长名测试':'石狮守卫')+'</b>','精英　82%')+track(82,'#cf6541')+'<div class="cast">震地　　1.8 秒</div>'+row('<span class="minor">目标　青砚</span>','<span class="minor">破甲 × 2</span>'))
+ add(1510,796,375,'<strong>伤害统计</strong>　<span class="minor">本次战斗</span>'+['照夜','疏影','苍柏'].map((x,i)=>'<div style="margin:12px 0">'+row(x,['32.5k','28.4k','21.7k'][i])+track(95-i*17,['#d1a95b','#657ac4','#459b80'][i])+'</div>').join(''))
+ add(775,843,370,'<div class="cast" style="background:linear-gradient(90deg,#277c77 43%,#112432d9 43%)">凝神　　0.9 秒</div>','')
+ add(1224,33,262,['护','迅','灵','势'].map(x=>'<span class="buff">'+x+'</span>').join(''),'')
+ }
+
+ const X=[449,449,66,35][l],Y=[683,683,604,318][l]
+ if(fight||low){
+ if(arc){
+ for(const side of [-1,1]){
+ if(!fight&&side===1)continue
+ const path='M '+(210+side*92)+' 15 Q '+(210+side*238)+' 158 '+(210+side*92)+' 301'
+ const value=side<0?hp:72
+ function stroke(color,v,width,offset=0){return '<path d="'+path+'" pathLength="100" stroke="'+color+'" stroke-width="'+width+'" stroke-dasharray="'+v+' 101" stroke-dashoffset="'+(-offset)+'" fill="none"/>'}
+ add(750,448,420,'<svg width="420" height="320" style="transform:scaleY(-1);filter:drop-shadow(0 2px 3px black)">'+stroke('#061318cc',100,21)+stroke(side<0?'var(--hp)':'#ffc863',value,13)+(side<0&&h===2?stroke('#a5eabb',15,8,19):'')+(side<0&&h===0?stroke('#b6eaff',100,3):'')+'</svg>','')
+ add(side<0?630:1135,590,155,'<div style="text-align:center;font-size:32px;font-weight:bold">'+value+'%<div style="font-size:18px">'+(side<0?info:energy)+'</div></div>','')
+ }
+ }else{
+ let portrait=l===3?'<span class="portrait">'+mark+'</span>':''
+ add(X,Y,326,'<div class="row">'+portrait+'<div style="flex:1">'+row('<b>青砚</b>',hp+'%')+life+row('<span class="minor">'+info+'</span>',low?'危险':'')+'</div></div>')
+ if(fight)add(l===3||l===2?X:1920-X-326,l===3||l===2?Y+121:Y,326,row(energy,'72%')+track(72,'#edb84d'))
+ }
+ if(fight){
+ let pts=Array.from({length:j===1?6:5},(_,i)=>'<i class="pt s'+shape+(i<3?' on':'')+'"></i>').join('')
+ if(j===1)pts=['血','血','冰','冰','邪','邪'].map((x,i)=>'<span class="buff" style="white-space:nowrap;padding:3px;font-size:16px;color:'+['#ffa495','#ffa495','#8ee4ff','#8ee4ff','#bbef88','#bbef88'][i]+'">'+x+(i%2?' 3':'')+'</span>').join('')
+ if(j===2)pts='☀　━━━━━━ ◆ ━━━→　☾'
+ add(820,771,280,'<div class="pts">'+pts+'</div>'+(j===0?'<div style="width:185px;margin:auto">'+track(29,'#e79046')+'</div>':''),'')
+ }}
+ if(m===2)add(569,922,782,'','wake')
+ if(!ride||m===3||m===2){
+ const keys='✧斩☯破风✦盾治雷跃阵回'
+ add(569,922,782,Array.from(keys,(x,i)=>'<div class="key" style="--c:'+['#568586','#be6039','#479969','#5288b6','#8660b3','#c08741'][i%6]+'">'+x+'<small>'+('123456QERFTG'[i])+'</small></div>').join(''),'keys panel'+(m===2?' summon':''))
+ }
+ if(m>=4){
+ let shop=m!==5
+ let data=shop?[['清心茶','20','12 银'],['松烟墨','5','1 金'],['晨露酒','10','35 银'],['玉石坠','1','6 金']]:[['青砚','武僧','12,580'],['疏影','法师','8,250'],['照夜','潜行者','6,023'],['晴川','牧师','3,407']]
+ add(570,18,780,'<div style="padding:6px 18px">'+row('<strong style="font-size:30px">'+(shop?'山门商人':'Yibo · 账号总览')+'</strong>','×')+'<p>'+(shop?'购买　　 回购　　 修理':'角色档案　　 货币　　 库存')+'</p><table><tr><th>'+(shop?'商品':'角色')+'</th><th>'+(shop?'数量':'职业')+'</th><th>'+(shop?'单价':'金币')+'</th></tr>'+data.map(rr=>'<tr>'+rr.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</table><p class="money">'+(shop?'持有 12,580 金　　耐久 86%':'当前账号　　4 个角色')+'</p></div>')
+ }
+ hud.innerHTML=out
+ $('note').textContent=labels[l]+' · '+themes[t]+'　'+(s?'手动':'主题默认')+'资源形态 '+(j?'（当前职业保留专属结构）':['圆点','菱形','短段'][shape])+'　'+(arc?'弧形':'水平')+'生命条'
+ document.querySelectorAll('#presets button').forEach((b,i)=>b.classList.toggle('on',i===l&&i===t))
+}
+for(const [id,v] of new URLSearchParams(location.search))if(id in choices)$(id).value=v
+if(!location.search)$('health').value=1
+
+if(location.search.includes('clean'))document.querySelectorAll('header,footer').forEach(x=>x.style.display='none')
+resize();draw()
+</script></html>

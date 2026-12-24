@@ -1,0 +1,26 @@
+## Interface: 16001
+## Title: |cff20e070[Yibo]|r YiboUI - Focus UI
+## Title-zhCN: |cff20e070[Yibo]|r YiboUI - 专注界面
+## Title-zhTW: |cff20e070[Yibo]|r YiboUI - 專注介面
+## Version: 0.9.0
+## Author: YiboSoft
+## X-Yibo-Target: Forever
+## RequiredDeps: YiboCore
+## SavedVariables: YiboUIForeverDB
+
+Forever\Target.lua
+Common\Locale.lua
+Common\ClassPower.lua
+Common\Indicators.lua
+Common\NativeScenes.lua
+Common\Scenes.lua
+Common\Presets.lua
+Common\Combat.lua
+Common\Edges.lua
+Common\Gallery.lua
+Common\Editor.lua
+Common\Native.lua
+Common\Focus.lua
+Common\Profiles.lua
+Common\Settings.lua
+Common\Main.lua

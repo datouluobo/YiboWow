@@ -97,6 +97,20 @@ function Bar:FinishIconDrag(targetID)
     for _,button in ipairs(self.buttons) do button:SetAlpha(1) end
     if sourceID and targetID then Core.Entry:ReorderBuiltinBarEntry(sourceID,targetID) end
 end
+local function PaintBar(frame, settings)
+    local backgrounds = {
+        theme=Theme.Colors.panel,black={0,0,0},charcoal={0.08,0.08,0.08},navy={0.025,0.06,0.14},forest={0.025,0.10,0.065},
+    }
+    local color=backgrounds[settings.background] or backgrounds.theme
+    frame:SetBackdropColor(color[1],color[2],color[3],settings.backgroundAlpha)
+    local line=Theme.Colors.lineSoft
+    frame:SetBackdropBorderColor(line[1],line[2],line[3],settings.showBorder and 1 or 0)
+end
+
+Core.Events:Register("UI_THEME_CHANGED", Bar, function(bar)
+    if bar.frame then PaintBar(bar.frame, Core.Entry:GetBuiltinBarSettings()) end
+end)
+
 function Bar:Refresh()
     local settings = Core.Entry:GetBuiltinBarSettings()
     local entries = Core.Entry:GetBuiltinBarEntries()
@@ -107,13 +121,7 @@ function Bar:Refresh()
     local frame = self:EnsureFrame()
     if settings.locked and self.dragging then frame:StopMovingOrSizing();self.dragging=nil end
     frame.handle:SetShown(not settings.locked)
-    local backgrounds = {
-        theme=Theme.Colors.panel,black={0,0,0},charcoal={0.08,0.08,0.08},navy={0.025,0.06,0.14},forest={0.025,0.10,0.065},
-    }
-    local color=backgrounds[settings.background] or backgrounds.theme
-    frame:SetBackdropColor(color[1],color[2],color[3],settings.backgroundAlpha)
-    local line=Theme.Colors.lineSoft
-    frame:SetBackdropBorderColor(line[1],line[2],line[3],settings.showBorder and 1 or 0)
+    PaintBar(frame, settings)
     local widths={}
     for index,entry in ipairs(entries) do
         widths[index]=settings.iconSize+(settings.showNames and Theme:MeasureText(Theme.Font.body,entry.text)+8 or 0)

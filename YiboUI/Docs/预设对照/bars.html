@@ -1,0 +1,40 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>Yibo UI · 战斗读数对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10191f;color:#f3f5ed;font:1vw 'Microsoft YaHei',sans-serif;letter-spacing:.03em}
+main{padding:2.25vw 3.1vw;height:56.25vw;background:radial-gradient(ellipse at 20% 25%,#1c353b,#0e181e 68%)}
+header,footer,.line{display:flex;justify-content:space-between;align-items:center}
+b,label{font-weight:500;color:#77e5cb}small{color:#a4bcc1;font-size:.94vw}h1{font-size:2.25vw;margin:.36vw 0 1.25vw;font-weight:500}
+select{background:#183037;color:white;border:1px solid #486268;font:inherit;padding:.45vw;margin-left:.6vw}
+section{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2vw}
+article{overflow:hidden;background:#12232a;border-radius:.6vw;border:1px solid #3c5357}
+.line{padding:1.1vw 1.25vw}.scene{position:relative;aspect-ratio:1.13;background:linear-gradient(#07171d88,transparent 60%,#07171dd9),url(court.png) center 79%/248% auto;text-shadow:0 1px 4px black}
+svg{width:100%;position:absolute;inset:0}p{margin:0;padding:1vw 1.25vw;line-height:1.75;color:#c2d3d3;height:5.9vw}
+footer{padding-top:1.55vw;color:#b6cbcf}i{display:inline-block;width:.7vw;height:.7vw;border-radius:50%;margin:0 .45vw 0 1vw}
+</style><main><header><b>YIBO　/　战斗界面研究　　 01</b><label>对照状态<select id="state"><option>满血 · 护盾</option><option>半血 · 治疗</option><option selected>低血 · 治疗</option></select></label></header>
+<h1>同一组读数，三种生命与资源表现</h1><section></section>
+<footer><span>左侧生命　/　右侧主资源　　<small>蓝色与浅绿细条均按最大生命值独立计量</small></span><span><i style="background:#7fc9ff"></i>吸收<i style="background:#c2ef90"></i>预计治疗<i style="background:#ffc763"></i>主资源</span></footer></main>
+<script>
+const state=document.querySelector('select')
+function draw(){
+const [hp,mp,ab,inc]=[[100,25,18,0],[50,75,0,35],[19,100,5,15]][state.selectedIndex]
+const red=hp<25?'#ff665b':'#44e3b3',gold='#ffc763'
+function rect(x,y,w,h,color){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+color+'"/>'}
+function bar(x,y,w,h,n,c){return rect(x,y,w,h,'#0a1721')+rect(x,y,w*n/100,h,c)}
+function txt(x,y,msg,size=14,color='white'){return '<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="'+size+'" fill="'+color+'">'+msg+'</text>'}
+function arc(side,n,c,angular){
+const clip='s'+side+angular
+const d='M'+(240+side*83.9)+' 346 A182.8125 182.8125 0 0 '+(side<0?1:0)+' '+(240+side*83.9)+' 106'
+function line(color,attr){return '<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="11.25" pathLength="100" '+attr+'/>'}
+return line('#0b161f','')+'<clipPath id="'+clip+'">'+rect(0,346-2.4*n,480,2.4*n,'white')+'</clipPath>'+line(c,angular?'stroke-dasharray="'+n+' 100"':'clip-path="url(#'+clip+')"')
+}
+const titles=['水平单位框','固定遮罩 · 按高度','等弧长 · 按路径']
+const notes=['水平基准。用同一宽度判断两项比例，保留姓名和单位框。','本轮双端原型。填充边界保持水平，比较两端转折处的读数偏差。','仅作可读数据的视觉对照。填充边界沿半径切齐，尚未实机验证。']
+document.querySelector('section').innerHTML=titles.map((title,i)=>{
+let a=rect(123,16,234,50,'#0a1721ed')+txt(240,37,'石狮守卫　 ·　 82%')+bar(137,46,206,7,82,'#e38763')
+if(i)a+=arc(-1,hp,red,i===2)+arc(1,mp,gold,i===2)+txt(58,238,hp+'%',22)+txt(422,238,mp+'%',22)
+else a+=rect(58,284,364,68,'#0a1721ef')+txt(149,309,'青砚　'+hp+'%')+txt(330,309,'能量　'+mp+'%')+bar(70,322,162,12,hp,red)+bar(248,322,162,12,mp,gold)
+a+=bar(110,366,260,4,ab,'#7fc9ff')+bar(110,375,260,4,inc,'#c2ef90')+txt(240,403,'吸收 '+ab+'%　　 预计治疗 '+inc+'%')
+return '<article><div class="line"><span><b>0'+(i+1)+'</b>　'+title+'</span></div><div class="scene"><svg viewBox="0 0 480 425">'+a+'</svg></div><p>'+notes[i]+'</p></article>'}).join('')
+}
+state.onchange=draw;draw()
+</script></html>

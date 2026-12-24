@@ -1,0 +1,5 @@
+## Interface: 50504, 16001
+## Title: |cff20e070[Yibo]|r YiboUI
+## Version: 0.9.0
+## X-Yibo-Target: Hint
+Common\TocHint.lua
