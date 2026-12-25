@@ -30,7 +30,8 @@ end
 local function CreatureID(unit)
     local guid = Read(UnitGUID, unit)
     if type(guid) == "string" then
-        return tonumber(guid:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)%-")), guid
+        local kind, id = guid:match("^(%a+)%-%d+%-%d+%-%d+%-%d+%-(%d+)%-")
+        if kind == "Creature" or kind == "Vehicle" then return tonumber(id), guid end
     end
 end
 

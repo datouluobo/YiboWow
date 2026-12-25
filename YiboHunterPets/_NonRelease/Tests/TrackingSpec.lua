@@ -81,6 +81,10 @@ local function Client(options)
         e.ERR_LEARN_SPELL_S = "You have learned a new spell: %s."
         e.TooltipDataProcessor = { AddTooltipPostCall = function(_, callback) tooltipHook = callback end }
         e.GameTooltip = e.CreateFrame("Frame")
+        e.GameTooltip.HookScript = function(self, event, fn)
+            if event == "OnTooltipCleared" then self.reset = fn end
+            if event == "OnTooltipSetUnit" then self.legacy = fn end
+        end
         e.GameTooltip.GetUnit = function() return "", "target" end
         e.GameTooltip.AddLine = function(_, line, r, g, b) tooltip[#tooltip + 1] = { text = line, color = { r, g, b } } end
         for key, value in pairs(options.globals or {}) do e[key] = value end
@@ -99,7 +103,9 @@ local function Client(options)
     function client.setMap(value) mapID = value end
     function client.tooltip()
         for index in pairs(tooltip) do tooltip[index] = nil end
+        if env.GameTooltip.reset then env.GameTooltip.reset() end
         tooltipHook(env.GameTooltip)
+        env.GameTooltip.legacy(env.GameTooltip)
         return tooltip
     end
     function client.hasTooltipHook() return tooltipHook ~= nil end
@@ -501,6 +507,13 @@ env.UnitName = function(unit) if unit == "target" then return nil end return "Hu
 local lines = c.tooltip()
 assert(#lines == 2 and lines[1].text == addon.Text("tipLearned", addon.RankLabel(1742)) and Same(lines[1].color, colors.muted))
 assert(lines[2].text == addon.Text("attack", 2) and Same(lines[2].color, colors.text))
+c.setTarget("Vehicle-0-1-1-2-2042-ABC")
+assert(#c.tooltip() == 2, "vehicle matches and two hooks render once")
+local getUnit, getGuid = env.GameTooltip.GetUnit, env.UnitGUID
+env.GameTooltip.GetUnit = function() end
+env.UnitGUID = function(unit) if unit == "mouseover" then return "Creature-0-1-1-2-2042-ABC" end return getGuid(unit) end
+assert(#c.tooltip() >= 1, "early tooltip uses mouseover")
+env.GameTooltip.GetUnit, env.UnitGUID = getUnit, getGuid
 c.setTarget("Creature-0-1-1-2-1997-ABC")
 lines = c.tooltip()
 assert(lines[1].text == addon.Text("tipTracked", addon.Text("tipLearned", addon.RankLabel(16828))) and Same(lines[1].color, colors.accent))

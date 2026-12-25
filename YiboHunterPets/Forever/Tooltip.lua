@@ -38,16 +38,43 @@ end
 function Addon.RegisterUnitTooltip()
     if Addon.tooltipRegistered then return end
     local unitType = Enum and Enum.TooltipDataType and Enum.TooltipDataType.Unit
-    if not unitType or not TooltipDataProcessor or not TooltipDataProcessor.AddTooltipPostCall then return end
-    Addon.tooltipRegistered = true
-    TooltipDataProcessor.AddTooltipPostCall(unitType, function(tooltip)
-        if tooltip ~= GameTooltip or not Addon.IsHunter() then return end
+    local tip = GameTooltip
+    if not tip then return end
+    local last
+    local function reset() last = nil end
+    local function render(tooltip, data)
+        if tooltip ~= tip or not Addon.IsHunter() then return end
+        if tooltip.IsForbidden and tooltip:IsForbidden() then return end
         local _, unit = tooltip:GetUnit()
-        local observation = unit and Addon.ReadTarget(unit)
-        if not observation then return end
+        local guid = type(data) == "table" and data.guid
+        if issecretvalue and (issecretvalue(guid) or issecretvalue(unit)) then return end
+        local observation = Addon.ReadTarget(unit or "mouseover")
+        if guid and (not observation or observation.guid ~= guid) then
+            observation = Addon.ReadTarget("mouseover")
+            if not observation or observation.guid ~= guid then return end
+        end
+        if not observation or observation.guid == last then return end
         if observation.beast and observation.name then Addon.ObserveBeastName(observation.npcID, observation.name) end
         for _, line in ipairs(Addon.TooltipLines(observation)) do
             tooltip:AddLine(line.text, Color(line.color))
+            last = observation.guid
         end
+    end
+    local function hook(event, fn)
+        if tip.HookScript and (not tip.HasScript or tip:HasScript(event)) then
+            return pcall(tip.HookScript, tip, event, fn)
+        end
+    end
+    local clears = hook("OnTooltipCleared", reset)
+    hook("OnHide", reset)
+    local modern = unitType and TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall
+    local registered = modern and pcall(modern, unitType, function(owner, data)
+        if not clears then reset() end
+        render(owner, data)
     end)
+    local classic = (clears or not registered) and hook("OnTooltipSetUnit", function(owner)
+        if not clears then reset() end
+        render(owner)
+    end)
+    Addon.tooltipRegistered = registered or classic
 end
