@@ -25,7 +25,7 @@ local LINE_KEY = {
     sameAppearanceOwned = "HINT.SAME_APPEARANCE",
     sourceOwned = "HINT.OWNED",
     temporary = "STATE.TEMPORARY",
-    notCollectable = "STATE.NOT_COLLECTABLE",
+    notCollectable = "HINT.NOT_COLLECTABLE_NOTE",
     unknown = "STATE.UNKNOWN",
 }
 -- Core theme color token per state; uncollected stands out, settled states are muted.

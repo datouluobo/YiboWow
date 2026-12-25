@@ -199,7 +199,7 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
         M.equal(Hover(tip, 505), "幻化：未收集", label .. "plate collectable by any class")
     elseif targetName == "Mists" then
         M.equal(leather, "幻化：未收集 | 绑定后学会", label .. "BoE note")
-        M.equal(Hover(tip, 505), "幻化：不可收集", label .. "Mists class armor rule (druid, plate)")
+        M.equal(Hover(tip, 505), "幻化：未收集（当前角色护甲不符）", label .. "Mists class armor rule (druid, plate)")
     else
         M.equal(leather, "幻化：未收集 | 绑定后学会", label .. "Retail BoE learned once bound")
         M.equal(Hover(tip, 505), "幻化：未收集", label .. "Retail account BoP")
@@ -494,6 +494,7 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     local context = {
         createSection = function(owner) return M.NewRegion("Frame", owner) end,
         createText = function(owner) return core.UITheme:CreateText(owner, 14) end,
+        createButton = function(owner) return M.NewRegion("Button", owner) end,
         createCheckbox = function(owner, text)
             local check = M.NewRegion("Button", owner)
             check.label = text
@@ -505,6 +506,10 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     local height = page.settings.CreateSettingsPanel(parent, context)
     M.check(type(height) == "number" and height > 0, label .. "panel returns its height")
     local checks = parent.yiboTransmogSettings.checks
+    parent.yiboTransmogSettings.corner:Click()
+    M.equal(addon.Settings:BadgeCorner(), "TOPRIGHT", label .. "move badge")
+    addon.ItemHooks:RefreshIcons()
+    M.equal(marks[row].points[1][1], "TOPRIGHT", label .. "existing badge reanchored")
     M.equal(checks.tooltip.label, "物品悬停显示外观状态", label .. "localized switch label")
     M.check(checks.tooltip.checked == true, label .. "default on")
     checks.questSummary:Click()

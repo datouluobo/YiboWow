@@ -24,6 +24,21 @@ local function Saved()
     return db and type(db.settings) == "table" and db.settings or nil
 end
 
+local corners = { "BOTTOMRIGHT", "TOPRIGHT", "TOPLEFT", "BOTTOMLEFT" }
+
+function Settings:BadgeCorner()
+    local saved = Saved()
+    for index, point in ipairs(corners) do
+        if saved and saved.badgeCorner == point then return point, index end
+    end
+    return corners[1], 1
+end
+
+local function CornerLabel()
+    local point = Settings:BadgeCorner()
+    return Addon:T("SETTINGS.CORNER_" .. point)
+end
+
 function Settings:IsEnabled(key)
     if not KNOWN[key] then return false end
     local saved = Saved()
@@ -50,7 +65,7 @@ end
 function Settings:CreatePanel(parent, context)
     local theme = Addon.Core.UITheme
     local rowHeight = theme.Size.standard
-    local height = 74 + #self.KEYS * rowHeight + theme.Space.sm
+    local height = 80 + (1 + #self.KEYS) * rowHeight + theme.Space.sm
     local panel = parent.yiboTransmogSettings
     if not panel then
         local section = context.createSection(parent, Addon:T("SETTINGS.SECTION"), parent:GetWidth(), height)
@@ -71,8 +86,20 @@ function Settings:CreatePanel(parent, context)
             end)
             panel.checks[key] = check
         end
+        panel.corner = context.createButton(section, 200, CornerLabel())
+        panel.corner:SetPoint("TOPLEFT", 12, -66 - #self.KEYS * rowHeight)
+        panel.corner:SetScript("OnClick", function(button)
+            local saved = Saved()
+            if not saved then return end
+            local _, index = Settings:BadgeCorner()
+            saved.badgeCorner = corners[index % #corners + 1]
+            button:SetText(CornerLabel())
+            Addon.ItemHooks:RefreshOpen()
+            if Addon.Pages then Addon.Pages:Notify() end
+        end)
         parent.yiboTransmogSettings = panel
     end
+    panel.corner:SetText(CornerLabel())
     panel.section:SetWidth(parent:GetWidth())
     panel.section:Show()
     for key, check in pairs(panel.checks) do check:SetChecked(self:IsEnabled(key)) end

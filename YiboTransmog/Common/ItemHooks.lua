@@ -118,6 +118,7 @@ end
 
 -- Merchant badges -------------------------------------------------------------
 
+Hooks.cornerByButton = setmetatable({}, { __mode = "k" })
 Hooks.badges = setmetatable({}, { __mode = "k" })
 
 local external = setmetatable({}, { __mode = "k" })
@@ -140,9 +141,9 @@ local function Badge(button, shown)
         if badge then badge:Hide() end
         return
     end
-    if not badge then
+    if not badge or Hooks.cornerByButton[button] ~= Addon.Settings:BadgeCorner() then
         local host = external[button] or button
-        badge = host:CreateTexture(nil, "OVERLAY", nil, 7)
+        badge = badge or host:CreateTexture(nil, "OVERLAY", nil, 7)
         local icon = external[button] or button.Icon or button.icon or button.IconTexture or button.iconTexture
         if type(icon) ~= "table" or not icon.GetPoint then icon = button end
         local size = 16
@@ -153,7 +154,10 @@ local function Badge(button, shown)
             end
         end
         badge:SetSize(size, size)
-        badge:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 0, 0)
+        local point = Addon.Settings:BadgeCorner()
+        badge:ClearAllPoints()
+        badge:SetPoint(point, icon, point, 0, 0)
+        Hooks.cornerByButton[button] = point
         Hooks.badges[button] = badge
     end
     badge:SetTexture(shown)
