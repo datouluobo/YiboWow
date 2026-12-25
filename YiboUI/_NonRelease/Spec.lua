@@ -234,7 +234,8 @@ local function EllesmereStub()
     local partySections = { healthBarTexture = "healthBar", cornerRadius = "indicators", targetBorderColor = "indicators",
         borderTexture = "indicators" }
     local modules = {
-        EllesmereUIRaidFrames = { ReloadFrames = function() calls.rf = calls.rf + 1 end, _PARTY_KEY_SECTION = partySections },
+        EllesmereUIRaidFrames = { ReloadFrames = function() calls.rf = calls.rf + 1 end,
+            ReloadPartyFrames = function() calls.party = (calls.party or 0) + 1 end, _PARTY_KEY_SECTION = partySections },
         EllesmereUIUnitFrames = { GetUnitFrameSource = function(unit) return unit == "focus" and "blizzard" or "eui" end },
         EllesmereUIActionBars = {
             EAB = { ApplyBordersForBar = function(_, key) calls.ab[#calls.ab + 1] = key end },
@@ -650,6 +651,7 @@ do -- EllesmereUI: accent + textures, profile-pinned revert
     Login()
     check(addon.Registry:GetStatus("ellesmere") == "ready", "ellesmere ready")
     check(addon.Registry:Request("ellesmere", "apply") == "done", "ellesmere apply done")
+    check((calls.party or 0) >= 1, "party frames reloaded too")
     local uf, rb = data.addons.EllesmereUIUnitFrames, data.addons.EllesmereUIResourceBars
     check(data.euiAccent and data.euiAccent.useClass == false and math.abs(data.euiAccent.custom.g - 0xD6 / 255) < 1e-6, "accent written")
     check(EllesmereUIDB.accentColor.r == 1, "options theme colour untouched")
@@ -853,6 +855,7 @@ do -- Details: skin registered on every login, switched only on apply
     local skin = details.skins.Yibo
     check(skin.instance_cprops.row_info.texture == "Yibo 光面", "skin uses Yibo bar texture")
     check(skin.instance_cprops.row_info.texture_class_colors == true, "class colours kept")
+    check(skin.instance_cprops.row_info.use_spec_icons == false, "spec icons off (Forever secret spec icon id)")
     check(skin.instance_cprops.row_info.texts[2].font.face:find("Barlow", 1, true) ~= nil, "numbers use Barlow")
     check(skin.instance_cprops.row_info.texts[1].font.face == nil, "names keep the text font")
     two.enabled = false

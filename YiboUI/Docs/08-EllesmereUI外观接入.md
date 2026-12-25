@@ -139,3 +139,10 @@
 
 - 冷却管理器的条按数组下标记路径（`cdmBars.bars[i]`）。套用后删除或重排了条再还原，下标可能对到另一条；还原仍只在“当前值等于写入值 3”时写回，最坏情况是某条圆角回到另一条的原值。
 - 只写已加载模块。套用时没启用的模块，之后启用不会自动套用（重新点一次套用即可）。
+
+## 7. 实机反馈（2026-12-26 02:15）
+
+- 聊天底色跟底板三档变化：正常。
+- 小队框架仍无变化。原因：刷新只调了 `ns.ReloadFrames`（只重画团队格子）；EUI 自己的团队设置页还会接着调 `ns.ReloadPartyFrames`（`EllesmereUIOptions/EUI_RaidFrames_Options.lua:668-676`）。已补上，小队材质/圆角/高亮现在会立即重画。
+- 其余 C 方向改动“看不出变化”：圆角按 Docs/03 取 2（条）和 3（图标），在 1080p 下只有 2～3 像素，几乎看不出来；玩家的边框本就是黑色 1px，EUI 侧能动的外观项只剩圆角、材质、高亮色这几项。需要用户决定是否把圆角调大或接受 EUI 侧的变化上限。
+- Details 套用报错 `Libs/DF/fw.lua:6016: attempted to index a table that cannot be indexed with secret keys`：Yibo 皮肤开了专精图标（`use_spec_icons`），Forever 上专精图标 id 是受限值，`DF:GetSpecInfoFromSpecIcon` 用它查表就报错（调用处 `classes/class_damage.lua:4155`）。皮肤里改为关闭专精图标，行首显示职业图标。

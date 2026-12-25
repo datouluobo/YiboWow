@@ -311,7 +311,15 @@ end
 local REFRESH = {
     [UF] = function() return Call(_G._EUF_ReloadFrames) end,
     [RB] = function() return Call(_G._ERB_Apply) end,
-    [RF] = function() local ns = NS(RF); return ns and Call(ns.ReloadFrames) end,
+    -- Same pair EUI's own raid options call (EUI_RaidFrames_Options.lua:668-676):
+    -- ReloadFrames repaints the raid cells only; the party frames need their own.
+    [RF] = function()
+        local ns = NS(RF)
+        if not ns then return false end
+        local ok = Call(ns.ReloadFrames)
+        if type(ns.ReloadPartyFrames) == "function" then ok = Call(ns.ReloadPartyFrames) and ok end
+        return ok
+    end,
     -- Button bars repaint their borders (the radius row's own apply); data
     -- bars lay out again (their texture row's apply).
     [AB] = function(ab)

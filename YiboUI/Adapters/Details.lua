@@ -95,7 +95,10 @@ function Adapter:BuildSkin(style)
                 height = bars.statsRowHeight, space = { left = 0, right = 0, between = bars.statsRowGap },
                 font_face = textFont, font_face_file = textFile, font_size = size,
                 fixed_text_color = text,
-                use_spec_icons = true, start_after_icon = true,
+                -- Spec icons stay off: on Forever the spec icon id can be a secret value and
+                -- DF:GetSpecInfoFromSpecIcon (Libs/DF/fw.lua:6016, called from
+                -- class_damage.lua:4155) errors when indexing with it (in-game 2026-12-26).
+                use_spec_icons = false, start_after_icon = true,
                 texts = {
                     [1] = TextEntry(nil, nil, nil),
                     [2] = TextEntry(numberFile, size, nil),
