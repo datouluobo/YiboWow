@@ -45,6 +45,7 @@ Addon.Style = {
         zoneAlpha = 0.8,        -- zone headers: Questie's grey C0C0C0 dimmed towards textDim
         progressHeight = 2,     -- objective progress bar (3px @2560)
         barRadius = 2,          -- rounded bar corners (3px @2560)
+        iconRadius = 3,         -- rounded icon corners (4px @2560), EllesmereUI buttons and auras
         -- Statistic bars: class colour alpha 80% -> 53%, baked into
         -- Media/YiboMaskGradient.tga (GenerateMedia.py STATS_GRADIENT).
     },
