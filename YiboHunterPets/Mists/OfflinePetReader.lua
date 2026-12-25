@@ -63,7 +63,10 @@ function ns.ReadActivePets() return Read(true) end
 
 -- A display can be shared by several NPCs. Observed pairs are hints only.
 -- 2026-12-25: 59139 tame, stable delta 45171 (Valley of the Four Winds).
-local sources = { [45171] = { npc = 59139, map = 376 } }
+local sources = {
+    [45171] = { npc = 59139, map = 376 },
+    [40106] = { npc = 58910, map = 376 }, -- Plains Hawk, observed in Valley of the Four Winds
+}
 function ns.PetSourceHint(pet)
     if not pet.creatureID then return sources[pet.displayID] end
 end
@@ -75,23 +78,55 @@ local function npcOf(guid)
 end
 
 local tame
-ns.TameEvents = { "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_FAILED" }
-function ns.TameEvent(event, unit, cast, spell)
+ns.TameEvents = { "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_STOP",
+    "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_FAILED" }
+
+-- A channel can finish before the stable list is populated. Space attempts
+-- farther apart than the debounce and the two-read verification window.
+local batch
+function ns.CancelTame()
+    tame, batch = nil, nil
+end
+
+function ns.RefreshAfterPetChange(refresh)
+    if not refresh or not C_Timer then return end
+    local ticket = {}
+    batch = ticket
+    for _, delay in ipairs({ 2.5, 6 }) do
+        C_Timer.After(delay, function()
+            if batch == ticket then refresh() end
+        end)
+    end
+end
+
+function ns.TameEvent(event, unit, cast, spell, refresh)
     if unit ~= "player" or spell ~= 1515 then return end
-    if event ~= "UNIT_SPELLCAST_CHANNEL_START" then
-        if tame and tame.cast == cast then tame = nil end
+    if event == "UNIT_SPELLCAST_CHANNEL_STOP" or event == "UNIT_SPELLCAST_SUCCEEDED" then
+        if refresh then refresh(); ns.RefreshAfterPetChange(refresh) end
         return
     end
-    tame = nil
+    if event ~= "UNIT_SPELLCAST_CHANNEL_START" then
+        if tame and tame.cast == cast then ns.CancelTame() end
+        return
+    end
+    ns.CancelTame()
     local npc = npcOf(UnitGUID("target"))
     if not npc then return end
     local before = ns.ReadActivePets()
     if not before then return end
     local slots = {}
-    for _, pet in ipairs(before.active) do slots[pet.slotID] = pet.displayID or true end
+    for _, pet in ipairs(before.active) do slots[pet.slotID] = pet end
     tame = { npc = npc, cast = cast, slots = slots, count = #before.active,
         family = UnitCreatureFamily("target"), map = C_Map and C_Map.GetBestMapForUnit("player"),
-        expires = GetTime() + 25 }
+        expires = GetTime() + 32 }
+    if refresh and C_Timer then
+        local started = tame
+        for _, delay in ipairs({ 12, 22 }) do
+            C_Timer.After(delay, function()
+                if started == tame then refresh() end
+            end)
+        end
+    end
 end
 
 -- Called only after both reads agree, on the private storage copy.
@@ -130,11 +165,11 @@ function ns.AttachPetOrigins(value, record)
         if not before then
             if added then return end
             added = pet
-        elseif before ~= (pet.displayID or true) then return end
+        elseif before.family ~= pet.family or before.name ~= pet.name then return end
     end
     if added and (not tame.family or added.family == tame.family) then
         added.creatureID, added.tameMapID = tame.npc, tame.map
-        tame = nil
+        ns.CancelTame()
     end
 end
 

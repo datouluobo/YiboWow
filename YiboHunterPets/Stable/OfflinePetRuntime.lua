@@ -31,6 +31,7 @@ local function Start()
         integration = ns.OfflinePetPage.New(core, root, ns.YBP_TARGET,
             ns.CreateOfflinePetRenderer(core, text), text,
             function()
+                if ns.CancelTame then ns.CancelTame() end
                 activePending = nil
                 if capture then capture:Invalidate() end
                 if activeCapture then activeCapture:Invalidate() end
@@ -151,7 +152,7 @@ end
 frame:SetScript("OnEvent", function(_, event, name, cast, spell)
     if tameEvents[event] then
         if ns.IsUnifiedPageReady and ns.IsUnifiedPageReady() and name == "player" then
-            ns.TameEvent(event, name, cast, spell)
+            ns.TameEvent(event, name, cast, spell, QueueActiveRead)
         end
         return
     end
@@ -165,9 +166,16 @@ frame:SetScript("OnEvent", function(_, event, name, cast, spell)
         elseif stableOpen and not wasActive then AttemptStableRead() end
     elseif event == "UNIT_PET" then
         if name == "player" then
-            if stableOpen then QueueStableUpdate() else QueueActiveRead() end
+            if stableOpen then QueueStableUpdate() else
+                QueueActiveRead()
+                if ns.RefreshAfterPetChange and ns.IsUnifiedPageReady and ns.IsUnifiedPageReady()
+                    and select(2, UnitClass("player")) == "HUNTER" then
+                    ns.RefreshAfterPetChange(QueueActiveRead)
+                end
+            end
         end
     elseif event == "PET_STABLE_SHOW" then
+        if ns.CancelTame then ns.CancelTame() end
         activePending = nil
         if activeCapture then activeCapture:Invalidate() end
         stableGeneration = stableGeneration + 1

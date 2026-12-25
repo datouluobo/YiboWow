@@ -24,7 +24,7 @@ UnitCreatureFamily = function() return "Goat" end
 GetTime = function() return 10 end
 C_Map = { GetBestMapForUnit = function() return 376 end }
 local function sampleTame()
-    return { active = { {slotID = 1}, {slotID = 2, displayID = 45171, family = "Goat"} }, stable = {} }
+    return { active = { {slotID = 1, name = "pet", family = "family"}, {slotID = 2, displayID = 45171, family = "Goat"} }, stable = {} }
 end
 ns.TameEvent("UNIT_SPELLCAST_CHANNEL_START", "player", "cast", 1515)
 ns.TameEvent("UNIT_SPELLCAST_INTERRUPTED", "player", "cast", 1515)
@@ -38,3 +38,25 @@ assert(after.active[2].creatureID == 59139 and after.active[2].tameMapID == 376)
 local moved = {active = {}, stable = {{slotID = 7, displayID = 45171, family = "Goat"}}}
 ns.AttachPetOrigins(moved, {activeObservation = after})
 assert(moved.stable[1].tameMapID == 376)
+
+-- Channel completion may precede a usable active list by several seconds.
+local timers, reads = {}, 0
+C_Timer = { After = function(delay, callback) timers[delay] = callback end }
+UnitGUID = function() return "Creature-0-1-2-3-58910-ABC" end
+UnitCreatureFamily = function() return "Bird of Prey" end
+local eagle = { name = "Bird of Prey", family = "Bird of Prey", slotID = 2, displayID = 40106 }
+assert(ns.PetSourceHint(eagle).npc == 58910)
+local function refresh()
+    reads = reads + 1
+    local value = sampleTame()
+    value.active[2] = reads > 1 and eagle or nil
+    ns.AttachPetOrigins(value)
+end
+ns.TameEvent("UNIT_SPELLCAST_CHANNEL_START", "player", "eagle", 1515, refresh)
+ns.TameEvent("UNIT_SPELLCAST_CHANNEL_STOP", "player", "eagle", 1515, refresh)
+assert(reads == 1 and not eagle.creatureID)
+timers[2.5]()
+assert(eagle.creatureID == 58910 and eagle.tameMapID == 376)
+timers[6](); timers[12](); timers[22]()
+assert(reads == 2)
+print("Delayed tame, origin and retry cancellation passed")
