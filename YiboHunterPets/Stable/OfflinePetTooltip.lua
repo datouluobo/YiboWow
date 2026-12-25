@@ -58,6 +58,7 @@ function Tooltip.FormatLine(match, text)
     if active then parts[#parts + 1] = text("TOOLTIP_ACTIVE") end
     if stable then parts[#parts + 1] = text("TOOLTIP_STABLE") end
     local list = table.concat(parts, text("TOOLTIP_OWNED_SEPARATOR"))
+    if match.kind == "reference" then return text("TOOLTIP_REFERENCE", list) end
     if match.kind == "family" then return text("TOOLTIP_FAMILY", list) end
     return text(match.kind == "appearance" and "TOOLTIP_OWNED_APPEARANCE" or "TOOLTIP_OWNED_SPECIES", list)
 end
@@ -72,10 +73,14 @@ function Tooltip.LineForUnit(env, unit, data)
     if not data and not env.isTameableTarget(unit) then return nil end
     local ok, evidence = pcall(ns.ReadTooltipTargetEvidence, unit, data)
     if not ok or type(evidence) ~= "table" then return nil end
+    if evidence.activePet then return env.text("TOOLTIP_OWNED_SPECIES", env.text("TOOLTIP_ACTIVE")) end
     local rows = ns.OfflinePetPage.Project(env.root, env.target, env.characters(), env.formatName)
     local entries = Account.Build(rows)
     local match = Tooltip.Match(entries, evidence)
-    if match then return Tooltip.FormatLine(match, env.text) end
+    if match then
+        if evidence.reference then match.kind = "reference" end
+        return Tooltip.FormatLine(match, env.text)
+    end
     if ns.InstallAppearanceTooltip then
         return env.text(Account.ValidID(evidence.displayID) and "TOOLTIP_NO_MATCH" or "TOOLTIP_NO_DISPLAY")
     end
@@ -138,8 +143,8 @@ function Tooltip.Install(core, root, target, text)
     if ns.InstallAppearanceTooltip then
         Tooltip.installed = ns.InstallAppearanceTooltip(function()
             return env.ready() and Tooltip.IsEnabled(root) and env.isHunter()
-        end, function(unit, id)
-            return Tooltip.LineForUnit(env, unit, { displayID = id })
+        end, function(unit, id, reference)
+            return Tooltip.LineForUnit(env, unit, { displayID = id, reference = reference })
         end, addLine)
         return Tooltip.installed
     end

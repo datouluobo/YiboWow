@@ -64,7 +64,8 @@ function ns.ReadActivePets() return Read(true) end
 -- Stable snapshots identify appearances, not wild NPCs.
 function ns.ReadTooltipTargetEvidence(unit, data)
     if ns.IsExpectedClient() and unit and not UnitIsPlayer(unit) and data then
-        return { displayID = data.displayID }
+        if UnitIsUnit and UnitIsUnit(unit, "pet") then return { activePet = true } end
+        return { displayID = data.displayID, reference = data.reference }
     end
 end
 
@@ -81,6 +82,10 @@ function ns.InstallAppearanceTooltip(enabled, getLine, addLine)
     local tip = _G.GameTooltip
     if not tip or not tip.HookScript or not tip.GetUnit then return false end
     local model, generation, written = nil, 0, nil
+    local function display()
+        local ok, id = pcall(model.GetDisplayInfo, model)
+        if ok and ns.OfflinePetAccount.ValidID(id) then return id end
+    end
     local function clear()
         generation, written = generation + 1, nil
         if model then model:ClearModel() end
@@ -91,34 +96,46 @@ function ns.InstallAppearanceTooltip(enabled, getLine, addLine)
         if not unit or not enabled() or UnitIsPlayer(unit) or not beast(unit) then return end
         local guid = UnitGUID(unit)
         if not guid or written == guid then return end
-        if not model then
-            model = CreateFrame("PlayerModel", nil, UIParent)
-            model:SetSize(1, 1)
-            model:SetAlpha(0)
-        end
         clear()
+        if UnitIsUnit and UnitIsUnit(unit, "pet") then
+            local line = getLine(unit)
+            if line then written = guid; addLine(owner, line) end
+            return
+        end
+        if not model then
+            model = CreateFrame("DressUpModel", nil, UIParent)
+            model:SetSize(1, 1)
+            model:SetPoint("TOPRIGHT", UIParent, "BOTTOMRIGHT", 0, -1)
+        end
         local current = generation
-        local okSet, result = pcall(model.SetUnit, model, unit)
-        local readable = okSet and result ~= false and model.GetDisplayInfo
+        local kind, idText = guid:match("^(%a+)%-%d+%-%d+%-%d+%-%d+%-(%d+)%-")
+        local npc = (kind == "Creature" or kind == "Vehicle") and tonumber(idText)
+        local reference = false
+        local readable = pcall(model.SetUnit, model, unit) and model.GetDisplayInfo
         local function read(attempt)
             if current ~= generation or (owner.IsForbidden and owner:IsForbidden()) then return end
             local _, token = owner:GetUnit()
             if not token or UnitGUID(token) ~= guid then return end
-            local id
-            if readable then
-                local ok, value = pcall(model.GetDisplayInfo, model)
-                if ok and ns.OfflinePetAccount.ValidID(value) then id = value end
-            end
+            local id = readable and display() or nil
             if not id and readable and attempt < 3 and C_Timer then
                 C_Timer.After(0.06, function() read(attempt + 1) end)
                 return
             end
+            -- A creature template can differ from the individual in front of us.
+            if not id and not reference and npc and npc > 0 and model.SetCreature then
+                reference = true
+                model:ClearModel()
+                pcall(model.SetDisplayInfo, model, 0)
+                pcall(model.SetUnit, model, "none")
+                readable = pcall(model.SetCreature, model, npc) and model.GetDisplayInfo
+                return read(0)
+            end
             model:ClearModel()
-            local ok, line = pcall(getLine, token, id)
+            local ok, line = pcall(getLine, token, id, reference)
             if ok and line then
                 written = guid
                 addLine(owner, line)
-                if attempt > 0 and owner:IsShown() then owner:Show() end
+                if (reference or attempt > 0) and owner:IsShown() then owner:Show() end
             end
         end
         read(0)

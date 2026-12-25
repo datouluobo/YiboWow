@@ -16,7 +16,8 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     local createFrame = env.CreateFrame
     env.CreateFrame = function(kind, ...)
         local frame = createFrame(kind, ...)
-        if kind == "PlayerModel" then
+        if kind == "PlayerModel" or kind == "DressUpModel" then
+            function frame:SetCreature(id) if id == 123 then display = 500 end end
             function frame:SetUnit() end
             function frame:GetDisplayInfo() return display end
             function frame:SetDisplayInfo(id) self.displayID = id end
@@ -227,6 +228,17 @@ for _, target in ipairs({ "Retail", "Mists" }) do
         guid, display = "another", 500
         pending()
         check(not delayed, "reject recycled mouseover")
+        guid, display = "Creature-0-1-2-3-123-ABC", nil
+        scripts.OnTooltipSetUnit(env.GameTooltip)
+        pending(); pending(); pending()
+        check(delayed and delayed:find("TOOLTIP_REFERENCE"), "NPC fallback explicitly marked")
+        scripts.OnTooltipCleared()
+        env.UnitIsUnit = function(_, other) return other == "pet" end
+        scripts.OnTooltipSetUnit(env.GameTooltip)
+        check(delayed == text("TOOLTIP_OWNED_SPECIES", text("TOOLTIP_ACTIVE")), "live pet without display")
+        env.UnitIsUnit = nil
+        scripts.OnTooltipCleared()
+        delayed = nil
         display = nil
         scripts.OnTooltipSetUnit(env.GameTooltip)
         display = 500
