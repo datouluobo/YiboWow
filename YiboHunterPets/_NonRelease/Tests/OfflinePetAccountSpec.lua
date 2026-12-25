@@ -32,7 +32,8 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     load(target .. "/Target.lua")
     for _, name in ipairs({ "OfflinePetSnapshot", "OfflinePetCoreGate", "OfflinePetAccount", "OfflinePetTooltip",
         "OfflinePetPage", "OfflinePetRenderer" }) do load("Stable/" .. name .. ".lua") end
-    -- Target reader differences: only Retail supplies Tooltip evidence.
+    -- Retail matches species; Mists exposes family only.
+    if target == "Mists" then load("Mists/OfflinePetReader.lua") end
     if target == "Retail" then
         load("Retail/TooltipEvidence.lua")
         load("Retail/OfflinePetReader.lua")
@@ -49,7 +50,7 @@ for _, target in ipairs({ "Retail", "Mists" }) do
         check(ns.ReadActivePets() == nil, "partial roster rejected")
     end
     local Account, Tooltip = ns.OfflinePetAccount, ns.OfflinePetTooltip
-    check(Tooltip.Supported() == (target == "Retail"), "Tooltip evidence only on Retail")
+    check(Tooltip.Supported(), "both targets provide evidence")
 
     local root = { offlinePets = { schema = 1, target = target, characters = {
         alpha = { active = group({ { slotID = 1, name = "Wolfie", family = "Wolf", level = 90, displayID = 500, creatureID = 7001 } }),
@@ -173,10 +174,10 @@ for _, target in ipairs({ "Retail", "Mists" }) do
         env.UnitCreatureFamily = function() return "Cat" end
         check(not live.isTameableTarget("mouseover"))
     else
-        check(unitLine == nil, "Mists has no reliable evidence → no Tooltip line")
+        check(unitLine == nil, "no family available")
     end
 
-    -- Hook installation: once, Retail only.
+    -- Each target installs one matching hook.
     local posts, callback = 0, nil
     env.Enum = { TooltipDataType = { Unit = 2 } }
     env.TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) posts = posts + 1; callback = fn end }
@@ -189,6 +190,25 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     Tooltip.Install(core, root, target, text); Tooltip.Install(core, root, target, text)
     check(posts == (target == "Retail" and 1 or 0), "single install on Retail, none on Mists")
 
+    if target == "Mists" then
+        env.UnitClass = function() return "Hunter", "HUNTER" end
+        env.UnitIsPlayer = function() return false end
+        env.UnitCreatureFamily = function() return "Wolf" end
+        ns.IsUnifiedPageReady = function() return true end
+        local original = core.AccountView.GetVisibleCharacters
+        core.AccountView.GetVisibleCharacters = function() return characters end
+        scripts.OnTooltipSetUnit(env.GameTooltip)
+        check(delayed and delayed:find("TOOLTIP_FAMILY") and delayed:find("TOOLTIP_ACTIVE") and delayed:find("TOOLTIP_STABLE"))
+        delayed = nil
+        env.UnitIsPlayer = function() return true end
+        scripts.OnTooltipSetUnit(env.GameTooltip)
+        check(not delayed, "player excluded")
+        env.UnitIsPlayer = function() return false end
+        env.UnitCreatureFamily = function() return "Fox" end
+        scripts.OnTooltipSetUnit(env.GameTooltip)
+        check(delayed == text("TOOLTIP_BEAST", "Fox"), "unknown family no ownership claim")
+        core.AccountView.GetVisibleCharacters = original
+    end
     -- Real page: "All hunters" option, account table, filters, B-005 short name.
     core.Characters.FormatName = function(_, character, options)
         check(type(options) == "table" and options.nameMode == "short", "B-005: explicit short name")
@@ -307,8 +327,8 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     check(not main.accountMode)
     for _, row in ipairs(main.accountRows) do check(not row:IsShown()) end
     check(main.cards[1]:IsShown() and main.cards[1].entry.pet.name == "Spot")
-    -- Settings: Retail hosts the switch above maintenance; Mists keeps maintenance as-is.
-    if target == "Retail" then
+    -- Both adapters expose the tooltip switch.
+    do
         check(definition.settings.CreateSettingsPanel ~= ns.CreateMaintenanceSettingsPanel)
         local host = { createSection = function(parent) return env.CreateFrame("Frame", nil, parent) end,
             createText = function(parent) return core.UITheme:CreateText(parent, 12, {}, "LEFT") end,
@@ -323,8 +343,6 @@ for _, target in ipairs({ "Retail", "Mists" }) do
         check(row.yiboHunterPetsBusiness == panel, "panel reused")
         panel.check:Fire("OnClick")
         check(root.settings.tooltipOwned == true)
-    else
-        check(definition.settings.CreateSettingsPanel == ns.CreateMaintenanceSettingsPanel)
     end
     check(root.offlinePets.characters.alpha.stable.items[1].name == "Kitty", "store untouched")
 end

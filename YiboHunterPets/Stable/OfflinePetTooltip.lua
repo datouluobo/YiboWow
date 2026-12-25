@@ -126,10 +126,21 @@ end
 -- Idempotent; only installs on targets whose adapter supplies evidence.
 function Tooltip.Install(core, root, target, text)
     if Tooltip.installed or not Tooltip.Supported() then return Tooltip.installed end
+    local env = Tooltip.LiveEnv(core, root, target, text)
+    local function addLine(owner, line)
+        local colors = core.UITheme and core.UITheme.Colors
+        local color = colors and colors.accent or { 0.13, 0.88, 0.44 }
+        owner:AddLine(line, color[1], color[2], color[3])
+    end
+    if ns.InstallFamilyTooltip then
+        Tooltip.installed = ns.InstallFamilyTooltip(function(unit)
+            return Tooltip.LineForUnit(env, unit, {})
+        end, addLine)
+        return Tooltip.installed
+    end
     local processor, enum = _G.TooltipDataProcessor, _G.Enum
     local unitType = enum and enum.TooltipDataType and enum.TooltipDataType.Unit
     if not (processor and type(processor.AddTooltipPostCall) == "function" and unitType) then return false end
-    local env = Tooltip.LiveEnv(core, root, target, text)
     Tooltip.installed = true
     local rendered, revision, pending = nil, 0, nil
     local function reset() rendered, revision = nil, revision + 1 end
@@ -142,9 +153,7 @@ function Tooltip.Install(core, root, target, text)
         if fine and type(line) == "string" and (not token or rendered ~= line) then
             rendered = line
             if token and ns.HasPetTooltipLine(tooltip, line) then return end
-            local colors = core.UITheme and core.UITheme.Colors
-            local color = colors and colors.accent or { 0.13, 0.88, 0.44 }
-            tooltip:AddLine(line, color[1], color[2], color[3])
+            addLine(tooltip, line)
         end
     end
     -- Other tooltip consumers may rebuild the lines after the Unit post-call.

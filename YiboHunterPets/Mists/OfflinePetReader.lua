@@ -60,3 +60,37 @@ end
 
 function ns.ReadOfflinePets() return Read(false) end
 function ns.ReadActivePets() return Read(true) end
+
+-- The Mists stable has family names but no trustworthy species ID.
+-- Match the localized family only, never a player-assigned pet name.
+function ns.ReadTooltipTargetEvidence(unit)
+    if not ns.IsExpectedClient() or not unit or UnitIsPlayer(unit) then return end
+    local family = UnitCreatureFamily(unit)
+    if type(family) == "string" and family ~= "" then return { family = family } end
+end
+
+function ns.InstallFamilyTooltip(getLine, addLine)
+    local tip = _G.GameTooltip
+    if not tip or not tip.HookScript or not tip.GetUnit then return false end
+    local lastLine
+    local function clear() lastLine = nil end
+    local function update(owner)
+        if owner.IsForbidden and owner:IsForbidden() then return end
+        local _, unit = owner:GetUnit()
+        if not unit then return end
+        local ok, line = pcall(getLine, unit)
+        if not ok or not line then return end
+        if lastLine == line and owner.NumLines then
+            for index = owner:NumLines(), 1, -1 do
+                local label = _G["GameTooltipTextLeft" .. index]
+                if label and label:GetText() == line then return end
+            end
+        end
+        addLine(owner, line)
+        lastLine = line
+    end
+    if not pcall(tip.HookScript, tip, "OnTooltipSetUnit", update) then return false end
+    tip:HookScript("OnTooltipCleared", clear)
+    tip:HookScript("OnHide", clear)
+    return true
+end

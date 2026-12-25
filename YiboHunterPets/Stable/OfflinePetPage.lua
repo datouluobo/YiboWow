@@ -56,8 +56,7 @@ function Page.New(core, root, target, renderer, text, invalidateCapture)
     local tooltipSetting = Tooltip and Tooltip.Supported()
     -- Business settings: the Tooltip "owned" switch (only on targets whose
     -- adapter supplies target evidence) above the existing route maintenance.
-    -- Without the Tooltip switch (Mists) the maintenance panel is hosted as
-    -- before, unchanged.
+    -- Targets without evidence keep the standalone maintenance panel.
     local settingsPanel = maintenancePanel
     if tooltipSetting then
         settingsPanel = function(row, host)

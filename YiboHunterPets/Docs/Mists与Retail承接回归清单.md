@@ -43,7 +43,7 @@
 | C6 | 入口默认不开小地图、Broker 和内置信息条，玩家已开启的保持开启 | 实机 |
 | C7 | Core 页面 ID `yibo-beastpaths-offline-pets`、入口 ID `ybp-offline-pets`、owner `YiboBeastPaths` 不变，玩家的页面和入口设置保留 | 离线＋实机 |
 | C8 | DEV-018：猎人下拉「全部猎人」显示账号宠物总表，搜索、族系过滤、同外观重复标记正常；角色名用短名 | 离线＋实机 |
-| C9 | DEV-018：Retail 野外 Tooltip「同种已拥有」只对猎人、可驯服目标显示，开关可关；Mists 不显示。规则见[改版进度](改版进度.md#mistsretail-账号宠物总表与-tooltip已拥有dev-0182026-12-23-工作树) | 离线＋实机 |
+| C9 | DEV-018：Retail 野外 Tooltip「同种已拥有」只对猎人、可驯服目标显示，开关可关；Mists 验证同家族位置及开关。规则见[改版进度](改版进度.md#mistsretail-账号宠物总表与-tooltip已拥有dev-0182026-12-23-工作树) | 离线＋实机 |
 
 ## D. 路线维护
 
