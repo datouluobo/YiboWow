@@ -13,12 +13,14 @@ local Target = {
     -- probe): OnTooltipSetItem on the named tooltips. The data processor is
     -- installed only if a later client exposes it.
     itemHooks = { dataProcessor = true, scriptHooks = true,
-        iconEvents = { "AUCTION_ITEM_LIST_UPDATE", "AUCTION_BIDDER_LIST_UPDATE", "AUCTION_OWNED_LIST_UPDATE",
+        iconEvents = { "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", "AUCTION_HOUSE_BROWSE_RESULTS_ADDED",
+            "ITEM_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_ADDED", "ITEM_KEY_ITEM_INFO_RECEIVED",
+            "OWNED_AUCTIONS_UPDATED", "BIDS_UPDATED", "AUCTION_ITEM_LIST_UPDATE", "AUCTION_BIDDER_LIST_UPDATE", "AUCTION_OWNED_LIST_UPDATE",
             "AUCTION_HOUSE_SHOW", "GUILDBANKFRAME_OPENED", "GUILDBANK_UPDATE_TABS", "EJ_LOOT_DATA_RECIEVED" },
         bagRoots = { "NDui_BackpackBag", "NDui_BackpackEquipment", "NDui_BackpackBankEquipment",
             "NDui_BackpackBagBOE", "NDui_BackpackBankBOE", "NDui_BackpackEquipSet", "NDui_BackpackBankEquipSet" },
         updates = { "AuctionFrameBid_Update", "AuctionFrameAuctions_Update", "BankFrameItemButton_Update", "GuildBankFrame_UpdateTab" },
-        iconRoots = { "AuctionFrame", "TradeSkillFrame" } },
+        iconRoots = { "AuctionHouseFrame", "AuctionFrame", "TradeSkillFrame" } },
     explicitSourceState = true,
     characterUsableFlag = true,
     capabilities = {
@@ -133,17 +135,35 @@ function hooks.refreshSlots(paint, read, watch)
     AuctionRows("AuctionsButton", "owner", AuctionsScrollFrame, NUM_AUCTIONS_TO_DISPLAY or 8, paint, read)
 end
 
+-- The modern browse list often has only an item key; Auctionator also
+-- supplies variant-specific links. Only paint the item cell, not other
+-- icons in the same row (favorite, socket or own-auction indicators).
+local function auctionItem(data)
+    if type(data) ~= "table" then return end
+    local key = data.itemKey
+    if type(key) == "table" and (key.battlePetSpeciesID or 0) > 0 then return end
+    if type(data.itemLink) == "string" and data.itemLink:find("item:", 1, true) then return data.itemLink end
+    return data.itemID or (type(key) == "table" and key.itemID)
+end
+
 function hooks.rowItem(button)
-    if button.Icon and type(button.rowData) == "table" then
-        return button.rowData.itemLink or button.rowData.itemID
-    end
+    if not button.Icon then return end
+    if button.rowData then return auctionItem(button.rowData) end
+    local parent = button.GetParent and button:GetParent()
+    if parent and button.Text then return auctionItem(parent.rowData) end
 end
 
 function hooks.installRows(installed, paint)
+    local native = _G.AuctionHouseTableCellItemDisplayMixin
+    if native and native.UpdateDisplay and not installed.itemDisplay then
+        installed.itemDisplay = pcall(hooksecurefunc, native, "UpdateDisplay", function(owner, key)
+            paint(owner, auctionItem(owner.rowData) or auctionItem({ itemKey = key }))
+        end)
+    end
     local cell = _G.AuctionatorItemKeyCellTemplateMixin
     if cell and cell.Populate and not installed.auctionator then
         installed.auctionator = pcall(hooksecurefunc, cell, "Populate", function(owner, data)
-            paint(owner, data and (data.itemLink or data.itemID))
+            paint(owner, auctionItem(data))
         end)
     end
 end

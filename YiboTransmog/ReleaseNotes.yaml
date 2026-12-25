@@ -23,8 +23,8 @@ releases:
     improved:
       - zh: 记录与收藏页直接显示角标，记录页分列每日总数、新外观和新来源。
         en: Log and collection rows show badges. Daily totals split new looks and new sources.
-      - zh: 银行、公会银行和拍卖行打开后自动显示装备收藏角标。
-        en: Gear badges appear when opening the bank, guild bank or auction house.
+      - zh: 银行、公会银行及拍卖行列表自动显示收藏角标，小图标使用较小角标。
+        en: Banks and auction results show gear badges, scaled down for smaller icons.
         targets: [Mists]
       - zh: 「记录」页的角色名改为显示你设置的短名。
         en: The Log tab now shows the short names you set for characters.

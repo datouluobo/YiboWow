@@ -141,9 +141,16 @@ local function Badge(button, shown)
     if not badge then
         local host = external[button] or button
         badge = host:CreateTexture(nil, "OVERLAY", nil, 7)
-        badge:SetSize(16, 16)
         local icon = external[button] or button.Icon or button.icon or button.IconTexture or button.iconTexture
         if type(icon) ~= "table" or not icon.GetPoint then icon = button end
+        local size = 16
+        if icon ~= button and icon.GetWidth then
+            local ok, width = pcall(icon.GetWidth, icon)
+            if ok and not Secret(width) and type(width) == "number" and width > 0 and width < 30 then
+                size = math.max(9, math.floor(width * 0.55))
+            end
+        end
+        badge:SetSize(size, size)
         badge:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 0, 0)
         Hooks.badges[button] = badge
     end
@@ -252,8 +259,11 @@ local function WatchItem(button, bags)
     if type(hooksecurefunc) ~= "function" then return end
     if config.rowItem and button.Icon and type(button.Populate) == "function" then
         pcall(hooksecurefunc, button, "Populate", function(owner)
-            if owner.rowData then Paint(owner, config.rowItem(owner)) end
+            Paint(owner, config.rowItem(owner))
         end)
+    end
+    if config.rowItem and button.Icon and button.TryUpdateDisplay and type(button.UpdateDisplay) == "function" then
+        pcall(hooksecurefunc, button, "UpdateDisplay", function(owner) Paint(owner, config.rowItem(owner)) end)
     end
     if type(button.SetItemButtonQuality) == "function" then
         hooksecurefunc(button, "SetItemButtonQuality", function(owner, _, item)

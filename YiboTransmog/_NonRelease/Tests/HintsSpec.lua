@@ -332,6 +332,28 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
         _G.GetAuctionItemLink = function(kind, i) if kind == "list" and i == 11 then return Link() end end
         cell.rowData = { itemLink = Link() }
         _G.AuctionFrame = { IsVisible = Visible, GetChildren = function() return cell end }
+        local modern, plugin = NewItem(), NewItem()
+        modern.Icon = M.NewRegion("Texture")
+        modern.Icon.GetPoint = function() end
+        modern.Icon:SetSize(20, 20)
+        modern.rowData = { itemKey = { itemID = 504 } }
+        plugin.rowData = { itemKey = { itemID = 501 } }
+        plugin.Populate = function(self, data) self.rowData = data end
+        _G.AuctionHouseFrame = { IsVisible = Visible, GetChildren = function() return modern, plugin end }
+        addon.ItemHooks:InstallIcons()
+        M.FireEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+        M.RunTimers()
+        M.check(marks[modern] and marks[modern].shown and marks[modern]:GetWidth() == 11, "modern small icon before hover")
+        M.check(marks[plugin] and marks[plugin].shown, "auctionator item key")
+        plugin:Populate({})
+        M.check(not marks[plugin].shown, "filter clears row")
+        plugin:Populate({ itemLink = Link() })
+        M.check(marks[plugin].shown, "scroll restores item")
+        modern.rowData = { itemKey = { itemID = 501, battlePetSpeciesID = 2 } }
+        M.FireEvent("ITEM_KEY_ITEM_INFO_RECEIVED")
+        M.RunTimers()
+        M.check(not marks[modern].shown, "reused pet key clears badge")
+        _G.AuctionHouseFrame = nil
         nd.bagId, nd.slotId = 5, 1
         _G.NDui_BackpackSlot1 = nd
         _G.ContainerFrame1 = { IsVisible = Visible, GetChildren = function() return native end, GetID = function() return 0 end }
