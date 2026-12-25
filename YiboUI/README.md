@@ -21,3 +21,20 @@
 - 不做整套 UI，不自绘单位框、动作条等任何功能组件。
 - 保留各插件的功能、交互和布局，只统一外观。
 - 先只做 Forever 一端，验证通过再推广到 Mists、Retail。
+
+## 当前状态（2026-12-25，Forever 0.1.0）
+
+|项目|状态|
+|---|---|
+|M0 骨架（清单、身份校验、Core 检查、存档、LSM 素材、设置页）|代码完成，离线自检通过，**实机待验**|
+|M1 三个适配器（Details skin、Questie config、EllesmereUI config）|代码完成，离线自检通过，**实机待验**|
+|统一构建器 `-ValidateOnly`（YiboUI / Forever）|通过|
+|发布|未发布；ReleaseProfiles 状态 `forever-0.1.0-m1-unreleased-client-pending`|
+
+- 离线自检：仓库根目录运行 `lua YiboUI/_NonRelease/Spec.lua`（本机 `C:\Program Files (x86)\Lua\5.1\lua.exe`）。离线结果不代替实机验收（07）。
+- 重新生成条材质：`python YiboUI/_NonRelease/GenerateMedia.py`。
+- 已知限制：
+  - 不内置中文字体，中文用游戏字体；`Yibo 数字` 只用于数字。
+  - EllesmereUI 的字体不改（原因见 05）。
+  - YiboUI 未登记在 Core 的 Forever 插件目录（`YiboCore/Forever/Metadata.lua`）里，Core 会拒绝它的设置入口（小地图／Broker／内置条），所以只能从 Yibo 设置左侧导航进入 Yibo UI 页。登记需要改 Core，不在本次范围；代码在登记后会自动注册入口（三个通道默认关闭）。
+  - 不注册 Slash 命令。
