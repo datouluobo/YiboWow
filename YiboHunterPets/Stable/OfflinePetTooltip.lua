@@ -77,13 +77,17 @@ function Tooltip.LineForUnit(env, unit, data)
     local rows = ns.OfflinePetPage.Project(env.root, env.target, env.characters(), env.formatName)
     local entries = Account.Build(rows)
     local match = Tooltip.Match(entries, evidence)
-    if match then
-        if evidence.reference then match.kind = "reference" end
-        return Tooltip.FormatLine(match, env.text)
-    end
     if ns.InstallAppearanceTooltip then
-        return env.text(Account.ValidID(evidence.displayID) and "TOOLTIP_NO_MATCH" or "TOOLTIP_NO_DISPLAY")
+        local comparison = ns.AppearanceComparison(unit, evidence, entries, env.text)
+        if match then
+            if evidence.reference then match.kind = "reference" end
+            return Tooltip.FormatLine(match, env.text), comparison, true
+        end
+        local key = Account.ValidID(evidence.displayID) and "TOOLTIP_NO_MATCH" or "TOOLTIP_NO_DISPLAY"
+        if #entries == 0 then key = "TOOLTIP_EMPTY_SNAPSHOT" end
+        return env.text(key), comparison, false
     end
+    if match then return Tooltip.FormatLine(match, env.text) end
     if not evidence.family then return nil end
     local hits = {}
     for _, entry in ipairs(entries) do

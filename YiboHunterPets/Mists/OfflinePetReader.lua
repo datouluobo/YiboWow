@@ -78,6 +78,33 @@ local function beast(unit)
     end
 end
 
+local function friendly(unit)
+    local reaction = UnitReaction and UnitReaction("player", unit)
+    if type(reaction) == "number" then return reaction >= 5 end
+    return UnitIsFriend and UnitIsFriend("player", unit)
+end
+
+function ns.AppearanceComparison(unit, evidence, entries, text)
+    if not IsShiftKeyDown or not IsShiftKeyDown() then return end
+    local ids, seen, count = {}, {}, 0
+    local family = UnitCreatureFamily(unit)
+    for _, entry in ipairs(entries) do
+        local id = entry.pet.displayID
+        if ns.OfflinePetAccount.ValidID(id) then
+            count = count + 1
+            if family and entry.pet.family == family and not seen[id] then
+                seen[id] = true
+                ids[#ids + 1] = id
+            end
+        end
+    end
+    table.sort(ids)
+    local list = #ids > 0 and table.concat(ids, ",", 1, math.min(6, #ids)) or "-"
+    if #ids > 6 then list = list .. "…" end
+    return text(evidence.reference and "TOOLTIP_COMPARE_REFERENCE" or "TOOLTIP_COMPARE_UNIT",
+        evidence.displayID or "-", count, #entries, family or "?", list)
+end
+
 function ns.InstallAppearanceTooltip(enabled, getLine, addLine)
     local tip = _G.GameTooltip
     if not tip or not tip.HookScript or not tip.GetUnit then return false end
@@ -102,6 +129,7 @@ function ns.InstallAppearanceTooltip(enabled, getLine, addLine)
             if line then written = guid; addLine(owner, line) end
             return
         end
+        if friendly(unit) then return end
         if not model then
             model = CreateFrame("DressUpModel", nil, UIParent)
             model:SetSize(1, 1)
@@ -115,7 +143,7 @@ function ns.InstallAppearanceTooltip(enabled, getLine, addLine)
         local function read(attempt)
             if current ~= generation or (owner.IsForbidden and owner:IsForbidden()) then return end
             local _, token = owner:GetUnit()
-            if not token or UnitGUID(token) ~= guid then return end
+            if not token or UnitGUID(token) ~= guid or friendly(token) then return end
             local id = readable and display() or nil
             if not id and readable and attempt < 3 and C_Timer then
                 C_Timer.After(0.06, function() read(attempt + 1) end)
@@ -130,11 +158,17 @@ function ns.InstallAppearanceTooltip(enabled, getLine, addLine)
                 readable = pcall(model.SetCreature, model, npc) and model.GetDisplayInfo
                 return read(0)
             end
+            local ok, line, comparison, matched = pcall(getLine, token, id, reference)
+            -- A reused model can still return the previous display on the first frame.
+            if id and not reference and attempt == 0 and not matched and C_Timer then
+                C_Timer.After(0.06, function() read(1) end)
+                return
+            end
             model:ClearModel()
-            local ok, line = pcall(getLine, token, id, reference)
             if ok and line then
                 written = guid
                 addLine(owner, line)
+                if comparison then addLine(owner, comparison) end
                 if (reference or attempt > 0) and owner:IsShown() then owner:Show() end
             end
         end

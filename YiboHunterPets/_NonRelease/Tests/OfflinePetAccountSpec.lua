@@ -210,8 +210,25 @@ for _, target in ipairs({ "Retail", "Mists" }) do
         scripts.OnTooltipSetUnit(env.GameTooltip)
         check(not delayed, "player excluded")
         env.UnitIsPlayer = function() return false end
+        env.UnitReaction = function() return 5 end
+        scripts.OnTooltipSetUnit(env.GameTooltip)
+        check(not delayed, "friendly beast excluded")
+        env.UnitReaction = function() return 4 end
         display = 999
         scripts.OnTooltipSetUnit(env.GameTooltip)
+        display = 500
+        pending()
+        check(delayed:find("TOOLTIP_OWNED_APPEARANCE"), "neutral beast model settles")
+        scripts.OnTooltipCleared()
+        display = 999
+        env.IsShiftKeyDown = function() return true end
+        scripts.OnTooltipSetUnit(env.GameTooltip)
+        pending()
+        check(delayed:find("TOOLTIP_COMPARE_UNIT") and delayed:find("999") and delayed:find("500"), "compare IDs")
+        env.IsShiftKeyDown = nil
+        scripts.OnTooltipCleared()
+        scripts.OnTooltipSetUnit(env.GameTooltip)
+        pending()
         check(delayed == text("TOOLTIP_NO_MATCH"), "same family but different appearance")
         scripts.OnTooltipCleared()
         delayed = nil
@@ -233,9 +250,11 @@ for _, target in ipairs({ "Retail", "Mists" }) do
         pending(); pending(); pending()
         check(delayed and delayed:find("TOOLTIP_REFERENCE"), "NPC fallback explicitly marked")
         scripts.OnTooltipCleared()
+        env.UnitReaction = function() return 5 end
         env.UnitIsUnit = function(_, other) return other == "pet" end
         scripts.OnTooltipSetUnit(env.GameTooltip)
         check(delayed == text("TOOLTIP_OWNED_SPECIES", text("TOOLTIP_ACTIVE")), "live pet without display")
+        env.UnitReaction = nil
         env.UnitIsUnit = nil
         scripts.OnTooltipCleared()
         delayed = nil
