@@ -121,10 +121,18 @@ function Snapshot.IsObservation(value)
         or type(value.coverage) ~= "string" or value.coverage == ""
         or type(value.active) ~= "table" or type(value.stable) ~= "table" then return false end
     for key in pairs(value) do
-        if key ~= "active" and key ~= "stable" and key ~= "completeness" and key ~= "capturedAt"
+        if key ~= "active" and key ~= "stable" and key ~= "lockedSlots" and key ~= "completeness" and key ~= "capturedAt"
             and key ~= "sourceBuild" and key ~= "coverage" then return false end
     end
     local ok, valid = pcall(function()
+        if value.lockedSlots ~= nil then
+            if type(value.lockedSlots) ~= "table" then return false end
+            local last = 0
+            for i, slot in ipairs(value.lockedSlots) do
+                if type(slot) ~= "number" or slot % 1 ~= 0 or slot <= last then return false end
+                last = slot
+            end
+        end
         if not ValidItems(value.active) or not ValidItems(value.stable)
             or (#value.active + #value.stable == 0) then return false end
         local seen = {}
@@ -142,7 +150,7 @@ function Snapshot.SaveObservation(root, target, characterID, candidate, captured
     if not ok then return false, reason end
     if type(characterID) ~= "string" or characterID == "" then return false, "identity-unknown" end
     if type(candidate) ~= "table" or candidate.completeness ~= "unverified" then return false, "invalid-observation" end
-    local value = { active = candidate.active, stable = candidate.stable, capturedAt = capturedAt,
+    local value = { lockedSlots = candidate.lockedSlots, active = candidate.active, stable = candidate.stable, capturedAt = capturedAt,
         completeness = "unverified", sourceBuild = candidate.sourceBuild, coverage = candidate.coverage }
     if not Snapshot.IsObservation(value) then return false, "invalid-observation" end
     local existing = root.offlinePets and root.offlinePets.characters[characterID]

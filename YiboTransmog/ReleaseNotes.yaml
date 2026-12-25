@@ -14,8 +14,8 @@ releases:
         en: Gear tooltips now show whether the appearance is collected, in bags, vendors, chat links and more.
       - zh: 背包里外观已入藏的装备，悬停提示标出「外观已入藏，可出售」。
         en: Bag gear whose appearance is already collected is marked "Appearance collected, safe to sell".
-      - zh: 背包、银行、商人和任务奖励等处的物品图标标出可收集的新外观。
-        en: New appearances are marked on item icons in bags, banks, shops, quest rewards and more.
+      - zh: 物品右下角用插件图标标出新外观，绿色对勾表示此来源已收集。
+        en: Bottom-right badges show new looks or a green check for collected sources.
       - zh: 任务窗口旁显示「完成此任务可新增 N 个外观」及外观列表。
         en: Quest windows show "Completing this quest adds N appearances" with the list.
       - zh: 以上提示可在设置的「幻化助手」页分别关闭。

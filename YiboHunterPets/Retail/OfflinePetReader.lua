@@ -15,6 +15,14 @@ local function locked(slot)
     if ok and known == false then return true end
 end
 
+local function lockedSlots()
+    local slots = {}
+    for i = 1, #callPet do
+        if locked(i) then slots[#slots + 1] = i end
+    end
+    return slots
+end
+
 local function normalize(list, extraIndex)
     if type(list) ~= "table" then return nil end
     local rows, seen, repeats = {}, {}, {}
@@ -61,7 +69,7 @@ function ns.ReadActivePets()
     local checked, after = call(api.GetNumActivePets)
     if not active or not checked or #active ~= count or after ~= count then return nil end
     local version, build = GetBuildInfo()
-    return { active = active, stable = {}, completeness = "unverified",
+    return { lockedSlots = lockedSlots(), active = active, stable = {}, completeness = "unverified",
         coverage = "retail-active", sourceBuild = tostring(version) .. "/" .. tostring(build) }
 end
 
@@ -99,7 +107,7 @@ ns.ReadOfflinePets = function()
     local version, build = GetBuildInfo()
     local evidence = { activeCount = activeCount, stableCount = stableCount, extraIndex = extraIndex }
     if bonusOK and type(bonus) == "boolean" then evidence.bonusAvailable = bonus end
-    return { active = active, stable = stable, completeness = "unverified",
+    return { lockedSlots = lockedSlots(), active = active, stable = stable, completeness = "unverified",
         sourceBuild = tostring(version) .. "/" .. tostring(build),
         coverage = "retail-list-candidate", evidence = evidence }, "unverified"
 end

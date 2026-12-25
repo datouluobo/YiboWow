@@ -21,9 +21,9 @@ end
 -- Tooltip wording: the account-level state, plus "(other source)" for the
 -- same-appearance case (the product wording of 物品与奖励提示).
 local LINE_KEY = {
-    uncollected = "STATE.UNCOLLECTED",
+    uncollected = "HINT.NEW",
     sameAppearanceOwned = "HINT.SAME_APPEARANCE",
-    sourceOwned = "STATE.SOURCE_OWNED",
+    sourceOwned = "HINT.OWNED",
     temporary = "STATE.TEMPORARY",
     notCollectable = "STATE.NOT_COLLECTABLE",
     unknown = "STATE.UNKNOWN",
@@ -142,8 +142,6 @@ function Hints:TooltipLines(result, options)
         local mr, mg, mb = Color("muted")
         if state == Model.STATE.TEMPORARY then
             lines[#lines + 1] = { text = Addon:T("STATE.TEMPORARY_NOTE"), r = mr, g = mg, b = mb, wrap = true }
-        elseif state == Model.STATE.NOT_COLLECTABLE then
-            lines[#lines + 1] = { text = Addon:T("HINT.NOT_COLLECTABLE_NOTE"), r = mr, g = mg, b = mb, wrap = true }
         elseif state == Model.STATE.UNCOLLECTED then
             local noteKey = Rules:LearnNoteKey(result.bindType)
             if noteKey then lines[#lines + 1] = { text = Addon:T(noteKey), r = mr, g = mg, b = mb, wrap = true } end

@@ -93,7 +93,7 @@ function ns.CreateOfflinePetRenderer(core, text)
         card.info = theme:CreateText(card, theme.Font.assist, theme.Colors.muted, "CENTER")
         card.info:SetPoint("BOTTOMLEFT", 4, 7); card.info:SetPoint("BOTTOMRIGHT", -4, 7)
         card:SetScript("OnClick", function(self)
-            if self.entry then selectedPet = self.entry.key; refresh() end
+            if self.entry and not self.entry.pet.emptyLock then selectedPet = self.entry.key; refresh() end
         end)
         return card
     end
@@ -173,14 +173,25 @@ function ns.CreateOfflinePetRenderer(core, text)
             local label = text(groupName == "active" and "OFFLINE_ACTIVE" or "OFFLINE_STABLE")
             local captured = group and type(group.capturedAt) == "number" and date("%Y-%m-%d %H:%M", group.capturedAt) or "?"
             local heading = group and text("OFFLINE_GROUP", label, captured) or text("OFFLINE_UNKNOWN", label)
-            local list, repeats, locks = {}, 0, 0
+            local list, repeats, locks, occupied = {}, 0, 0, {}
             for _, pet in ipairs(group and group.items or {}) do
                 list[#list + 1] = pet
+                occupied[pet.slotID] = true
                 if pet.locked then locks = locks + 1 end
                 for _ = 1, math.min(205, tonumber(pet.nativeRepeats) or 0) do
                     repeats = repeats + 1
                     list[#list + 1] = pet
                 end
+            end
+            if groupName == "active" and group and group.lockedSlots then
+                for _, slot in ipairs(group.lockedSlots) do
+                    if not occupied[slot] then
+                        locks = locks + 1
+                        list[#list + 1] = { slotID = slot, emptyLock = true, name = text("LOCKED_SLOT"),
+                            icon = "Interface\\Icons\\INV_Misc_Key_03" }
+                    end
+                end
+                table.sort(list, function(a, b) return a.slotID < b.slotID end)
             end
             if group and group.items then
                 heading = heading .. " · " .. text("OFFLINE_PET_COUNT", tostring(#group.items))
@@ -220,7 +231,10 @@ function ns.CreateOfflinePetRenderer(core, text)
         else headers[1] = { y = 0, value = text(invalidStore and "OFFLINE_STORE_INVALID" or "OFFLINE_NO_DATA") }; y = 35 end
         local selected
         for _, entry in ipairs(entries) do if entry.key == selectedPet then selected = entry; break end end
-        selected = selected or entries[1]; selectedPet = selected and selected.key or nil
+        if not selected then
+            for _, entry in ipairs(entries) do if not entry.pet.emptyLock then selected = entry; break end end
+        end
+        selectedPet = selected and selected.key or nil
         for index, header in ipairs(headers) do
             local label = parent.headers[index]
             if not label then label = theme:CreateText(parent.content, theme.Font.body, theme.Colors.text, "LEFT"); parent.headers[index] = label end
@@ -243,7 +257,12 @@ function ns.CreateOfflinePetRenderer(core, text)
                     local level = type(entry.pet.level) == "number" and entry.pet.level > 0 and text("OFFLINE_PET_LEVEL", tostring(entry.pet.level)) or text("OFFLINE_PET_LEVEL_UNKNOWN")
                     if entry.repeated then level = text("NATIVE_REPEAT") elseif entry.pet.locked then level = text("LOCKED_SLOT") end
                     card.info:SetText(level .. " · " .. text("STABLE_SLOT", tostring(entry.pet.slotID)))
-                    setModel(card.model, card.unknown, entry.pet, card.icon); card:Show()
+                    setModel(card.model, card.unknown, entry.pet, card.icon)
+                    if entry.pet.emptyLock then
+                        card.unknown:Hide()
+                        card.info:SetText(text("STABLE_SLOT", tostring(entry.pet.slotID)))
+                    end
+                    card:Show()
                 end
             end
             for index = used + 1, #parent.cards do parent.cards[index]:Hide() end

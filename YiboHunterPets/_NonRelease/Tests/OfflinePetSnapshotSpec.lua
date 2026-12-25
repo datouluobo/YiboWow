@@ -198,9 +198,13 @@ for _, target in ipairs({ "Retail", "Mists" }) do
         assert(deduplicated.stable[1].nativeRepeats == 1 and deduplicated.stable[1].petNumber == 10)
         local original = C_StableInfo.GetActivePetList
         Enum = { SpellBookSpellBank = { Player = 1 } }
-        C_SpellBook = { IsSpellInSpellBook = function(id) return id ~= 83244 end }
+        C_SpellBook = { IsSpellInSpellBook = function(id) return id < 83244 end }
         C_StableInfo.GetActivePetList = function() local list = original(); list[1].slotID = 4; return list end
-        assert(ns.ReadOfflinePets().active[1].locked == true)
+        local roster = ns.ReadOfflinePets()
+        assert(roster.active[1].locked == true and roster.lockedSlots[1] == 4 and roster.lockedSlots[2] == 5)
+        local saved = {}
+        assert(ns.OfflinePetSnapshot.SaveObservation(saved, target, "hunter", roster, 123))
+        assert(saved.offlinePets.characters.hunter.observation.lockedSlots[2] == 5)
         C_StableInfo.GetActivePetList = original
         duplicate.petNumber = 11
         duplicate.slotID = 7

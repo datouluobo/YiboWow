@@ -11,6 +11,11 @@ if not ns.YBP_TARGET_OK then return end
 function ns.ReadTooltipTargetEvidence(unit, data)
     local guid = data and data.guid
     if type(_G.issecretvalue) == "function" and _G.issecretvalue(guid) then return nil end
+    if guid == nil and unit and type(_G.UnitGUID) == "function" then
+        guid = UnitGUID(unit)
+        if _G.issecretvalue and issecretvalue(guid) then return nil end
+        if not guid then unit = nil end
+    end
     if not unit and data and type(_G.UnitGUID) == "function" then
         local mouseGUID = UnitGUID("mouseover")
         if not (_G.issecretvalue and issecretvalue(mouseGUID)) and mouseGUID
@@ -27,11 +32,13 @@ function ns.ReadTooltipTargetEvidence(unit, data)
     npcID = tonumber(npcID)
     if not npcID or npcID <= 0 then return nil end
     local evidence = { npcID = npcID }
+    -- Family data can be unavailable during the initial unit update.
+    -- Never discard an exact NPC match when this optional query fails.
     if unit and type(_G.UnitCreatureFamily) == "function" and type(_G.UnitGUID) == "function" then
-        local id = UnitGUID(unit)
-        if not (_G.issecretvalue and issecretvalue(id)) and id == guid then
-            local family = UnitCreatureFamily(unit)
-            if not (_G.issecretvalue and issecretvalue(family)) and type(family) == "string" and family ~= "" then
+        local ok, id = pcall(UnitGUID, unit)
+        if ok and not (_G.issecretvalue and issecretvalue(id)) and id == guid then
+            local readable, family = pcall(UnitCreatureFamily, unit)
+            if readable and not (_G.issecretvalue and issecretvalue(family)) and type(family) == "string" and family ~= "" then
                 evidence.family = family
             end
         end

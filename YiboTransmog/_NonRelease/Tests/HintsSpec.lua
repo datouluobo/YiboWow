@@ -189,20 +189,20 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     M.check((status.scripts > 0) == TARGETS[targetName].old, label .. "OnTooltipSetItem hooks on the old architecture")
     M.check(status.bag and status.merchant, label .. "bag and merchant hooks installed")
     local tip = _G.GameTooltip
-    M.equal(Hover(tip, 501), "幻化：此来源已收集", label .. "source owned")
-    M.equal(Hover(tip, 503), "幻化：同外观已有（其他来源）", label .. "same appearance, other source")
-    M.equal(Hover(tip, 508), "幻化：临时入藏 | 交易期内，交易或退货后会失去", label .. "temporary with note")
+    M.equal(Hover(tip, 501), "幻化：已收集", label .. "source owned")
+    M.equal(Hover(tip, 503), "幻化：同外观已收集", label .. "same appearance, other source")
+    M.equal(Hover(tip, 508), "幻化：临时入藏 | 交易或退货后失去", label .. "temporary with note")
     M.equal(Hover(tip, 507), "", label .. "ring: no appearance, no line")
     local leather = Hover(tip, 504)
     if targetName == "Forever" then
-        M.equal(leather, "幻化：外观未收集", label .. "uncollected, no bind note on Forever")
-        M.equal(Hover(tip, 505), "幻化：外观未收集", label .. "plate collectable by any class")
+        M.equal(leather, "幻化：未收集", label .. "uncollected, no bind note on Forever")
+        M.equal(Hover(tip, 505), "幻化：未收集", label .. "plate collectable by any class")
     elseif targetName == "Mists" then
-        M.equal(leather, "幻化：外观未收集 | 绑定后学会", label .. "BoE note")
-        M.equal(Hover(tip, 505), "幻化：不可收集 | 当前角色无法收集此外观", label .. "Mists class armor rule (druid, plate)")
+        M.equal(leather, "幻化：未收集 | 绑定后学会", label .. "BoE note")
+        M.equal(Hover(tip, 505), "幻化：不可收集", label .. "Mists class armor rule (druid, plate)")
     else
-        M.equal(leather, "幻化：外观未收集 | 绑定后学会", label .. "Retail BoE learned once bound")
-        M.equal(Hover(tip, 505), "幻化：不可收集 | 当前角色无法收集此外观", label .. "Retail native PlayerCanCollectSource")
+        M.equal(leather, "幻化：未收集 | 绑定后学会", label .. "Retail BoE learned once bound")
+        M.equal(Hover(tip, 505), "幻化：不可收集", label .. "Retail native PlayerCanCollectSource")
     end
     -- Uncollected state colored with the Core accent token, settled with muted.
     tip:SetHyperlink(M.ItemLink(504))
@@ -244,12 +244,12 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     _G.BAG_ITEMS[0][3] = M.ItemLink(506)
     _G.BAG_ITEMS[5][1] = M.ItemLink(503)
     tip:SetBagItem(0, 1)
-    M.equal(Texts(tip), "幻化：此来源已收集 | 外观已入藏，可出售", label .. "bag: collected item safe to sell")
+    M.equal(Texts(tip), "幻化：已收集 | 可出售", label .. "bag: collected item safe to sell")
     M.equal(Count(tip, "可出售"), 1, label .. "sell line once")
     tip:SetBagItem(0, 2)
     M.equal(Count(tip, "可出售"), 0, label .. "uncollected bag item not marked")
     tip:SetBagItem(5, 1)
-    M.equal(Texts(tip), "幻化：同外观已有（其他来源）", label .. "bank bag: no sell line")
+    M.equal(Texts(tip), "幻化：同外观已收集", label .. "bank bag: no sell line")
     tip:SetBagItem(0, 3)
     M.equal(Count(tip, "可出售"), targetName == "Forever" and 1 or 0, label .. "grey unlocked on loot only on Forever")
     M.check(tip.shows >= 2, label .. "tooltip relaid out after the bag line")
@@ -268,9 +268,13 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     local marks = addon.ItemHooks.badges
     addon.ItemHooks:RefreshIcons()
     M.check(marks[bag] and marks[bag].shown and marks[row] and marks[row].shown, label .. "bag and journal")
+    M.equal(marks[row].points[1][1], "BOTTOMRIGHT", label .. "consistent corner")
+    local texture
+    marks[row].SetTexture = function(_, value) texture = value end
     row.link, _G.BAG_ITEMS[0][2] = M.ItemLink(501), nil
     addon.ItemHooks:RefreshIcons()
-    M.check(not marks[bag].shown and not marks[row].shown, label .. "empty and recycled slots")
+    M.check(not marks[bag].shown and marks[row].shown, label .. "empty and recycled slots")
+    M.equal(texture, addon.ItemHooks.OWNED_ICON, label .. "recycled row switches to check")
     local function NewItem()
         local button = M.NewRegion("Button")
         button.IsVisible, button.Icon = Visible, {}
@@ -324,14 +328,14 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     _G.MerchantFrame:Show()
     M.FireEvent("MERCHANT_SHOW")
     M.check(badges[button1] and badges[button1].shown, label .. "merchant: new appearance badged")
-    M.check(not (badges[button2] and badges[button2].shown), label .. "merchant: collected item not badged")
+    M.check(badges[button2] and badges[button2].shown, label .. "merchant: collected item checked")
     _G.MERCHANT.page = 2
     _G.MerchantFrame_UpdateMerchantInfo()
     M.check(badges[button1].shown, label .. "page 2: item 509 badged")
     M.check(not (badges[button2] and badges[button2].shown), label .. "page 2: same appearance not badged")
     _G.MerchantFrame.selectedTab = 2
     _G.MerchantFrame_UpdateBuybackInfo()
-    M.check(badges[button1].shown and not (badges[button2] and badges[button2].shown), label .. "buyback tab badges")
+    M.check(badges[button1].shown and badges[button2].shown, label .. "buyback tab badges")
     addon.Settings:Set("merchantBadge", false)
     M.FireEvent("MERCHANT_UPDATE")
     M.check(not badges[button1].shown, label .. "badge switch off hides badges")
@@ -367,12 +371,12 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     addon.Settings:Set("tooltip", false)
     M.equal(Hover(tip, 504), "", label .. "tooltip switch off")
     tip:SetBagItem(0, 1)
-    M.equal(Texts(tip), "外观已入藏，可出售", label .. "sell line stays with its own switch")
+    M.equal(Texts(tip), "可出售", label .. "sell line stays with its own switch")
     addon.Settings:Set("sellHint", false)
     tip:SetBagItem(0, 1)
     M.equal(Texts(tip), "", label .. "both switches off")
     addon.Settings:Set("tooltip", true); addon.Settings:Set("sellHint", true)
-    M.equal(Hover(tip, 501), "幻化：此来源已收集", label .. "switch back on")
+    M.equal(Hover(tip, 501), "幻化：已收集", label .. "switch back on")
     local saved = addon.Store.db.settings
     M.check(saved.tooltip == true and saved.merchantBadge == true, label .. "switches saved in the target db")
 
@@ -404,7 +408,7 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
 
     -- English resources.
     core.language = "en"
-    M.equal(Hover(tip, 503), "Transmog: Appearance known (other source)", label .. "enUS line")
+    M.equal(Hover(tip, 503), "Transmog: Other source collected", label .. "enUS line")
     core.language = "zh"
     M.check(next(core.missingKeys) == nil, label .. "no missing locale keys")
 

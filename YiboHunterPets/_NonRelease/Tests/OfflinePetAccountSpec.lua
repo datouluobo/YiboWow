@@ -107,7 +107,7 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     local hitDisplay = Tooltip.Match(entries, { displayID = 600 })
     check(hitDisplay.kind == "appearance" and #hitDisplay.hits == 2)
     local line = Tooltip.FormatLine(hitDisplay, text)
-    check(line:find("^TOOLTIP_OWNED_APPEARANCE") and line:find("Alpha", 1, true) and line:find("Beta", 1, true))
+    check(line:find("^TOOLTIP_OWNED_APPEARANCE") and not line:find("Alpha", 1, true) and not line:find("Beta", 1, true))
     local species = Tooltip.Match(entries, { npcID = 7002 })
     check(species.kind == "species" and #species.hits == 2)
     check(Tooltip.FormatLine(species, text):find("^TOOLTIP_OWNED_SPECIES"))
@@ -117,7 +117,10 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     local many = {}
     for i = 1, 5 do many[i] = { characterName = "H" .. i, group = "stable", position = i, pet = { creatureID = 1 } } end
     local merged = Tooltip.FormatLine(Tooltip.Match(many, { npcID = 1 }), text)
-    check(merged:find("TOOLTIP_OWNED_MORE", 1, true) and merged:find("|5)", 1, true) and not merged:find("H4", 1, true))
+    check(merged == text("TOOLTIP_OWNED_SPECIES", text("TOOLTIP_STABLE")), "collapse repeated slots")
+    many[1].group = "active"
+    local both = Tooltip.FormatLine(Tooltip.Match(many, { npcID = 1 }), text)
+    check(both:find("TOOLTIP_ACTIVE") and both:find("TOOLTIP_STABLE"), "both locations")
 
     -- Whole decision for a hovered unit with a controllable environment.
     local state = { ready = true, hunter = true, tameable = true }
@@ -177,6 +180,12 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     local posts, callback = 0, nil
     env.Enum = { TooltipDataType = { Unit = 2 } }
     env.TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) posts = posts + 1; callback = fn end }
+    local pending, scripts, delayed = nil, {}, nil
+    env.C_Timer = { After = function(_, fn) pending = fn end }
+    env.GameTooltip = { HookScript = function(_, key, fn) scripts[key] = fn end,
+        IsShown = function() return true end, Show = function() end,
+        GetUnit = function() return "wolf", "mouseover" end,
+        AddLine = function(_, value) delayed = value end }
     Tooltip.Install(core, root, target, text); Tooltip.Install(core, root, target, text)
     check(posts == (target == "Retail" and 1 or 0), "single install on Retail, none on Mists")
 
@@ -190,6 +199,20 @@ for _, target in ipairs({ "Retail", "Mists" }) do
         ns.IsUnifiedPageReady = function() return true end
         local original = core.AccountView.GetVisibleCharacters
         core.AccountView.GetVisibleCharacters = function() return characters end
+        state.guid = nil
+        callback(env.GameTooltip, {})
+        scripts.OnTooltipCleared()
+        state.guid = "Creature-0-1-2-3-7002-ABC"
+        pending()
+        check(not delayed, "discard retry on tooltip reuse")
+        state.guid = nil
+        callback(env.GameTooltip, {})
+        state.guid = "Creature-0-1-2-3-7002-ABC"
+        env.UnitCreatureFamily = function() error("not ready") end
+        pending()
+        check(delayed and delayed:find("TOOLTIP_OWNED_SPECIES"), "delayed exact match without family")
+        env.UnitCreatureFamily = function() return "Cat" end
+        env.C_Timer = nil
         local line
         env.GameTooltip = { AddLine = function(_, value) line = value end }
         callback(env.GameTooltip, { guid = "Creature-0-1-2-3-7002-ABC" })
@@ -216,6 +239,13 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     check(main.characterSelect.options[1].value == renderer.ALL, "All hunters option first")
     check(main.characterSelect.options[2].label == "short:Alpha")
     check(not main.accountMode)
+    if target == "Retail" then
+        root.offlinePets.characters.gamma.observation.lockedSlots = { 4, 5 }
+        main.characterSelect.onValueChanged("gamma")
+        definition.Refresh(container, ctx)
+        check(main.cards[2].entry.pet.emptyLock and main.cards[2].entry.pet.slotID == 4)
+        check(main.cards[3].entry.pet.emptyLock and main.cards[3].entry.pet.slotID == 5)
+    end
     main.characterSelect.onValueChanged(renderer.ALL)
     definition.Refresh(container, ctx)
     check(main.accountMode and #main.accountEntries == 5, "account table shows every pet")

@@ -18,7 +18,7 @@ releases:
         en: Beast tooltips show owned matches and locations or family info. Can be disabled.
         targets: [Retail]
     improved:
-      - zh: 兽栏标明锁定槽位和原生列表中的同编号重复行。
+      - zh: 随身栏显示锁定的空位，兽栏标明同编号重复行。
         en: Stable cards mark locked slots and repeated entries with the same pet number.
         targets: [Retail]
       - zh: 离开兽栏后换宠也会刷新随身宠物列表。

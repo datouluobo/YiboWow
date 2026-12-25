@@ -31,11 +31,11 @@ function Page.Project(root, target, characters, formatName)
             if recent and Snapshot.IsObservation(recent) and #recent.active > 0
                 and (not observed or recent.capturedAt >= observed.capturedAt)
                 and (not Snapshot.IsCompleteGroup(record.active) or recent.capturedAt >= record.active.capturedAt) then
-                return { items = Snapshot.Copy(recent.active), capturedAt = recent.capturedAt, completeness = "unverified" }
+                return { lockedSlots = Snapshot.Copy(recent.lockedSlots), items = Snapshot.Copy(recent.active), capturedAt = recent.capturedAt, completeness = "unverified" }
             end
             if Snapshot.IsCompleteGroup(record[name]) then return Snapshot.Copy(record[name]) end
             if observed and #observed[name] > 0 then
-                return { items = Snapshot.Copy(observed[name]), capturedAt = observed.capturedAt, completeness = "unverified" }
+                return { lockedSlots = name == "active" and Snapshot.Copy(observed.lockedSlots) or nil, items = Snapshot.Copy(observed[name]), capturedAt = observed.capturedAt, completeness = "unverified" }
             end
         end
         out[#out + 1] = { id = character.id, name = formatName(character), class = character.class,

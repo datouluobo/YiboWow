@@ -7,7 +7,7 @@ if not ns.YBP_TARGET_OK then return end
 -- for identity itself. Evidence strength decides the wording:
 --   displayID -> "same appearance owned", npcID -> "same species owned".
 -- A family match is labelled separately. Never infer non-ownership.
-local Tooltip = { installed = false, MAX_NAMES = 3 }
+local Tooltip = { installed = false }
 ns.OfflinePetTooltip = Tooltip
 
 local Account = ns.OfflinePetAccount
@@ -50,14 +50,15 @@ end
 
 function Tooltip.FormatLine(match, text)
     if not match then return nil end
-    local parts, limit = {}, Tooltip.MAX_NAMES
-    for index = 1, math.min(#match.hits, limit) do
-        local entry = match.hits[index]
-        parts[#parts + 1] = text("TOOLTIP_OWNED_ENTRY", tostring(entry.characterName), Account.Position(entry, text))
+    local active, stable
+    for _, entry in ipairs(match.hits) do
+        if entry.group == "active" then active = true elseif entry.group == "stable" then stable = true end
     end
+    local parts = {}
+    if active then parts[#parts + 1] = text("TOOLTIP_ACTIVE") end
+    if stable then parts[#parts + 1] = text("TOOLTIP_STABLE") end
     local list = table.concat(parts, text("TOOLTIP_OWNED_SEPARATOR"))
-    if #match.hits > limit then list = text("TOOLTIP_OWNED_MORE", list, tostring(#match.hits)) end
-    if match.kind == "family" then return text("TOOLTIP_FAMILY", match.family, list) end
+    if match.kind == "family" then return text("TOOLTIP_FAMILY", list) end
     return text(match.kind == "appearance" and "TOOLTIP_OWNED_APPEARANCE" or "TOOLTIP_OWNED_SPECIES", list)
 end
 
@@ -130,7 +131,8 @@ function Tooltip.Install(core, root, target, text)
     if not (processor and type(processor.AddTooltipPostCall) == "function" and unitType) then return false end
     local env = Tooltip.LiveEnv(core, root, target, text)
     Tooltip.installed = true
-    local rendered
+    local rendered, revision = nil, 0
+    local function reset() rendered, revision = nil, revision + 1 end
     local function append(tooltip, data, token)
         if tooltip ~= _G.GameTooltip then return end
         local ok, _, unit = pcall(tooltip.GetUnit, tooltip)
@@ -146,11 +148,25 @@ function Tooltip.Install(core, root, target, text)
         end
     end
     processor.AddTooltipPostCall(unitType, function(tooltip, data)
-        if tooltip == _G.GameTooltip then rendered = nil; append(tooltip, data) end
+        if tooltip ~= _G.GameTooltip then return end
+        reset()
+        append(tooltip, data)
+        if rendered or not tooltip.HookScript or not (_G.C_Timer and C_Timer.After) then return end
+        local current = revision
+        C_Timer.After(0, function()
+            if current ~= revision or rendered or not tooltip:IsShown() then return end
+            local ok, _, unit = pcall(tooltip.GetUnit, tooltip)
+            if not ok or not Plain(unit) or type(unit) ~= "string" then return end
+            append(tooltip, nil, unit)
+            if rendered then tooltip:Show() end
+        end)
     end)
     local tip = _G.GameTooltip
+    if tip and tip.HookScript then
+        tip:HookScript("OnTooltipCleared", reset)
+        tip:HookScript("OnHide", reset)
+    end
     if tip and tip.HookScript and tip.SetUnit and type(_G.hooksecurefunc) == "function" then
-        tip:HookScript("OnTooltipCleared", function() rendered = nil end)
         hooksecurefunc(tip, "SetUnit", function(owner, token)
             if Plain(token) and type(token) == "string" and not rendered then
                 append(owner, nil, token)

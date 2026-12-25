@@ -121,6 +121,15 @@ end
 Hooks.badges = setmetatable({}, { __mode = "k" })
 
 local external = setmetatable({}, { __mode = "k" })
+Hooks.OWNED_ICON = "Interface\\RaidFrame\\ReadyCheck-Ready"
+local function BadgeIcon(item)
+    if not item or not Addon.Hints:IsActive("merchantBadge") then return end
+    local ok, description = pcall(Addon.Hints.Describe, Addon.Hints, item)
+    if not ok or not description then return end
+    if Addon.Hints:IsNewAppearance(description) then return Hooks.BADGE_ICON end
+    if description.state == Addon.Model.STATE.SOURCE_OWNED then return Hooks.OWNED_ICON end
+end
+
 local function Badge(button, shown)
     local badge = Hooks.badges[button]
     if not shown then
@@ -133,14 +142,10 @@ local function Badge(button, shown)
         badge:SetSize(16, 16)
         local icon = external[button] or button.Icon or button.icon or button.IconTexture or button.iconTexture
         if type(icon) ~= "table" or not icon.GetPoint then icon = button end
-        if button.boss or external[button] or button.GetBagID then
-            badge:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 0, 0)
-        else
-            badge:SetPoint("TOPLEFT", icon, "TOPLEFT", 0, 0)
-        end
-        badge:SetTexture(Hooks.BADGE_ICON)
+        badge:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 0, 0)
         Hooks.badges[button] = badge
     end
+    badge:SetTexture(shown)
     badge:Show()
 end
 
@@ -163,12 +168,7 @@ local function Paint(button, item)
     if type(button) ~= "table" or Secret(button) or not button.CreateTexture or Read(button.IsForbidden, button) then return end
     item = Item(item)
     tracked[button] = item
-    local show = false
-    if item and Addon.Hints:IsActive("merchantBadge") then
-        local ok, description = pcall(Addon.Hints.Describe, Addon.Hints, item)
-        show = ok and Addon.Hints:IsNewAppearance(description)
-    end
-    Badge(button, show)
+    Badge(button, BadgeIcon(item))
 end
 
 local function BagLink(button)
@@ -458,10 +458,10 @@ function Hooks:RefreshMerchant()
                     link = index and index > 0 and Addon.Collection:GetMerchantLink(index, false) or nil
                 end
             end
-            local new = link and Addon.Hints:IsNewAppearance(Addon.Hints:Describe(link)) or false
+            local mark = BadgeIcon(link)
             tracked[button] = nil
-            Badge(button, new)
-            if new then shown = shown + 1 end
+            Badge(button, mark)
+            if mark then shown = shown + 1 end
         end
     end
     self.lastBadges = shown
