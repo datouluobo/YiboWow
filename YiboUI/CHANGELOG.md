@@ -2,6 +2,35 @@
 
 玩家可见的更新说明见 `ReleaseNotes.yaml`；本文件只记开发。
 
+## Forever 0.1.1（2026-12-25，未发布）
+
+A 底板三档 + B 深度皮肤，一起实机测（Docs/07「0.1.1 A＋B 实机清单」）。
+
+### 内容
+
+- A（f433054）：设置页「底板」深色／浅透／无底，切换后对已套用的适配器先还原再套用（`Registry:Reapply`），选项存 `YiboUIForeverDB.panelPreset`。
+- Questie config 适配器不再写四个字号键（5a89737），备份 9 个键。
+- 旧版（`codex/yiboui`，schema 2、target `Forever`、带 `profiles`）存档直接丢弃，不再阻止启动（ccb5aad）。
+- 新方法 `overlay`（Docs/04「overlay 规则」）：`Registry` 接受 overlay；套用只记 `applied`，不建 `backup`／`written`；`Registry:Reattach` 在 `Lifecycle:OnLogin` 重新挂上已套用的 overlay；`Registry:Guard` 包住钩子体，出错时暂停并提示一次，不影响对方刷新。同一插件的多个适配器按 id 排序。
+- 新适配器 `questie-deep`（`Adapters/QuestieDeep.lua`）与 `details-deep`（`Adapters/DetailsDeep.lua`）。挂点、做了什么、没做及原因见 Docs/05。
+- 新素材（`GenerateMedia.py` 生成，2 的幂 TGA）：`YiboDot`（32²）、`YiboCheck`（32²）、`YiboMaskGradient`（256×16）、`YiboCornerTL/TR/BL/BR`（16²）。不注册到 LSM，只给 overlay 用；构建器按 `Media/*.tga` 自动打包。
+- 版本 0.1.1（TOC、`Bootstrap.lua`），ReleaseNotes 新增 0.1.1，ReleaseProfiles 状态 `forever-0.1.1-presets-deepskin-unreleased-client-pending`。
+
+### 收尾核对（AGENTS.md「TOC 与运行入口」）
+
+|项目|记录|
+|---|---|
+|适用插件／目标|YiboUI / Forever（唯一目标）|
+|采用清单与实际加载名|不变：源码 `YiboUI_Forever.toc` → 玩家包 `YiboUI.toc`；新增 `Adapters/DetailsDeep.lua`、`Adapters/QuestieDeep.lua`（在 Settings 之前加载）|
+|误目标写库保护|不变；overlay 只在 `Addon.initialized` 之后由玩家或 OnLogin 触发|
+|Core 就绪及版本检查|不变（API 16、localization:1、settings-workbench:2）|
+|单次初始化|适配器注册幂等（Spec 覆盖重复加载 QuestieDeep.lua）；钩子每个适配器只装一次（`hooked` 标记），重复套用不重复挂|
+|存档身份|不变，`schema = 1`；overlay 只多一个 `applied[id]` 键，旧存档无需迁移|
+|旧文件覆盖|0.1.0 → 0.1.1 只新增文件，无删除或改名，覆盖安装不留会被重复执行的旧文件|
+|构建引用|`Build-ReleasePackages.ps1 -Addon YiboUI -Target Forever -ValidateOnly` 通过（0.1.1）|
+|已验|`lua YiboUI/_NonRelease/Spec.lua` 181 项通过（原 105 项全部保留，其中注册数从 3 改为 5）；`luac -p` 全部 Lua；`Tools/ReleaseNotes.py check --addon YiboUI --target Forever --version 0.1.1` 通过；`Tools/Check-Localization.py --addon YiboUI` 0 未知键（17 个候选与 0.1.0 相同：启动期诊断、LSM 媒体名、库代码）|
+|待验（实机）|Docs/07「0.1.1 A＋B 实机清单」13 条；圆角遮罩与渐变遮罩在 Details 行上的实际效果；Questie 勾的位置（长标题）|
+
 ## Forever 0.1.0（2026-12-25，未发布）
 
 M0 骨架 + M1 三个适配器（Docs/07）。

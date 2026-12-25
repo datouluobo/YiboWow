@@ -22,17 +22,20 @@
 - 保留各插件的功能、交互和布局，只统一外观。
 - 先只做 Forever 一端，验证通过再推广到 Mists、Retail。
 
-## 当前状态（2026-12-25，Forever 0.1.0）
+## 当前状态（2026-12-25，Forever 0.1.1）
 
 |项目|状态|
 |---|---|
 |M0 骨架（清单、身份校验、Core 检查、存档、LSM 素材、设置页）|代码完成，离线自检通过，**实机待验**|
-|M1 三个适配器（Details skin、Questie config、EllesmereUI config）|代码完成，离线自检通过，**实机待验**|
-|统一构建器 `-ValidateOnly`（YiboUI / Forever）|通过|
-|发布|未发布；ReleaseProfiles 状态 `forever-0.1.0-m1-unreleased-client-pending`|
+|M1 三个适配器（Details skin、Questie config、EllesmereUI config）|代码完成；0.1.0 实机套用三项无报错（05 末尾），其余**实机待验**|
+|A 底板三档（深色／浅透／无底，设置页即时切换）|代码完成，离线自检通过，**实机待验**|
+|B 深度皮肤（overlay：Questie 追踪框、Details）|代码完成，离线自检通过，**实机待验**；与 A 一起测（07「0.1.1 A＋B 实机清单」）|
+|统一构建器 `-ValidateOnly`（YiboUI / Forever 0.1.1）|通过|
+|发布|未发布；ReleaseProfiles 状态 `forever-0.1.1-presets-deepskin-unreleased-client-pending`|
 
 - 离线自检：仓库根目录运行 `lua YiboUI/_NonRelease/Spec.lua`（本机 `C:\Program Files (x86)\Lua\5.1\lua.exe`）。离线结果不代替实机验收（07）。
 - 重新生成条材质：`python YiboUI/_NonRelease/GenerateMedia.py`。
+- 深度皮肤是独立的两行（「Questie 任务追踪 · 深度皮肤」「Details! 伤害统计 · 深度皮肤」），可单独套用/还原；Details 深度皮肤只作用于已切到 Yibo 皮肤的窗口。
 - 已知限制：
   - 不内置中文字体，中文用游戏字体；`Yibo 数字` 只用于数字。
   - EllesmereUI 的字体不改（原因见 05）。

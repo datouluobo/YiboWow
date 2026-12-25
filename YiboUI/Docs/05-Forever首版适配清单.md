@@ -14,7 +14,9 @@
 |---|---|---|---|---|
 |EllesmereUI（UnitFrames、ResourceBars 子模块）|10.2.3|config|当前配置的强调色；单位框生命条材质；资源条材质|否（有刷新入口时即时生效；子模块未发布刷新入口时提示重载）|
 |Details|#Details.20261015.15339.172|skin|注册 “Yibo” 皮肤并把已打开窗口切过去|否|
-|Questie 任务追踪|12.22.0|config|追踪框背景开关/颜色、边框开关、四种字体与字号|否|
+|Questie 任务追踪|12.22.0|config|追踪框背景开关/颜色、边框开关、四种字体（0.1.1 起不改字号）|否|
+|Questie 任务追踪 · 深度皮肤|12.22.0|overlay|只在屏幕上叠加：标题圆点、区域标题调暗、完成勾、目标进度细条|否|
+|Details · 深度皮肤|#Details.20261015.15339.172|overlay|只对 Yibo 皮肤窗口：标题圆点、圆角统计条、职业色透明度渐变|否|
 
 ## Details（skin）
 
@@ -64,6 +66,63 @@
 - 未适配：ActionBars、RaidFrames、Nameplates 等模块（首版只做头像与资源条）。只有已加载的模块才会写入，未加载的模块键不碰。
 - 还原写回套用时的那个配置，即使玩家之后切换了配置；当前配置不是那个配置时不触发刷新（切回时 EUI 自己会重建）。
 - 子模块已加载但没发布刷新入口：结果为“需重载”。
+
+## Questie 任务追踪 · 深度皮肤（overlay，0.1.1）
+
+`Adapters/QuestieDeep.lua`，id `questie-deep`。与 config 适配器 `questie` 相互独立：可单独套用，也可以两个都套用；不写 `Questie.db` 的任何键。模块通过 `QuestieLoader:ImportModule` 取得；`Detect` 先查 `QuestieLoader._modules` 里有这个模块（`Modules/Libs/QuestieLoader.lua:11,182-187`，不存在的名字会被 ImportModule 新建成空表）。
+
+|钩子（只用 hooksecurefunc）|依据|作用|
+|---|---|---|
+|`QuestieTracker:UpdateFormatting()`|`Modules/Tracker/QuestieTracker.lua:1057`；每次布局末尾调用（`:997` 折叠、`:1037` 完整布局），Questie 自己的选项页也直接调（`NativeOptionsTracker.lua:697-888`）。函数内先 `HideUnusedLines`（`LinePool/TrackerLinePool.lua:237`）再 `TrackerHeaderFrame:Update`（`TrackerHeaderFrame.lua:185`）|整池重画一遍|
+|`TrackerLinePool.UpdateQuestLines(questId, quest)`|`LinePool/TrackerLinePool.lua:425`；战斗中只改目标文字的路径（`QuestieTracker.lua:1561-1566`，`QuestEventHandler.lua:662`）|进度细条在战斗中跟着计数走|
+
+读取的数据：行池 `TrackerLinePool.GetLine(i)`（`:213`，250 行，`:37`），每行的 `mode`（`"zone"` / `"quest"` / `"objective"`，由 `LineBuilder.lua:51,112,206` 设）、`Quest`、`Objective`（`Collected` / `Needed`，`TrackerData.lua:299-306`）。标题图标 `TrackerHeaderFrame.headerFrame.questieIcon.texture`（`TrackerHeaderFrame.lua:40-49,113,180`）。
+
+|做了|怎么做|
+|---|---|
+|标题前强调色圆点|标题行左侧的 Questie 图标贴图透明度设 0，在同一位置画 Yibo 圆点（`Media/YiboDot.tga`，强调色）。图标按钮本身保留，点击、拖动、Questie 的淡出（`TrackerFadeTicker.lua:52,102` 改的是按钮透明度）照常|
+|区域标题调暗|区域文字被 Questie 包在 `|cFFC0C0C0` 里（`LineBuilder.lua:71,74`），`SetTextColor` 盖不过它，所以改该行文字的透明度（×0.8，`Style.deep.zoneAlpha`）。Questie 从不设行文字透明度，原值存内存，还原写回|
+|可交付任务的勾|`quest:IsComplete() == 1` 或（`~= -1` 且 `isComplete`），与 `Sections/QuestSection.lua:267` 同一判断。勾（`Media/YiboCheck.tga`，强调色，等于任务字号）画在标题文字末尾后 3px；行宽本身不变|
+|目标进度细条|只给 `Objective.Needed > 0` 且文字里有 `n/m` 的目标行。2px（3px@2560）强调色条 + 白 6% 轨道，贴在文字下方、占 Questie 给目标行留的 1px 行距（`LineBuilder.lua:228`），不挤下一行|
+|跟随复用|每次重画遍历整个行池，按行的**当前** mode／数据决定显示；被隐藏或换成别的类型的行把叠加物收起，透明度写回。战斗中不新建子框体（行上可能挂着安全物品按钮），已建的进度条照常更新|
+
+|没做|原因|
+|---|---|
+|等级数字单独成列、按难度上色、右对齐|Questie 把等级拼在标题文字里并整体上色（`TrackerData.lua:271-288` `GetColoredQuestName`），单独成列要替换它的标题文字或布局|
+|目标计数右对齐、目标文字调暗|计数和颜色是 Questie 写在文字里的颜色码（`TrackerData.lua:305`），要拆文字就得替换它的文字和宽度计算|
+|“✓ 交付”文字标签|中文“交付”要进本地化且宽度不定，可能压到右侧按钮；只画勾|
+|区域标题加大字距、分隔线|FontString 不能调字距；分隔线要占行高，会改 Questie 的布局|
+|“任务 34/40”标题改写|标题文字由 `TrackerHeaderFrame.lua:207,209` 每次重写，改写要替换函数|
+
+## Details · 深度皮肤（overlay，0.1.1）
+
+`Adapters/DetailsDeep.lua`，id `details-deep`。**只作用于 `instance.skin == "Yibo"` 的窗口**（先用 `details` skin 适配器切到 Yibo 皮肤）。玩家把窗口换成别的皮肤时叠加物立即撤下，换回 Yibo 时再挂上。
+
+|钩子（只用 hooksecurefunc，挂在 Details 表上）|依据|
+|---|---|
+|`Details:InstanceRefreshRows(instance)`|`frames/window_main.lua:4181`；改条材质/颜色/透明度都会走它，`ChangeSkin`（`:6863`）和新建行（`CreateNewLine` 结尾，`:3413-3421`）也调。也会以 `Details:InstanceRefreshRows(instance)` 形式调用（self 为 Details），钩子取第二个参数|
+|`Details:ChangeSkin(name)`|`frames/window_main.lua:6617`；结尾调 `ChangeIcon`（`:6951`）|
+|`Details:ChangeIcon()`|`classes/class_instance.lua:3540`；团队/全部模式把属性图标锚在标题文字左边（`:3616`）|
+|`Details:AttributeMenu()`|`frames/window_main.lua:7709`；创建并显示/隐藏标题文字（`:7779-7804`）|
+
+窗口对象以 Details 为元表（`boot.lua:868`，`classes/class_instance.lua:51,2060`），挂在 Details 表上的后置钩子对所有窗口生效。
+
+|做了|怎么做|
+|---|---|
+|标题前强调色圆点|标题文字前若有属性图标（锚在标题上），图标顶点透明度设 0，圆点画在图标位置；没有图标时画在标题文字左侧 4px。Details 从不写这个图标的顶点色（只写贴图、坐标、大小、去色和框体透明度，`class_instance.lua:3569-3610`），原值存内存、还原写回。标题文字关闭时不画圆点|
+|圆角统计条|行填充 `row.textura`（`window_main.lua:3256-3260`）和行底 `row.background`（`:3300-3302`）四角各加一个 2px（3px@2560）的圆角遮罩（`Media/YiboCorner*.tga`，`CLAMPTOWHITE`）。遮罩在本客户端可用：EllesmereUI 同样做法（`EllesmereUI/EllesmereUI_RoundedCorners.lua:310,480`）|
+|职业色渐变 80%→53%|不改颜色：填充上再加一个横向透明度遮罩（`Media/YiboMaskGradient.tga`），颜色仍由 Details 自己写（`SetBarColors`，`classes/class_damage.lua:4014-4034`；`InstanceRefreshRows` 读回再写，`window_main.lua:4345-4350`），所以刷新不会盖掉，也不会和 Details 抢颜色|
+
+|没做|原因|
+|---|---|
+|对颜色用 `SetGradient`|Details 每次刷新都写 `SetVertexColor`，并在 `InstanceRefreshRows` 读回颜色再写（`:4348-4350`）；用 SetGradient 就得在每次写色后再覆盖一次，读回值还可能不是职业色。遮罩方案不碰颜色|
+|圆点跟随标题自动隐藏的淡入淡出|Details 只对标题字体串做动画（`window_main.lua:4987-4992`），跟随要挂它的淡出系统；圆点仍按标题是否显示来显示/隐藏|
+|标题“伤害 · 当前战斗 · 1:42”改写|标题文字由 Details 生成（`RefreshTitleBarText`，`:7632`），改写要替换函数|
+
+## overlay 与底板三档（A）
+
+- 两个深度皮肤都不画底板，也不读底板透明度：深色/浅透/无底三档下圆点、勾、进度细条、圆角和渐变都一样显示（离线 Spec 逐档检查 Questie）。
+- 切换底板会对已套用的适配器先还原再套用（`Registry:Reapply`），overlay 也在其中：叠加物先撤下再按当前框体重画，不残留。
 
 ## 共同规则（Docs/04 的实现）
 
