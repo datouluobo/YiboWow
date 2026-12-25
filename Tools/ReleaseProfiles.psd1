@@ -47,7 +47,7 @@
                     CurseForgeFlavor = 'mists'
                     CurseForgeVersionNames = @('5.5.4')
                     LuaVersion = '5.1'
-                    ValidationState = 'mists-2.1.0-client-pending'
+                    ValidationState = 'mists-2.1.1-scope-tested-20261226'
                 }
                 Retail = @{
                     SourceToc = 'YiboHunterPets_Mainline.toc'
@@ -61,7 +61,7 @@
                     CurseForgeFlavor = 'retail'
                     CurseForgeVersionNames = @('12.1.7')
                     LuaVersion = '5.1'
-                    ValidationState = 'retail-2.1.0-client-pending'
+                    ValidationState = 'retail-2.1.1-scope-tested-20261226'
                 }
                 Forever = @{
                     SourceToc = 'YiboHunterPets_Forever.toc'
@@ -70,7 +70,7 @@
                     CurseForgeFlavor = 'forever'
                     CurseForgeVersionNames = @('1.60.1')
                     LuaVersion = '5.1'
-                    ValidationState = 'forever-1.1.0-client-pending'
+                    ValidationState = 'forever-1.1.1-scope-tested-20261226'
                 }
             }
         }
@@ -374,7 +374,7 @@
                     CurseForgeFlavor = 'forever'
                     CurseForgeVersionNames = @('1.60.1')
                     LuaVersion = '5.1'
-                    ValidationState = 'forever-0.3.0-client-pending-20261217'
+                    ValidationState = 'forever-0.3.2-scope-tested-20261226'
                 }
             }
         }
@@ -491,7 +491,7 @@
                     CurseForgeFlavor = 'retail'
                     CurseForgeVersionNames = @('12.1.7', '12.2.0')
                     LuaVersion = '5.1'
-                    ValidationState = 'retail-0.2.0-item-hints-client-pending'
+                    ValidationState = 'retail-0.2.1-scope-tested-20261226'
                 }
                 Mists = @{
                     VersionFile = 'Mists/Bootstrap.lua'
@@ -501,7 +501,7 @@
                     CurseForgeFlavor = 'mists'
                     CurseForgeVersionNames = @('5.5.4')
                     LuaVersion = '5.1'
-                    ValidationState = 'mists-0.2.0-item-hints-client-pending'
+                    ValidationState = 'mists-0.2.1-scope-tested-20261226'
                 }
                 Forever = @{
                     SourceToc = 'YiboTransmog_Forever.toc'
@@ -510,7 +510,7 @@
                     CurseForgeFlavor = 'forever'
                     CurseForgeVersionNames = @('1.60.1')
                     LuaVersion = '5.1'
-                    ValidationState = 'forever-0.3.0-item-hints-client-pending'
+                    ValidationState = 'forever-0.3.1-scope-tested-20261226'
                 }
             }
         }

@@ -5,7 +5,7 @@
 ## Notes: Settings transfer (formerly Beast Paths).
 ## Notes-zhCN: 存档交接（原 Beast Paths）。
 ## Notes-zhTW: 存檔交接（原 Beast Paths）。
-## Version: 2.1.0
+## Version: 2.1.1
 ## SavedVariables: YiboBeastPathsDB, YiboBeastPathsDebugDB
 ## X-Yibo-Transition-Target: Retail
 ## X-Yibo-Transition-For: YiboHunterPets

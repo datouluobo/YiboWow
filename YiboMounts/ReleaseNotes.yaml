@@ -2,8 +2,16 @@ format: 1
 addon: YiboMounts
 
 releases:
+  - date: 2026-12-26
+    versions:
+      Forever: 0.3.2
+    improved:
+      - zh: 缩短棕马等坐骑的商人提示，减少换行。
+        en: Shortened vendor hints for the Brown Horse and other mounts to reduce wrapping.
   # 基线（2026-12-19 建立）：记录建立时各目标的当前版本，不含说明条目，游戏内不显示。
   # 以后每次升版本号，在最前面加一条新版本记录（规范：Docs/玩家更新说明规范.md §7）。
+      - zh: 合并同一坐骑的商人，只显示本阵营可用的来源。
+        en: Vendor hints group sellers and show only sources for your faction.
   - date: 2026-12-25
     versions:
       Forever: 0.3.1

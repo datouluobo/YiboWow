@@ -2,6 +2,20 @@ format: 1
 addon: YiboHunterPets
 
 releases:
+  - date: 2026-12-26
+    versions:
+      Forever: 1.1.1
+      Mists: 2.1.1
+      Retail: 2.1.1
+    improved:
+      - zh: 优化野兽提示，已拥有的宠物更容易辨认。
+        en: Beast tooltips make it easier to spot pets you already own.
+      - zh: 在「全部猎人」中对照同外观宠物，详情可查看外观 ID。
+        en: Compare matching pets across all hunters and see display IDs in pet details.
+        targets: [Mists, Retail]
+      - zh: 在「按区域」中查看尚未学习的野外技能。
+        en: Find unlearned wild skills in the By zone tab.
+        targets: [Forever]
   - date: 2026-12-24
     versions:
       Forever: 1.1.0

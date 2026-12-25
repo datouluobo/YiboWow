@@ -2,8 +2,25 @@ format: 1
 addon: YiboTransmog
 
 releases:
+  - date: 2026-12-26
+    versions:
+      Forever: 0.3.1
+      Mists: 0.2.1
+      Retail: 0.2.1
+    fixed:
+      - zh: 修复无限副本手册中部分装备需鼠标划过才显示角标的问题。
+        en: Fixed gear badges in DungeonsForever appearing only after hovering.
+        targets: [Forever]
+      - zh: 修复部分装备的收藏角标显示不稳定的问题。
+        en: Fixed inconsistent collection badges on some gear.
+        targets: [Mists, Retail]
   # 基线（2026-12-19 建立）：记录建立时各目标的当前版本，不含说明条目，游戏内不显示。
   # 以后每次升版本号，在最前面加一条新版本记录（规范：Docs/玩家更新说明规范.md §7）。
+    improved:
+      - zh: 装备角标区分新外观、同外观和已收集来源，可在设置中切换位置。
+        en: Move gear badges in settings and spot new looks, shared looks and collected sources.
+      - zh: 入藏记录按天列出总数、新外观和新来源。
+        en: Daily collection history separates total entries, new looks and new sources.
   - date: 2026-12-25
     versions:
       Forever: 0.3.0

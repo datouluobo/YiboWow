@@ -5,7 +5,7 @@ local _, NS = ...
 -- checks product IDs or calls these client globals itself.
 local Target = {
     id = "Forever",
-    version = "0.3.1",
+    version = "0.3.2",
     -- Manifest Interface (must equal `## Interface` of YiboMounts_Forever.toc).
     -- Per Docs/多版本目标与发行标识规范.md §2.1 the runtime gate is
     -- Target:IsClient() (WOW_PROJECT_CAMELOT), not this number.
