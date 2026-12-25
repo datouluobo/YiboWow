@@ -76,6 +76,9 @@ function Tooltip.LineForUnit(env, unit, data)
     local entries = Account.Build(rows)
     local match = Tooltip.Match(entries, evidence)
     if match then return Tooltip.FormatLine(match, env.text) end
+    if ns.InstallAppearanceTooltip then
+        return env.text(Account.ValidID(evidence.displayID) and "TOOLTIP_NO_MATCH" or "TOOLTIP_NO_DISPLAY")
+    end
     if not evidence.family then return nil end
     local hits = {}
     for _, entry in ipairs(entries) do
@@ -133,8 +136,8 @@ function Tooltip.Install(core, root, target, text)
         owner:AddLine(line, color[1], color[2], color[3])
     end
     if ns.InstallAppearanceTooltip then
-        Tooltip.installed = ns.InstallAppearanceTooltip(function(unit)
-            return env.ready() and Tooltip.IsEnabled(root) and env.isHunter() and env.isTameableTarget(unit)
+        Tooltip.installed = ns.InstallAppearanceTooltip(function()
+            return env.ready() and Tooltip.IsEnabled(root) and env.isHunter()
         end, function(unit, id)
             return Tooltip.LineForUnit(env, unit, { displayID = id })
         end, addLine)

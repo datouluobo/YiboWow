@@ -68,6 +68,15 @@ function ns.ReadTooltipTargetEvidence(unit, data)
     end
 end
 
+local function beast(unit)
+    local family = UnitCreatureFamily(unit)
+    if type(family) == "string" and family ~= "" then return true end
+    if UnitCreatureType then
+        local name, id = UnitCreatureType(unit)
+        return id == 1 or (name and (name == _G.BEAST or name == "野兽" or name == "野獸" or name == "Beast"))
+    end
+end
+
 function ns.InstallAppearanceTooltip(enabled, getLine, addLine)
     local tip = _G.GameTooltip
     if not tip or not tip.HookScript or not tip.GetUnit then return false end
@@ -79,7 +88,7 @@ function ns.InstallAppearanceTooltip(enabled, getLine, addLine)
     local function update(owner)
         if owner.IsForbidden and owner:IsForbidden() then return end
         local _, unit = owner:GetUnit()
-        if not unit or not enabled(unit) then return end
+        if not unit or not enabled() or UnitIsPlayer(unit) or not beast(unit) then return end
         local guid = UnitGUID(unit)
         if not guid or written == guid then return end
         if not model then
@@ -89,16 +98,19 @@ function ns.InstallAppearanceTooltip(enabled, getLine, addLine)
         end
         clear()
         local current = generation
-        if not model.GetDisplayInfo or not model.SetUnit or model:SetUnit(unit) == false then return end
+        local okSet, result = pcall(model.SetUnit, model, unit)
+        local readable = okSet and result ~= false and model.GetDisplayInfo
         local function read(attempt)
             if current ~= generation or (owner.IsForbidden and owner:IsForbidden()) then return end
             local _, token = owner:GetUnit()
             if not token or UnitGUID(token) ~= guid then return end
-            local id = model:GetDisplayInfo()
-            if type(id) ~= "number" or id <= 0 then
-                if attempt < 3 and C_Timer then
-                    C_Timer.After(0.06, function() read(attempt + 1) end)
-                end
+            local id
+            if readable then
+                local ok, value = pcall(model.GetDisplayInfo, model)
+                if ok and ns.OfflinePetAccount.ValidID(value) then id = value end
+            end
+            if not id and readable and attempt < 3 and C_Timer then
+                C_Timer.After(0.06, function() read(attempt + 1) end)
                 return
             end
             model:ClearModel()

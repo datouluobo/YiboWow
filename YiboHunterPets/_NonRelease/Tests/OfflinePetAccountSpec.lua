@@ -211,7 +211,17 @@ for _, target in ipairs({ "Retail", "Mists" }) do
         env.UnitIsPlayer = function() return false end
         display = 999
         scripts.OnTooltipSetUnit(env.GameTooltip)
-        check(not delayed, "same family but different appearance")
+        check(delayed == text("TOOLTIP_NO_MATCH"), "same family but different appearance")
+        scripts.OnTooltipCleared()
+        delayed = nil
+        env.UnitCreatureFamily = function() return nil end
+        env.UnitCreatureType = function() return "野兽" end
+        display = nil
+        scripts.OnTooltipSetUnit(env.GameTooltip)
+        pending(); pending(); pending()
+        check(delayed == text("TOOLTIP_NO_DISPLAY"), "beast without family or model")
+        scripts.OnTooltipCleared()
+        delayed = nil
         display = nil
         scripts.OnTooltipSetUnit(env.GameTooltip)
         guid, display = "another", 500

@@ -17,8 +17,8 @@ releases:
       - zh: 指向野兽时显示已养同种宠物及位置，未匹配时提示家族，可关闭。
         en: Beast tooltips show owned matches and locations or family info. Can be disabled.
         targets: [Retail]
-      - zh: 指向野兽时提示同外观宠物在随身还是兽栏，可关闭。
-        en: Beast tooltips show where matching pet appearances are kept. Can be disabled.
+      - zh: 指向野兽时提示同外观宠物的位置，区分快照未匹配和外观未知。
+        en: Beast tooltips show pet locations, unmatched appearances or unavailable model data.
         targets: [Mists]
     improved:
       - zh: 随身栏显示锁定的空位，兽栏标明同编号重复行。
