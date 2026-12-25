@@ -138,16 +138,26 @@ function ns.InstallAppearanceTooltip(enabled, getLine, addLine)
         local current = generation
         local kind, idText = guid:match("^(%a+)%-%d+%-%d+%-%d+%-%d+%-(%d+)%-")
         local npc = (kind == "Creature" or kind == "Vehicle") and tonumber(idText)
-        local reference = false
+        local reference, alternate = false, nil
         local readable = pcall(model.SetUnit, model, unit) and model.GetDisplayInfo
         local function read(attempt)
             if current ~= generation or (owner.IsForbidden and owner:IsForbidden()) then return end
             local _, token = owner:GetUnit()
             if not token or UnitGUID(token) ~= guid or friendly(token) then return end
+            if alternate and not reference and UnitGUID(alternate) ~= guid then readable = false end
             local id = readable and display() or nil
             if not id and readable and attempt < 3 and C_Timer then
                 C_Timer.After(0.06, function() read(attempt + 1) end)
                 return
+            end
+            -- The selected target can be available even when the hover token failed.
+            if not id and not reference and not alternate then
+                alternate = unit == "target" and "mouseover" or "target"
+                if UnitGUID(alternate) == guid and UnitIsUnit and UnitIsUnit(unit, alternate) then
+                    model:ClearModel()
+                    readable = pcall(model.SetUnit, model, alternate) and model.GetDisplayInfo
+                    return read(0)
+                end
             end
             -- A creature template can differ from the individual in front of us.
             if not id and not reference and npc and npc > 0 and model.SetCreature then
@@ -169,7 +179,7 @@ function ns.InstallAppearanceTooltip(enabled, getLine, addLine)
                 written = guid
                 addLine(owner, line)
                 if comparison then addLine(owner, comparison) end
-                if (reference or attempt > 0) and owner:IsShown() then owner:Show() end
+                if (reference or alternate or attempt > 0) and owner:IsShown() then owner:Show() end
             end
         end
         read(0)

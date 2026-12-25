@@ -84,6 +84,7 @@ function Tooltip.LineForUnit(env, unit, data)
             return Tooltip.FormatLine(match, env.text), comparison, true
         end
         local key = Account.ValidID(evidence.displayID) and "TOOLTIP_NO_MATCH" or "TOOLTIP_NO_DISPLAY"
+        if evidence.reference and Account.ValidID(evidence.displayID) then key = "TOOLTIP_INDIVIDUAL_UNKNOWN" end
         if #entries == 0 then key = "TOOLTIP_EMPTY_SNAPSHOT" end
         return env.text(key), comparison, false
     end

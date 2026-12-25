@@ -17,8 +17,8 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     env.CreateFrame = function(kind, ...)
         local frame = createFrame(kind, ...)
         if kind == "PlayerModel" or kind == "DressUpModel" then
-            function frame:SetCreature(id) if id == 123 then display = 500 end end
-            function frame:SetUnit() end
+            function frame:SetCreature(id) if id == 123 then display = 500 elseif id == 59139 then display = 45172 end end
+            function frame:SetUnit(unit) if unit == "target" then display = 500 end end
             function frame:GetDisplayInfo() return display end
             function frame:SetDisplayInfo(id) self.displayID = id end
             function frame:ClearModel() self.displayID = nil end
@@ -245,6 +245,18 @@ for _, target in ipairs({ "Retail", "Mists" }) do
         guid, display = "another", 500
         pending()
         check(not delayed, "reject recycled mouseover")
+        guid, display = "Creature-0-1-2-3-59139-ABC", nil
+        scripts.OnTooltipSetUnit(env.GameTooltip)
+        pending(); pending(); pending()
+        check(delayed == text("TOOLTIP_INDIVIDUAL_UNKNOWN"), "59139 template miss cannot exclude individual")
+        scripts.OnTooltipCleared()
+        env.UnitIsUnit = function(_, other) return other == "target" end
+        display = nil
+        scripts.OnTooltipSetUnit(env.GameTooltip)
+        pending(); pending(); pending()
+        check(delayed:find("TOOLTIP_OWNED_APPEARANCE"), "same target before template")
+        scripts.OnTooltipCleared()
+        env.UnitIsUnit = nil
         guid, display = "Creature-0-1-2-3-123-ABC", nil
         scripts.OnTooltipSetUnit(env.GameTooltip)
         pending(); pending(); pending()
