@@ -347,7 +347,7 @@ do -- Questie: backup/revert restores only untouched keys; player edits are kept
     check(result == "done", "questie apply done")
     check(profile.trackerBackdropEnabled == true and profile.currentBackdropEnabled == true, "backdrop enabled (+ current mirror)")
     check(math.abs(profile.trackerBackdropColor.a - 0.78) < 1e-6, "backdrop uses panel token")
-    check(profile.trackerFontSizeQuest == addon.Style.fontSize.body, "quest font size from style")
+    check(profile.trackerFontSizeQuest == 10, "quest font size left untouched")
     check(tracker.updates == 1, "tracker refreshed after apply")
     check(profile.TrackerLocation[2] == 10 and profile.trackerQuestSort == "level", "position/sort untouched")
     local backup = YiboUIForeverDB.backup.questie.keys

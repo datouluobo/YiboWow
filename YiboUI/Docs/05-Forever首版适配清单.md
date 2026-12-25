@@ -41,7 +41,6 @@
 |`trackerBackdropColor`|`panel` 令牌 `{r,g,b,a}`|`QuestieOptionsDefaults.lua:147`、`NativeOptionsTracker.lua:978`|
 |`trackerBorderEnabled`、`currentBorderEnabled`|`false`（Docs/03 条和面板不加描边）|`QuestieOptionsDefaults.lua:118-119`、`NativeOptionsTracker.lua:931-932`|
 |`trackerFontHeader`、`trackerFontZone`、`trackerFontQuest`、`trackerFontObjective`|正文字体的 LSM 名称（中文客户端为 `聊天`，其它为 LSM 默认字体）|`QuestieOptionsDefaults.lua:138-144`；读取处 `Modules/Tracker/LinePool/TrackerLine.lua:217-226`、`TrackerHeaderFrame.lua:201`|
-|`trackerFontSizeHeader`、`trackerFontSizeZone`、`trackerFontSizeQuest`、`trackerFontSizeObjective`|12 / 12 / 11 / 10（`Style.fontSize`）|`QuestieOptionsDefaults.lua:137-143`|
 
 - 刷新：`QuestieLoader:ImportModule("QuestieTracker"):Update()`（`Modules/Libs/QuestieLoader.lua:171`，`Modules/Tracker/QuestieTracker.lua:875`，`:976-979` 刷新标题、底板并重置行字体）；Questie 自己的字体选项也调用它（`NativeOptionsTracker.lua:1016-1122`）。战斗中 Questie 自己会跳过刷新，YiboUI 的套用本身也排到脱战。
 - 不碰：位置、尺寸、排序、显示内容、快捷键、淡出（`TrackerLocation`、`trackerHeightRatio`、`trackerZoneSort`、`trackerbind*`、`trackerBackdropFader` 等）和描边 `trackerFontOutline`。
@@ -90,3 +89,10 @@
 ## 首版不做
 
 DBM、AllTheThings、Auctionator、HandyNotes、WaypointUI 等暂不适配。M2 后按“屏幕占用大小 × 使用频率”排序再加。
+
+
+## 实机反馈（2026-12-25 21:53）
+
+- Details、EllesmereUI、Questie 三项套用均成功、无报错。
+- Questie 字号被统一改成 10～12，原设置 16，字太小看不清。0.1.1 起不再改字号（属于玩家可读性偏好）；旧版已套用的，还原时备份里的 16 会写回。
+- Questie 背景底板偏暗偏实，与 Docs/03“待调”一致，下一轮随底板方案一起改。

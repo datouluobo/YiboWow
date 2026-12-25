@@ -43,7 +43,6 @@ if Addon.Target:MatchesClient() and type(Core) == "table" and type(Core.Locale) 
     ["TOUCH.QUESTIE_BACKDROP"] = "追踪框背景开关与背景色",
     ["TOUCH.QUESTIE_BORDER"] = "追踪框边框开关",
     ["TOUCH.QUESTIE_FONTS"] = "标题、区域、任务、目标四种字体",
-    ["TOUCH.QUESTIE_SIZES"] = "四种字号",
     ["TOUCH.ELLESMERE_ACCENT"] = "当前配置的强调色",
     ["TOUCH.ELLESMERE_UNITFRAMES"] = "单位框生命条材质",
     ["TOUCH.ELLESMERE_RESOURCEBARS"] = "资源条材质",

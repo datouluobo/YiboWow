@@ -15,7 +15,7 @@
 --                                        (TrackerLinePool.ResetLinesForChange -> TrackerLine.lua:217-226 SetFont).
 --   Modules/Libs/QuestieLoader.lua:1-3,171  QuestieLoader is Questie's public module loader (ImportModule).
 -- Never touched: position, size, sort, content and keybinding keys (TrackerLocation, trackerHeightRatio,
--- trackerZoneSort, trackerbind*, ...), the fader and trackerFontOutline.
+-- trackerZoneSort, trackerbind*, ...), the fader, trackerFontOutline and the four trackerFontSize* keys.
 local Addon = _G.YiboUI
 local Registry = Addon.Registry
 
@@ -25,7 +25,6 @@ local KEYS = {
     "trackerBackdropEnabled", "currentBackdropEnabled", "trackerBackdropColor",
     "trackerBorderEnabled", "currentBorderEnabled",
     "trackerFontHeader", "trackerFontZone", "trackerFontQuest", "trackerFontObjective",
-    "trackerFontSizeHeader", "trackerFontSizeZone", "trackerFontSizeQuest", "trackerFontSizeObjective",
 }
 local TYPES = { trackerBackdropColor = "table" }
 
@@ -51,21 +50,21 @@ function Adapter:Detect()
 end
 
 function Adapter:Touches()
-    return { "TOUCH.QUESTIE_BACKDROP", "TOUCH.QUESTIE_BORDER", "TOUCH.QUESTIE_FONTS", "TOUCH.QUESTIE_SIZES" }
+    return { "TOUCH.QUESTIE_BACKDROP", "TOUCH.QUESTIE_BORDER", "TOUCH.QUESTIE_FONTS" }
 end
 
 function Adapter:Targets(style)
     -- No Yibo CJK font yet: quest text keeps the client's default font, so
     -- Chinese names stay readable (Docs/05).
     local font = Addon.Media:TextFontName()
-    local panel, size = style.colors.panel, style.fontSize
+    -- Font sizes are a readability preference of the player and are never
+    -- changed (2026-12-25 in-game feedback: 16 -> 10 made the tracker unreadable).
+    local panel = style.colors.panel
     local values = {
         trackerBackdropEnabled = true, currentBackdropEnabled = true,
         trackerBackdropColor = { r = panel[1], g = panel[2], b = panel[3], a = panel[4] },
         trackerBorderEnabled = false, currentBorderEnabled = false,
         trackerFontHeader = font, trackerFontZone = font, trackerFontQuest = font, trackerFontObjective = font,
-        trackerFontSizeHeader = size.title, trackerFontSizeZone = size.title,
-        trackerFontSizeQuest = size.body, trackerFontSizeObjective = size.small,
     }
     local targets = {}
     for _, key in ipairs(KEYS) do targets[#targets + 1] = { path = { key }, value = values[key] } end

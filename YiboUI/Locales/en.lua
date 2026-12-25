@@ -43,7 +43,6 @@ if Addon.Target:MatchesClient() and type(Core) == "table" and type(Core.Locale) 
     ["TOUCH.QUESTIE_BACKDROP"] = "Tracker background toggle and colour",
     ["TOUCH.QUESTIE_BORDER"] = "Tracker border toggle",
     ["TOUCH.QUESTIE_FONTS"] = "Header, zone, quest and objective fonts",
-    ["TOUCH.QUESTIE_SIZES"] = "The four font sizes",
     ["TOUCH.ELLESMERE_ACCENT"] = "Accent colour of the active profile",
     ["TOUCH.ELLESMERE_UNITFRAMES"] = "Unit frame health bar texture",
     ["TOUCH.ELLESMERE_RESOURCEBARS"] = "Resource bar texture",
