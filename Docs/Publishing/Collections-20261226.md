@@ -147,3 +147,19 @@
 ### 修复
 
 - 修复部分装备的收藏角标显示不稳定的问题。
+
+## 2026-12-26 渠道回执
+
+CurseForge 通过 Publish-CurseForgePackage.ps1 上传，7 个文件均返回 HTTP 200，SHA256 与上表相符，release，审核通过后自动发布。公开文件页脚本请求为 HTTP 403，尚未核实公开下载。配套 Core 公开列表已有三端 API16。
+
+| 玩家包 | 项目 | 游戏版本 | CF 文件 |
+| --- | --- | --- | --- |
+| YiboHunterPets-forever-v1.1.1.zip | 1575919 | 1.60.1 | [10604729](https://www.curseforge.com/wow/addons/yibobeastpaths/files/10604729) |
+| YiboHunterPets-mists-v2.1.1.zip | 1575919 | 5.5.4 | [10604730](https://www.curseforge.com/wow/addons/yibobeastpaths/files/10604730) |
+| YiboHunterPets-retail-v2.1.1.zip | 1575919 | 12.1.7 | [10604732](https://www.curseforge.com/wow/addons/yibobeastpaths/files/10604732) |
+| YiboMounts-forever-v0.3.2.zip | 1691244 | 1.60.1 | [10604734](https://www.curseforge.com/wow/addons/yibomounts/files/10604734) |
+| YiboTransmog-forever-v0.3.1.zip | 1865770 | 1.60.1 | [10604735](https://www.curseforge.com/wow/addons/yibotransmog-transmog-collection/files/10604735) |
+| YiboTransmog-mists-v0.2.1.zip | 1865770 | 5.5.4 | [10604736](https://www.curseforge.com/wow/addons/yibotransmog-transmog-collection/files/10604736) |
+| YiboTransmog-retail-v0.2.1.zip | 1865770 | 12.1.7 / 12.2.0 | [10604737](https://www.curseforge.com/wow/addons/yibotransmog-transmog-collection/files/10604737) |
+
+Wago 7 包预检均因缺少项目映射停止，未发出上传请求。作者 datouluobo 的公开列表未见这三个项目，需取得对应项目 ID 和 slug。
