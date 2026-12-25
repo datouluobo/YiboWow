@@ -165,3 +165,5 @@ CurseForge 通过 Publish-CurseForgePackage.ps1 上传，7 个文件均返回 HT
 Wago 项目由作者在后台创建，项目映射见 `Tools/WagoProjects.psd1`。自动上传工作流已成功发布 6 个包：HunterPets Mists／Retail／Forever、Mounts Forever、Transmog Forever／Mists（发布工作流分别为 51825414529、51825418208、51826039308、51825422578、51825426619、51825430251）。HunterPets Forever 的首次候选任务卡在 checkout，取消后重建并成功发布；旧任务 51824947899 已取消。
 
 Transmog Retail 0.2.1 未上传：Wago 项目已存在同版本的 Mists 发布，发布脚本按项目级版本重复规则阻止上传（工作流 51825434250）。需决定如何给同一 Wago 项目安排不同客户端包的唯一版本，再补发 Retail；未绕过重复保护。
+
+2026-12-26 补发 YiboTransmog Retail 0.2.2，仅发布 Wago；CurseForge 继续保持 0.2.1。正式服包只声明 12.1.7（Interface 120107），12.2.0 待正式客户端更新后再评估。统一构建器验证和打包通过，包 SHA256 `0b05ec94590df8350b4b94a1c8053e126186b1a29192cb909c47f7d18d6a3fa5`，源码提交 `5f0d247dde0b1798a6efb3ec62852ecacc292965`，Wago 上传工作流 51829023955 成功。
