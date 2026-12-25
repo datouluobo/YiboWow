@@ -6,7 +6,7 @@
 --   boot.lua:868, classes/class_instance.lua:51,2060  windows are tables with Details as metatable
 --                            (__index = Details), so a post-hook on a Details method covers every window.
 --   frames/window_main.lua:4181  Details:InstanceRefreshRows(): re-applies texture, colour and alpha to every
---                            row (barras); runs from ChangeSkin (:6847), CreateNewLine (:3419) and the bar
+--                            row (barras); runs from ChangeSkin (:6863), CreateNewLine (:3419) and the bar
 --                            option setters. Post-hooked: restyle the window.
 --   frames/window_main.lua:6617  Details:ChangeSkin(name): post-hooked so a window switched away from "Yibo"
 --                            loses the overlay and one switched to it gains it; :6951 ends with ChangeIcon.
