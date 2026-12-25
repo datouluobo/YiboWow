@@ -132,9 +132,11 @@ function Tooltip.Install(core, root, target, text)
         local color = colors and colors.accent or { 0.13, 0.88, 0.44 }
         owner:AddLine(line, color[1], color[2], color[3])
     end
-    if ns.InstallFamilyTooltip then
-        Tooltip.installed = ns.InstallFamilyTooltip(function(unit)
-            return Tooltip.LineForUnit(env, unit, {})
+    if ns.InstallAppearanceTooltip then
+        Tooltip.installed = ns.InstallAppearanceTooltip(function(unit)
+            return env.ready() and Tooltip.IsEnabled(root) and env.isHunter() and env.isTameableTarget(unit)
+        end, function(unit, id)
+            return Tooltip.LineForUnit(env, unit, { displayID = id })
         end, addLine)
         return Tooltip.installed
     end

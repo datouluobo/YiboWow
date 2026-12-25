@@ -61,33 +61,55 @@ end
 function ns.ReadOfflinePets() return Read(false) end
 function ns.ReadActivePets() return Read(true) end
 
--- The Mists stable has family names but no trustworthy species ID.
--- Match the localized family only, never a player-assigned pet name.
-function ns.ReadTooltipTargetEvidence(unit)
-    if not ns.IsExpectedClient() or not unit or UnitIsPlayer(unit) then return end
-    local family = UnitCreatureFamily(unit)
-    if type(family) == "string" and family ~= "" then return { family = family } end
+-- Stable snapshots identify appearances, not wild NPCs.
+function ns.ReadTooltipTargetEvidence(unit, data)
+    if ns.IsExpectedClient() and unit and not UnitIsPlayer(unit) and data then
+        return { displayID = data.displayID }
+    end
 end
 
-function ns.InstallFamilyTooltip(getLine, addLine)
+function ns.InstallAppearanceTooltip(enabled, getLine, addLine)
     local tip = _G.GameTooltip
     if not tip or not tip.HookScript or not tip.GetUnit then return false end
-    local lastLine
-    local function clear() lastLine = nil end
+    local model, generation, written = nil, 0, nil
+    local function clear()
+        generation, written = generation + 1, nil
+        if model then model:ClearModel() end
+    end
     local function update(owner)
         if owner.IsForbidden and owner:IsForbidden() then return end
         local _, unit = owner:GetUnit()
-        if not unit then return end
-        local ok, line = pcall(getLine, unit)
-        if not ok or not line then return end
-        if lastLine == line and owner.NumLines then
-            for index = owner:NumLines(), 1, -1 do
-                local label = _G["GameTooltipTextLeft" .. index]
-                if label and label:GetText() == line then return end
+        if not unit or not enabled(unit) then return end
+        local guid = UnitGUID(unit)
+        if not guid or written == guid then return end
+        if not model then
+            model = CreateFrame("PlayerModel", nil, UIParent)
+            model:SetSize(1, 1)
+            model:SetAlpha(0)
+        end
+        clear()
+        local current = generation
+        if not model.GetDisplayInfo or not model.SetUnit or model:SetUnit(unit) == false then return end
+        local function read(attempt)
+            if current ~= generation or (owner.IsForbidden and owner:IsForbidden()) then return end
+            local _, token = owner:GetUnit()
+            if not token or UnitGUID(token) ~= guid then return end
+            local id = model:GetDisplayInfo()
+            if type(id) ~= "number" or id <= 0 then
+                if attempt < 3 and C_Timer then
+                    C_Timer.After(0.06, function() read(attempt + 1) end)
+                end
+                return
+            end
+            model:ClearModel()
+            local ok, line = pcall(getLine, token, id)
+            if ok and line then
+                written = guid
+                addLine(owner, line)
+                if attempt > 0 and owner:IsShown() then owner:Show() end
             end
         end
-        addLine(owner, line)
-        lastLine = line
+        read(0)
     end
     if not pcall(tip.HookScript, tip, "OnTooltipSetUnit", update) then return false end
     tip:HookScript("OnTooltipCleared", clear)

@@ -12,10 +12,13 @@ end
 
 for _, target in ipairs({ "Retail", "Mists" }) do
     local env, core, fire, flush = Boot(target)
+    local display, guid = 500, "wolf"
     local createFrame = env.CreateFrame
     env.CreateFrame = function(kind, ...)
         local frame = createFrame(kind, ...)
         if kind == "PlayerModel" then
+            function frame:SetUnit() end
+            function frame:GetDisplayInfo() return display end
             function frame:SetDisplayInfo(id) self.displayID = id end
             function frame:ClearModel() self.displayID = nil end
         end
@@ -193,20 +196,32 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     if target == "Mists" then
         env.UnitClass = function() return "Hunter", "HUNTER" end
         env.UnitIsPlayer = function() return false end
+        env.UnitGUID = function() return guid end
         env.UnitCreatureFamily = function() return "Wolf" end
         ns.IsUnifiedPageReady = function() return true end
         local original = core.AccountView.GetVisibleCharacters
         core.AccountView.GetVisibleCharacters = function() return characters end
         scripts.OnTooltipSetUnit(env.GameTooltip)
-        check(delayed and delayed:find("TOOLTIP_FAMILY") and delayed:find("TOOLTIP_ACTIVE") and delayed:find("TOOLTIP_STABLE"))
+        check(delayed and delayed:find("TOOLTIP_OWNED_APPEARANCE") and delayed:find("TOOLTIP_ACTIVE") and delayed:find("TOOLTIP_STABLE"))
+        scripts.OnTooltipCleared()
         delayed = nil
         env.UnitIsPlayer = function() return true end
         scripts.OnTooltipSetUnit(env.GameTooltip)
         check(not delayed, "player excluded")
         env.UnitIsPlayer = function() return false end
-        env.UnitCreatureFamily = function() return "Fox" end
+        display = 999
         scripts.OnTooltipSetUnit(env.GameTooltip)
-        check(delayed == text("TOOLTIP_BEAST", "Fox"), "unknown family no ownership claim")
+        check(not delayed, "same family but different appearance")
+        display = nil
+        scripts.OnTooltipSetUnit(env.GameTooltip)
+        guid, display = "another", 500
+        pending()
+        check(not delayed, "reject recycled mouseover")
+        display = nil
+        scripts.OnTooltipSetUnit(env.GameTooltip)
+        display = 500
+        pending()
+        check(delayed and delayed:find("TOOLTIP_OWNED_APPEARANCE"), "late display")
         core.AccountView.GetVisibleCharacters = original
     end
     -- Real page: "All hunters" option, account table, filters, B-005 short name.
