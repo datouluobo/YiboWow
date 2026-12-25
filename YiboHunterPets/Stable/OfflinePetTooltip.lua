@@ -79,6 +79,18 @@ function Tooltip.LineForUnit(env, unit, data)
     local match = Tooltip.Match(entries, evidence)
     if ns.InstallAppearanceTooltip then
         local comparison = ns.AppearanceComparison(unit, evidence, entries, env.text)
+        if evidence.npcID then
+            local species = Tooltip.Match(entries, { npcID = evidence.npcID })
+            if species then return Tooltip.FormatLine(species, env.text), comparison, true end
+            local hints = {}
+            for _, entry in ipairs(entries) do
+                local hint = ns.PetSourceHint(entry.pet)
+                if hint and hint.npc == evidence.npcID then hints[#hints + 1] = entry end
+            end
+            if #hints > 0 and (not match or evidence.reference) then
+                return Tooltip.FormatLine({ kind = "reference", hits = hints }, env.text), comparison, true
+            end
+        end
         if match then
             if evidence.reference then match.kind = "reference" end
             return Tooltip.FormatLine(match, env.text), comparison, true

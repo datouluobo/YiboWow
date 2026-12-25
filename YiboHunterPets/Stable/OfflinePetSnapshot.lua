@@ -165,6 +165,7 @@ function Snapshot.SaveObservation(root, target, characterID, candidate, captured
     local valid, why = Snapshot.CheckStore(root, target)
     if not valid then return false, why end
     if (root.offlinePets and root.offlinePets.characters[characterID]) ~= existing then return false, "record-changed" end
+    if ns.AttachPetOrigins then ns.AttachPetOrigins(stored, existing) end
     local store = root.offlinePets
     if not store then store = { schema = 1, target = target, characters = {} }; root.offlinePets = store end
     if not existing then existing = {}; store.characters[characterID] = existing end

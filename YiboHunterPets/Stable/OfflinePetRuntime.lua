@@ -143,7 +143,18 @@ local function Watch()
     end
 end
 
-frame:SetScript("OnEvent", function(_, event, name)
+local tameEvents = {}
+for _, event in ipairs(ns.TameEvents or {}) do
+    frame:RegisterEvent(event)
+    tameEvents[event] = true
+end
+frame:SetScript("OnEvent", function(_, event, name, cast, spell)
+    if tameEvents[event] then
+        if ns.IsUnifiedPageReady and ns.IsUnifiedPageReady() and name == "player" then
+            ns.TameEvent(event, name, cast, spell)
+        end
+        return
+    end
     if event == "ADDON_LOADED" and name == addonName then
         ns.ImportLegacyStores()
         savedVariablesLoaded = true

@@ -61,11 +61,88 @@ end
 function ns.ReadOfflinePets() return Read(false) end
 function ns.ReadActivePets() return Read(true) end
 
+-- A display can be shared by several NPCs. Observed pairs are hints only.
+-- 2026-12-25: 59139 tame, stable delta 45171 (Valley of the Four Winds).
+local sources = { [45171] = { npc = 59139, map = 376 } }
+function ns.PetSourceHint(pet)
+    if not pet.creatureID then return sources[pet.displayID] end
+end
+
+local function npcOf(guid)
+    if type(guid) ~= "string" then return end
+    local kind, id = guid:match("^(%a+)%-%d+%-%d+%-%d+%-%d+%-(%d+)%-")
+    if kind == "Creature" or kind == "Vehicle" then return tonumber(id) end
+end
+
+local tame
+ns.TameEvents = { "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_FAILED" }
+function ns.TameEvent(event, unit, cast, spell)
+    if unit ~= "player" or spell ~= 1515 then return end
+    if event ~= "UNIT_SPELLCAST_CHANNEL_START" then
+        if tame and tame.cast == cast then tame = nil end
+        return
+    end
+    tame = nil
+    local npc = npcOf(UnitGUID("target"))
+    if not npc then return end
+    local before = ns.ReadActivePets()
+    if not before then return end
+    local slots = {}
+    for _, pet in ipairs(before.active) do slots[pet.slotID] = pet.displayID or true end
+    tame = { npc = npc, cast = cast, slots = slots, count = #before.active,
+        family = UnitCreatureFamily("target"), map = C_Map and C_Map.GetBestMapForUnit("player"),
+        expires = GetTime() + 25 }
+end
+
+-- Called only after both reads agree, on the private storage copy.
+function ns.AttachPetOrigins(value, record)
+    local previous = record and record.observation
+    local recent = record and record.activeObservation
+    local byDisplay, counts = {}, {}
+    local function index(items)
+        for _, pet in ipairs(items or {}) do
+            local id = pet.displayID
+            if id then byDisplay[id] = byDisplay[id] == nil and pet or false end
+        end
+    end
+    index(recent and recent.active or previous and previous.active)
+    index(previous and previous.stable)
+    for _, group in ipairs({ value.active, value.stable }) do
+        for _, pet in ipairs(group) do
+            local id = pet.displayID
+            if id then counts[id] = (counts[id] or 0) + 1 end
+        end
+    end
+    for _, group in ipairs({ value.active, value.stable }) do
+        for _, pet in ipairs(group) do
+            local old = byDisplay[pet.displayID]
+            if old and old.creatureID and counts[pet.displayID] == 1 and pet.family == old.family then
+                pet.creatureID, pet.tameMapID = old.creatureID, old.tameMapID
+            end
+        end
+    end
+    if not tame then return end
+    if GetTime() > tame.expires then tame = nil; return end
+    if #value.active ~= tame.count + 1 then return end
+    local added
+    for _, pet in ipairs(value.active) do
+        local before = tame.slots[pet.slotID]
+        if not before then
+            if added then return end
+            added = pet
+        elseif before ~= (pet.displayID or true) then return end
+    end
+    if added and (not tame.family or added.family == tame.family) then
+        added.creatureID, added.tameMapID = tame.npc, tame.map
+        tame = nil
+    end
+end
+
 -- Stable snapshots identify appearances, not wild NPCs.
 function ns.ReadTooltipTargetEvidence(unit, data)
     if ns.IsExpectedClient() and unit and not UnitIsPlayer(unit) and data then
         if UnitIsUnit and UnitIsUnit(unit, "pet") then return { activePet = true } end
-        return { displayID = data.displayID, reference = data.reference }
+        return { displayID = data.displayID, reference = data.reference, npcID = npcOf(UnitGUID(unit)) }
     end
 end
 
@@ -136,8 +213,7 @@ function ns.InstallAppearanceTooltip(enabled, getLine, addLine)
             model:SetPoint("TOPRIGHT", UIParent, "BOTTOMRIGHT", 0, -1)
         end
         local current = generation
-        local kind, idText = guid:match("^(%a+)%-%d+%-%d+%-%d+%-%d+%-(%d+)%-")
-        local npc = (kind == "Creature" or kind == "Vehicle") and tonumber(idText)
+        local npc = npcOf(guid)
         local reference, alternate = false, nil
         local readable = pcall(model.SetUnit, model, unit) and model.GetDisplayInfo
         local function read(attempt)

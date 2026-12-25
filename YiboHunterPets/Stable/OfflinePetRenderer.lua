@@ -16,7 +16,15 @@ function ns.CreateOfflinePetRenderer(core, text)
     local function petFamily(pet)
         return type(pet.family) == "string" and pet.family ~= "" and pet.family or text("OFFLINE_PET_FAMILY_UNKNOWN")
     end
-    local function sourceMap(pet)
+    local function mapLine(pet)
+        local hint = ns.PetSourceHint and ns.PetSourceHint(pet)
+        local origin = pet.tameMapID or (hint and hint.map)
+        if origin and C_Map and C_Map.GetMapInfo then
+            local ok, info = pcall(C_Map.GetMapInfo, origin)
+            if ok and info and info.name then
+                return text(pet.tameMapID and "STABLE_TAME_MAP" or "STABLE_HINT_MAP", info.name)
+            end
+        end
         local creatureID = pet and pet.creatureID
         if type(creatureID) ~= "number" or creatureID <= 0 or creatureID % 1 ~= 0 then return text("STABLE_SOURCE_MAP") end
         local mapID
@@ -34,6 +42,9 @@ function ns.CreateOfflinePetRenderer(core, text)
             end
         end
         return text("STABLE_SOURCE_MAP")
+    end
+    local function sourceMap(pet)
+        return text("STABLE_DISPLAY_ID", tostring(pet.displayID or "—")) .. "\n" .. mapLine(pet)
     end
     local function configureModel(model)
         if type(model.SetModelScale) == "function" then pcall(model.SetModelScale, model, 1) end

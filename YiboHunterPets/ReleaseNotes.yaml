@@ -21,6 +21,12 @@ releases:
         en: Beast tooltips show pet locations, unmatched appearances or unavailable model data.
         targets: [Mists]
     improved:
+      - zh: 宠物详情显示外观 ID。
+        en: Pet details now show the display ID.
+        targets: [Mists, Retail]
+      - zh: 驯服时能确认新增栏位的宠物记录来源和地图，指向同种野兽可查看位置。
+        en: Tames with a confirmed new slot record their origin and map for wild beast tooltips.
+        targets: [Mists]
       - zh: 随身栏显示锁定的空位，兽栏标明同编号重复行。
         en: Stable cards mark locked slots and repeated entries with the same pet number.
         targets: [Retail]

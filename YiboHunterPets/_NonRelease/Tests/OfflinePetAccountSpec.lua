@@ -250,6 +250,18 @@ for _, target in ipairs({ "Retail", "Mists" }) do
         pending(); pending(); pending()
         check(delayed == text("TOOLTIP_INDIVIDUAL_UNKNOWN"), "59139 template miss cannot exclude individual")
         scripts.OnTooltipCleared()
+        local pet = root.offlinePets.characters.alpha.active.items[1]
+        pet.creatureID, pet.displayID = nil, 45171
+        for _, template in ipairs({45138, 45172, 45171}) do
+            local line = Tooltip.LineForUnit(Tooltip.LiveEnv(core, root, target, text), "mouseover",
+                { reference = true, displayID = template })
+            check(line == text("TOOLTIP_REFERENCE", text("TOOLTIP_ACTIVE")), "stable goat hint")
+        end
+        check(ns.PetSourceHint(pet).map == 376)
+        pet.creatureID = 59139
+        check(Tooltip.LineForUnit(Tooltip.LiveEnv(core, root, target, text), "mouseover",
+            { reference = true, displayID = 45138 }) == text("TOOLTIP_OWNED_SPECIES", text("TOOLTIP_ACTIVE")))
+        pet.creatureID, pet.displayID = 7001, 500
         env.UnitIsUnit = function(_, other) return other == "target" end
         display = nil
         scripts.OnTooltipSetUnit(env.GameTooltip)
