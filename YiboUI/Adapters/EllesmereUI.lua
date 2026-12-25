@@ -37,7 +37,7 @@ local Registry = Addon.Registry
 -- revision: bump when the written key set changes; an applied older revision
 -- is re-applied once at login (Registry:UpgradeApplied). 2 = raid/party
 -- frames, 3 = corner radius, nameplates, action bars, cooldown manager, chat.
-local Adapter = { id = "ellesmere", addon = "EllesmereUI", nameKey = "ADAPTER.ELLESMERE", method = "config", verified = "10.2.3", revision = 3 }
+local Adapter = { id = "ellesmere", addon = "EllesmereUI", nameKey = "ADAPTER.ELLESMERE", method = "config", verified = "10.2.3", revision = 4 }
 
 local UF, RB, RF = "EllesmereUIUnitFrames", "EllesmereUIResourceBars", "EllesmereUIRaidFrames"
 local AB, CDM, NP, CHAT = "EllesmereUIActionBars", "EllesmereUICooldownManager", "EllesmereUINameplates", "EllesmereUIChat"
@@ -277,8 +277,8 @@ function Adapter:Targets(style, data)
     local accent = style.colors.accent
     local values = {
         texture = "sm:" .. style.media.statusbar,
-        barRadius = style.deep.barRadius,
-        iconRadius = style.deep.iconRadius,
+        barRadius = style.ellesmere.barRadius,
+        iconRadius = style.ellesmere.iconRadius,
         accentRGB = { r = accent[1], g = accent[2], b = accent[3] },
         panel = style.colors.panel,
     }

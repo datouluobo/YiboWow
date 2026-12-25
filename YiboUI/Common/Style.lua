@@ -45,10 +45,14 @@ Addon.Style = {
         zoneAlpha = 0.8,        -- zone headers: Questie's grey C0C0C0 dimmed towards textDim
         progressHeight = 2,     -- objective progress bar (3px @2560)
         barRadius = 2,          -- rounded bar corners (3px @2560)
-        iconRadius = 3,         -- rounded icon corners (4px @2560), EllesmereUI buttons and auras
+        iconRadius = 3,         -- rounded icon corners (4px @2560)
         -- Statistic bars: class colour alpha 80% -> 53%, baked into
         -- Media/YiboMaskGradient.tga (GenerateMedia.py STATS_GRADIENT).
     },
+    -- EllesmereUI corner radii (EUI rounded styles allow 1-16). The Docs/03
+    -- values (2/3) were invisible at 1080p in-game (2026-12-26), so EUI uses
+    -- larger ones; Details/Questie overlays keep style.deep.
+    ellesmere = { barRadius = 4, iconRadius = 6 },
     -- Panel background presets (Docs/03 "待调", in-game comparison 2026-12-25).
     -- alpha = content background, header = title bar alpha, backdrop = whether
     -- a background is drawn at all (Questie tracker).

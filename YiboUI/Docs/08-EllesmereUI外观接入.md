@@ -146,3 +146,10 @@
 - 小队框架仍无变化。原因：刷新只调了 `ns.ReloadFrames`（只重画团队格子）；EUI 自己的团队设置页还会接着调 `ns.ReloadPartyFrames`（`EllesmereUIOptions/EUI_RaidFrames_Options.lua:668-676`）。已补上，小队材质/圆角/高亮现在会立即重画。
 - 其余 C 方向改动“看不出变化”：圆角按 Docs/03 取 2（条）和 3（图标），在 1080p 下只有 2～3 像素，几乎看不出来；玩家的边框本就是黑色 1px，EUI 侧能动的外观项只剩圆角、材质、高亮色这几项。需要用户决定是否把圆角调大或接受 EUI 侧的变化上限。
 - Details 套用报错 `Libs/DF/fw.lua:6016: attempted to index a table that cannot be indexed with secret keys`：Yibo 皮肤开了专精图标（`use_spec_icons`），Forever 上专精图标 id 是受限值，`DF:GetSpecInfoFromSpecIcon` 用它查表就报错（调用处 `classes/class_damage.lua:4155`）。皮肤里改为关闭专精图标，行首显示职业图标。
+
+## 8. 圆角加大（2026-12-26 02:40，用户定）
+
+- 用户：EllesmereUI 只做能做的，标题小圆点、页签下划线这类需要直接改框体的跳过。
+- 实机 2/3 像素的圆角在 1080p 看不出来，EllesmereUI 改用 `Style.ellesmere`：条 4、图标 6（EUI 圆角上限 16）。Details/Questie 的深度皮肤仍用 `Style.deep`（2/3），没变。
+- 适配器 revision 3 → 4，已套用的登录时自动按新圆角重套一次。
+- 条背景暗度没做：只有团队/小队框架有 `bgDarkness`，单位框没有对应项，单独改团队框会和单位框不一致。

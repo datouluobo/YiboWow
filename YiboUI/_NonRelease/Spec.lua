@@ -689,13 +689,13 @@ do -- adapter applied by an older revision is re-applied once at login with the 
     addon.Lifecycle.loggedIn = nil
     Login(); addon.Lifecycle:OnLogin()
     check(rf.healthBarTexture == "sm:Yibo 光面" and rf.party_healthBarTexture == "sm:Yibo 光面", "upgrade re-applies with raid frames")
-    check(YiboUIForeverDB.revision.ellesmere == 3 and ChatContains("已按新版本重新套用"), "revision recorded and reported")
+    check(YiboUIForeverDB.revision.ellesmere == 4 and ChatContains("已按新版本重新套用"), "revision recorded and reported")
     addon.Registry:Request("ellesmere", "revert")
     check(rf.healthBarTexture == "atrocity" and rf.party_healthBarTexture == "plating", "revert after upgrade restores raid frames")
     check(data.addons.EllesmereUIUnitFrames.healthBarTexture == "none", "revert after upgrade restores unit frames")
 end
 
-do -- EllesmereUI look (revision 3): corners, icons, nameplates, data bars, highlight, chat
+do -- EllesmereUI look (revision 3+, radii 4/6): corners, icons, nameplates, data bars, highlight, chat
     local data, calls
     local addon = Boot({ loaded = ELLESMERE_ALL, setup = function() data, calls = EllesmereStub() end })
     Login()
@@ -706,20 +706,20 @@ do -- EllesmereUI look (revision 3): corners, icons, nameplates, data bars, high
         a.EllesmereUICooldownManager, a.EllesmereUINameplates, a.EllesmereUIChat.chat
     local tex = "sm:Yibo 光面"
     -- unit frames
-    check(uf.player.cornerRadius == 2 and uf.target.cornerRadius == 2, "UF main frames rounded (2)")
+    check(uf.player.cornerRadius == 4 and uf.target.cornerRadius == 4, "UF main frames rounded (4)")
     check(uf.focus.cornerRadius == nil and uf.focus.auraBorderCornerRadius == nil, "UF Blizzard-source frame skipped")
     check(uf.boss.cornerRadius == nil, "UF boss frame without own border skipped")
-    check(uf.player.castbarCornerRadius == 2 and uf.boss.castbarCornerRadius == 2, "UF cast bars rounded")
+    check(uf.player.castbarCornerRadius == 4 and uf.boss.castbarCornerRadius == 4, "UF cast bars rounded")
     check(uf.target.castbarCornerRadius == nil, "UF key held by a spec override skipped")
     check(uf.pet.castbarCornerRadius == nil and uf.focus.castbarCornerRadius == nil, "UF cast bars that are off skipped")
-    check(uf.player.auraBorderCornerRadius == 3 and uf.boss.auraBorderCornerRadius == 3, "UF aura icons rounded (3)")
+    check(uf.player.auraBorderCornerRadius == 6 and uf.boss.auraBorderCornerRadius == 6, "UF aura icons rounded (6)")
     -- raid & party
-    check(rf.cornerRadius == 2 and rf.debuffBorderCornerRadius == 3, "raid cells and debuff icons rounded")
-    check(rf.party_cornerRadius == 2, "party Custom section with stored value written")
+    check(rf.cornerRadius == 4 and rf.debuffBorderCornerRadius == 6, "raid cells and debuff icons rounded")
+    check(rf.party_cornerRadius == 4, "party Custom section with stored value written")
     check(rf.targetBorderColor and math.abs(rf.targetBorderColor.g - 0xD6 / 255) < 1e-6, "raid target highlight in accent")
     check(rf.party_targetBorderColor == nil, "party value never created")
     -- action bars
-    check(ab.bars.MainBar.borderCornerRadius == 3, "action buttons rounded (3)")
+    check(ab.bars.MainBar.borderCornerRadius == 6, "action buttons rounded (6)")
     check(ab.bars.Bar2.borderCornerRadius == nil and ab.bars.Bar3.borderCornerRadius == nil
         and ab.bars.Bar4.borderCornerRadius == nil, "custom shape / non-round style / no border skipped")
     check(ab.bars.MicroBar.borderCornerRadius == nil and ab.bars.XPBar.borderCornerRadius == nil, "visibility-only bars no radius")
@@ -727,11 +727,11 @@ do -- EllesmereUI look (revision 3): corners, icons, nameplates, data bars, high
     check(ab.bars.FavorBar == nil, "missing data bar not created")
     -- cooldown manager
     local bars = cdm.cdmBars.bars
-    check(bars[1].borderCornerRadius == 3, "CDM bar rounded")
+    check(bars[1].borderCornerRadius == 6, "CDM bar rounded")
     check(bars[2].borderCornerRadius == nil and bars[3].borderCornerRadius == nil and bars[4].borderCornerRadius == nil,
         "CDM focuskick, ghost and custom-shape bars skipped")
     -- nameplates and chat
-    check(np.cornerRadius == 2 and np.healthBarTexture == tex and np.castBarTexture == tex, "nameplates rounded and textured")
+    check(np.cornerRadius == 4 and np.healthBarTexture == tex and np.castBarTexture == tex, "nameplates rounded and textured")
     check(math.abs(chat.bgAlpha - 0.78) < 1e-6 and math.abs(chat.bgR - 12 / 255) < 1e-6, "chat background follows solid preset")
     -- nothing else
     check(ab.bars.MainBar.buttonWidth == 35 and ab.bars.MainBar.keybindFontSize == 13, "button size and font untouched")
@@ -754,14 +754,14 @@ do -- EllesmereUI look (revision 3): corners, icons, nameplates, data bars, high
     check(calls.np == 1 and calls.chat == 1 and calls.rf == 1 and calls.uf == 1, "nameplates, chat, raid, UF refreshed")
     -- panel preset switch re-applies with the new chat background
     addon.Settings:SetPanelPreset("light")
-    check(math.abs(chat.bgAlpha - 0.40) < 1e-6 and ab.bars.MainBar.borderCornerRadius == 3, "light preset re-applied")
+    check(math.abs(chat.bgAlpha - 0.40) < 1e-6 and ab.bars.MainBar.borderCornerRadius == 6, "light preset re-applied")
     addon.Settings:SetPanelPreset("clear")
     check(chat.bgAlpha == 0 and calls.chat == 5 and YiboUIForeverDB.applied.ellesmere, "clear preset re-applied (revert+apply refresh each)")
     -- revert into the original profile; a player edit is kept
-    ab.bars.MainBar.borderCornerRadius = 6
+    ab.bars.MainBar.borderCornerRadius = 9
     EllesmereUIDB.activeProfile = "Other"
     local result, kept = addon.Registry:Request("ellesmere", "revert")
-    check(result == "done" and kept == 1 and ab.bars.MainBar.borderCornerRadius == 6, "revert keeps the player's radius")
+    check(result == "done" and kept == 1 and ab.bars.MainBar.borderCornerRadius == 9, "revert keeps the player's radius")
     check(uf.player.cornerRadius == nil and uf.boss.castbarCornerRadius == nil and uf.player.auraBorderCornerRadius == nil, "UF corners restored")
     check(rf.cornerRadius == nil and rf.party_cornerRadius == 0 and rf.targetBorderColor == nil
         and rf.debuffBorderCornerRadius == nil, "raid/party restored (party original 0)")
@@ -782,7 +782,7 @@ do -- party sections that follow the raid get no party key
     addon.Registry:Request("ellesmere", "apply")
     local rf = data.addons.EllesmereUIRaidFrames
     check(rf.party_cornerRadius == 0 and rf.party_healthBarTexture == "plating", "synced party sections untouched")
-    check(rf.cornerRadius == 2 and rf.healthBarTexture == "sm:Yibo 光面", "raid keys still written (party follows them)")
+    check(rf.cornerRadius == 4 and rf.healthBarTexture == "sm:Yibo 光面", "raid keys still written (party follows them)")
 end
 
 do -- new EllesmereUI modules with unexpected structures -> outdated, nothing written
@@ -828,8 +828,8 @@ do -- revision 2 install upgrades to the revision 3 look once at login
     YiboUIForeverDB.revision = { ellesmere = 2 }
     addon.Lifecycle.loggedIn = nil
     Login(); addon.Lifecycle:OnLogin()
-    check(YiboUIForeverDB.revision.ellesmere == 3, "upgraded to revision 3")
-    check(ab.bars.MainBar.borderCornerRadius == 3 and data.addons.EllesmereUIUnitFrames.player.cornerRadius == 2
+    check(YiboUIForeverDB.revision.ellesmere == 4, "upgraded to revision 4")
+    check(ab.bars.MainBar.borderCornerRadius == 6 and data.addons.EllesmereUIUnitFrames.player.cornerRadius == 4
         and data.addons.EllesmereUINameplates.healthBarTexture == "sm:Yibo 光面", "upgrade applies the new look keys")
     check(ChatContains("已按新版本重新套用"), "upgrade reported")
     addon.Registry:Request("ellesmere", "revert")
