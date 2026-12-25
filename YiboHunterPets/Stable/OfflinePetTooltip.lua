@@ -74,9 +74,10 @@ function Tooltip.LineForUnit(env, unit, data, trace)
     if not env.isHunter() then return nil end
     if not data and not env.isTameableTarget(unit) then return nil end
     if trace then trace.stage = "identity" end
-    local ok, evidence, reason = pcall(ns.ReadTooltipTargetEvidence, unit, data)
+    local ok, evidence, reason, kind = pcall(ns.ReadTooltipTargetEvidence, unit, data)
     if trace then
         trace.stage = not ok and "identity-error" or reason or "snapshot"
+        trace.kind = ok and (evidence and evidence.kind or kind) or nil
         trace.npc = ok and evidence and evidence.npcID or nil
         trace.family = ok and evidence and evidence.family or nil
     end

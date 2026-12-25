@@ -27,11 +27,16 @@ function ns.ReadTooltipTargetEvidence(unit, data)
     end
     if type(guid) ~= "string"
         or (type(_G.issecretvalue) == "function" and _G.issecretvalue(guid)) then return nil, "unreadable" end
-    local kind, npcID = guid:match("^(%a+)%-%d+%-%d+%-%d+%-%d+%-(%d+)%-")
-    if kind ~= "Creature" and kind ~= "Pet" then return nil, kind and "not-beast-unit" or "guid-format" end
+    -- Rideable beasts can use the Vehicle GUID layout. The NPC ID still
+    -- needs an exact roster match before we report ownership.
+    local kind, npcID = guid:match("^(%a+)%-[^%-]+%-[^%-]+%-[^%-]+%-[^%-]+%-(%d+)%-")
+    if not kind then return nil, "guid-format" end
+    if kind ~= "Creature" and kind ~= "Pet" and kind ~= "Vehicle" then
+        return nil, "not-beast-unit", kind
+    end
     npcID = tonumber(npcID)
     if not npcID or npcID <= 0 then return nil end
-    local evidence = { npcID = npcID }
+    local evidence = { npcID = npcID, kind = kind }
     -- Family data can be unavailable during the initial unit update.
     -- Never discard an exact NPC match when this optional query fails.
     if unit and type(_G.UnitCreatureFamily) == "function" and type(_G.UnitGUID) == "function" then
@@ -95,7 +100,7 @@ function ns.DebugPetTooltip()
         return trace
     end
     local function describe(t)
-        return ("NPC=%s 家族=%s 阶段=%s 角色/宠物=%s/%s"):format(t.npc or "-", t.family or "-",
+        return ("类型=%s NPC=%s 家族=%s 阶段=%s 角色/宠物=%s/%s"):format(t.kind or "-", t.npc or "-", t.family or "-",
             t.stage or "-", t.rows or "-", t.pets or "-")
     end
     local target = probe("target")
