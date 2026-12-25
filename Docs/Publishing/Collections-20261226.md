@@ -162,4 +162,6 @@ CurseForge 通过 Publish-CurseForgePackage.ps1 上传，7 个文件均返回 HT
 | YiboTransmog-mists-v0.2.1.zip | 1865770 | 5.5.4 | [10604736](https://www.curseforge.com/wow/addons/yibotransmog-transmog-collection/files/10604736) |
 | YiboTransmog-retail-v0.2.1.zip | 1865770 | 12.1.7 / 12.2.0 | [10604737](https://www.curseforge.com/wow/addons/yibotransmog-transmog-collection/files/10604737) |
 
-Wago 7 包预检均因缺少项目映射停止，未发出上传请求。作者 datouluobo 的公开列表未见这三个项目，需取得对应项目 ID 和 slug。
+Wago 项目由作者在后台创建，项目映射见 `Tools/WagoProjects.psd1`。自动上传工作流已成功发布 6 个包：HunterPets Mists／Retail／Forever、Mounts Forever、Transmog Forever／Mists（发布工作流分别为 51825414529、51825418208、51826039308、51825422578、51825426619、51825430251）。HunterPets Forever 的首次候选任务卡在 checkout，取消后重建并成功发布；旧任务 51824947899 已取消。
+
+Transmog Retail 0.2.1 未上传：Wago 项目已存在同版本的 Mists 发布，发布脚本按项目级版本重复规则阻止上传（工作流 51825434250）。需决定如何给同一 Wago 项目安排不同客户端包的唯一版本，再补发 Retail；未绕过重复保护。
