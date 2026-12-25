@@ -13,7 +13,11 @@ local Target = {
     -- probe): OnTooltipSetItem on the named tooltips. The data processor is
     -- installed only if a later client exposes it.
     itemHooks = { dataProcessor = true, scriptHooks = true,
-        iconEvents = { "AUCTION_ITEM_LIST_UPDATE", "EJ_LOOT_DATA_RECIEVED" },
+        iconEvents = { "AUCTION_ITEM_LIST_UPDATE", "AUCTION_BIDDER_LIST_UPDATE", "AUCTION_OWNED_LIST_UPDATE",
+            "AUCTION_HOUSE_SHOW", "GUILDBANKFRAME_OPENED", "GUILDBANK_UPDATE_TABS", "EJ_LOOT_DATA_RECIEVED" },
+        bagRoots = { "NDui_BackpackBag", "NDui_BackpackEquipment", "NDui_BackpackBankEquipment",
+            "NDui_BackpackBagBOE", "NDui_BackpackBankBOE", "NDui_BackpackEquipSet", "NDui_BackpackBankEquipSet" },
+        updates = { "AuctionFrameBid_Update", "AuctionFrameAuctions_Update", "BankFrameItemButton_Update", "GuildBankFrame_UpdateTab" },
         iconRoots = { "AuctionFrame", "TradeSkillFrame" } },
     explicitSourceState = true,
     characterUsableFlag = true,
@@ -64,4 +68,82 @@ function Target:GetCapabilities()
     local copy = {}
     for key, value in pairs(self.capabilities) do copy[key] = value end
     return copy
+end
+
+-- Classic bank buttons do not reliably expose a bag parent. NDui/cargBags
+-- reparents its numbered buttons to separate category containers.
+local hooks = Target.itemHooks
+function hooks.bagLink(button, read)
+    local bag, slot = button.bagId, button.slotId
+    local name = read(button.GetName, button)
+    if not bag and name and name:match("^ContainerFrame%d+Item%d+$") then
+        local parent = read(button.GetParent, button)
+        bag = read(button.GetBagID, button) or (parent and read(parent.GetID, parent))
+        slot = read(button.GetID, button)
+    end
+    if type(bag) ~= "number" or type(slot) ~= "number" then return false end
+    local get = C_Container and C_Container.GetContainerItemLink or GetContainerItemLink
+    local link = read(get, bag, slot)
+    if not link then
+        local info = read(C_Container and C_Container.GetContainerItemInfo, bag, slot)
+        if info then link = info.hyperlink or info.itemID end
+    end
+    return true, link
+end
+
+local function AuctionRows(prefix, kind, scroll, count, paint, read)
+    local offset = scroll and read(FauxScrollFrame_GetOffset, scroll) or 0
+    for i = 1, count do
+        local button = _G[prefix .. i .. "Item"]
+        if button and read(button.IsVisible, button) then
+            local index = offset + i
+            local link = read(GetAuctionItemLink, kind, index)
+            if not link and type(GetAuctionItemInfo) == "function" then
+                -- Legacy auction info field 17 follows the pcall status.
+                local id = select(18, pcall(GetAuctionItemInfo, kind, index))
+                if type(id) == "number" then link = id end
+            end
+            paint(button, link)
+        end
+    end
+end
+
+function hooks.refreshSlots(paint, read, watch)
+    local get = C_Container and C_Container.GetContainerItemLink or GetContainerItemLink
+    for i = 1, NUM_BANKGENERIC_SLOTS or 28 do
+        local button = _G["BankFrameItem" .. i]
+        if button and read(button.IsVisible, button) then
+            paint(button, read(get, BANK_CONTAINER or -1, i))
+        end
+    end
+    if _G.NDui_BackpackSlot1 then
+        local i = 1
+        while _G["NDui_BackpackSlot" .. i] do
+            local button = _G["NDui_BackpackSlot" .. i]
+            watch(button, true)
+            if read(button.IsVisible, button) then
+                local known, link = hooks.bagLink(button, read)
+                if known then paint(button, link) end
+            end
+            i = i + 1
+        end
+    end
+    AuctionRows("BrowseButton", "list", BrowseScrollFrame, NUM_BROWSE_TO_DISPLAY or 8, paint, read)
+    AuctionRows("BidButton", "bidder", BidScrollFrame, NUM_BIDS_TO_DISPLAY or 8, paint, read)
+    AuctionRows("AuctionsButton", "owner", AuctionsScrollFrame, NUM_AUCTIONS_TO_DISPLAY or 8, paint, read)
+end
+
+function hooks.rowItem(button)
+    if button.Icon and type(button.rowData) == "table" then
+        return button.rowData.itemLink or button.rowData.itemID
+    end
+end
+
+function hooks.installRows(installed, paint)
+    local cell = _G.AuctionatorItemKeyCellTemplateMixin
+    if cell and cell.Populate and not installed.auctionator then
+        installed.auctionator = pcall(hooksecurefunc, cell, "Populate", function(owner, data)
+            paint(owner, data and (data.itemLink or data.itemID))
+        end)
+    end
 end

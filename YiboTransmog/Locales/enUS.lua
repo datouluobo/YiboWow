@@ -249,7 +249,7 @@ Core.Locale:Register("YiboTransmog", "en", {
     ["JOURNAL.CHARACTER_ALL"] = "All characters",
     ["JOURNAL.SUMMARY"] = "%d log entries",
     ["JOURNAL.TRUNCATED"] = "showing the latest %d",
-    ["JOURNAL.DAY_COUNT"] = "%d new appearances",
+    ["JOURNAL.DAY_COUNT"] = "%d total · %d new looks · %d new sources",
     ["JOURNAL.COL_TIME"] = "Time",
     ["JOURNAL.COL_SLOT"] = "Slot",
     ["JOURNAL.COL_KIND"] = "Entry type",

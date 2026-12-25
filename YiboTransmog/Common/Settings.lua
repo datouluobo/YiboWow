@@ -39,7 +39,10 @@ function Settings:Set(key, enabled)
     saved[key] = value
     if previous == value then return false end
     if Addon.Hints then Addon.Hints:OnSettingsChanged(key) end
-    if key == "merchantBadge" and Addon.ItemHooks then Addon.ItemHooks:RefreshOpen() end
+    if key == "merchantBadge" and Addon.ItemHooks then
+        Addon.ItemHooks:RefreshOpen()
+        if Addon.Pages then Addon.Pages:Notify() end
+    end
     return true
 end
 

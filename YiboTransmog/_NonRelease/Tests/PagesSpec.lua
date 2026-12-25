@@ -231,6 +231,9 @@ do
     local view = page.instance.views.journal
     M.equal(#view.model.days, 1, "one day group")
     M.equal(view.model.days[1].newCount, 1, "day header counts the new appearance")
+    M.equal(view.renderedDays[1].count, "1 条 · 新外观 1 · 新来源 0", "day breakdown")
+    local mark = addon.ItemHooks.badges[view.rowPool.items[1]]
+    M.check(mark and mark.shown, "journal badge before hover")
     M.equal(#view.renderedRows, 1, "one journal line")
     local cells = view.renderedRows[1].cells
     M.equal(cells[3], "头部", "journal slot column")
@@ -238,6 +241,15 @@ do
     M.equal(cells[5], "新外观", "entry kind has its own column")
     M.equal(cells[6], "Tester", "journal character column uses Core display name")
     M.check(view.model.preInstall == nil, "no install bucket on the 30-day view")
+    local list = addon.Journal.List
+    addon.Journal.List = function()
+        local rows = {}
+        for i = 1, 5 do rows[i] = { at = view.model.days[1].dayStart + 100, itemID = 1041, newAppearance = i ~= 1 } end
+        return rows
+    end
+    view.range:Choose("7d"); M.RunTimers()
+    M.equal(view.renderedDays[1].count, "5 条 · 新外观 4 · 新来源 1", "five entries across two kinds")
+    addon.Journal.List = list
     view.range:Choose("all"); M.RunTimers()
     M.check(view.model.preInstall and view.model.preInstall.appearances == 5, "install bucket on 'all' with count only")
     view.source:Choose(2); M.RunTimers()

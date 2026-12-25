@@ -21,6 +21,11 @@ releases:
       - zh: 以上提示可在设置的「幻化助手」页分别关闭。
         en: Each of these hints can be turned off on the Transmog page in settings.
     improved:
+      - zh: 记录与收藏页直接显示角标，记录页分列每日总数、新外观和新来源。
+        en: Log and collection rows show badges. Daily totals split new looks and new sources.
+      - zh: 银行、公会银行和拍卖行打开后自动显示装备收藏角标。
+        en: Gear badges appear when opening the bank, guild bank or auction house.
+        targets: [Mists]
       - zh: 「记录」页的角色名改为显示你设置的短名。
         en: The Log tab now shows the short names you set for characters.
   - date: 2026-12-15

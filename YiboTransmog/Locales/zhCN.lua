@@ -249,7 +249,7 @@ Core.Locale:Register("YiboTransmog", "zh", {
     ["JOURNAL.CHARACTER_ALL"] = "全部角色",
     ["JOURNAL.SUMMARY"] = "共 %d 条入藏记录",
     ["JOURNAL.TRUNCATED"] = "只显示最近 %d 条",
-    ["JOURNAL.DAY_COUNT"] = "新增外观 %d",
+    ["JOURNAL.DAY_COUNT"] = "%d 条 · 新外观 %d · 新来源 %d",
     ["JOURNAL.COL_TIME"] = "时间",
     ["JOURNAL.COL_SLOT"] = "部位",
     ["JOURNAL.COL_KIND"] = "入藏类型",

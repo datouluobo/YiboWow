@@ -322,6 +322,34 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     _G.LootButton1, _G.GetLootSlotLink = loot, Link
     _G.GuildBankFrame, _G.GuildBankColumn1Button1 = { IsVisible = Visible }, guild
     _G.GetCurrentGuildBankTab, _G.GetGuildBankItemLink = function() return 1 end, Link
+    if targetName == "Mists" then
+        local bank, column, browse, cell, nd, native = NewItem(), NewItem(), NewItem(), NewItem(), NewItem(), NewItem()
+        _G.BankFrameItem1 = bank
+        _G.GuildBankFrame.Columns = { [2] = { Buttons = { [1] = column } } }
+        _G.GetGuildBankItemLink = function(tab, slot) if slot == 1 or slot == 15 then return Link() end end
+        _G.BrowseButton1Item, _G.BrowseScrollFrame = browse, {}
+        _G.FauxScrollFrame_GetOffset = function() return 10 end
+        _G.GetAuctionItemLink = function(kind, i) if kind == "list" and i == 11 then return Link() end end
+        cell.rowData = { itemLink = Link() }
+        _G.AuctionFrame = { IsVisible = Visible, GetChildren = function() return cell end }
+        nd.bagId, nd.slotId = 5, 1
+        _G.NDui_BackpackSlot1 = nd
+        _G.ContainerFrame1 = { IsVisible = Visible, GetChildren = function() return native end, GetID = function() return 0 end }
+        native.GetName = function() return "ContainerFrame1Item9" end
+        native.GetParent = function() return _G.ContainerFrame1 end
+        native.GetID = function() return 1 end
+        BAG_ITEMS[-1] = { Link() }
+        M.FireEvent("AUCTION_ITEM_LIST_UPDATE")
+        M.RunTimers()
+        for name, button in pairs({ bank = bank, guildColumn = column, browse = browse, auctionator = cell, nd = nd, native = native }) do
+            M.check(marks[button] and marks[button].shown, label .. name .. " before hover")
+        end
+        cell.rowData, BAG_ITEMS[-1], _G.GetAuctionItemLink = {}, {}, nil
+        addon.ItemHooks:RefreshIcons()
+        M.check(not marks[bank].shown and not marks[browse].shown and not marks[cell].shown, "clears reused MoP slots")
+        _G.BankFrameItem1, _G.BrowseButton1Item, _G.BrowseScrollFrame, _G.FauxScrollFrame_GetOffset = nil, nil, nil, nil
+        _G.AuctionFrame, _G.NDui_BackpackSlot1, _G.ContainerFrame1 = nil, nil, nil
+    end
     addon.ItemHooks:RefreshIcons()
     for name, button in pairs({ action = action, quest = quest, auction = auction, mail = mail, trade = trade, loot = loot, guild = guild }) do
         M.check(marks[button] and marks[button].shown, label .. name .. " badge")

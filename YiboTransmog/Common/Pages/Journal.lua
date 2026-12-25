@@ -157,9 +157,9 @@ local function DayHeader(view, y, width, label, count)
     day:SetSize(width, DAY_ROW)
     day.background:SetColorTexture(Pages.RGB(theme.Colors.toolbar))
     day.label:ClearAllPoints(); day.label:SetPoint("LEFT", day, "LEFT", theme.Space.xs, 0)
-    day.label:SetSize(width * 0.6, DAY_ROW); day.label:SetText(label)
+    day.label:SetSize(width * 0.4, DAY_ROW); day.label:SetText(label)
     day.count:ClearAllPoints(); day.count:SetPoint("RIGHT", day, "RIGHT", -theme.Space.xs, 0)
-    day.count:SetSize(width * 0.4, DAY_ROW); day.count:SetText(count)
+    day.count:SetSize(width * 0.58, DAY_ROW); day.count:SetText(count)
     return y + DAY_ROW
 end
 
@@ -169,7 +169,7 @@ local function LayoutColumns(row, widths, inset)
         local padding = math.min(inset, widths[column] / 2)
         cell:ClearAllPoints()
         cell:SetPoint("TOPLEFT", row, "TOPLEFT", x + padding, 0)
-        cell:SetSize(widths[column] - padding, ROW)
+        cell:SetSize(widths[column] - padding - (column == #widths and 18 or 0), ROW)
         x = x + widths[column]
     end
 end
@@ -199,7 +199,7 @@ function Journal.Refresh(view, _, width)
     end
     for _, day in ipairs(model.days) do
         local label = Pages:FormatDate(day.dayStart) .. " " .. Pages:Weekday(day.dayStart)
-        local count = T("JOURNAL.DAY_COUNT", day.newCount)
+        local count = T("JOURNAL.DAY_COUNT", #day.entries, day.newCount, #day.entries - day.newCount)
         y = DayHeader(view, y, width, label, count)
         view.renderedDays[#view.renderedDays + 1] = { label = label, count = count, newCount = day.newCount }
         for _, entry in ipairs(day.entries) do
@@ -207,6 +207,7 @@ function Journal.Refresh(view, _, width)
             row:ClearAllPoints(); row:SetPoint("TOPLEFT", view.frame, "TOPLEFT", 0, -y)
             row:SetSize(width, ROW)
             row.itemID = entry.itemID
+            Addon.ItemHooks:BindPageRow(row, row.itemID)
             local cells, name, note = Journal.EntryCells(entry)
             row.note = note
             LayoutColumns(row, widths, theme.Space.xs)

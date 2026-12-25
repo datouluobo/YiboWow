@@ -252,12 +252,13 @@ local function LayoutRows(view, rows, x, y, width)
         frame:SetSize(width, ROW)
         frame.background:SetColorTexture(Pages.RGB(theme:GetDataRowColor(index)))
         frame.itemID = row.itemID
+        Addon.ItemHooks:BindPageRow(frame, frame.itemID)
         local name = Pages:ItemName(row.itemID)
         local values = { name.text, tostring(row.sourceCount or 1), Pages:SourceLabel(row.sourceType), Collection.FirstText(row) }
         cx = theme.Space.xs
         for column, cell in ipairs(frame.cells) do
             cell:ClearAllPoints(); cell:SetPoint("TOPLEFT", frame, "TOPLEFT", cx, 0)
-            cell:SetSize(widths[column] - theme.Space.xs, ROW)
+            cell:SetSize(widths[column] - theme.Space.xs - (column == #widths and 18 or 0), ROW)
             cell:SetText(values[column])
             if column == 1 then cell:SetTextColor(name.r, name.g, name.b)
             else cell:SetTextColor(Pages.RGB(column == 4 and not row.first and theme.Colors.muted or theme.Colors.text)) end

@@ -2,6 +2,7 @@
 
 ## Forever 0.3.0 / Mists 0.2.0 / Retail 0.2.0 · 2026-12-25（工作树，离线通过，实机待验）
 
+- 正式服用户确认实测完成。MoP 补原生银行格、NDui 分类、分列公会银行、旧版拍卖列表与 Auctionator 行。三端日标题按当前可见记录拆分新外观和新来源，记录和收藏行绑定物品时主动绘制角标，悬停不再覆盖。
 - 三端修复鼠标移出商人、第三方背包后角标消失，防止悬停链接覆盖手册物品。仅清理仍由悬停临时生成的角标。
 - 三端角标接入 EllesmereUI 的物品覆盖层回调和可用的手册行初始化，提升绘制层级，所有角标统一右下角，精简悬停文字。
 - **物品 Tooltip 外观状态（三端）**：新增 `Common/Hints.lua`（状态判定、缓存、行生成、任务汇总）与 `Common/ItemHooks.lua`（钩子适配，机制由各目标 `Target.itemHooks` 声明）。状态沿用 `Model.STATE`，新增 `notCollectable`：外观未收集／同外观已有（其他来源）／此来源已收集／临时入藏（附说明）／不可收集／未知；无外观物品（戒指、饰品等）不加行。Mists 按 `Rules:CanCollect` 的本职业主护甲规则判定不可收集；Retail 取原生 `PlayerCanCollectSource`，BoE（bindType 2）未收集时加「绑定后学会」，Mists 同样适用。颜色取 Core 主题 token（未收集 `accent`、临时 `warning`、已入藏 `muted`）。
@@ -12,7 +13,7 @@
 - **任务奖励汇总**：`QUEST_DETAIL`／`QUEST_PROGRESS`／`QUEST_COMPLETE` 后一帧在 QuestFrame 右侧显示「完成此任务可新增 N 个外观」及列表（最多 8 件），按外观去重。Forever、Retail 可选奖励全部计入；Mists 可选奖励最多计 1 个并注明「只解锁你选择的那件」；读不到的奖励单列数量。
 - **设置**：账号页注册 `settings.CreateSettingsPanel`，设置工作台「幻化助手」页有四个开关（悬停状态、可出售、物品角标、任务汇总），默认全开，存于各目标 `db.settings`（缺省视为开启，schema 不变）。新增 Core 能力检查 `settings-workbench:2`，最低 API 仍为 15。
 - **B-005**：`Pages:CharacterLabel` 显式传 `{ nameMode = "short", realmMode = "omit" }`；插件内无其它角色名显示或「名-服务器」拼接。
-- 测试：新增 `HintsSpec` 236 项（三端），`DataLayerSpec` 边界扫描纳入 `Settings`／`Hints`；11 组共 1306 项通过。
+- 测试：新增 `HintsSpec` 243 项（三端），`DataLayerSpec` 边界扫描纳入 `Settings`／`Hints`；11 组共 1316 项通过。
 
 ## Mists 0.1.1 / Forever 0.2.1 · 2026-12-15
 

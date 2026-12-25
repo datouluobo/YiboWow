@@ -176,7 +176,12 @@ local function Paint(button, item, fromHover)
     Badge(button, BadgeIcon(item))
 end
 
+local config = Addon.Target.itemHooks or {}
 local function BagLink(button)
+    if config.bagLink then
+        local known, link = config.bagLink(button, Read)
+        if known then return link end
+    end
     local parent = Read(button.GetParent, button)
     local bag = Read(button.GetBagID, button) or (parent and Read(parent.GetID, parent))
     local slot = Read(button.GetSlotID, button) or Read(button.GetID, button)
@@ -192,6 +197,10 @@ local function QuestItem(button)
 end
 
 local function ButtonItem(button)
+    if config.rowItem then
+        local item = Item(config.rowItem(button))
+        if item then return item end
+    end
     if button.objectType == "item" and button.type then return QuestItem(button) end
     if button.itemLocation and C_Item then
         local link = Read(C_Item.GetItemLink, button.itemLocation)
@@ -211,11 +220,19 @@ local function IsItemButton(button)
         or button.SetItemButtonTexture or button.Icon or button.icon or button.IconTexture
 end
 
+-- Page rows are pooled and already refreshed by Pages on data changes.
+-- Resolve once per row binding, outside the bag/event scan.
+local pageRows = setmetatable({}, { __mode = "k" })
+function Hooks:BindPageRow(row, item)
+    pageRows[row] = true
+    Badge(row, BadgeIcon(item))
+end
+
 Hooks.hoverOwners = setmetatable({}, { __mode = "k" })
 function Hooks:MarkHovered(button, item)
     if type(button) ~= "table" or Read(button.IsForbidden, button) or not IsItemButton(button) or not button.CreateTexture then return end
     -- Tooltip ownership does not imply slot ownership. Only fill gaps.
-    if merchant[button] or external[button] or (tracked[button] and not temporary[button]) then return end
+    if pageRows[button] or merchant[button] or external[button] or (tracked[button] and not temporary[button]) then return end
     Paint(button, item, true)
     if not self.hoverOwners[button] then
         self.hoverOwners[button] = HookScript(button, "OnLeave", function(owner)
@@ -233,6 +250,11 @@ local function WatchItem(button, bags)
     end)
     HookScript(button, "OnShow", QueueIcons)
     if type(hooksecurefunc) ~= "function" then return end
+    if config.rowItem and button.Icon and type(button.Populate) == "function" then
+        pcall(hooksecurefunc, button, "Populate", function(owner)
+            if owner.rowData then Paint(owner, config.rowItem(owner)) end
+        end)
+    end
     if type(button.SetItemButtonQuality) == "function" then
         hooksecurefunc(button, "SetItemButtonQuality", function(owner, _, item)
             if external[owner] or merchant[owner] then return end
@@ -254,12 +276,13 @@ local function Visit(frame, bags)
     if IsItemButton(frame) then
         WatchItem(frame, bags)
         local item
-        if bags and (frame.GetBagID or frame.SetItemButtonTexture or Read(frame.IsObjectType, frame, "ItemButton")) then
+        if bags and (config.bagLink or frame.GetBagID or frame.SetItemButtonTexture or Read(frame.IsObjectType, frame, "ItemButton")) then
             item = BagLink(frame)
+            if not item and config.bagLink and not frame.bagId and not frame.GetBagID then item = ButtonItem(frame) end
         else
             item = ButtonItem(frame)
         end
-        if item or bags or frame.GetElementData or frame.GetItemID or frame.objectType == "item" then
+        if item or bags or (config.rowItem and frame.rowData) or frame.GetElementData or frame.GetItemID or frame.objectType == "item" then
             Paint(frame, item)
         end
     end
@@ -286,7 +309,7 @@ local itemRoots = { "EncounterJournal", "QuestFrame", "QuestMapFrame", "WorldMap
     "LootFrame", "MailFrame", "TradeFrame", "GroupLootContainer", "LootHistoryFrame",
     "GuildBankFrame", "CharacterFrame", "InspectFrame", "EquipmentFlyoutFrame", "PVEFrame",
     "CollectionsJournal", "WardrobeFrame", "BlackMarketFrame", "DressUpFrame", "ItemSocketingFrame" }
-local config = Addon.Target.itemHooks or {}
+for _, name in ipairs(config.bagRoots or {}) do bagRoots[#bagRoots + 1] = name end
 for _, name in ipairs(config.iconRoots or {}) do itemRoots[#itemRoots + 1] = name end
 
 local function Slot(name, fn, ...)
@@ -336,17 +359,25 @@ local function RefreshSlots()
             if button and unit then Slot(name, GetInventoryItemLink, unit, Read(button.GetID, button)) end
         end
     end
-    local offset = _G.BrowseScrollFrame and Read(FauxScrollFrame_GetOffset, BrowseScrollFrame) or 0
-    for i = 1, 8 do
-        local index = i + offset
-        Slot("BrowseButton" .. i .. "Item", GetAuctionItemLink, "list", index)
+    if config.refreshSlots then
+        config.refreshSlots(Paint, Read, WatchItem)
+    else
+        local offset = _G.BrowseScrollFrame and Read(FauxScrollFrame_GetOffset, BrowseScrollFrame) or 0
+        for i = 1, 8 do
+            Slot("BrowseButton" .. i .. "Item", GetAuctionItemLink, "list", i + offset)
+        end
     end
     if GuildBankFrame and Addon.Core.Target:Has("guild-bank") and Read(GuildBankFrame.IsVisible, GuildBankFrame) then
         local tab = Read(GetCurrentGuildBankTab)
         if not tab then return end
         for slot = 1, 98 do
             local column = math.floor((slot - 1) / 14) + 1
-            Slot("GuildBankColumn" .. column .. "Button" .. ((slot - 1) % 14 + 1), GetGuildBankItemLink, tab, slot)
+            local row = (slot - 1) % 14 + 1
+            local col = GuildBankFrame.Columns and GuildBankFrame.Columns[column]
+            local button = col and col.Buttons and col.Buttons[row] or _G["GuildBankColumn" .. column .. "Button" .. row]
+            if button and Read(button.IsVisible, button) then
+                Paint(button, Read(GetGuildBankItemLink, tab, slot))
+            end
         end
     end
 end
@@ -409,6 +440,12 @@ function Hooks:InstallIcons()
         end
     end
     if type(hooksecurefunc) ~= "function" then return end
+    if config.installRows then config.installRows(self.installed, Paint) end
+    for _, name in ipairs(config.updates or {}) do
+        if not self.installed[name] and type(_G[name]) == "function" then
+            self.installed[name] = pcall(hooksecurefunc, name, QueueIcons)
+        end
+    end
     local journal = _G.EncounterJournalItemMixin
     if journal and journal.Init and not self.installed.journal then
         self.installed.journal = pcall(hooksecurefunc, journal, "Init", function(row)
