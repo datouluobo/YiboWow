@@ -2,7 +2,7 @@
 
 [返回索引](../README.md)
 
-首版只做 Forever。测试环境：现有 EllesmereUI 全套，**另装 Details 的 Forever 版本**。三个插件都选“默认常驻在屏幕上”的，套用后不用触发战斗或副本就能看到效果。
+首版只做 Forever。测试环境：现有 EllesmereUI 全套，**另装 Details（2026-12-25 已从 MoP 客户端复制同版本 #Details.20261015.15339.172，含 Forever 用的 Details_Camelot.toc / Interface 16001）**。三个插件都选“默认常驻在屏幕上”的，套用后不用触发战斗或副本就能看到效果。
 
 > DBM 计时条原本在列，因需要进副本或手动触发才出现、测试困难，2026-12-25 改为 Questie 任务追踪；DBM 移到 M3 推广阶段。
 
@@ -31,7 +31,8 @@ M1 开工时先读 EllesmereUI 存档结构，把“强调色、每个模块的�
 
 ## 注意
 
-- EllesmereUI 有自己的任务追踪模块（EllesmereUIQuestTracker）。M1 开工时先确认实际显示的是 Questie 追踪还是 EUI 追踪；若 Questie 追踪被关闭，测试时在 Questie 设置里打开，适配器不替玩家开关。
+- 已核对（2026-12-25）：各角色 EllesmereUIQuestTracker 均停用、Questie 启用，实际显示的是 Questie 追踪框。适配器不替玩家开关任何模块。
+- EllesmereUIDamageMeters 在多数角色启用，与 Details 同时存在时会有两套统计窗口。测试 Details 时由玩家自行决定保留哪个，适配器只换外观。
 
 ## 首版不做
 
