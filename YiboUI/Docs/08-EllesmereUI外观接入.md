@@ -162,3 +162,9 @@
 - 血条/蓝条分开：开 EUI 的「Power Bar Seam」(`borderPowerSeam`，`EUI_UnitFrames_Power.lua:51-67`），在血条和能量条之间画一条边框色细线。只对玩家/目标/焦点里能量条贴着血条（above/below）、有边框的写。没用「分离能量条」(detached)：那会改位置和框体高度，越过“不改布局”。
 - 聊天页签下划线：`chat.activeUnderlineColorMode = "accent"`（原 profile 是 class），刷新调 `ECHAT.ApplyTabAppearance`。
 - 适配器 revision 4 → 5，已套用的登录自动重套。新贴图需要完整重启游戏，`/reload` 读不到。
+
+## 10. 实机结论与后续（2026-12-26 03:10，用户）
+
+- 实机：渐变材质、血/能量分隔线、青绿页签下划线、条圆角 5、图标圆角 6 都能看出效果，“还不错，后面可以微调”。
+- 分离能量条：先不做，把当前这一版调好再说。要做也不由 YiboUI 自动写，见 Docs/01 原则 6。
+- 待做设置：条颜色可选「职业色 / 固定主题色」。见 Docs/07「后续」。
