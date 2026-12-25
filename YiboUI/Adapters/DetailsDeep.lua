@@ -36,7 +36,6 @@ local Addon = _G.YiboUI
 local Registry = Addon.Registry
 
 local SKIN = "Yibo"
-local CORNERS = { "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }
 local Adapter = {
     id = "details-deep", addon = "Details", nameKey = "ADAPTER.DETAILS_DEEP", method = "overlay",
     verified = "#Details.20261015.15339.172", windows = {}, rows = {},
@@ -63,21 +62,25 @@ end
 -- Rows: masks only (rounded corners on fill and track, alpha gradient on the
 -- fill). Masks multiply alpha; nothing Details writes is overridden.
 ---------------------------------------------------------------------------
-local function AddCorners(owner, region, radius)
-    local masks = {}
-    for _, corner in ipairs(CORNERS) do
-        local mask = owner:CreateMaskTexture()
-        mask:SetTexture(Addon.Media.TEXTURES.corner[corner], "CLAMPTOWHITE", "CLAMPTOWHITE")
-        mask:SetPoint(corner, region, corner, 0, 0)
-        mask:SetSize(radius, radius)
-        masks[#masks + 1] = mask
+-- One 9-slice rounded mask per region (a texture takes at most 3 masks on
+-- this client; 4 corner masks + gradient overflowed it - in-game 2026-12-26).
+-- Same technique as EllesmereUI/EllesmereUI_RoundedCorners.lua:303-312.
+local function Rounded(owner, region, radius)
+    local mask = owner:CreateMaskTexture()
+    mask:SetTexture(Addon.Media.TEXTURES.rounded, "CLAMPTOWHITE", "CLAMPTOWHITE")
+    if mask.SetTextureSliceMargins then
+        mask:SetTextureSliceMargins(radius, radius, radius, radius)
+        if mask.SetTextureSliceMode then mask:SetTextureSliceMode(Enum and Enum.UITextureSliceMode and Enum.UITextureSliceMode.Stretched or 0) end
     end
-    return masks
+    mask:SetAllPoints(region)
+    return mask
 end
 
+-- Guarded like EllesmereUI: a full texture stays square instead of erroring,
+-- and removing a mask the texture no longer carries is harmless.
 local function SetMasks(region, masks, on)
     for _, mask in ipairs(masks) do
-        if on then region:AddMaskTexture(mask) else region:RemoveMaskTexture(mask) end
+        if on then pcall(region.AddMaskTexture, region, mask) else pcall(region.RemoveMaskTexture, region, mask) end
     end
 end
 
@@ -85,7 +88,7 @@ local function AttachRow(row, style)
     local state = Adapter.rows[row]
     if not state then
         local radius = style.deep.barRadius
-        state = { fillMasks = AddCorners(row.statusbar, row.textura, radius), trackMasks = AddCorners(row, row.background, radius) }
+        state = { fillMasks = { Rounded(row.statusbar, row.textura, radius) }, trackMasks = { Rounded(row, row.background, radius) } }
         local gradient = row.statusbar:CreateMaskTexture()
         gradient:SetTexture(Addon.Media.TEXTURES.gradient, "CLAMPTOWHITE", "CLAMPTOWHITE")
         gradient:SetAllPoints(row.textura)

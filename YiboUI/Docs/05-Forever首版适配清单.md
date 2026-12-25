@@ -110,7 +110,7 @@
 |做了|怎么做|
 |---|---|
 |标题前强调色圆点|标题文字前若有属性图标（锚在标题上），图标顶点透明度设 0，圆点画在图标位置；没有图标时画在标题文字左侧 4px。Details 从不写这个图标的顶点色（只写贴图、坐标、大小、去色和框体透明度，`class_instance.lua:3569-3610`），原值存内存、还原写回。标题文字关闭时不画圆点|
-|圆角统计条|行填充 `row.textura`（`window_main.lua:3256-3260`）和行底 `row.background`（`:3300-3302`）四角各加一个 2px（3px@2560）的圆角遮罩（`Media/YiboCorner*.tga`，`CLAMPTOWHITE`）。遮罩在本客户端可用：EllesmereUI 同样做法（`EllesmereUI/EllesmereUI_RoundedCorners.lua:310,480`）|
+|圆角统计条|行填充 `row.textura`（`window_main.lua:3256-3260`）和行底 `row.background`（`:3300-3302`）各加一个 9 宫格圆角矩形遮罩（`Media/YiboMaskRounded.tga`，`SetTextureSliceMargins` 2px＝3px@2560，`CLAMPTOWHITE`）。客户端一张贴图最多 3 个遮罩，填充只挂圆角＋渐变 2 个、行底 1 个；`AddMaskTexture` 用 pcall 保护，满了就保持方角不报错。遮罩在本客户端可用：EllesmereUI 同样做法（`EllesmereUI/EllesmereUI_RoundedCorners.lua:310,480`）|
 |职业色渐变 80%→53%|不改颜色：填充上再加一个横向透明度遮罩（`Media/YiboMaskGradient.tga`），颜色仍由 Details 自己写（`SetBarColors`，`classes/class_damage.lua:4014-4034`；`InstanceRefreshRows` 读回再写，`window_main.lua:4345-4350`），所以刷新不会盖掉，也不会和 Details 抢颜色|
 
 |没做|原因|
@@ -155,3 +155,9 @@ DBM、AllTheThings、Auctionator、HandyNotes、WaypointUI 等暂不适配。M2 
 - Details、EllesmereUI、Questie 三项套用均成功、无报错。
 - Questie 字号被统一改成 10～12，原设置 16，字太小看不清。0.1.1 起不再改字号（属于玩家可读性偏好）；旧版已套用的，还原时备份里的 16 会写回。
 - Questie 背景底板偏暗偏实，与 Docs/03“待调”一致，下一轮随底板方案一起改。
+
+## 实机反馈（2026-12-26 00:20）
+
+- A 三档底板切换正常；Details、EllesmereUI、Questie 套用/还原正常。
+- Questie 深度皮肤生效：标题小圆点、可交付任务后的对勾可见。
+- Details 深度皮肤套用失败：`Texture:AddMaskTexture(): Texture already has the maximum number of mask textures (3)`。原因：填充上挂了 4 个角遮罩＋1 个渐变遮罩，超过客户端上限 3。已改为单个 9 宫格圆角遮罩（同 EllesmereUI 做法），遮罩调用加保护；离线夹具也按上限 3 模拟。待复测。

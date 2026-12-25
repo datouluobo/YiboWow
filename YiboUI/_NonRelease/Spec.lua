@@ -256,7 +256,13 @@ local function Region(fields)
     function region:SetTexture(path) self.texture = path end
     function region:SetSize(w, h) self.width, self.height = w, h end
     function region:SetAllPoints(target) self.point = { "ALL", target } end
-    function region:AddMaskTexture(mask) self.masks[mask] = true end
+    -- Client limit: a texture takes at most 3 masks (AddMaskTexture errors beyond).
+    function region:AddMaskTexture(mask)
+        local count = 0
+        for _ in pairs(self.masks) do count = count + 1 end
+        if not self.masks[mask] and count >= 3 then error("Texture already has the maximum number of mask textures (3)") end
+        self.masks[mask] = true
+    end
     function region:RemoveMaskTexture(mask) self.masks[mask] = nil end
     function region:CreateTexture() return Region() end
     function region:CreateMaskTexture() return Region() end
@@ -791,7 +797,7 @@ do -- Details deep skin: only Yibo windows, gradient survives refreshes, revert,
     check(addon.Registry:Request("details-deep", "apply") == "done", "details-deep apply done")
     local deep = addon.Registry:Get("details-deep")
     local row = yibo.barras[1]
-    check(MaskCount(row.textura) == 5 and MaskCount(row.background) == 4, "corner masks on fill and track, gradient mask on fill")
+    check(MaskCount(row.textura) == 2 and MaskCount(row.background) == 1, "rounded mask on fill and track, gradient mask on fill (within the 3-mask limit)")
     local hasGradient = false
     for mask in pairs(row.textura.masks) do if mask.texture == addon.Media.TEXTURES.gradient then hasGradient = true end end
     check(hasGradient, "fill uses the 80% -> 53% gradient mask")
@@ -802,11 +808,11 @@ do -- Details deep skin: only Yibo windows, gradient survives refreshes, revert,
     -- per-bar colour refresh (SetBarColors) and window refresh (InstanceRefreshRows read-back)
     row.textura:SetVertexColor(1, 1, 1, 1)          -- row now shows a priest
     yibo:InstanceRefreshRows()
-    check(row.textura.color[1] == 1 and row.textura.color[2] == 1 and MaskCount(row.textura) == 5, "new class colour kept, masks survive the row refresh")
+    check(row.textura.color[1] == 1 and row.textura.color[2] == 1 and MaskCount(row.textura) == 2, "new class colour kept, masks survive the row refresh")
     d.details:InstanceRefreshRows(yibo)            -- called with self = Details
-    check(MaskCount(row.textura) == 5, "Details:InstanceRefreshRows(instance) form handled")
+    check(MaskCount(row.textura) == 2, "Details:InstanceRefreshRows(instance) form handled")
     local newRow = d.NewRow(yibo, { 0.1, 0.8, 0.1, 1 })
-    check(MaskCount(newRow.textura) == 5 and MaskCount(newRow.background) == 4, "row created later gets the overlay")
+    check(MaskCount(newRow.textura) == 2 and MaskCount(newRow.background) == 1, "row created later gets the overlay")
     -- title text switched off in Details (AttributeMenu hides the fontstring)
     yibo.menu_attribute_string.widget:Hide()
     yibo:AttributeMenu()
@@ -819,7 +825,7 @@ do -- Details deep skin: only Yibo windows, gradient survives refreshes, revert,
     check(MaskCount(row.textura) == 0 and MaskCount(row.background) == 0 and not window.dot.shown, "other skin: overlay removed")
     check(yibo.baseframe.cabecalho.atributo_icon.color[4] == 1, "attribute icon visible again")
     yibo:ChangeSkin("Yibo")
-    check(MaskCount(row.textura) == 5 and window.dot.shown, "back on Yibo: overlay re-attached")
+    check(MaskCount(row.textura) == 2 and window.dot.shown, "back on Yibo: overlay re-attached")
     -- revert
     check(addon.Registry:Request("details-deep", "revert") == "done", "details-deep revert done")
     check(MaskCount(row.textura) == 0 and MaskCount(row.background) == 0, "rows restored")
@@ -840,7 +846,7 @@ do -- Details deep skin: only Yibo windows, gradient survives refreshes, revert,
         d2.NewRow(window2, { 0.2, 0.4, 0.6, 1 })
     end })
     Login()
-    check(fresh.Registry:Get("details-deep").active and MaskCount(window2.barras[1].textura) == 5, "details-deep re-attached on login")
+    check(fresh.Registry:Get("details-deep").active and MaskCount(window2.barras[1].textura) == 2, "details-deep re-attached on login")
 end
 
 do -- Details deep skin: outdated when a hook target is missing

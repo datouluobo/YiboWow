@@ -19,7 +19,8 @@ MEDIA = os.path.join(ROOT, "Media")
 
 HIGHLIGHT = 0.18      # Docs/03: white 18% -> 0
 HIGHLIGHT_SPAN = 0.55  # over the top ~55% of the bar
-STATS_GRADIENT = (0.80, 0.53)  # Docs/03 statistic bars: alpha left -> right
+STATS_GRADIENT = (0.80, 0.53)
+ROUNDED_RADIUS = 2  # texture px == slice margin == Style.deep.barRadius  # Docs/03 statistic bars: alpha left -> right
 
 
 def write_tga(path, width, height, pixel):
@@ -114,6 +115,22 @@ def corner_pixel(size, corner):
     return pixel
 
 
+def rounded_pixel(size, radius):
+    """Rounded-rectangle mask for 9-slice use (SetTextureSliceMargins = radius):
+    opaque inside, transparent outside the rounded corners. One mask instead of
+    four keeps a texture under the client limit of 3 masks."""
+    def inside(u, v):
+        cx = min(max(u, radius), size - radius)
+        cy = min(max(v, radius), size - radius)
+        return (u - cx) ** 2 + (v - cy) ** 2 <= radius * radius
+    alpha = coverage(size, inside)
+
+    def pixel(x, y):
+        a = alpha(x, y)
+        return a, a, a, a
+    return pixel
+
+
 def gradient_pixel(width):
     """Horizontal alpha mask for the statistic-bar gradient (masks multiply alpha)."""
     left, right = STATS_GRADIENT
@@ -133,8 +150,7 @@ def main():
     write_tga(os.path.join(MEDIA, "YiboDot.tga"), 32, 32, dot_pixel(32))
     write_tga(os.path.join(MEDIA, "YiboCheck.tga"), 32, 32, check_pixel(32))
     write_tga(os.path.join(MEDIA, "YiboMaskGradient.tga"), 256, 16, gradient_pixel(256))
-    for corner in ("TL", "TR", "BL", "BR"):
-        write_tga(os.path.join(MEDIA, "YiboCorner%s.tga" % corner), 16, 16, corner_pixel(16, corner))
+    write_tga(os.path.join(MEDIA, "YiboMaskRounded.tga"), 8, 8, rounded_pixel(8, ROUNDED_RADIUS))
     print("written to", MEDIA)
 
 
