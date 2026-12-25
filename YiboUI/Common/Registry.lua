@@ -6,7 +6,9 @@ local Registry = { adapters = {}, order = {}, queue = {}, reload = {} }
 Addon.Registry = Registry
 
 local DETECT = { ok = true, outdated = true, absent = true }
-local METHODS = { skin = true, config = true }
+-- overlay (Docs/04): runtime textures on the host's frames, post-hooks only,
+-- nothing saved except the applied flag; re-attached on every login.
+local METHODS = { skin = true, config = true, overlay = true }
 
 local function Copy(value)
     if type(value) ~= "table" then return value end
@@ -34,7 +36,10 @@ function Registry:Register(adapter)
     end
     self.adapters[adapter.id] = adapter
     self.order[#self.order + 1] = adapter
-    table.sort(self.order, function(left, right) return left.addon < right.addon end)
+    table.sort(self.order, function(left, right)
+        if left.addon ~= right.addon then return left.addon < right.addon end
+        return left.id < right.id
+    end)
     return adapter
 end
 
@@ -100,11 +105,13 @@ function Registry:Run(id, op)
     if op == "apply" then
         if db.applied[id] then return "skipped" end
         -- Stored before writing: a failure halfway still leaves a revertible record.
-        db.backup[id], db.written[id], db.applied[id] = {}, {}, true
-        local ok, result = pcall(adapter.Apply, adapter, Addon.Style, db.backup[id], db.written[id])
+        -- Overlays keep their originals in memory and persist only the flag.
+        db.applied[id] = true
+        if adapter.method ~= "overlay" then db.backup[id], db.written[id] = {}, {} end
+        local ok, result = pcall(adapter.Apply, adapter, Addon.Style, db.backup[id] or {}, db.written[id] or {})
         if not ok then
             -- Roll back whatever was written before the error.
-            pcall(adapter.Revert, adapter, db.backup[id], db.written[id])
+            pcall(adapter.Revert, adapter, db.backup[id] or {}, db.written[id] or {})
             db.backup[id], db.written[id], db.applied[id] = nil, nil, nil
             return nil, tostring(result)
         end
@@ -133,6 +140,32 @@ function Registry:Reapply()
         end
     end
     return outcomes
+end
+
+-- Overlays live only at runtime: every applied one attaches again after
+-- login (Docs/04 "时机"). Never writes saved data.
+function Registry:Reattach()
+    local attached = 0
+    for _, adapter in ipairs(self.order) do
+        if adapter.method == "overlay" and Addon.db.applied[adapter.id] and self:Detect(adapter) == "ok" then
+            if pcall(adapter.Apply, adapter, Addon.Style, {}, {}) then attached = attached + 1 end
+        end
+    end
+    return attached
+end
+
+-- Wraps an overlay hook. Hooks run inside the host's own refresh, so an
+-- error must never reach the host: the first one pauses the overlay until
+-- the next apply or reload and is reported once.
+function Registry:Guard(adapter, fn)
+    return function(...)
+        if not adapter.active or adapter.paused then return end
+        local ok, err = pcall(fn, ...)
+        if not ok then
+            adapter.paused = tostring(err)
+            Addon:Print(Addon:T("RESULT.OVERLAY_ERROR", Addon:T(adapter.nameKey), adapter.paused))
+        end
+    end
 end
 
 ---------------------------------------------------------------------------

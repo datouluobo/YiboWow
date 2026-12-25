@@ -109,8 +109,8 @@ function Lifecycle:RegisterEntry(core)
     return self.entry
 end
 
--- Runtime-only work after login: skin registration (never switches a window)
--- and the one-time hint.
+-- Runtime-only work after login: skin registration (never switches a window),
+-- re-attaching applied overlays, and the one-time hint.
 function Lifecycle:OnLogin()
     if not Addon.initialized or self.loggedIn then return end
     self.loggedIn = true
@@ -119,6 +119,7 @@ function Lifecycle:OnLogin()
         if adapter.OnLogin then pcall(adapter.OnLogin, adapter, Addon.Style) end
         if Addon.Registry:Detect(adapter) == "ok" then available = available + 1 end
     end
+    Addon.Registry:Reattach()
     if not Addon.db.notified and available > 0 then
         Addon.db.notified = true
         Addon:Print(Addon:T("HINT.FIRST", available))
