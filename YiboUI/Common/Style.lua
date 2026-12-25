@@ -38,6 +38,16 @@ Addon.Style = {
         numberFont = "Yibo 数字",
     },
     fontSize = { title = 12, body = 11, small = 10 },
+    -- Deep skins (overlay adapters). Docs/03 sizes are at the 2560-wide
+    -- reference and scaled to UI units like statsRowHeight above.
+    deep = {
+        dotSize = 8,            -- accent dot texture incl. its soft glow (core ~ 6px @2560)
+        zoneAlpha = 0.8,        -- zone headers: Questie's grey C0C0C0 dimmed towards textDim
+        progressHeight = 2,     -- objective progress bar (3px @2560)
+        barRadius = 2,          -- rounded bar corners (3px @2560)
+        -- Statistic bars: class colour alpha 80% -> 53%, baked into
+        -- Media/YiboMaskGradient.tga (GenerateMedia.py STATS_GRADIENT).
+    },
     -- Panel background presets (Docs/03 "待调", in-game comparison 2026-12-25).
     -- alpha = content background, header = title bar alpha, backdrop = whether
     -- a background is drawn at all (Questie tracker).

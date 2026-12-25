@@ -19,6 +19,7 @@ MEDIA = os.path.join(ROOT, "Media")
 
 HIGHLIGHT = 0.18      # Docs/03: white 18% -> 0
 HIGHLIGHT_SPAN = 0.55  # over the top ~55% of the bar
+STATS_GRADIENT = (0.80, 0.53)  # Docs/03 statistic bars: alpha left -> right
 
 
 def write_tga(path, width, height, pixel):
@@ -51,11 +52,89 @@ def highlight_pixel(height):
     return pixel
 
 
+SAMPLES = 4  # supersampling per axis for anti-aliased shapes
+
+
+def coverage(size, inside):
+    """Anti-aliased alpha (0..255) of pixel (x, y) for inside(u, v), u/v in 0..size."""
+    def alpha(x, y):
+        hits = 0
+        for sy in range(SAMPLES):
+            for sx in range(SAMPLES):
+                if inside(x + (sx + 0.5) / SAMPLES, y + (sy + 0.5) / SAMPLES):
+                    hits += 1
+        return round(255 * hits / (SAMPLES * SAMPLES))
+    return alpha
+
+
+def dot_pixel(size):
+    """Docs/03 signature dot: solid disc (core 6 of 8 units) with a soft glow ring."""
+    centre, core = size / 2, size * 0.375
+
+    def pixel(x, y):
+        d = ((x + 0.5 - centre) ** 2 + (y + 0.5 - centre) ** 2) ** 0.5
+        if d <= core - 0.5:
+            a = 1.0
+        elif d <= core + 0.5:
+            a = core + 0.5 - d + (d - core + 0.5) * 0.35
+        else:
+            a = 0.35 * max(0.0, 1 - (d - core) / (centre - core)) ** 2
+        return 255, 255, 255, round(255 * max(0.0, min(1.0, a)))
+    return pixel
+
+
+def check_pixel(size):
+    """Check mark as a thick polyline (two strokes), white on transparent."""
+    points = [(0.18, 0.52), (0.42, 0.76), (0.84, 0.28)]
+    width = 0.11
+
+    def segment_distance(px, py, ax, ay, bx, by):
+        dx, dy = bx - ax, by - ay
+        t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
+        return ((px - ax - t * dx) ** 2 + (py - ay - t * dy) ** 2) ** 0.5
+
+    def inside(u, v):
+        px, py = u / size, v / size
+        return min(segment_distance(px, py, *points[i], *points[i + 1]) for i in range(2)) <= width / 2
+
+    alpha = coverage(size, inside)
+    return lambda x, y: (255, 255, 255, alpha(x, y))
+
+
+def corner_pixel(size, corner):
+    """Rounded-corner mask: opaque inside the quarter circle whose centre is the
+    inner corner of the square, transparent in the cut-off corner."""
+    cx = size if "L" in corner else 0
+    cy = size if "T" in corner else 0
+    alpha = coverage(size, lambda u, v: (u - cx) ** 2 + (v - cy) ** 2 <= size * size)
+
+    def pixel(x, y):
+        a = alpha(x, y)  # shape in both RGB and alpha, whichever the mask samples
+        return a, a, a, a
+    return pixel
+
+
+def gradient_pixel(width):
+    """Horizontal alpha mask for the statistic-bar gradient (masks multiply alpha)."""
+    left, right = STATS_GRADIENT
+
+    def pixel(x, _):
+        a = round(255 * (left + (right - left) * (x + 0.5) / width))
+        return a, a, a, a
+    return pixel
+
+
 def main():
     os.makedirs(MEDIA, exist_ok=True)
     write_tga(os.path.join(MEDIA, "YiboBarGloss.tga"), 256, 32, highlight_pixel(32))
     write_tga(os.path.join(MEDIA, "YiboBarFlat.tga"), 256, 32, lambda x, y: (255, 255, 255, 255))
     write_tga(os.path.join(MEDIA, "YiboBorder1px.tga"), 8, 8, lambda x, y: (255, 255, 255, 255))
+    # Deep skins (overlay adapters)
+    write_tga(os.path.join(MEDIA, "YiboDot.tga"), 32, 32, dot_pixel(32))
+    write_tga(os.path.join(MEDIA, "YiboCheck.tga"), 32, 32, check_pixel(32))
+    write_tga(os.path.join(MEDIA, "YiboMaskGradient.tga"), 256, 16, gradient_pixel(256))
+    for corner in ("TL", "TR", "BL", "BR"):
+        write_tga(os.path.join(MEDIA, "YiboCorner%s.tga" % corner), 16, 16, corner_pixel(16, corner))
     print("written to", MEDIA)
 
 

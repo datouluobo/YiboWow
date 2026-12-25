@@ -53,4 +53,18 @@ function Media:Fetch(tokenKey)
     return entry[3]
 end
 
+-- Deep-skin textures used directly by overlays (not shared through LSM):
+-- the accent dot, the check mark, the statistic-bar alpha gradient mask
+-- (Docs/03 80% -> 53%) and one rounded-corner mask per corner (white inside,
+-- transparent outside; with CLAMPTOWHITE only the corner itself is cut).
+Media.TEXTURES = {
+    dot = ROOT .. "YiboDot.tga",
+    check = ROOT .. "YiboCheck.tga",
+    gradient = ROOT .. "YiboMaskGradient.tga",
+    corner = {
+        TOPLEFT = ROOT .. "YiboCornerTL.tga", TOPRIGHT = ROOT .. "YiboCornerTR.tga",
+        BOTTOMLEFT = ROOT .. "YiboCornerBL.tga", BOTTOMRIGHT = ROOT .. "YiboCornerBR.tga",
+    },
+}
+
 Media:Register()
