@@ -121,6 +121,21 @@ local function OpenInstances()
     return list
 end
 
+-- Background alpha of the panel preset on every window that shows the Yibo
+-- skin. ChangeSkin on a window already on "Yibo" only refreshes and does not
+-- re-read instance_cprops (window_main.lua:6629), so the preset is pushed
+-- through Details' own setters (class_instance.lua:2661,2677).
+function Adapter:ApplyPanel(style)
+    local c, preset = style.colors, style:GetPanelPreset()
+    for _, instance in ipairs(OpenInstances()) do
+        if instance.skin == SKIN then
+            if instance.SetBackgroundColor then instance:SetBackgroundColor(c.panel[1], c.panel[2], c.panel[3]) end
+            if instance.SetBackgroundAlpha then instance:SetBackgroundAlpha(preset.alpha) end
+            if instance.InstanceColor then instance:InstanceColor(c.panel[1], c.panel[2], c.panel[3], preset.header) end
+        end
+    end
+end
+
 function Adapter:Apply(style, backup)
     self:OnLogin(style)
     if not D().skins[SKIN] then error("skin not registered") end
@@ -131,6 +146,7 @@ function Adapter:Apply(style, backup)
             instance:ChangeSkin(SKIN)
         end
     end
+    self:ApplyPanel(style)
     return "done"
 end
 

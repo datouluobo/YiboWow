@@ -57,6 +57,7 @@ if Addon.Target:MatchesClient() and type(Core) == "table" and type(Core.Locale) 
     ["TOUCH.ELLESMERE_ACCENT"] = "Accent colour of the active profile",
     ["TOUCH.ELLESMERE_UNITFRAMES"] = "Unit frame health bar texture",
     ["TOUCH.ELLESMERE_RESOURCEBARS"] = "Resource bar texture",
+    ["TOUCH.ELLESMERE_RAIDFRAMES"] = "Raid and party frame health bar texture",
     ["RESULT.APPLIED"] = "Applied: %s.",
     ["RESULT.REVERTED"] = "Reverted: %s.",
     ["RESULT.RELOAD"] = "%s takes effect after a reload.",

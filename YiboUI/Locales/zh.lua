@@ -57,6 +57,7 @@ if Addon.Target:MatchesClient() and type(Core) == "table" and type(Core.Locale) 
     ["TOUCH.ELLESMERE_ACCENT"] = "当前配置的强调色",
     ["TOUCH.ELLESMERE_UNITFRAMES"] = "单位框生命条材质",
     ["TOUCH.ELLESMERE_RESOURCEBARS"] = "资源条材质",
+    ["TOUCH.ELLESMERE_RAIDFRAMES"] = "团队与小队框架生命条材质",
     ["RESULT.APPLIED"] = "已套用：%s。",
     ["RESULT.REVERTED"] = "已还原：%s。",
     ["RESULT.RELOAD"] = "%s 需重载后生效。",

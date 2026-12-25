@@ -22,6 +22,11 @@
 --   EllesmereUIResourceBars/EUI_ResourceBars_Build.lua:466,672  health/primary use their own barTexture only
 --                                        while profile.splitTex == true.
 --   EllesmereUIResourceBars/EUI_ResourceBars_Events.lua:664-672  _G._ERB_Apply (resource bar refresh hook).
+--   EllesmereUIRaidFrames/EllesmereUIRaidFrames.lua:449,1173-1176  profile.healthBarTexture (raid & party cells);
+--                                        a party with its own Health Bar section stores party_healthBarTexture
+--                                        (EUI_RaidFrames_Party.lua:82; written only when already stored, as
+--                                        EUI_Appearance_Adapters_Frames.lua:881-901,1066-1074 does).
+--   EllesmereUIRaidFrames/EUI_RaidFrames_Reload.lua:261  ns.ReloadFrames (EllesmereUI._ModuleNS[folder]).
 -- Not changed: fonts. EllesmereUIDB.fonts.global is account-wide text font; Barlow has no CJK glyphs and
 -- EllesmereUI_Fonts.lua:268-310 lets an LSM font override the CJK fallback, so Chinese text would break.
 local Addon = _G.YiboUI
@@ -29,7 +34,7 @@ local Registry = Addon.Registry
 
 local Adapter = { id = "ellesmere", addon = "EllesmereUI", nameKey = "ADAPTER.ELLESMERE", method = "config", verified = "10.2.3" }
 
-local UF, RB = "EllesmereUIUnitFrames", "EllesmereUIResourceBars"
+local UF, RB, RF = "EllesmereUIUnitFrames", "EllesmereUIResourceBars", "EllesmereUIRaidFrames"
 local UF_MAIN = { "player", "target", "focus" }
 local UF_OWN = { "boss", "targettarget", "focustarget", "pet" }
 
@@ -60,11 +65,13 @@ function Adapter:Detect()
     if uf and type(uf.player) ~= "table" then return "outdated" end
     local rb = ModuleProfile(data, RB)
     if rb and type(rb.general) ~= "table" then return "outdated" end
+    local rf = ModuleProfile(data, RF)
+    if rf and rf.healthBarTexture ~= nil and type(rf.healthBarTexture) ~= "string" then return "outdated" end
     return "ok"
 end
 
 function Adapter:Touches()
-    return { "TOUCH.ELLESMERE_ACCENT", "TOUCH.ELLESMERE_UNITFRAMES", "TOUCH.ELLESMERE_RESOURCEBARS" }
+    return { "TOUCH.ELLESMERE_ACCENT", "TOUCH.ELLESMERE_UNITFRAMES", "TOUCH.ELLESMERE_RESOURCEBARS", "TOUCH.ELLESMERE_RAIDFRAMES" }
 end
 
 -- Paths are relative to EllesmereUIDB.profiles[<active profile>].
@@ -94,7 +101,17 @@ function Adapter:Targets(style, data)
             end
         end
     end
+    local rf = ModuleProfile(data, RF)
+    if rf then
+        Add("addons", RF, "healthBarTexture")
+        if rawget(rf, "party_healthBarTexture") ~= nil then Add("addons", RF, "party_healthBarTexture") end
+    end
     return targets
+end
+
+local function RaidNS()
+    local modules = EUI()._ModuleNS
+    return type(modules) == "table" and modules[RF] or nil
 end
 
 -- Live refresh through the hooks EllesmereUI's own options use. Returns
@@ -107,6 +124,10 @@ local function Refresh(data)
     end
     if ModuleProfile(data, RB) then
         if type(_G._ERB_Apply) == "function" then _G._ERB_Apply() else result = "reload" end
+    end
+    if ModuleProfile(data, RF) then
+        local ns = RaidNS()
+        if ns and type(ns.ReloadFrames) == "function" then ns.ReloadFrames() else result = "reload" end
     end
     return result
 end

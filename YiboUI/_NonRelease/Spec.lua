@@ -193,14 +193,16 @@ local function EllesmereStub()
         pet = { healthBarTexture = "inherit" }, boss = { healthBarTexture = "plating" }, player_width = 200 }
     local rb = { general = { barTexture = "none", anchorX = 0 }, health = { barTexture = "x" }, splitTex = false }
     EllesmereUIDB = { activeProfile = "Main", accentColor = { r = 1, g = 0, b = 0 }, profiles = {
-        Main = { addons = { EllesmereUIUnitFrames = uf, EllesmereUIResourceBars = rb } },
+        Main = { addons = { EllesmereUIUnitFrames = uf, EllesmereUIResourceBars = rb,
+            EllesmereUIRaidFrames = { healthBarTexture = "atrocity", party_healthBarTexture = "plating", frameWidth = 80 } } },
         Other = { addons = {} },
     } }
-    local calls = { accent = 0, uf = 0, rb = 0 }
+    local calls = { accent = 0, uf = 0, rb = 0, rf = 0 }
     EllesmereUI = {
         GetActiveProfileData = function() return EllesmereUIDB.profiles[EllesmereUIDB.activeProfile] end,
         RefreshAccent = function() calls.accent = calls.accent + 1 end,
         ResolveTexturePath = function() end,
+        _ModuleNS = { EllesmereUIRaidFrames = { ReloadFrames = function() calls.rf = calls.rf + 1 end } },
     }
     _EUF_ReloadFrames = function() calls.uf = calls.uf + 1 end
     _ERB_Apply = function() calls.rb = calls.rb + 1 end
@@ -217,6 +219,9 @@ local function DetailsStub()
         function instance:ChangeSkin(name) self.skin = name or self.skin; self.look = self.skin end
         function instance:ExportSkin() return { version = 3, skin = self.skin, look = self.look, posicao = self.posicao } end
         function instance:ApplySavedSkin(style) self.skin = style.skin; self.look = style.look; self.posicao = style.posicao end
+        function instance:SetBackgroundColor(r, g, b) self.bg = { r, g, b } end
+        function instance:SetBackgroundAlpha(a) self.bg_alpha = a end
+        function instance:InstanceColor(r, g, b, a) self.headerAlpha = a end
         instances[id] = instance
         return instance
     end
@@ -579,7 +584,7 @@ end
 
 do -- EllesmereUI: accent + textures, profile-pinned revert
     local data, calls
-    local addon = Boot({ loaded = { EllesmereUI = true, EllesmereUIUnitFrames = true, EllesmereUIResourceBars = true },
+    local addon = Boot({ loaded = { EllesmereUI = true, EllesmereUIUnitFrames = true, EllesmereUIResourceBars = true, EllesmereUIRaidFrames = true },
         setup = function() data, calls = EllesmereStub() end })
     Login()
     check(addon.Registry:GetStatus("ellesmere") == "ready", "ellesmere ready")
@@ -592,6 +597,9 @@ do -- EllesmereUI: accent + textures, profile-pinned revert
     check(rb.general.barTexture == "sm:Yibo 光面" and rb.health.barTexture == "x", "RB general written, split key untouched")
     check(uf.player_width == 200 and rb.general.anchorX == 0, "layout keys untouched")
     check(calls.accent == 1 and calls.uf == 1 and calls.rb == 1, "live refresh hooks called")
+    local rf = data.addons.EllesmereUIRaidFrames
+    check(rf.healthBarTexture == "sm:Yibo 光面" and rf.party_healthBarTexture == "sm:Yibo 光面", "raid and stored party texture written")
+    check(rf.frameWidth == 80 and calls.rf == 1, "raid layout untouched, raid frames reloaded")
     uf.target.healthBarTexture = "mine"
     EllesmereUIDB.activeProfile = "Other"           -- profile switched before revert
     local result, kept = addon.Registry:Request("ellesmere", "revert")
@@ -599,6 +607,7 @@ do -- EllesmereUI: accent + textures, profile-pinned revert
     check(data.euiAccent == nil and uf.healthBarTexture == "none" and uf.player.healthBarTexture == "beautiful", "restored in original profile")
     check(uf.target.healthBarTexture == "mine", "player edit kept")
     check(uf.boss.healthBarTexture == "plating" and rb.general.barTexture == "none", "boss and RB restored")
+    check(rf.healthBarTexture == "atrocity" and rf.party_healthBarTexture == "plating", "raid and party textures restored")
     check(EllesmereUIDB.profiles.Other.euiAccent == nil, "other profile untouched")
 end
 
@@ -632,6 +641,19 @@ do -- Details: skin registered on every login, switched only on apply
     one:ChangeSkin("ElvUI Frame Style")             -- player picks another skin
     local _, kept = addon.Registry:Request("details", "revert")
     check(one.skin == "ElvUI Frame Style" and kept == 1, "player skin choice kept")
+end
+
+do -- Details: panel preset reaches windows already on the Yibo skin
+    local details, one
+    local addon = Boot({ loaded = { Details = true }, setup = function() details, one = DetailsStub() end })
+    Login()
+    addon.Registry:Request("details", "apply")
+    check(Near(one.bg_alpha, 0.78) and Near(one.headerAlpha, 0.95), "solid preset on apply")
+    addon.Settings:SetPanelPreset("light")
+    check(one.skin == "Yibo" and Near(one.bg_alpha, 0.40) and Near(one.headerAlpha, 0.70), "light preset pushed to Yibo window")
+    addon.Settings:SetPanelPreset("clear")
+    check(Near(one.bg_alpha, 0) and Near(one.headerAlpha, 0.85), "clear preset pushed to Yibo window")
+    addon.Settings:SetPanelPreset("solid")
 end
 
 do -- apply error rolls back and leaves no applied record

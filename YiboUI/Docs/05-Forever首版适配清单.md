@@ -161,3 +161,9 @@ DBM、AllTheThings、Auctionator、HandyNotes、WaypointUI 等暂不适配。M2 
 - A 三档底板切换正常；Details、EllesmereUI、Questie 套用/还原正常。
 - Questie 深度皮肤生效：标题小圆点、可交付任务后的对勾可见。
 - Details 深度皮肤套用失败：`Texture:AddMaskTexture(): Texture already has the maximum number of mask textures (3)`。原因：填充上挂了 4 个角遮罩＋1 个渐变遮罩，超过客户端上限 3。已改为单个 9 宫格圆角遮罩（同 EllesmereUI 做法），遮罩调用加保护；离线夹具也按上限 3 模拟。待复测。
+
+## 实机反馈（2026-12-26 00:53）
+
+- Details、Questie（含两项深度皮肤）看起来正常；Details 深度皮肤遮罩报错已消失。
+- 浅透/无底只在 Questie 上明显，Details 窗口看不出变化。存档显示 Yibo 窗口 bg_alpha 已是 0.4，说明值写进去了，但画面没刷新或被别的底层盖住，根因未实机确认。处理：套用和切换底板后，再对 Yibo 皮肤窗口直接调用 Details 自己的 SetBackgroundColor / SetBackgroundAlpha / InstanceColor（class_instance.lua:2661,2677；window_main.lua:4730）。待复测；若仍无变化，需要看 Details 窗口里是哪一层在画深色底。
+- EllesmereUI 效果仍不明显，队伍框架没变化：原适配器只改了单位框和资源条。已加团队与小队框架的生命条材质（EllesmereUIRaidFrames `healthBarTexture`，小队已单独存值时连同 `party_healthBarTexture`，刷新用 `ns.ReloadFrames`）。EllesmereUI 整体“更明显”的问题属于 C 方向，单独评估。
