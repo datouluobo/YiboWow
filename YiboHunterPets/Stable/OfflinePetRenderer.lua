@@ -5,6 +5,7 @@ if not ns.YBP_TARGET_OK then return end
 -- already-filtered projection from OfflinePetPage.
 function ns.CreateOfflinePetRenderer(core, text)
     local theme = core.UITheme
+    local ALL = "__all__"
     local renderer, selectedID = {}, nil
     local selectedPet, familyFilter, searchQuery = nil, "", ""
     local pageID = "yibo-beastpaths-offline-pets"
@@ -101,7 +102,13 @@ function ns.CreateOfflinePetRenderer(core, text)
             OnChanged = function(value, userInput)
                 if userInput then searchQuery = value or ""; refresh() end
             end })
-        parent.search:SetPoint("TOPLEFT", parent.characterSelect, "TOPRIGHT", theme.Space.xxs, 0)
+        parent.accountButton = theme:CreateButton(parent, 92, text("ACCOUNT_TABLE"), "secondary")
+        parent.accountButton:SetPoint("TOPLEFT", parent.characterSelect, "TOPRIGHT", theme.Space.xxs, 0)
+        parent.accountButton:SetScript("OnClick", function()
+            selectedID, selectedPet = ALL, nil
+            refresh()
+        end)
+        parent.search:SetPoint("TOPLEFT", parent.accountButton, "TOPRIGHT", theme.Space.xxs, 0)
         parent.familySelect = theme:CreateDropdown(parent, 145, {})
         parent.familySelect:SetPoint("TOPLEFT", parent.search, "TOPRIGHT", theme.Space.xxs, 0)
         parent.familySelect:SetMenuPageSize(8)
@@ -140,12 +147,14 @@ function ns.CreateOfflinePetRenderer(core, text)
             if C_Timer and C_Timer.After then C_Timer.After(0, update) else update() end
         end)
     end
-    local function renderMain(parent, context, row, invalidStore)
-        local width = math.max(240, (parent.scroll:GetWidth() or 0) - 16)
-        local controlsWidth = math.max(1, (context.surfaceAvailableWidth or parent:GetWidth()) - theme.Geometry.mainInset * 2 - theme.Space.xxs * 2)
+    local function sizeControls(parent, context)
+        local controlsWidth = math.max(1, (context.surfaceAvailableWidth or parent:GetWidth()) - theme.Geometry.mainInset * 2 - theme.Space.xxs * 3 - 92)
         parent.characterSelect:SetWidth(math.min(220, math.floor(controlsWidth * 0.39)))
         parent.search:SetWidth(math.min(190, math.floor(controlsWidth * 0.33)))
         parent.familySelect:SetWidth(math.min(145, math.floor(controlsWidth * 0.28)))
+    end
+    local function renderMain(parent, context, row, invalidStore)
+        local width = math.max(240, (parent.scroll:GetWidth() or 0) - 16)
         parent.content:SetWidth(width)
         local families, seen = { { value = "", label = text("STABLE_ALL_FAMILIES") } }, {}
         for _, group in ipairs({ row and row.active or {}, row and row.stable or {} }) do
@@ -245,7 +254,6 @@ function ns.CreateOfflinePetRenderer(core, text)
     -- "All hunters" account table (DEV-018): one row per pet across every
     -- eligible hunter, same search/family filters, duplicate appearance mark.
     local Account = ns.OfflinePetAccount
-    local ALL = "__all__"
     renderer.ALL = ALL
     local accountColumns = { { key = "hunter", weight = 0.18 }, { key = "position", weight = 0.11 },
         { key = "name", weight = 0.2 }, { key = "family", weight = 0.13 }, { key = "level", weight = 0.08 },
@@ -392,6 +400,8 @@ function ns.CreateOfflinePetRenderer(core, text)
     local function refreshSurface(parent, context, rows, showPets, invalidStore)
         local selected
         if not context.preview and parent.characterSelect then
+            sizeControls(parent, context)
+            if #rows > 0 then parent.accountButton:Show() else parent.accountButton:Hide() end
             local options = {}
             if #rows > 0 then options[1] = { value = ALL, label = text("ACCOUNT_ALL_HUNTERS") } end
             for _, row in ipairs(rows) do

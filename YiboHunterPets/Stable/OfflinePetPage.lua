@@ -13,7 +13,8 @@ function Page.Eligible(root, target, characters)
     for _, character in ipairs(characters or {}) do
         local record = records[character.id]
         if character.class == "HUNTER" and type(record) == "table"
-            and (Snapshot.IsCompleteGroup(record.stable) or Snapshot.IsObservation(record.observation)) then
+            and (Snapshot.IsCompleteGroup(record.stable) or Snapshot.IsObservation(record.observation)
+                or Snapshot.IsObservation(record.activeObservation)) then
             eligible[#eligible + 1] = character
         end
     end
@@ -26,6 +27,12 @@ function Page.Project(root, target, characters, formatName)
         local record = root.offlinePets.characters[character.id]
         local observed = Snapshot.IsObservation(record.observation) and record.observation or nil
         local function group(name)
+            local recent = name == "active" and record.activeObservation
+            if recent and Snapshot.IsObservation(recent) and #recent.active > 0
+                and (not observed or recent.capturedAt >= observed.capturedAt)
+                and (not Snapshot.IsCompleteGroup(record.active) or recent.capturedAt >= record.active.capturedAt) then
+                return { items = Snapshot.Copy(recent.active), capturedAt = recent.capturedAt, completeness = "unverified" }
+            end
             if Snapshot.IsCompleteGroup(record[name]) then return Snapshot.Copy(record[name]) end
             if observed and #observed[name] > 0 then
                 return { items = Snapshot.Copy(observed[name]), capturedAt = observed.capturedAt, completeness = "unverified" }

@@ -47,7 +47,7 @@ end
 function Capture.New(options)
     local self = { generation = 0 }
     local function report(id, status)
-        if not options.Valid(id) then return end
+        if options.ActiveOnly or not options.Valid(id) then return end
         local timestamp = options.Now()
         local changed = Snapshot.RecordAttempt(options.Root(), options.target, id, status, timestamp)
         if changed then options.Notify() end
@@ -94,7 +94,7 @@ function Capture.New(options)
             candidate.capturedAt = options.Now()
             if type(options.VerifiedPolicy) ~= "function" then
                 local ok, saved = pcall(Snapshot.SaveObservation, options.Root(), options.target,
-                    id, candidate, candidate.capturedAt)
+                    id, candidate, candidate.capturedAt, options.ActiveOnly)
                 if ok and saved then options.Notify() else report(id, "unverified") end
                 return
             end

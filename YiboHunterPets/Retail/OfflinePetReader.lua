@@ -39,6 +39,21 @@ local function normalize(list, extraIndex)
     return rows
 end
 
+-- Outside a stable session only the carried roster can be refreshed.
+function ns.ReadActivePets()
+    if not ns.IsExpectedClient() then return nil end
+    local api = _G.C_StableInfo or {}
+    local ok, count = call(api.GetNumActivePets)
+    if not ok or type(count) ~= "number" or count < 1 then return nil end
+    local listed, list = call(api.GetActivePetList)
+    local active = listed and normalize(list)
+    local checked, after = call(api.GetNumActivePets)
+    if not active or not checked or #active ~= count or after ~= count then return nil end
+    local version, build = GetBuildInfo()
+    return { active = active, stable = {}, completeness = "unverified",
+        coverage = "retail-active", sourceBuild = tostring(version) .. "/" .. tostring(build) }
+end
+
 -- Candidate reads cannot prove completeness; retain only scalar business fields.
 ns.ReadOfflinePets = function()
     if not ns.IsExpectedClient() then

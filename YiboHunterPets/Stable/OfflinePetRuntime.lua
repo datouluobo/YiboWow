@@ -4,7 +4,7 @@ if not ns.YBP_TARGET_OK or ns.OpenOfflinePets then return end
 local owner = "YiboBeastPaths"
 local frame = CreateFrame("Frame")
 local integration, integrationCore, waitingCore, lastReason, capture
-local savedVariablesLoaded
+local savedVariablesLoaded, activeCapture, activePending
 local stableOpen, updatePending, stableGeneration = false, false, 0
 local function Ready() end
 
@@ -30,12 +30,16 @@ local function Start()
         integrationCore = core
         integration = ns.OfflinePetPage.New(core, root, ns.YBP_TARGET,
             ns.CreateOfflinePetRenderer(core, text), text,
-            function() if capture then capture:Invalidate() end end)
+            function()
+                activePending = nil
+                if capture then capture:Invalidate() end
+                if activeCapture then activeCapture:Invalidate() end
+            end)
         ns.IsUnifiedPageReady = function()
             return ns.IsExpectedClient() and _G.YiboCore == core and integration.active
                 and ns.CheckOfflinePetCore(core) == true
         end
-        capture = ns.OfflinePetCapture.New({
+        local options = {
             target = ns.YBP_TARGET,
             Root = function() return root end,
             Now = function() return type(_G.time) == "function" and _G.time() or nil end,
@@ -47,14 +51,24 @@ local function Start()
             end,
             Notify = function() core.AccountView:NotifyPageChanged("yibo-beastpaths-offline-pets") end,
             Valid = function(id)
-                if not stableOpen or not ns.IsExpectedClient() or _G.YiboCore ~= core or not integration.active
+                if not ns.IsExpectedClient() or _G.YiboCore ~= core or not integration.active
                     or _G.YiboHunterPetsDB ~= root
                     or not ns.CheckOfflinePetCore(core) then return false end
                 local _, class = UnitClass("player")
                 return class == "HUNTER" and core.Characters:GetCurrentID() == id
             end,
-            -- No VerifiedPolicy is registered: real completeness is not yet proven.
-        })
+        }
+        local validSession = options.Valid
+        options.Valid = function(id) return stableOpen and validSession(id) end
+        capture = ns.OfflinePetCapture.New(options)
+        if ns.ReadActivePets then
+            activeCapture = ns.OfflinePetCapture.New({
+                ActiveOnly = true, SaveObservations = true, target = options.target,
+                Root = options.Root, Now = options.Now, Schedule = options.Schedule,
+                Read = ns.ReadActivePets, Notify = options.Notify,
+                Valid = function(id) return not stableOpen and validSession(id) end,
+            })
+        end
     end
     local ok, failure = integration:Start()
     if not ok then lastReason = failure; return false end
@@ -72,8 +86,24 @@ local function AttemptStableRead()
     end
 end
 
+local function QueueActiveRead()
+    if stableOpen or not activeCapture or not integration.active or not _G.C_Timer or not C_Timer.After then return end
+    activeCapture:Invalidate()
+    if activePending then return end
+    local pending = {}
+    activePending = pending
+    C_Timer.After(0.25, function()
+        if activePending ~= pending then return end
+        activePending = nil
+        if not stableOpen and activeCapture then
+            activeCapture:Attempt(integrationCore.Characters:GetCurrentID())
+        end
+    end)
+end
+
 Ready = function()
-    if Start() and stableOpen then AttemptStableRead() end
+    if not Start() then return end
+    if stableOpen then AttemptStableRead() else QueueActiveRead() end
 end
 
 local function QueueStableUpdate()
@@ -122,21 +152,29 @@ frame:SetScript("OnEvent", function(_, event, name)
         local wasActive = integration and integration.active
         if not Start() then Watch()
         elseif stableOpen and not wasActive then AttemptStableRead() end
+    elseif event == "UNIT_PET" then
+        if name == "player" then
+            if stableOpen then QueueStableUpdate() else QueueActiveRead() end
+        end
     elseif event == "PET_STABLE_SHOW" then
+        activePending = nil
+        if activeCapture then activeCapture:Invalidate() end
         stableGeneration = stableGeneration + 1
         stableOpen, updatePending = true, false
         if capture then capture:Invalidate() end
         AttemptStableRead()
     elseif event == "PET_STABLE_UPDATE" or event == ns.OfflinePetInfoEvent then
-        QueueStableUpdate()
+        if stableOpen then QueueStableUpdate() else QueueActiveRead() end
     elseif event == "PET_STABLE_CLOSED" or event == "PLAYER_ENTERING_WORLD" then
         stableGeneration = stableGeneration + 1
         stableOpen, updatePending = false, false
         if capture then capture:Invalidate() end
+        QueueActiveRead()
     end
 end)
 frame:RegisterEvent("ADDON_LOADED")
 frame:RegisterEvent("PLAYER_LOGIN")
+frame:RegisterEvent("UNIT_PET")
 frame:RegisterEvent("PET_STABLE_SHOW")
 frame:RegisterEvent("PET_STABLE_UPDATE")
 if ns.OfflinePetInfoEvent then frame:RegisterEvent(ns.OfflinePetInfoEvent) end

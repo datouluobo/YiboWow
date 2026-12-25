@@ -12,7 +12,9 @@ local Target = {
     -- Old tooltip architecture (no structured tooltip API found by the
     -- probe): OnTooltipSetItem on the named tooltips. The data processor is
     -- installed only if a later client exposes it.
-    itemHooks = { dataProcessor = true, scriptHooks = true },
+    itemHooks = { dataProcessor = true, scriptHooks = true,
+        iconEvents = { "AUCTION_ITEM_LIST_UPDATE", "EJ_LOOT_DATA_RECIEVED" },
+        iconRoots = { "AuctionFrame", "TradeSkillFrame" } },
     explicitSourceState = true,
     characterUsableFlag = true,
     capabilities = {

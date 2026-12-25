@@ -13,6 +13,7 @@ assert(loadfile("YiboHunterPets/Mists/Target.lua"))("YiboHunterPets", ns)
 assert(loadfile("YiboHunterPets/Mists/OfflinePetReader.lua"))("YiboHunterPets", ns)
 local sample, status = ns.ReadOfflinePets()
 assert(sample == nil and status == "unavailable")
+assert(ns.ReadActivePets().active[1].name == "pet")
 malformed = false
 sample, status = ns.ReadOfflinePets()
 assert(sample and status == "unverified" and #sample.active == 1 and #sample.stable == 0)

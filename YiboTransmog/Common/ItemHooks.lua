@@ -59,6 +59,10 @@ function Hooks:Apply(tooltip, data, context)
     self:Watch(tooltip)
     local item = Addon.Collection:ReadTooltipItem(tooltip, data)
     if not item then return 0 end
+    if tooltip == _G.GameTooltip and type(tooltip.GetOwner) == "function" then
+        local ok, owner = pcall(tooltip.GetOwner, tooltip)
+        if ok and owner and not Secret(owner) then self:MarkHovered(owner, item) end
+    end
     local ok, added = pcall(Addon.Hints.ApplyTooltip, Addon.Hints, tooltip, item, context)
     return ok and added or 0
 end
@@ -125,11 +129,278 @@ local function Badge(button, shown)
     if not badge then
         badge = button:CreateTexture(nil, "OVERLAY")
         badge:SetSize(16, 16)
-        badge:SetPoint("TOPLEFT", button, "TOPLEFT", -3, 3)
+        local icon = button.Icon or button.icon or button.IconTexture or button.iconTexture
+        if type(icon) ~= "table" or not icon.GetPoint then icon = button end
+        badge:SetPoint("TOPLEFT", icon, "TOPLEFT", -2, 2)
         badge:SetTexture(Hooks.BADGE_ICON)
         Hooks.badges[button] = badge
     end
     badge:Show()
+end
+
+-- Recycled item controls must lose the previous mark even for empty slots.
+local tracked = setmetatable({}, { __mode = "k" })
+local watched = setmetatable({}, { __mode = "k" })
+local function Item(value)
+    if Secret(value) then return end
+    if type(value) == "string" and value:find("item:%d+") then return value end
+    if type(value) == "number" and value > 0 then return value end
+end
+
+local function Read(fn, ...)
+    if type(fn) ~= "function" then return end
+    local ok, value = pcall(fn, ...)
+    if ok and not Secret(value) then return value end
+end
+
+local function Paint(button, item)
+    if type(button) ~= "table" or Secret(button) or not button.CreateTexture or Read(button.IsForbidden, button) then return end
+    item = Item(item)
+    tracked[button] = item
+    local show = false
+    if item and Addon.Hints:IsActive("merchantBadge") then
+        local ok, description = pcall(Addon.Hints.Describe, Addon.Hints, item)
+        show = ok and Addon.Hints:IsNewAppearance(description)
+    end
+    Badge(button, show)
+end
+
+local function BagLink(button)
+    local parent = Read(button.GetParent, button)
+    local bag = Read(button.GetBagID, button) or (parent and Read(parent.GetID, parent))
+    local slot = Read(button.GetSlotID, button) or Read(button.GetID, button)
+    if type(bag) ~= "number" or type(slot) ~= "number" or slot < 1 then return end
+    local get = C_Container and C_Container.GetContainerItemLink or GetContainerItemLink
+    return Read(get, bag, slot)
+end
+
+local function QuestItem(button)
+    local id = Read(button.GetID, button)
+    local get = QuestInfoFrame and QuestInfoFrame.questLog and GetQuestLogItemLink or GetQuestItemLink
+    return Read(get, button.type, id)
+end
+
+local function ButtonItem(button)
+    if button.objectType == "item" and button.type then return QuestItem(button) end
+    if button.itemLocation and C_Item then
+        local link = Read(C_Item.GetItemLink, button.itemLocation)
+        if link then return link end
+    end
+    local data = Read(button.GetElementData, button) or button.itemData
+    if type(data) ~= "table" or Secret(data) then data = {} end
+    local key = data.itemKey or button.itemKey
+    local auctionID = type(key) == "table" and not Secret(key) and Item(key.itemID)
+    return Item(button.itemLink) or Item(button.link) or Item(button.hyperlink)
+        or Item(data.itemLink) or Item(data.link) or Item(Read(button.GetItemLink, button))
+        or Item(button.itemID) or Item(data.itemID) or Item(Read(button.GetItemID, button)) or auctionID
+end
+
+local function IsItemButton(button)
+    return Read(button.IsObjectType, button, "ItemButton") or button.GetItemID
+        or button.SetItemButtonTexture or button.Icon or button.icon or button.IconTexture
+end
+
+Hooks.hoverOwners = setmetatable({}, { __mode = "k" })
+function Hooks:MarkHovered(button, item)
+    if type(button) ~= "table" or Read(button.IsForbidden, button) or not IsItemButton(button) or not button.CreateTexture then return end
+    Paint(button, item)
+    if not self.hoverOwners[button] then
+        self.hoverOwners[button] = HookScript(button, "OnLeave", function(owner)
+            if not watched[owner] then Paint(owner, ButtonItem(owner)) end
+        end)
+    end
+end
+
+local QueueIcons
+local function WatchItem(button, bags)
+    if watched[button] then return end
+    watched[button] = true
+    HookScript(button, "OnHide", function(owner) Paint(owner, nil) end)
+    HookScript(button, "OnShow", QueueIcons)
+    if type(hooksecurefunc) ~= "function" then return end
+    if type(button.SetItemButtonQuality) == "function" then
+        hooksecurefunc(button, "SetItemButtonQuality", function(owner, _, item)
+            if bags and not Secret(item) and item then item = BagLink(owner) or item end
+            Paint(owner, item)
+        end)
+    end
+    if type(button.SetItemButtonTexture) == "function" then
+        hooksecurefunc(button, "SetItemButtonTexture", function(owner, texture)
+            if Secret(texture) or not texture then Paint(owner, nil) else QueueIcons() end
+        end)
+    end
+end
+
+local function Visit(frame, bags)
+    if Secret(frame) or not frame or Read(frame.IsForbidden, frame) or not Read(frame.IsVisible, frame) then return end
+    if IsItemButton(frame) then
+        WatchItem(frame, bags)
+        local item
+        if bags and (frame.GetBagID or frame.SetItemButtonTexture or Read(frame.IsObjectType, frame, "ItemButton")) then
+            item = BagLink(frame)
+        else
+            item = ButtonItem(frame)
+        end
+        if item or bags or frame.GetElementData or frame.GetItemID or frame.objectType == "item" then
+            Paint(frame, item)
+        end
+    end
+    if not watched[frame] and (frame.GetVerticalScroll or frame.GetScrollPercentage) then
+        watched[frame] = true
+        HookScript(frame, "OnVerticalScroll", QueueIcons)
+        HookScript(frame, "OnMouseWheel", QueueIcons)
+        local scrollEvents = _G.ScrollBoxListMixin and ScrollBoxListMixin.Event
+        if scrollEvents and scrollEvents.OnViewFramesChanged and type(frame.RegisterCallback) == "function" then
+            pcall(frame.RegisterCallback, frame, scrollEvents.OnViewFramesChanged, QueueIcons, Hooks)
+        end
+    end
+    if frame.GetChildren then
+        for _, child in ipairs({ frame:GetChildren() }) do Visit(child, bags) end
+    end
+end
+
+local bagRoots = { "ContainerFrameCombinedBags", "BankFrame", "ReagentBankFrame",
+    "EUI_MainBagFrame", "EUI_BankFrame", "NDui_Backpack", "NDui_BackpackBank",
+    "Baganator_CategoryViewBackpackViewFrame", "Baganator_SingleViewBackpackViewFrame" }
+for index = 1, 13 do bagRoots[#bagRoots + 1] = "ContainerFrame" .. index end
+local itemRoots = { "EncounterJournal", "QuestFrame", "QuestMapFrame", "WorldMapFrame",
+    "OpenMailFrame", "SendMailFrame", "QuestLogFrame",
+    "LootFrame", "MailFrame", "TradeFrame", "GroupLootContainer", "LootHistoryFrame",
+    "GuildBankFrame", "CharacterFrame", "InspectFrame", "EquipmentFlyoutFrame", "PVEFrame",
+    "CollectionsJournal", "WardrobeFrame", "BlackMarketFrame", "DressUpFrame", "ItemSocketingFrame" }
+local config = Addon.Target.itemHooks or {}
+for _, name in ipairs(config.iconRoots or {}) do itemRoots[#itemRoots + 1] = name end
+
+local function Slot(name, fn, ...)
+    local button = _G[name]
+    if button and Read(button.IsVisible, button) then Paint(button, Read(fn, ...)) end
+end
+
+local function RefreshActions()
+    if not GetActionInfo then return end
+    for _, bar in ipairs({ "ActionButton", "MultiBarBottomLeftButton", "MultiBarBottomRightButton",
+        "MultiBarRightButton", "MultiBarLeftButton", "MultiBar5Button", "MultiBar6Button", "MultiBar7Button" }) do
+        for slot = 1, 12 do
+            local button = _G[bar .. slot]
+            if button and Read(button.IsVisible, button) and not Secret(button.action) and button.action then
+                local ok, kind, id = pcall(GetActionInfo, button.action)
+                if ok and not Secret(kind) and kind == "item" then
+                    Paint(button, id)
+                elseif tracked[button] then
+                    Paint(button, nil)
+                end
+            end
+        end
+    end
+end
+
+local function RefreshSlots()
+    for i = 1, 12 do
+        Slot("OpenMailAttachmentButton" .. i, GetInboxItemLink, _G.InboxFrame and InboxFrame.openMailID, i)
+        Slot("SendMailAttachment" .. i, GetSendMailItemLink, i)
+        if i <= 7 then
+            Slot("TradePlayerItem" .. i .. "ItemButton", GetTradePlayerItemLink, i)
+            Slot("TradeRecipientItem" .. i .. "ItemButton", GetTradeTargetItemLink, i)
+        end
+        local loot = _G["LootButton" .. i]
+        if loot then Slot("LootButton" .. i, GetLootSlotLink, loot.slot or i) end
+        local roll = _G["GroupLootFrame" .. i]
+        if roll and roll.IconFrame and Read(roll.IsVisible, roll) then
+            Paint(roll.IconFrame, Read(GetLootRollItemLink, roll.rollID))
+        end
+    end
+    for _, prefix in ipairs({ "Character", "Inspect" }) do
+        for _, key in ipairs({ "Head", "Shoulder", "Back", "Chest", "Shirt", "Tabard", "Wrist",
+            "Hands", "Waist", "Legs", "Feet", "MainHand", "SecondaryHand", "Ranged" }) do
+            local name = prefix .. key .. "Slot"
+            local button = _G[name]
+            local unit = prefix == "Character" and "player" or (_G.InspectFrame and InspectFrame.unit)
+            if button and unit then Slot(name, GetInventoryItemLink, unit, Read(button.GetID, button)) end
+        end
+    end
+    local offset = _G.BrowseScrollFrame and Read(FauxScrollFrame_GetOffset, BrowseScrollFrame) or 0
+    for i = 1, 8 do
+        local index = i + offset
+        Slot("BrowseButton" .. i .. "Item", GetAuctionItemLink, "list", index)
+    end
+    if GuildBankFrame and Addon.Core.Target:Has("guild-bank") and Read(GuildBankFrame.IsVisible, GuildBankFrame) then
+        local tab = Read(GetCurrentGuildBankTab)
+        if not tab then return end
+        for slot = 1, 98 do
+            local column = math.floor((slot - 1) / 14) + 1
+            Slot("GuildBankColumn" .. column .. "Button" .. ((slot - 1) % 14 + 1), GetGuildBankItemLink, tab, slot)
+        end
+    end
+end
+
+function Hooks:RefreshIcons()
+    for button, item in pairs(tracked) do
+        if Read(button.IsVisible, button) == false then
+            Paint(button, nil)
+        else
+            Paint(button, item)
+        end
+    end
+    if not Addon.Hints:IsActive("merchantBadge") then return end
+    for _, name in ipairs(bagRoots) do
+        if _G[name] then Visit(_G[name], true) end
+    end
+    for _, name in ipairs(itemRoots) do
+        if _G[name] then Visit(_G[name], false) end
+    end
+    RefreshSlots()
+    RefreshActions()
+end
+
+QueueIcons = function()
+    if Hooks.iconPending or not Addon.initialized then return end
+    Hooks.iconPending = true
+    Addon.Collection:After(0.05, function()
+        Hooks.iconPending = nil
+        Hooks:RefreshIcons()
+    end)
+end
+
+local roots = setmetatable({}, { __mode = "k" })
+function Hooks:InstallIcons()
+    for _, list in ipairs({ bagRoots, itemRoots }) do
+        for _, name in ipairs(list) do
+            local root = _G[name]
+            if root and not roots[root] then
+                roots[root] = HookScript(root, "OnShow", QueueIcons)
+                if Read(root.IsVisible, root) then QueueIcons() end
+                HookScript(root, "OnMouseWheel", QueueIcons)
+            end
+        end
+    end
+    if type(hooksecurefunc) ~= "function" then return end
+    if not self.installed.texture and type(SetItemButtonTexture) == "function" then
+        hooksecurefunc("SetItemButtonTexture", function(button, texture)
+            if not button or not tracked[button] then return end
+            if Secret(texture) or not texture then Paint(button, nil) end
+        end)
+        self.installed.texture = true
+    end
+    if not self.installed.quality and type(SetItemButtonQuality) == "function" then
+        hooksecurefunc("SetItemButtonQuality", function(button, _, item)
+            if not button then return end
+            if Secret(item) then Paint(button, nil); return end
+            if button.objectType == "item" and button.type then
+                item = QuestItem(button) or (type(item) == "string" and item)
+            elseif item and button.GetBagID then
+                item = BagLink(button) or item
+            end
+            Paint(button, item)
+        end)
+        self.installed.quality = true
+    end
+    for _, name in ipairs({ "ContainerFrame_Update", "EncounterJournal_LootUpdate", "QuestInfo_Display",
+        "GuildBankFrame_Update", "PaperDollItemSlotButton_Update", "AuctionFrameBrowse_Update" }) do
+        if not self.installed[name] and type(_G[name]) == "function" then
+            hooksecurefunc(name, QueueIcons)
+            self.installed[name] = true
+        end
+    end
 end
 
 function Hooks:IsMerchantShown()
@@ -158,6 +429,7 @@ function Hooks:RefreshMerchant()
                 end
             end
             local new = link and Addon.Hints:IsNewAppearance(Addon.Hints:Describe(link)) or false
+            tracked[button] = nil
             Badge(button, new)
             if new then shown = shown + 1 end
         end
@@ -167,7 +439,10 @@ function Hooks:RefreshMerchant()
 end
 
 function Hooks:ClearMerchant()
-    for _, badge in pairs(self.badges) do badge:Hide() end
+    for slot = 1, math.max(tonumber(MERCHANT_ITEMS_PER_PAGE) or 10, tonumber(BUYBACK_ITEMS_PER_PAGE) or 12) do
+        local button = _G["MerchantItem" .. slot .. "ItemButton"]
+        if button then tracked[button] = nil; Badge(button, false) end
+    end
 end
 
 function Hooks:InstallMerchant()
@@ -248,9 +523,38 @@ end
 -- Events ------------------------------------------------------------------------
 
 Hooks.EVENTS = { "MERCHANT_SHOW", "MERCHANT_UPDATE", "QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_COMPLETE",
-    "QUEST_FINISHED", "ADDON_LOADED" }
+    "QUEST_FINISHED", "ADDON_LOADED", "ACTIONBAR_SLOT_CHANGED", "ACTIONBAR_PAGE_CHANGED" }
+
+local iconEvents = { "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "PLAYERBANKSLOTS_CHANGED",
+    "GUILDBANKBAGSLOTS_CHANGED", "MAIL_INBOX_UPDATE", "MAIL_SHOW", "MAIL_SEND_INFO_UPDATE",
+    "TRADE_PLAYER_ITEM_CHANGED", "TRADE_TARGET_ITEM_CHANGED", "LOOT_OPENED", "LOOT_SLOT_CLEARED",
+    "START_LOOT_ROLL", "PLAYER_EQUIPMENT_CHANGED", "INSPECT_READY", "QUEST_LOG_UPDATE" }
+for _, event in ipairs(config.iconEvents or {}) do iconEvents[#iconEvents + 1] = event end
+local iconEvent = {}
+for _, event in ipairs(iconEvents) do
+    iconEvent[event] = true
+    Hooks.EVENTS[#Hooks.EVENTS + 1] = event
+end
 
 function Hooks:OnEvent(event)
+    if event == "ACTIONBAR_SLOT_CHANGED" or event == "ACTIONBAR_PAGE_CHANGED" then
+        if not self.actionPending then
+            self.actionPending = true
+            Addon.Collection:After(0, function()
+                self.actionPending = nil
+                RefreshActions()
+            end)
+        end
+        return
+    end
+    if iconEvent[event] then
+        if event == "QUEST_LOG_UPDATE" and not (Read(QuestFrame and QuestFrame.IsVisible, QuestFrame)
+            or Read(WorldMapFrame and WorldMapFrame.IsVisible, WorldMapFrame)
+            or Read(QuestLogFrame and QuestLogFrame.IsVisible, QuestLogFrame)) then return end
+        QueueIcons()
+        return
+    end
+    if event ~= "ADDON_LOADED" then QueueIcons() end
     if event == "MERCHANT_SHOW" or event == "MERCHANT_UPDATE" then
         self:InstallMerchant()
         self:RefreshMerchant()
@@ -266,19 +570,21 @@ end
 
 -- Data changed (new appearance, item data loaded): redraw open hint UI.
 function Hooks:RefreshOpen()
+    QueueIcons()
     if self:IsMerchantShown() then self:RefreshMerchant() end
     if self.questPanel and self.questPanel:IsShown() then self:RefreshQuest() end
 end
 
 -- Idempotent; returns a summary of what is installed (for /ytm status and specs).
 function Hooks:Install()
-    local config = Addon.Target.itemHooks or {}
     if config.dataProcessor then self:InstallDataProcessor() end
     if config.scriptHooks then self:InstallScriptHooks() end
+    self:InstallIcons()
     self:InstallBagHook()
     self:InstallMerchant()
     if not self.frame and type(CreateFrame) == "function" then
         self.frame = CreateFrame("Frame")
+        QueueIcons()
         for _, event in ipairs(self.EVENTS) do pcall(self.frame.RegisterEvent, self.frame, event) end
         self.frame:SetScript("OnEvent", function(_, event) Hooks:OnEvent(event) end)
         Addon.Messages:Register(Addon.MESSAGE.DATA_CHANGED, Hooks, function() Hooks:RefreshOpen() end)

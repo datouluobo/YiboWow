@@ -254,6 +254,61 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     M.equal(Count(tip, "可出售"), targetName == "Forever" and 1 or 0, label .. "grey unlocked on loot only on Forever")
     M.check(tip.shows >= 2, label .. "tooltip relaid out after the bag line")
 
+    -- Visible bag slots and journal rows are reused without a tooltip.
+    local function Visible() return true end
+    local bag, row = M.NewRegion("Button"), M.NewRegion("Button")
+    bag.IsVisible, row.IsVisible = Visible, Visible
+    bag.GetBagID = function() return 0 end
+    bag.GetID = function() return 2 end
+    bag.SetItemButtonTexture = function() end
+    row.Icon, row.link = {}, M.ItemLink(504)
+    _G.EUI_MainBagFrame = { IsVisible = Visible, GetChildren = function() return bag end }
+    _G.EncounterJournal = { IsVisible = Visible, GetChildren = function() return row end }
+    _G.C_Container = { GetContainerItemLink = function(id, slot) return BAG_ITEMS[id][slot] end }
+    local marks = addon.ItemHooks.badges
+    addon.ItemHooks:RefreshIcons()
+    M.check(marks[bag] and marks[bag].shown and marks[row] and marks[row].shown, label .. "bag and journal")
+    row.link, _G.BAG_ITEMS[0][2] = M.ItemLink(501), nil
+    addon.ItemHooks:RefreshIcons()
+    M.check(not marks[bag].shown and not marks[row].shown, label .. "empty and recycled slots")
+    local function NewItem()
+        local button = M.NewRegion("Button")
+        button.IsVisible, button.Icon = Visible, {}
+        return button
+    end
+    local quest, auction, mail, trade, loot, guild = NewItem(), NewItem(), NewItem(), NewItem(), NewItem(), NewItem()
+    local function Link() return M.ItemLink(504) end
+    quest.objectType, quest.type, quest.GetID = "item", "choice", function() return 1 end
+    local action = NewItem()
+    action.action = 1
+    _G.ActionButton1, _G.GetActionInfo = action, function() return "item", 504 end
+    local previousQuest = _G.GetQuestItemLink
+    _G.GetQuestItemLink = Link
+    auction.GetElementData = function() return { itemKey = { itemID = 504 } } end
+    _G.EncounterJournal.GetChildren = function() return quest, auction end
+    _G.OpenMailAttachmentButton1, _G.GetInboxItemLink = mail, Link
+    _G.TradePlayerItem1ItemButton, _G.GetTradePlayerItemLink = trade, Link
+    _G.LootButton1, _G.GetLootSlotLink = loot, Link
+    _G.GuildBankFrame, _G.GuildBankColumn1Button1 = { IsVisible = Visible }, guild
+    _G.GetCurrentGuildBankTab, _G.GetGuildBankItemLink = function() return 1 end, Link
+    addon.ItemHooks:RefreshIcons()
+    for name, button in pairs({ action = action, quest = quest, auction = auction, mail = mail, trade = trade, loot = loot, guild = guild }) do
+        M.check(marks[button] and marks[button].shown, label .. name .. " badge")
+    end
+    addon.Settings:Set("merchantBadge", false)
+    addon.ItemHooks:RefreshIcons()
+    M.check(not marks[quest].shown and not marks[auction].shown, label .. "switch clears visible badges")
+    addon.Settings:Set("merchantBadge", true)
+    _G.GetActionInfo = function() return "spell", 504 end
+    addon.ItemHooks:RefreshIcons()
+    M.check(not marks[action].shown, label .. "action changed to spell")
+    _G.ActionButton1, _G.GetActionInfo = nil, nil
+    _G.GetQuestItemLink = previousQuest
+    _G.GuildBankFrame, _G.GuildBankColumn1Button1, _G.GetCurrentGuildBankTab, _G.GetGuildBankItemLink = nil, nil, nil, nil
+    _G.OpenMailAttachmentButton1, _G.GetInboxItemLink, _G.TradePlayerItem1ItemButton, _G.GetTradePlayerItemLink = nil, nil, nil, nil
+    _G.LootButton1, _G.GetLootSlotLink = nil, nil
+    _G.EUI_MainBagFrame, _G.EncounterJournal, _G.C_Container = nil, nil, nil
+
     -- 3. Merchant badges.
     local badges = addon.ItemHooks.badges
     local button1, button2 = _G.MerchantItem1ItemButton, _G.MerchantItem2ItemButton

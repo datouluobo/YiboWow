@@ -33,7 +33,7 @@ Core.Locale:Register("YiboTransmog", "en", {
     ["SETTINGS.NOTE"] = "Show appearance collection status on item tooltips, merchants and quest windows.",
     ["SETTINGS.TOOLTIP"] = "Appearance status on item tooltips",
     ["SETTINGS.SELL_HINT"] = "Mark bag items safe to sell",
-    ["SETTINGS.MERCHANT_BADGE"] = "Badge merchant items with new appearances",
+    ["SETTINGS.MERCHANT_BADGE"] = "Mark item icons with new appearances",
     ["SETTINGS.QUEST_SUMMARY"] = "Summarize new appearances in quest windows",
 
     ["CATEGORY.HEAD"] = "Head",

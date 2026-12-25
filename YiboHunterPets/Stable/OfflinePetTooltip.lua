@@ -63,12 +63,12 @@ end
 -- Whole decision for one hovered unit. `env` supplies the session facts so
 -- tests can drive every branch: core, root, target, text, isHunter, unit
 -- reading helpers. Returns the line or nil.
-function Tooltip.LineForUnit(env, unit)
+function Tooltip.LineForUnit(env, unit, data)
     if not Tooltip.Supported() or not env.ready() then return nil end
     if not Tooltip.IsEnabled(env.root) then return nil end
     if not env.isHunter() then return nil end
-    if not env.isTameableTarget(unit) then return nil end
-    local ok, evidence = pcall(ns.ReadTooltipTargetEvidence, unit)
+    if not data and not env.isTameableTarget(unit) then return nil end
+    local ok, evidence = pcall(ns.ReadTooltipTargetEvidence, unit, data)
     if not ok or type(evidence) ~= "table" then return nil end
     local rows = ns.OfflinePetPage.Project(env.root, env.target, env.characters(), env.formatName)
     return Tooltip.FormatLine(Tooltip.Match(Account.Build(rows), evidence), env.text)
@@ -120,11 +120,13 @@ function Tooltip.Install(core, root, target, text)
     if not (processor and type(processor.AddTooltipPostCall) == "function" and unitType) then return false end
     local env = Tooltip.LiveEnv(core, root, target, text)
     Tooltip.installed = true
-    processor.AddTooltipPostCall(unitType, function(tooltip)
-        if tooltip ~= _G.GameTooltip or type(tooltip.GetUnit) ~= "function" then return end
+    processor.AddTooltipPostCall(unitType, function(tooltip, data)
+        if tooltip ~= _G.GameTooltip then return end
         local ok, _, unit = pcall(tooltip.GetUnit, tooltip)
-        if not ok or not unit then return end
-        local fine, line = pcall(Tooltip.LineForUnit, env, unit)
+        if not ok or not Plain(unit) then unit = nil end
+        -- The Unit post-call can precede GetUnit(). A Creature GUID matching
+        -- a recorded hunter pet is sufficient even when family is unavailable.
+        local fine, line = pcall(Tooltip.LineForUnit, env, unit, data or {})
         if fine and type(line) == "string" then
             local colors = core.UITheme and core.UITheme.Colors
             local color = colors and colors.accent or { 0.13, 0.88, 0.44 }

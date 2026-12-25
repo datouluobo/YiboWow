@@ -5,7 +5,10 @@ local Target = {
     interfaces = { 120107, 120200 },
     savedVariable = "YiboTransmogRetailDB",
     -- Retail tooltips are data driven: one Item post-call covers every frame.
-    itemHooks = { dataProcessor = true },
+    itemHooks = { dataProcessor = true,
+        iconEvents = { "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", "EJ_LOOT_DATA_RECIEVED", "BANK_TAB_SETTINGS_UPDATED" },
+        iconRoots = { "AuctionHouseFrame", "ProfessionsFrame", "ProfessionsCustomerOrdersFrame",
+            "ItemUpgradeFrame", "WeeklyRewardsFrame", "ItemInteractionFrame" } },
     wrongClientText = "BOOT.WRONG_CLIENT_RETAIL",
     explicitSourceState = true,
     characterUsableFlag = true,

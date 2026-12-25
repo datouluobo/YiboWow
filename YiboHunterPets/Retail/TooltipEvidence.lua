@@ -8,10 +8,14 @@ if not ns.YBP_TARGET_OK then return end
 -- declassified unit identity and loads asynchronously, and no client sample
 -- yet shows that a wild unit's model display equals the stable displayID.
 -- Secret or missing GUIDs (identity-restricted units) yield no evidence.
-function ns.ReadTooltipTargetEvidence(unit)
-    if type(_G.UnitGUID) ~= "function" then return nil end
-    local ok, guid = pcall(_G.UnitGUID, unit)
-    if not ok or type(guid) ~= "string"
+function ns.ReadTooltipTargetEvidence(unit, data)
+    local guid = data and data.guid
+    if type(_G.issecretvalue) == "function" and _G.issecretvalue(guid) then return nil end
+    if guid == nil then
+        if not unit or type(_G.UnitGUID) ~= "function" then return nil end
+        guid = _G.UnitGUID(unit)
+    end
+    if type(guid) ~= "string"
         or (type(_G.issecretvalue) == "function" and _G.issecretvalue(guid)) then return nil end
     local kind, npcID = guid:match("^(%a+)%-%d+%-%d+%-%d+%-%d+%-(%d+)%-")
     if kind ~= "Creature" then return nil end

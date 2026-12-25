@@ -17,7 +17,9 @@ local Target = {
     -- Item hint hooks (Common/ItemHooks.lua): the data processor where the
     -- client has it, plus OnTooltipSetItem on the named tooltips; Hints
     -- dedupes per tooltip render.
-    itemHooks = { dataProcessor = true, scriptHooks = true },
+    itemHooks = { dataProcessor = true, scriptHooks = true,
+        iconEvents = { "AUCTION_ITEM_LIST_UPDATE", "EJ_LOOT_DATA_RECIEVED" },
+        iconRoots = { "AuctionFrame", "TradeSkillFrame" } },
     capabilities = {
         totals = false,                 -- native totals inflated (T0), never shown
         uncollectedList = false,        -- native UI hides uncollected

@@ -33,7 +33,7 @@ Core.Locale:Register("YiboTransmog", "zh", {
     ["SETTINGS.NOTE"] = "在物品悬停、商人窗口和任务窗口中显示外观收藏状态。",
     ["SETTINGS.TOOLTIP"] = "物品悬停显示外观状态",
     ["SETTINGS.SELL_HINT"] = "背包物品提示「可出售」",
-    ["SETTINGS.MERCHANT_BADGE"] = "商人物品标出新外观",
+    ["SETTINGS.MERCHANT_BADGE"] = "在物品图标上标出新外观",
     ["SETTINGS.QUEST_SUMMARY"] = "任务窗口汇总可新增外观",
 
     ["CATEGORY.HEAD"] = "头部",

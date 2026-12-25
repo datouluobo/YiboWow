@@ -74,7 +74,14 @@ for _, target in ipairs({ "Retail", "Mists" }) do
         core.ready, core.HasCapability = false, has
     end
     local captureOptions, originalNew = nil, ns.OfflinePetCapture.New
-    ns.OfflinePetCapture.New = function(options) captureOptions = options; return originalNew(options) end
+    ns.OfflinePetCapture.New = function(options)
+        if not options.ActiveOnly then captureOptions = options end
+        return originalNew(options)
+    end
+    local carried = { { slotID = 2, name = "Wolf", creatureID = 7001 } }
+    ns.ReadActivePets = function()
+        return { active = carried, stable = {}, coverage = "active", sourceBuild = "fixture", completeness = "unverified" }
+    end
     local reads, queued = 0, {}
     local lastDelay
     C_Timer = { After = function(delay, callback) lastDelay = delay; queued[#queued + 1] = callback end }
@@ -121,10 +128,11 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     runtime.callback(runtime, "PET_STABLE_UPDATE")
     runtime.callback(runtime, "PET_STABLE_CLOSED")
     check(not captureOptions.Valid("id"))
-    queued[1](); queued = {}
+    table.remove(queued, 1)()
     check(reads == before + 1)
     runtime.callback(runtime, "PET_STABLE_UPDATE")
-    check(#queued == 0)
+    check(#queued == 1)
+    queued = {}
     time = function() return 200 end
     db.offlinePets = { schema = 1, target = target, characters = { id = {
         active = { items = { { slotID = 1, name = "old active" } }, capturedAt = 100, completeness = "complete", coverage = "synthetic", sourceBuild = "fixture" },
@@ -147,6 +155,20 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     queued[1]()
     check(record.observation and record.observation.active[1].name == "seen"
         and record.stable.items[1].name == "old stable")
+    queued = {}
+    runtime.callback(runtime, "PET_STABLE_CLOSED")
+    runtime.callback(runtime, "UNIT_PET", "party1")
+    runtime.callback(runtime, "UNIT_PET", "player")
+    check(#queued == 1)
+    table.remove(queued, 1)()
+    table.remove(queued, 1)()
+    local projected = ns.OfflinePetPage.Project(db, target, { { id = "id", class = "HUNTER" } }, function() return "Hunter" end)
+    check(projected[1].active.items[1].name == "Wolf" and projected[1].stable.capturedAt == 100)
+    carried = {}
+    runtime.callback(runtime, "UNIT_PET", "player")
+    table.remove(queued, 1)()
+    table.remove(queued, 1)()
+    check(record.activeObservation.active[1].name == "Wolf")
     WOW_PROJECT_ID = 99
     record.lastAttempt.at = 199
     runtime.callback(runtime, "PET_STABLE_SHOW")

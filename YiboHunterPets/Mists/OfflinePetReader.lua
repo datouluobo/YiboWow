@@ -3,27 +3,29 @@ if not ns.YBP_TARGET_OK then return end
 
 -- Candidate bounds depend on the native UI and may be modified by other UI
 -- addons. An observation is never treated as complete without new evidence.
-ns.ReadOfflinePets = function()
+local function Read(activeOnly)
     if not ns.IsExpectedClient() then
         return nil, "wrong-target"
     end
     local a, slots, pages = _G.NUM_PET_ACTIVE_SLOTS, _G.NUM_PET_STABLE_SLOTS, _G.NUM_PET_STABLE_PAGES
+    if activeOnly then slots, pages = 1, 1 end
     if type(_G.GetStablePetInfo) ~= "function" or type(a) ~= "number" or type(slots) ~= "number"
         or type(pages) ~= "number" or a < 1 or a > 20 or slots < 1 or pages < 1
         or a % 1 ~= 0 or slots % 1 ~= 0 or pages % 1 ~= 0 or slots * pages > 1000 then
         return nil, "unavailable"
     end
     local api = _G.C_StableInfo or {}
-    if type(api.GetNumActivePets) ~= "function" or type(api.GetNumStablePets) ~= "function" then
+    if type(api.GetNumActivePets) ~= "function" or (not activeOnly and type(api.GetNumStablePets) ~= "function") then
         return nil, "unavailable"
     end
     local okA, beforeA = pcall(api.GetNumActivePets)
-    local okS, beforeS = pcall(api.GetNumStablePets)
+    local okS, beforeS = true, 0
+    if not activeOnly then okS, beforeS = pcall(api.GetNumStablePets) end
     if not (okA and okS) or type(beforeA) ~= "number" or type(beforeS) ~= "number" then
         return nil, "unavailable"
     end
     local result = { active = {}, stable = {}, completeness = "unverified", coverage = "mists-slot-candidate" }
-    for i = 1, a + slots * pages do
+    for i = 1, activeOnly and a or a + slots * pages do
         local ok, icon, name, level, family = pcall(_G.GetStablePetInfo, i)
         if not ok then return nil, "unavailable" end
         -- Recorded MoP nil slots can report level 0 with no icon/name/family;
@@ -44,12 +46,17 @@ ns.ReadOfflinePets = function()
         end
     end
     local okAfterA, afterA = pcall(api.GetNumActivePets)
-    local okAfterS, afterS = pcall(api.GetNumStablePets)
+    local okAfterS, afterS = true, 0
+    if not activeOnly then okAfterS, afterS = pcall(api.GetNumStablePets) end
     if not (okAfterA and okAfterS) or afterA ~= beforeA or afterS ~= beforeS
-        or #result.active ~= afterA or #result.stable ~= afterS then return nil, "unavailable" end
+        or #result.active ~= afterA or (not activeOnly and #result.stable ~= afterS) then return nil, "unavailable" end
     local version, build = GetBuildInfo()
     result.sourceBuild = tostring(version) .. "/" .. tostring(build)
     result.evidence = { activeCount = beforeA, stableCount = beforeS,
         activeSlots = a, stableSlots = slots * pages }
+    if activeOnly then result.coverage = "mists-active" end
     return result, "unverified"
 end
+
+function ns.ReadOfflinePets() return Read(false) end
+function ns.ReadActivePets() return Read(true) end

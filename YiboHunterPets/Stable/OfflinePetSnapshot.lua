@@ -88,7 +88,7 @@ end
 local function ValidRecord(record)
     if type(record) ~= "table" then return false end
     for key in pairs(record) do
-        if key ~= "active" and key ~= "stable" and key ~= "lastAttempt" and key ~= "observation" then return false end
+        if key ~= "active" and key ~= "stable" and key ~= "lastAttempt" and key ~= "observation" and key ~= "activeObservation" then return false end
     end
     for _, group in ipairs({ "active", "stable" }) do
         local value = record[group]
@@ -109,6 +109,7 @@ local function ValidRecord(record)
             or not ValidTime(attempt.at) then return false end
         for key in pairs(attempt) do if key ~= "status" and key ~= "at" then return false end end
     end
+    if record.activeObservation ~= nil and not Snapshot.IsObservation(record.activeObservation) then return false end
     if record.observation ~= nil and not Snapshot.IsObservation(record.observation) then return false end
     local ok = pcall(CopyForStorage, record, {}, 0)
     return ok
@@ -136,7 +137,7 @@ function Snapshot.IsObservation(value)
     return safe
 end
 
-function Snapshot.SaveObservation(root, target, characterID, candidate, capturedAt)
+function Snapshot.SaveObservation(root, target, characterID, candidate, capturedAt, activeOnly)
     local ok, reason = Snapshot.CheckStore(root, target)
     if not ok then return false, reason end
     if type(characterID) ~= "string" or characterID == "" then return false, "identity-unknown" end
@@ -147,6 +148,10 @@ function Snapshot.SaveObservation(root, target, characterID, candidate, captured
     local existing = root.offlinePets and root.offlinePets.characters[characterID]
     if existing ~= nil and not ValidRecord(existing) then return false, "invalid-record" end
     if existing and existing.observation and existing.observation.capturedAt > capturedAt then return false, "older-observation" end
+    if existing and existing.activeObservation and existing.activeObservation.capturedAt > capturedAt then
+        return false, "older-observation"
+    end
+    if activeOnly and (#value.active == 0 or #value.stable > 0) then return false, "invalid-observation" end
     local copied, stored = pcall(CopyForStorage, value, {}, 0)
     if not copied then return false, "invalid-observation" end
     local valid, why = Snapshot.CheckStore(root, target)
@@ -155,7 +160,12 @@ function Snapshot.SaveObservation(root, target, characterID, candidate, captured
     local store = root.offlinePets
     if not store then store = { schema = 1, target = target, characters = {} }; root.offlinePets = store end
     if not existing then existing = {}; store.characters[characterID] = existing end
-    existing.observation = stored
+    if activeOnly then
+        existing.activeObservation = stored
+    else
+        existing.observation = stored
+        existing.activeObservation = nil
+    end
     return true
 end
 
@@ -190,7 +200,7 @@ function Snapshot.Commit(root, target, characterID, observation, verifiedPolicy)
     local existing = root.offlinePets and root.offlinePets.characters[characterID]
     if existing ~= nil and not ValidRecord(existing) then return false, "invalid-record" end
     if existing then
-        for _, name in ipairs({ "active", "stable" }) do
+        for _, name in ipairs({ "active", "stable", "activeObservation" }) do
             local previous = existing[name]
             if previous and previous.capturedAt > observation.capturedAt then return false, "older-observation" end
         end
@@ -253,6 +263,7 @@ function Snapshot.Delete(root, target, characterID, context)
             and value.capturedAt <= context.deletedAt then record[group] = nil end
     end
     if record.observation and record.observation.capturedAt <= context.deletedAt then record.observation = nil end
-    if not record.active and not record.stable and not record.observation then store.characters[characterID] = nil end
+    if record.activeObservation and record.activeObservation.capturedAt <= context.deletedAt then record.activeObservation = nil end
+    if not record.active and not record.stable and not record.observation and not record.activeObservation then store.characters[characterID] = nil end
     return true
 end

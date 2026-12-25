@@ -33,7 +33,21 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     for _, name in ipairs({ "OfflinePetSnapshot", "OfflinePetCoreGate", "OfflinePetAccount", "OfflinePetTooltip",
         "OfflinePetPage", "OfflinePetRenderer" }) do load("Stable/" .. name .. ".lua") end
     -- Target reader differences: only Retail supplies Tooltip evidence.
-    if target == "Retail" then load("Retail/TooltipEvidence.lua") end
+    if target == "Retail" then
+        load("Retail/TooltipEvidence.lua")
+        load("Retail/OfflinePetReader.lua")
+        env.GetBuildInfo = function() return "12.1.7", "fixture" end
+        env.C_StableInfo = {
+            IsAtStableMaster = function() return false end,
+            GetNumActivePets = function() return 1 end,
+            GetActivePetList = function()
+                return { { name = "Wolf", icon = 1, level = 100, familyName = "Wolf", slotID = 3, creatureID = 7002 } }
+            end,
+        }
+        check(ns.ReadActivePets().active[1].creatureID == 7002, "active roster away from stable")
+        env.C_StableInfo.GetNumActivePets = function() return 2 end
+        check(ns.ReadActivePets() == nil, "partial roster rejected")
+    end
     local Account, Tooltip = ns.OfflinePetAccount, ns.OfflinePetTooltip
     check(Tooltip.Supported() == (target == "Retail"), "Tooltip evidence only on Retail")
 
@@ -160,9 +174,9 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     end
 
     -- Hook installation: once, Retail only.
-    local posts = 0
+    local posts, callback = 0, nil
     env.Enum = { TooltipDataType = { Unit = 2 } }
-    env.TooltipDataProcessor = { AddTooltipPostCall = function() posts = posts + 1 end }
+    env.TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) posts = posts + 1; callback = fn end }
     Tooltip.Install(core, root, target, text); Tooltip.Install(core, root, target, text)
     check(posts == (target == "Retail" and 1 or 0), "single install on Retail, none on Mists")
 
@@ -170,6 +184,17 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     core.Characters.FormatName = function(_, character, options)
         check(type(options) == "table" and options.nameMode == "short", "B-005: explicit short name")
         return "short:" .. character.name
+    end
+    if target == "Retail" then
+        env.UnitClass = function() return "Hunter", "HUNTER" end
+        ns.IsUnifiedPageReady = function() return true end
+        local original = core.AccountView.GetVisibleCharacters
+        core.AccountView.GetVisibleCharacters = function() return characters end
+        local line
+        env.GameTooltip = { AddLine = function(_, value) line = value end }
+        callback(env.GameTooltip, { guid = "Creature-0-1-2-3-7002-ABC" })
+        check(line and line:find("TOOLTIP_OWNED_SPECIES"), "post-call before GetUnit is available")
+        core.AccountView.GetVisibleCharacters = original
     end
     ns.CreateMaintenanceSettingsPanel = function() return 5 end
     local renderer = ns.CreateOfflinePetRenderer(core, text)
@@ -184,7 +209,7 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     check(main.characterSelect.options[1].value == renderer.ALL, "All hunters option first")
     check(main.characterSelect.options[2].label == "short:Alpha")
     check(not main.accountMode)
-    main.characterSelect.onValueChanged(renderer.ALL)
+    main.accountButton.scripts.OnClick(main.accountButton)
     definition.Refresh(container, ctx)
     check(main.accountMode and #main.accountEntries == 5, "account table shows every pet")
     local shown = 0
