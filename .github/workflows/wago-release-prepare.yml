@@ -8,6 +8,9 @@ on:
         required: true
         type: choice
         options:
+          - YiboHunterPets
+          - YiboMounts
+          - YiboTransmog
           - YiboCore
           - YiboTaskHub
           - YiboAutoOpen
