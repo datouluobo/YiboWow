@@ -111,9 +111,15 @@ function Adapter:BuildSkin(style)
 end
 
 -- Runtime registration, every login (Docs/04 "时机"). Never switches windows.
+-- Before Details.IsLoaded() a skin must carry no_cache (functions/skins.lua:23-31);
+-- it is then registered for this session only and cached on the next call.
 function Adapter:OnLogin(style)
-    if self:Detect() ~= "ok" or not D().IsLoaded() then return false end
-    return D():InstallSkin(SKIN, self:BuildSkin(style)) and true or false
+    if self:Detect() ~= "ok" then return false, "outdated" end
+    local skin = self:BuildSkin(style)
+    if not D().IsLoaded() then skin.no_cache = true end
+    local ok, result = pcall(D().InstallSkin, D(), SKIN, skin)
+    if not ok then return false, tostring(result) end
+    return result and true or false, result and nil or "InstallSkin returned false"
 end
 
 local function OpenInstances()
@@ -140,8 +146,10 @@ function Adapter:ApplyPanel(style)
 end
 
 function Adapter:Apply(style, backup)
-    self:OnLogin(style)
-    if not D().skins[SKIN] then error("skin not registered") end
+    local _, reason = self:OnLogin(style)
+    if not D().skins[SKIN] then
+        error(("skin not registered (%s, Details loaded: %s)"):format(tostring(reason), tostring(D().IsLoaded())))
+    end
     backup.instances = {}
     for _, instance in ipairs(OpenInstances()) do
         if instance.skin ~= SKIN then
