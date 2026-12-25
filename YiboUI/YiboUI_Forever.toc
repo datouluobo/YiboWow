@@ -1,0 +1,26 @@
+## Interface: 16001
+## Title: |cff20e070[Yibo]|r UI
+## Title-zhCN: |cff20e070[Yibo]|r UI
+## Title-zhTW: |cff20e070[Yibo]|r UI
+## Notes: Gives your installed addons one shared Yibo look; appearance only, revertible. Requires YiboCore API16.
+## Notes-zhCN: 让已安装的插件换上统一的 Yibo 外观，只改外观、可还原。需要 YiboCore API16。
+## Author: YiboSoft
+## Version: 0.1.0
+## RequiredDeps: YiboCore
+## Group: YiboCore
+## LoadOnDemand: 0
+## SavedVariables: YiboUIForeverDB
+## X-Yibo-Target: Forever
+
+Libs\LibStub\LibStub.lua
+Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
+Libs\LibSharedMedia-3.0\LibSharedMedia-3.0.lua
+Bootstrap.lua
+Forever\Target.lua
+Locales\zh.lua
+Locales\en.lua
+Common\Style.lua
+Common\Media.lua
+Common\Registry.lua
+Common\Settings.lua
+Common\Lifecycle.lua

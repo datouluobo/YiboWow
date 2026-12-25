@@ -1,0 +1,14 @@
+format: 1
+addon: YiboUI
+
+releases:
+  - date: 2026-12-25
+    versions:
+      Forever: 0.1.0
+    added:
+      - zh: 让 Details、Questie 和 EllesmereUI 换上统一外观。
+        en: "New addon Yibo UI: apply the Yibo look to Details, the Questie tracker and EllesmereUI."
+      - zh: 每个插件都可单独套用或还原，还原时保留你之后手动改过的设置。
+        en: Apply or revert each addon on its own; reverting keeps settings you changed afterwards.
+      - zh: 新增 Yibo 条材质和数字字体，可在其它插件中选用。
+        en: New bar textures "Yibo 光面" and "Yibo 纯色" and the "Yibo 数字" number font for other addons.

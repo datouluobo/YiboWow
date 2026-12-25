@@ -561,6 +561,26 @@
                 }
             }
         }
+        YiboUI = @{
+            VersionFile = 'Bootstrap.lua'
+            VersionPattern = '^Addon\.VERSION\s*=\s*"([^"]+)"'
+            RequiredCorePattern = '^Addon\.REQUIRED_CORE_API\s*=\s*(\d+)'
+            VersionIncludesAPI = $false
+            ResourceDirectories = @('Media')
+            # The builder copies only *.tga from ResourceDirectories; font and licenses are listed here.
+            ExtraFiles = @('Media/Fonts/BarlowSemiCondensed-SemiBold.ttf', 'Media/Fonts/OFL.txt', 'Libs/UPSTREAM.md', 'Libs/Ace3-LICENSE.txt', 'Libs/LibSharedMedia-3.0/LICENSE.txt')
+            Targets = @{
+                Forever = @{
+                    SourceToc = 'YiboUI_Forever.toc'
+                    LoadToc = 'YiboUI.toc'
+                    Interfaces = @(16001)
+                    CurseForgeFlavor = 'forever'
+                    CurseForgeVersionNames = @('1.60.1')
+                    LuaVersion = '5.1'
+                    ValidationState = 'forever-0.1.0-m1-unreleased-client-pending'
+                }
+            }
+        }
         YiboVault = @{
             VersionFile = 'Namespace.lua'
             VersionPattern = '^Addon\.RELEASE_VERSION\s*=\s*"([^"]+)"'

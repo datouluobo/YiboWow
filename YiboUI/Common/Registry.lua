@@ -1,0 +1,169 @@
+-- Adapter registry (Docs/04-适配器规范.md): detection, apply/revert dispatch,
+-- touched-key backup and combat deferral. Adapters never write saved data of
+-- their own; every backup lives in YiboUIForeverDB.backup / .written.
+local Addon = _G.YiboUI
+local Registry = { adapters = {}, order = {}, queue = {}, reload = {} }
+Addon.Registry = Registry
+
+local DETECT = { ok = true, outdated = true, absent = true }
+local METHODS = { skin = true, config = true }
+
+local function Copy(value)
+    if type(value) ~= "table" then return value end
+    local copy = {}
+    for key, item in pairs(value) do copy[key] = Copy(item) end
+    return copy
+end
+Registry.Copy = Copy
+
+local function Same(left, right)
+    if type(left) ~= "table" or type(right) ~= "table" then return left == right end
+    for key, item in pairs(left) do if not Same(item, right[key]) then return false end end
+    for key in pairs(right) do if left[key] == nil then return false end end
+    return true
+end
+Registry.Same = Same
+
+-- Idempotent: a second registration of the same id returns the first one.
+function Registry:Register(adapter)
+    assert(type(adapter) == "table" and type(adapter.id) == "string", "adapter id required")
+    if self.adapters[adapter.id] then return self.adapters[adapter.id] end
+    assert(METHODS[adapter.method], "unsupported adapter method")
+    for _, name in ipairs({ "Detect", "Apply", "Revert", "Touches" }) do
+        assert(type(adapter[name]) == "function", "adapter " .. adapter.id .. " lacks " .. name)
+    end
+    self.adapters[adapter.id] = adapter
+    self.order[#self.order + 1] = adapter
+    table.sort(self.order, function(left, right) return left.addon < right.addon end)
+    return adapter
+end
+
+function Registry:List() return self.order end
+function Registry:Get(id) return self.adapters[id] end
+
+-- Never raises: a detection error counts as an unverified version.
+function Registry:Detect(adapter)
+    local ok, result = pcall(adapter.Detect, adapter)
+    if ok and DETECT[result] then return result end
+    return "outdated"
+end
+
+-- absent / outdated / queued / reload / applied / ready
+function Registry:GetStatus(id)
+    local adapter = self.adapters[id]
+    if not adapter then return "absent" end
+    local detected = self:Detect(adapter)
+    if detected ~= "ok" then return detected end
+    if self.queue[id] then return "queued" end
+    if self.reload[id] then return "reload" end
+    return Addon.db.applied[id] and "applied" or "ready"
+end
+
+local function InCombat() return InCombatLockdown and InCombatLockdown() end
+
+function Registry:EnsureCombatFrame()
+    if self.combatFrame then return end
+    self.combatFrame = CreateFrame("Frame")
+    self.combatFrame:SetScript("OnEvent", function() Registry:FlushQueue() end)
+end
+
+-- op = "apply" | "revert". Returns the outcome ("done", "reload", "queued",
+-- "skipped") or nil + error text. Only runs on player request.
+function Registry:Request(id, op)
+    if not self.adapters[id] then return nil, "unknown adapter" end
+    if InCombat() then
+        self.queue[id] = op
+        self:EnsureCombatFrame()
+        self.combatFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
+        return "queued"
+    end
+    return self:Run(id, op)
+end
+
+function Registry:FlushQueue()
+    if InCombat() then return end
+    if self.combatFrame then self.combatFrame:UnregisterEvent("PLAYER_REGEN_ENABLED") end
+    local pending = self.queue
+    self.queue = {}
+    local outcomes = {}
+    for _, adapter in ipairs(self.order) do
+        local op = pending[adapter.id]
+        if op then outcomes[#outcomes + 1] = { id = adapter.id, op = op, self:Run(adapter.id, op) } end
+    end
+    if self.OnQueueFlushed then self.OnQueueFlushed(outcomes) end
+    return outcomes
+end
+
+function Registry:Run(id, op)
+    local adapter, db = self.adapters[id], Addon.db
+    if self:Detect(adapter) ~= "ok" then return nil, "unavailable" end
+    if op == "apply" then
+        if db.applied[id] then return "skipped" end
+        -- Stored before writing: a failure halfway still leaves a revertible record.
+        db.backup[id], db.written[id], db.applied[id] = {}, {}, true
+        local ok, result = pcall(adapter.Apply, adapter, Addon.Style, db.backup[id], db.written[id])
+        if not ok then
+            -- Roll back whatever was written before the error.
+            pcall(adapter.Revert, adapter, db.backup[id], db.written[id])
+            db.backup[id], db.written[id], db.applied[id] = nil, nil, nil
+            return nil, tostring(result)
+        end
+        if result == "reload" then self.reload[id] = true end
+        return result or "done"
+    elseif op == "revert" then
+        if not db.applied[id] then return "skipped" end
+        local ok, result, kept = pcall(adapter.Revert, adapter, db.backup[id] or {}, db.written[id] or {})
+        if not ok then return nil, tostring(result) end
+        db.backup[id], db.written[id], db.applied[id] = nil, nil, nil
+        self.reload[id] = result == "reload" or nil
+        return result or "done", kept
+    end
+    return nil, "unknown operation"
+end
+
+---------------------------------------------------------------------------
+-- Config helpers: a target is { path = { key, ... }, value = v } below the
+-- adapter's root table. Only listed keys are read or written.
+---------------------------------------------------------------------------
+local function GetPath(root, path)
+    local node = root
+    for index = 1, #path do
+        if type(node) ~= "table" then return nil end
+        node = node[path[index]]
+    end
+    return node
+end
+Registry.GetPath = GetPath
+
+local function SetPath(root, path, value)
+    local node = root
+    for index = 1, #path - 1 do
+        node = node[path[index]]
+        if type(node) ~= "table" then return false end
+    end
+    node[path[#path]] = value
+    return true
+end
+
+function Registry.ApplyTargets(root, targets, backup, written)
+    for index, target in ipairs(targets) do
+        backup[index] = { path = Copy(target.path), value = Copy(GetPath(root, target.path)) }
+        written[index] = { value = Copy(target.value) }
+    end
+    for _, target in ipairs(targets) do SetPath(root, target.path, Copy(target.value)) end
+end
+
+-- Restores keys whose value still equals what was written; a key the
+-- player changed after applying keeps the player's value. Returns kept count.
+function Registry.RevertTargets(root, backup, written)
+    local kept = 0
+    for index, entry in ipairs(backup) do
+        local record = written[index]
+        if record and Same(GetPath(root, entry.path), record.value) then
+            SetPath(root, entry.path, Copy(entry.value))
+        else
+            kept = kept + 1
+        end
+    end
+    return kept
+end
