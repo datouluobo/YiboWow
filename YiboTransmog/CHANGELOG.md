@@ -7,11 +7,11 @@
 - **挂钩机制**：Forever 与 Retail 注册 `TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item)`；Forever 与 Mists 另对 GameTooltip、ItemRefTooltip、ShoppingTooltip1–3、ItemRefShoppingTooltip1–3、WorldMap 对比提示挂 `OnTooltipSetItem`（帧存在才挂）。每个 tooltip 按渲染记标记，`OnTooltipCleared`／`OnHide` 时清除，多条路径同时触发也只加一次。`ADDON_LOADED` 时重跑幂等安装，补挂晚加载帧。
 - **性能**：结果按物品串与数据版本缓存（`BoundedSet` 上限 256），重复悬停不再调用索引；未命中只走 `Index:ResolveItem` 的单外观路径，不触发整体重建。
 - **可放心卖**：`GameTooltip:SetBagItem` 后置钩子只对随身背包（0 到已装备背包）追加「外观已入藏，可出售」；条件为此来源已收集或同外观已有，Forever 灰白装备按 `Rules:UnlocksOnLoot` 视为已解锁；无售价物品不标。
-- **物品角标**：`MerchantFrame_UpdateMerchantInfo`／`UpdateBuybackInfo` 后置钩子加 `MERCHANT_SHOW`／`MERCHANT_UPDATE`，翻页与回购页都刷新；可新增外观用插件图标，当前来源永久收藏用绿色对勾，仅同外观其他来源不加标，关闭商人时清除商人角标。三端扩展到背包、银行、任务、拾取、掷骰、手册、拍卖、邮件、交易、装备栏、动作条等物品位置。复用物品链接、按钮更新和悬停信息，切换内容时刷新。
+- **物品角标**：`MerchantFrame_UpdateMerchantInfo`／`UpdateBuybackInfo` 后置钩子加 `MERCHANT_SHOW`／`MERCHANT_UPDATE`，翻页与回购页都刷新；可新增外观用插件图标，当前来源永久收藏用绿色对勾，同外观其他来源用金色对勾，关闭商人时清除商人角标。三端扩展到背包、银行、任务、拾取、掷骰、手册、拍卖、邮件、交易、装备栏、动作条等物品位置。复用物品链接、按钮更新和悬停信息，切换内容时刷新。
 - **任务奖励汇总**：`QUEST_DETAIL`／`QUEST_PROGRESS`／`QUEST_COMPLETE` 后一帧在 QuestFrame 右侧显示「完成此任务可新增 N 个外观」及列表（最多 8 件），按外观去重。Forever、Retail 可选奖励全部计入；Mists 可选奖励最多计 1 个并注明「只解锁你选择的那件」；读不到的奖励单列数量。
 - **设置**：账号页注册 `settings.CreateSettingsPanel`，设置工作台「幻化助手」页有四个开关（悬停状态、可出售、物品角标、任务汇总），默认全开，存于各目标 `db.settings`（缺省视为开启，schema 不变）。新增 Core 能力检查 `settings-workbench:2`，最低 API 仍为 15。
 - **B-005**：`Pages:CharacterLabel` 显式传 `{ nameMode = "short", realmMode = "omit" }`；插件内无其它角色名显示或「名-服务器」拼接。
-- 测试：新增 `HintsSpec` 212 项（三端），`DataLayerSpec` 边界扫描纳入 `Settings`／`Hints`；11 组共 1282 项通过。
+- 测试：新增 `HintsSpec` 218 项（三端），`DataLayerSpec` 边界扫描纳入 `Settings`／`Hints`；11 组共 1288 项通过。
 
 ## Mists 0.1.1 / Forever 0.2.1 · 2026-12-15
 

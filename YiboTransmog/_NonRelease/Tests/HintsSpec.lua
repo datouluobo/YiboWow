@@ -329,13 +329,17 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     M.FireEvent("MERCHANT_SHOW")
     M.check(badges[button1] and badges[button1].shown, label .. "merchant: new appearance badged")
     M.check(badges[button2] and badges[button2].shown, label .. "merchant: collected item checked")
+    local current
+    badges[button2].SetTexture = function(_, texture) current = texture end
     _G.MERCHANT.page = 2
     _G.MerchantFrame_UpdateMerchantInfo()
     M.check(badges[button1].shown, label .. "page 2: item 509 badged")
-    M.check(not (badges[button2] and badges[button2].shown), label .. "page 2: same appearance not badged")
+    M.check(badges[button2].shown and current == addon.ItemHooks.OTHER_SOURCE_ICON, label .. "other source checked")
+    M.check(current ~= addon.ItemHooks.OWNED_ICON and current ~= addon.ItemHooks.BADGE_ICON, label .. "distinct marks")
     _G.MerchantFrame.selectedTab = 2
     _G.MerchantFrame_UpdateBuybackInfo()
     M.check(badges[button1].shown and badges[button2].shown, label .. "buyback tab badges")
+    M.equal(current, addon.ItemHooks.OWNED_ICON, label .. "buyback restores green check")
     addon.Settings:Set("merchantBadge", false)
     M.FireEvent("MERCHANT_UPDATE")
     M.check(not badges[button1].shown, label .. "badge switch off hides badges")

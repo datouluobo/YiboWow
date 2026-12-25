@@ -212,6 +212,30 @@ for _, target in ipairs({ "Retail", "Mists" }) do
         pending()
         check(delayed and delayed:find("TOOLTIP_OWNED_SPECIES"), "delayed exact match without family")
         env.UnitCreatureFamily = function() return "Cat" end
+        local wolf = root.offlinePets.characters.alpha.active.items[1]
+        wolf.creatureID = 56524
+        state.guid = "Creature-0-1-2-3-56524-ABCD"
+        env.GameTooltip.NumLines = function() return 2 end
+        env.GameTooltipTextLeft1 = { GetText = function() return "Longfang Howler" end }
+        env.GameTooltipTextLeft2 = { GetText = function() return delayed end }
+        callback(env.GameTooltip, { guid = state.guid })
+        delayed = nil -- a later consumer replaced the text
+        pending()
+        check(delayed == text("TOOLTIP_OWNED_SPECIES", text("TOOLTIP_ACTIVE")), "restore 56524 after redraw")
+        local restored = delayed
+        scripts.OnTooltipCleared()
+        scripts.OnShow(env.GameTooltip)
+        delayed = nil
+        env.GameTooltip.AddLine = function(_, value) delayed = value end
+        env.GameTooltip.GetUnit = nil
+        env.TooltipUtil = { GetDisplayedUnit = function() return "Longfang Howler", "mouseover" end }
+        pending()
+        check(delayed == restored, "displayed unit without a postcall")
+        callback(env.GameTooltip, { guid = state.guid })
+        env.GameTooltip.AddLine = function() error("duplicate") end
+        pending()
+        env.TooltipUtil = nil
+        wolf.creatureID = 7001
         env.C_Timer = nil
         local line
         env.GameTooltip = { AddLine = function(_, value) line = value end }

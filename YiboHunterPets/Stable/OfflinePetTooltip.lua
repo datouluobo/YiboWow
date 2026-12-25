@@ -131,40 +131,49 @@ function Tooltip.Install(core, root, target, text)
     if not (processor and type(processor.AddTooltipPostCall) == "function" and unitType) then return false end
     local env = Tooltip.LiveEnv(core, root, target, text)
     Tooltip.installed = true
-    local rendered, revision = nil, 0
+    local rendered, revision, pending = nil, 0, nil
     local function reset() rendered, revision = nil, revision + 1 end
     local function append(tooltip, data, token)
         if tooltip ~= _G.GameTooltip then return end
-        local ok, _, unit = pcall(tooltip.GetUnit, tooltip)
-        if not ok or not Plain(unit) or not unit then unit = token end
+        local unit = token or ns.DisplayedPetUnit(tooltip)
         -- The Unit post-call can precede GetUnit(). A Creature GUID matching
         -- a recorded hunter pet is sufficient even when family is unavailable.
         local fine, line = pcall(Tooltip.LineForUnit, env, unit, data or {})
         if fine and type(line) == "string" and (not token or rendered ~= line) then
             rendered = line
+            if token and ns.HasPetTooltipLine(tooltip, line) then return end
             local colors = core.UITheme and core.UITheme.Colors
             local color = colors and colors.accent or { 0.13, 0.88, 0.44 }
             tooltip:AddLine(line, color[1], color[2], color[3])
         end
     end
+    -- Other tooltip consumers may rebuild the lines after the Unit post-call.
+    -- Check the final visible text once, never repaint from a previous unit.
+    local function verify(tooltip)
+        if pending == revision or not tooltip.HookScript or not (_G.C_Timer and C_Timer.After) then return end
+        local current = revision
+        pending = current
+        C_Timer.After(0, function()
+            if current ~= revision or not tooltip:IsShown() then return end
+            local unit = ns.DisplayedPetUnit(tooltip)
+            if not unit then return end
+            if rendered and ns.HasPetTooltipLine(tooltip, rendered) ~= false then return end
+            rendered = nil
+            append(tooltip, nil, unit)
+            if rendered then tooltip:Show() end
+        end)
+    end
     processor.AddTooltipPostCall(unitType, function(tooltip, data)
         if tooltip ~= _G.GameTooltip then return end
         reset()
         append(tooltip, data)
-        if rendered or not tooltip.HookScript or not (_G.C_Timer and C_Timer.After) then return end
-        local current = revision
-        C_Timer.After(0, function()
-            if current ~= revision or rendered or not tooltip:IsShown() then return end
-            local ok, _, unit = pcall(tooltip.GetUnit, tooltip)
-            if not ok or not Plain(unit) or type(unit) ~= "string" then return end
-            append(tooltip, nil, unit)
-            if rendered then tooltip:Show() end
-        end)
+        verify(tooltip)
     end)
     local tip = _G.GameTooltip
     if tip and tip.HookScript then
         tip:HookScript("OnTooltipCleared", reset)
         tip:HookScript("OnHide", reset)
+        tip:HookScript("OnShow", verify)
     end
     if tip and tip.HookScript and tip.SetUnit and type(_G.hooksecurefunc) == "function" then
         hooksecurefunc(tip, "SetUnit", function(owner, token)

@@ -122,11 +122,13 @@ Hooks.badges = setmetatable({}, { __mode = "k" })
 
 local external = setmetatable({}, { __mode = "k" })
 Hooks.OWNED_ICON = "Interface\\RaidFrame\\ReadyCheck-Ready"
+Hooks.OTHER_SOURCE_ICON = "Interface\\Buttons\\UI-CheckBox-Check"
 local function BadgeIcon(item)
     if not item or not Addon.Hints:IsActive("merchantBadge") then return end
     local ok, description = pcall(Addon.Hints.Describe, Addon.Hints, item)
     if not ok or not description then return end
     if Addon.Hints:IsNewAppearance(description) then return Hooks.BADGE_ICON end
+    if description.state == Addon.Model.STATE.SAME_APPEARANCE then return Hooks.OTHER_SOURCE_ICON end
     if description.state == Addon.Model.STATE.SOURCE_OWNED then return Hooks.OWNED_ICON end
 end
 

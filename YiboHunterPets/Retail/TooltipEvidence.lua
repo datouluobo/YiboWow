@@ -45,3 +45,36 @@ function ns.ReadTooltipTargetEvidence(unit, data)
     end
     return evidence
 end
+
+local function readable(value)
+    return not (_G.issecretvalue and issecretvalue(value))
+end
+
+function ns.DisplayedPetUnit(tip)
+    local utility = _G.TooltipUtil and TooltipUtil.GetDisplayedUnit
+    if type(utility) == "function" then
+        local ok, _, token = pcall(utility, tip)
+        if ok and readable(token) and type(token) == "string" and token ~= "" then return token end
+    end
+    local ok, _, token = pcall(tip.GetUnit, tip)
+    if ok and readable(token) and type(token) == "string" and token ~= "" then return token end
+end
+
+-- nil means the frame cannot be inspected, so don't append a duplicate.
+function ns.HasPetTooltipLine(tip, line)
+    if tip ~= _G.GameTooltip then return nil end
+    local ok, count = pcall(tip.NumLines, tip)
+    if not ok or not readable(count) or type(count) ~= "number" or count < 1 then return nil end
+    local inspected = false
+    for i = count, 1, -1 do
+        local font = _G["GameTooltipTextLeft" .. i]
+        if font and font.GetText then
+            local success, value = pcall(font.GetText, font)
+            if success and readable(value) and type(value) == "string" then
+                inspected = true
+                if value:find(line, 1, true) then return true end
+            end
+        end
+    end
+    if inspected then return false end
+end
