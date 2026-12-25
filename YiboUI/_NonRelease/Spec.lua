@@ -188,26 +188,87 @@ local function QuestieStub()
     return profile, tracker
 end
 
+-- Shapes from EllesmereUI 10.2.3 (Docs/08). Profile tables hold only stored
+-- keys, like a real profile after EUI's defaults merge: borders default to
+-- solid 1px black (unset borderTexture = solid).
 local function EllesmereStub()
-    local uf = { healthBarTexture = "none", player = { healthBarTexture = "beautiful" }, target = {}, focus = {},
-        pet = { healthBarTexture = "inherit" }, boss = { healthBarTexture = "plating" }, player_width = 200 }
+    local uf = { healthBarTexture = "none", player = { healthBarTexture = "beautiful", showPlayerCastbar = true,
+            frameWidth = 200, castbarWidth = 210 },
+        target = { showCastbar = true, castSpellNameSize = 17 }, focus = { showCastbar = false },
+        pet = { healthBarTexture = "inherit" }, boss = { healthBarTexture = "plating", showCastbar = true },
+        player_width = 200 }
     local rb = { general = { barTexture = "none", anchorX = 0 }, health = { barTexture = "x" }, splitTex = false }
+    local rf = { healthBarTexture = "atrocity", party_healthBarTexture = "plating", frameWidth = 80,
+        party_nameSize = 16, partyFrameWidth = 192, debuffSize = 35,
+        partySyncSections = { healthBar = false, indicators = false },
+        party_cornerRadius = 0 }
+    local ab = { squareIcons = true, bars = {
+        MainBar = { buttonWidth = 35, keybindFontSize = 13 },
+        Bar2 = { buttonShape = "circle" },                      -- custom shape: stays as it is
+        Bar3 = { borderTexture = "pixels" },                     -- style that cannot round
+        Bar4 = { borderThickness = "none" },                     -- no border
+        MicroBar = { enabled = true },                           -- visibility-only bar
+        XPBar = { width = 198, height = 9.75 }, RepBar = { barTexture = "matte" },
+    } }
+    local cdm = { cdmBars = { bars = {
+        { key = "cooldowns", iconSize = 40 },
+        { key = "focuskick" },
+        { key = "__ghost_cd", isGhostBar = true },
+        { key = "utility", iconShape = "hexagon" },
+    } } }
+    local np = { focusOverlayTexture = "striped-wide-v2" }
+    local chat = { chat = { bgAlpha = 0.2, chatFontSize = 18, chatPosition = { x = 1 } } }
     EllesmereUIDB = { activeProfile = "Main", accentColor = { r = 1, g = 0, b = 0 }, profiles = {
-        Main = { addons = { EllesmereUIUnitFrames = uf, EllesmereUIResourceBars = rb,
-            EllesmereUIRaidFrames = { healthBarTexture = "atrocity", party_healthBarTexture = "plating", frameWidth = 80 } } },
+        Main = {
+            addons = { EllesmereUIUnitFrames = uf, EllesmereUIResourceBars = rb, EllesmereUIRaidFrames = rf,
+                EllesmereUIActionBars = ab, EllesmereUICooldownManager = cdm, EllesmereUINameplates = np,
+                EllesmereUIChat = chat },
+            -- a spec override holding the target cast bar radius: left alone
+            specOverrides = { { values = { [105] = { ["EllesmereUIUnitFrames\31target\30castbarCornerRadius"] = 6 } } } },
+        },
         Other = { addons = {} },
     } }
-    local calls = { accent = 0, uf = 0, rb = 0, rf = 0 }
+    local calls = { accent = 0, uf = 0, rb = 0, rf = 0, ab = {}, data = {}, cdm = {}, np = 0, chat = 0, sweep = 0 }
+    local DATA = { XPBar = true, RepBar = true, FavorBar = true }
+    local VIS = { MicroBar = true, BagBar = true, XPBar = true, RepBar = true, FavorBar = true }
+    local partySections = { healthBarTexture = "healthBar", cornerRadius = "indicators", targetBorderColor = "indicators",
+        borderTexture = "indicators" }
+    local modules = {
+        EllesmereUIRaidFrames = { ReloadFrames = function() calls.rf = calls.rf + 1 end, _PARTY_KEY_SECTION = partySections },
+        EllesmereUIUnitFrames = { GetUnitFrameSource = function(unit) return unit == "focus" and "blizzard" or "eui" end },
+        EllesmereUIActionBars = {
+            EAB = { ApplyBordersForBar = function(_, key) calls.ab[#calls.ab + 1] = key end },
+            ResolveBorderThickness = function(s) return (s.borderThickness == "none") and 0 or 1 end,
+            ApplyDataBarLayout = function(key) calls.data[#calls.data + 1] = key end,
+            BAR_DROPDOWN_ORDER = { "MainBar", "Bar2", "Bar3", "Bar4", "MicroBar", "XPBar", "RepBar", "FavorBar" },
+            VISIBILITY_ONLY = VIS, DATA_BAR = DATA,
+        },
+        EllesmereUICooldownManager = {
+            RefreshCDMIconAppearance = function(key) calls.cdm[#calls.cdm + 1] = key end,
+            CDM_SwingSweepSync = function() calls.sweep = calls.sweep + 1 end,
+        },
+        EllesmereUINameplates = {
+            defaults = { wrapBorderCastbar = false, customBorderEnabled = false, healthBarTexture = "none" },
+            RefreshBorder = function() calls.np = calls.np + 1 end, RefreshCastBorder = function() end,
+            RefreshAllSettings = function() end,
+        },
+        EllesmereUIChat = { ECHAT = { ApplyBackground = function() calls.chat = calls.chat + 1 end } },
+    }
     EllesmereUI = {
         GetActiveProfileData = function() return EllesmereUIDB.profiles[EllesmereUIDB.activeProfile] end,
         RefreshAccent = function() calls.accent = calls.accent + 1 end,
         ResolveTexturePath = function() end,
-        _ModuleNS = { EllesmereUIRaidFrames = { ReloadFrames = function() calls.rf = calls.rf + 1 end } },
+        RoundedStyleOK = function(style) return style == nil or style == "solid" or style == "glow" or style == "shadow" end,
+        _ModuleNS = modules,
     }
     _EUF_ReloadFrames = function() calls.uf = calls.uf + 1 end
     _ERB_Apply = function() calls.rb = calls.rb + 1 end
     return EllesmereUIDB.profiles.Main, calls
 end
+
+local ELLESMERE_ALL = { EllesmereUI = true, EllesmereUIUnitFrames = true, EllesmereUIResourceBars = true,
+    EllesmereUIRaidFrames = true, EllesmereUIActionBars = true, EllesmereUICooldownManager = true,
+    EllesmereUINameplates = true, EllesmereUIChat = true }
 
 local function DetailsStub()
     local details = { skins = {}, preset_version = 3, loaded = true, installed_skins_cache = {} }
@@ -626,10 +687,153 @@ do -- adapter applied by an older revision is re-applied once at login with the 
     addon.Lifecycle.loggedIn = nil
     Login(); addon.Lifecycle:OnLogin()
     check(rf.healthBarTexture == "sm:Yibo 光面" and rf.party_healthBarTexture == "sm:Yibo 光面", "upgrade re-applies with raid frames")
-    check(YiboUIForeverDB.revision.ellesmere == 2 and ChatContains("已按新版本重新套用"), "revision recorded and reported")
+    check(YiboUIForeverDB.revision.ellesmere == 3 and ChatContains("已按新版本重新套用"), "revision recorded and reported")
     addon.Registry:Request("ellesmere", "revert")
     check(rf.healthBarTexture == "atrocity" and rf.party_healthBarTexture == "plating", "revert after upgrade restores raid frames")
     check(data.addons.EllesmereUIUnitFrames.healthBarTexture == "none", "revert after upgrade restores unit frames")
+end
+
+do -- EllesmereUI look (revision 3): corners, icons, nameplates, data bars, highlight, chat
+    local data, calls
+    local addon = Boot({ loaded = ELLESMERE_ALL, setup = function() data, calls = EllesmereStub() end })
+    Login()
+    check(addon.Registry:GetStatus("ellesmere") == "ready", "ellesmere look ready")
+    check(addon.Registry:Request("ellesmere", "apply") == "done", "ellesmere look apply done")
+    local a = data.addons
+    local uf, rf, ab, cdm, np, chat = a.EllesmereUIUnitFrames, a.EllesmereUIRaidFrames, a.EllesmereUIActionBars,
+        a.EllesmereUICooldownManager, a.EllesmereUINameplates, a.EllesmereUIChat.chat
+    local tex = "sm:Yibo 光面"
+    -- unit frames
+    check(uf.player.cornerRadius == 2 and uf.target.cornerRadius == 2, "UF main frames rounded (2)")
+    check(uf.focus.cornerRadius == nil and uf.focus.auraBorderCornerRadius == nil, "UF Blizzard-source frame skipped")
+    check(uf.boss.cornerRadius == nil, "UF boss frame without own border skipped")
+    check(uf.player.castbarCornerRadius == 2 and uf.boss.castbarCornerRadius == 2, "UF cast bars rounded")
+    check(uf.target.castbarCornerRadius == nil, "UF key held by a spec override skipped")
+    check(uf.pet.castbarCornerRadius == nil and uf.focus.castbarCornerRadius == nil, "UF cast bars that are off skipped")
+    check(uf.player.auraBorderCornerRadius == 3 and uf.boss.auraBorderCornerRadius == 3, "UF aura icons rounded (3)")
+    -- raid & party
+    check(rf.cornerRadius == 2 and rf.debuffBorderCornerRadius == 3, "raid cells and debuff icons rounded")
+    check(rf.party_cornerRadius == 2, "party Custom section with stored value written")
+    check(rf.targetBorderColor and math.abs(rf.targetBorderColor.g - 0xD6 / 255) < 1e-6, "raid target highlight in accent")
+    check(rf.party_targetBorderColor == nil, "party value never created")
+    -- action bars
+    check(ab.bars.MainBar.borderCornerRadius == 3, "action buttons rounded (3)")
+    check(ab.bars.Bar2.borderCornerRadius == nil and ab.bars.Bar3.borderCornerRadius == nil
+        and ab.bars.Bar4.borderCornerRadius == nil, "custom shape / non-round style / no border skipped")
+    check(ab.bars.MicroBar.borderCornerRadius == nil and ab.bars.XPBar.borderCornerRadius == nil, "visibility-only bars no radius")
+    check(ab.bars.XPBar.barTexture == tex and ab.bars.RepBar.barTexture == tex, "XP and reputation bar textures")
+    check(ab.bars.FavorBar == nil, "missing data bar not created")
+    -- cooldown manager
+    local bars = cdm.cdmBars.bars
+    check(bars[1].borderCornerRadius == 3, "CDM bar rounded")
+    check(bars[2].borderCornerRadius == nil and bars[3].borderCornerRadius == nil and bars[4].borderCornerRadius == nil,
+        "CDM focuskick, ghost and custom-shape bars skipped")
+    -- nameplates and chat
+    check(np.cornerRadius == 2 and np.healthBarTexture == tex and np.castBarTexture == tex, "nameplates rounded and textured")
+    check(math.abs(chat.bgAlpha - 0.78) < 1e-6 and math.abs(chat.bgR - 12 / 255) < 1e-6, "chat background follows solid preset")
+    -- nothing else
+    check(ab.bars.MainBar.buttonWidth == 35 and ab.bars.MainBar.keybindFontSize == 13, "button size and font untouched")
+    check(uf.player.frameWidth == 200 and uf.player.castbarWidth == 210 and uf.target.castSpellNameSize == 17, "UF size/font untouched")
+    check(rf.party_nameSize == 16 and rf.partyFrameWidth == 192 and rf.debuffSize == 35 and rf.frameWidth == 80, "raid size/font untouched")
+    check(bars[1].iconSize == 40 and chat.chatFontSize == 18 and chat.chatPosition.x == 1, "CDM size, chat font and position untouched")
+    check(uf.player.borderTexture == nil and uf.player.borderSize == nil and rf.borderTexture == nil
+        and ab.bars.MainBar.borderTexture == nil and ab.bars.MainBar.borderThickness == nil
+        and bars[1].borderTexture == nil and np.focusOverlayTexture == "striped-wide-v2", "border styles and sizes untouched")
+    for _, entry in ipairs(YiboUIForeverDB.backup.ellesmere.keys) do
+        local last = entry.path[#entry.path]
+        if last:find("Font") or last:find("Width") or last:find("Height") or last:find("Size") or last:find("Position") then
+            check(false, "layout/font key in backup: " .. last)
+        end
+    end
+    -- live refresh
+    check(table.concat(calls.ab, ",") == "MainBar,Bar2,Bar3,Bar4", "button bars repainted, visibility bars not")
+    check(table.concat(calls.data, ",") == "XPBar,RepBar", "data bars laid out")
+    check(table.concat(calls.cdm, ",") == "cooldowns,utility" and calls.sweep == 1, "CDM bars restyled")
+    check(calls.np == 1 and calls.chat == 1 and calls.rf == 1 and calls.uf == 1, "nameplates, chat, raid, UF refreshed")
+    -- panel preset switch re-applies with the new chat background
+    addon.Settings:SetPanelPreset("light")
+    check(math.abs(chat.bgAlpha - 0.40) < 1e-6 and ab.bars.MainBar.borderCornerRadius == 3, "light preset re-applied")
+    addon.Settings:SetPanelPreset("clear")
+    check(chat.bgAlpha == 0 and calls.chat == 5 and YiboUIForeverDB.applied.ellesmere, "clear preset re-applied (revert+apply refresh each)")
+    -- revert into the original profile; a player edit is kept
+    ab.bars.MainBar.borderCornerRadius = 6
+    EllesmereUIDB.activeProfile = "Other"
+    local result, kept = addon.Registry:Request("ellesmere", "revert")
+    check(result == "done" and kept == 1 and ab.bars.MainBar.borderCornerRadius == 6, "revert keeps the player's radius")
+    check(uf.player.cornerRadius == nil and uf.boss.castbarCornerRadius == nil and uf.player.auraBorderCornerRadius == nil, "UF corners restored")
+    check(rf.cornerRadius == nil and rf.party_cornerRadius == 0 and rf.targetBorderColor == nil
+        and rf.debuffBorderCornerRadius == nil, "raid/party restored (party original 0)")
+    check(ab.bars.XPBar.barTexture == nil and ab.bars.RepBar.barTexture == "matte" and bars[1].borderCornerRadius == nil, "AB/CDM restored")
+    check(np.cornerRadius == nil and np.healthBarTexture == nil and np.castBarTexture == nil, "nameplates restored")
+    check(math.abs(chat.bgAlpha - 0.2) < 1e-6 and chat.bgR == nil, "chat background restored")
+    check(next(EllesmereUIDB.profiles.Other.addons) == nil and EllesmereUIDB.profiles.Other.euiAccent == nil, "other profile untouched")
+    addon.Settings:SetPanelPreset("solid")
+end
+
+do -- party sections that follow the raid get no party key
+    local data
+    local addon = Boot({ loaded = ELLESMERE_ALL, setup = function()
+        data = EllesmereStub()
+        data.addons.EllesmereUIRaidFrames.partySyncSections = { healthBar = true, indicators = true }
+    end })
+    Login()
+    addon.Registry:Request("ellesmere", "apply")
+    local rf = data.addons.EllesmereUIRaidFrames
+    check(rf.party_cornerRadius == 0 and rf.party_healthBarTexture == "plating", "synced party sections untouched")
+    check(rf.cornerRadius == 2 and rf.healthBarTexture == "sm:Yibo 光面", "raid keys still written (party follows them)")
+end
+
+do -- new EllesmereUI modules with unexpected structures -> outdated, nothing written
+    local cases = {
+        { "action bars hook", function(d) EllesmereUI._ModuleNS.EllesmereUIActionBars.EAB = nil end },
+        { "action bars table", function(d) d.addons.EllesmereUIActionBars.bars = "x" end },
+        { "cooldown manager bars", function(d) d.addons.EllesmereUICooldownManager.cdmBars = nil end },
+        { "nameplate defaults", function(d) EllesmereUI._ModuleNS.EllesmereUINameplates.defaults = nil end },
+        { "chat namespace", function(d) EllesmereUI._ModuleNS.EllesmereUIChat = nil end },
+        { "party sections", function(d) EllesmereUI._ModuleNS.EllesmereUIRaidFrames._PARTY_KEY_SECTION = nil end },
+        { "rounding API", function(d) EllesmereUI.RoundedStyleOK = nil end },
+    }
+    for _, case in ipairs(cases) do
+        local data
+        local addon = Boot({ loaded = ELLESMERE_ALL, setup = function() data = EllesmereStub(); case[2](data) end })
+        Login()
+        check(addon.Registry:GetStatus("ellesmere") == "outdated", "outdated: " .. case[1])
+        check(addon.Registry:Request("ellesmere", "apply") == nil and data.euiAccent == nil
+            and data.addons.EllesmereUIUnitFrames.player.cornerRadius == nil, "outdated writes nothing: " .. case[1])
+    end
+end
+
+do -- revision 2 install upgrades to the revision 3 look once at login
+    local data
+    local old = { schema = 1, target = "forever", applied = {}, backup = {}, written = {} }
+    local addon = Boot({ db = old, loaded = ELLESMERE_ALL, setup = function() data = EllesmereStub() end })
+    -- simulate a 0.1.1 / revision 2 apply: only accent and health/bar textures
+    addon.Registry:Run("ellesmere", "apply")
+    local REV2 = { euiAccent = true, healthBarTexture = true, barTexture = true, party_healthBarTexture = true }
+    local keys, written = YiboUIForeverDB.backup.ellesmere.keys, YiboUIForeverDB.written.ellesmere.keys
+    for i = #keys, 1, -1 do
+        local path = keys[i].path
+        local inData = path[2] ~= "EllesmereUIActionBars" and path[2] ~= "EllesmereUINameplates"
+        if not (REV2[path[#path]] and inData) then
+            local node = data
+            for j = 1, #path - 1 do node = node[path[j]] end
+            node[path[#path]] = keys[i].value
+            table.remove(keys, i); table.remove(written, i)
+        end
+    end
+    local ab = data.addons.EllesmereUIActionBars
+    check(ab.bars.MainBar.borderCornerRadius == nil and data.addons.EllesmereUIChat.chat.bgAlpha == 0.2, "revision 2 state prepared")
+    YiboUIForeverDB.revision = { ellesmere = 2 }
+    addon.Lifecycle.loggedIn = nil
+    Login(); addon.Lifecycle:OnLogin()
+    check(YiboUIForeverDB.revision.ellesmere == 3, "upgraded to revision 3")
+    check(ab.bars.MainBar.borderCornerRadius == 3 and data.addons.EllesmereUIUnitFrames.player.cornerRadius == 2
+        and data.addons.EllesmereUINameplates.healthBarTexture == "sm:Yibo 光面", "upgrade applies the new look keys")
+    check(ChatContains("已按新版本重新套用"), "upgrade reported")
+    addon.Registry:Request("ellesmere", "revert")
+    check(ab.bars.MainBar.borderCornerRadius == nil and data.addons.EllesmereUIUnitFrames.healthBarTexture == "none"
+        and data.addons.EllesmereUIRaidFrames.party_healthBarTexture == "plating"
+        and math.abs(data.addons.EllesmereUIChat.chat.bgAlpha - 0.2) < 1e-6, "revert after upgrade restores originals")
 end
 
 do -- EllesmereUI without published refresh hook -> needs reload
