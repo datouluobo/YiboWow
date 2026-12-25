@@ -50,6 +50,8 @@
 
 ## EllesmereUI（config）
 
+> 0.1.2（revision 3）起本适配器还写圆角、图标圆角、姓名板与经验/声望条材质、团队目标高亮和聊天底色。EUI 外观系统（Looks／Themes）调研、全部键路径、门控、刷新和跳过原因见 [Docs/08](08-EllesmereUI外观接入.md)。下表只列 revision 1–2 的键。
+
 **EllesmereUI 的 Skinning API**（`EllesmereUI/SKINNING_API.md`，`EllesmereUI.RegisterSkin`）是反方向的：让第三方插件的窗口换上 EUI 主题，不能把别的风格套到 EUI 自己身上，所以不用于本适配器。
 
 根表：`EllesmereUIDB.profiles[<套用时的当前配置>]`。各子模块的 `db.profile` 就是 `profiles[name].addons[<模块目录名>]`（`EllesmereUI/EllesmereUI_Lite.lua:344-367`，结构说明见 `EllesmereUI/EllesmereUI_Profiles.lua:683-694`）。
@@ -63,7 +65,7 @@
 
 - 旧文档里的 `EllesmereUIDB.accentColor` 不是 UI 强调色：它只在“自定义颜色”主题下决定 EUI **设置面板**的颜色（`EllesmereUI/EllesmereUI.lua:256`、`:3205`）。实际强调色按配置存在 `euiAccent`，没有时回退到冻结的全局 `customAccentColor`。适配器只写当前配置的 `euiAccent`，不碰全局键。
 - **字体跳过原因**：EUI 的字体是账号级 `EllesmereUIDB.fonts.global`，所有模块共用；在中文客户端，任何 LSM 字体都会覆盖 EUI 的中文回退字体（`EllesmereUI/EllesmereUI_Fonts.lua:268-310`），而 Barlow 没有中文字形，套上后中文会变成方块。等 YiboUI 带上中文字体后再加。
-- 未适配：ActionBars、RaidFrames、Nameplates 等模块（首版只做头像与资源条）。只有已加载的模块才会写入，未加载的模块键不碰。
+- 覆盖范围：0.1.1 只有头像与资源条，revision 2 加团队/小队框架，revision 3 加动作条、冷却管理器、姓名板、聊天（Docs/08）。只有已加载的模块才会写入，未加载的模块键不碰。
 - 还原写回套用时的那个配置，即使玩家之后切换了配置；当前配置不是那个配置时不触发刷新（切回时 EUI 自己会重建）。
 - 子模块已加载但没发布刷新入口：结果为“需重载”。
 

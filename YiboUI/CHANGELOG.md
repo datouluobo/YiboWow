@@ -2,6 +2,34 @@
 
 玩家可见的更新说明见 `ReleaseNotes.yaml`；本文件只记开发。
 
+## Forever 0.1.2（2026-12-26，未发布）
+
+C 方向：EllesmereUI 自身采用 Yibo 外观。实机清单见 Docs/07「0.1.2 EllesmereUI 外观（C）实机清单」。
+
+### 内容
+
+- 0.1.1 之后已提交、本版一并发布：Details 底板三档改用 Details 自己的设置函数推到窗口（bf44399）；Details 深度皮肤改用单个 9 宫格圆角遮罩，避开 3 个遮罩上限（7edbb8b）；EllesmereUI 团队/小队框架生命条材质（bf44399）；适配器 `revision` 与登录时 `Registry:UpgradeApplied`（105dcb8）。
+- 调研 EUI 外观系统（Docs/08）：`EllesmereUI._Looks`／`_Themes` 与全部 pick 函数都在 LoadOnDemand 的 EllesmereUIOptions 里，Themes 不接受自定义主题，因此不调用它们；适配器按 Looks 同样的门控写单个键，再调常驻模块自己发布的刷新函数。
+- `Adapters/EllesmereUI.lua` revision 3（同一个适配器 id，旧安装自动升级）：单位框／施法条／团队格子／小队（自定义分区且已存值）／姓名板 `cornerRadius` 2；动作条、冷却管理器、单位框光环、团队 debuff 图标圆角 3（`Style.deep.iconRadius`，4px@2560）；姓名板 `healthBarTexture`／`castBarTexture`、经验/声望/宅邸条 `barTexture` 为 `sm:Yibo 光面`；团队 `targetBorderColor`（小队同规则）为强调色；聊天 `chat.bgR/G/B/bgAlpha` 跟随底板预设（切换底板由 `Registry:Reapply` 先还原再套用）。专精/条件覆盖占用的键跳过。
+- Detect：新模块（动作条、冷却管理器、姓名板、聊天）及 `RoundedStyleOK`、`_PARTY_KEY_SECTION` 缺失 → `outdated`，不写。刷新出错或缺失 → 「需重载」，不报错。
+- 本地化：5 个新 Touches 键（中英），底板说明提到 EllesmereUI 聊天框。
+- 版本 0.1.2（TOC、`Bootstrap.lua`），ReleaseNotes 新增 0.1.2，ReleaseProfiles 状态 `forever-0.1.2-eui-look-unreleased-client-pending`。
+
+### 收尾核对（AGENTS.md「TOC 与运行入口」）
+
+|项目|记录|
+|---|---|
+|适用插件／目标|YiboUI / Forever（唯一目标）|
+|采用清单与实际加载名|不变：源码 `YiboUI_Forever.toc` → 玩家包 `YiboUI.toc`；未增删文件|
+|误目标写库保护|不变|
+|Core 就绪及版本检查|不变（API 16、localization:1、settings-workbench:2）|
+|单次初始化|不变；升级重套用只在 `Lifecycle:OnLogin`（`loggedIn` 守卫）里执行一次|
+|存档身份|不变，`schema = 1`；`revision.ellesmere` 2 → 3 由 `UpgradeApplied` 处理，无需迁移|
+|旧文件覆盖|0.1.1 → 0.1.2 不增删文件|
+|构建引用|`Build-ReleasePackages.ps1 -Addon YiboUI -Target Forever -ValidateOnly` 通过（0.1.2）|
+|已验|`lua YiboUI/_NonRelease/Spec.lua` 252 项通过（原 191 项保留，EUI 升级用例的版本号改为 3）；`luac -p`；`Tools/ReleaseNotes.py check --addon YiboUI --target Forever --version 0.1.2`；`Tools/Check-Localization.py --addon YiboUI` 0 未知键（17 个候选同 0.1.1）；按玩家 EUI 存档只读试算目标键 48 个|
+|待验（实机）|Docs/07「0.1.2 EllesmereUI 外观（C）实机清单」11 条；各模块刷新函数在 EUI 设置面板未打开时的即时效果|
+
 ## Forever 0.1.1（2026-12-25，未发布）
 
 - 修：Details 深度皮肤套用报“遮罩数量已达上限（3）”。四个角遮罩改为一个 9 宫格圆角遮罩，填充只挂 2 个遮罩；遮罩调用加 pcall 保护；Spec 夹具模拟 3 个上限。
