@@ -145,7 +145,7 @@ end
 local function AddSourceLines(tooltip, lines)
     for index, line in ipairs(lines) do
         local color = index == 1 and SOURCE_PRIMARY or SOURCE_SECONDARY
-        tooltip:AddLine(line, color[1], color[2], color[3], true)
+        tooltip:AddLine(line, color[1], color[2], color[3], not (lines.singleLine and lines.singleLine[index]))
     end
 end
 
@@ -173,7 +173,11 @@ local function CompactSourceLines(lines, entries, settings)
         local detail = #details > 0 and table.concat(details, NS:L("CONDITION_SEPARATOR")) or nil
         if settings.showSource then
             local primary = entry.primary
-            if entry.places > 1 then primary = primary .. string.format(NS:L("SOURCE_MORE_PLACES"), entry.places - 1) end
+            if entry.places > 1 then
+                primary = primary .. string.format(NS:L("SOURCE_MORE_PLACES"), entry.places - 1)
+                lines.singleLine = lines.singleLine or {}
+                lines.singleLine[#lines + 1] = true
+            end
             lines[#lines + 1] = primary
             if detail then lines[#lines + 1] = detail end
         elseif detail then

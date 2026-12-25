@@ -808,7 +808,8 @@ do
     -- Brown Horse (458): 4 Stormwind breeders -> one line naming the capital
     -- vendor in Chinese, continent dropped, plus one condition line.
     local lines, e = Render("Alliance", 458)
-    Equal(lines[1], "声望｜艾尔文森林 › 凯蒂·亨特 等 3 处", "equivalent vendors fold; capital vendor first; Chinese NPC")
+    Equal(lines[1], "声望｜艾尔文森林 › 凯蒂·亨特 +3", "equivalent vendors fold; capital vendor first; Chinese NPC")
+    Equal(e.GameTooltip.lines[1].wrap, false, "folded vendor count stays on the source line")
     Equal(lines[2], "暴风城 崇拜", "one condition line")
     Equal(#lines, 2, "brown horse: 2 source lines (was 8); mock journal has no status for it")
     Equal(e.ns.Catalog:GetBySpellID(458).primarySourceID, "att-2", "Katie Hunter is the primary source")

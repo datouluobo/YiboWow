@@ -1,5 +1,7 @@
 ## Forever 0.3.1（2026-12-25，开发中）
 
+- 2026-12-25 无限端合并商人的地点数量缩为 +N，来源行不拆行。
+
 - B-006 来源提示：生成器新增手维护中文名表 `_NonRelease/Data/forever-names-zhCN.json`（NPC／任务／副本，证据来自本机 WDB 缓存与 Wowhead 中文库），缺名直接让生成失败；4 个无限服新 NPC、3 个新任务查不到中文，登记为 pending，仍显示英文。
 - 暴风城马的主来源改为艾尔文森林凯蒂·亨特（`preferredVendorNpcByReputation`，用户 2026-12-25 决定显示主城 NPC）；大陆节点标 `role = "continent"`，提示里省略。
 - 新增 `NS.Target.compactSources`（仅 Forever）：同类型、同条件的商人合成一行「等 N 处」，按玩家阵营隐藏对面商人，条件与费用合成一行，最多 2 个来源，其余写「另有 N 个来源」。全目录最多 2 行来源（原来棕马 8 行）。Mists 不受影响。

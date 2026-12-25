@@ -8,7 +8,7 @@ releases:
     versions:
       Forever: 0.3.1
     improved:
-      - zh: 多个商人卖同一坐骑时合成一行，如「凯蒂·亨特 等 3 处」。
+      - zh: 多个商人卖同一坐骑时合成一行，如「凯蒂·亨特 +3」。
         en: Vendors selling the same mount share one line, e.g. "Katie Hunter (+3 more)".
       - zh: 来源提示只显示你所在阵营的商人，每个来源最多两行。
         en: Source tooltips show only your faction's vendors, two lines per source at most.
