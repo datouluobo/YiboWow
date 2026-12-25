@@ -339,6 +339,19 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     _G.LootButton1, _G.GetLootSlotLink = loot, Link
     _G.GuildBankFrame, _G.GuildBankColumn1Button1 = { IsVisible = Visible }, guild
     _G.GetCurrentGuildBankTab, _G.GetGuildBankItemLink = function() return 1 end, Link
+    if targetName == "Forever" then
+        local drop, attachment = NewItem(), NewItem()
+        drop.icon, drop.__it = M.NewRegion("Texture"), { 504 }
+        attachment.itemLink = Link()
+        _G.DungeonsForever_MainFrame = { IsVisible = Visible, GetChildren = function() return drop end }
+        _G.MailFrame = { IsVisible = Visible, GetChildren = function() return attachment end }
+        addon.ItemHooks:RefreshIcons()
+        M.check(marks[drop].shown and marks[attachment].shown, "Forever loot and inbox before hover")
+        drop.__it, attachment.itemLink = nil, nil
+        addon.ItemHooks:RefreshIcons()
+        M.check(not marks[drop].shown and not marks[attachment].shown, "empty recycled buttons")
+        _G.DungeonsForever_MainFrame, _G.MailFrame = nil, nil
+    end
     if targetName == "Mists" then
         local bank, column, browse, cell, nd, native = NewItem(), NewItem(), NewItem(), NewItem(), NewItem(), NewItem()
         _G.BankFrameItem1 = bank

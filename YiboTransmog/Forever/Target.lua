@@ -19,7 +19,11 @@ local Target = {
     -- dedupes per tooltip render.
     itemHooks = { dataProcessor = true, scriptHooks = true,
         iconEvents = { "AUCTION_ITEM_LIST_UPDATE", "EJ_LOOT_DATA_RECIEVED" },
-        iconRoots = { "AuctionFrame", "TradeSkillFrame" } },
+        iconRoots = { "AuctionFrame", "TradeSkillFrame", "DungeonsForever_MainFrame" },
+        dynamicRoot = "DungeonsForever_MainFrame",
+        rowItem = function(row)
+            if row.icon and type(row.__it) == "table" then return row.__it[1] end
+        end },
     capabilities = {
         totals = false,                 -- native totals inflated (T0), never shown
         uncollectedList = false,        -- native UI hides uncollected

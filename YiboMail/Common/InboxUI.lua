@@ -13,14 +13,16 @@ function Native:ReleaseInboxRow(row)
     row:Hide(); ReleaseWidget(row); ReleaseWidget(row.check); ReleaseWidget(row.delete); ReleaseWidget(row.iconHover)
     row.mailOriginalIndex, row.mailEntryKey, row.mailAttachmentSlot = nil, nil, nil
     row.mailListTop, row.mailIndented = nil, nil
+    row.itemLink = nil
     row.icon:SetTexture(nil)
     for _, key in ipairs({ "title", "detail", "summary", "count", "expiry" }) do row[key]:SetText("") end
     for _, button in ipairs(row.attachments and row.attachments.itemButtons or {}) do
-        button:Hide(); ReleaseWidget(button); button.icon:SetTexture(nil); button.name:SetText(""); button.count:SetText("")
+        button:Hide(); button.itemLink = nil; ReleaseWidget(button); button.icon:SetTexture(nil); button.name:SetText(""); button.count:SetText("")
     end
 end
 function Native:ReleaseInboxTile(tile)
     tile:Hide(); ReleaseWidget(tile)
+    tile.itemLink = nil
     tile.mailGroup, tile.eligibleCount = nil, nil
     tile.displayTexture, tile.displayKey, tile.displayAvailable = nil, nil, nil
     tile.icon:SetTexture(nil); tile.count:SetText("")
@@ -305,7 +307,8 @@ function Native:Row(data)
     row.iconHover:RegisterForClicks("LeftButtonUp", "RightButtonUp", "MiddleButtonUp")
     row.iconHover:SetScript("OnClick", data.onClick)
     local item = data.item or (data.itemList or {})[1]
-    Tooltip(row.iconHover, data.title, data.tooltip or data.detail, item and View:AttachmentLink(item) or data.itemLink)
+    row.itemLink = item and View:AttachmentLink(item) or data.itemLink
+    Tooltip(row.iconHover, data.title, data.tooltip or data.detail, row.itemLink)
     row.iconHover:SetShown(item ~= nil or data.itemLink ~= nil)
     self:RowItems(row, data.itemList)
     if data.empty then
@@ -606,7 +609,10 @@ function Native:ItemTile(group, index, columns, size)
     tile:SetSize(size, size)
     tile:ClearAllPoints(); tile:SetPoint("TOPLEFT", ((index - 1) % columns) * (size + 4), -math.floor((index - 1) / columns) * (size + 4))
     local texture = group.item.texture or "Interface\\Icons\\INV_Misc_QuestionMark"
-    if tile.displayTexture ~= texture then tile.icon:SetTexture(texture); tile.displayTexture = texture end
+    local link = not group.money and View:AttachmentLink(group.item) or nil
+    local changed = tile.itemLink ~= link
+    tile.itemLink = link
+    if changed or tile.displayTexture ~= texture then tile.icon:SetTexture(texture); tile.displayTexture = texture end
     tile.count:SetText(group.money and tostring(math.floor(group.quantity / 10000)) or tostring(group.quantity))
     local eligible, codSource = 0, nil
     for _, source in ipairs(group.sources) do
@@ -826,6 +832,7 @@ function Native:RefreshCollectedMailRow(action)
         if mail.wasReturned then extra[#extra + 1] = Addon:T("UI.TEXT_0577") end
         mainRow.detail:SetText(View:Escape(mail.subject) .. (#extra > 0 and (" · " .. table.concat(extra, " · ")) or ""))
         mainRow.summary:SetText(Addon:T("UI.TEXT_0623") .. #mail.attachments .. Addon:T("UI.TEXT_0023"))
+        mainRow.itemLink = mail.attachments[1] and View:AttachmentLink(mail.attachments[1])
         mainRow.icon:SetTexture(mail.attachments[1] and mail.attachments[1].texture or "Interface\\Icons\\INV_Letter_15")
         local previousHeight = mainRow:GetHeight()
         self:RowItems(mainRow, mail.attachments)

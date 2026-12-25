@@ -247,6 +247,7 @@ C_Item = { RequestLoadItemDataByID = function(id) assert(id == 123); requested =
 GetItemInfo = function() return nil end
 native:ItemTile(group, 1, 6); native:ItemTile(group, 1, 6)
 local tile = native.inbox.tiles[1]
+assert(tile.itemLink == qualityItem.itemLink, "attachment item link available before hover")
 assert(tile.borderColor[1] == 0 and tile.borderColor[2] == 112 / 255 and tile.borderColor[3] == 221 / 255 and tile.borderColor[4] == 1)
 assert(tile.icon.texCoord[1] == 0.08 and tile.icon.texCoord[2] == 0.92 and requested == 1)
 local refreshed = 0

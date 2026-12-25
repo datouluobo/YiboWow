@@ -286,9 +286,18 @@ local function WatchItem(button, bags)
     end
 end
 
-local function Visit(frame, bags)
+local dynamicControls = setmetatable({}, { __mode = "k" })
+local function Visit(frame, bags, dynamic)
     if Secret(frame) or not frame or Read(frame.IsForbidden, frame) or not Read(frame.IsVisible, frame) then return end
     if external[frame] then return end
+    if dynamic and not dynamicControls[frame] then
+        dynamicControls[frame] = true
+        if Read(frame.IsObjectType, frame, "Button") then HookScript(frame, "OnClick", QueueIcons) end
+        HookScript(frame, "OnShow", QueueIcons)
+        if type(frame.icon) == "table" and type(frame.icon.SetTexture) == "function" and hooksecurefunc then
+            pcall(hooksecurefunc, frame.icon, "SetTexture", QueueIcons)
+        end
+    end
     if IsItemButton(frame) then
         WatchItem(frame, bags)
         local item
@@ -298,7 +307,7 @@ local function Visit(frame, bags)
         else
             item = ButtonItem(frame)
         end
-        if item or bags or (config.rowItem and frame.rowData) or frame.GetElementData or frame.GetItemID or frame.objectType == "item" then
+        if item or bags or (dynamic and tracked[frame]) or (config.rowItem and frame.rowData) or frame.GetElementData or frame.GetItemID or frame.objectType == "item" then
             Paint(frame, item)
         end
     end
@@ -312,7 +321,7 @@ local function Visit(frame, bags)
         end
     end
     if frame.GetChildren then
-        for _, child in ipairs({ frame:GetChildren() }) do Visit(child, bags) end
+        for _, child in ipairs({ frame:GetChildren() }) do Visit(child, bags, dynamic) end
     end
 end
 
@@ -411,7 +420,7 @@ function Hooks:RefreshIcons()
         if _G[name] then Visit(_G[name], true) end
     end
     for _, name in ipairs(itemRoots) do
-        if _G[name] then Visit(_G[name], false) end
+        if _G[name] then Visit(_G[name], false, name == config.dynamicRoot or name == "MailFrame") end
     end
     RefreshSlots()
     RefreshActions()

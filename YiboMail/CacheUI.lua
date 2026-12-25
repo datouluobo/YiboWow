@@ -308,6 +308,7 @@ function UI:ItemCell(row, cell, values, left, width, height)
         local position = positions[index]
         Place(button, left + 6 + position.x, 4 + position.y, position.width, 24)
         button.icon:SetSize(math.min(22, position.width), 22)
+        button.itemLink = View:AttachmentLink(item)
         button.icon:SetTexture(item.texture or "Interface\\Icons\\INV_Misc_QuestionMark")
         button.count:SetText((tonumber(item.quantity) or 0) > 1 and tostring(item.quantity) or "")
         Place(button.name, 26, 1, math.max(1, position.width - 26), 22)
