@@ -118,6 +118,17 @@ local function Reset(options)
     IsLoggedIn = function() return world.loggedIn end
     C_AddOns = { IsAddOnLoaded = function(name) return world.loaded[name] == true end }
     STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
+    -- Post-hook like the client's: the original runs first, its results are returned.
+    hooksecurefunc = function(target, key, hook)
+        if type(target) == "string" then target, key, hook = _G, target, key end
+        local original = target[key]
+        assert(type(original) == "function", "hooksecurefunc target " .. tostring(key))
+        target[key] = function(...)
+            local results = { original(...) }
+            hook(...)
+            return unpack(results)
+        end
+    end
     StaticPopupDialogs = {}
     YiboUIForeverDB = options.db
     if options.core ~= false then
@@ -225,6 +236,163 @@ local function DetailsStub()
     return details, NewInstance(1, "Minimalistic"), NewInstance(2, "Dark Theme")
 end
 
+-- Stateful widget stub for overlay checks: remembers alpha, colour, gradient,
+-- points, masks and bar values. Unknown capitalised methods stay no-ops.
+local function Region(fields)
+    local region = fields or {}
+    region.alpha, region.color, region.masks = region.alpha or 1, region.color or { 1, 1, 1, 1 }, {}
+    if region.shown == nil then region.shown = true end
+    function region:SetAlpha(a) self.alpha = a end
+    function region:GetAlpha() return self.alpha end
+    function region:SetVertexColor(r, g, b, a) self.color = { r, g, b, a or 1 } end
+    function region:GetVertexColor() return unpack(self.color) end
+    function region:Show() self.shown = true end
+    function region:Hide() self.shown = false end
+    function region:SetShown(shown) self.shown = shown and true or false end
+    function region:IsShown() return self.shown end
+    function region:SetPoint(...) self.point = { ... } end
+    function region:GetPoint() if self.point then return unpack(self.point, 1, 5) end end
+    function region:ClearAllPoints() self.point = nil end
+    function region:SetTexture(path) self.texture = path end
+    function region:SetSize(w, h) self.width, self.height = w, h end
+    function region:SetAllPoints(target) self.point = { "ALL", target } end
+    function region:AddMaskTexture(mask) self.masks[mask] = true end
+    function region:RemoveMaskTexture(mask) self.masks[mask] = nil end
+    function region:CreateTexture() return Region() end
+    function region:CreateMaskTexture() return Region() end
+    function region:SetMinMaxValues(low, high) self.min, self.max = low, high end
+    function region:SetValue(value) self.value = value end
+    function region:SetText(text) self.text = text end
+    function region:GetText() return self.text end
+    function region:GetFont() return "font", self.size or 12 end
+    function region:GetUnboundedStringWidth() return #(self.text or "") * 6 end
+    function region:GetWidth() return 300 end
+    -- Questie keeps data in capitalised fields (line.Quest, line.Objective).
+    local data = { Quest = true, Objective = true }
+    return setmetatable(region, { __index = function(_, key)
+        if type(key) == "string" and key:match("^%u") and not data[key] then return function() end end
+    end })
+end
+
+local function MaskCount(region)
+    local count = 0
+    for _ in pairs(region.masks) do count = count + 1 end
+    return count
+end
+
+local function UseRegionFrames()
+    CreateFrame = function(kind) if kind == "StatusBar" then return Region() end return NewFrame() end
+end
+
+local function Quest(id, complete)
+    return { Id = id, state = complete and 1 or 0, IsComplete = function(self) return self.state end }
+end
+
+-- Questie 12.22.0 tracker shapes (Adapters/QuestieDeep.lua evidence): a pool of
+-- reused line frames, UpdateFormatting at the end of each layout, header icon.
+local function QuestieDeepStub(count)
+    local q = {}
+    q.profile, q.tracker = QuestieStub()
+    function q.tracker:UpdateFormatting() end
+    q.lines = {}
+    for index = 1, count or 6 do
+        local line = Region({ shown = false })
+        line.label = Region({ text = "" })
+        q.lines[index] = line
+    end
+    q.pool = {
+        GetLine = function(index) return q.lines[index] end,
+        UpdateQuestLines = function(questId, quest)
+            for _, line in ipairs(q.lines) do
+                if line.Objective and line.Quest and line.Quest.Id == questId then
+                    line.Objective = quest.Objectives[line.Objective.Index]
+                    line.label:SetText(line.Objective.Description)
+                end
+            end
+        end,
+    }
+    local icon = Region()
+    icon.texture = Region()
+    q.header = { headerFrame = { questieIcon = icon }, Update = function() end }
+    q.modules = { QuestieTracker = q.tracker, TrackerLinePool = q.pool, TrackerHeaderFrame = q.header }
+    QuestieLoader = { _modules = q.modules, ImportModule = function(_, name)
+        q.modules[name] = q.modules[name] or {}
+        return q.modules[name]
+    end }
+    q.originalFormatting = q.tracker.UpdateFormatting
+    -- One Questie layout: lines filled in order, the rest hidden and cleared.
+    function q.Layout(entries)
+        for index, line in ipairs(q.lines) do
+            local entry = entries[index]
+            if entry then
+                line.mode, line.Quest, line.Objective = entry.mode, entry.quest, entry.objective
+                line.label:SetText(entry.text or "")
+                line:Show()
+            else
+                line.mode, line.Quest, line.Objective = nil, nil, nil
+                line:Hide()
+            end
+        end
+        q.tracker:UpdateFormatting()
+    end
+    return q
+end
+
+-- Details shapes (Adapters/DetailsDeep.lua evidence): windows inherit Details
+-- methods through their metatable; rows hold textura / background / statusbar.
+local function DetailsDeepStub()
+    local d = { instances = {} }
+    local details = { skins = { Minimalistic = {} }, preset_version = 3 }
+    details.__index = details
+    function details.IsLoaded() return true end
+    function details:InstallSkin(name, skin) self.skins[name] = skin; return true end
+    function details:ListInstances() return ipairs(d.instances) end
+    function details:GetInstance(id) return d.instances[id] end
+    function details:GetId() return self.id end
+    function details:IsEnabled() return true end
+    function details:GetNumericalSystem() return 1 end
+    function details:ExportSkin() return { version = 3, skin = self.skin } end
+    function details:ApplySavedSkin(style) self:ChangeSkin(style.skin) end
+    -- window_main.lua:4348-4350: class colour read back and written with alpha 1
+    function details:InstanceRefreshRows(instance)
+        if instance then self = instance end
+        for _, row in ipairs(self.barras) do
+            local r, g, b = row.textura:GetVertexColor()
+            row.textura:SetVertexColor(r, g, b, 1)
+        end
+    end
+    function details:ChangeSkin(name) self.skin = name or self.skin; self:InstanceRefreshRows(); self:ChangeIcon() end
+    function details:ChangeIcon()
+        local icon = self.baseframe.cabecalho.atributo_icon
+        icon:ClearAllPoints()
+        icon:SetPoint("right", self.menu_attribute_string.widget, "left", -4, 1)
+    end
+    function details:AttributeMenu() end
+    function details:GetTitleBarFontString() return self.menu_attribute_string end
+    function d.NewWindow(id, skin)
+        local instance = setmetatable({ id = id, skin = skin, barras = {}, baseframe = Region(),
+            menu_attribute_string = { widget = Region() } }, details)
+        instance.baseframe.cabecalho = { atributo_icon = Region() }
+        instance:ChangeIcon()
+        d.instances[id] = instance
+        return instance
+    end
+    -- CreateNewLine (window_main.lua:3413-3419) ends with InstanceRefreshRows.
+    function d.NewRow(instance, color)
+        local row = Region()
+        row.statusbar, row.textura, row.background = Region(), Region(), Region()
+        row.textura:SetVertexColor(unpack(color))
+        instance.barras[#instance.barras + 1] = row
+        instance:InstanceRefreshRows()
+        return row
+    end
+    d.details = details
+    Details = details
+    return d
+end
+
+local function Near(left, right) return math.abs(left - right) < 1e-6 end
+
 ---------------------------------------------------------------------------
 -- Cases
 ---------------------------------------------------------------------------
@@ -308,10 +476,11 @@ do -- repeated init is idempotent
     local count = 0
     for _, name in ipairs(LSM:List("statusbar")) do if name:find("^Yibo") then count = count + 1 end end
     check(count == 2, "media not duplicated on re-registration")
-    check(#addon.Registry:List() == 3, "three adapters registered once")
+    check(#addon.Registry:List() == 5, "five adapters registered once")
     -- second load of an adapter file must not duplicate it
     assert(loadfile(ROOT .. "/Adapters/Questie.lua"))("YiboUI", {})
-    check(#addon.Registry:List() == 3, "adapter registration idempotent")
+    assert(loadfile(ROOT .. "/Adapters/QuestieDeep.lua"))("YiboUI", {})
+    check(#addon.Registry:List() == 5, "adapter registration idempotent")
 end
 
 do -- adapters report absent when their addon is not loaded, and never write
@@ -483,6 +652,226 @@ do -- settings page renders, Apply All / Clear data
     check(profile.trackerBackdropEnabled == false, "clear data reverts first")
     check(next(YiboUIForeverDB.applied) == nil and YiboUIForeverDB.notified == nil and YiboUIForeverDB.schema == 1, "store cleared")
     check(#world.missingText == 0, "no missing locale keys (" .. table.concat(world.missingText, ",") .. ")")
+end
+
+do -- Questie deep skin: not attached unless applied
+    local q
+    local addon = Boot({ loaded = { Questie = true }, setup = function() UseRegionFrames(); q = QuestieDeepStub() end })
+    Login()
+    check(addon.Registry:GetStatus("questie-deep") == "ready", "questie-deep ready")
+    check(q.tracker.UpdateFormatting == q.originalFormatting, "no hook installed before apply")
+    q.Layout({ { mode = "zone", text = "Elwynn" } })
+    check(q.lines[1].label.alpha == 1 and q.header.headerFrame.questieIcon.texture.alpha == 1, "nothing styled when not applied")
+end
+
+do -- Questie deep skin: apply, host refresh, pooled reuse, combat update, revert, login
+    local q
+    local addon = Boot({ loaded = { Questie = true }, setup = function() UseRegionFrames(); q = QuestieDeepStub() end })
+    Login()
+    local done = Quest(1, true)
+    local open = Quest(2, false)
+    open.Objectives = { { Index = 1, Collected = 3, Needed = 10, Description = "Wolves slain: 3/10" } }
+    q.Layout({
+        { mode = "zone", text = "Elwynn" },
+        { mode = "quest", quest = done, text = "[10] Done" },
+        { mode = "quest", quest = open, text = "[11] Open" },
+        { mode = "objective", quest = open, objective = open.Objectives[1], text = "Wolves slain: 3/10" },
+    })
+    check(addon.Registry:Request("questie-deep", "apply") == "done", "questie-deep apply done")
+    local deep = addon.Registry:Get("questie-deep")
+    local icon = q.header.headerFrame.questieIcon
+    check(deep.header and deep.header.dot.shown and icon.texture.alpha == 0, "header icon replaced by accent dot")
+    check(Near(deep.header.dot.color[2], 0xD6 / 255), "dot uses the accent colour")
+    check(Near(q.lines[1].label.alpha, addon.Style.deep.zoneAlpha), "zone header dimmed")
+    check(deep.lines[q.lines[2]].check.shown, "complete quest tagged")
+    check(not (deep.lines[q.lines[3]] and deep.lines[q.lines[3]].check), "open quest not tagged")
+    local bar = deep.lines[q.lines[4]].bar
+    check(bar.shown and bar.value == 3 and bar.max == 10, "objective progress bar 3/10")
+    check(YiboUIForeverDB.applied["questie-deep"] == true and YiboUIForeverDB.backup["questie-deep"] == nil
+        and YiboUIForeverDB.written["questie-deep"] == nil, "overlay persists only the applied flag")
+    check(q.profile.trackerFontSizeQuest == 10 and q.profile.trackerBackdropEnabled == false, "Questie settings untouched")
+    -- combat-safe text update (TrackerLinePool.UpdateQuestLines)
+    open.Objectives[1] = { Index = 1, Collected = 5, Needed = 10, Description = "Wolves slain: 5/10" }
+    q.pool.UpdateQuestLines(2, open)
+    check(bar.value == 5, "bar follows the combat text update")
+    -- host refresh reusing the pooled lines for other content
+    local talk = Quest(3, false)
+    talk.Objectives = { { Index = 1, Description = "Talk to Marshal" } }
+    q.Layout({
+        { mode = "quest", quest = open, text = "[11] Open" },
+        { mode = "zone", text = "Westfall" },
+        { mode = "objective", quest = talk, objective = talk.Objectives[1], text = "Talk to Marshal" },
+    })
+    check(q.lines[1].label.alpha == 1, "reused zone line restored when it shows a quest")
+    check(Near(q.lines[2].label.alpha, addon.Style.deep.zoneAlpha), "line reused as zone header dimmed")
+    check(not deep.lines[q.lines[2]].check.shown, "no stale check on reused line")
+    check(not (deep.lines[q.lines[3]] and deep.lines[q.lines[3]].bar), "objective without count gets no bar")
+    check(not bar.shown, "hidden pooled line keeps no stale bar")
+    check(icon.texture.alpha == 0 and deep.header.dot.shown, "dot survives the host refresh")
+    -- revert removes everything, further host refreshes stay plain
+    check(addon.Registry:Request("questie-deep", "revert") == "done", "questie-deep revert done")
+    check(icon.texture.alpha == 1 and not deep.header.dot.shown, "header icon restored")
+    check(q.lines[2].label.alpha == 1, "zone alpha restored")
+    q.Layout({ { mode = "zone", text = "Elwynn" }, { mode = "quest", quest = done, text = "[10] Done" } })
+    check(q.lines[1].label.alpha == 1 and not deep.lines[q.lines[2]].check.shown, "no overlay after revert and refresh")
+    check(YiboUIForeverDB.applied["questie-deep"] == nil, "applied flag cleared")
+    -- applied again, then a new session re-attaches on login
+    addon.Registry:Request("questie-deep", "apply")
+    local saved = YiboUIForeverDB
+    local q2
+    local fresh = Boot({ db = saved, loaded = { Questie = true }, setup = function() UseRegionFrames(); q2 = QuestieDeepStub() end })
+    check(fresh.Registry:Get("questie-deep").header == nil, "nothing attached before login")
+    Login()
+    local again = fresh.Registry:Get("questie-deep")
+    check(again.active and again.header and again.header.dot.shown, "applied overlay re-attached on login")
+    q2.Layout({ { mode = "zone", text = "Elwynn" } })
+    check(Near(q2.lines[1].label.alpha, fresh.Style.deep.zoneAlpha), "re-attached overlay follows host refresh")
+end
+
+do -- Questie deep skin with the config adapter and every panel preset
+    local q
+    local addon = Boot({ loaded = { Questie = true }, setup = function() UseRegionFrames(); q = QuestieDeepStub() end })
+    Login()
+    addon.Registry:Request("questie", "apply")
+    addon.Registry:Request("questie-deep", "apply")
+    local open = Quest(2, false)
+    open.Objectives = { { Index = 1, Collected = 1, Needed = 4, Description = "Ore: 1/4" } }
+    for _, preset in ipairs({ "light", "clear", "solid" }) do
+        addon.Settings:SetPanelPreset(preset)
+        q.Layout({ { mode = "objective", quest = open, objective = open.Objectives[1], text = "Ore: 1/4" } })
+        local deep = addon.Registry:Get("questie-deep")
+        check(deep.active and deep.header.dot.shown and deep.lines[q.lines[1]].bar.shown, "deep skin renders with preset " .. preset)
+    end
+    check(q.profile.trackerBackdropEnabled == true, "config adapter still owns the backdrop")
+end
+
+do -- Questie deep skin: a hook error never reaches Questie and pauses the overlay
+    local q
+    local addon = Boot({ loaded = { Questie = true }, setup = function() UseRegionFrames(); q = QuestieDeepStub() end })
+    Login()
+    addon.Registry:Request("questie-deep", "apply")
+    q.pool.GetLine = function() error("pool changed") end
+    local ok = pcall(q.Layout, {})
+    check(ok, "host refresh unaffected by an overlay error")
+    check(addon.Registry:Get("questie-deep").paused ~= nil and ChatContains("出错"), "overlay paused and reported")
+    local before = #world.chat
+    pcall(q.Layout, {})
+    check(#world.chat == before, "error reported once")
+end
+
+do -- Questie deep skin: outdated when a hook target is missing
+    local addon = Boot({ loaded = { Questie = true }, setup = function()
+        UseRegionFrames()
+        local q = QuestieDeepStub()
+        q.pool.UpdateQuestLines = nil
+    end })
+    Login()
+    check(addon.Registry:GetStatus("questie-deep") == "outdated", "questie-deep outdated without UpdateQuestLines")
+    check(addon.Registry:Request("questie-deep", "apply") == nil, "outdated questie-deep refused")
+    check(addon.Registry:GetStatus("questie") == "ready", "config adapter unaffected")
+end
+
+do -- Details deep skin: only Yibo windows, gradient survives refreshes, revert, login
+    local d, yibo, other
+    local addon = Boot({ loaded = { Details = true }, setup = function()
+        UseRegionFrames()
+        d = DetailsDeepStub()
+        yibo, other = d.NewWindow(1, "Minimalistic"), d.NewWindow(2, "Minimalistic")
+        d.NewRow(yibo, { 0.2, 0.4, 0.6, 1 })
+        d.NewRow(other, { 0.9, 0.1, 0.1, 1 })
+    end })
+    Login()
+    local originalRefresh = d.details.InstanceRefreshRows
+    check(addon.Registry:GetStatus("details-deep") == "ready", "details-deep ready")
+    other.enabled = false
+    function other:IsEnabled() return false end
+    addon.Registry:Request("details", "apply")      -- switches window 1 to the Yibo skin
+    check(yibo.skin == "Yibo" and other.skin == "Minimalistic", "skin adapter switched window 1 only")
+    check(d.details.InstanceRefreshRows == originalRefresh, "no Details hook before applying the deep skin")
+    check(addon.Registry:Request("details-deep", "apply") == "done", "details-deep apply done")
+    local deep = addon.Registry:Get("details-deep")
+    local row = yibo.barras[1]
+    check(MaskCount(row.textura) == 5 and MaskCount(row.background) == 4, "corner masks on fill and track, gradient mask on fill")
+    local hasGradient = false
+    for mask in pairs(row.textura.masks) do if mask.texture == addon.Media.TEXTURES.gradient then hasGradient = true end end
+    check(hasGradient, "fill uses the 80% -> 53% gradient mask")
+    check(Near(row.textura.color[1], 0.2) and Near(row.textura.color[3], 0.6) and row.textura.color[4] == 1, "class colour left as Details set it")
+    local window = deep.windows[yibo]
+    check(window.dot.shown and yibo.baseframe.cabecalho.atributo_icon.color[4] == 0, "title dot in place of the attribute icon")
+    check(MaskCount(other.barras[1].textura) == 0 and deep.windows[other] == nil, "non-Yibo window untouched")
+    -- per-bar colour refresh (SetBarColors) and window refresh (InstanceRefreshRows read-back)
+    row.textura:SetVertexColor(1, 1, 1, 1)          -- row now shows a priest
+    yibo:InstanceRefreshRows()
+    check(row.textura.color[1] == 1 and row.textura.color[2] == 1 and MaskCount(row.textura) == 5, "new class colour kept, masks survive the row refresh")
+    d.details:InstanceRefreshRows(yibo)            -- called with self = Details
+    check(MaskCount(row.textura) == 5, "Details:InstanceRefreshRows(instance) form handled")
+    local newRow = d.NewRow(yibo, { 0.1, 0.8, 0.1, 1 })
+    check(MaskCount(newRow.textura) == 5 and MaskCount(newRow.background) == 4, "row created later gets the overlay")
+    -- title text switched off in Details (AttributeMenu hides the fontstring)
+    yibo.menu_attribute_string.widget:Hide()
+    yibo:AttributeMenu()
+    check(not window.dot.shown and yibo.baseframe.cabecalho.atributo_icon.color[4] == 1, "no title text: no dot, icon left visible")
+    yibo.menu_attribute_string.widget:Show()
+    yibo:AttributeMenu()
+    check(window.dot.shown and yibo.baseframe.cabecalho.atributo_icon.color[4] == 0, "title text back: dot again")
+    -- player switches the window to another skin and back
+    yibo:ChangeSkin("Minimalistic")
+    check(MaskCount(row.textura) == 0 and MaskCount(row.background) == 0 and not window.dot.shown, "other skin: overlay removed")
+    check(yibo.baseframe.cabecalho.atributo_icon.color[4] == 1, "attribute icon visible again")
+    yibo:ChangeSkin("Yibo")
+    check(MaskCount(row.textura) == 5 and window.dot.shown, "back on Yibo: overlay re-attached")
+    -- revert
+    check(addon.Registry:Request("details-deep", "revert") == "done", "details-deep revert done")
+    check(MaskCount(row.textura) == 0 and MaskCount(row.background) == 0, "rows restored")
+    check(not window.dot.shown and yibo.baseframe.cabecalho.atributo_icon.color[4] == 1, "title restored")
+    yibo:InstanceRefreshRows()
+    yibo:ChangeIcon()
+    check(MaskCount(row.textura) == 0 and not window.dot.shown, "nothing re-attached by refreshes after revert")
+    check(yibo.skin == "Yibo", "deep revert leaves the skin adapter's choice")
+    check(YiboUIForeverDB.backup["details-deep"] == nil, "details-deep saved nothing but the flag")
+    -- re-attached on the next login
+    addon.Registry:Request("details-deep", "apply")
+    local saved = YiboUIForeverDB
+    local d2, window2
+    local fresh = Boot({ db = saved, loaded = { Details = true }, setup = function()
+        UseRegionFrames()
+        d2 = DetailsDeepStub()
+        window2 = d2.NewWindow(1, "Yibo")
+        d2.NewRow(window2, { 0.2, 0.4, 0.6, 1 })
+    end })
+    Login()
+    check(fresh.Registry:Get("details-deep").active and MaskCount(window2.barras[1].textura) == 5, "details-deep re-attached on login")
+end
+
+do -- Details deep skin: outdated when a hook target is missing
+    local addon = Boot({ loaded = { Details = true }, setup = function()
+        UseRegionFrames()
+        local d = DetailsDeepStub()
+        d.details.ChangeIcon = nil
+    end })
+    Login()
+    check(addon.Registry:GetStatus("details-deep") == "outdated", "details-deep outdated without ChangeIcon")
+    check(addon.Registry:Request("details-deep", "apply") == nil, "outdated details-deep refused")
+end
+
+do -- settings page lists the deep skins with their own rows and texts
+    local addon = Boot({ loaded = { Questie = true, Details = true }, setup = function()
+        UseRegionFrames(); QuestieDeepStub(); DetailsDeepStub()
+    end })
+    Login()
+    local host = { refreshPanel = function() end, createButton = function() return NewFrame() end,
+        bindTooltip = function(control, title) control.tooltipTitle = title end }
+    local parent = NewFrame()
+    YiboCore.panel.CreateSettingsPanel(parent, host)
+    local names = {}
+    for _, row in ipairs(parent.yiboUIPanel.rows) do names[row.adapter.id] = row end
+    check(names["questie-deep"] and names["details-deep"], "deep skins have their own rows")
+    check(names["questie-deep"].method.text == "叠加" and names["questie-deep"].touches.text:find("进度细条", 1, true), "overlay method and touches shown")
+    addon.Settings:Run(addon.Settings:Select("ready"), "apply")
+    check(YiboUIForeverDB.applied["questie-deep"] and YiboUIForeverDB.applied["details-deep"], "apply all includes the deep skins")
+    addon.Settings:ClearData()
+    check(not addon.Registry:Get("questie-deep").active and not addon.Registry:Get("details-deep").active, "clear data reverts overlays")
+    check(#world.missingText == 0, "no missing locale keys for deep skins (" .. table.concat(world.missingText, ",") .. ")")
 end
 
 print(string.format("YiboUI spec: %d passed, %d failed", passed, failures))
