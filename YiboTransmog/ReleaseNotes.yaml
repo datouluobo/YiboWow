@@ -21,6 +21,11 @@ releases:
       - zh: 以上提示可在设置的「幻化助手」页分别关闭。
         en: Each of these hints can be turned off on the Transmog page in settings.
     improved:
+      - zh: 装绑装备按账号判断收藏，拾绑装备仅在熊猫人之谜按当前角色的护甲类型限制入藏。
+        en: Account collection applies to BoE gear. Only Mists checks armor type for BoP gear.
+      - zh: 已收集的跨甲装备显示金勾，收藏拍卖列表也会自动刷新角标。
+        en: Owned off-type armor gets a gold check. Collectionator auction badges refresh automatically.
+        targets: [Mists]
       - zh: 记录与收藏页直接显示角标，记录页分列每日总数、新外观和新来源。
         en: Log and collection rows show badges. Daily totals split new looks and new sources.
       - zh: 银行、公会银行及拍卖行列表自动显示收藏角标，小图标使用较小角标。

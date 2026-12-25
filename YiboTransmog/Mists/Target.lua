@@ -20,7 +20,8 @@ local Target = {
         bagRoots = { "NDui_BackpackBag", "NDui_BackpackEquipment", "NDui_BackpackBankEquipment",
             "NDui_BackpackBagBOE", "NDui_BackpackBankBOE", "NDui_BackpackEquipSet", "NDui_BackpackBankEquipSet" },
         updates = { "AuctionFrameBid_Update", "AuctionFrameAuctions_Update", "BankFrameItemButton_Update", "GuildBankFrame_UpdateTab" },
-        iconRoots = { "AuctionHouseFrame", "AuctionFrame", "TradeSkillFrame" } },
+        iconRoots = { "AuctionHouseFrame", "AuctionFrame", "TradeSkillFrame",
+            "CollectionatorReplicateTabFrame", "CollectionatorSummaryTabFrame" } },
     explicitSourceState = true,
     characterUsableFlag = true,
     capabilities = {
@@ -110,7 +111,24 @@ local function AuctionRows(prefix, kind, scroll, count, paint, read)
     end
 end
 
-function hooks.refreshSlots(paint, read, watch)
+-- Collectionator fills its own ScrollBoxes after the auction event.
+local tracked = setmetatable({}, { __mode = "k" })
+local function watchResults(tab, queue)
+    local listing = tab and tab.TMogView and tab.TMogView.ResultsListing
+    local box = listing and listing.ScrollArea and listing.ScrollArea.ScrollBox
+    if not box or tracked[box] then return end
+    tracked[box] = true
+    if box.HookScript then box:HookScript("OnShow", queue) end
+    if box.SetDataProvider then hooksecurefunc(box, "SetDataProvider", queue) end
+    local events = _G.ScrollBoxListMixin and ScrollBoxListMixin.Event
+    if events and events.OnDataRangeChanged and box.RegisterCallback then
+        box:RegisterCallback(events.OnDataRangeChanged, queue, hooks)
+    end
+end
+
+function hooks.refreshSlots(paint, read, watch, queue)
+    watchResults(_G.CollectionatorReplicateTabFrame, queue)
+    watchResults(_G.CollectionatorSummaryTabFrame, queue)
     local get = C_Container and C_Container.GetContainerItemLink or GetContainerItemLink
     for i = 1, NUM_BANKGENERIC_SLOTS or 28 do
         local button = _G["BankFrameItem" .. i]

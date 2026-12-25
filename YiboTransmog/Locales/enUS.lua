@@ -24,6 +24,7 @@ Core.Locale:Register("YiboTransmog", "en", {
     ["HINT.LINE"] = "Transmog: %s",
     ["HINT.SAME_APPEARANCE"] = "Other source collected",
     ["HINT.NOT_COLLECTABLE_NOTE"] = "This character cannot collect this appearance",
+    ["HINT.BIND_ALT"] = "Bind on a character of the matching armor type",
     ["HINT.LEARN_ON_BIND"] = "Learned once bound",
     ["HINT.SAFE_TO_SELL"] = "Safe to sell",
     ["QUEST.SUMMARY"] = "Completing this quest adds %d appearances",

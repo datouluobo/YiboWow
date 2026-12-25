@@ -26,13 +26,8 @@ function Rules:UnusableReason()
     return "other"
 end
 
--- Item hints (Common/Hints.lua) ---------------------------------------------
--- Retail decides collectability natively (armor type and class rules change
--- by patch): facts.nativeCanCollect comes from PlayerCanCollectSource.
-function Rules:CanCollect(facts)
-    if type(facts) ~= "table" then return nil end
-    return facts.nativeCanCollect
-end
+-- Account collection is independent of the current character's equipment restrictions.
+function Rules:CanCollect() return nil end
 
 function Rules:UnlocksOnLoot() return false end
 

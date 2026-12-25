@@ -39,6 +39,7 @@ end
 -- armorSubclass, class, level }. Returns false when the rule rejects the
 -- item, true when it allows it, nil when it cannot judge (weapons, cloaks,
 -- unknown class or subclass).
+Rules.checkCharacterArmor = true
 function Rules:CanCollect(facts)
     if type(facts) ~= "table" or facts.kind ~= "armorTyped" then return nil end
     local subclass = facts.armorSubclass
@@ -55,7 +56,8 @@ function Rules:UnlocksOnLoot() return false end
 function Rules:QuestChoicesAllUnlock() return false end
 
 -- Bind on equip (bindType 2): the appearance is collected once the item binds.
-function Rules:LearnNoteKey(bindType)
+function Rules:LearnNoteKey(bindType, restricted)
+    if bindType == 2 and restricted then return "HINT.BIND_ALT" end
     if bindType == 2 then return "HINT.LEARN_ON_BIND" end
     return nil
 end

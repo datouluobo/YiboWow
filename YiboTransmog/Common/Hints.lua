@@ -57,8 +57,9 @@ local function CurrentCharacter()
     return characters and characters:GetCurrent() or nil
 end
 
--- Applies the target's collect rule to an uncollected item.
+-- Character restrictions affect presentation separately from account ownership.
 local function CollectRule(details)
+    if not Rules.checkCharacterArmor then return end
     local info = details.sourceID and Collection:GetSourceInfo(details.sourceID) or nil
     local facts = { kind = info and info.categoryID and Catalog:GetKind(info.categoryID) or nil }
     if facts.kind == "armorTyped" and details.itemID then
@@ -67,7 +68,6 @@ local function CollectRule(details)
     end
     local character = CurrentCharacter()
     if character then facts.class, facts.level = character.class, character.level end
-    facts.nativeCanCollect = Collection:CanCollectSource(details.sourceID)
     return Rules:CanCollect(facts)
 end
 
@@ -78,8 +78,12 @@ local function Resolve(item)
     if state == Model.STATE.NO_APPEARANCE then return result end
     local sale = Collection:GetItemSaleFacts(item)
     result.quality, result.bindType, result.sellPrice = sale.quality, sale.bindType, sale.sellPrice
-    if state == Model.STATE.UNCOLLECTED and CollectRule(details) == false then
-        result.state = Model.STATE.NOT_COLLECTABLE
+    if (state == Model.STATE.UNCOLLECTED or state == Model.STATE.SOURCE_OWNED)
+        and CollectRule(details) == false then
+        result.restricted = true
+        if state == Model.STATE.UNCOLLECTED and sale.bindType == 1 then
+            result.state = Model.STATE.NOT_COLLECTABLE
+        end
     end
     return result
 end
@@ -97,13 +101,13 @@ function Hints:Describe(item)
     local result = Resolve(item)
     -- A cache miss may refresh one appearance (Index revision moves): store
     -- under the revision after the resolve so the next render hits.
-    if result.state ~= Model.STATE.UNKNOWN then self.cache:Set(key, { revision = Revision(), result = result }) end
+    if result.state ~= Model.STATE.UNKNOWN and result.bindType ~= nil then self.cache:Set(key, { revision = Revision(), result = result }) end
     return result
 end
 
 function Hints:OnSettingsChanged() if self.cache then self.cache:Clear() end end
 
--- The appearance would be new to the account and this character can collect it.
+-- The appearance would be new to the account under the target binding rules.
 function Hints:IsNewAppearance(result)
     Bind()
     return type(result) == "table" and result.state == Model.STATE.UNCOLLECTED
@@ -143,7 +147,7 @@ function Hints:TooltipLines(result, options)
         if state == Model.STATE.TEMPORARY then
             lines[#lines + 1] = { text = Addon:T("STATE.TEMPORARY_NOTE"), r = mr, g = mg, b = mb, wrap = true }
         elseif state == Model.STATE.UNCOLLECTED then
-            local noteKey = Rules:LearnNoteKey(result.bindType)
+            local noteKey = Rules:LearnNoteKey(result.bindType, result.restricted)
             if noteKey then lines[#lines + 1] = { text = Addon:T(noteKey), r = mr, g = mg, b = mb, wrap = true } end
         end
     end

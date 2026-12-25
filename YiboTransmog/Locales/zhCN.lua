@@ -24,6 +24,7 @@ Core.Locale:Register("YiboTransmog", "zh", {
     ["HINT.LINE"] = "幻化：%s",
     ["HINT.SAME_APPEARANCE"] = "同外观已收集",
     ["HINT.NOT_COLLECTABLE_NOTE"] = "当前角色无法收集此外观",
+    ["HINT.BIND_ALT"] = "用对应护甲职业绑定",
     ["HINT.LEARN_ON_BIND"] = "绑定后学会",
     ["HINT.SAFE_TO_SELL"] = "可出售",
     ["QUEST.SUMMARY"] = "完成此任务可新增 %d 个外观",

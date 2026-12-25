@@ -129,7 +129,9 @@ local function BadgeIcon(item)
     if not ok or not description then return end
     if Addon.Hints:IsNewAppearance(description) then return Hooks.BADGE_ICON end
     if description.state == Addon.Model.STATE.SAME_APPEARANCE then return Hooks.OTHER_SOURCE_ICON end
-    if description.state == Addon.Model.STATE.SOURCE_OWNED then return Hooks.OWNED_ICON end
+    if description.state == Addon.Model.STATE.SOURCE_OWNED then
+        return description.restricted and Hooks.OTHER_SOURCE_ICON or Hooks.OWNED_ICON
+    end
 end
 
 local function Badge(button, shown)
@@ -370,7 +372,7 @@ local function RefreshSlots()
         end
     end
     if config.refreshSlots then
-        config.refreshSlots(Paint, Read, WatchItem)
+        config.refreshSlots(Paint, Read, WatchItem, QueueIcons)
     else
         local offset = _G.BrowseScrollFrame and Read(FauxScrollFrame_GetOffset, BrowseScrollFrame) or 0
         for i = 1, 8 do

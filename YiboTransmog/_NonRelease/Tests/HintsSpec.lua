@@ -181,7 +181,7 @@ local function Hover(tooltip, itemID) tooltip:SetHyperlink(M.ItemLink(itemID)); 
 
 -- 1. Tooltip states on every target ------------------------------------------------
 for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
-    local addon, core = Boot(targetName)
+    local addon, core, world = Boot(targetName)
     local label = targetName .. ": "
     M.check(addon.initialized and addon.Index:IsReady(), label .. "boots with index ready")
     local status = addon.ItemHooks:GetStatus()
@@ -202,8 +202,13 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
         M.equal(Hover(tip, 505), "幻化：不可收集", label .. "Mists class armor rule (druid, plate)")
     else
         M.equal(leather, "幻化：未收集 | 绑定后学会", label .. "Retail BoE learned once bound")
-        M.equal(Hover(tip, 505), "幻化：不可收集", label .. "Retail native PlayerCanCollectSource")
+        M.equal(Hover(tip, 505), "幻化：未收集", label .. "Retail account BoP")
     end
+    world.items[505].bindType = 2
+    addon.Hints:OnSettingsChanged()
+    M.equal(addon.Hints:Describe(505).state, addon.Model.STATE.UNCOLLECTED, label .. "account BoE")
+    world.items[505].bindType = 1
+    addon.Hints:OnSettingsChanged()
     -- Uncollected state colored with the Core accent token, settled with muted.
     tip:SetHyperlink(M.ItemLink(504))
     M.equal(tip.lines[2].r, core.UITheme.Colors.accent[1], label .. "uncollected uses theme accent")
@@ -275,6 +280,18 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     addon.ItemHooks:RefreshIcons()
     M.check(not marks[bag].shown and marks[row].shown, label .. "empty and recycled slots")
     M.equal(texture, addon.ItemHooks.OWNED_ICON, label .. "recycled row switches to check")
+    if targetName == "Mists" then
+        local current = core.Characters.GetCurrent
+        core.Characters.GetCurrent = function() return { class = "HUNTER", level = 90 } end
+        world.items[501].subclassID = 4
+        addon.Hints:OnSettingsChanged()
+        addon.ItemHooks:RefreshIcons()
+        M.equal(texture, addon.ItemHooks.OTHER_SOURCE_ICON, "hunter viewing owned plate gets gold")
+        M.equal(Hover(tip, 501), "幻化：已收集", "account still owns source")
+        world.items[501].subclassID = 2
+        core.Characters.GetCurrent = current
+        addon.Hints:OnSettingsChanged()
+    end
     local function NewItem()
         local button = M.NewRegion("Button")
         button.IsVisible, button.Icon = Visible, {}
@@ -353,6 +370,18 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
         M.FireEvent("ITEM_KEY_ITEM_INFO_RECEIVED")
         M.RunTimers()
         M.check(not marks[modern].shown, "reused pet key clears badge")
+        local box = { SetDataProvider = function() end }
+        local result = NewItem()
+        result.rowData = { itemLink = Link() }
+        _G.CollectionatorSummaryTabFrame = { IsVisible = Visible, GetChildren = function() return result end,
+            TMogView = { ResultsListing = { ScrollArea = { ScrollBox = box } } } }
+        addon.ItemHooks:RefreshIcons()
+        M.check(marks[result] and marks[result].shown, "Collectionator before hover")
+        result.rowData = {}
+        box:SetDataProvider({})
+        M.RunTimers()
+        M.check(not marks[result].shown, "Collectionator provider changed")
+        _G.CollectionatorSummaryTabFrame = nil
         _G.AuctionHouseFrame = nil
         nd.bagId, nd.slotId = 5, 1
         _G.NDui_BackpackSlot1 = nd
@@ -427,7 +456,7 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     M.FireEvent("QUEST_DETAIL")
     M.RunTimers()
     local summary = addon.Hints:SummarizeQuest(addon.Collection:GetQuestRewardSlots())
-    local expected = ({ Forever = 4, Mists = 2, Retail = 3 })[targetName]
+    local expected = ({ Forever = 4, Mists = 2, Retail = 4 })[targetName]
     M.equal(summary.count, expected, label .. "quest summary counts per target rule")
     local panel = addon.ItemHooks.questPanel
     M.check(panel and panel.shown, label .. "quest panel shown")
