@@ -4,6 +4,23 @@ addon: YiboUI
 releases:
   - date: 2026-12-25
     versions:
+      Forever: 0.1.1
+    added:
+      - zh: 新增「底板」三档：深色、浅透、无底，切换后立即生效。
+        en: "New \"Background\" choice: Dark, Light or None, applied right away."
+      - zh: 新增 Questie 任务追踪深度皮肤：强调色圆点、进度细条和完成勾。
+        en: "New Questie tracker deep skin: accent dot, thin progress bars and a check for finished quests."
+      - zh: 新增 Details 深度皮肤：圆角统计条、职业色渐变和标题圆点。
+        en: "New Details deep skin: rounded bars, class-colour fade and a title dot."
+    improved:
+      - zh: 套用 Questie 不再改动追踪框字号。
+        en: Applying the look to Questie no longer changes the tracker font sizes.
+    fixed:
+      - zh: 修复装过旧测试版后 Yibo UI 无法启动的问题。
+        en: Fixed Yibo UI not starting after an earlier test version had been installed.
+
+  - date: 2026-12-25
+    versions:
       Forever: 0.1.0
     added:
       - zh: 让 Details、Questie 和 EllesmereUI 换上统一外观。
