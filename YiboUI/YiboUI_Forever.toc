@@ -5,7 +5,7 @@
 ## Notes: Gives your installed addons one shared Yibo look; appearance only, revertible. Requires YiboCore API16.
 ## Notes-zhCN: 让已安装的插件换上统一的 Yibo 外观，只改外观、可还原。需要 YiboCore API16。
 ## Author: YiboSoft
-## Version: 0.1.0
+## Version: 0.1.1
 ## RequiredDeps: YiboCore
 ## Group: YiboCore
 ## LoadOnDemand: 0
@@ -25,5 +25,7 @@ Common\Registry.lua
 Adapters\Details.lua
 Adapters\EllesmereUI.lua
 Adapters\Questie.lua
+Adapters\DetailsDeep.lua
+Adapters\QuestieDeep.lua
 Common\Settings.lua
 Common\Lifecycle.lua
