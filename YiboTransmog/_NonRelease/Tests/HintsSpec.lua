@@ -347,20 +347,25 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
         book.IsVisible, scroll.IsVisible, child.IsVisible = Visible, Visible, Visible
         book.GetChildren = function() return scroll end
         scroll.GetScrollChild = function() return child end
-        scroll.GetChildren = function() return child end
+        scroll.GetChildren = function() end
+        drop.GetObjectType = function() return "Button" end
         _G.DungeonsForever_MainFrame = book
         addon.ItemHooks:InstallIcons()
         M.RunTimers()
         child.GetChildren = function() return drop end
-        child:GetScript("OnSizeChanged")(child)
+        local tick = book:GetScript("OnUpdate")
+        tick(book, 0.3)
         M.RunTimers()
         M.check(marks[drop] and marks[drop].shown, "late loot before mouseover")
+        marks[drop]:Hide()
+        for i = 1, 4 do tick(book, 0.3) end
+        M.check(marks[drop].shown, "hidden mark recovers without hover")
         drop.__it = nil
-        book:GetScript("OnShow")(book)
+        tick(book, 0.3)
         M.RunTimers()
         M.check(not marks[drop].shown, "empty page clears old loot")
         drop.__it = { "504" }
-        book:GetScript("OnShow")(book)
+        tick(book, 0.3)
         M.RunTimers()
         M.check(marks[drop].shown, "numeric string item on reopen")
         _G.MailFrame = { IsVisible = Visible, GetChildren = function() return attachment end }

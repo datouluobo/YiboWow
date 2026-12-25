@@ -117,6 +117,7 @@ Core.Locale:Register("YiboTransmog", "en", {
     ["STATUS.JOURNAL"] = "%d collection log entries; new appearances today %d, this week %d.",
     ["STATUS.JOURNAL_PATHS"] = "This session: SOURCE_ADDED %d, UPDATED %d; recorded by event %d, snapshot diff %d, found at login %d.",
     ["STATUS.JOURNAL_REJECT"] = "Last log entry not written: %s",
+    ["STATUS.BOOK"] = "DungeonsForever scans %d, items %d, badges %d, first ID %s",
     ["STATUS.CHAT_PATH"] = "Collection chat lines this session: %d; recorded from chat %d.",
     ["STATUS.CHAT_DIAG"] = "Last collection line %s (%s): item %s, source %s, appearance %s, category %s.",
     ["STATUS.CHAT_DIAG_STATE"] = "In index %s, state before %s, after %s; owned now %s, after 2 s %s; listed in sources %s.",

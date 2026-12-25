@@ -287,20 +287,14 @@ local function WatchItem(button, bags)
 end
 
 local dynamicControls = setmetatable({}, { __mode = "k" })
-local QueueDynamic
 local function Visit(frame, bags, dynamic)
     if Secret(frame) or not frame or Read(frame.IsForbidden, frame) or not Read(frame.IsVisible, frame) then return end
     if external[frame] then return end
     if dynamic and not dynamicControls[frame] then
         dynamicControls[frame] = true
-        local refresh = dynamic == config.dynamicRoot and QueueDynamic or QueueIcons
+        local refresh = QueueIcons
         if Read(frame.IsObjectType, frame, "Button") then HookScript(frame, "OnClick", refresh) end
         HookScript(frame, "OnShow", refresh)
-        if dynamic == config.dynamicRoot and frame.GetScrollChild then
-            HookScript(frame, "OnScrollRangeChanged", refresh)
-            local child = Read(frame.GetScrollChild, frame)
-            if child then HookScript(child, "OnSizeChanged", refresh) end
-        end
         if type(frame.icon) == "table" and type(frame.icon.SetTexture) == "function" and hooksecurefunc then
             pcall(hooksecurefunc, frame.icon, "SetTexture", refresh)
         end
@@ -332,24 +326,30 @@ local function Visit(frame, bags, dynamic)
     end
 end
 
--- Rows can be created in batches after a tab opens. Coalesce notifications
--- and revisit only this window, never all bags or a permanent OnUpdate.
-local pendingPass = {}
-QueueDynamic = function()
-    local name = config.dynamicRoot
-    local root = name and _G[name]
-    if not root or not Addon.initialized then return end
-    for _, delay in ipairs({ 0.05, 0.35, 1.2 }) do
-        if not pendingPass[delay] then
-            pendingPass[delay] = true
-            Addon.Collection:After(delay, function()
-                pendingPass[delay] = nil
-                if _G[name] == root and Read(root.IsVisible, root) and Addon.Hints:IsActive("merchantBadge") then
-                    Visit(root, false, name)
-                end
-            end)
-        end
+-- A pooled loot row can change without a size, show or texture event.
+-- Check bindings only while the book is visible. Retry unresolved rows
+-- at a lower rate while item data loads.
+local bindings = setmetatable({}, { __mode = "k" })
+local function UpdateRow(row, id, retry)
+    if not id then
+        if bindings[row] or tracked[row] then Paint(row, nil); bindings[row] = nil end
+    elseif bindings[row] ~= id or not tracked[row] or (retry and not (Hooks.badges[row] and Hooks.badges[row]:IsShown())) then
+        bindings[row] = id
+        Paint(row, config.rowItem(row))
     end
+end
+
+local function WatchBook(root)
+    local elapsed, pass = 0, 0
+    return HookScript(root, "OnUpdate", function(frame, dt)
+        elapsed = elapsed + dt
+        if elapsed < 0.25 then return end
+        elapsed = 0
+        if not Addon.initialized or not Addon.Hints:IsActive("merchantBadge") then return end
+        pass = (pass + 1) % 4
+        Hooks.bookPasses = (Hooks.bookPasses or 0) + 1
+        config.visitRows(frame, UpdateRow, pass == 0)
+    end)
 end
 
 local bagRoots = { "ContainerFrameCombinedBags", "BankFrame", "ReagentBankFrame",
@@ -447,7 +447,9 @@ function Hooks:RefreshIcons()
         if _G[name] then Visit(_G[name], true) end
     end
     for _, name in ipairs(itemRoots) do
-        if _G[name] then Visit(_G[name], false, name == config.dynamicRoot and name or name == "MailFrame") end
+        if name == config.dynamicRoot and _G[name] then
+            config.visitRows(_G[name], UpdateRow, true)
+        elseif _G[name] then Visit(_G[name], false, name == "MailFrame") end
     end
     RefreshSlots()
     RefreshActions()
@@ -484,8 +486,10 @@ function Hooks:InstallIcons()
     for _, list in ipairs({ bagRoots, itemRoots }) do
         for _, name in ipairs(list) do
             local root = _G[name]
-            if root and not roots[root] then
-                local refresh = name == config.dynamicRoot and QueueDynamic or QueueIcons
+            if root and not roots[root] and name == config.dynamicRoot then
+                roots[root] = WatchBook(root)
+            elseif root and not roots[root] then
+                local refresh = QueueIcons
                 roots[root] = HookScript(root, "OnShow", refresh)
                 if Read(root.IsVisible, root) then refresh() end
                 HookScript(root, "OnMouseWheel", refresh)

@@ -5,6 +5,24 @@ local _, Addon = ...
 -- Shared code reads this table only; it never checks product IDs itself.
 -- Values: true = present, false = absent, "unverified" = not yet confirmed
 -- (treated as absent until a probe confirms it).
+-- DungeonsForever 2.2.80 binds both cards and list buttons under a
+-- ScrollFrame. Follow its content explicitly, including anonymous rows.
+local function VisitLoot(frame, update, retry)
+    if (frame.IsForbidden and frame:IsForbidden()) or not frame:IsVisible() then return end
+    if frame.icon and (frame.__it or frame.GetObjectType and frame:GetObjectType() == "Button") then
+        local id = type(frame.__it) == "table" and tonumber(frame.__it[1]) or nil
+        update(frame, id, retry)
+        if id then return end
+    end
+    local content = frame.GetScrollChild and frame:GetScrollChild()
+    if content then VisitLoot(content, update, retry) end
+    if frame.GetChildren and (not frame.GetNumChildren or frame:GetNumChildren() > 0) then
+        for _, child in ipairs({ frame:GetChildren() }) do
+            if child ~= content then VisitLoot(child, update, retry) end
+        end
+    end
+end
+
 local Target = {
     id = "Forever",
     wrongClientText = "BOOT.WRONG_CLIENT",
@@ -21,6 +39,7 @@ local Target = {
         iconEvents = { "AUCTION_ITEM_LIST_UPDATE", "EJ_LOOT_DATA_RECIEVED" },
         iconRoots = { "AuctionFrame", "TradeSkillFrame", "DungeonsForever_MainFrame" },
         dynamicRoot = "DungeonsForever_MainFrame",
+        visitRows = VisitLoot,
         rowItem = function(row)
             if not row.icon or type(row.__it) ~= "table" then return end
             local id = tonumber(row.__it[1])

@@ -117,6 +117,7 @@ Core.Locale:Register("YiboTransmog", "zh", {
     ["STATUS.JOURNAL"] = "入藏记录 %d 条；今日新增外观 %d，本周 %d。",
     ["STATUS.JOURNAL_PATHS"] = "本次会话收到 SOURCE_ADDED %d 次、UPDATED %d 次；记录来源：事件 %d，快照对比 %d，登录时发现 %d。",
     ["STATUS.JOURNAL_REJECT"] = "最近一次未写入记录的原因：%s",
+    ["STATUS.BOOK"] = "无限副本手册 扫描 %d 次，物品 %d，角标 %d，首件 ID %s",
     ["STATUS.CHAT_PATH"] = "本次会话收到外观收藏聊天提示 %d 次；由聊天提示记录 %d 条。",
     ["STATUS.CHAT_DIAG"] = "最近一次收藏提示 %s（%s）：物品 %s，来源 %s，外观 %s，分类 %s。",
     ["STATUS.CHAT_DIAG_STATE"] = "索引中 %s，之前状态 %s，之后 %s；当时已拥有 %s，2 秒后 %s；来源列表包含 %s。",

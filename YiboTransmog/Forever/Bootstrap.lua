@@ -621,6 +621,18 @@ function Addon:StatusLines()
     local lines = {}
     local status = self.Index:GetStatus()
     lines[#lines + 1] = self:T("STATUS.HEADER", self.VERSION, self.Core and self.Core.API_VERSION or "?")
+    local config = self.Target.itemHooks
+    local book = _G[config.dynamicRoot]
+    if book and book:IsVisible() then
+        local rows, shown, first = 0, 0, nil
+        config.visitRows(book, function(row, id)
+            if not id then return end
+            rows, first = rows + 1, first or id
+            local mark = self.ItemHooks.badges[row]
+            if mark and mark:IsShown() then shown = shown + 1 end
+        end)
+        lines[#lines + 1] = self:T("STATUS.BOOK", self.ItemHooks.bookPasses or 0, rows, shown, first or "-")
+    end
     if status.state == "ready" then
         local totals = self.Stats:GetTotals()
         lines[#lines + 1] = self:T("STATUS.INDEX_READY", status.appearances or 0,
