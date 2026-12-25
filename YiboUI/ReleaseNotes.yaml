@@ -2,6 +2,27 @@ format: 1
 addon: YiboUI
 
 releases:
+  - date: 2026-12-26
+    versions:
+      Forever: 0.1.2
+    added:
+      - zh: EllesmereUI 的团队与小队框架也换上 Yibo 条材质。
+        en: EllesmereUI raid and party frames now use the Yibo bar texture too.
+      - zh: EllesmereUI 头像、施法条、团队框和姓名板改为小圆角。
+        en: EllesmereUI unit frames, cast bars, raid frames and nameplates get small rounded corners.
+      - zh: EllesmereUI 动作条、冷却和光环图标改为圆角，选中队友以强调色高亮。
+        en: EllesmereUI action, cooldown and aura icons are rounded; your target in group frames is accent-lit.
+      - zh: EllesmereUI 聊天框底色跟随「底板」选择。
+        en: "The EllesmereUI chat background now follows the \"Background\" choice."
+    improved:
+      - zh: 更新后，已套用的插件会自动按新版外观重新套用一次。
+        en: After an update, addons you already styled pick up the new look automatically.
+    fixed:
+      - zh: 修复 Details 窗口切换「浅透」「无底」后看不出变化的问题。
+        en: "Fixed Details windows not changing after switching to \"Light\" or \"None\"."
+      - zh: 修复 Details 深度皮肤套用时报错的问题。
+        en: Fixed an error when applying the Details deep skin.
+
   - date: 2026-12-25
     versions:
       Forever: 0.1.1
