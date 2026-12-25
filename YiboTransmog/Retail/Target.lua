@@ -2,7 +2,7 @@ local _, Addon = ...
 
 local Target = {
     id = "Retail",
-    interfaces = { 120107, 120200 },
+    interfaces = { 120107 },
     savedVariable = "YiboTransmogRetailDB",
     -- Retail tooltips are data driven: one Item post-call covers every frame.
     itemHooks = { dataProcessor = true,

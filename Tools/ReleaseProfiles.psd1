@@ -487,11 +487,11 @@
                     VersionFile = 'Retail/Bootstrap.lua'
                     SourceToc = 'YiboTransmog_Mainline.toc'
                     LoadToc = 'YiboTransmog.toc'
-                    Interfaces = @(120107, 120200)
+                    Interfaces = @(120107)
                     CurseForgeFlavor = 'retail'
-                    CurseForgeVersionNames = @('12.1.7', '12.2.0')
+                    CurseForgeVersionNames = @('12.1.7')
                     LuaVersion = '5.1'
-                    ValidationState = 'retail-0.2.1-scope-tested-20261226'
+                    ValidationState = 'retail-0.2.2-declared-12.1.7-20261226'
                 }
                 Mists = @{
                     VersionFile = 'Mists/Bootstrap.lua'
