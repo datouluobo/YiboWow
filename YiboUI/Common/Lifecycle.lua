@@ -120,6 +120,12 @@ function Lifecycle:OnLogin()
         if Addon.Registry:Detect(adapter) == "ok" then available = available + 1 end
     end
     Addon.Registry:Reattach()
+    local upgraded = Addon.Registry:UpgradeApplied()
+    for _, outcome in ipairs(upgraded) do
+        local adapter = Addon.Registry:Get(outcome.id)
+        if outcome[1] then Addon:Print(Addon:T("RESULT.UPGRADED", Addon:T(adapter.nameKey)))
+        else Addon:Print(Addon:T("RESULT.FAILED", Addon:T(adapter.nameKey), tostring(outcome[2]))) end
+    end
     if not Addon.db.notified and available > 0 then
         Addon.db.notified = true
         Addon:Print(Addon:T("HINT.FIRST", available))

@@ -611,6 +611,27 @@ do -- EllesmereUI: accent + textures, profile-pinned revert
     check(EllesmereUIDB.profiles.Other.euiAccent == nil, "other profile untouched")
 end
 
+do -- adapter applied by an older revision is re-applied once at login with the new key set
+    local data, calls
+    local old = { schema = 1, target = "forever", applied = {}, backup = {}, written = {} }
+    local addon = Boot({ db = old, loaded = { EllesmereUI = true, EllesmereUIUnitFrames = true, EllesmereUIRaidFrames = true },
+        setup = function() data, calls = EllesmereStub() end })
+    -- simulate a 0.1.1 apply that did not know raid frames: apply, then drop the RF keys and the revision
+    addon.Registry:Run("ellesmere", "apply")
+    local rf = data.addons.EllesmereUIRaidFrames
+    rf.healthBarTexture, rf.party_healthBarTexture = "atrocity", "plating"
+    local keys = YiboUIForeverDB.backup.ellesmere.keys
+    for i = #keys, 1, -1 do if keys[i].path[2] == "EllesmereUIRaidFrames" then table.remove(keys, i); table.remove(YiboUIForeverDB.written.ellesmere.keys, i) end end
+    YiboUIForeverDB.revision = nil
+    addon.Lifecycle.loggedIn = nil
+    Login(); addon.Lifecycle:OnLogin()
+    check(rf.healthBarTexture == "sm:Yibo 光面" and rf.party_healthBarTexture == "sm:Yibo 光面", "upgrade re-applies with raid frames")
+    check(YiboUIForeverDB.revision.ellesmere == 2 and ChatContains("已按新版本重新套用"), "revision recorded and reported")
+    addon.Registry:Request("ellesmere", "revert")
+    check(rf.healthBarTexture == "atrocity" and rf.party_healthBarTexture == "plating", "revert after upgrade restores raid frames")
+    check(data.addons.EllesmereUIUnitFrames.healthBarTexture == "none", "revert after upgrade restores unit frames")
+end
+
 do -- EllesmereUI without published refresh hook -> needs reload
     local addon = Boot({ loaded = { EllesmereUI = true, EllesmereUIUnitFrames = true },
         setup = function() EllesmereStub(); _EUF_ReloadFrames = nil end })

@@ -73,6 +73,7 @@ if Addon.Target:MatchesClient() and type(Core) == "table" and type(Core.Locale) 
     ["PANEL.solid"] = "深色",
     ["PANEL.light"] = "浅透",
     ["PANEL.clear"] = "无底",
+    ["RESULT.UPGRADED"] = "已按新版本重新套用：%s。",
     ["RESULT.PANEL"] = "底板已切换为：%s。",
     ["RESULT.PANEL_COMBAT"] = "战斗中不能切换底板，已记下，脱战后再点一次。",
     ["DB.WRONG_STORE"] = "Yibo UI 存档来自其它客户端或更新的版本，已停止，未改动存档。",

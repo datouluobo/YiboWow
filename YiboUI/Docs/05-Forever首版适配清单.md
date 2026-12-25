@@ -167,3 +167,9 @@ DBM、AllTheThings、Auctionator、HandyNotes、WaypointUI 等暂不适配。M2 
 - Details、Questie（含两项深度皮肤）看起来正常；Details 深度皮肤遮罩报错已消失。
 - 浅透/无底只在 Questie 上明显，Details 窗口看不出变化。存档显示 Yibo 窗口 bg_alpha 已是 0.4，说明值写进去了，但画面没刷新或被别的底层盖住，根因未实机确认。处理：套用和切换底板后，再对 Yibo 皮肤窗口直接调用 Details 自己的 SetBackgroundColor / SetBackgroundAlpha / InstanceColor（class_instance.lua:2661,2677；window_main.lua:4730）。待复测；若仍无变化，需要看 Details 窗口里是哪一层在画深色底。
 - EllesmereUI 效果仍不明显，队伍框架没变化：原适配器只改了单位框和资源条。已加团队与小队框架的生命条材质（EllesmereUIRaidFrames `healthBarTexture`，小队已单独存值时连同 `party_healthBarTexture`，刷新用 `ns.ReloadFrames`）。EllesmereUI 整体“更明显”的问题属于 C 方向，单独评估。
+
+## 实机反馈（2026-12-26 01:13）
+
+- Details 三档底板已生效。
+- 小队框架套用后无变化。查存档：EllesmereUI 早在 0.1.1 就已套用，那次还没有团队/小队框架这一项；新代码只在“未套用 → 套用”时生效，已套用的不会重写，所以 `EllesmereUIRaidFrames.party_healthBarTexture` 仍是 `atrocity`（玩家的小队框架单独存了材质，读的就是这个键）。
+- 修：适配器加 `revision`（EllesmereUI = 2）。登录时若已套用的版本低于当前版本，先还原再按新键集重新套用一次，并在聊天框提示“已按新版本重新套用”。以后适配器新增覆盖项都走这个机制。

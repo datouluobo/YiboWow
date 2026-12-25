@@ -32,7 +32,9 @@
 local Addon = _G.YiboUI
 local Registry = Addon.Registry
 
-local Adapter = { id = "ellesmere", addon = "EllesmereUI", nameKey = "ADAPTER.ELLESMERE", method = "config", verified = "10.2.3" }
+-- revision: bump when the written key set changes; an applied older revision
+-- is re-applied once at login (Registry:UpgradeApplied). 2 = raid/party frames.
+local Adapter = { id = "ellesmere", addon = "EllesmereUI", nameKey = "ADAPTER.ELLESMERE", method = "config", verified = "10.2.3", revision = 2 }
 
 local UF, RB, RF = "EllesmereUIUnitFrames", "EllesmereUIResourceBars", "EllesmereUIRaidFrames"
 local UF_MAIN = { "player", "target", "focus" }

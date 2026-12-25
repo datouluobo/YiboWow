@@ -116,16 +116,36 @@ function Registry:Run(id, op)
             return nil, tostring(result)
         end
         if result == "reload" then self.reload[id] = true end
+        db.revision = db.revision or {}
+        db.revision[id] = adapter.revision or 1
         return result or "done"
     elseif op == "revert" then
         if not db.applied[id] then return "skipped" end
         local ok, result, kept = pcall(adapter.Revert, adapter, db.backup[id] or {}, db.written[id] or {})
         if not ok then return nil, tostring(result) end
         db.backup[id], db.written[id], db.applied[id] = nil, nil, nil
+        if db.revision then db.revision[id] = nil end
         self.reload[id] = result == "reload" or nil
         return result or "done", kept
     end
     return nil, "unknown operation"
+end
+
+-- An adapter applied by an older YiboUI that writes fewer keys than the
+-- current one (lower revision) is re-applied once, so new targets take effect
+-- without the player reverting by hand. Skipped in combat (next login).
+function Registry:UpgradeApplied()
+    if InCombat() then return {} end
+    local db, outcomes = Addon.db, {}
+    db.revision = db.revision or {}
+    for _, adapter in ipairs(self.order) do
+        local id = adapter.id
+        if db.applied[id] and (db.revision[id] or 1) < (adapter.revision or 1) and self:Detect(adapter) == "ok" then
+            self:Run(id, "revert")
+            outcomes[#outcomes + 1] = { id = id, op = "apply", self:Run(id, "apply") }
+        end
+    end
+    return outcomes
 end
 
 -- Re-applies every applied adapter after a style change (revert, then apply

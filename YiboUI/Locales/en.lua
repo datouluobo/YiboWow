@@ -73,6 +73,7 @@ if Addon.Target:MatchesClient() and type(Core) == "table" and type(Core.Locale) 
     ["PANEL.solid"] = "Dark",
     ["PANEL.light"] = "Light",
     ["PANEL.clear"] = "None",
+    ["RESULT.UPGRADED"] = "Re-applied with the new version: %s.",
     ["RESULT.PANEL"] = "Background switched to %s.",
     ["RESULT.PANEL_COMBAT"] = "Cannot switch the background in combat. Click again after combat.",
     ["DB.WRONG_STORE"] = "Yibo UI saved data belongs to another client or a newer version. Yibo UI stopped without changing it.",
