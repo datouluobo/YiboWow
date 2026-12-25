@@ -234,26 +234,11 @@ for _, target in ipairs({ "Retail", "Mists" }) do
         callback(env.GameTooltip, { guid = state.guid })
         env.GameTooltip.AddLine = function() error("duplicate") end
         pending()
-        local timers, report = {}, {}
-        env.C_Timer.After = function(_, fn) timers[#timers + 1] = fn end
-        env.print = function(msg) report[#report + 1] = msg end
-        env.strtrim, env.SlashCmdList = function(value) return value end, {}
-        load("Paths/Commands.lua")
-        env.GameTooltip.AddLine = function(_, value) delayed = value end
         state.guid = "Vehicle-0-1-2-3-56524-ABCD"
         check(Tooltip.LineForUnit(tipEnv, "target") == text("TOOLTIP_OWNED_SPECIES", text("TOOLTIP_ACTIVE")), "vehicle beast exact")
         local rejected, reason, kind = ns.ReadTooltipTargetEvidence(nil, { guid = "GameObject-0-1-2-3-56524-ABCD" })
         check(not rejected and reason == "not-beast-unit" and kind == "GameObject", "object with same numeric ID rejected")
         check(Tooltip.LineForUnit(tipEnv, "target", { guid = "Vehicle-0-1-2-3-99999-ABC" }) == nil, "unrelated vehicle")
-        env.SlashCmdList.YIBOHUNTERPETS("tipdebug")
-        callback(env.GameTooltip, { guid = state.guid })
-        while #timers > 0 do table.remove(timers, 1)() end
-        check(not Tooltip.debugRun and #report == 5, "debug auto stop")
-        check(report[1]:find("Vehicle") and report[4]:find("Vehicle") and report[1]:find("56524") and report[3]:find("1/1") and report[5]:find("30/0/0"), "debug records display")
-        env.SlashCmdList.YIBOHUNTERPETS("tipdebug")
-        delayed = nil
-        while #timers > 0 do table.remove(timers, 1)() end
-        check(report[10]:find("0/30/0"), "missing callbacks still report")
         env.TooltipUtil = nil
         wolf.creatureID = 7001
         env.C_Timer = nil

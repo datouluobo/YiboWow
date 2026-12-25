@@ -65,28 +65,16 @@ end
 -- Whole decision for one hovered unit. `env` supplies the session facts so
 -- tests can drive every branch: core, root, target, text, isHunter, unit
 -- reading helpers. Returns the line or nil.
-function Tooltip.LineForUnit(env, unit, data, trace)
-    if trace then trace.stage = "Core" end
+function Tooltip.LineForUnit(env, unit, data)
     if not Tooltip.Supported() or not env.ready() then return nil end
-    if trace then trace.stage = "setting" end
     if not Tooltip.IsEnabled(env.root) then return nil end
-    if trace then trace.stage = "hunter" end
     if not env.isHunter() then return nil end
     if not data and not env.isTameableTarget(unit) then return nil end
-    if trace then trace.stage = "identity" end
-    local ok, evidence, reason, kind = pcall(ns.ReadTooltipTargetEvidence, unit, data)
-    if trace then
-        trace.stage = not ok and "identity-error" or reason or "snapshot"
-        trace.kind = ok and (evidence and evidence.kind or kind) or nil
-        trace.npc = ok and evidence and evidence.npcID or nil
-        trace.family = ok and evidence and evidence.family or nil
-    end
+    local ok, evidence = pcall(ns.ReadTooltipTargetEvidence, unit, data)
     if not ok or type(evidence) ~= "table" then return nil end
     local rows = ns.OfflinePetPage.Project(env.root, env.target, env.characters(), env.formatName)
     local entries = Account.Build(rows)
-    if trace then trace.rows, trace.pets, trace.stage = #rows, #entries, "match" end
     local match = Tooltip.Match(entries, evidence)
-    if trace then trace.stage = match and "exact" or (evidence.family and "family" or "no-match") end
     if match then return Tooltip.FormatLine(match, env.text) end
     if not evidence.family then return nil end
     local hits = {}
@@ -143,7 +131,6 @@ function Tooltip.Install(core, root, target, text)
     if not (processor and type(processor.AddTooltipPostCall) == "function" and unitType) then return false end
     local env = Tooltip.LiveEnv(core, root, target, text)
     Tooltip.installed = true
-    Tooltip.live = env
     local rendered, revision, pending = nil, 0, nil
     local function reset() rendered, revision = nil, revision + 1 end
     local function append(tooltip, data, token)
@@ -151,24 +138,13 @@ function Tooltip.Install(core, root, target, text)
         local unit = token or ns.DisplayedPetUnit(tooltip)
         -- The Unit post-call can precede GetUnit(). A Creature GUID matching
         -- a recorded hunter pet is sufficient even when family is unavailable.
-        local debugRun = Tooltip.debugRun
-        local trace = debugRun and {} or nil
-        local fine, line = pcall(Tooltip.LineForUnit, env, unit, data or {}, trace)
-        if trace then
-            trace.unit = unit
-            if not fine then trace.stage = (trace.stage or "?") .. "-error" end
-            debugRun.last = trace
-            if trace.npc and trace.npc == debugRun.target.npc then debugRun.hit = trace end
-            if fine and line then debugRun.generated = debugRun.generated + 1 end
-        end
+        local fine, line = pcall(Tooltip.LineForUnit, env, unit, data or {})
         if fine and type(line) == "string" and (not token or rendered ~= line) then
             rendered = line
             if token and ns.HasPetTooltipLine(tooltip, line) then return end
             local colors = core.UITheme and core.UITheme.Colors
             local color = colors and colors.accent or { 0.13, 0.88, 0.44 }
-            if trace then debugRun.attempts = debugRun.attempts + 1 end
             tooltip:AddLine(line, color[1], color[2], color[3])
-            if trace then debugRun.writes = debugRun.writes + 1 end
         end
     end
     -- Other tooltip consumers may rebuild the lines after the Unit post-call.
@@ -189,7 +165,6 @@ function Tooltip.Install(core, root, target, text)
     end
     processor.AddTooltipPostCall(unitType, function(tooltip, data)
         if tooltip ~= _G.GameTooltip then return end
-        if Tooltip.debugRun then Tooltip.debugRun.posts = Tooltip.debugRun.posts + 1 end
         reset()
         append(tooltip, data)
         verify(tooltip)
