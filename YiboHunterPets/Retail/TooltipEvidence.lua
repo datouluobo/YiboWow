@@ -10,10 +10,10 @@ if not ns.YBP_TARGET_OK then return end
 -- Secret or missing GUIDs (identity-restricted units) yield no evidence.
 function ns.ReadTooltipTargetEvidence(unit, data)
     local guid = data and data.guid
-    if type(_G.issecretvalue) == "function" and _G.issecretvalue(guid) then return nil end
+    if type(_G.issecretvalue) == "function" and _G.issecretvalue(guid) then return nil, "restricted-data" end
     if guid == nil and unit and type(_G.UnitGUID) == "function" then
         guid = UnitGUID(unit)
-        if _G.issecretvalue and issecretvalue(guid) then return nil end
+        if _G.issecretvalue and issecretvalue(guid) then return nil, "restricted-unit" end
         if not guid then unit = nil end
     end
     if not unit and data and type(_G.UnitGUID) == "function" then
@@ -22,13 +22,13 @@ function ns.ReadTooltipTargetEvidence(unit, data)
             and (not guid or mouseGUID == guid) then unit = "mouseover" end
     end
     if guid == nil then
-        if not unit or type(_G.UnitGUID) ~= "function" then return nil end
+        if not unit or type(_G.UnitGUID) ~= "function" then return nil, "no-unit" end
         guid = _G.UnitGUID(unit)
     end
     if type(guid) ~= "string"
-        or (type(_G.issecretvalue) == "function" and _G.issecretvalue(guid)) then return nil end
+        or (type(_G.issecretvalue) == "function" and _G.issecretvalue(guid)) then return nil, "unreadable" end
     local kind, npcID = guid:match("^(%a+)%-%d+%-%d+%-%d+%-%d+%-(%d+)%-")
-    if kind ~= "Creature" and kind ~= "Pet" then return nil end
+    if kind ~= "Creature" and kind ~= "Pet" then return nil, kind and "not-beast-unit" or "guid-format" end
     npcID = tonumber(npcID)
     if not npcID or npcID <= 0 then return nil end
     local evidence = { npcID = npcID }
@@ -77,4 +77,57 @@ function ns.HasPetTooltipLine(tip, line)
         end
     end
     if inspected then return false end
+end
+
+-- One opt-in window. Keep only scalar observations, never GUIDs or frame data.
+function ns.DebugPetTooltip()
+    local tip, policy = _G.GameTooltip, ns.OfflinePetTooltip
+    local function log(message) print("[YHP] " .. message) end
+    if not policy or not policy.live then log("未安装单位提示钩子，请检查 Core 和猎人页面。"); return end
+    if not (_G.C_Timer and C_Timer.After and tip) then log("提示窗口或计时器不可用。"); return end
+    local function probe(token)
+        local trace = {}
+        local readableID, guid = pcall(_G.UnitGUID, token)
+        if not readableID or not readable(guid) then trace.stage = "restricted-target"; return trace end
+        if not guid then trace.stage = "no-target"; return trace end
+        local ok, line = pcall(policy.LineForUnit, policy.live, token, { guid = guid }, trace)
+        if ok then trace.line = line else trace.stage = (trace.stage or "?") .. "-error" end
+        return trace
+    end
+    local function describe(t)
+        return ("NPC=%s 家族=%s 阶段=%s 角色/宠物=%s/%s"):format(t.npc or "-", t.family or "-",
+            t.stage or "-", t.rows or "-", t.pets or "-")
+    end
+    local target = probe("target")
+    if target.stage == "no-target" then log("请先选中野兽，再输入 /ypt tipdebug。"); return end
+    local run = { target = target, posts = 0, generated = 0, attempts = 0, writes = 0 }
+    policy.debugRun = run
+    log("目标 " .. describe(target) .. " 预期=" .. (target.line or "-"))
+    log("请移开鼠标后重新指向目标，保持悬停 6 秒。")
+    local ticks, seen, missing, unknown, shown = 0, 0, 0, 0, 0
+    local function sample()
+        if policy.debugRun ~= run then return end
+        ticks = ticks + 1
+        local ok, mouse = pcall(ns.ReadTooltipTargetEvidence, "mouseover")
+        if ok and mouse and (not target.npc or mouse.npcID == target.npc) then
+            run.mouse = mouse.npcID
+            if tip:IsShown() then
+                shown = shown + 1
+                local expected = target.line
+                if expected then
+                    local found = ns.HasPetTooltipLine(tip, expected)
+                    if found then seen = seen + 1 elseif found == false then missing = missing + 1
+                    else unknown = unknown + 1 end
+                end
+            end
+        end
+        if ticks < 30 then C_Timer.After(0.2, sample); return end
+        policy.debugRun = nil
+        local last = run.hit or run.last
+        log("指向=" .. (run.mouse or "-") .. " 单位回调=" .. run.posts .. " 生成=" .. run.generated
+            .. " 写入成功/尝试=" .. run.writes .. "/" .. run.attempts)
+        log("实际 " .. (last and (describe(last) .. " 单位=" .. (last.unit or "-")) or "未进入提示处理"))
+        log(("窗口显示=%d 预期行可见/缺失/不可读=%d/%d/%d，诊断结束"):format(shown, seen, missing, unknown))
+    end
+    C_Timer.After(0.2, sample)
 end
