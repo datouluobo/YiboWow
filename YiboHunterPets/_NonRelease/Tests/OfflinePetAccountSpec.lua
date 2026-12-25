@@ -194,6 +194,13 @@ for _, target in ipairs({ "Retail", "Mists" }) do
         env.GameTooltip = { AddLine = function(_, value) line = value end }
         callback(env.GameTooltip, { guid = "Creature-0-1-2-3-7002-ABC" })
         check(line and line:find("TOOLTIP_OWNED_SPECIES"), "post-call before GetUnit is available")
+        line = nil
+        state.guid = "Creature-0-1-2-3-7002-ABC"
+        callback(env.GameTooltip, {})
+        check(line and line:find("TOOLTIP_OWNED_SPECIES"), "mouseover fallback")
+        state.guid = "Creature-0-1-2-3-90000-ABC"
+        callback(env.GameTooltip, {})
+        check(line and (line:find("TOOLTIP_FAMILY") or line:find("TOOLTIP_BEAST")), "family only")
         core.AccountView.GetVisibleCharacters = original
     end
     ns.CreateMaintenanceSettingsPanel = function() return 5 end
@@ -209,7 +216,7 @@ for _, target in ipairs({ "Retail", "Mists" }) do
     check(main.characterSelect.options[1].value == renderer.ALL, "All hunters option first")
     check(main.characterSelect.options[2].label == "short:Alpha")
     check(not main.accountMode)
-    main.accountButton.scripts.OnClick(main.accountButton)
+    main.characterSelect.onValueChanged(renderer.ALL)
     definition.Refresh(container, ctx)
     check(main.accountMode and #main.accountEntries == 5, "account table shows every pet")
     local shown = 0

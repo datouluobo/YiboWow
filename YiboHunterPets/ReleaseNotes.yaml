@@ -11,13 +11,16 @@ releases:
       - zh: 新增「按区域」页签，按区域列出还没学的野外技能，追踪项在前。
         en: New "By zone" tab lists unlearned wild skills by zone, tracked ones first.
         targets: [Forever]
-      - zh: 离线兽栏新增「宠物总表」，所有猎人的宠物合成一张表，标出同外观重复。
-        en: 'Offline stable adds "All pets": every hunter''s pets in one table, same-look duplicates marked.'
+      - zh: 离线兽栏选择「全部猎人」，所有猎人的宠物合成一张表，标出同外观重复。
+        en: 'Choose "All hunters": every hunter''s pets in one table, same-look duplicates marked.'
         targets: [Mists, Retail]
-      - zh: 指向可驯服野兽时，提示中显示已拥有的同种宠物及位置，可关闭。
-        en: Tameable beast tooltips show same-species pets you own and where; can be turned off.
+      - zh: 指向野兽时显示已养同种宠物及位置，未匹配时提示家族，可关闭。
+        en: Beast tooltips show owned matches and locations or family info. Can be disabled.
         targets: [Retail]
     improved:
+      - zh: 兽栏标明锁定槽位和原生列表中的同编号重复行。
+        en: Stable cards mark locked slots and repeated entries with the same pet number.
+        targets: [Retail]
       - zh: 离开兽栏后换宠也会刷新随身宠物列表。
         en: Your active pet list also refreshes when you switch pets away from the stable.
         targets: [Mists, Retail]

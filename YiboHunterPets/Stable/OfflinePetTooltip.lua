@@ -6,7 +6,7 @@ if not ns.YBP_TARGET_OK then return end
 -- ns.ReadTooltipTargetEvidence(unit) and this module never calls client APIs
 -- for identity itself. Evidence strength decides the wording:
 --   displayID -> "same appearance owned", npcID -> "same species owned".
--- No evidence, no snapshot or no hit -> no line. "Not owned" is never shown.
+-- A family match is labelled separately. Never infer non-ownership.
 local Tooltip = { installed = false, MAX_NAMES = 3 }
 ns.OfflinePetTooltip = Tooltip
 
@@ -57,6 +57,7 @@ function Tooltip.FormatLine(match, text)
     end
     local list = table.concat(parts, text("TOOLTIP_OWNED_SEPARATOR"))
     if #match.hits > limit then list = text("TOOLTIP_OWNED_MORE", list, tostring(#match.hits)) end
+    if match.kind == "family" then return text("TOOLTIP_FAMILY", match.family, list) end
     return text(match.kind == "appearance" and "TOOLTIP_OWNED_APPEARANCE" or "TOOLTIP_OWNED_SPECIES", list)
 end
 
@@ -71,7 +72,16 @@ function Tooltip.LineForUnit(env, unit, data)
     local ok, evidence = pcall(ns.ReadTooltipTargetEvidence, unit, data)
     if not ok or type(evidence) ~= "table" then return nil end
     local rows = ns.OfflinePetPage.Project(env.root, env.target, env.characters(), env.formatName)
-    return Tooltip.FormatLine(Tooltip.Match(Account.Build(rows), evidence), env.text)
+    local entries = Account.Build(rows)
+    local match = Tooltip.Match(entries, evidence)
+    if match then return Tooltip.FormatLine(match, env.text) end
+    if not evidence.family then return nil end
+    local hits = {}
+    for _, entry in ipairs(entries) do
+        if entry.pet.family == evidence.family then hits[#hits + 1] = entry end
+    end
+    if #hits == 0 then return env.text("TOOLTIP_BEAST", evidence.family) end
+    return Tooltip.FormatLine({ kind = "family", family = evidence.family, hits = hits }, env.text)
 end
 
 local function Plain(value)
@@ -120,18 +130,33 @@ function Tooltip.Install(core, root, target, text)
     if not (processor and type(processor.AddTooltipPostCall) == "function" and unitType) then return false end
     local env = Tooltip.LiveEnv(core, root, target, text)
     Tooltip.installed = true
-    processor.AddTooltipPostCall(unitType, function(tooltip, data)
+    local rendered
+    local function append(tooltip, data, token)
         if tooltip ~= _G.GameTooltip then return end
         local ok, _, unit = pcall(tooltip.GetUnit, tooltip)
-        if not ok or not Plain(unit) then unit = nil end
+        if not ok or not Plain(unit) or not unit then unit = token end
         -- The Unit post-call can precede GetUnit(). A Creature GUID matching
         -- a recorded hunter pet is sufficient even when family is unavailable.
         local fine, line = pcall(Tooltip.LineForUnit, env, unit, data or {})
-        if fine and type(line) == "string" then
+        if fine and type(line) == "string" and (not token or rendered ~= line) then
+            rendered = line
             local colors = core.UITheme and core.UITheme.Colors
             local color = colors and colors.accent or { 0.13, 0.88, 0.44 }
             tooltip:AddLine(line, color[1], color[2], color[3])
         end
+    end
+    processor.AddTooltipPostCall(unitType, function(tooltip, data)
+        if tooltip == _G.GameTooltip then rendered = nil; append(tooltip, data) end
     end)
+    local tip = _G.GameTooltip
+    if tip and tip.HookScript and tip.SetUnit and type(_G.hooksecurefunc) == "function" then
+        tip:HookScript("OnTooltipCleared", function() rendered = nil end)
+        hooksecurefunc(tip, "SetUnit", function(owner, token)
+            if Plain(token) and type(token) == "string" and not rendered then
+                append(owner, nil, token)
+                if rendered and owner:IsShown() then owner:Show() end
+            end
+        end)
+    end
     return true
 end

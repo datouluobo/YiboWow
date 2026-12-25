@@ -120,6 +120,7 @@ end
 
 Hooks.badges = setmetatable({}, { __mode = "k" })
 
+local external = setmetatable({}, { __mode = "k" })
 local function Badge(button, shown)
     local badge = Hooks.badges[button]
     if not shown then
@@ -127,11 +128,16 @@ local function Badge(button, shown)
         return
     end
     if not badge then
-        badge = button:CreateTexture(nil, "OVERLAY")
+        local host = external[button] or button
+        badge = host:CreateTexture(nil, "OVERLAY", nil, 7)
         badge:SetSize(16, 16)
-        local icon = button.Icon or button.icon or button.IconTexture or button.iconTexture
+        local icon = external[button] or button.Icon or button.icon or button.IconTexture or button.iconTexture
         if type(icon) ~= "table" or not icon.GetPoint then icon = button end
-        badge:SetPoint("TOPLEFT", icon, "TOPLEFT", -2, 2)
+        if button.boss or external[button] or button.GetBagID then
+            badge:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 0, 0)
+        else
+            badge:SetPoint("TOPLEFT", icon, "TOPLEFT", 0, 0)
+        end
         badge:SetTexture(Hooks.BADGE_ICON)
         Hooks.badges[button] = badge
     end
@@ -196,7 +202,7 @@ local function ButtonItem(button)
 end
 
 local function IsItemButton(button)
-    return Read(button.IsObjectType, button, "ItemButton") or button.GetItemID
+    return button.itemID or button.itemLink or button.link or Read(button.IsObjectType, button, "ItemButton") or button.GetItemID
         or button.SetItemButtonTexture or button.Icon or button.icon or button.IconTexture
 end
 
@@ -213,7 +219,7 @@ end
 
 local QueueIcons
 local function WatchItem(button, bags)
-    if watched[button] then return end
+    if watched[button] or external[button] then return end
     watched[button] = true
     HookScript(button, "OnHide", function(owner) Paint(owner, nil) end)
     HookScript(button, "OnShow", QueueIcons)
@@ -233,6 +239,7 @@ end
 
 local function Visit(frame, bags)
     if Secret(frame) or not frame or Read(frame.IsForbidden, frame) or not Read(frame.IsVisible, frame) then return end
+    if external[frame] then return end
     if IsItemButton(frame) then
         WatchItem(frame, bags)
         local item
@@ -362,7 +369,24 @@ QueueIcons = function()
 end
 
 local roots = setmetatable({}, { __mode = "k" })
+-- EllesmereUI owns the slot mapping and reuses its data table. Keep only the item reference.
+local function Overlay(button, data)
+    if not button or not button.CreateTexture then return end
+    local host = button._textOverlay or button
+    if external[button] ~= host then
+        local old = Hooks.badges[button]
+        if old then old:Hide(); Hooks.badges[button] = nil end
+        external[button] = host
+    end
+    local info = data and data.info
+    Paint(button, data and Item(data.itemLink) or (info and (Item(info.hyperlink) or Item(info.itemID))))
+end
+
 function Hooks:InstallIcons()
+    local bags = _G.EUI_Bags or _G.EUI_MainBagFrame
+    if bags and bags.RegisterItemOverlayIcon and self.installed.overlay ~= bags then
+        if pcall(bags.RegisterItemOverlayIcon, "YiboTransmog", Overlay) then self.installed.overlay = bags end
+    end
     for _, list in ipairs({ bagRoots, itemRoots }) do
         for _, name in ipairs(list) do
             local root = _G[name]
@@ -374,6 +398,12 @@ function Hooks:InstallIcons()
         end
     end
     if type(hooksecurefunc) ~= "function" then return end
+    local journal = _G.EncounterJournalItemMixin
+    if journal and journal.Init and not self.installed.journal then
+        self.installed.journal = pcall(hooksecurefunc, journal, "Init", function(row)
+            Paint(row, Item(row.link) or Item(row.itemID))
+        end)
+    end
     if not self.installed.texture and type(SetItemButtonTexture) == "function" then
         hooksecurefunc("SetItemButtonTexture", function(button, texture)
             if not button or not tracked[button] then return end
@@ -383,7 +413,7 @@ function Hooks:InstallIcons()
     end
     if not self.installed.quality and type(SetItemButtonQuality) == "function" then
         hooksecurefunc("SetItemButtonQuality", function(button, _, item)
-            if not button then return end
+            if not button or external[button] then return end
             if Secret(item) then Paint(button, nil); return end
             if button.objectType == "item" and button.type then
                 item = QuestItem(button) or (type(item) == "string" and item)

@@ -6,9 +6,18 @@ local function call(fn, ...)
     return pcall(fn, ...)
 end
 
+-- Same unlock test as the native Stable UI. Occupied locked slots still belong to the hunter.
+local callPet = { 883, 83242, 83243, 83244, 83245 }
+local function locked(slot)
+    local bank = _G.Enum and Enum.SpellBookSpellBank
+    if not bank or not callPet[slot] then return end
+    local ok, known = call(_G.C_SpellBook and C_SpellBook.IsSpellInSpellBook, callPet[slot], bank.Player, false)
+    if ok and known == false then return true end
+end
+
 local function normalize(list, extraIndex)
     if type(list) ~= "table" then return nil end
-    local rows, seen = {}, {}
+    local rows, seen, repeats = {}, {}, {}
     for _, pet in pairs(list) do
         if type(pet) ~= "table" or type(pet.slotID) ~= "number" or pet.slotID < 1
             or pet.slotID % 1 ~= 0 or type(pet.name) ~= "string"
@@ -21,6 +30,7 @@ local function normalize(list, extraIndex)
                 or pet.petNumber ~= previous.petNumber or pet.name ~= previous.name or pet.icon ~= previous.icon
                 or pet.level ~= previous.level or pet.familyName ~= previous.familyName
                 or pet.displayID ~= previous.displayID or pet.creatureID ~= previous.creatureID then return nil end
+            repeats[pet.slotID] = (repeats[pet.slotID] or 0) + 1
         else
             seen[pet.slotID] = pet
         end
@@ -33,6 +43,7 @@ local function normalize(list, extraIndex)
         if type(creatureID) ~= "number" or creatureID <= 0 or creatureID >= math.huge
             or creatureID % 1 ~= 0 then creatureID = nil end
         rows[#rows + 1] = { slotID = pet.slotID, name = pet.name, icon = pet.icon,
+            locked = locked(pet.slotID), nativeRepeats = repeats[pet.slotID], petNumber = type(pet.petNumber) == "number" and pet.petNumber or nil,
             level = pet.level, family = pet.familyName, displayID = displayID, creatureID = creatureID }
     end
     table.sort(rows, function(a, b) return a.slotID < b.slotID end)

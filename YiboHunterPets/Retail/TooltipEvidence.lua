@@ -11,6 +11,11 @@ if not ns.YBP_TARGET_OK then return end
 function ns.ReadTooltipTargetEvidence(unit, data)
     local guid = data and data.guid
     if type(_G.issecretvalue) == "function" and _G.issecretvalue(guid) then return nil end
+    if not unit and data and type(_G.UnitGUID) == "function" then
+        local mouseGUID = UnitGUID("mouseover")
+        if not (_G.issecretvalue and issecretvalue(mouseGUID)) and mouseGUID
+            and (not guid or mouseGUID == guid) then unit = "mouseover" end
+    end
     if guid == nil then
         if not unit or type(_G.UnitGUID) ~= "function" then return nil end
         guid = _G.UnitGUID(unit)
@@ -18,8 +23,18 @@ function ns.ReadTooltipTargetEvidence(unit, data)
     if type(guid) ~= "string"
         or (type(_G.issecretvalue) == "function" and _G.issecretvalue(guid)) then return nil end
     local kind, npcID = guid:match("^(%a+)%-%d+%-%d+%-%d+%-%d+%-(%d+)%-")
-    if kind ~= "Creature" then return nil end
+    if kind ~= "Creature" and kind ~= "Pet" then return nil end
     npcID = tonumber(npcID)
     if not npcID or npcID <= 0 then return nil end
-    return { npcID = npcID }
+    local evidence = { npcID = npcID }
+    if unit and type(_G.UnitCreatureFamily) == "function" and type(_G.UnitGUID) == "function" then
+        local id = UnitGUID(unit)
+        if not (_G.issecretvalue and issecretvalue(id)) and id == guid then
+            local family = UnitCreatureFamily(unit)
+            if not (_G.issecretvalue and issecretvalue(family)) and type(family) == "string" and family ~= "" then
+                evidence.family = family
+            end
+        end
+    end
+    return evidence
 end

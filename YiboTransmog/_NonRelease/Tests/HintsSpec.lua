@@ -276,6 +276,15 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
         button.IsVisible, button.Icon = Visible, {}
         return button
     end
+    local overlay
+    _G.EUI_MainBagFrame.RegisterItemOverlayIcon = function(_, fn) overlay = fn end
+    addon.ItemHooks:InstallIcons()
+    bag._textOverlay = NewItem()
+    overlay(bag, { info = { hyperlink = M.ItemLink(504) } })
+    addon.ItemHooks:RefreshIcons()
+    M.check(marks[bag].shown, label .. "overlay survives unavailable bag coordinates")
+    overlay(bag, {})
+    M.check(not marks[bag].shown, label .. "overlay clears recycled slot")
     local quest, auction, mail, trade, loot, guild = NewItem(), NewItem(), NewItem(), NewItem(), NewItem(), NewItem()
     local function Link() return M.ItemLink(504) end
     quest.objectType, quest.type, quest.GetID = "item", "choice", function() return 1 end

@@ -102,13 +102,7 @@ function ns.CreateOfflinePetRenderer(core, text)
             OnChanged = function(value, userInput)
                 if userInput then searchQuery = value or ""; refresh() end
             end })
-        parent.accountButton = theme:CreateButton(parent, 92, text("ACCOUNT_TABLE"), "secondary")
-        parent.accountButton:SetPoint("TOPLEFT", parent.characterSelect, "TOPRIGHT", theme.Space.xxs, 0)
-        parent.accountButton:SetScript("OnClick", function()
-            selectedID, selectedPet = ALL, nil
-            refresh()
-        end)
-        parent.search:SetPoint("TOPLEFT", parent.accountButton, "TOPRIGHT", theme.Space.xxs, 0)
+        parent.search:SetPoint("TOPLEFT", parent.characterSelect, "TOPRIGHT", theme.Space.xxs, 0)
         parent.familySelect = theme:CreateDropdown(parent, 145, {})
         parent.familySelect:SetPoint("TOPLEFT", parent.search, "TOPRIGHT", theme.Space.xxs, 0)
         parent.familySelect:SetMenuPageSize(8)
@@ -148,7 +142,7 @@ function ns.CreateOfflinePetRenderer(core, text)
         end)
     end
     local function sizeControls(parent, context)
-        local controlsWidth = math.max(1, (context.surfaceAvailableWidth or parent:GetWidth()) - theme.Geometry.mainInset * 2 - theme.Space.xxs * 3 - 92)
+        local controlsWidth = math.max(1, (context.surfaceAvailableWidth or parent:GetWidth()) - theme.Geometry.mainInset * 2 - theme.Space.xxs * 2)
         parent.characterSelect:SetWidth(math.min(220, math.floor(controlsWidth * 0.39)))
         parent.search:SetWidth(math.min(190, math.floor(controlsWidth * 0.33)))
         parent.familySelect:SetWidth(math.min(145, math.floor(controlsWidth * 0.28)))
@@ -179,17 +173,31 @@ function ns.CreateOfflinePetRenderer(core, text)
             local label = text(groupName == "active" and "OFFLINE_ACTIVE" or "OFFLINE_STABLE")
             local captured = group and type(group.capturedAt) == "number" and date("%Y-%m-%d %H:%M", group.capturedAt) or "?"
             local heading = group and text("OFFLINE_GROUP", label, captured) or text("OFFLINE_UNKNOWN", label)
-            if group and group.items then heading = heading .. " · " .. text("OFFLINE_PET_COUNT", tostring(#group.items)) end
+            local list, repeats, locks = {}, 0, 0
+            for _, pet in ipairs(group and group.items or {}) do
+                list[#list + 1] = pet
+                if pet.locked then locks = locks + 1 end
+                for _ = 1, math.min(205, tonumber(pet.nativeRepeats) or 0) do
+                    repeats = repeats + 1
+                    list[#list + 1] = pet
+                end
+            end
+            if group and group.items then
+                heading = heading .. " · " .. text("OFFLINE_PET_COUNT", tostring(#group.items))
+                if locks > 0 then heading = heading .. " · " .. text("LOCK_COUNT", tostring(locks)) end
+                if repeats > 0 then heading = heading .. " · " .. text("NATIVE_ROWS", tostring(#list), tostring(repeats)) end
+            end
             headers[#headers + 1] = { y = y, value = heading }; y = y + headerHeight
             local count = 0
             y = y + theme.Space.xxs
-            for _, pet in ipairs(group and group.items or {}) do
+            for i, pet in ipairs(list) do
+                local repeated = pet == list[i - 1]
                 local family, name = petFamily(pet), petName(pet)
                 if (familyFilter == "" or family == familyFilter)
                     and (query == "" or string.find(string.lower(name .. " " .. family), query, 1, true)) then
                     local column, rowIndex = count % columns, math.floor(count / columns)
                     entries[#entries + 1] = { pet = pet, group = groupName, capturedAt = group.capturedAt,
-                        key = groupName .. ":" .. tostring(pet.slotID), x = column * (cardWidth + 8), y = y + rowIndex * (cardHeight + 8) }
+                        repeated = repeated, key = groupName .. ":" .. tostring(pet.slotID) .. (repeated and ":repeat" .. i or ""), x = column * (cardWidth + 8), y = y + rowIndex * (cardHeight + 8) }
                     count = count + 1
                 end
             end
@@ -233,6 +241,7 @@ function ns.CreateOfflinePetRenderer(core, text)
                     card:SetState(entry.key == selectedPet and "selected" or "default")
                     card.name:SetText(petName(entry.pet))
                     local level = type(entry.pet.level) == "number" and entry.pet.level > 0 and text("OFFLINE_PET_LEVEL", tostring(entry.pet.level)) or text("OFFLINE_PET_LEVEL_UNKNOWN")
+                    if entry.repeated then level = text("NATIVE_REPEAT") elseif entry.pet.locked then level = text("LOCKED_SLOT") end
                     card.info:SetText(level .. " · " .. text("STABLE_SLOT", tostring(entry.pet.slotID)))
                     setModel(card.model, card.unknown, entry.pet, card.icon); card:Show()
                 end
@@ -401,7 +410,6 @@ function ns.CreateOfflinePetRenderer(core, text)
         local selected
         if not context.preview and parent.characterSelect then
             sizeControls(parent, context)
-            if #rows > 0 then parent.accountButton:Show() else parent.accountButton:Hide() end
             local options = {}
             if #rows > 0 then options[1] = { value = ALL, label = text("ACCOUNT_ALL_HUNTERS") } end
             for _, row in ipairs(rows) do

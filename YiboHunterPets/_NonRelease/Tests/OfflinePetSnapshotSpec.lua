@@ -195,7 +195,19 @@ for _, target in ipairs({ "Retail", "Mists" }) do
         C_StableInfo.GetStabledPetList = function() return { extra, duplicate } end
         local deduplicated = assert(ns.ReadOfflinePets())
         assert(#deduplicated.stable == 1 and deduplicated.stable[1].slotID == 6)
+        assert(deduplicated.stable[1].nativeRepeats == 1 and deduplicated.stable[1].petNumber == 10)
+        local original = C_StableInfo.GetActivePetList
+        Enum = { SpellBookSpellBank = { Player = 1 } }
+        C_SpellBook = { IsSpellInSpellBook = function(id) return id ~= 83244 end }
+        C_StableInfo.GetActivePetList = function() local list = original(); list[1].slotID = 4; return list end
+        assert(ns.ReadOfflinePets().active[1].locked == true)
+        C_StableInfo.GetActivePetList = original
         duplicate.petNumber = 11
+        duplicate.slotID = 7
+        C_StableInfo.GetNumStablePets = function() return 2 end
+        assert(#ns.ReadOfflinePets().stable == 2)
+        duplicate.slotID = 6
+        C_StableInfo.GetNumStablePets = function() return 1 end
         assert(ns.ReadOfflinePets() == nil)
         extra.slotID, duplicate.slotID, duplicate.petNumber = 7, 7, 10
         assert(ns.ReadOfflinePets() == nil)
