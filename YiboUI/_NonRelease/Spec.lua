@@ -262,6 +262,19 @@ do -- store from another target is left untouched
     check(not addon.initialized and foreign.target == "mists" and foreign.applied.x == true, "foreign store untouched")
 end
 
+do -- pre-redesign store (schema 2, target "Forever", profiles) is replaced
+    local legacy = { schema = 2, target = "Forever", profiles = { { preset = "focus" } }, disabled = true }
+    local addon = Boot({ db = legacy })
+    check(addon.initialized, "legacy store does not block startup")
+    check(YiboUIForeverDB.schema == 1 and YiboUIForeverDB.target == "forever" and YiboUIForeverDB.profiles == nil, "legacy store replaced")
+end
+
+do -- foreign-target legacy store (Mists) is still left untouched
+    local legacy = { schema = 2, target = "Mists", profiles = {} }
+    local addon = Boot({ db = legacy })
+    check(not addon.initialized and legacy.target == "Mists", "Mists legacy store untouched")
+end
+
 do -- Core not ready yet: waits for CORE_READY once, then initializes once
     Reset({})
     YiboCore.ready = false

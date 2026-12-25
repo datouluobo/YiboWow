@@ -25,7 +25,7 @@ M0 骨架 + M1 三个适配器（Docs/07）。
 |存档身份|`YiboUIForeverDB`，`schema = 1`、`target = "forever"`；其它目标或更新 schema 的存档不改动并停止|
 |旧文件覆盖|首个版本，无旧包，不适用|
 |构建引用|`Tools/ReleaseProfiles.psd1` 新增 YiboUI（仅 Forever，`forever-0.1.0-m1-unreleased-client-pending`）；字体与许可证经 `ExtraFiles` 进包（构建器只自动收 `Media/*.tga`）。`Build-ReleasePackages.ps1 -Addon YiboUI -Target Forever -ValidateOnly` 通过；临时目录实打包核对了包内文件后已删除|
-|已验|`lua YiboUI/_NonRelease/Spec.lua` 94 项通过；`luac -p` 全部 Lua；`Tools/ReleaseNotes.py check` 通过；`Tools/Check-Localization.py --addon YiboUI` 无未知键，剩余候选为启动期诊断（按 TaskHub 同类做法）、LSM 媒体名和库代码|
+|已验|`lua YiboUI/_NonRelease/Spec.lua` 97 项通过；`luac -p` 全部 Lua；`Tools/ReleaseNotes.py check` 通过；`Tools/Check-Localization.py --addon YiboUI` 无未知键，剩余候选为启动期诊断（按 TaskHub 同类做法）、LSM 媒体名和库代码|
 |待验（实机）|Docs/07 M0 验收与 M1 六条；Details 皮肤缓存跨登录；EllesmereUI 强调色与材质即时刷新；Questie 追踪框刷新；中英文客户端文案|
 
 ### Core 公共能力接入（本次触及）

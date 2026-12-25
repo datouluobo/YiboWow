@@ -24,11 +24,22 @@ function Lifecycle:CheckCore()
     return core
 end
 
+-- The pre-redesign YiboUI (codex/yiboui, never released) used the same
+-- SavedVariables name with target "Forever"/"Mists" (capitalised), schema 2
+-- and a `profiles` table. It holds no data this version can use, so it is
+-- discarded instead of blocking startup.
+local function IsLegacyStore(db, target)
+    return type(db) == "table" and db.applied == nil and db.backup == nil
+        and type(db.target) == "string" and db.target:lower() == target.dbTarget
+        and db.target ~= target.dbTarget and type(db.profiles) == "table"
+end
+
 -- Opens YiboUIForeverDB. A store from another target or a newer schema is
 -- left untouched.
 function Lifecycle:OpenStore(target)
     local db = _G[target.savedVariable]
     if db ~= nil and type(db) ~= "table" then return nil end
+    if IsLegacyStore(db, target) then db = nil end
     if db and ((db.target ~= nil and db.target ~= target.dbTarget) or (tonumber(db.schema) or 0) > SCHEMA) then return nil end
     db = db or {}
     _G[target.savedVariable] = db
