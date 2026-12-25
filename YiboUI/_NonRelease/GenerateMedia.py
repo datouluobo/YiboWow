@@ -53,6 +53,20 @@ def highlight_pixel(height):
     return pixel
 
 
+FILL_GRADIENT = (0.80, 1.0)  # v2 mock bars: same hue, darker left -> full right
+
+
+def fill_gradient_pixel(width, height):
+    gloss = highlight_pixel(height)
+    left, right = FILL_GRADIENT
+
+    def pixel(x, y):
+        k = left + (right - left) * (x + 0.5) / width
+        value = round(gloss(x, y)[0] * k)
+        return value, value, value, 255
+    return pixel
+
+
 SAMPLES = 4  # supersampling per axis for anti-aliased shapes
 
 
@@ -144,6 +158,7 @@ def gradient_pixel(width):
 def main():
     os.makedirs(MEDIA, exist_ok=True)
     write_tga(os.path.join(MEDIA, "YiboBarGloss.tga"), 256, 32, highlight_pixel(32))
+    write_tga(os.path.join(MEDIA, "YiboBarGradient.tga"), 256, 32, fill_gradient_pixel(256, 32))
     write_tga(os.path.join(MEDIA, "YiboBarFlat.tga"), 256, 32, lambda x, y: (255, 255, 255, 255))
     write_tga(os.path.join(MEDIA, "YiboBorder1px.tga"), 8, 8, lambda x, y: (255, 255, 255, 255))
     # Deep skins (overlay adapters)

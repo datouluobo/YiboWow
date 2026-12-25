@@ -11,6 +11,7 @@ local ROOT = "Interface\\AddOns\\YiboUI\\Media\\"
 Media.FILES = {
     { "statusbar", "statusbar", ROOT .. "YiboBarGloss.tga" },
     { "statusbarFlat", "statusbar", ROOT .. "YiboBarFlat.tga" },
+    { "statusbarGradient", "statusbar", ROOT .. "YiboBarGradient.tga" },
     { "border", "border", ROOT .. "YiboBorder1px.tga" },
     { "numberFont", "font", ROOT .. "Fonts\\BarlowSemiCondensed-SemiBold.ttf" },
 }

@@ -36,8 +36,9 @@ local Registry = Addon.Registry
 
 -- revision: bump when the written key set changes; an applied older revision
 -- is re-applied once at login (Registry:UpgradeApplied). 2 = raid/party
--- frames, 3 = corner radius, nameplates, action bars, cooldown manager, chat.
-local Adapter = { id = "ellesmere", addon = "EllesmereUI", nameKey = "ADAPTER.ELLESMERE", method = "config", verified = "10.2.3", revision = 4 }
+-- frames, 3 = corner radius, nameplates, action bars, cooldown manager, chat,
+-- 4 = larger radii, 5 = gradient bar texture, power bar seam, chat tab underline.
+local Adapter = { id = "ellesmere", addon = "EllesmereUI", nameKey = "ADAPTER.ELLESMERE", method = "config", verified = "10.2.3", revision = 5 }
 
 local UF, RB, RF = "EllesmereUIUnitFrames", "EllesmereUIResourceBars", "EllesmereUIRaidFrames"
 local AB, CDM, NP, CHAT = "EllesmereUIActionBars", "EllesmereUICooldownManager", "EllesmereUINameplates", "EllesmereUIChat"
@@ -186,6 +187,17 @@ local function UFTargets(uf, put, v)
         end
         if Live(unit) and Rounds(s.auraBorderTexture) then put(UF, v.iconRadius, unit, "auraBorderCornerRadius") end
     end
+    -- Health and power read as two bars (v2 mock): EUI's "Power Bar Seam"
+    -- (EUI_UnitFrames_Power.lua:51-67, attached power bar and a border only).
+    for _, unit in ipairs(UF_MAIN) do
+        local s = uf[unit]
+        if Live(unit) then
+            local pos = s.powerPosition or "below"
+            if (pos == "below" or pos == "above") and (s.powerHeight or 6) > 0 and (s.borderSize or 1) > 0 then
+                put(UF, true, unit, "borderPowerSeam")
+            end
+        end
+    end
     for _, unit in ipairs(UF_CASTS) do
         local s = uf[unit]
         if Live(unit) then
@@ -265,6 +277,8 @@ local function ChatTargets(_, put, v)
     put(CHAT, v.panel[2], "chat", "bgG")
     put(CHAT, v.panel[3], "chat", "bgB")
     put(CHAT, v.panel[4], "chat", "bgAlpha")
+    -- Active tab underline in the accent (EllesmereUIChat_Tabs.lua:500-511).
+    put(CHAT, "accent", "chat", "activeUnderlineColorMode")
 end
 
 local MODULES = {
@@ -276,7 +290,7 @@ local MODULES = {
 function Adapter:Targets(style, data)
     local accent = style.colors.accent
     local values = {
-        texture = "sm:" .. style.media.statusbar,
+        texture = "sm:" .. style.media.statusbarGradient,
         barRadius = style.ellesmere.barRadius,
         iconRadius = style.ellesmere.iconRadius,
         accentRGB = { r = accent[1], g = accent[2], b = accent[3] },
@@ -352,7 +366,12 @@ local REFRESH = {
         end
         return ok
     end,
-    [CHAT] = function() return Call(NS(CHAT).ECHAT.ApplyBackground) end,
+    [CHAT] = function()
+        local echat = NS(CHAT).ECHAT
+        local ok = Call(echat.ApplyBackground)
+        if type(echat.ApplyTabAppearance) == "function" then ok = Call(echat.ApplyTabAppearance) and ok end
+        return ok
+    end,
 }
 
 local function Refresh(data)

@@ -34,6 +34,7 @@ Addon.Style = {
     media = {
         statusbar = "Yibo 光面",
         statusbarFlat = "Yibo 纯色",
+        statusbarGradient = "Yibo 渐变",  -- gloss + same-hue left->right gradient (v2 mock bars)
         border = "Yibo 细边",
         numberFont = "Yibo 数字",
     },
@@ -52,7 +53,7 @@ Addon.Style = {
     -- EllesmereUI corner radii (EUI rounded styles allow 1-16). The Docs/03
     -- values (2/3) were invisible at 1080p in-game (2026-12-26), so EUI uses
     -- larger ones; Details/Questie overlays keep style.deep.
-    ellesmere = { barRadius = 4, iconRadius = 6 },
+    ellesmere = { barRadius = 5, iconRadius = 6 },  -- in-game 2026-12-26: bars 5
     -- Panel background presets (Docs/03 "待调", in-game comparison 2026-12-25).
     -- alpha = content background, header = title bar alpha, backdrop = whether
     -- a background is drawn at all (Questie tracker).

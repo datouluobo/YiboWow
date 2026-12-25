@@ -153,3 +153,12 @@
 - 实机 2/3 像素的圆角在 1080p 看不出来，EllesmereUI 改用 `Style.ellesmere`：条 4、图标 6（EUI 圆角上限 16）。Details/Questie 的深度皮肤仍用 `Style.deep`（2/3），没变。
 - 适配器 revision 3 → 4，已套用的登录时自动按新圆角重套一次。
 - 条背景暗度没做：只有团队/小队框架有 `bgDarkness`，单位框没有对应项，单独改团队框会和单位框不一致。
+
+## 9. 按 v2 效果图补齐（2026-12-26 02:52，用户定）
+
+- 用户：条圆角 5，图标 6 不变；效果图的关键是“条有渐变、血条/蓝条分开”；聊天频道页签下划线改青绿。
+- 条渐变：新材质 `YiboBarGradient.tga`（LSM 名「Yibo 渐变」）= 顶部高光 + 同色系从左 80% 到右 100% 亮度的横向渐变。白底材质由插件按职业/能量色染色，所以任何颜色都变成“同色系渐变”。EllesmereUI 所有写材质的键改用它；Details 仍用「Yibo 光面」（它有自己的职业色渐变遮罩）。
+  - 没用 EUI 自带的 `gradientEnabled`：它要求选一个固定终点色（或职业/强调色），血条会被拉向别的颜色；材质渐变不改玩家的配色模式。
+- 血条/蓝条分开：开 EUI 的「Power Bar Seam」(`borderPowerSeam`，`EUI_UnitFrames_Power.lua:51-67`），在血条和能量条之间画一条边框色细线。只对玩家/目标/焦点里能量条贴着血条（above/below）、有边框的写。没用「分离能量条」(detached)：那会改位置和框体高度，越过“不改布局”。
+- 聊天页签下划线：`chat.activeUnderlineColorMode = "accent"`（原 profile 是 class），刷新调 `ECHAT.ApplyTabAppearance`。
+- 适配器 revision 4 → 5，已套用的登录自动重套。新贴图需要完整重启游戏，`/reload` 读不到。
