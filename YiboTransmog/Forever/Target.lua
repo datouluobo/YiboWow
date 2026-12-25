@@ -22,7 +22,15 @@ local Target = {
         iconRoots = { "AuctionFrame", "TradeSkillFrame", "DungeonsForever_MainFrame" },
         dynamicRoot = "DungeonsForever_MainFrame",
         rowItem = function(row)
-            if row.icon and type(row.__it) == "table" then return row.__it[1] end
+            if not row.icon or type(row.__it) ~= "table" then return end
+            local id = tonumber(row.__it[1])
+            if not id or id <= 0 then return end
+            local info = C_Item and C_Item.GetItemInfo or GetItemInfo
+            if info then
+                local ok, _, link = pcall(info, id)
+                if ok and type(link) == "string" and link:find("item:", 1, true) then return link end
+            end
+            return id
         end },
     capabilities = {
         totals = false,                 -- native totals inflated (T0), never shown
