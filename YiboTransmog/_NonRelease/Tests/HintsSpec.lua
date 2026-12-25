@@ -287,6 +287,24 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     overlay(bag, { info = { hyperlink = M.ItemLink(504) } })
     addon.ItemHooks:RefreshIcons()
     M.check(marks[bag].shown, label .. "overlay survives unavailable bag coordinates")
+    local function HoverAndLeave(owner, id, during)
+        tip.GetOwner = function() return owner end
+        tip:SetHyperlink(M.ItemLink(id))
+        if during then during() end
+        if owner.scripts.OnLeave then owner.scripts.OnLeave(owner) end
+        tip.GetOwner = nil
+    end
+    local custom = NewItem()
+    overlay(custom, { itemLink = M.ItemLink(501) })
+    HoverAndLeave(custom, 501)
+    M.check(marks[custom].shown, label .. "custom bag survives leave without item fields")
+    HoverAndLeave(row, 504)
+    M.equal(texture, addon.ItemHooks.OWNED_ICON, label .. "tooltip cannot overwrite journal source")
+    local fallback = NewItem()
+    HoverAndLeave(fallback, 504)
+    M.check(marks[fallback] and not marks[fallback].shown, label .. "transient mark removed")
+    HoverAndLeave(fallback, 504, function() overlay(fallback, { itemLink = M.ItemLink(501) }) end)
+    M.check(marks[fallback].shown, label .. "overlay acquired during hover survives leave")
     overlay(bag, {})
     M.check(not marks[bag].shown, label .. "overlay clears recycled slot")
     local quest, auction, mail, trade, loot, guild = NewItem(), NewItem(), NewItem(), NewItem(), NewItem(), NewItem()
@@ -329,6 +347,9 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     M.FireEvent("MERCHANT_SHOW")
     M.check(badges[button1] and badges[button1].shown, label .. "merchant: new appearance badged")
     M.check(badges[button2] and badges[button2].shown, label .. "merchant: collected item checked")
+    button1.Icon, button2.Icon = {}, {}
+    HoverAndLeave(button1, 504)
+    M.check(badges[button1].shown, label .. "merchant survives mouse leave")
     local current
     badges[button2].SetTexture = function(_, texture) current = texture end
     _G.MERCHANT.page = 2
@@ -336,6 +357,8 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     M.check(badges[button1].shown, label .. "page 2: item 509 badged")
     M.check(badges[button2].shown and current == addon.ItemHooks.OTHER_SOURCE_ICON, label .. "other source checked")
     M.check(current ~= addon.ItemHooks.OWNED_ICON and current ~= addon.ItemHooks.BADGE_ICON, label .. "distinct marks")
+    HoverAndLeave(button2, 503)
+    M.check(badges[button2].shown and current == addon.ItemHooks.OTHER_SOURCE_ICON, label .. "gold survives leave")
     _G.MerchantFrame.selectedTab = 2
     _G.MerchantFrame_UpdateBuybackInfo()
     M.check(badges[button1].shown and badges[button2].shown, label .. "buyback tab badges")

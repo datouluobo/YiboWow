@@ -12,8 +12,8 @@ releases:
     added:
       - zh: 装备的悬停提示显示外观是否已收集，背包、商人、聊天链接等处都有。
         en: Gear tooltips now show whether the appearance is collected, in bags, vendors, chat links and more.
-      - zh: 背包里外观已入藏的装备，悬停提示标出「外观已入藏，可出售」。
-        en: Bag gear whose appearance is already collected is marked "Appearance collected, safe to sell".
+      - zh: 背包里外观已入藏的装备，悬停提示标出「可出售」。
+        en: Collected gear in your bags is marked "Safe to sell".
       - zh: 右下角用插件图标标出新外观，金勾表示同外观，绿勾表示此来源已收集。
         en: Bottom right shows new looks, a gold check for other sources or green for this source.
       - zh: 任务窗口旁显示「完成此任务可新增 N 个外观」及外观列表。

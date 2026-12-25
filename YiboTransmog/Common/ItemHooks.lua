@@ -152,6 +152,8 @@ local function Badge(button, shown)
 end
 
 -- Recycled item controls must lose the previous mark even for empty slots.
+local merchant = setmetatable({}, { __mode = "k" })
+local temporary = setmetatable({}, { __mode = "k" })
 local tracked = setmetatable({}, { __mode = "k" })
 local watched = setmetatable({}, { __mode = "k" })
 local function Item(value)
@@ -166,9 +168,10 @@ local function Read(fn, ...)
     if ok and not Secret(value) then return value end
 end
 
-local function Paint(button, item)
+local function Paint(button, item, fromHover)
     if type(button) ~= "table" or Secret(button) or not button.CreateTexture or Read(button.IsForbidden, button) then return end
     item = Item(item)
+    temporary[button] = fromHover and item or nil
     tracked[button] = item
     Badge(button, BadgeIcon(item))
 end
@@ -211,10 +214,12 @@ end
 Hooks.hoverOwners = setmetatable({}, { __mode = "k" })
 function Hooks:MarkHovered(button, item)
     if type(button) ~= "table" or Read(button.IsForbidden, button) or not IsItemButton(button) or not button.CreateTexture then return end
-    Paint(button, item)
+    -- Tooltip ownership does not imply slot ownership. Only fill gaps.
+    if merchant[button] or external[button] or (tracked[button] and not temporary[button]) then return end
+    Paint(button, item, true)
     if not self.hoverOwners[button] then
         self.hoverOwners[button] = HookScript(button, "OnLeave", function(owner)
-            if not watched[owner] then Paint(owner, ButtonItem(owner)) end
+            if temporary[owner] then Paint(owner, ButtonItem(owner)) end
         end)
     end
 end
@@ -223,17 +228,21 @@ local QueueIcons
 local function WatchItem(button, bags)
     if watched[button] or external[button] then return end
     watched[button] = true
-    HookScript(button, "OnHide", function(owner) Paint(owner, nil) end)
+    HookScript(button, "OnHide", function(owner)
+        if not external[owner] and not merchant[owner] then Paint(owner, nil) end
+    end)
     HookScript(button, "OnShow", QueueIcons)
     if type(hooksecurefunc) ~= "function" then return end
     if type(button.SetItemButtonQuality) == "function" then
         hooksecurefunc(button, "SetItemButtonQuality", function(owner, _, item)
+            if external[owner] or merchant[owner] then return end
             if bags and not Secret(item) and item then item = BagLink(owner) or item end
             Paint(owner, item)
         end)
     end
     if type(button.SetItemButtonTexture) == "function" then
         hooksecurefunc(button, "SetItemButtonTexture", function(owner, texture)
+            if external[owner] or merchant[owner] then return end
             if Secret(texture) or not texture then Paint(owner, nil) else QueueIcons() end
         end)
     end
@@ -347,7 +356,7 @@ function Hooks:RefreshIcons()
         if Read(button.IsVisible, button) == false then
             Paint(button, nil)
         else
-            Paint(button, item)
+            Paint(button, item, temporary[button])
         end
     end
     if not Addon.Hints:IsActive("merchantBadge") then return end
@@ -408,14 +417,14 @@ function Hooks:InstallIcons()
     end
     if not self.installed.texture and type(SetItemButtonTexture) == "function" then
         hooksecurefunc("SetItemButtonTexture", function(button, texture)
-            if not button or not tracked[button] then return end
+            if not button or external[button] or not tracked[button] then return end
             if Secret(texture) or not texture then Paint(button, nil) end
         end)
         self.installed.texture = true
     end
     if not self.installed.quality and type(SetItemButtonQuality) == "function" then
         hooksecurefunc("SetItemButtonQuality", function(button, _, item)
-            if not button or external[button] then return end
+            if not button or external[button] or merchant[button] then return end
             if Secret(item) then Paint(button, nil); return end
             if button.objectType == "item" and button.type then
                 item = QuestItem(button) or (type(item) == "string" and item)
@@ -461,7 +470,7 @@ function Hooks:RefreshMerchant()
                 end
             end
             local mark = BadgeIcon(link)
-            tracked[button] = nil
+            merchant[button], tracked[button], temporary[button] = true, nil, nil
             Badge(button, mark)
             if mark then shown = shown + 1 end
         end
@@ -473,7 +482,10 @@ end
 function Hooks:ClearMerchant()
     for slot = 1, math.max(tonumber(MERCHANT_ITEMS_PER_PAGE) or 10, tonumber(BUYBACK_ITEMS_PER_PAGE) or 12) do
         local button = _G["MerchantItem" .. slot .. "ItemButton"]
-        if button then tracked[button] = nil; Badge(button, false) end
+        if button then
+            merchant[button], tracked[button], temporary[button] = nil, nil, nil
+            Badge(button, false)
+        end
     end
 end
 
