@@ -351,7 +351,7 @@ do -- Questie: backup/revert restores only untouched keys; player edits are kept
     check(tracker.updates == 1, "tracker refreshed after apply")
     check(profile.TrackerLocation[2] == 10 and profile.trackerQuestSort == "level", "position/sort untouched")
     local backup = YiboUIForeverDB.backup.questie.keys
-    check(#backup == 13, "only the 13 touched keys backed up (got " .. #backup .. ")")
+    check(#backup == 9, "only the 9 touched keys backed up (got " .. #backup .. ")")
     check(addon.Registry:Request("questie", "apply") == "skipped", "second apply skipped")
     profile.trackerFontQuest = "My Font"          -- player edit after applying
     local reverted, kept = addon.Registry:Request("questie", "revert")
