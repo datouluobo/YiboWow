@@ -55,6 +55,13 @@ if Addon.Target:MatchesClient() and type(Core) == "table" and type(Core.Locale) 
     ["RESULT.NOTHING"] = "没有可执行的插件。",
     ["RESULT.CLEARED"] = "Yibo UI 数据已清除。",
     ["HINT.FIRST"] = "检测到 %d 个可统一外观的插件，可在 Yibo 设置 › Yibo UI 中套用。",
+    ["SETTINGS.PANEL"] = "底板",
+    ["SETTINGS.PANEL_NOTE"] = "切换后已套用的插件立即更新（Details 窗口、Questie 追踪框）。",
+    ["PANEL.solid"] = "深色",
+    ["PANEL.light"] = "浅透",
+    ["PANEL.clear"] = "无底",
+    ["RESULT.PANEL"] = "底板已切换为：%s。",
+    ["RESULT.PANEL_COMBAT"] = "战斗中不能切换底板，已记下，脱战后再点一次。",
     ["DB.WRONG_STORE"] = "Yibo UI 存档来自其它客户端或更新的版本，已停止，未改动存档。",
     })
 end

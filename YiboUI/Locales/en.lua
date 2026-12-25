@@ -55,6 +55,13 @@ if Addon.Target:MatchesClient() and type(Core) == "table" and type(Core.Locale) 
     ["RESULT.NOTHING"] = "No addon to process.",
     ["RESULT.CLEARED"] = "Yibo UI data cleared.",
     ["HINT.FIRST"] = "Found %d addon(s) that can share the Yibo look. Apply it in Yibo Settings > Yibo UI.",
+    ["SETTINGS.PANEL"] = "Background",
+    ["SETTINGS.PANEL_NOTE"] = "Applied addons update immediately (Details windows, Questie tracker).",
+    ["PANEL.solid"] = "Dark",
+    ["PANEL.light"] = "Light",
+    ["PANEL.clear"] = "None",
+    ["RESULT.PANEL"] = "Background switched to %s.",
+    ["RESULT.PANEL_COMBAT"] = "Cannot switch the background in combat. Click again after combat.",
     ["DB.WRONG_STORE"] = "Yibo UI saved data belongs to another client or a newer version. Yibo UI stopped without changing it.",
     })
 end

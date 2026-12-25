@@ -10,7 +10,7 @@ end
 Addon.Style = {
     colors = {
         accent = Hex("#3DD6A3"),
-        panel = { 12 / 255, 14 / 255, 16 / 255, 0.78 }, -- Docs/03 "待调"
+        panel = { 12 / 255, 14 / 255, 16 / 255, 0.78 }, -- set from the panel preset below
         track = { 1, 1, 1, 0.06 },
         text = Hex("#ECEFF1"),
         textDim = Hex("#A7B0B6"),
@@ -38,4 +38,30 @@ Addon.Style = {
         numberFont = "Yibo 数字",
     },
     fontSize = { title = 12, body = 11, small = 10 },
+    -- Panel background presets (Docs/03 "待调", in-game comparison 2026-12-25).
+    -- alpha = content background, header = title bar alpha, backdrop = whether
+    -- a background is drawn at all (Questie tracker).
+    panelPresets = {
+        { id = "solid", alpha = 0.78, header = 0.95, backdrop = true },
+        { id = "light", alpha = 0.40, header = 0.70, backdrop = true },
+        { id = "clear", alpha = 0, header = 0.85, backdrop = false },
+    },
+    panelPreset = "solid",
 }
+
+local Style = Addon.Style
+
+function Style:GetPanelPreset(id)
+    for _, preset in ipairs(self.panelPresets) do
+        if preset.id == (id or self.panelPreset) then return preset end
+    end
+    return self.panelPresets[1]
+end
+
+-- Selects a preset and updates colors.panel in place.
+function Style:SetPanelPreset(id)
+    local preset = self:GetPanelPreset(id)
+    self.panelPreset = preset.id
+    self.colors.panel[4] = preset.alpha
+    return preset
+end

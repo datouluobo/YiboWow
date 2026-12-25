@@ -60,8 +60,9 @@ function Adapter:Targets(style)
     -- Font sizes are a readability preference of the player and are never
     -- changed (2026-12-25 in-game feedback: 16 -> 10 made the tracker unreadable).
     local panel = style.colors.panel
+    local backdrop = style:GetPanelPreset().backdrop
     local values = {
-        trackerBackdropEnabled = true, currentBackdropEnabled = true,
+        trackerBackdropEnabled = backdrop, currentBackdropEnabled = backdrop,
         trackerBackdropColor = { r = panel[1], g = panel[2], b = panel[3], a = panel[4] },
         trackerBorderEnabled = false, currentBorderEnabled = false,
         trackerFontHeader = font, trackerFontZone = font, trackerFontQuest = font, trackerFontObjective = font,

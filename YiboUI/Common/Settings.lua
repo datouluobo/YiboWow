@@ -76,6 +76,20 @@ function Settings:ClearData()
     self:Repaint()
 end
 
+function Settings:SetPanelPreset(id)
+    Addon.db.panelPreset = Addon.Style:SetPanelPreset(id).id
+    local outcomes, err = Addon.Registry:Reapply()
+    if not outcomes then
+        Addon:Print(Addon:T("RESULT.PANEL_COMBAT"))
+    else
+        Addon:Print(Addon:T("RESULT.PANEL", Addon:T("PANEL." .. Addon.db.panelPreset)))
+        for _, outcome in ipairs(outcomes) do
+            if outcome[1] == nil then Addon:Print(Addon:T("RESULT.FAILED", Name(Addon.Registry:Get(outcome.id)), tostring(outcome[2]))) end
+        end
+    end
+    self:Repaint()
+end
+
 function Settings:Repaint()
     local panel = self.panel
     if panel and panel.host and panel.host.refreshPanel then panel.host.refreshPanel() end
@@ -164,6 +178,15 @@ function Settings:CreatePanel(parent, host)
             label:SetText(Addon:T("SETTINGS.COL_" .. key:upper()))
             panel.columns[key] = label
         end
+        panel.panelLabel = Text(panel, theme.Font.body, colors.text)
+        panel.presetButtons = {}
+        for _, preset in ipairs(Addon.Style.panelPresets) do
+            local button = host.createButton(panel, 96, "", "secondary")
+            button:SetScript("OnClick", function() Settings:SetPanelPreset(preset.id) end)
+            button.presetId = preset.id
+            panel.presetButtons[#panel.presetButtons + 1] = button
+        end
+        panel.panelNote = Text(panel, theme.Font.meta, colors.muted)
         panel.rows = {}
         for _, adapter in ipairs(Addon.Registry:List()) do panel.rows[#panel.rows + 1] = BuildRow(panel, host, adapter) end
         panel.media = Text(panel, theme.Font.meta, colors.muted)
@@ -184,6 +207,20 @@ function Settings:CreatePanel(parent, host)
     panel.applyAll:SetState(#self:Select("ready") > 0 and "default" or "disabled")
     panel.revertAll:SetState(#self:Select("applied") > 0 and "default" or "disabled")
     y = y - 44
+    panel.panelLabel:ClearAllPoints(); panel.panelLabel:SetPoint("TOPLEFT", 12, y - 6)
+    panel.panelLabel:SetText(Addon:T("SETTINGS.PANEL"))
+    local previous
+    for _, button in ipairs(panel.presetButtons) do
+        button:ClearAllPoints()
+        if previous then button:SetPoint("LEFT", previous, "RIGHT", 6, 0) else button:SetPoint("TOPLEFT", 110, y) end
+        local current = button.presetId == Addon.Style.panelPreset
+        button:SetText((current and "● " or "") .. Addon:T("PANEL." .. button.presetId))
+        previous = button
+    end
+    y = y - 30
+    panel.panelNote:ClearAllPoints(); panel.panelNote:SetPoint("TOPLEFT", 110, y)
+    panel.panelNote:SetText(Addon:T("SETTINGS.PANEL_NOTE"))
+    y = y - 30
     for key, label in pairs(panel.columns) do
         label:ClearAllPoints(); label:SetPoint("TOPLEFT", COLUMNS[key], y)
     end

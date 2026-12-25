@@ -362,6 +362,30 @@ do -- Questie: backup/revert restores only untouched keys; player edits are kept
     check(YiboUIForeverDB.backup.questie == nil and YiboUIForeverDB.applied.questie == nil, "backup cleared after revert")
 end
 
+do -- panel presets: switching re-applies applied adapters with new values; revert restores original
+    local profile, tracker
+    local addon = Boot({ loaded = { Questie = true }, setup = function() profile, tracker = QuestieStub() end })
+    Login()
+    check(addon.Style.panelPreset == "solid", "default preset solid")
+    addon.Registry:Request("questie", "apply")
+    addon.Settings:SetPanelPreset("light")
+    check(YiboUIForeverDB.panelPreset == "light", "preset saved")
+    check(math.abs(profile.trackerBackdropColor.a - 0.40) < 1e-6 and profile.trackerBackdropEnabled == true, "light preset re-applied")
+    addon.Settings:SetPanelPreset("clear")
+    check(profile.trackerBackdropEnabled == false and profile.currentBackdropEnabled == false, "clear preset hides backdrop")
+    check(YiboUIForeverDB.applied.questie == true, "still applied after switching")
+    addon.Registry:Request("questie", "revert")
+    check(profile.trackerBackdropEnabled == false and profile.trackerBackdropColor.a == 1, "revert restores original backdrop")
+    check(profile.trackerFontZone == "Friz Quadrata TT", "original fonts restored after switching presets")
+    addon.Settings:SetPanelPreset("solid")
+end
+
+do -- preset persists across load
+    local addon = Boot({ db = { schema = 1, target = "forever", panelPreset = "clear", applied = {}, backup = {}, written = {} } })
+    check(addon.Style.panelPreset == "clear" and addon.Style.colors.panel[4] == 0, "saved preset restored on load")
+    addon.Style:SetPanelPreset("solid")
+end
+
 do -- combat: apply is queued and runs on PLAYER_REGEN_ENABLED
     local profile
     local addon = Boot({ loaded = { Questie = true }, setup = function() profile = QuestieStub() end })

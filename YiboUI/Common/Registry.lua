@@ -121,6 +121,20 @@ function Registry:Run(id, op)
     return nil, "unknown operation"
 end
 
+-- Re-applies every applied adapter after a style change (revert, then apply
+-- with the new values). Refused in combat. Returns outcomes like FlushQueue.
+function Registry:Reapply()
+    if InCombat() then return nil, "combat" end
+    local outcomes = {}
+    for _, adapter in ipairs(self.order) do
+        if Addon.db.applied[adapter.id] and self:Detect(adapter) == "ok" then
+            self:Run(adapter.id, "revert")
+            outcomes[#outcomes + 1] = { id = adapter.id, op = "apply", self:Run(adapter.id, "apply") }
+        end
+    end
+    return outcomes
+end
+
 ---------------------------------------------------------------------------
 -- Config helpers: a target is { path = { key, ... }, value = v } below the
 -- adapter's root table. Only listed keys are read or written.

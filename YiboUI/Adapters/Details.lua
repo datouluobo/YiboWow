@@ -75,7 +75,7 @@ function Adapter:BuildSkin(style)
         icon_on_top = true, icon_ignore_alpha = true, icon_titletext_position = { 3, 3 },
         instance_cprops = {
             menu_icons_alpha = 0.92, menu_icons_size = 0.82,
-            color = { c.panel[1], c.panel[2], c.panel[3], 0.95 },
+            color = { c.panel[1], c.panel[2], c.panel[3], style:GetPanelPreset().header },
             menu_anchor = { 20, 0, side = 2 }, menu_anchor_down = { 16, -3 },
             bg_r = c.panel[1], bg_g = c.panel[2], bg_b = c.panel[3], bg_alpha = c.panel[4],
             backdrop_texture = "Details Ground",

@@ -77,6 +77,7 @@ function Lifecycle:Start()
         Addon:Print(Addon:T("DB.WRONG_STORE"))
         return false
     end
+    Addon.Style:SetPanelPreset(Addon.db.panelPreset)
     local registered, registerError = core:RegisterAddon(Addon.NAME, { version = Addon.VERSION, requiredAPI = Addon.REQUIRED_CORE_API })
     if not registered then self.failed = "register"; Addon:Print(tostring(registerError)); return false end
     local panel, panelError = core:RegisterSettingsPanel(Addon.NAME, {
