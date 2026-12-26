@@ -6,6 +6,7 @@
 
 定位定为风格化插件（统一外观层），先发第一版；底板默认档、字号间距、圆角定稿移到下一版（Docs/07「下一版（0.2.x）」）。发布前还要实机过的项目见 Docs/07「0.1.3 发布候选」，上架资料见 Docs/09。
 
+- 设置入口：声明 `supportsBroker`（`settings-entry:3`，已在 :4 门槛内），Core 有 `settings-entry:5`（Forever 0.18.0）时再声明 `supportsMinimap`；「页面与入口」的 Yibo UI 行出现 Broker 与小地图勾选，默认关闭。Spec 增加入口定义检查。
 - 插件列表图标：新增 `Media/YiboUIIcon-128.tga`，TOC `## IconTexture` 指向它（需完整重启游戏）。
 ### 内容
 

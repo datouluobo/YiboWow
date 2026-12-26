@@ -1197,5 +1197,24 @@ do -- settings page lists the deep skins with their own rows and texts
     check(#world.missingText == 0, "no missing locale keys for deep skins (" .. table.concat(world.missingText, ",") .. ")")
 end
 
+do -- settings entry: Broker always offered, minimap only with settings-entry:5, all channels off
+    local function EntryBoot(entryVersion)
+        local registered
+        Boot({ capabilities = { localization = 1, ["settings-workbench"] = 2, ["settings-entry"] = entryVersion,
+            ["addon-availability"] = 1 }, setup = function()
+            YiboCore.Addons = { IsSupported = function(_, name) return name == "YiboUI" end }
+            YiboCore.Entry = { RegisterSettingsEntry = function(_, owner, definition)
+                registered = { owner = owner, definition = definition }; return definition end }
+        end })
+        return registered
+    end
+    local v5 = EntryBoot(5)
+    check(v5 and v5.owner == "YiboUI" and v5.definition.defaultBuiltinBar == false, "entry registered with bar off by default")
+    check(v5.definition.supportsBroker == true and v5.definition.supportsMinimap == true, "settings-entry:5 offers Broker and minimap")
+    local v4 = EntryBoot(4)
+    check(v4 and v4.definition.supportsBroker == true and v4.definition.supportsMinimap == nil, "settings-entry:4 offers Broker only")
+    check(EntryBoot(3) == nil, "settings-entry:3 registers no entry")
+end
+
 print(string.format("YiboUI spec: %d passed, %d failed", passed, failures))
 if failures > 0 then os.exit(1) end

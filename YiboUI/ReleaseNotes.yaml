@@ -22,8 +22,8 @@ releases:
         en: After an addon updates, the settings page says so and offers a one-click re-apply.
       - zh: 换了 EllesmereUI 配置后，状态显示「已套用在其他配置」。
         en: "After switching EllesmereUI profile the status reads \"Applied to another profile\"."
-      - zh: 配合新版 YiboCore，可把 Yibo UI 加到小地图或图标栏。
-        en: With the latest YiboCore, Yibo UI can go on the minimap or icon bar.
+      - zh: 配合新版 YiboCore，可加到小地图、Broker 或图标栏。
+        en: With the latest YiboCore, Yibo UI can go on the minimap, Broker or icon bar.
     fixed:
       - zh: 修复 EllesmereUI 小队框架套用后没有变化。
         en: Fixed EllesmereUI party frames not changing after applying the look.

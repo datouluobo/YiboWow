@@ -106,6 +106,10 @@ function Lifecycle:RegisterEntry(core)
         and core.Addons:IsSupported(Addon.NAME)) then return nil end
     self.entry = core.Entry:RegisterSettingsEntry(Addon.NAME, {
         id = Addon.NAME, settingsPanelID = Addon.NAME, defaultBuiltinBar = false,
+        -- Broker needs settings-entry:3 (met by the :4 check above); the
+        -- minimap channel needs settings-entry:5. Both stay off by default.
+        supportsBroker = true,
+        supportsMinimap = core:HasCapability("settings-entry", 5) or nil,
         OnActivate = function() core.AccountView:ShowSettings("addon-settings:" .. Addon.NAME) end,
         GetTooltip = function() return { Addon:T("SETTINGS.HEADER") } end,
     })
