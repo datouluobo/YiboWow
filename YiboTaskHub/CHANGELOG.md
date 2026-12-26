@@ -2,6 +2,8 @@
 
 1.0.0 已于 2026-12-19 发布（Mists／Forever），此后的改动：
 
+- 独立入口（2026-12-26 用户截图：「页面与入口」中行动中心显示「无独立入口」）：账号页 `taskhub` 注册后，通过 `Core.Entry:RegisterBusinessEntry` 注册入口 `yth`（Broker 名 `YiboTaskHub`，图标 `Media/YiboTaskHubIcon`，三通道显式默认关闭）。Core 有 `account-entry:2` 时才注册，否则只保留侧栏入口；重复调用不重复注册。左键打开账号页，右键打开设置。账号页 `previewEnabled = false`，所以入口悬停不显示账号预览。SummarySpec 增加入口检查。
+
 - 修复「此处」行重复地点（2026-12-19 Forever 实机截图）：来源标题已含地点名时（如 Crafting「塔琳·闪线 在卖 1 个未学配方」）不再加「地点 · 」前缀，避免出现「塔琳·闪线 · 塔琳·闪线 在卖…」。
 - 中枢行不再全是白字（2026-12-19 Forever 实机反馈）：Core 提供 `floating-display:2`（Mists 1.28.0／Forever 0.18.0／Retail 0.15.0）时，「为 X、Y」的受益角色以 `forWhom` 交给 Core 按职业色显示，「此处」行的地点（NPC 名）以 `emphasis` 用强调色显示；较旧的 Core 仍按原样把名字写进行文字。最低 Core 要求不变。
 - 修复中枢行右键菜单在无限服点了没反应（2026-12-19 实机反馈）：「点在菜单外就关闭」不再用无限服缺失的全局 MouseIsOver，改用框体 IsMouseOver 并推迟一帧判断，点菜单项总能执行。菜单行与 Core 新的扁平菜单行一致（Core 1.28.0／0.18.0／0.15.0 提供时；较旧的 Core 保留原按钮样式）。

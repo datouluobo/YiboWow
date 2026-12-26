@@ -271,8 +271,36 @@ function Summary:Changed()
     if self.page and view and view.NotifyPageChanged then view:NotifyPageChanged(self.PAGE_ID) end
 end
 
+-- Standalone entry for the page (AGENTS.md 统一入口: every addon with an
+-- account page registers one; all three channels off until the player opts
+-- in under 设置 › 页面与入口). Optional: an older Core without
+-- account-entry:2 keeps the page reachable from the sidebar only.
+Summary.ENTRY_ID = "yth"
+Summary.ICON = "Interface\\AddOns\\YiboTaskHub\\Media\\YiboTaskHubIcon"
+
+function Summary:RegisterEntry()
+    if self.entry then return true end
+    local core = Core()
+    local entryAPI = core and core.Entry
+    if not (self.page and type(core.HasCapability) == "function" and core:HasCapability("account-entry", 2)
+        and entryAPI and type(entryAPI.RegisterBusinessEntry) == "function") then
+        return nil, "account-entry-unavailable"
+    end
+    local entry, err = entryAPI:RegisterBusinessEntry(Addon.NAME, {
+        id = self.ENTRY_ID, brokerName = Addon.NAME, pageID = self.PAGE_ID,
+        text = T("HUB.TITLE"), icon = self.ICON,
+        defaultChannels = { minimap = false, broker = false, builtinBar = false },
+    })
+    if not entry then return nil, err end
+    self.entry = entry
+    return true
+end
+
 function Summary:Register()
-    if self.page then return true end
+    if self.page then
+        if not self.entry then self:RegisterEntry() end
+        return true
+    end
     local view = Core().AccountView
     if not (view and type(view.RegisterPage) == "function") then return nil, "account-view-unavailable" end
     local page, err = view:RegisterPage(Addon.NAME, {
@@ -290,5 +318,7 @@ function Summary:Register()
     local changed = function() Summary:Changed() end
     Addon.Needs:Subscribe(changed)
     Addon.Opportunities:Subscribe(changed)
+    local entered, entryErr = self:RegisterEntry()
+    if not entered and entryErr ~= "account-entry-unavailable" then Addon:Print(T("ERROR.ENTRY", tostring(entryErr))) end
     return true
 end

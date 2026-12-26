@@ -121,6 +121,7 @@ if Core and Core.Locale and type(Core.Locale.Register) == "function" then
         ["NOTICE.REWRITE"] = "The Action Hub was rebuilt. Old goals are not kept; please add them again from the business pages.",
         ["STATUS.LINE"] = "%d needs, %d notes, %d opportunity sources, %d current opportunities.",
         ["ERROR.SUMMARY"] = "The account summary page could not be registered: %s",
+        ["ERROR.ENTRY"] = "The Action Hub entry could not be registered: %s",
         ["PANEL.CHARACTER_FILTER"] = "Only %s",
         ["PANEL.CLEAR_FILTER"] = "Show all",
         ["ROUTE.STEP"] = "%d. %s",

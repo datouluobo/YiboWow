@@ -42,6 +42,23 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     Check(View._pages.taskhub.title == L("HUB.TITLE"), target .. ": page title")
     Check(core.Registry:Get("YiboTaskHub") and Summary:Register() == true, target .. ": registration idempotent")
 
+    -- Standalone entry: one Core business entry bound to the page, all
+    -- channels off by default; the player can turn each one on.
+    local entryCount = 0
+    for _, item in pairs(core.Entry.businessEntries) do if item.addonName == "YiboTaskHub" then entryCount = entryCount + 1 end end
+    local hubEntry = core.Entry:GetBusinessEntryByPageID("taskhub")
+    Check(entryCount == 1 and hubEntry and hubEntry.id == "yth" and Summary.entry == hubEntry, target .. ": one entry yth bound to taskhub")
+    Check(hubEntry.icon == "Interface\\AddOns\\YiboTaskHub\\Media\\YiboTaskHubIcon" and hubEntry.text == L("HUB.TITLE")
+        and hubEntry.brokerName == "YiboTaskHub", target .. ": entry icon, text and Broker name")
+    local channels = core.Entry:GetEntryChannels("yth")
+    Check(not channels.minimap and not channels.broker and not channels.builtinBar, target .. ": entry channels default off")
+    Check(core.Entry:SetEntryChannel("yth", "minimap", true) and hubEntry.button and hubEntry.button:IsShown(), target .. ": minimap channel")
+    Check(core.Entry:SetEntryChannel("yth", "broker", true) and hubEntry.broker and hubEntry.broker.type == "launcher", target .. ": Broker channel")
+    Check(core.Entry:SetEntryChannel("yth", "builtinBar", true), target .. ": built-in bar channel")
+    hubEntry.button:Fire("OnClick", "LeftButton")
+    Check(View.activePageID == "taskhub", target .. ": left click opens the taskhub page")
+    for _, key in ipairs({ "minimap", "broker", "builtinBar" }) do core.Entry:SetEntryChannel("yth", key, false) end
+
     -- Characters: current + three alts; ALT4 hidden in Core (not admitted).
     local db = core.Database:GetDB()
     db.characters.byID[ALT] = { id = ALT, name = "Shiny", realm = "ProbeRealm", class = "MAGE", level = 90, lastSeenAt = 300 }

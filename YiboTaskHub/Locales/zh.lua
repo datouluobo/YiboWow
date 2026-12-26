@@ -121,6 +121,7 @@ if Core and Core.Locale and type(Core.Locale.Register) == "function" then
         ["NOTICE.REWRITE"] = "行动中心已重做，旧目标不会保留，请从业务页面重新添加。",
         ["STATUS.LINE"] = "需求 %d 项，备忘 %d 条，机会来源 %d 个，当前机会 %d 条。",
         ["ERROR.SUMMARY"] = "账号汇总页注册失败：%s",
+        ["ERROR.ENTRY"] = "行动中心入口注册失败：%s",
         ["PANEL.CHARACTER_FILTER"] = "只看 %s",
         ["PANEL.CLEAR_FILTER"] = "显示全部",
         ["ROUTE.STEP"] = "%d. %s",

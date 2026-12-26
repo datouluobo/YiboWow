@@ -6,6 +6,9 @@ releases:
     versions:
       Mists: 1.1.0
       Forever: 1.1.0
+    added:
+      - zh: 行动中心有了独立入口，可加到小地图、Broker 或图标栏。
+        en: Action Hub now has its own entry for the minimap, Broker or icon bar.
     improved:
       - zh: 中枢里其他角色按职业着色，商人名突出显示，更易读。
         en: The hub now shows other characters in class colours and highlights vendor names.
