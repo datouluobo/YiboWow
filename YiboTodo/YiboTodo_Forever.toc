@@ -1,0 +1,17 @@
+## Interface: 16001
+## Title: |cff20e070[Yibo]|r YiboTodo - Account Tasks
+## Title-zhCN: |cff20e070[Yibo]|r YiboTodo - 账号待办
+## Title-zhTW: |cff20e070[Yibo]|r YiboTodo - 帳號待辦
+## Notes: Personal schedules and observed profession cooldowns.
+## Author: YiboSoft
+## Version: 0.1.0
+## IconTexture: Interface\AddOns\YiboTodo\Media\YiboTodoIcon-128
+## RequiredDeps: YiboCore
+## Group: YiboCore
+## SavedVariables: YiboTodoForeverDB
+## X-Yibo-Target: Forever
+
+Forever/Locale.lua
+Forever/Model.lua
+Forever/Page.lua
+Forever/Bootstrap.lua

@@ -2,6 +2,15 @@ format: 1
 addon: YiboTodo
 
 releases:
+  - date: 2026-12-27
+    versions:
+      Forever: 0.1.0
+    added:
+      - zh: 在账号待办中为多个角色安排一次或重复任务，勾选完成后可撤销。
+        en: Plan one-time or repeating tasks across characters and undo checkmarks.
+      - zh: 可将未完成计划送到行动中心，打开本人专业窗口还可试用冷却记录。
+        en: Send unfinished plans to Action Hub and try cooldown tracking in your profession window.
+
   # 基线（2026-12-19 建立）：记录建立时各目标的当前版本，不含说明条目，游戏内不显示。
   # 以后每次升版本号，在最前面加一条新版本记录（规范：Docs/玩家更新说明规范.md §7）。
   - date: 2026-12-19

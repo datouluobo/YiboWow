@@ -1,5 +1,5 @@
 -- YiboTodo `action.opportunities` v1 provider (Opportunities.lua) on the real
--- Core Mists manifest (API16), the real YiboTodo.toc and the real
+-- Core Mists manifest (API16), the real YiboTodo_Mists.toc and the real
 -- YiboTaskHub 1.0 Mists manifest.
 -- Covers: registration and TaskHub discovery (three interests, default on,
 -- triggers login + reset), todo-current (one row per unfinished item, kind
@@ -76,7 +76,7 @@ local function LoadTodo(env, core, state, beforeAddon)
     core.Characters:InvalidateAllCache()
     if beforeAddon then beforeAddon(env, core) end
     local first = #env.TEST_FRAMES
-    for line in io.lines("YiboTodo/YiboTodo.toc") do
+    for line in io.lines("YiboTodo/YiboTodo_Mists.toc") do
         line = line:gsub("\r", "")
         if line:match("%.lua$") then
             local chunk = assert(loadfile("YiboTodo/" .. line:gsub("\\", "/"))); setfenv(chunk, env); chunk("YiboTodo", {})

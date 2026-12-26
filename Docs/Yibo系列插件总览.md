@@ -25,7 +25,7 @@
 | [`YiboReputation`](../YiboReputation/README.md) | Reputation | 声望之路，跟踪角色声望 | Mists、Forever | 必需 | `/yrp` |
 | [`YiboRoster`](../YiboRoster/产品讨论与开发方向.md) | Roster | 阵容规划，按条件生成多角色的职业、天赋方向与专业方案（Forever 0.1.0 代码完成，待实机，未发布） | Forever | 必需 | `/yrs` |
 | [`YiboTaskHub`](../YiboTaskHub/README.md) | TaskHub | 行动中心，汇总业务插件提供的待办 | Mists | 必需 | `/yth` |
-| [`YiboTodo`](../YiboTodo/README.md) | Todo | 账号待办，管理自定义和周期任务 | Mists | 必需 | `/ytd` |
+| [`YiboTodo`](../YiboTodo/README.md) | Todo | 账号待办，管理自定义和周期任务 | Mists、Forever（待验） | 必需 | `/ytd` |
 | [`YiboVault`](../YiboVault/README.md) | Vault | 物品总览，查询角色库存与来源 | Mists、Forever | 必需 | `/yva` |
 
 `YiboNPCInteract` 处于改名过渡期，并在过渡版本中兼容 `/yqb`。迁移范围和别名移除安排见[产品规划](YiboNPCInteract-产品规划.md)。

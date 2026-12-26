@@ -551,13 +551,23 @@
             ExtraFiles = @()
             Targets = @{
                 Mists = @{
-                    SourceToc = 'YiboTodo.toc'
+                    SourceToc = 'YiboTodo_Mists.toc'
                     LoadToc = 'YiboTodo.toc'
                     Interfaces = @(50504)
                     CurseForgeFlavor = 'mists'
                     CurseForgeVersionNames = @('5.5.4')
                     LuaVersion = '5.1'
                     ValidationState = 'existing-mists-baseline'
+                }
+                Forever = @{
+                    VersionFile = 'Forever/Bootstrap.lua'
+                    SourceToc = 'YiboTodo_Forever.toc'
+                    LoadToc = 'YiboTodo.toc'
+                    Interfaces = @(16001)
+                    CurseForgeFlavor = 'forever'
+                    CurseForgeVersionNames = @('1.60.1')
+                    LuaVersion = '5.1'
+                    ValidationState = 'forever-0.1.0-unreleased-client-pending'
                 }
             }
         }

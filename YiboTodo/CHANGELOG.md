@@ -1,3 +1,8 @@
+# Forever 0.1.0 — 2026-12-27（未发布）
+
+- 源码默认清单改为 Hint；原 MoP 清单原样移到 `_Mists.toc`，1.5.0 和 YiboTodoDB 不变。`_Forever.toc` 使用 16001、API16 及独立 YiboTodoForeverDB schema 1。
+- Forever 增加 Core 托管的计划矩阵、五种调度、模板、勾选、角色/账号范围、专业及等级条件、设置与双语入口。提供 `action.opportunities` v1 手动计划；实验观察不产生就绪机会。详见[实施与验收](Docs/Forever-调查与交互.md)。
+
 # YiboTodo 1.5.0
 
 ## 未发布 — 行动中心机会来源（2026-12-18）

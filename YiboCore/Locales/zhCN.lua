@@ -52,6 +52,7 @@ Core.Locale:Register("YiboCore", "zh", {
     ["CORE.QUEST_PREREQUISITES_AND_BLOCKING_CONDITIONS"] = "任务前置条件与阻断原因。",
     ["CORE.NPC_INTERACT_DESCRIPTION"] = "记录 NPC 任务，按角色或全账号屏蔽任务，可选自动接交、对话选择和服务直达。",
     ["CORE.ACCOUNT_TO_DO"] = "账号待办",
+    ["CORE.FOREVER_TODO"] = "/ytd 管理跨角色计划、完成记录和实验性专业冷却观察。",
     ["CORE.ACCOUNT_TASKS"] = "账号待办事项。",
     ["CORE.ITEM_OVERVIEW"] = "物品总览",
     ["CORE.FIND_ITEMS_IN_BAGS_EQUIPMENT_AND_OTHER"] = "跨角色查询背包、装备与后续已验证的库存来源。",

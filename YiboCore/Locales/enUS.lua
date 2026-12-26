@@ -52,6 +52,7 @@ Core.Locale:Register("YiboCore", "en", {
     ["CORE.QUEST_PREREQUISITES_AND_BLOCKING_CONDITIONS"] = "Quest prerequisites and blocking conditions.",
     ["CORE.NPC_INTERACT_DESCRIPTION"] = "NPC quest history, character and account-wide quest blocking, and optional quest, dialogue and service automation.",
     ["CORE.ACCOUNT_TO_DO"] = "Account To-do",
+    ["CORE.FOREVER_TODO"] = "Use /ytd to manage character plans, completions and experimental profession cooldown observations.",
     ["CORE.ACCOUNT_TASKS"] = "Account tasks.",
     ["CORE.ITEM_OVERVIEW"] = "Item Overview",
     ["CORE.FIND_ITEMS_IN_BAGS_EQUIPMENT_AND_OTHER"] = "Find items in bags, equipment, and other verified storage sources across characters.",

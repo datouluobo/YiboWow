@@ -78,7 +78,7 @@ Core.AddonCatalog = Core.Locale:Bind(function()
     {
         name = "YiboTodo",
         accountPageID = "todo",
-        supportedTargets = { Mists = true },
+        supportedTargets = { Mists = true, Forever = true },
         title = Core:Text("CORE.ACCOUNT_TO_DO"),
         relation = "core-child",
         icon = "Interface\\AddOns\\YiboTodo\\Media\\YiboTodoIcon",
