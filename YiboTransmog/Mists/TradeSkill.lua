@@ -47,11 +47,11 @@ end
 
 function Craft:Refresh(dirty)
     local scroll, limit = TradeSkillListScrollFrame, TRADE_SKILLS_DISPLAYED
-    if dirty and not self.filtered and self.indices then
+    if dirty and not self.filterMode and self.indices then
         self.indices = nil
         TradeSkillFrame_Update(self.page)
     end
-    if self.filtered then
+    if self.filterMode then
         if dirty or not self.indices then
             self.indices = Matches()
             local selected = GetTradeSkillSelectionIndex()
@@ -63,15 +63,15 @@ function Craft:Refresh(dirty)
         TradeSkillHighlightFrame:Hide()
     end
     local offset = FauxScrollFrame_GetOffset(scroll)
-    if self.filtered then offset = math.min(offset, math.max(0, #self.indices - limit)) end
+    if self.filterMode then offset = math.min(offset, math.max(0, #self.indices - limit)) end
     for i = 1, limit do
         local key = "TradeSkillSkill" .. i
         local row, label = _G[key], _G[key .. "Text"]
         self:Clear(row)
-        local index = self.filtered and self.indices[i + offset] or nil
-        if not self.filtered and row:IsShown() then index = row:GetID() end
+        local index = self.filterMode and self.indices[i + offset] or nil
+        if not self.filterMode and row:IsShown() then index = row:GetID() end
         local item, name, kind, count, ups = Product(index)
-        if self.filtered then
+        if self.filterMode then
             if item then
                 ShowRecipe(row, index, name, kind, count, ups)
                 label:SetWidth(math.min(label:GetStringWidth(), row:GetWidth() - 64))
@@ -80,7 +80,7 @@ function Craft:Refresh(dirty)
         if item then self:Bind(row, label, row.count, row.skillup, name, item) end
     end
     local item = Product(self.page.selectedSkill)
-    if self.filtered and #self.indices == 0 then
+    if self.filterMode and #self.indices == 0 then
         item = nil
         self.empty = true
         TradeSkillDetailScrollFrame:Hide()

@@ -1,12 +1,14 @@
 local _, Addon = ...
 local Hooks = Addon.ItemHooks
-local Craft = { rows = setmetatable({}, { __mode = "k" }), filtered = false }
+local Craft = { rows = setmetatable({}, { __mode = "k" }) }
 Addon.Crafting = Craft
 
 function Craft:Missing(item)
     if not item then return false end
     local ok, result = pcall(Addon.Hints.Describe, Addon.Hints, item)
-    return ok and Addon.Hints:IsNewAppearance(result)
+    if not ok or type(result) ~= "table" then return false end
+    return Addon.Hints:IsNewAppearance(result)
+        or (self.filterMode == "source" and result.state == Addon.Model.STATE.SAME_APPEARANCE)
 end
 
 -- Coalesce late skin layout, scroll callbacks and collection invalidation.
@@ -28,17 +30,21 @@ function Craft:Attach(page, dropdown, output)
     output:HookScript("OnSizeChanged", function() self:Queue() end)
     page:HookScript("OnShow", function() self:Queue(true) end)
     page:HookScript("OnHide", function()
-        self.filtered = false
+        self.filterMode = nil
         Hooks.PaintOutput(output, nil)
         for row in pairs(self.rows) do self:Clear(row) end
     end)
     if Menu and Menu.ModifyMenu and dropdown then
         Menu.ModifyMenu("MENU_PROFESSIONS_FILTER", function(owner, root)
             if owner ~= dropdown then return end
-            root:CreateCheckbox(Addon:T("CRAFT.UNCOLLECTED"), function() return self.filtered end, function()
-                self.filtered = not self.filtered
-                self:Queue(true)
-            end)
+            local function AddFilter(mode, label)
+                root:CreateCheckbox(label, function() return self.filterMode == mode end, function()
+                    if self.filterMode == mode then self.filterMode = nil else self.filterMode = mode end
+                    self:Queue(true)
+                end)
+            end
+            AddFilter("appearance", Addon:T("CRAFT.UNCOLLECTED"))
+            AddFilter("source", Addon:T("CRAFT.SOURCE_UNCOLLECTED"))
         end)
     end
     self:Queue(true)

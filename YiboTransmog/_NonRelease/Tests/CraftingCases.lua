@@ -34,7 +34,7 @@ return function(M, Boot, Count)
         pct.GetLeft = function() return 260 end
         row.GetRegions = function() return row.Label, row.Count, pct end
         row.GetRight = function() return 300 end
-        local menu, toggle, dropdown = nil, nil, {}
+        local menu, filters, dropdown = nil, {}, {}
         Menu = { ModifyMenu = function(tag, callback)
             M.equal(tag, "MENU_PROFESSIONS_FILTER", "native menu tag")
             M.check(not menu, "installed once")
@@ -50,7 +50,7 @@ return function(M, Boot, Count)
         for i in ipairs(items) do category:Insert({ recipeInfo = { recipeID = i, name = "long" } }) end
         if target ~= "Mists" then
             ProfessionsFrame = { CraftingPage = page }
-            Professions = { GetHighestLearnedRecipe = function(info) return info end }
+            Professions = { GetHighestLearnedRecipe = function(info) return info end, SetDefaultFilters = function() end }
             C_TradeSkillUI = { GetRecipeOutputItemData = function(id) return { hyperlink = M.ItemLink(items[id]) } end }
             ScrollUtil = { AddInitializedFrameCallback = function(_, fn) init = fn end }
             ScrollBoxConstants, CreateTreeDataProvider = {}, Node
@@ -94,8 +94,43 @@ return function(M, Boot, Count)
             FauxScrollFrame_GetOffset = function() return 0 end
         end
         craft:Install(); craft:Install(); M.RunTimers()
-        menu(dropdown, { CreateCheckbox = function(_, _, _, fn) toggle = fn end })
-        toggle(); M.RunTimers()
+        menu(dropdown, { CreateCheckbox = function(_, label, checked, click)
+            filters[#filters + 1] = { label = label, checked = checked, click = click }
+        end })
+        M.equal(#filters, 2, "two sibling filters")
+        M.equal(filters[1].label, "外观未入藏", "appearance label")
+        M.equal(filters[2].label, "当前来源未入藏", "source label")
+        local function Verify(active, expected)
+            M.RunTimers()
+            for i, filter in ipairs(filters) do M.equal(filter.checked(), active == i, "exclusive check") end
+            if not active then
+                if init then M.equal(box.provider, source, "restore native tree")
+                else M.check(not craft.indices and row:GetID() == 1, "restore native skills") end
+                return
+            end
+            local ids = {}
+            if init then
+                for _, branch in ipairs(box.provider.children) do
+                    for _, child in ipairs(branch.children) do ids[#ids + 1] = child.data.recipeInfo.recipeID end
+                end
+            else
+                ids = craft.indices
+                M.equal(box.size, #ids, "scroll count")
+                if ids[1] then M.equal(row:GetID(), ids[1], "visible skill") end
+            end
+            M.equal(table.concat(ids, ","), expected, target .. " matching products")
+        end
+        Verify(nil)
+        filters[1].click(); Verify(1, "3")
+        filters[2].click(); Verify(2, "2,3")
+        filters[1].click(); Verify(1, "3")
+        filters[2].click(); Verify(2, "2,3")
+        filters[2].click(); Verify(nil)
+        if init then
+            filters[2].click(); Verify(2, "2,3")
+            Professions.SetDefaultFilters(); Verify(nil)
+        end
+        filters[1].click(); Verify(1, "3")
         if init then
             M.equal(#box.provider.children[1].children, 1, "only definitely new appearance remains")
             M.equal(list.selected.recipeID, 3, "select filtered product")
@@ -141,9 +176,12 @@ return function(M, Boot, Count)
         items[3] = 501
         hooks:RefreshOpen(); M.RunTimers()
         M.check(init and box.provider:IsEmpty() or box.size == 0, "collection invalidation empties filter")
-        toggle(); M.RunTimers()
-        M.check(init and box.provider == source or row:GetID() == 1, "restore original entries")
+        filters[2].click(); Verify(2, "2")
+        filters[1].click(); Verify(1, "")
+        filters[1].click(); Verify(nil)
+        filters[2].click(); Verify(2, "2")
         page.scripts.OnHide()
         M.check(not state.mark:IsShown() and not hooks.badges[output]:IsShown(), "hide clears both surfaces")
+        page.scripts.OnShow(); Verify(nil)
     end
 end

@@ -11,7 +11,8 @@ Core.Locale:Register("YiboTransmog", "en", {
     ["BOOT.TARGET_NO_TRANSMOG"] = "YiboCore does not declare transmog for this client. Transmog Collection has stopped initializing.",
     ["BOOT.STORE_MISMATCH"] = "Transmog Collection saved data has an incompatible structure or client scope (%s). The data was kept and initialization stopped.",
 
-    ["CRAFT.UNCOLLECTED"] = "Uncollected appearances only",
+    ["CRAFT.UNCOLLECTED"] = "Appearance not collected",
+    ["CRAFT.SOURCE_UNCOLLECTED"] = "Current source not collected",
     ["STATE.UNCOLLECTED"] = "Appearance not collected",
     ["STATE.SAME_APPEARANCE"] = "Appearance owned from another source",
     ["STATE.SOURCE_OWNED"] = "This source collected",

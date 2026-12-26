@@ -53,19 +53,19 @@ local function Filter(list)
     local box = list.ScrollBox
     local current = box:GetDataProvider()
     if not current or not current.GetRootNode then return end
-    if not Craft.filtered and not Craft.projection then return end
+    if not Craft.filterMode and not Craft.projection then return end
     if current ~= Craft.projection then Craft.source = current end
     local provider = Craft.source
     local first, match
-    if Craft.filtered then
+    if Craft.filterMode then
         provider = CreateTreeDataProvider()
         first, match = Project(Craft.source:GetRootNode(), provider:GetRootNode(), list:GetPreviousRecipeID())
     end
-    Craft.projection = Craft.filtered and provider or nil
+    Craft.projection = Craft.filterMode and provider or nil
     if provider ~= current then
         box:SetDataProvider(provider, ScrollBoxConstants.RetainScrollPosition)
         list.NoResultsText:SetShown(provider:IsEmpty())
-        if Craft.filtered then
+        if Craft.filterMode then
             if first then list:SelectRecipe(match or first, false)
             else
                 list:ClearSelectedRecipe()
@@ -125,7 +125,7 @@ function Craft:Install()
     end
     if Professions.SetDefaultFilters then
         hooksecurefunc(Professions, "SetDefaultFilters", function()
-            if self.filtered then self.filtered = false; self:Queue(true) end
+            if self.filterMode then self.filterMode = nil; self:Queue(true) end
         end)
     end
 end
