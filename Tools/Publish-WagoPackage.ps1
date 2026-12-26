@@ -43,7 +43,14 @@ if ($label -notmatch ('^' + [regex]::Escape($manifest.addon) + '-' + [regex]::Es
 . (Join-Path $PSScriptRoot 'WagoReleaseGuard.ps1')
 $fetchPage = { param($slug,$stability,$page) (Invoke-WebRequest -Uri "https://addons.wago.io/addons/$slug/versions?stability=$stability&page=$page" -MaximumRedirection 0).Content }
 $published = @(Get-WagoPublicReleases -ProjectID $projectID -Slug $config[$manifest.addon].Slug -FetchPage $fetchPage)
-$versionPattern = '(?<![0-9.])v?' + [regex]::Escape($targetData.version) + '(?![0-9.])'
+# Duplicate check per target (2026-12-26): one Wago project carries several clients, and a
+# Mists and a Forever build of the same addon may share a version number. Only the same
+# target slug with the same version counts as a duplicate (the GitHub reservation below is
+# already keyed by project/target/version). Labels without a target slug still match on the
+# bare version, so an unrecognised older label blocks rather than slipping through.
+$targetSlug = [regex]::Escape($manifest.slug)
+$bareVersion = [regex]::Escape($targetData.version)
+$versionPattern = '(?:-' + $targetSlug + '-v' + $bareVersion + '(?![0-9.])|^(?!.*-(?:mists|forever|retail)-v)(?:.*[^0-9.])?v?' + $bareVersion + '(?![0-9.]))'
 $duplicates = @($published | Where-Object { $_.label -match $versionPattern })
 if ($duplicates.Count -and $Upload) { throw "Wago already has a public release matching version $($targetData.version): $(($duplicates.label) -join ', '). Inspect all targets before proceeding." }
 $metadata = [ordered]@{ label=$label; stability=$Stability; changelog=$changelog }
