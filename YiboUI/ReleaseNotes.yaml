@@ -4,6 +4,34 @@ addon: YiboUI
 releases:
   - date: 2026-12-26
     versions:
+      Forever: 0.1.3
+    notice:
+      zh: 卸载或停用 Yibo UI 前，请先点「全部还原」。
+      en: Click Revert all before disabling or removing Yibo UI.
+    added:
+      - zh: 新增「条颜色」：Details 统计条可选职业色或青绿。
+        en: "New \"Bar colour\": Details bars in class colours or teal."
+      - zh: EllesmereUI 的条换上同色渐变，血条与能量条之间加分隔线。
+        en: EllesmereUI bars get a same-hue gradient and a line between health and power.
+      - zh: EllesmereUI 聊天页签下划线改为青绿。
+        en: The EllesmereUI chat tab underline is now teal.
+    improved:
+      - zh: EllesmereUI 圆角加大，条和图标的圆角更明显。
+        en: Larger EllesmereUI corner radius, so bars and icons look clearly rounded.
+      - zh: 插件更新后，设置页提示「插件已更新」，可一键重新套用。
+        en: After an addon updates, the settings page says so and offers a one-click re-apply.
+      - zh: 换了 EllesmereUI 配置后，状态显示「已套用在其他配置」。
+        en: "After switching EllesmereUI profile the status reads \"Applied to another profile\"."
+      - zh: 配合新版 YiboCore，可把 Yibo UI 加到小地图或图标栏。
+        en: With the latest YiboCore, Yibo UI can go on the minimap or icon bar.
+    fixed:
+      - zh: 修复 EllesmereUI 小队框架套用后没有变化。
+        en: Fixed EllesmereUI party frames not changing after applying the look.
+      - zh: 修复 Details 套用时偶尔报错。
+        en: Fixed an occasional error when applying the look to Details.
+
+  - date: 2026-12-26
+    versions:
       Forever: 0.1.2
     added:
       - zh: EllesmereUI 的团队与小队框架也换上 Yibo 条材质。
