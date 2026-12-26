@@ -5,9 +5,11 @@
     Forever = 'C:\Program Files (x86)\WoW Forever\World of Warcraft\_forever_'
     Retail = 'D:\Program\World of Warcraft\_retail_'
 
-    # Two git worktrees, two branches (2026-12-25):
-    #   Main   = E:\Development\YiboWow        -> branch main (default link source for every addon)
-    #   YiboUI = E:\Development\YiboWow-YiboUI -> branch codex/yiboui (YiboUI development)
+    # Git worktrees (2026-12-26):
+    #   Main   = E:\Development\YiboWow        -> branch main (every addon, including YiboUI since
+    #            the yiboui-redesign merge; YiboUI is developed on main from now on)
+    #   YiboUI = E:\Development\YiboWow-YiboUI -> branch codex/yiboui (old YiboUI, paused; only used
+    #            with -Profile YiboUI)
     # Tools/Link-ClientAddons.ps1 -Profile decides which worktree the clients load.
     Worktrees = @{
         Main = 'E:\Development\YiboWow'

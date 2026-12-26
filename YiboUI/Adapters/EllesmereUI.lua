@@ -1,0 +1,413 @@
+-- EllesmereUI adapter (method: config). Verified against EllesmereUI 10.2.3
+-- (Interface list includes 16001). Research, key tables and skips: Docs/08.
+--
+-- EllesmereUI/SKINNING_API.md (EllesmereUI.RegisterSkin) skins a *third-party* addon's own frames in
+-- EUI's theme; it cannot restyle EUI itself. EUI's own Appearance looks (EllesmereUIOptions/
+-- EUI_Appearance_Looks.lua, EllesmereUI._Looks) and pick functions exist only while the LoadOnDemand
+-- options addon is loaded, so this adapter writes the same single keys those look controls write,
+-- with the same gates, and calls the refresh functions the resident modules publish.
+--
+-- Evidence (AddOns/...):
+--   EllesmereUI/EllesmereUI_Profiles.lua:683-694  EllesmereUIDB.profiles[name] = { addons = { [folder] = profile } }.
+--   EllesmereUI/EllesmereUI_Lite.lua:344-367  module db.profile IS EllesmereUIDB.profiles[active].addons[folder].
+--   EllesmereUI/EllesmereUI_UICore.lua:726-751,797  per-profile accent `euiAccent`; RefreshAccent().
+--   EllesmereUI/EllesmereUI.lua:3267-3290  "sm:<LSM name>" textures resolve through LSM.
+--   EllesmereUI/EllesmereUI_RoundedCorners.lua:148,181  RoundedStyleOK: solid / glow / shadow round.
+--   EllesmereUIOptions/EUI_Appearance_Looks.lua:28-30,262-312  Spec / Conditional Override capture
+--                                        (a held key is skipped, as the look controls skip it).
+--   EllesmereUIOptions/EUI_Appearance_Adapters_Frames.lua:147-196,292-595  unit frames: cornerRadius,
+--                                        castbarCornerRadius, healthBarTexture; :597-617 auraBorderCornerRadius.
+--   EllesmereUIOptions/EUI_Appearance_Adapters_Frames.lua:876-900,961-1129  raid & party: party_<key> only
+--                                        while its section is Custom and a party value is stored.
+--   EllesmereUIRaidFrames/EUI_RaidFrames_Party.lua:62-162,204-209  _PARTY_KEY_SECTION, partySyncSections.
+--   EllesmereUIOptions/EUI_Appearance_Adapters_ActionCDM.lua:136-182,193-283  action buttons borderCornerRadius;
+--                                        :343-438 data bars barTexture; :487-592 cooldown manager bars.
+--   EllesmereUIActionBars/EUI_ActionBars_Apply.lua:38  EAB:ApplyBordersForBar; EUI_ActionBars_DataBars.lua:379.
+--   EllesmereUICooldownManager/EUI_CDM_Icons.lua:1402  RefreshCDMIconAppearance; EUI_CDM_ForeverSwingSweep.lua:171.
+--   EllesmereUIOptions/EUI_Appearance_Adapters_Plates.lua:84-91,119-125,127-333  nameplate radius / textures.
+--   EllesmereUINameplates/EUI_Nameplates_PlatePool.lua:692,742,980  RefreshBorder, RefreshCastBorder, RefreshAllSettings.
+--   EllesmereUIChat/EllesmereUIChat.lua:69-73,517-523  chat.bgR/bgG/bgB/bgAlpha; ECHAT.ApplyBackground.
+--   UnitFrames refresh _G._EUF_ReloadFrames (EUI_UnitFrames_OptionsSetup.lua:152-158); ResourceBars _G._ERB_Apply
+--   (EUI_ResourceBars_Events.lua:664-672); RaidFrames ns.ReloadFrames (EUI_RaidFrames_Reload.lua:261).
+-- Not changed: fonts, sizes, positions, layout, border styles / sizes (EUI's default already is a black 1px
+-- solid edge), icon shapes. Fonts: EllesmereUIDB.fonts.global is account-wide and Barlow has no CJK glyphs.
+local Addon = _G.YiboUI
+local Registry = Addon.Registry
+
+-- revision: bump when the written key set changes; an applied older revision
+-- is re-applied once at login (Registry:UpgradeApplied). 2 = raid/party
+-- frames, 3 = corner radius, nameplates, action bars, cooldown manager, chat,
+-- 4 = larger radii, 5 = gradient bar texture, power bar seam, chat tab underline.
+local Adapter = { id = "ellesmere", addon = "EllesmereUI", nameKey = "ADAPTER.ELLESMERE", method = "config", verified = "10.2.3", revision = 5 }
+
+local UF, RB, RF = "EllesmereUIUnitFrames", "EllesmereUIResourceBars", "EllesmereUIRaidFrames"
+local AB, CDM, NP, CHAT = "EllesmereUIActionBars", "EllesmereUICooldownManager", "EllesmereUINameplates", "EllesmereUIChat"
+local UF_MAIN = { "player", "target", "focus" }
+local UF_OWN = { "boss", "targettarget", "focustarget", "pet" }
+local UF_FRAMES = { "player", "target", "focus", "boss" }
+local UF_CASTS = { "player", "target", "focus", "boss", "pet" }
+local FS, PS = "\31", "\30" -- override key separators (EllesmereUI_SpecOverrides.lua)
+
+local function EUI() return _G.EllesmereUI end
+local function IsFn(t, name) return type(t) == "table" and type(t[name]) == "function" end
+
+local function ProfileData(name)
+    local db = _G.EllesmereUIDB
+    if type(db) ~= "table" or type(db.profiles) ~= "table" then return nil end
+    return db.profiles[name or db.activeProfile or "Default"]
+end
+
+local function ModuleProfile(data, folder)
+    return Addon.IsAddOnLoaded(folder) and type(data.addons) == "table" and type(data.addons[folder]) == "table"
+        and data.addons[folder] or nil
+end
+
+local function NS(folder)
+    local modules = EUI()._ModuleNS
+    return type(modules) == "table" and modules[folder] or nil
+end
+
+local function Rounds(style) return EUI().RoundedStyleOK(style or "solid") == true end
+local function CustomShape(shape) return shape ~= nil and shape ~= "none" and shape ~= "cropped" end
+
+-- Structure checks per loaded module; any miss makes the adapter outdated.
+local CHECKS = {
+    [UF] = function(p) return type(p.player) == "table" end,
+    [RB] = function(p) return type(p.general) == "table" end,
+    [RF] = function(p)
+        local ns = NS(RF)
+        return (p.healthBarTexture == nil or type(p.healthBarTexture) == "string")
+            and type(ns) == "table" and type(ns._PARTY_KEY_SECTION) == "table"
+    end,
+    [AB] = function(p)
+        local ns = NS(AB)
+        return type(p.bars) == "table" and type(ns) == "table" and IsFn(ns.EAB, "ApplyBordersForBar")
+            and IsFn(ns, "ResolveBorderThickness") and IsFn(ns, "ApplyDataBarLayout")
+            and type(ns.BAR_DROPDOWN_ORDER) == "table" and type(ns.VISIBILITY_ONLY) == "table"
+    end,
+    [CDM] = function(p)
+        return type(p.cdmBars) == "table" and type(p.cdmBars.bars) == "table" and IsFn(NS(CDM), "RefreshCDMIconAppearance")
+    end,
+    [NP] = function()
+        local ns = NS(NP)
+        return IsFn(ns, "RefreshBorder") and IsFn(ns, "RefreshCastBorder") and IsFn(ns, "RefreshAllSettings")
+            and type(ns.defaults) == "table"
+    end,
+    [CHAT] = function(p)
+        local ns = NS(CHAT)
+        return type(p.chat) == "table" and type(ns) == "table" and IsFn(ns.ECHAT, "ApplyBackground")
+    end,
+}
+local CHECK_ORDER = { UF, RB, RF, AB, CDM, NP, CHAT }
+
+function Adapter:Detect()
+    if not Addon.IsAddOnLoaded("EllesmereUI") then return "absent" end
+    local eui = EUI()
+    if type(eui) ~= "table" or _G.EUI_CLIENT_BLOCKED then return "outdated" end
+    for _, name in ipairs({ "GetActiveProfileData", "RefreshAccent", "ResolveTexturePath", "RoundedStyleOK" }) do
+        if type(eui[name]) ~= "function" then return "outdated" end
+    end
+    local data = ProfileData()
+    if type(data) ~= "table" or type(data.addons) ~= "table" then return "outdated" end
+    if data.euiAccent ~= nil and type(data.euiAccent) ~= "table" then return "outdated" end
+    for _, folder in ipairs(CHECK_ORDER) do
+        local profile = ModuleProfile(data, folder)
+        if profile and not CHECKS[folder](profile) then return "outdated" end
+    end
+    return "ok"
+end
+
+function Adapter:Touches()
+    return { "TOUCH.ELLESMERE_ACCENT", "TOUCH.ELLESMERE_UNITFRAMES", "TOUCH.ELLESMERE_RESOURCEBARS",
+        "TOUCH.ELLESMERE_RAIDFRAMES", "TOUCH.ELLESMERE_CORNERS", "TOUCH.ELLESMERE_ICONS",
+        "TOUCH.ELLESMERE_NAMEPLATES", "TOUCH.ELLESMERE_HIGHLIGHT", "TOUCH.ELLESMERE_CHAT" }
+end
+
+---------------------------------------------------------------------------
+-- Spec / Conditional Override capture: a key an override holds (the key, a
+-- table above it or a key below it) is left alone, as EUI's looks do.
+---------------------------------------------------------------------------
+local function OverrideKeys(data)
+    local held = {}
+    for _, store in ipairs({ data.specOverrides, data.condOverrides }) do
+        for _, entry in ipairs(type(store) == "table" and store or {}) do
+            local values = type(entry) == "table" and entry.values
+            for _, map in pairs(type(values) == "table" and values or {}) do
+                for key in pairs(type(map) == "table" and map or {}) do
+                    if type(key) == "string" then held[#held + 1] = key end
+                end
+            end
+        end
+    end
+    return held
+end
+
+local function Held(held, folder, path)
+    local parts = {}
+    for index = 1, #path do parts[index] = tostring(path[index]) end
+    local fkey = folder .. FS .. table.concat(parts, PS)
+    for _, key in ipairs(held) do
+        if key == fkey or fkey:sub(1, #key + 1) == key .. PS or key:sub(1, #fkey + 1) == fkey .. PS then return true end
+    end
+    return false
+end
+
+-- A party value of its own: its section is Custom and a value is stored
+-- (EUI never creates one; the party otherwise reads the raid value).
+local function PartyOwn(rf, key)
+    local section = NS(RF)._PARTY_KEY_SECTION[key]
+    local sync = rf.partySyncSections
+    return section ~= nil and type(sync) == "table" and sync[section] == false and rawget(rf, "party_" .. key) ~= nil
+end
+local function PartyRead(rf, key)
+    if PartyOwn(rf, key) then return rf["party_" .. key] end
+    return rf[key]
+end
+
+---------------------------------------------------------------------------
+-- Targets per module. put(folder, value, key path below the module profile).
+---------------------------------------------------------------------------
+local function UFTargets(uf, put, v)
+    local ns = NS(UF)
+    local function Live(unit)
+        return type(uf[unit]) == "table" and not (IsFn(ns, "GetUnitFrameSource") and ns.GetUnitFrameSource(unit) ~= "eui")
+    end
+    put(UF, v.texture, "healthBarTexture")
+    for _, unit in ipairs(UF_MAIN) do
+        if type(uf[unit]) == "table" then put(UF, v.texture, unit, "healthBarTexture") end
+    end
+    for _, unit in ipairs(UF_OWN) do
+        local own = type(uf[unit]) == "table" and uf[unit].healthBarTexture
+        if own and own ~= "inherit" then put(UF, v.texture, unit, "healthBarTexture") end
+    end
+    for _, unit in ipairs(UF_FRAMES) do
+        local s = uf[unit]
+        if Live(unit) and (unit ~= "boss" or s.borderCustom == true) and Rounds(s.borderTexture) then
+            put(UF, v.barRadius, unit, "cornerRadius")
+        end
+        if Live(unit) and Rounds(s.auraBorderTexture) then put(UF, v.iconRadius, unit, "auraBorderCornerRadius") end
+    end
+    -- Health and power read as two bars (v2 mock): EUI's "Power Bar Seam"
+    -- (EUI_UnitFrames_Power.lua:51-67, attached power bar and a border only).
+    for _, unit in ipairs(UF_MAIN) do
+        local s = uf[unit]
+        if Live(unit) then
+            local pos = s.powerPosition or "below"
+            if (pos == "below" or pos == "above") and (s.powerHeight or 6) > 0 and (s.borderSize or 1) > 0 then
+                put(UF, true, unit, "borderPowerSeam")
+            end
+        end
+    end
+    for _, unit in ipairs(UF_CASTS) do
+        local s = uf[unit]
+        if Live(unit) then
+            local off = (unit == "player" and not s.showPlayerCastbar) or (unit == "pet" and s.showCastbar ~= true)
+                or (unit ~= "player" and unit ~= "pet" and s.showCastbar == false)
+            local castStyle = s.castBorderCustom == true and (s.castBorderStyle or "solid") or "solid"
+            if not off and Rounds(castStyle) then put(UF, v.barRadius, unit, "castbarCornerRadius") end
+        end
+    end
+end
+
+local function RBTargets(rb, put, v)
+    put(RB, v.texture, "general", "barTexture")
+    if rb.splitTex == true then
+        for _, bar in ipairs({ "health", "primary" }) do
+            if type(rb[bar]) == "table" then put(RB, v.texture, bar, "barTexture") end
+        end
+    end
+end
+
+-- Raid key, then the party's own copy where the Party tab holds one.
+-- round: the key is a corner radius (only on a style that rounds).
+local function RFTargets(rf, put, v)
+    local function Both(key, value, round)
+        if not round or Rounds(rf.borderTexture) then put(RF, value, key) end
+        if PartyOwn(rf, key) and (not round or Rounds(PartyRead(rf, "borderTexture"))) then
+            put(RF, value, "party_" .. key)
+        end
+    end
+    Both("healthBarTexture", v.texture)
+    Both("cornerRadius", v.barRadius, true)
+    Both("targetBorderColor", v.accentRGB)
+    if Rounds(rf.debuffBorderTexture) then put(RF, v.iconRadius, "debuffBorderCornerRadius") end
+end
+
+local function ABTargets(ab, put, v)
+    local ns = NS(AB)
+    for _, key in ipairs(ns.BAR_DROPDOWN_ORDER) do
+        local s = ab.bars[key]
+        if not ns.VISIBILITY_ONLY[key] and type(s) == "table" and not CustomShape(s.buttonShape)
+            and Rounds(s.borderTexture) and (ns.ResolveBorderThickness(s) or 0) > 0 then
+            put(AB, v.iconRadius, "bars", key, "borderCornerRadius")
+        end
+    end
+    if ab.useBlizzardDataBars then return end
+    local keys = {}
+    for key in pairs(type(ns.DATA_BAR) == "table" and ns.DATA_BAR or {}) do keys[#keys + 1] = key end
+    table.sort(keys)
+    for _, key in ipairs(keys) do
+        if type(ab.bars[key]) == "table" then put(AB, v.texture, "bars", key, "barTexture") end
+    end
+end
+
+local function SyncBar(bar) return type(bar) == "table" and not bar.isGhostBar and bar.key ~= "focuskick" end
+
+local function CDMTargets(cdm, put, v)
+    for index, bar in ipairs(cdm.cdmBars.bars) do
+        if SyncBar(bar) and not CustomShape(bar.iconShape) and Rounds(bar.borderTexture) then
+            put(CDM, v.iconRadius, "cdmBars", "bars", index, "borderCornerRadius")
+        end
+    end
+end
+
+local function NPTargets(np, put, v)
+    local defaults = NS(NP).defaults
+    local function Val(key) if np[key] ~= nil then return np[key] end return defaults[key] end
+    if Val("wrapBorderCastbar") ~= true and (not Val("customBorderEnabled") or Rounds(Val("customBorderTexture"))) then
+        put(NP, v.barRadius, "cornerRadius")
+    end
+    put(NP, v.texture, "healthBarTexture")
+    put(NP, v.texture, "castBarTexture")
+end
+
+-- Chat background follows the panel preset (Style:GetPanelPreset, Docs/03).
+local function ChatTargets(_, put, v)
+    put(CHAT, v.panel[1], "chat", "bgR")
+    put(CHAT, v.panel[2], "chat", "bgG")
+    put(CHAT, v.panel[3], "chat", "bgB")
+    put(CHAT, v.panel[4], "chat", "bgAlpha")
+    -- Active tab underline in the accent (EllesmereUIChat_Tabs.lua:500-511).
+    put(CHAT, "accent", "chat", "activeUnderlineColorMode")
+end
+
+local MODULES = {
+    { UF, UFTargets }, { RB, RBTargets }, { RF, RFTargets }, { AB, ABTargets },
+    { CDM, CDMTargets }, { NP, NPTargets }, { CHAT, ChatTargets },
+}
+
+-- Paths are relative to EllesmereUIDB.profiles[<active profile>].
+function Adapter:Targets(style, data)
+    local accent = style.colors.accent
+    local values = {
+        texture = "sm:" .. style.media.statusbarGradient,
+        barRadius = style.ellesmere.barRadius,
+        iconRadius = style.ellesmere.iconRadius,
+        accentRGB = { r = accent[1], g = accent[2], b = accent[3] },
+        panel = style.colors.panel,
+    }
+    local targets = {
+        { path = { "euiAccent" }, value = { useClass = false, custom = { r = accent[1], g = accent[2], b = accent[3] } } },
+    }
+    local held = OverrideKeys(data)
+    local function Put(folder, value, ...)
+        local path = { ... }
+        if Held(held, folder, path) then return end
+        local full = { "addons", folder }
+        for _, key in ipairs(path) do full[#full + 1] = key end
+        targets[#targets + 1] = { path = full, value = value }
+    end
+    for _, module in ipairs(MODULES) do
+        local profile = ModuleProfile(data, module[1])
+        if profile then module[2](profile, Put, values) end
+    end
+    return targets
+end
+
+---------------------------------------------------------------------------
+-- Live refresh through the functions EUI's own options call. Returns
+-- "reload" when a loaded module has not published its hook or it fails.
+---------------------------------------------------------------------------
+local function Call(fn, ...)
+    return type(fn) == "function" and pcall(fn, ...)
+end
+
+local REFRESH = {
+    [UF] = function() return Call(_G._EUF_ReloadFrames) end,
+    [RB] = function() return Call(_G._ERB_Apply) end,
+    -- Same pair EUI's own raid options call (EUI_RaidFrames_Options.lua:668-676):
+    -- ReloadFrames repaints the raid cells only; the party frames need their own.
+    [RF] = function()
+        local ns = NS(RF)
+        if not ns then return false end
+        local ok = Call(ns.ReloadFrames)
+        if type(ns.ReloadPartyFrames) == "function" then ok = Call(ns.ReloadPartyFrames) and ok end
+        return ok
+    end,
+    -- Button bars repaint their borders (the radius row's own apply); data
+    -- bars lay out again (their texture row's apply).
+    [AB] = function(ab)
+        local ns, ok = NS(AB), true
+        local data = type(ns.DATA_BAR) == "table" and ns.DATA_BAR or {}
+        for _, key in ipairs(ns.BAR_DROPDOWN_ORDER) do
+            if type(ab.bars[key]) == "table" then
+                if data[key] then ok = Call(ns.ApplyDataBarLayout, key) and ok
+                elseif not ns.VISIBILITY_ONLY[key] then ok = Call(ns.EAB.ApplyBordersForBar, ns.EAB, key) and ok end
+            end
+        end
+        return ok
+    end,
+    [CDM] = function(cdm)
+        local ns, ok = NS(CDM), true
+        for _, bar in ipairs(cdm.cdmBars.bars) do
+            if SyncBar(bar) then ok = Call(ns.RefreshCDMIconAppearance, bar.key) and ok end
+        end
+        if ns.CDM_SwingSweepSync then ok = Call(ns.CDM_SwingSweepSync) and ok end
+        return ok
+    end,
+    [NP] = function()
+        local ns = NS(NP)
+        local ok = Call(ns.RefreshBorder)
+        ok = Call(ns.RefreshCastBorder) and ok
+        ok = Call(ns.RefreshAllSettings) and ok
+        for _, plate in pairs(type(ns.friendlyPlates) == "table" and ns.friendlyPlates or {}) do
+            if ns.ApplyHealthBarTexture then ok = Call(ns.ApplyHealthBarTexture, plate) and ok end
+            if ns.ApplyCastBarTexture then ok = Call(ns.ApplyCastBarTexture, plate) and ok end
+        end
+        return ok
+    end,
+    [CHAT] = function()
+        local echat = NS(CHAT).ECHAT
+        local ok = Call(echat.ApplyBackground)
+        if type(echat.ApplyTabAppearance) == "function" then ok = Call(echat.ApplyTabAppearance) and ok end
+        return ok
+    end,
+}
+
+local function Refresh(data)
+    local result = Call(EUI().RefreshAccent) and "done" or "reload"
+    for _, folder in ipairs(CHECK_ORDER) do
+        local profile = ModuleProfile(data, folder)
+        if profile and not REFRESH[folder](profile) then result = "reload" end
+    end
+    return result
+end
+
+function Adapter:Apply(style, backup, written)
+    local db = _G.EllesmereUIDB
+    backup.profile = db.activeProfile or "Default"
+    local data = ProfileData(backup.profile)
+    backup.keys, written.keys = {}, {}
+    Registry.ApplyTargets(data, self:Targets(style, data), backup.keys, written.keys)
+    return Refresh(data)
+end
+
+-- False when the player switched EUI profile after applying (in-game 2026-12-26:
+-- the Yibo look disappears with the switch while the row still said applied).
+function Adapter:AppliedHere(backup)
+    local db = _G.EllesmereUIDB
+    if type(db) ~= "table" or not backup.profile then return true end
+    return (db.activeProfile or "Default") == backup.profile
+end
+
+-- Writes back into the profile the backup was taken from, even when another
+-- profile is active now.
+function Adapter:Revert(backup, written)
+    local data = ProfileData(backup.profile)
+    if type(data) ~= "table" then return "done", #(backup.keys or {}) end
+    local kept = Registry.RevertTargets(data, backup.keys or {}, written.keys or {})
+    local active = ProfileData()
+    return (active == data) and Refresh(data) or "done", kept
+end
+
+Registry:Register(Adapter)
