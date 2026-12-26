@@ -2,7 +2,7 @@ local ADDON_NAME, Addon = ...
 Addon = Addon or {}
 _G.YiboTaskHub = Addon
 Addon.NAME = ADDON_NAME or "YiboTaskHub"
-Addon.VERSION = "1.1.0"
+Addon.VERSION = "1.1.1"
 Addon.REQUIRED_CORE_API = 16
 -- Every Core capability the 1.0 runtime calls. Checked before any saved data
 -- is created; a missing one stops initialization with an upgrade message.

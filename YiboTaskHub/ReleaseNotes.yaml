@@ -4,6 +4,14 @@ addon: YiboTaskHub
 releases:
   - date: 2026-12-26
     versions:
+      Mists: 1.1.1
+      Forever: 1.1.1
+    fixed:
+      - zh: 重新发布上一版，确保各平台都拿到独立入口等全部改动。
+        en: Re-release so every platform gets all changes, including the standalone entry.
+
+  - date: 2026-12-26
+    versions:
       Mists: 1.1.0
       Forever: 1.1.0
     added:

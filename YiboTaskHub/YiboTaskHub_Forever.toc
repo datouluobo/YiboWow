@@ -5,7 +5,7 @@
 ## Notes: Needs, interests and opportunities across your characters. Requires YiboCore API16.
 ## Notes-zhCN: 需求、关注与随动作出现的机会，跨角色汇总。需要 YiboCore API16。
 ## Author: YiboSoft
-## Version: 1.1.0
+## Version: 1.1.1
 ## RequiredDeps: YiboCore
 ## Group: YiboCore
 ## IconTexture: Interface\AddOns\YiboTaskHub\Media\YiboTaskHubIcon-128

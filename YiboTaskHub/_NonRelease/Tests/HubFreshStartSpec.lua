@@ -41,7 +41,7 @@ local deleted = { "HUD.lua", "Reminders.lua", "Displays.lua", "GoalEditor.lua", 
     "Goals.lua", "GoalContracts.lua", "Common/Goals.lua", "Contracts.lua", "CoreIntegration.lua", "Bootstrap.lua", "BossTargets.lua" }
 for _, target in ipairs({ "Mists", "Forever" }) do
     local toc = Read("YiboTaskHub/YiboTaskHub_" .. target .. ".toc")
-    Check(toc:find("## Version: 1.1.0", 1, true), target .. ": version 1.1.0")
+    Check(toc:find("## Version: 1.1.1", 1, true), target .. ": version 1.1.1")
     Check(not toc:find("YiboTaskHubDB\n", 1, true) and not toc:find("YiboTaskHubDB\r", 1, true) and not toc:match("YiboTaskHubDB%s*$"),
         target .. ": TOC never lists the old store")
     Check(not toc:find("TocHint", 1, true), target .. ": target TOC does not load the hint")
