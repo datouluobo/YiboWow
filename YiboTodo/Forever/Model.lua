@@ -9,7 +9,7 @@ A.recipes = { 17187, 17559, 17560, 17561, 17562, 17563, 17564, 17565, 17566, 185
 local stamp = "%Y-%m-%d %H:%M"
 function A.Draft(index)
     local p = A.presets[index]
-    return { preset = p and p[1], name = "", note = "", icon = p and p[3] or 134400,
+    return { preset = p and p[1], name = p and T(p[1]) or "", note = "", icon = p and p[3] or 134400,
         mode = p and p[2] or "once", anchor = date("%Y-%m-%d 00:00"), minutes = 1440,
         level = 1, profession = 0, remind = true, selected = {}, done = {} }
 end
@@ -29,15 +29,24 @@ local function Anchor(value)
     if ok and at and date(stamp, at) == value then return at end
 end
 function A.Save(plan, index)
-    plan.name = plan.name:match("^%s*(.-)%s*$")
-    if (plan.name == "" and not plan.preset) or plan.name:find("|") or plan.note:find("|")
-        or (plan.limited and not next(plan.selected)) then return false end
+    local name = plan.name:gsub("^%s+", ""):gsub("%s+$", "")
+    if name:gsub("　", ""):match("^%s*$") then return false, "name", "required" end
+    if name:find("|") then return false, "name", "badName" end
+    if plan.note:find("|") then return false, "note", "badNote" end
     local level, profession = Integer(plan.level, 1, 255), Integer(plan.profession, 0, 2147483647)
     local icon, minutes = Integer(plan.icon, 1, 2147483647), Integer(plan.minutes, 1, 5256000)
     local fixed = plan.mode ~= "once" and plan.mode ~= "after"
     local at = fixed and Anchor(plan.anchor) or nil
-    if not level or not profession or not icon or (fixed and not at)
-        or ((plan.mode == "fixed" or plan.mode == "after") and not minutes) then return false end
+    if not icon then return false, "icon", "badIcon" end
+    if not level then return false, "level", "badLevel" end
+    if not profession then return false, "profession", "badProfession" end
+    if (plan.mode == "fixed" or plan.mode == "after") and not minutes then return false, "minutes", "badMinutes" end
+    if fixed and not at then return false, "anchor", "badAnchor" end
+    if plan.limited and not next(plan.selected) then return false, "selected", "badSelection" end
+    -- Keep untouched preset titles language-neutral in schema 1.
+    local previous = index and A.db.plans[index]
+    local unchangedCustom = previous and previous.name ~= "" and previous.name == name
+    plan.name = plan.preset and not unchangedCustom and name == T(plan.preset) and "" or name
     plan.level, plan.profession, plan.icon, plan.minutes = level, profession, icon, minutes or 1440
     plan.at = at
     if not index then

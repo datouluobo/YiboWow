@@ -1,4 +1,4 @@
-2026-12-27 YiboTodo Forever 0.1.0 工作树接入现有 API16，不升 Core API。CAP-001/004/005/007/009/010/011：短名、主题输入、页面/预览/工作台和独立入口、action.opportunities v1、GUID、双语资源、角色清理和专业档案。Core 仅扩展 Forever 目录与说明。真实清单模拟通过，客户端待验；[验收记录](../../YiboTodo/Docs/Forever-调查与交互.md)。
+2026-12-27 YiboTodo Forever 0.1.0 工作树接入现有 API16，不升 Core API。CAP-001/004/005/007/009/010/011：短名、主题输入与下拉（计划编辑复用 CreateInput、CreateDropdown 及专业档案，模拟组词和账号页刷新）、页面/预览/工作台和独立入口、action.opportunities v1、GUID、双语资源、角色清理和专业档案。Core 仅扩展 Forever 目录与说明。真实清单模拟通过，客户端待验；[验收记录](../../YiboTodo/Docs/Forever-调查与交互.md)。
 
 2026-12-26 CAP-004 `settings-entry:5`（Core Mists 1.28.0／Forever 0.18.0／Retail 0.15.0，API16 不变，未发布）：设置入口可选声明 `supportsMinimap`，Core 认领 `minimap-frame` 资源并在玩家勾选后创建小地图按钮，悬停沿用设置入口主题提示，点击沿用原左右键；未声明的 v4 入口仍拒绝小地图。「页面与入口」按声明显示小地图框，默认关闭。接入：YiboAutoOpen Mists 1.2.14／Forever 0.1.7（版本 5 时加小地图，最低门槛仍为 :4）；YiboMounts Mists 1.1.1／Forever 0.3.3（补 `supportsBroker`，:5 时加小地图）；YiboUI Forever 0.1.3（同 Mounts）；YiboTaskHub 1.1.0（Mists／Forever）为账号页 `taskhub` 补注册独立入口 `yth`（`account-entry:2` 可选，三通道显式默认关闭）。离线：Core `SettingsEntryMinimapSpec` 与全部 Core spec、AutoOpen EntrySpec、Mounts CoreRegistrationSpec、YiboUI Spec、TaskHub SummarySpec 通过；实机待验。
 

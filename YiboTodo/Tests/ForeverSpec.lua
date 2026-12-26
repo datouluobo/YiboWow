@@ -56,14 +56,52 @@ local function Click(text)
     end
     error("missing button " .. text)
 end
-local function Type(index, value)
-    local box = page.inputs[index]
-    box:SetText(value); box.scripts.OnTextChanged(box, true)
+local function Choose(index, value)
+    local menu = page.menus[index]
+    menu:Fire("OnClick")
+    for _, button in ipairs(menu.menu.buttons) do
+        if button.option.value == value then button:Fire("OnClick"); return end
+    end
+    error("missing option " .. value)
+end
+local function Visible(text)
+    for _, pool in ipairs({ page.buttons, page.labels }) do
+        for i = 1, pool.used do
+            local control = pool[i]
+            if (control.label or control):GetText():find(text, 1, true) then return true end
+        end
+    end
 end
 local T = A.Text
-Click(T("add")); Click(T("save")); check(page.invalid and #A.db.plans == 0, "blank rejected")
-Type(1, "Test plan"); Type(2, "Check this")
+Click(T("observe"))
+check(Visible(T("noSamples")) and not Visible("17187") and not Visible(T("unknown")), "quiet empty cooldowns")
+Click(T("add"))
+local name = page.inputs.name
+check(name:HasFocus(), "new plan autofocus")
+name:InputText("　 "); name:ClearFocus(); Click(T("save"))
+check(Visible(T("required")) and name:HasFocus() and #A.db.plans == 0, "blank rejected and focused")
+name.composing = true
+name:InputText("you")
+local writes = name.textWrites
+page:Fire("OnUpdate", 16); A.Refresh(page, ctx); Click(T("remind"))
+check(name:HasFocus() and name.composing and name.textWrites == writes and name:GetText() == "you", "refresh preserves IME")
+Click(T("save")); check(Visible(T("composing")) and #A.db.plans == 0, "do not save preedit")
+name:InputText("邮箱"); name.composing = false
 Click(T("save"))
+check(not page.samples and Visible("邮箱") and A.db.plans[1].name == "邮箱", "commit before deferred callback, visible from cooldowns")
+Click("邮箱"); Click(T("delete")); Click(T("delete"))
+Click(T("add")); Click(T("all")); Click(T("separate")); Click("[ ]"); Click("[ ]"); Click(T("save"))
+check(page.invalid == "required" and name:HasFocus() and page.draft.selected[c.id] and page.draft.selected[alt.id], "two selected and empty name")
+name:InputText("共享"); Click(T("save"))
+check(A.db.plans[1].shared and A.Eligible(A.db.plans[1], alt), "two selected shared save")
+Click("共享"); Click(T("delete")); Click(T("delete"))
+Click(T("add")); name:InputText("Test plan"); page.inputs.note:InputText("Check this")
+Choose(3, "fixed"); page.inputs.minutes:InputText("0")
+Choose(3, "daily"); Choose(3, "fixed"); Click(T("save"))
+check(Visible(T("badMinutes")) and page.inputs.minutes:HasFocus() and page.inputs.minutes:GetText() == "0", "field error after cycle switch")
+Choose(3, "once"); Click(T("all")); Click(T("save"))
+check(Visible(T("badSelection")) and name:GetText() == "Test plan", "selection error preserves input")
+Click(T("selected")); Click(T("save"))
 local p = A.db.plans[1]
 check(p and p.note == "Check this", "UI input and save")
 Click("[ ]"); check(A.State(p, c, now) and not A.State(p, alt, now), "independent")
@@ -79,6 +117,17 @@ local rows = O:GetSnapshot().groups.current
 check(#rows == 1 and rows[1].title == "Test plan", "actual TaskHub result")
 check(O:Activate(rows[1].id, "openSource"), "open account page")
 check(not core.AccountView._pages.todo.lastError, "hosted page")
+local hosted = core.AccountView.frame.instances.todo
+hosted.buttons[1]:Fire("OnClick")
+local focused = hosted.inputs.name
+focused.composing = true; focused:InputText("中文")
+A.Changed(); hub.flush()
+check(focused:HasFocus() and focused.composing and focused:GetText() == "中文", "queued hosted refresh during IME")
+focused.composing = false; focused:Fire("OnUpdate", 0.1)
+check(hosted.draft.name == "中文", "Core deferred IME commit")
+for i = 1, hosted.buttons.used do
+    if hosted.buttons[i].label:GetText() == T("cancel") then hosted.buttons[i]:Fire("OnClick"); break end
+end
 local filter = core.AccountView._pages.todo.characterFilter
 check(filter.SetExpression(">=255") and #A.Evaluate(req).opportunities == 0, "global level filter")
 check(filter.SetExpression("") and not filter.SetExpression("bad"), "global filter validation")
@@ -93,7 +142,10 @@ check(A.db.alerts and #A.Evaluate(req).opportunities == 1, "unmute")
 p.remind = false; check(#A.Evaluate(req).opportunities == 0, "plan mute"); p.remind = true
 Click("Test plan"); Click(T("delete")); Click(T("cancel")); check(#A.db.plans == 1, "cancel deletion")
 Click(T("delete")); Click(T("delete")); check(#A.db.plans == 0, "confirm deletion")
-Click(T("preset")); Click(T("save")); check(A.db.plans[1].mode == "daily", "preset")
+Click(T("preset")); check(name:GetText() == T("mail"), "preset inside input")
+name:InputText("改名"); for i = 1, #A.presets do Click(T("preset")) end
+check(name:GetText() == "改名", "preset draft retained")
+Click(T("cancel")); Click(T("preset")); Click(T("save")); check(A.db.plans[1].mode == "daily", "preset")
 for _, mode in ipairs(A.modes) do
     local plan = A.Draft(2)
     plan.mode, plan.minutes = mode, 7
@@ -114,7 +166,7 @@ check(not A.Eligible(plan, alt), "assignment")
 plan.level = 255; check(not A.Eligible(plan, c), "level")
 plan.level, plan.profession = 1, 171
 local current = core.Characters:GetCurrentID()
-core.DataDomains.Get = function(_, id) return { state = "known", data = { professions = { { id = id == current and 171 or 197 } } } } end
+core.DataDomains.Get = function(_, id) return { state = "known", data = { professions = { { id = id == current and 171 or 197, name = id == current and "Alchemy" or "Tailoring" } } } } end
 check(A.HasProfession(current, 171) and not A.HasProfession(current, 197), "profession")
 local function No() return false end
 local function Profession() return { professionID = 171, sourceCounter = 0 } end
@@ -134,6 +186,9 @@ e.C_TradeSkillUI.IsTradeSkillLinked = No
 A.Scan(); check(not samples[17187].untilAt, "zero unknown")
 seconds = nil; A.Scan(); check(not samples[17187].untilAt, "nil unknown")
 Click(T("observe")); check(page.samples, "CD matrix")
+check(Visible("Test") and not Visible("17559"), "sample API title and missing recipe hidden")
+samples[17187].name = nil; A.Refresh(page, ctx)
+check(Visible(T("recipe17187")) and not Visible("17187"), "localized recipe fallback")
 check(A.CharacterData(current), "cleanup inspect")
 A.CharacterData(current, true); check(not A.CharacterData(current), "cleanup")
 check(e.YiboTodoDB.marker and A.db == e.YiboTodoForeverDB, "independent stores")
@@ -165,4 +220,16 @@ A.Toggle(timed, c)
 check(timer and timer.delay <= 61, "earliest timer")
 now = now + 61; timer.fire()
 check(not A.State(timed, c, now), "expired without another edit")
+page:SetSize(600, 388); page.rows = 1; A.Refresh(page, ctx)
+Click(T("add")); name:SetText("只写名字"); Click(T("save"))
+check(page.rows > 1 and Visible("只写名字") and A.db.plans[#A.db.plans].remind, "read live field without user callback and reveal last page")
+Click(T("add")); name:InputText("Named options"); Choose(2, 171); Choose(1, 133469)
+check(page.menus[2].label:GetText() == "Alchemy" and page.menus[1].label:GetText():find(T("mail"), 1, true), "named options")
+Click(T("save"))
+local named = A.db.plans[#A.db.plans]
+check(named.profession == 171 and named.icon == 133469, "stable IDs")
+Click("Named options"); Choose(1, "custom"); page.inputs.icon:InputText("0"); Click(T("save"))
+check(Visible(T("badIcon")) and named.icon == 133469, "custom icon validation does not mutate plan")
+page.inputs.icon:InputText("12345"); Click(T("save"))
+check(A.db.plans[#A.db.plans].icon == 12345, "advanced file icon retained")
 C.Done()
