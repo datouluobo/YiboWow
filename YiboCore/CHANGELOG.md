@@ -8,6 +8,7 @@
 - 修复无限服上收缩图标的右键菜单点了没反应（2026-12-19 实机反馈）：菜单判断「点在菜单外」时用了旧的全局函数 MouseIsOver，无限服没有它（或调用即报错），于是在菜单里按下鼠标也被当成点在外面，菜单在按下时就关闭，松开时的点击不再执行。现改用框体自身的 IsMouseOver，并把「点外面关闭」推迟一帧判断，点菜单项总能执行；行动中心中枢行的右键菜单同样修复。
 - 右键菜单改为一整块面板：每项一行（24 像素高、16 号字、左对齐），悬停整行浅色高亮并在左侧显示强调色竖条，不可用项变灰，「展开」与设置类选项之间有分隔线；不再是一排带边框的按钮。
 - 展开的悬浮框悬停即显示「编辑摆放」和「收缩」两个小按钮：位于框顶角外侧、朝屏幕中央的一边，不遮挡内容；鼠标移到按钮上不会消失，离开框和按钮约 0.3 秒后隐藏，提示中写明用途。只对可点击的动态框（如行动中心中枢，未开鼠标穿透）悬停显示；鼠标穿透的框（含所有项目框）仍按住 Alt 显示。战斗中不显示「编辑摆放」，编辑摆放时都不显示。取代原先 Alt 时框内右上角的两个小图标。
+- 无限服目录登记 Yibo UI（统一外观，`Forever/Metadata.lua`、`Data/AddonCatalog.lua`，optional-core，仅 Forever）：「关于」页和帮助页列出它，它的设置入口可加到小地图／图标栏（`Core.Addons:IsSupported("YiboUI")` 之前为假，设置入口注册被拒）。不改公共接口。
 - 开发者：`floating-display:2`，FeedRow 新增可选 `forWhom`（受益角色 ID）与 `emphasis`（文字中要强调的一段），见 `Docs/API-v16-悬浮显示与统一项目菜单.md` §1.0。
 
 English: Floating feed rows (such as the Action Hub) now show "for <character>" names in class colour and highlight NPC or place names. Fixed the collapsed icon's right-click menu doing nothing on Forever (the outside-click check used the missing global MouseIsOver, so every press closed the menu before the click); the Action Hub row menu had the same fix. Menus are now one panel of 24 px rows with hover highlight and a separator. Hovering an interactive expanded frame shows Edit layout and Collapse buttons beside its top corner (click-through frames: hold Alt). Developers: `floating-display:2` adds optional FeedRow `forWhom` and `emphasis`.

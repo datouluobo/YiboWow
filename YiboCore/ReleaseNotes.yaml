@@ -12,6 +12,9 @@ releases:
         en: After an update, the first login shows what changed; reread it any time under Help & Info.
       - zh: 展开的悬浮框悬停即显示「编辑摆放」和「收缩」按钮。
         en: Hovering an expanded floating frame now shows Edit Layout and Collapse buttons.
+      - zh: 无限服支持 Yibo UI，它的设置入口可加到小地图或图标栏。
+        en: WoW Forever now supports Yibo UI; its settings entry can go on the minimap or icon bar.
+        targets: [Forever]
     improved:
       - zh: 悬浮框右键菜单改为整洁的列表，悬停高亮更清楚。
         en: The floating frame right-click menu is now a clean list with clearer hover highlights.

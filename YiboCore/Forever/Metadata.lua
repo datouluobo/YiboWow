@@ -52,6 +52,9 @@ target.addons = {
     YiboTaskHub = {
         operation = { "CORE.YIBOTASKHUB_ACTION_HUB", "CORE.TASK_HUB_SOURCE_TARGETS" },
     },
+    YiboUI = {
+        operation = { "CORE.YIBOUI_UNIFIED_LOOK", "CORE.YIBOUI_UNIFIED_LOOK_HELP" },
+    },
     YiboVault = {
         cleanupKey = "CORE.ACCOUNT_INVENTORY_SNAPSHOTS",
         descriptionKey = "CORE.VAULT_CURRENT_BAGS_EQUIPMENT",
