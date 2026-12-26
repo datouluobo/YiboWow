@@ -30,6 +30,8 @@ Common/CharacterUsage.lua
 Common/Settings.lua
 Common/Hints.lua
 Common/ItemHooks.lua
+Common/Crafting.lua
+Mists/TradeSkill.lua
 Common/Pages/Page.lua
 Common/Pages/Overview.lua
 Common/Pages/Collection.lua

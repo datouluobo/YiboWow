@@ -135,13 +135,17 @@ local function BadgeIcon(item)
     end
 end
 
+Hooks.BadgeIcon = BadgeIcon
+local crafting = setmetatable({}, { __mode = "k" })
+Hooks.crafting = crafting
+
 local function Badge(button, shown)
     local badge = Hooks.badges[button]
     if not shown then
         if badge then badge:Hide() end
         return
     end
-    if not badge or Hooks.cornerByButton[button] ~= Addon.Settings:BadgeCorner() then
+    if crafting[button] == "output" or not badge or Hooks.cornerByButton[button] ~= Addon.Settings:BadgeCorner() then
         local host = external[button] or button
         badge = badge or host:CreateTexture(nil, "OVERLAY", nil, 7)
         local icon = external[button] or button.Icon or button.icon or button.IconTexture or button.iconTexture
@@ -152,6 +156,14 @@ local function Badge(button, shown)
             if ok and not Secret(width) and type(width) == "number" and width > 0 and width < 30 then
                 size = math.max(9, math.floor(width * 0.55))
             end
+        end
+        if crafting[button] == "output" then
+            icon = button.Icon or (button.GetNormalTexture and button:GetNormalTexture()) or button
+            local w, h = icon:GetWidth(), icon:GetHeight()
+            if not Secret(w) and not Secret(h) and w and h and math.min(w, h) > 0 then
+                size = math.floor(math.min(w, h) * 0.55 + 0.5)
+            end
+            if size > 16 and shown == Hooks.BADGE_ICON then shown = shown:gsub("16$", "32") end
         end
         badge:SetSize(size, size)
         local point = Addon.Settings:BadgeCorner()
@@ -183,12 +195,14 @@ end
 
 local function Paint(button, item, fromHover)
     if type(button) ~= "table" or Secret(button) or not button.CreateTexture or Read(button.IsForbidden, button) then return end
+    if crafting[button] == "row" then return end
     item = Item(item)
     temporary[button] = fromHover and item or nil
     tracked[button] = item
     Badge(button, BadgeIcon(item))
 end
 
+Hooks.PaintOutput = Paint
 local config = Addon.Target.itemHooks or {}
 local function BagLink(button)
     if config.bagLink then
@@ -245,7 +259,7 @@ Hooks.hoverOwners = setmetatable({}, { __mode = "k" })
 function Hooks:MarkHovered(button, item)
     if type(button) ~= "table" or Read(button.IsForbidden, button) or not IsItemButton(button) or not button.CreateTexture then return end
     -- Tooltip ownership does not imply slot ownership. Only fill gaps.
-    if pageRows[button] or merchant[button] or external[button] or (tracked[button] and not temporary[button]) then return end
+    if crafting[button] or pageRows[button] or merchant[button] or external[button] or (tracked[button] and not temporary[button]) then return end
     Paint(button, item, true)
     if not self.hoverOwners[button] then
         self.hoverOwners[button] = HookScript(button, "OnLeave", function(owner)
@@ -289,7 +303,7 @@ end
 local dynamicControls = setmetatable({}, { __mode = "k" })
 local function Visit(frame, bags, dynamic)
     if Secret(frame) or not frame or Read(frame.IsForbidden, frame) or not Read(frame.IsVisible, frame) then return end
-    if external[frame] then return end
+    if crafting[frame] or external[frame] then return end
     if dynamic and not dynamicControls[frame] then
         dynamicControls[frame] = true
         local refresh = QueueIcons
@@ -708,6 +722,7 @@ end
 
 -- Data changed (new appearance, item data loaded): redraw open hint UI.
 function Hooks:RefreshOpen()
+    if Addon.Crafting then Addon.Crafting:Queue(true) end
     QueueIcons()
     if self:IsMerchantShown() then self:RefreshMerchant() end
     if self.questPanel and self.questPanel:IsShown() then self:RefreshQuest() end
@@ -715,6 +730,7 @@ end
 
 -- Idempotent; returns a summary of what is installed (for /ytm status and specs).
 function Hooks:Install()
+    if Addon.Crafting then Addon.Crafting:Install() end
     if config.dataProcessor then self:InstallDataProcessor() end
     if config.scriptHooks then self:InstallScriptHooks() end
     self:InstallIcons()

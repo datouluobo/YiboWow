@@ -11,6 +11,7 @@ Core.Locale:Register("YiboTransmog", "zh", {
     ["BOOT.TARGET_NO_TRANSMOG"] = "YiboCore 未声明当前客户端支持幻化，幻化助手已停止初始化。",
     ["BOOT.STORE_MISMATCH"] = "幻化助手存档结构或客户端范围不兼容（%s），已保留数据并停止初始化。",
 
+    ["CRAFT.UNCOLLECTED"] = "仅显示未入藏外观",
     ["STATE.UNCOLLECTED"] = "外观未收集",
     ["STATE.SAME_APPEARANCE"] = "同外观已拥有",
     ["STATE.SOURCE_OWNED"] = "此来源已收集",
