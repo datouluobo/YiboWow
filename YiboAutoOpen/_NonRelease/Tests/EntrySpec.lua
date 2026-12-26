@@ -25,7 +25,7 @@ for _, target in ipairs({"Mists", "Forever"}) do
         check.Check(not channels.builtinBar and not channels.broker and not channels.minimap, "defaults to every channel off")
         check.Check(not entry:GetBuiltinBarSettings().enabled, "does not change the global bar switch")
         check.Check(not view._pages[NAME] and not view._pages[SETTINGS_ID], "does not create an account page")
-        check.Check(not entry:SetEntryChannel(NAME, "minimap", true), "cannot enable minimap")
+        check.Check(not entry.businessEntries[NAME].button, "no minimap button before opt-in")
         local ldb = env.LibStub:GetLibrary("LibDataBroker-1.1")
         check.Check(not ldb:GetDataObjectByName(NAME), "external Broker is not registered before opt-in")
         entry:SetBuiltinBarEnabled(true)
@@ -85,8 +85,27 @@ for _, target in ipairs({"Mists", "Forever"}) do
             if row:IsShown() and row.entryID == NAME then entryRow = row; break end
         end
         check.Check(entryRow and entryRow.dash:IsShown() and entryRow.channels[3]:GetChecked()
-            and not entryRow.channels[1]:IsShown() and entryRow.channels[2]:IsShown()
-            and entryRow.channels[2]:IsEnabled() and not entryRow.channels[2]:GetChecked(), "settings shows independent Broker and bar switches")
+            and entryRow.channels[1]:IsShown() and not entryRow.channels[1]:GetChecked() and entryRow.channels[2]:IsShown()
+            and entryRow.channels[2]:IsEnabled() and not entryRow.channels[2]:GetChecked(), "settings shows independent minimap, Broker and bar switches")
+        -- settings-entry:5: the minimap button shares the bar's click and hover.
+        entryRow.channels[1]:Fire("OnClick")
+        local minimapButton = entry.businessEntries[NAME].button
+        check.Check(entry:GetEntryChannels(NAME).minimap and minimapButton and minimapButton:IsShown(), "minimap checkbox shows the button")
+        minimapButton:Fire("OnEnter")
+        check.Check(tooltip:IsOwned(minimapButton) and tooltip.lines[2].text == addon.Settings:GetStatusSummary(),
+            "minimap hover shows the shared status summary")
+        local wasEnabled = addon.db.enabled
+        minimapButton:Fire("OnClick", "LeftButton")
+        session.Flush()
+        check.Check(addon.db.enabled ~= wasEnabled, "minimap left click toggles pause")
+        minimapButton:Fire("OnClick", "LeftButton")
+        session.Flush()
+        minimapButton:Fire("OnLeave")
+        check.Check(entry:SetEntryChannel(NAME, "minimap", false) and not minimapButton:IsShown(), "minimap can be turned off again")
+        view:ShowSettings("entries")
+        for _, row in ipairs(view.frame.instances.settings.rows) do
+            if row:IsShown() and row.entryID == NAME then entryRow = row; break end
+        end
         entryRow.channels[2]:Fire("OnClick")
         local broker = assert(ldb:GetDataObjectByName(NAME), "the settings checkbox registers the launcher")
         check.Check(broker.icon == BROKER_PAUSED, "Broker first renders the paused texture")
@@ -147,6 +166,8 @@ for _, target in ipairs({"Mists", "Forever"}) do
     session.Core.Capabilities:Register("settings-entry", 4)
     session.env.YiboAutoOpen.CoreIntegration:Initialize()
     check.Check(session.Core.Entry:GetEntryAvailability(NAME), "repeated initialization connects a newly available capability")
+    check.Check(not session.Core.Entry.businessEntries[NAME].supportsMinimap
+        and not session.Core.Entry:SetEntryChannel(NAME, "minimap", true), "settings-entry:4 Core keeps minimap off")
     session.Core.Entry:SetBuiltinBarEnabled(true)
     session.Core.Entry:SetEntryChannel(NAME, "builtinBar", true)
     local button = session.Core.EntryBar.buttons[1]

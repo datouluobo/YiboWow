@@ -33,6 +33,8 @@ function Integration:RegisterEntry()
         settingsPanelID = Addon.NAME,
         defaultBuiltinBar = false,
         supportsBroker = true,
+        -- settings-entry:5 lets the player also put the entry on the minimap.
+        supportsMinimap = Core:HasCapability("settings-entry", 5) or nil,
         pausedBrokerIcon = "Interface\\AddOns\\YiboAutoOpen\\Media\\YiboAutoOpenBrokerPaused",
         OnActivate = function() self:ToggleEnabled() end,
         IsPaused = function() return not Addon.db.enabled end,

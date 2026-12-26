@@ -2,6 +2,14 @@ format: 1
 addon: YiboAutoOpen
 
 releases:
+  - date: 2026-12-26
+    versions:
+      Mists: 1.2.14
+      Forever: 0.1.7
+    added:
+      - zh: 配合新版 YiboCore，可把自动开包加到小地图。
+        en: With the latest YiboCore, Auto Open can also go on the minimap.
+
   - date: 2026-12-20
     versions:
       Mists: 1.2.13

@@ -1,5 +1,9 @@
 # 更新日志
 
+## 1.2.14（Mists）／0.1.7（Forever）
+
+- Core 提供 `settings-entry:5` 时，设置入口声明 `supportsMinimap`，「页面与入口」出现小地图勾选（默认关）；小地图按钮与信息条、Broker 共用悬停摘要和左键暂停／恢复、右键设置。入口最低门槛仍为 `settings-entry:4`，旧 Core 下只是没有小地图。EntrySpec 改为验证小地图可开关（原「不能开小地图」断言随行为变更改写）。
+
 ## 1.2.13（Mists）／0.1.6（Forever）
 
 - 新增 `/yao on`、`/yao off`、`/yao retry`、`/yao help`。没装 Core 时也能开关自动开包、清除本次登录的失败隔离；装了 Core 时开关走 `CoreIntegration:SetEnabled`，信息条图标和设置页同步刷新。设置页「重新尝试／刷新」和 `/yao retry` 共用 `Addon:RetryAll`。（双端，M-1）
