@@ -5,7 +5,7 @@ local _, NS = ...
 -- checks product IDs or calls these client globals itself.
 local Target = {
     id = "Mists",
-    version = "1.1.0",
+    version = "1.1.1",
     -- Manifest Interface (must equal `## Interface` of YiboMounts_Mists.toc).
     -- The runtime gate is Target:IsClient(), not this number.
     interface = 50504,

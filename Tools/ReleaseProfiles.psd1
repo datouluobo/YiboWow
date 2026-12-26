@@ -363,7 +363,7 @@
                     CurseForgeFlavor = 'mists'
                     CurseForgeVersionNames = @('5.5.4')
                     LuaVersion = '5.1'
-                    ValidationState = 'mists-1.1.0-client-pending-20261217'
+                    ValidationState = 'mists-1.1.1-settings-entry-channels-offline-pass-client-pending-20261226'
                 }
                 Forever = @{
                     SourceToc = 'YiboMounts_Forever.toc'
@@ -374,7 +374,7 @@
                     CurseForgeFlavor = 'forever'
                     CurseForgeVersionNames = @('1.60.1')
                     LuaVersion = '5.1'
-                    ValidationState = 'forever-0.3.2-scope-tested-20261226'
+                    ValidationState = 'forever-0.3.3-settings-entry-channels-offline-pass-client-pending-20261226'
                 }
             }
         }

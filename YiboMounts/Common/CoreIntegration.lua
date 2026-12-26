@@ -105,6 +105,10 @@ function Integration:Initialize()
     end
     local entry, entryError = Core.Entry:RegisterSettingsEntry(NS.NAME, {
         id = NS.NAME, settingsPanelID = SETTINGS_ID, defaultBuiltinBar = false,
+        -- Broker needs settings-entry:3 (always met: :4 is required above);
+        -- the minimap channel needs settings-entry:5. Both stay off by default.
+        supportsBroker = true,
+        supportsMinimap = Core:HasCapability("settings-entry", 5) or nil,
         OnActivate = function() Core.AccountView:ShowSettings("addon-settings:" .. SETTINGS_ID) end,
         GetTooltip = function() return { NS:L("SETTINGS_TITLE") } end,
     })

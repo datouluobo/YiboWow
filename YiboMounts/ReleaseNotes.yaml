@@ -4,6 +4,14 @@ addon: YiboMounts
 releases:
   - date: 2026-12-26
     versions:
+      Forever: 0.3.3
+      Mists: 1.1.1
+    added:
+      - zh: 坐骑图鉴入口可加到 Broker，配合新版 YiboCore 还可加到小地图。
+        en: The Mounts settings entry can go on Broker, and on the minimap with the latest YiboCore.
+
+  - date: 2026-12-26
+    versions:
       Forever: 0.3.2
     improved:
       - zh: 缩短棕马等坐骑的商人提示，减少换行。
