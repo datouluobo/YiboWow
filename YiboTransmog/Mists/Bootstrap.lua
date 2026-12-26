@@ -1,7 +1,7 @@
 local _, Addon = ...
 local Collection, Index, Journal = Addon.Collection, Addon.Index, Addon.Journal
 
-Addon.VERSION = "0.3.0"
+Addon.VERSION = "0.3.1"
 Addon.pendingSources = {}
 
 function Addon:StartSession(reason)

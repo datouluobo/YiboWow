@@ -33,6 +33,56 @@ local function SkillText(level, maximum)
     return level .. "/" .. maximum
 end
 
+local corners = { "TOPRIGHT", "TOPLEFT", "BOTTOMLEFT", "BOTTOMRIGHT" }
+local function BadgeCorner()
+    local db = Addon.Store and Addon.Store.db
+    local saved = db and db.settings.badgeCorner
+    for index, point in ipairs(corners) do
+        if saved == point then return point, index end
+    end
+    return corners[1], 1
+end
+
+local function Position(mark, button, row)
+    local point = row and "RIGHT" or BadgeCorner()
+    if mark.anchor == point then return end
+    mark.anchor = point
+    mark:ClearAllPoints()
+    if row then
+        mark:SetPoint("RIGHT", button, "LEFT", 1, 0)
+    else
+        local x = point:find("LEFT") and 1 or -1
+        local y = point:find("TOP") and -1 or 1
+        mark:SetPoint(point, button, point, x, y)
+    end
+end
+
+local function CornerLabel()
+    local point = BadgeCorner()
+    return L("CORNER_" .. point)
+end
+
+function Display.CreateSettingsPanel(parent, context)
+    local button = parent.craftingCorner
+    if not button then
+        button = context.createButton(parent, 200, CornerLabel())
+        parent.craftingCorner = button
+        button:SetPoint("TOPLEFT", 12, -12)
+        button:SetScript("OnClick", function(control)
+            local _, index = BadgeCorner()
+            Addon.Store.db.settings.badgeCorner = corners[index % #corners + 1]
+            control:SetText(CornerLabel())
+            for owner, mark in pairs(marks) do
+                if mark.anchor ~= "RIGHT" then Position(mark, owner, false) end
+            end
+        end)
+        context.bindTooltip(button, L("LEARNING_STATE"), { L("BADGE_LEGEND") })
+    end
+    button:SetText(CornerLabel())
+    button:Show()
+    return 56
+end
+
 local function Mark(button, state, row)
     local mark = marks[button]
     if not state then
@@ -43,8 +93,6 @@ local function Mark(button, state, row)
         mark = CreateFrame("Frame", nil, button)
         mark:SetSize(19, 19)
         mark:SetFrameLevel(button:GetFrameLevel() + 5)
-        if row then mark:SetPoint("RIGHT", button, "LEFT", 1, 0)
-        else mark:SetPoint("TOPRIGHT", button, "TOPRIGHT", -1, -1) end
         mark:EnableMouse(false)
         mark.icon = mark:CreateTexture(nil, "OVERLAY")
         mark.icon:SetSize(17, 17)
@@ -54,6 +102,7 @@ local function Mark(button, state, row)
         mark.text:SetPoint("CENTER")
         marks[button] = mark
     end
+    Position(mark, button, row)
     local atlas = markerAtlases[state]
     if atlas then
         mark.icon:SetAtlas(atlas)
@@ -101,7 +150,7 @@ function Display:Refresh()
     if not self.installed then return end
     local currentID, characters = Roster()
     for button, recipe in pairs(bound) do
-        if button:IsShown() then Mark(button, Recipes:Summarize(recipe, currentID, characters)) end
+        if button:IsShown() then Mark(button, Recipes:Summarize(recipe, currentID, characters), marks[button].anchor == "RIGHT") end
     end
 end
 

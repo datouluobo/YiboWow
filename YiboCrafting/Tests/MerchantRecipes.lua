@@ -2,7 +2,8 @@ local target = arg[1] or "Mists"
 local function Noop() end
 local function Region()
     return {
-        SetSize = Noop, SetPoint = Noop,
+        SetSize = Noop, SetPoint = function(self, ...) self.point = { ... } end,
+        ClearAllPoints = function(self) self.point = nil end,
         SetFrameLevel = function(self, level) self.level = level end,
         GetFrameLevel = function(self) return self.level or 1 end,
         GetFont = function() return "test-font" end,
@@ -158,13 +159,51 @@ TooltipDataProcessor = { AddTooltipPostCall = function(kind, fn) tooltipCallback
 
 assert(display:Install() and display:Install())
 local mark = assert(MerchantItem1ItemButton.badge)
+assert(mark.point[1] == "TOPRIGHT")
+dofile(target == "Mists" and "YiboCrafting/Store.lua" or "YiboCrafting/Forever/Store.lua")
+local store = YiboCrafting.Store
+assert(store:Initialize())
+store.db.settings.badgeCorner = "invalid"
+local panel, context = {}, { createButton = Region, bindTooltip = Noop }
+display.CreateSettingsPanel(panel, context)
+local control = panel.craftingCorner
+assert(control.value == "UI.CORNER_TOPRIGHT")
+local row = Region()
+row:Show()
+display:Bind(row, itemID, true)
+local fixed = row.badge.point
+assert(fixed[1] == "RIGHT" and fixed[3] == "LEFT")
+for _, point in ipairs({ "TOPLEFT", "BOTTOMLEFT", "BOTTOMRIGHT", "TOPRIGHT" }) do
+    control:OnClick()
+    assert(mark.point[1] == point and mark.point[3] == point)
+    assert(mark.point[4] == (point:find("LEFT") and 1 or -1))
+    assert(mark.point[5] == (point:find("TOP") and -1 or 1))
+    store.db = nil
+    assert(store:Initialize() and store.db.settings.badgeCorner == point)
+    display.CreateSettingsPanel(panel, context)
+    assert(panel.craftingCorner == control and control.value == "UI.CORNER_" .. point)
+    display:Refresh()
+    assert(row.badge.point == fixed)
+end
+display:Bind(row)
 local check, cross, circle, question = "|A:common-icon-checkmark:14:14|a", "|A:common-icon-redx:14:14|a",
     "|cffffd34e○|r", "|cffb1b6bd?|r"
+-- Offline only: compare the actual recipe render to the other addon's resolver.
+local transmog = { Target = {}, Model = { STATE = { SAME_APPEARANCE = "same", SOURCE_OWNED = "owned" } },
+    Hints = { IsActive = function() return true end, Describe = function(_, item) return item end,
+        IsNewAppearance = function(_, item) return item.state == "new" end } }
+assert(loadfile("YiboTransmog/Common/ItemHooks.lua"))("YiboTransmog", transmog)
+local resolve = transmog.ItemHooks.BadgeIcon
+for _, state in ipairs({ "unknown", "temporary", "not_collectable", "no_appearance" }) do
+    assert(not resolve({ state = state }))
+end
 assert(mark:IsShown() and mark.icon:IsShown() and mark.icon.atlas == "common-icon-checkmark")
+assert(mark.icon.atlas == resolve({ state = "owned" }))
 assert(not mark.text:IsShown() and mark:GetFrameLevel() > MerchantItem1ItemButton:GetFrameLevel())
 states.current, states.alt, states.third = "unlearned", "unlearned", "unlearned"
 display:Refresh()
 assert(mark.icon:IsShown() and mark.icon.atlas == "common-icon-redx" and not mark.text:IsShown())
+assert(mark.icon.atlas == resolve({ state = "new" }))
 states.third = "unknown"
 display:Refresh()
 assert(mark.text:IsShown() and mark.text.value == question and not mark.icon:IsShown())
@@ -172,6 +211,8 @@ states.current, states.alt = "unlearned", "learned"
 display:Refresh()
 assert(mark.text:IsShown() and mark.text.value == circle and not mark.icon:IsShown())
 assert(mark.text.fontSize == 22 and mark.text.fontFlags == "THICKOUTLINE")
+assert(mark.text.value == resolve({ state = "same" }))
+assert(mark.text.value == resolve({ state = "owned", restricted = true }))
 for _, viewer in ipairs(roster) do
     currentID = viewer.id
     display:Refresh()

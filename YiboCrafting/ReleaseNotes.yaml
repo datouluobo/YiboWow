@@ -2,6 +2,16 @@ format: 1
 addon: YiboCrafting
 
 releases:
+  - date: 2026-12-27
+    versions:
+      Forever: 0.6.0
+      Mists: 1.6.0
+    added:
+      - zh: 在「专业制造」设置中点击「角标位置」，可将配方角标移到任一角。
+        en: Click Badge position in Profession Crafting settings to move recipe badges to any corner.
+    fixed:
+      - zh: 制作目标的角色选项现在显示设置的短名。
+        en: Character options for crafting goals now show your chosen short names.
   # 基线（2026-12-19 建立）：记录建立时各目标的当前版本，不含说明条目，游戏内不显示。
   # 以后每次升版本号，在最前面加一条新版本记录（规范：Docs/玩家更新说明规范.md §7）。
   - date: 2026-12-19

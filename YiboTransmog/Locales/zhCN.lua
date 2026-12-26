@@ -39,7 +39,7 @@ Core.Locale:Register("YiboTransmog", "zh", {
     ["QUEST.CHOSEN_ONLY"] = "可选奖励只解锁你选择的那件",
     ["QUEST.UNKNOWN"] = "%d 件奖励的外观暂时读不到",
     ["SETTINGS.SECTION"] = "物品提示",
-    ["SETTINGS.NOTE"] = "在物品悬停、商人窗口和任务窗口中显示外观收藏状态。",
+    ["SETTINGS.NOTE"] = "绿勾：此来源已收藏且无限制；黄圈：其他来源或受限；红叉：可收集新外观。",
     ["SETTINGS.TOOLTIP"] = "物品悬停显示外观状态",
     ["SETTINGS.SELL_HINT"] = "背包物品提示「可出售」",
     ["SETTINGS.MERCHANT_BADGE"] = "显示幻化收藏角标",

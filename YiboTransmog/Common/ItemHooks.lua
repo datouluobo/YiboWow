@@ -22,7 +22,7 @@ Hooks.SCRIPT_TOOLTIPS = {
     "ItemRefShoppingTooltip1", "ItemRefShoppingTooltip2", "ItemRefShoppingTooltip3",
     "WorldMapTooltip", "WorldMapCompareTooltip1", "WorldMapCompareTooltip2", "WorldMapCompareTooltip3",
 }
-Hooks.BADGE_ICON = "Interface\\AddOns\\YiboTransmog\\Media\\YiboTransmogIcon-16"
+Hooks.BADGE_ICON = "common-icon-redx"
 
 local function Secret(value) return type(issecretvalue) == "function" and issecretvalue(value) == true end
 
@@ -122,8 +122,34 @@ Hooks.cornerByButton = setmetatable({}, { __mode = "k" })
 Hooks.badges = setmetatable({}, { __mode = "k" })
 
 local external = setmetatable({}, { __mode = "k" })
-Hooks.OWNED_ICON = "Interface\\RaidFrame\\ReadyCheck-Ready"
-Hooks.OTHER_SOURCE_ICON = "Interface\\Buttons\\UI-CheckBox-Check"
+Hooks.OWNED_ICON = "common-icon-checkmark"
+Hooks.OTHER_SOURCE_ICON = "|cffffd34e○|r"
+
+-- Item corners and independent crafting rows share the same visual contract.
+function Hooks.CreateMark(host)
+    local mark = CreateFrame("Frame", nil, host)
+    mark.yiboTransmogMark = true
+    mark:EnableMouse(false)
+    mark.icon = mark:CreateTexture(nil, "OVERLAY", nil, 7)
+    mark.icon:SetAllPoints(mark)
+    mark.text = mark:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    mark.fontFace = mark.text:GetFont()
+    mark.text:SetPoint("CENTER")
+    return mark
+end
+
+function Hooks.ShowMark(mark, symbol)
+    local partial = symbol == Hooks.OTHER_SOURCE_ICON
+    if partial then
+        mark.text:SetFont(mark.fontFace, math.floor(mark:GetHeight() * 22 / 17 + 0.5), "THICKOUTLINE")
+        mark.text:SetText(symbol)
+    else
+        mark.icon:SetAtlas(symbol)
+    end
+    mark.text:SetShown(partial)
+    mark.icon:SetShown(not partial)
+    mark:Show()
+end
 local function BadgeIcon(item)
     if not item or not Addon.Hints:IsActive("merchantBadge") then return end
     local ok, description = pcall(Addon.Hints.Describe, Addon.Hints, item)
@@ -147,7 +173,7 @@ local function Badge(button, shown)
     end
     if crafting[button] == "output" or not badge or Hooks.cornerByButton[button] ~= Addon.Settings:BadgeCorner() then
         local host = external[button] or button
-        badge = badge or host:CreateTexture(nil, "OVERLAY", nil, 7)
+        badge = badge or Hooks.CreateMark(host)
         local icon = external[button] or button.Icon or button.icon or button.IconTexture or button.iconTexture
         if type(icon) ~= "table" or not icon.GetPoint then icon = button end
         local size = 16
@@ -163,7 +189,6 @@ local function Badge(button, shown)
             if not Secret(w) and not Secret(h) and w and h and math.min(w, h) > 0 then
                 size = math.floor(math.min(w, h) * 0.55 + 0.5)
             end
-            if size > 16 and shown == Hooks.BADGE_ICON then shown = shown:gsub("16$", "32") end
         end
         badge:SetSize(size, size)
         local point = Addon.Settings:BadgeCorner()
@@ -172,8 +197,7 @@ local function Badge(button, shown)
         Hooks.cornerByButton[button] = point
         Hooks.badges[button] = badge
     end
-    badge:SetTexture(shown)
-    badge:Show()
+    Hooks.ShowMark(badge, shown)
 end
 
 -- Recycled item controls must lose the previous mark even for empty slots.
@@ -303,7 +327,7 @@ end
 local dynamicControls = setmetatable({}, { __mode = "k" })
 local function Visit(frame, bags, dynamic)
     if Secret(frame) or not frame or Read(frame.IsForbidden, frame) or not Read(frame.IsVisible, frame) then return end
-    if crafting[frame] or external[frame] then return end
+    if crafting[frame] or external[frame] or frame.yiboTransmogMark then return end
     if dynamic and not dynamicControls[frame] then
         dynamicControls[frame] = true
         local refresh = QueueIcons

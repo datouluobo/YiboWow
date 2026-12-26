@@ -4,6 +4,14 @@ addon: YiboTransmog
 releases:
   - date: 2026-12-27
     versions:
+      Forever: 0.4.1
+      Mists: 0.3.1
+      Retail: 0.3.1
+    improved:
+      - zh: 绿勾表示此来源已收藏且无限制，黄圈表示其他来源或受限，红叉表示可收集新外观。
+        en: Green check means owned and unrestricted, yellow ring other source or restricted, red X new look.
+  - date: 2026-12-27
+    versions:
       Forever: 0.4.0
       Mists: 0.3.0
       Retail: 0.3.0

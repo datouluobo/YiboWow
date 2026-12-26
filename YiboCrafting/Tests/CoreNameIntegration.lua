@@ -112,7 +112,7 @@ YiboCore.IsInitialized = function() return false end
 assert(YiboCrafting:Initialize() == nil and writes == 0, "Core readiness must precede business writes")
 YiboCore.IsInitialized = wasReady
 local hasCapability = YiboCore.HasCapability
-for _, missing in ipairs({"localization","basic-input","item-resolver","character-display-name","character-identity","account-view","characters","data-domains","events","fields",
+for _, missing in ipairs({"localization","basic-input","item-resolver","character-display-name","character-identity","account-view","settings-workbench","characters","data-domains","events","fields",
     "account-entry","account-surface-budget","character-cleanup","business-services","business-providers","business-item-actions","pixel-line"}) do
     YiboCore.HasCapability = function(_, name) return name ~= missing end
     assert(YiboCrafting:Initialize() == nil and writes == 0, "missing capability must stop initialization: " .. missing)

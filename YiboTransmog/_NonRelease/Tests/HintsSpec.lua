@@ -274,19 +274,21 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     addon.ItemHooks:RefreshIcons()
     M.check(marks[bag] and marks[bag].shown and marks[row] and marks[row].shown, label .. "bag and journal")
     M.equal(marks[row].points[1][1], "BOTTOMRIGHT", label .. "consistent corner")
-    local texture
-    marks[row].SetTexture = function(_, value) texture = value end
+    local function Symbol(mark)
+        M.check(mark.icon.shown ~= mark.text.shown, label .. "exactly one symbol")
+        return mark.icon.shown and mark.icon.atlas or mark.text:GetText()
+    end
     row.link, _G.BAG_ITEMS[0][2] = M.ItemLink(501), nil
     addon.ItemHooks:RefreshIcons()
     M.check(not marks[bag].shown and marks[row].shown, label .. "empty and recycled slots")
-    M.equal(texture, addon.ItemHooks.OWNED_ICON, label .. "recycled row switches to check")
+    M.equal(Symbol(marks[row]), addon.ItemHooks.OWNED_ICON, label .. "recycled row switches to check")
     if targetName == "Mists" then
         local current = core.Characters.GetCurrent
         core.Characters.GetCurrent = function() return { class = "HUNTER", level = 90 } end
         world.items[501].subclassID = 4
         addon.Hints:OnSettingsChanged()
         addon.ItemHooks:RefreshIcons()
-        M.equal(texture, addon.ItemHooks.OTHER_SOURCE_ICON, "hunter viewing owned plate gets gold")
+        M.equal(Symbol(marks[row]), addon.ItemHooks.OTHER_SOURCE_ICON, "hunter viewing owned plate gets gold")
         M.equal(Hover(tip, 501), "幻化：已收集", "account still owns source")
         world.items[501].subclassID = 2
         core.Characters.GetCurrent = current
@@ -316,7 +318,7 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     HoverAndLeave(custom, 501)
     M.check(marks[custom].shown, label .. "custom bag survives leave without item fields")
     HoverAndLeave(row, 504)
-    M.equal(texture, addon.ItemHooks.OWNED_ICON, label .. "tooltip cannot overwrite journal source")
+    M.equal(Symbol(marks[row]), addon.ItemHooks.OWNED_ICON, label .. "tooltip cannot overwrite journal source")
     local fallback = NewItem()
     HoverAndLeave(fallback, 504)
     M.check(marks[fallback] and not marks[fallback].shown, label .. "transient mark removed")
@@ -466,19 +468,18 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     button1.Icon, button2.Icon = {}, {}
     HoverAndLeave(button1, 504)
     M.check(badges[button1].shown, label .. "merchant survives mouse leave")
-    local current
-    badges[button2].SetTexture = function(_, texture) current = texture end
+    M.equal(Symbol(badges[button1]), "common-icon-redx", label .. "new appearance")
+    M.equal(Symbol(badges[button2]), "common-icon-checkmark", label .. "owned source")
     _G.MERCHANT.page = 2
     _G.MerchantFrame_UpdateMerchantInfo()
     M.check(badges[button1].shown, label .. "page 2: item 509 badged")
-    M.check(badges[button2].shown and current == addon.ItemHooks.OTHER_SOURCE_ICON, label .. "other source checked")
-    M.check(current ~= addon.ItemHooks.OWNED_ICON and current ~= addon.ItemHooks.BADGE_ICON, label .. "distinct marks")
+    M.equal(Symbol(badges[button2]), "|cffffd34e○|r", label .. "other source ring")
     HoverAndLeave(button2, 503)
-    M.check(badges[button2].shown and current == addon.ItemHooks.OTHER_SOURCE_ICON, label .. "gold survives leave")
+    M.check(badges[button2].shown and Symbol(badges[button2]) == addon.ItemHooks.OTHER_SOURCE_ICON, label .. "ring survives leave")
     _G.MerchantFrame.selectedTab = 2
     _G.MerchantFrame_UpdateBuybackInfo()
     M.check(badges[button1].shown and badges[button2].shown, label .. "buyback tab badges")
-    M.equal(current, addon.ItemHooks.OWNED_ICON, label .. "buyback restores green check")
+    M.equal(Symbol(badges[button2]), addon.ItemHooks.OWNED_ICON, label .. "buyback restores green check")
     addon.Settings:Set("merchantBadge", false)
     M.FireEvent("MERCHANT_UPDATE")
     M.check(not badges[button1].shown, label .. "badge switch off hides badges")
@@ -547,6 +548,12 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     M.equal(addon.Settings:BadgeCorner(), "TOPRIGHT", label .. "move badge")
     addon.ItemHooks:RefreshIcons()
     M.equal(marks[row].points[1][1], "TOPRIGHT", label .. "existing badge reanchored")
+    for _, corner in ipairs({ "TOPLEFT", "BOTTOMLEFT", "BOTTOMRIGHT", "TOPRIGHT" }) do
+        parent.yiboTransmogSettings.corner:Click()
+        M.equal(saved.badgeCorner, corner, label .. "stored corner")
+        page.settings.CreateSettingsPanel(parent, context)
+        M.equal(addon.Settings:BadgeCorner(), corner, label .. "reopening preserves corner")
+    end
     M.equal(checks.tooltip.label, "物品悬停显示外观状态", label .. "localized switch label")
     M.check(checks.tooltip.checked == true, label .. "default on")
     checks.questSummary:Click()

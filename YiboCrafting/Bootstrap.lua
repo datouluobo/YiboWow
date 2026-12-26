@@ -13,7 +13,7 @@ function Addon:Initialize()
     if not self.CLIENT_SUPPORTED then return nil, L("WRONG_CLIENT") end
     for name, version in pairs({ ["localization"] = 1, ["basic-input"] = 1, ["item-resolver"] = 1,
         ["character-name-format"] = 1, ["character-display-name"] = 1, ["character-identity"] = 1, ["account-view"] = 2,
-        ["account-entry"] = 2, ["account-surface-budget"] = 2, ["character-cleanup"] = 1,
+        ["account-entry"] = 2, ["settings-workbench"] = 2, ["account-surface-budget"] = 2, ["character-cleanup"] = 1,
         ["characters"] = 1, ["data-domains"] = 1, ["events"] = 1, ["fields"] = 1,
         ["business-services"] = 1, ["business-providers"] = 1, ["business-item-actions"] = 2,
         ["pixel-line"] = 1, ["account-compact-layout"] = 1 }) do

@@ -106,7 +106,7 @@ function Targets:Normalize(r)
     local characterOptions, options = {}, {}
     for _, id in ipairs(candidates) do
         local character = Core.Characters:Get(id, { identityOnly = true })
-        characterOptions[#characterOptions + 1] = { value = id, label = Core.Characters:FormatName(character, { realmMode = "full" }) }
+        characterOptions[#characterOptions + 1] = { value = id, label = Core.Characters:FormatName(character, { nameMode = "short", realmMode = "full" }) }
     end
     for _, id in ipairs(outputs) do
         local info = Core.ItemResolver and Core.ItemResolver:GetInfo(id)

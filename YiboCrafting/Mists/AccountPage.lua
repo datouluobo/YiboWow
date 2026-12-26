@@ -1044,15 +1044,15 @@ function Page:Register()
         end,
         settings = {
             title = L("PAGE_TITLE"), description = L("SETTINGS_DESCRIPTION"),
-            CreateSettingsPanel = function(parent)
+            CreateSettingsPanel = function(parent, context)
+                local height = Addon.MerchantRecipeDisplay.CreateSettingsPanel(parent, context)
                 parent.craftingInfo = parent.craftingInfo or Label(parent, Theme.Font.body, C.text)
-                parent.craftingInfo:SetPoint("TOPLEFT", 12, -12)
-                parent.craftingInfo:SetPoint("TOPRIGHT", -12, -12)
+                parent.craftingInfo:SetPoint("TOPLEFT", 12, -height)
+                parent.craftingInfo:SetPoint("TOPRIGHT", -12, -height)
                 parent.craftingInfo:SetWordWrap(true)
                 parent.craftingInfo:SetText(L("SETTINGS_DESCRIPTION"))
                 parent.craftingInfo:SetHeight(80); parent.craftingInfo:Show()
-                parent:SetHeight(104)
-                return parent
+                return height + 92
             end,
         },
         scope = { mode = "realms", allTitle = L("ALL_REALMS") },

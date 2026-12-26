@@ -106,13 +106,12 @@ local function Layout(row, state, count, rightControl)
         label:SetWidth(room)
         state.applied = label:GetWidth()
     end
-    local mark = state.mark or row:CreateTexture(nil, "OVERLAY", nil, 7)
+    local mark = state.mark or Hooks.CreateMark(row)
     state.mark = mark
     mark:ClearAllPoints()
     mark:SetPoint("RIGHT", row, "RIGHT", edge - right, 0)
     mark:SetSize(size, size)
-    mark:SetTexture(state.icon)
-    mark:Show()
+    Hooks.ShowMark(mark, state.icon)
 end
 
 function Craft:Bind(row, label, count, rightControl, name, item)

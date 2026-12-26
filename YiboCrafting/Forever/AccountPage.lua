@@ -370,6 +370,7 @@ function Page:Register()
     local ok, err = Core.AccountView:RegisterPage(Addon.NAME, {
         id=Addon.PAGE_ID, columnPager=true, title=Addon:T("FOREVER.TITLE"), fields=self:Fields(),fieldOrder=1,
         defaultEnabled=true, previewEnabled=true, scope={mode="realms"},
+        settings = { title = Addon:T("FOREVER.TITLE"), CreateSettingsPanel = Addon.MerchantRecipeDisplay.CreateSettingsPanel },
         HasCharacterSnapshot=HasSnapshot,
         GetEligibleCharacters=function(characters, context)
             if not context.preview then return characters end

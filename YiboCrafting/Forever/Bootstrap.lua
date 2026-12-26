@@ -10,7 +10,7 @@ function Addon:Initialize()
         and type(core.IsInitialized) == "function" and core:IsInitialized() and type(core.HasCapability) == "function"
     if valid then
         for name, version in pairs({ localization = 1, ["character-name-format"] = 1, ["character-display-name"] = 1, ["character-identity"] = 1,
-            characters = 1, ["data-domains"] = 1, ["profession-profile"] = 1, events = 1, ["character-cleanup"] = 2, ["account-view"] = 2, ["account-entry"] = 2,
+            characters = 1, ["data-domains"] = 1, ["profession-profile"] = 1, events = 1, ["character-cleanup"] = 2, ["account-view"] = 2, ["account-entry"] = 2, ["settings-workbench"] = 2,
             ["account-preview-characters"] = 1, ["account-character-admission"] = 1, ["account-surface-realm-scope"] = 1,
             ["account-surface-budget"] = 2, ["account-compact-layout"] = 1, ["basic-input"] = 1, ["pixel-line"] = 1, ["item-resolver"] = 2,
             ["business-services"] = 1 }) do

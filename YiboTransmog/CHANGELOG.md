@@ -1,5 +1,9 @@
 # YiboTransmog 更新记录
 
+## Forever 0.4.1 / Mists 0.3.1 / Retail 0.3.1（2026-12-27，候选）
+
+- 物品角标、制造行标和成品统一使用[系列物品状态角标规则](../Docs/系列物品状态角标规则.md)。保留角标偏好、适用范围与收藏判断。
+
 ## Forever 0.4.0 / Mists 0.3.0 / Retail 0.3.0（2026-12-27）
 
 - Crafting lists and output icons show collection status. Filter for missing appearances or missing sources, including sources of appearances you already own. Click the selected filter again to clear it.

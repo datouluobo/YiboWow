@@ -1,4 +1,4 @@
-local Addon={NAME="YiboCrafting",VERSION="0.5.0",PAGE_ID="crafting"}
+local Addon={NAME="YiboCrafting",VERSION="0.6.0",PAGE_ID="crafting"}
 _G.YiboCrafting=Addon
 Addon.Frame=CreateFrame("Frame")
 function Addon:T(key,...) return _G.YiboCore.Locale:Get(self.NAME,key,...) end

@@ -89,6 +89,8 @@ for _, name in ipairs({ "SetDrawLayer", "SetJustifyH", "SetJustifyV", "SetWordWr
     "SetHitRectInsets", "SetIgnoreParentAlpha", "SetTexCoord", "SetMaxLines", "SetNonSpaceWrap" }) do
     Region[name] = Noop
 end
+function Region:GetFont() return "test-font" end
+function Region:SetAtlas(atlas) self.atlas = atlas end
 function Region:SetScript(name, handler) self.scripts[name] = handler end
 function Region:GetScript(name) return self.scripts[name] end
 function Region:HookScript(name, handler) self.scripts[name] = handler end
