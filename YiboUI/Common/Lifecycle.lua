@@ -83,7 +83,7 @@ function Lifecycle:Start()
     if not registered then self.failed = "register"; Addon:Print(tostring(registerError)); return false end
     local panel, panelError = core:RegisterSettingsPanel(Addon.NAME, {
         id = Addon.NAME, title = Addon:T("SETTINGS.TITLE"), description = Addon:T("SETTINGS.DESCRIPTION"),
-        icon = "Interface\AddOns\YiboUI\Media\YiboUIIcon",
+        icon = "Interface\\AddOns\\YiboUI\\Media\\YiboUIIcon",
         CreateSettingsPanel = function(parent, host) return Addon.Settings:CreatePanel(parent, host) end,
     })
     if not panel then Addon:Print(tostring(panelError)) else self:RegisterEntry(core) end

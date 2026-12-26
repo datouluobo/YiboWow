@@ -154,7 +154,7 @@ Core.AddonCatalog = Core.Locale:Bind(function()
     addons[#addons + 1] = {
         name = "YiboUI", supportedTargets = { Forever = true },
         title = Core:Text("CORE.UNIFIED_LOOK"), relation = "optional-core",
-        icon = "Interface\AddOns\YiboUI\Media\YiboUIIcon",
+        icon = "Interface\\AddOns\\YiboUI\\Media\\YiboUIIcon",
         description = Core:Text("CORE.YIBOUI_UNIFIED_LOOK_HELP"),
     }
     local target = Core._private and Core._private.target
