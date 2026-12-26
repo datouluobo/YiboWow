@@ -66,7 +66,7 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     -- Any read of the old global is a failure: wrap the environment.
     local hub = H.Boot(target, { legacy = legacy })
     local addon, env, core = hub.addon, hub.env, hub.core
-    Check(hub.tocVersion == "1.1.0" and addon.VERSION == hub.tocVersion, target .. ": runtime version matches TOC")
+    Check(hub.tocVersion == "1.1.1" and addon.VERSION == hub.tocVersion, target .. ": runtime version matches TOC")
     Check(hub.tocSaved == (target == "Forever" and "YiboTaskHubForeverDB" or "YiboTaskHubMistsDB"), target .. ": TOC declares the target store")
     Check(addon.initialized == true and addon.target == target, target .. ": initialized for " .. target)
     local db = env[hub.sv]
