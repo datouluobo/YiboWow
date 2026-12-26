@@ -223,7 +223,11 @@ local function Paint(button, item, fromHover)
     item = Item(item)
     temporary[button] = fromHover and item or nil
     tracked[button] = item
-    Badge(button, BadgeIcon(item))
+    if crafting[button] == "output" then
+        Badge(button, Addon.Crafting:Icon(item))
+    else
+        Badge(button, BadgeIcon(item))
+    end
 end
 
 Hooks.PaintOutput = Paint
@@ -556,7 +560,7 @@ function Hooks:InstallIcons()
     end
     if not self.installed.quality and type(SetItemButtonQuality) == "function" then
         hooksecurefunc("SetItemButtonQuality", function(button, _, item)
-            if not button or external[button] or merchant[button] then return end
+            if not button or crafting[button] or external[button] or merchant[button] then return end
             if Secret(item) then Paint(button, nil); return end
             if button.objectType == "item" and button.type then
                 item = QuestItem(button) or (type(item) == "string" and item)

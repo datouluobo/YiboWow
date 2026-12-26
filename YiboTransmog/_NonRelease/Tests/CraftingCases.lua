@@ -19,7 +19,10 @@ end
 return function(M, Boot, Count)
     for _, target in ipairs({ "Forever", "Retail", "Mists" }) do
         ProfessionsFrame, TradeSkillFrame = nil, nil
-        local addon = Boot(target)
+        local addon, _, world = Boot(target)
+        -- A leather wearer crafting plate, including an already owned source.
+        world.items[501].subclassID = 4
+        addon.Hints:OnSettingsChanged()
         local craft, hooks = addon.Crafting, addon.ItemHooks
         local page, output, row = M.NewRegion("Frame"), M.NewRegion("Button"), M.NewRegion("Button")
         output.Icon = output:CreateTexture()
@@ -40,7 +43,11 @@ return function(M, Boot, Count)
             M.check(not menu, "installed once")
             menu = callback
         end }
-        local items = { 501, 503, 504, 507, 508, 9999 }
+        local items = { 501, 503, 505, 507, 508, 9999 }
+        if target == "Mists" then
+            M.equal(hooks.BadgeIcon(505), nil, "non-crafting restricted BoP unchanged")
+            M.equal(hooks.BadgeIcon(501), hooks.OTHER_SOURCE_ICON, "non-crafting restricted owned unchanged")
+        end
         local source, box, list, init, enter = Node(), {}, {}, nil, nil
         EventRegistry = { RegisterCallback = function(_, event, fn, owner)
             M.equal(event, "Professions.RecipeListOnEnter", "native hover notification")
@@ -162,7 +169,15 @@ return function(M, Boot, Count)
         lock.GetLeft = function() return 275 end
         craft:Bind(row, row.Label, row.Count, lock, "owned", 501)
         M.equal(state.mark.points[1][4], -28, "no percentage: reserve lock")
-        M.equal(state.icon, hooks.OWNED_ICON, "owned row")
+        M.equal(state.icon, hooks.OWNED_ICON, "owned cross-armor row")
+        hooks.PaintOutput(output, 501)
+        hooks:RefreshIcons()
+        M.equal(hooks.badges[output].icon.atlas, hooks.OWNED_ICON, "owned cross-armor output")
+        M.check(hooks.badges[output].icon:IsShown() and not hooks.badges[output].text:IsShown(), "owned is not other source")
+        hooks.PaintOutput(output, 503)
+        M.check(hooks.badges[output].text:IsShown(), "other source output")
+        hooks.PaintOutput(output, 9999)
+        M.check(not hooks.badges[output]:IsShown(), "unknown clears output")
         craft:Bind(row, row.Label, row.Count, nil, "other", 503)
         M.equal(state.mark.text:GetText(), "|cffffd34e○|r", "other source row")
         M.check(state.mark.text:IsShown() and not state.mark.icon:IsShown(), "ring replaces check")

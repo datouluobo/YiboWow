@@ -74,7 +74,7 @@ end
 local function Resolve(item)
     local state, details = Addon.Index:ResolveItem(item)
     details = details or {}
-    local result = { state = state, details = details }
+    local result = { state = state, accountState = state, details = details }
     if state == Model.STATE.NO_APPEARANCE then return result end
     local sale = Collection:GetItemSaleFacts(item)
     result.quality, result.bindType, result.sellPrice = sale.quality, sale.bindType, sale.sellPrice

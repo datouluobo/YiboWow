@@ -3,12 +3,26 @@ local Hooks = Addon.ItemHooks
 local Craft = { rows = setmetatable({}, { __mode = "k" }) }
 Addon.Crafting = Craft
 
-function Craft:Missing(item)
-    if not item then return false end
+-- A crafter need not be able to wear the product. Keep the character-specific
+-- tooltip state intact and use the underlying account result on both surfaces.
+local function AccountState(item)
+    if not item then return end
     local ok, result = pcall(Addon.Hints.Describe, Addon.Hints, item)
-    if not ok or type(result) ~= "table" then return false end
-    return Addon.Hints:IsNewAppearance(result)
-        or (self.filterMode == "source" and result.state == Addon.Model.STATE.SAME_APPEARANCE)
+    if ok and type(result) == "table" then return result.accountState end
+end
+
+function Craft:Missing(item)
+    local state = AccountState(item)
+    return state == Addon.Model.STATE.UNCOLLECTED
+        or (self.filterMode == "source" and state == Addon.Model.STATE.SAME_APPEARANCE)
+end
+
+function Craft:Icon(item)
+    if not item or not Addon.Hints:IsActive("merchantBadge") then return end
+    local state = AccountState(item)
+    if state == Addon.Model.STATE.UNCOLLECTED then return Hooks.BADGE_ICON end
+    if state == Addon.Model.STATE.SAME_APPEARANCE then return Hooks.OTHER_SOURCE_ICON end
+    if state == Addon.Model.STATE.SOURCE_OWNED then return Hooks.OWNED_ICON end
 end
 
 -- Coalesce late skin layout, scroll callbacks and collection invalidation.
@@ -93,7 +107,10 @@ local function Layout(row, state, count, rightControl)
         if not region or region == label or region == count or region == state.mark or not region:IsShown() then return end
         if region ~= rightControl and region.GetText and (region:GetText() or "") == "" then return end
         local x = region:GetLeft()
-        if x and x > left and x < edge then edge = x - 3 end
+        if x and x > left then
+            local gap = region == rightControl and state.controlGap or 3
+            edge = math.min(edge, x - gap)
+        end
     end
     Reserve(rightControl)
     for _, region in ipairs({ row:GetRegions() }) do Reserve(region) end
@@ -114,7 +131,7 @@ local function Layout(row, state, count, rightControl)
     Hooks.ShowMark(mark, state.icon)
 end
 
-function Craft:Bind(row, label, count, rightControl, name, item)
+function Craft:Bind(row, label, count, rightControl, name, item, controlGap)
     local state = self.rows[row]
     if not state then
         Hooks.PaintOutput(row, nil)
@@ -134,6 +151,7 @@ function Craft:Bind(row, label, count, rightControl, name, item)
     if keep then state.tooltip = nil end
     self:Clear(row)
     state.tooltip = keep
-    state.item, state.name, state.icon = item, name, Hooks.BadgeIcon(item)
+    state.controlGap = controlGap
+    state.item, state.name, state.icon = item, name, self:Icon(item)
     if state.icon then Layout(row, state, count, rightControl) end
 end

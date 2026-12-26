@@ -25,14 +25,16 @@ local function AlaProduct(frame, sid)
     end
 end
 
-local function PaintAlaRow(row)
+local function PaintAlaRow(row, selected, outputItem)
     local frame = row.Frame
     local sid = frame.list[row:GetDataIndex()]
     -- prev_sid is set after ala finishes writing the title, count and ranks.
     if row:IsVisible() and sid and sid == row.prev_sid then
-        local item = AlaProduct(frame, sid)
+        local item = outputItem
+        if sid ~= selected then item = AlaProduct(frame, sid) end
         if item then
-            Craft:Bind(row, row.Title, row.Num, row.Note, row.Title:GetText(), item)
+            local ranks = (row.Note:GetText() or "") ~= "" and row.Note or nil
+            Craft:Bind(row, row.Title, row.Num, ranks, row.Title:GetText(), item, 10)
             return
         end
     end
@@ -63,12 +65,19 @@ local function RefreshAla(page)
         AfterLines()
     end
     if not scroll:IsVisible() then return end
+    -- ALA reuses TradeSkillSkillIcon, but its selection is a spell ID, not
+    -- page.selectedSkill. Resolve even when the selected row is off screen.
+    local selected = frame.selected_sid
+    local outputItem = AlaProduct(frame, selected)
+    -- Only learned recipes can populate the native production button.
+    local learned = frame.hash and type(frame.hash[selected]) == "number"
+    Addon.ItemHooks.PaintOutput(Craft.output, learned and outputItem or nil)
     local i = 1
     while true do
         local row = scroll:HandleLineByRawIndex(i, GetLine)
         if not row then break end
         if row.Frame == frame and row.Title and row.Num and row.Note and row.GetDataIndex then
-            PaintAlaRow(row)
+            PaintAlaRow(row, selected, outputItem)
         end
         i = i + 1
     end
@@ -110,10 +119,7 @@ local function ShowRecipe(row, index, name, kind, count, ups)
 end
 
 function Craft:Refresh(dirty)
-    if RefreshAla(self.page) then
-        Addon.ItemHooks.PaintOutput(self.output, Product(self.page.selectedSkill))
-        return
-    end
+    if RefreshAla(self.page) then return end
     local scroll, limit = TradeSkillListScrollFrame, TRADE_SKILLS_DISPLAYED
     if dirty and not self.filterMode and self.indices then
         self.indices = nil

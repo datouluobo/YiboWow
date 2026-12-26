@@ -10,8 +10,14 @@ end
 local hooks, craft = addon.ItemHooks, addon.Crafting
 addon.Hints = {}
 function addon.Hints:IsActive() return true end
-function addon.Hints:Describe(item) if item ~= "item:40" then return {} end end
-function addon.Hints:IsNewAppearance() return true end
+local S = { SOURCE_OWNED = "owned", SAME_APPEARANCE = "other", UNCOLLECTED = "missing" }
+addon.Model = { STATE = S }
+function addon.Hints:Describe(item)
+    if item == "item:94582" then return { accountState = S.SOURCE_OWNED, restricted = true } end
+    if item == "item:23839" then return { accountState = S.UNCOLLECTED, state = "notCollectable", restricted = true } end
+    if item == "item:20" then return { accountState = S.SAME_APPEARANCE } end
+    if item == 91 then return { accountState = S.UNCOLLECTED } end
+end
 function hooksecurefunc(obj, key, fn)
     if type(obj) == "string" then obj, key, fn = _G, obj, key end
     local before = obj[key]
@@ -26,7 +32,7 @@ function FauxScrollFrame_GetOffset() return 0 end
 function TradeSkillFrame_Update() end
 function TradeSkillFrame_SetSelection() end
 function GetTradeSkillInfo() return "armor", "easy", 12 end
-function GetTradeSkillItemLink(i) return "item:" .. i * 10 end
+function GetTradeSkillItemLink(i) return "item:" .. (i == 7 and 94582 or i == 8 and 23839 or i * 10) end
 craft:Install()
 M.RunTimers()
 M.equal(hooks.badges[TradeSkillSkillIcon]:GetWidth(), 22, "native output before late attachment")
@@ -35,7 +41,11 @@ local frame = M.NewRegion("Frame", TradeSkillFrame)
 TradeSkillFrame.Frame, frame.HookedFrame = frame, TradeSkillFrame
 local scroll = M.NewRegion("ScrollFrame", frame)
 frame.ScrollFrame = scroll
-frame.list, frame.hash = { 101, 102, 103 }, { [101] = 7, [102] = 4 }
+frame.T_HookedFrameWidgets = { ProductionIcon = TradeSkillSkillIcon }
+frame.list, frame.hash = { 138883, 102, 103 }, { [138883] = 7, [102] = 4, [30566] = 8 }
+frame.selected_sid = 138883
+local detail = hooks.badges[frame.T_HookedFrameWidgets.ProductionIcon]
+M.check(detail.text:IsShown(), "native selection starts on another source")
 local row = M.NewRegion("Button", scroll)
 row.Frame, row.Parent, row.id = frame, frame, 1
 row:SetSize(300, 15)
@@ -61,24 +71,45 @@ row.ScopedUpdate()
 TradeSkillFrame_Update()
 local state = assert(craft.rows[row])
 local mark = assert(state.mark)
-M.equal(state.item, "item:70", "filtered SID resolves absolute skill index")
-M.equal(mark.points[1][2], row, "independent row anchor")
-M.equal(mark.points[1][4], -108, "three pixels before ranks")
-M.check(row.Title:GetLeft() + row.Title:GetWidth() + 2 + row.Num:GetStringWidth() < 192 - mark:GetWidth(), "title and count clear mark")
+M.equal(state.item, "item:94582", "filtered SID resolves absolute skill index")
+local function VerifyProduct(icon)
+    for _, badge in ipairs({ mark, detail }) do
+        M.check(badge:IsShown() and badge.icon:IsShown() and not badge.text:IsShown(), "no stale ring")
+        M.equal(badge.icon.atlas, icon, "row and production icon agree")
+    end
+    local anchor = mark.points[1]
+    M.check(anchor[1] == "RIGHT" and anchor[2] == row and anchor[3] == "RIGHT", "independent row anchor")
+    local markRight = row:GetRight() + anchor[4]
+    M.equal(row.Note:GetLeft() - markRight, 10, "gap to first rank in UI units")
+    M.check(row.Title:GetLeft() + row.Title:GetWidth() + 2 + row.Num:GetStringWidth() < markRight - mark:GetWidth(), "title and count clear mark")
+end
+VerifyProduct(hooks.OWNED_ICON)
 M.check(not hooks.badges[row] and not hooks.badges[row.Icon], "no item corner on small icon")
 M.equal(hooks.badges[TradeSkillSkillIcon]:GetWidth(), 22, "detail retains short-side ratio")
 offset = 1
 craft:Queue(true)
 scroll:UpdateLines(); M.RunTimers()
 M.check(not mark:IsShown() and state.item == "item:40", "scroll to non-appearance")
+M.check(detail:IsShown() and detail.icon.atlas == hooks.OWNED_ICON, "scroll leaves selected output intact")
+frame.selected_sid = 102
+TradeSkillFrame_SetSelection(4); M.RunTimers()
+M.check(not detail:IsShown(), "selection without appearance clears detail")
+frame.list, offset, frame.selected_sid = { 30566 }, 0, 30566
+function row.Note:GetLeft() return 210 end
+scroll:UpdateLines(); M.RunTimers()
+VerifyProduct(hooks.BADGE_ICON)
+M.equal(TradeSkillFrame.selectedSkill, 2, "native selectedSkill stayed stale")
+frame.selected_sid = 103
 __ala_meta__ = { prof = { DT = { DataAgent = { get_cid_by_sid = function(sid) if sid == 103 then return 91 end end } } } }
 frame.list, offset = { 103 }, 0
 scroll:UpdateLines(); M.RunTimers()
 M.check(state.item == 91 and state.mark == mark and mark:IsShown(), "search reuses row for unlearned recipe")
-frame.list = { 999 }
+M.check(not detail:IsShown(), "unlearned recipe has no native production icon")
+frame.list, frame.selected_sid = { 999 }, nil
 scroll:UpdateLines(); M.RunTimers()
 M.check(not mark:IsShown() and not state.item, "unknown product clears recycled row")
-frame.list = { 101 }
+M.check(not detail:IsShown(), "empty selection cannot fall back to stale native index")
+frame.list, frame.selected_sid = { 138883 }, 138883
 scroll:UpdateLines(); M.RunTimers()
 M.check(mark:IsShown(), "restored result")
 row:Hide(); row.scripts.OnHide(row)
