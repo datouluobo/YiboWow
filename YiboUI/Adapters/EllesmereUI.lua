@@ -37,8 +37,9 @@ local Registry = Addon.Registry
 -- revision: bump when the written key set changes; an applied older revision
 -- is re-applied once at login (Registry:UpgradeApplied). 2 = raid/party
 -- frames, 3 = corner radius, nameplates, action bars, cooldown manager, chat,
--- 4 = larger radii, 5 = gradient bar texture, power bar seam, chat tab underline.
-local Adapter = { id = "ellesmere", addon = "EllesmereUI", nameKey = "ADAPTER.ELLESMERE", method = "config", verified = "10.2.3", revision = 5 }
+-- 4 = larger radii, 5 = gradient bar texture, power bar seam, chat tab underline,
+-- 6 = radii +1 (bars 6, icons 7).
+local Adapter = { id = "ellesmere", addon = "EllesmereUI", nameKey = "ADAPTER.ELLESMERE", method = "config", verified = "10.2.3", revision = 6 }
 
 local UF, RB, RF = "EllesmereUIUnitFrames", "EllesmereUIResourceBars", "EllesmereUIRaidFrames"
 local AB, CDM, NP, CHAT = "EllesmereUIActionBars", "EllesmereUICooldownManager", "EllesmereUINameplates", "EllesmereUIChat"

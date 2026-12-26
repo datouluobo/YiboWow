@@ -53,7 +53,7 @@ Addon.Style = {
     -- EllesmereUI corner radii (EUI rounded styles allow 1-16). The Docs/03
     -- values (2/3) were invisible at 1080p in-game (2026-12-26), so EUI uses
     -- larger ones; Details/Questie overlays keep style.deep.
-    ellesmere = { barRadius = 5, iconRadius = 6 },  -- in-game 2026-12-26: bars 5
+    ellesmere = { barRadius = 6, iconRadius = 7 },  -- in-game 2026-12-27: +1 on bars 5 / icons 6
     -- Panel background presets (Docs/03 "待调", in-game comparison 2026-12-25).
     -- alpha = content background, header = title bar alpha, backdrop = whether
     -- a background is drawn at all (Questie tracker).
@@ -62,7 +62,7 @@ Addon.Style = {
         { id = "light", alpha = 0.40, header = 0.70, backdrop = true },
         { id = "clear", alpha = 0, header = 0.85, backdrop = false },
     },
-    panelPreset = "solid",
+    panelPreset = "clear",  -- default "无底" (user 2026-12-27); a saved choice still wins
     -- Statistic bar colour (user 2026-12-26): class colours, or one fixed theme
     -- colour (the accent). Details only for now (Docs/07 "后续" 3).
     barColorModes = { "class", "accent" },
