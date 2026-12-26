@@ -356,6 +356,7 @@ function Entry:RegisterSettingsEntry(addonName, definition)
         or definition.id == "" or definition.id == "YiboCore" or type(definition.settingsPanelID) ~= "string"
         or type(definition.OnActivate) ~= "function" or type(definition.GetTooltip) ~= "function"
         or (definition.supportsBroker ~= nil and type(definition.supportsBroker) ~= "boolean")
+        or (definition.supportsMinimap ~= nil and type(definition.supportsMinimap) ~= "boolean")
         or not IsValidPauseIcon(definition)
         or (definition.pausedBrokerIcon ~= nil and not definition.supportsBroker)
         or type(definition.defaultBuiltinBar) ~= "boolean" then
@@ -375,9 +376,24 @@ function Entry:RegisterSettingsEntry(addonName, definition)
             return nil, brokerError
         end
     end
+    -- settings-entry:5: an opted-in settings entry may also own a minimap
+    -- button, claimed under the same frame name scheme as page entries.
+    local frameName = MinimapFrameName(definition.id)
+    if definition.supportsMinimap then
+        local frameClaim, frameError = Core:ClaimResource("minimap-frame", frameName, addonName)
+        if not frameClaim then
+            if not existing then Core.Registry:ReleaseResource("entry", definition.id, addonName) end
+            if definition.supportsBroker and not (existing and existing.supportsBroker) then
+                Core.Registry:ReleaseResource("broker", addonName, addonName)
+            end
+            return nil, frameError
+        end
+    end
 
     local entry = existing or { id = definition.id, addonName = addonName }
     entry.settingsPanelID = panel.id
+    entry.supportsMinimap = definition.supportsMinimap == true
+    if entry.supportsMinimap then entry.frameName = frameName end
     entry.text, entry.icon = panel.title, panel.icon or "Interface\\Icons\\INV_Misc_GroupLooking"
     entry.OnActivate, entry.GetTooltip = definition.OnActivate, definition.GetTooltip
     entry.IsPaused = definition.IsPaused
@@ -618,7 +634,9 @@ function Entry:Refresh()
         else
             self:DisableBusinessBroker(entry)
         end
-        if HasMinimap(mode) then self:CreateBusinessMinimap(entry) end
+        -- Settings entries only get a button once the player opted in and the
+        -- owner is available (settings-entry:5); page entries keep the old path.
+        if HasMinimap(mode) and (available or not entry.settingsPanelID) then self:CreateBusinessMinimap(entry) end
         if entry.button then
             local angle = math.rad(tonumber(EntrySettings().pagePositions[entry.id]) or 225)
             entry.button:ClearAllPoints()
@@ -638,7 +656,7 @@ function Entry:GetEntryChannels(id)
     local channels = Core.Defaults:Copy(id == "YiboCore" and s.coreChannels or s.businessChannels[id] or Core.EntryConfig:FromMode("none"))
     local entry = self.businessEntries[id]
     if entry and entry.settingsPanelID then
-        channels.minimap = false
+        if not entry.supportsMinimap then channels.minimap = false end
         if not entry.supportsBroker then channels.broker = false end
     end
     return channels
@@ -647,7 +665,8 @@ function Entry:SetEntryChannel(id, channel, enabled)
     if channel ~= "minimap" and channel ~= "broker" and channel ~= "builtinBar" then return false end
     if type(id) ~= "string" or id == "" or type(enabled) ~= "boolean" then return false end
     local entry = self.businessEntries[id]
-    if entry and entry.settingsPanelID and (channel == "minimap" or (channel == "broker" and not entry.supportsBroker)) then
+    if entry and entry.settingsPanelID and ((channel == "minimap" and not entry.supportsMinimap)
+        or (channel == "broker" and not entry.supportsBroker)) then
         return false
     end
     local c = self:GetEntryChannels(id); c[channel] = enabled
@@ -771,7 +790,7 @@ Core.Events:Register("SETTINGS_PANEL_CHANGED", Entry, function(owner, panelID)
 end)
 Core.Capabilities:Register("account-entry", 3)
 Core.Capabilities:Register("builtin-entry-bar", 3)
-Core.Capabilities:Register("settings-entry", 4)
+Core.Capabilities:Register("settings-entry", 5)
 
 function Entry:ShowEntryPreview(id, anchor, source, externalTooltip)
     if not self:GetEntryAvailability(id) then return false end
@@ -780,6 +799,9 @@ function Entry:ShowEntryPreview(id, anchor, source, externalTooltip)
         if source == "broker" then
             if not self:GetEntryChannels(id).broker then return false end
             if not externalTooltip then anchor = ResolveAnchor(anchor) end
+        elseif source == "minimap" then
+            if not (entry.supportsMinimap and self:GetEntryChannels(id).minimap) then return false end
+            anchor = ResolveAnchor(anchor)
         elseif source ~= "builtinBar" then
             return false
         end

@@ -60,7 +60,8 @@ local function Rows()
         local entry = panelEntries[panel.id]
         if entry then
             rows[#rows + 1] = { id = "addon-settings:" .. panel.id, title = panel.title,
-                addonName = panel.addonName, entryID = entry.id, supportsBroker = entry.supportsBroker }
+                addonName = panel.addonName, entryID = entry.id, supportsBroker = entry.supportsBroker,
+                supportsMinimap = entry.supportsMinimap }
         elseif not included[panel.addonName] then
             included[panel.addonName] = true
             settingsOnly[#settingsOnly + 1] = panel
@@ -163,7 +164,8 @@ local function TableRow(form, item, columns, barEnabled)
         local saved = Core.Entry:GetEntryChannels(item.entryID)
         for index, key in ipairs(CHANNELS) do
             local box = row.channels[index]
-            if item.core or item.page or key == "builtinBar" or (key == "broker" and item.supportsBroker) then
+            if item.core or item.page or key == "builtinBar" or (key == "broker" and item.supportsBroker)
+                or (key == "minimap" and item.supportsMinimap) then
                 PlaceBox(box, columns[index + 2])
                 local enabled = shown and (key ~= "builtinBar" or barEnabled)
                 local entryID = item.entryID

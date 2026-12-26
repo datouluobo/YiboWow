@@ -77,6 +77,8 @@ YiboAutoOpen 使用此契约。业务插件负责自动开包的账号开关和�
 
 `settings-entry:4` 允许同时声明 `supportsBroker` 和 `IsPaused` 的入口提供非空路径 `pausedBrokerIcon`。注册外部入口时按状态发布 LDB 的 `icon`；状态切换后，调用 `Core.Entry:RefreshSettingsEntryIcon(id)` 同步更新内置条和已启用的 Broker。未提供暂停贴图的 Broker 沿用原图，`RefreshBuiltinBarIcon` 仍只更新内置条。YiboAutoOpen 双端要求版本 4 来注册入口，设置页和基础开包仍使用原有门槛。
 
+`settings-entry:5`（Core Mists 1.28.0／Forever 0.18.0／Retail 0.15.0，API16 不变）增加可选的布尔值 `supportsMinimap`。声明 true 的设置入口按页面入口同样的规则认领 `minimap-frame` 资源 `YiboCoreMinimapEntry_<id>`，认领失败时释放本次新认领的入口与 Broker 资源并返回 `nil, error`。「页面与入口」为它显示小地图勾选，默认关闭；勾选后 Core 用设置页图标创建小地图按钮，仅在入口可用时显示，拖动位置保存在 `pagePositions[id]`。悬停在按钮旁显示与内置条相同的主题提示（`GetTooltip()`），左键调用 `OnActivate()`，右键打开对应设置。未声明的入口（版本 1–4 的定义）行为不变：`GetEntryChannels` 读出的小地图恒为 false，`SetEntryChannel(id, "minimap", …)` 返回 false，也不接受来源为 `minimap` 的悬停。调用方在 `HasCapability("settings-entry", 5)` 为真时才声明该字段；版本 4 及更早的 Core 会忽略它，入口仍只有 Broker／内置条。已接入：YiboAutoOpen、YiboMounts、YiboUI。
+
 ## 账号页面入口的暂停图标（API15，account-entry:3）
 
 `RegisterBusinessEntry` 可声明同样的 `IsPaused()` 和可选 `pausedBrokerIcon`。Core 在内置条按状态绘制暂停角标，Broker 则发布对应贴图。业务状态切换后调用 `Core.Entry:RefreshBusinessEntryIcon(id)` 同步两处入口。入口的原有点击、悬停和宿主页面契约继续适用。未声明状态回调的入口仍显示原图。

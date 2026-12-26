@@ -20,6 +20,9 @@ releases:
         en: The floating frame right-click menu is now a clean list with clearer hover highlights.
       - zh: 悬浮内容中的角色名按职业着色，商人名和地点名会突出显示。
         en: Character names in floating frames use class colours, and vendor or place names stand out.
+      - zh: 设置类插件（如自动开包、坐骑图鉴）的入口也能放到小地图。
+        en: Settings-only addons such as Auto Open and Mounts can now put their entry on the minimap.
+        targets: [Mists, Forever]
     fixed:
       - zh: 修复无限服中，悬浮框图标的右键菜单点击后没有反应。
         en: Fixed the floating icon's right-click menu doing nothing on WoW Forever.
