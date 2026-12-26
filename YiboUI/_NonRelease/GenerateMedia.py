@@ -155,6 +155,47 @@ def gradient_pixel(width):
     return pixel
 
 
+def icon_pixel(size):
+    """Addon icon: dark rounded tile, three Yibo bars (accent gradient) and the accent dot."""
+    accent = (0x3D, 0xD6, 0xA3)
+    bg = (0x12, 0x16, 0x19)
+    pad, r = size * 0.06, size * 0.18
+
+    def rounded(u, v, x0, y0, x1, y1, rad):
+        cx = min(max(u, x0 + rad), x1 - rad)
+        cy = min(max(v, y0 + rad), y1 - rad)
+        return (u - cx) ** 2 + (v - cy) ** 2 <= rad * rad and x0 <= u <= x1 and y0 <= v <= y1
+
+    bars = [(0.30, 0.86), (0.48, 0.66), (0.66, 0.78)]  # (top fraction, length fraction)
+    bh = size * 0.11
+
+    def sample(u, v):
+        if not rounded(u, v, pad, pad, size - pad, size - pad, r):
+            return None
+        for top, length in bars:
+            y0 = size * top
+            x0, x1 = size * 0.20, size * 0.20 + (size * 0.62) * length
+            if rounded(u, v, x0, y0, x1, y0 + bh, bh / 2):
+                k = 0.80 + 0.20 * (u - x0) / max(1.0, x1 - x0)
+                return tuple(c * k for c in accent)
+        if (u - size * 0.26) ** 2 + (v - size * 0.17) ** 2 <= (size * 0.055) ** 2:
+            return accent
+        return bg
+
+    def pixel(x, y):
+        acc = [0.0, 0.0, 0.0, 0.0]
+        for sy in range(SAMPLES):
+            for sx in range(SAMPLES):
+                c = sample(x + (sx + 0.5) / SAMPLES, y + (sy + 0.5) / SAMPLES)
+                if c:
+                    acc[0] += c[0]; acc[1] += c[1]; acc[2] += c[2]; acc[3] += 1
+        n = SAMPLES * SAMPLES
+        if acc[3] == 0:
+            return 0, 0, 0, 0
+        return (round(acc[0] / acc[3]), round(acc[1] / acc[3]), round(acc[2] / acc[3]), round(255 * acc[3] / n))
+    return pixel
+
+
 def main():
     os.makedirs(MEDIA, exist_ok=True)
     write_tga(os.path.join(MEDIA, "YiboBarGloss.tga"), 256, 32, highlight_pixel(32))
@@ -166,6 +207,7 @@ def main():
     write_tga(os.path.join(MEDIA, "YiboCheck.tga"), 32, 32, check_pixel(32))
     write_tga(os.path.join(MEDIA, "YiboMaskGradient.tga"), 256, 16, gradient_pixel(256))
     write_tga(os.path.join(MEDIA, "YiboMaskRounded.tga"), 8, 8, rounded_pixel(8, ROUNDED_RADIUS))
+    write_tga(os.path.join(MEDIA, "YiboUIIcon.tga"), 64, 64, icon_pixel(64))
     print("written to", MEDIA)
 
 

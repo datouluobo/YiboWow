@@ -83,6 +83,7 @@ function Lifecycle:Start()
     if not registered then self.failed = "register"; Addon:Print(tostring(registerError)); return false end
     local panel, panelError = core:RegisterSettingsPanel(Addon.NAME, {
         id = Addon.NAME, title = Addon:T("SETTINGS.TITLE"), description = Addon:T("SETTINGS.DESCRIPTION"),
+        icon = "Interface\AddOns\YiboUI\Media\YiboUIIcon",
         CreateSettingsPanel = function(parent, host) return Addon.Settings:CreatePanel(parent, host) end,
     })
     if not panel then Addon:Print(tostring(panelError)) else self:RegisterEntry(core) end
@@ -94,8 +95,9 @@ end
 
 -- Settings entry (AGENTS.md: settings-only addons use RegisterSettingsEntry,
 -- every channel off by default). Core only accepts addons listed in its
--- target catalog (Core.Addons:IsSupported, Forever/Metadata.lua); until YiboUI
--- is listed there the page is reached through the settings navigation only.
+-- target catalog (Core.Addons:IsSupported, Forever/Metadata.lua; listed from
+-- YiboCore Forever 0.18.0). With an older Core the page is reached through the
+-- settings navigation only.
 function Lifecycle:RegisterEntry(core)
     if self.entry then return self.entry end
     if not (core:HasCapability("settings-entry", 4) and core:HasCapability("addon-availability", 1)
