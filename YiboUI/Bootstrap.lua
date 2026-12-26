@@ -2,7 +2,7 @@ local ADDON_NAME, Addon = ...
 Addon = Addon or {}
 _G.YiboUI = Addon
 Addon.NAME = ADDON_NAME or "YiboUI"
-Addon.VERSION = "0.1.4"
+Addon.VERSION = "0.1.5"
 Addon.REQUIRED_CORE_API = 16
 -- Every Core capability this addon calls. Checked before the store is opened.
 Addon.REQUIRED_CAPABILITIES = {

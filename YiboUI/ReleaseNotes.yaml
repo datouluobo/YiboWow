@@ -2,6 +2,15 @@ format: 1
 addon: YiboUI
 
 releases:
+  - date: 2026-12-27
+    versions:
+      Forever: 0.1.5
+    improved:
+      - zh: 新装默认底板改为「无底」；已选过底板的保持原选择。
+        en: "New installs default to the \"None\" background; your saved choice is kept."
+      - zh: EllesmereUI 圆角再加大一点，条和图标更圆润。
+        en: Slightly larger EllesmereUI corner radius for bars and icons.
+
   - date: 2026-12-26
     versions:
       Forever: 0.1.4
