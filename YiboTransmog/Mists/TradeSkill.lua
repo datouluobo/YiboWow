@@ -11,6 +11,70 @@ local function Product(index)
     if ok and type(link) == "string" and link:find("item:%d+") then return link, name, kind, count, ups end
 end
 
+-- alaTradeSkill 505r.261224: the row index addresses the filtered spell
+-- list, not the Blizzard skill list. Unlearned recipes have no skill index.
+local function AlaProduct(frame, sid)
+    if type(sid) ~= "number" then return end
+    local index = frame.hash and frame.hash[sid]
+    if type(index) == "number" then return Product(index) end
+    local prof = __ala_meta__ and __ala_meta__.prof
+    local agent = prof and prof.DT and prof.DT.DataAgent
+    if agent and type(agent.get_cid_by_sid) == "function" then
+        local ok, id = pcall(agent.get_cid_by_sid, sid)
+        if ok and type(id) == "number" and id > 0 then return id end
+    end
+end
+
+local function PaintAlaRow(row)
+    local frame = row.Frame
+    local sid = frame.list[row:GetDataIndex()]
+    -- prev_sid is set after ala finishes writing the title, count and ranks.
+    if row:IsVisible() and sid and sid == row.prev_sid then
+        local item = AlaProduct(frame, sid)
+        if item then
+            Craft:Bind(row, row.Title, row.Num, row.Note, row.Title:GetText(), item)
+            return
+        end
+    end
+    Craft:Clear(row)
+end
+
+local function GetLine(row) return row end
+
+local function RefreshAla(page)
+    local frame = page.Frame
+    local scroll = frame and frame.HookedFrame == page and frame.ScrollFrame
+    if not scroll or type(scroll.HandleLineByRawIndex) ~= "function"
+        or type(scroll.UpdateLines) ~= "function" or type(frame.list) ~= "table" then return end
+    if Craft.alaScroll ~= scroll then
+        Craft.alaScroll = scroll
+        -- A pending collection refresh may precede ala's deferred row writes.
+        -- Schedule after the last batch, including a first draw already queued.
+        local batch = 0
+        local function AfterLines()
+            batch = batch + 1
+            local current = batch
+            Addon.Collection:After(0, function()
+                if current == batch and scroll:IsVisible() and Addon.initialized then RefreshAla(page) end
+            end)
+        end
+        scroll:HookScript("OnShow", AfterLines)
+        hooksecurefunc(scroll, "UpdateLines", AfterLines)
+        AfterLines()
+    end
+    if not scroll:IsVisible() then return end
+    local i = 1
+    while true do
+        local row = scroll:HandleLineByRawIndex(i, GetLine)
+        if not row then break end
+        if row.Frame == frame and row.Title and row.Num and row.Note and row.GetDataIndex then
+            PaintAlaRow(row)
+        end
+        i = i + 1
+    end
+    return true
+end
+
 local function Matches()
     local indices = {}
     for index = 1, GetNumTradeSkills() do
@@ -46,6 +110,10 @@ local function ShowRecipe(row, index, name, kind, count, ups)
 end
 
 function Craft:Refresh(dirty)
+    if RefreshAla(self.page) then
+        Addon.ItemHooks.PaintOutput(self.output, Product(self.page.selectedSkill))
+        return
+    end
     local scroll, limit = TradeSkillListScrollFrame, TRADE_SKILLS_DISPLAYED
     if dirty and not self.filterMode and self.indices then
         self.indices = nil
