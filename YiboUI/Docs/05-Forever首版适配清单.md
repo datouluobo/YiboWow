@@ -8,15 +8,20 @@
 
 下文的 `文件:行` 均指本机 `_forever_/Interface/AddOns/` 下的已安装源码（2026-12-25 核对，只读）。适配器源码头部注释列出同样的依据。
 
-## 首版三个插件
+## 首版适配器（0.1.3 最终）
 
-|插件|已验证版本|方法|会改什么|套用后是否需重载|
-|---|---|---|---|---|
-|EllesmereUI（UnitFrames、ResourceBars 子模块）|10.2.3|config|当前配置的强调色；单位框生命条材质；资源条材质|否（有刷新入口时即时生效；子模块未发布刷新入口时提示重载）|
-|Details|#Details.20261015.15339.172|skin|注册 “Yibo” 皮肤并把已打开窗口切过去|否|
-|Questie 任务追踪|12.22.0|config|追踪框背景开关/颜色、边框开关、四种字体（0.1.1 起不改字号）|否|
-|Questie 任务追踪 · 深度皮肤|12.22.0|overlay|只在屏幕上叠加：标题圆点、区域标题调暗、完成勾、目标进度细条|否|
-|Details · 深度皮肤|#Details.20261015.15339.172|overlay|只对 Yibo 皮肤窗口：标题圆点、圆角统计条、职业色透明度渐变|否|
+三个插件、五个适配器（设置页五行，按对方插件名再按 id 排序）。`verified` 与 `revision` 取自 `Adapters/*.lua`。
+
+|适配器（id）|已验证版本|方法|revision|会改什么|套用后是否需重载|
+|---|---|---|---|---|---|
+|Details! 伤害统计（`details`）|#Details.20261015.15339.172|skin|1|每次登录注册 “Yibo” 皮肤（Details 未加载完时带 `no_cache`）；套用时把已打开窗口切过去。皮肤内容：窗口底色与标题栏跟随底板、行材质 `Yibo 光面`、行底 `track` 色、行高/行距、条透明度 80%、名字用正文字体、数字用 `Yibo 数字`；条颜色按设置（职业色 `texture_class_colors`，或青绿 `fixed_texture_color`）；专精图标关闭（`use_spec_icons = false`，Forever 专精图标 id 是受限值）|否|
+|Details! 伤害统计 · 深度皮肤（`details-deep`）|#Details.20261015.15339.172|overlay|1|只对 Yibo 皮肤窗口：标题圆点、圆角统计条、80%→53% 透明度渐变|否|
+|EllesmereUI（`ellesmere`）|10.2.3|config|5|当前配置的强调色；单位框、资源条、团队/小队、姓名板、经验/声望条材质改 `Yibo 渐变`；圆角（条 5、图标 6）；玩家/目标/焦点血/能量分隔线 `borderPowerSeam`；团队/小队选中描边为强调色；聊天底色跟随底板、页签下划线 `activeUnderlineColorMode = "accent"`。键与门控见 [Docs/08](08-EllesmereUI外观接入.md)|否（有刷新入口时即时生效；缺刷新入口或刷新出错时提示重载）|
+|Questie 任务追踪（`questie`）|12.22.0|config|1|追踪框背景开关/颜色（跟随底板）、边框开关、四种字体（0.1.1 起不改字号）|否|
+|Questie 任务追踪 · 深度皮肤（`questie-deep`）|12.22.0|overlay|1|只在屏幕上叠加：标题圆点、区域标题调暗、完成勾、目标进度细条|否|
+
+- 套用成功后存 `revision` 与对方版本（`hostVersion`）；EllesmereUI 另有 `AppliedHere`（换配置后状态为「已套用在其他配置」）。规则见 04「升级与重新套用」、06「状态与按钮」。
+- 下文各节是首版调研时的依据和确切键路径；EllesmereUI 的完整键集以 08 为准。
 
 ## Details（skin）
 
@@ -27,8 +32,10 @@
 |备份/还原|套用前 `instance:ExportSkin()` 存进 `YiboUIForeverDB.backup.details.instances[id]`；还原用 `instance:ApplySavedSkin(style)`，位置保留当前值|`classes/class_instance.lua:2518`、`:2581`；`Details.preset_version`（`frames/window_options2.lua:29`）不满足时退回 `ChangeSkin(原皮肤名)`|
 |数字字体|`row_info.texts[2..4].font.face` = Barlow，名字（`texts[1]`）用正文字体|`functions/rowtexts.lua:124`、`:539`|
 
-- 能改：窗口底色（`panel` 令牌）、标题栏文字、行材质 `Yibo 光面`、行背景 `track` 色、行高/行距、条透明度 80%，**保留职业色**（`texture_class_colors = true`），数字用 Barlow。
-- 不能改：统计条的横向渐变（Details 行只有单一材质加着色，渐变 80%→53% 做不到），圆角（Details 的圆角是它自己的开关，首版不动）。
+- 能改：窗口底色（`panel` 令牌）、标题栏文字、行材质 `Yibo 光面`、行背景 `track` 色、行高/行距、条透明度 80%，数字用 Barlow。条颜色默认**保留职业色**（`texture_class_colors = true`）；0.1.3 起设置页「条颜色」选青绿时为 `texture_class_colors = false`＋`fixed_texture_color` 强调色，已套用窗口用 Details 的 `SetBarSettings`（`frames/window_main.lua:3896-3982`）即时刷新。
+- 专精图标关闭（`use_spec_icons = false`，0.1.3）：Forever 上专精图标 id 是受限值，`DF:GetSpecInfoFromSpecIcon`（`Libs/DF/fw.lua:6016`，调用处 `classes/class_damage.lua:4155`）查表报错；行首改显示职业图标。
+- 皮肤注册时机（0.1.3）：`Details.IsLoaded()` 为假时皮肤表带 `no_cache`，只注册到本次会话（`skins.lua:23-31`），下次调用再进缓存。
+- skin 本身不能改：统计条的横向渐变（Details 行只有单一材质加着色，渐变 80%→53% 做不到），圆角（Details 的圆角是它自己的开关，首版不动）。这两项由 Details 深度皮肤（overlay）用遮罩做，见下文。
 - 东亚计数（万/亿，`functions/util.lua:1403` `GetNumericalSystem() ~= 1`）时数字也用正文字体，因为 Barlow 没有中文字形。
 - `ChangeSkin` 会把窗口的外观键整体重置为皮肤值（`classes/include_instance.lua:68`），这是 Details 的正常行为；位置、自动隐藏等在 `instance_skin_ignored_values`（`include_instance.lua:38-65`）中的键不受影响。还原时用导出的完整外观写回。
 - 玩家在套用后自己换了别的皮肤：还原时该窗口保留玩家的选择。
@@ -50,7 +57,7 @@
 
 ## EllesmereUI（config）
 
-> 0.1.2（revision 3）起本适配器还写圆角、图标圆角、姓名板与经验/声望条材质、团队目标高亮和聊天底色。EUI 外观系统（Looks／Themes）调研、全部键路径、门控、刷新和跳过原因见 [Docs/08](08-EllesmereUI外观接入.md)。下表只列 revision 1–2 的键。
+> 0.1.2（revision 3）起本适配器还写圆角、图标圆角、姓名板与经验/声望条材质、团队目标高亮和聊天底色。EUI 外观系统（Looks／Themes）调研、全部键路径、门控、刷新和跳过原因见 [Docs/08](08-EllesmereUI外观接入.md)。下表只列 revision 1–2 的键；0.1.3（revision 5）起表中写 `sm:Yibo 光面` 的材质键都改写 `sm:Yibo 渐变`。
 
 **EllesmereUI 的 Skinning API**（`EllesmereUI/SKINNING_API.md`，`EllesmereUI.RegisterSkin`）是反方向的：让第三方插件的窗口换上 EUI 主题，不能把别的风格套到 EUI 自己身上，所以不用于本适配器。
 

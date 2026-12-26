@@ -6,6 +6,10 @@
 
 功能全用现有插件，Yibo UI 只负责让它们**看起来像一家人**：统一配色、材质、边框和字体。
 
+## 定位
+
+风格化插件（统一外观层）。2026-12-26 用户定：先按风格化插件发第一版（Forever 0.1.3）；底板默认档、字号与间距、圆角定稿放到下一版微调。
+
 ## 阅读顺序
 
 1. [定位与边界](Docs/01-定位与边界.md)
@@ -16,6 +20,7 @@
 6. [设置页、套用与还原](Docs/06-设置页套用与还原.md)
 7. [里程碑与实机验收](Docs/07-里程碑与实机验收.md)
 8. [EllesmereUI 外观接入](Docs/08-EllesmereUI外观接入.md)
+9. [发布与上架](Docs/09-发布与上架.md)
 
 ## 已拍板（2026-12-25）
 
@@ -23,24 +28,31 @@
 - 保留各插件的功能、交互和布局，只统一外观。
 - 先只做 Forever 一端，验证通过再推广到 Mists、Retail。
 
-## 当前状态（2026-12-26，Forever 0.1.2）
+## 当前状态（2026-12-26，Forever 0.1.3，首个发布候选，未发布）
 
 |项目|状态|
 |---|---|
-|C EllesmereUI 外观（revision 3：圆角、图标圆角、姓名板/数据条材质、团队目标高亮、聊天底色随底板；已套用的登录时自动升级）|代码完成，离线自检 252 项通过，**实机待验**（07「0.1.2 EllesmereUI 外观（C）实机清单」）；调研与映射见 Docs/08|
-|实机已过（2026-12-26 用户）|Details 与 Questie 套用、两项深度皮肤、底板三档|
-|M0 骨架（清单、身份校验、Core 检查、存档、LSM 素材、设置页）|代码完成，离线自检通过，**实机待验**|
-|M1 三个适配器（Details skin、Questie config、EllesmereUI config）|代码完成；0.1.0 实机套用三项无报错（05 末尾），其余**实机待验**|
-|A 底板三档（深色／浅透／无底，设置页即时切换）|代码完成，离线自检通过，**实机待验**|
-|B 深度皮肤（overlay：Questie 追踪框、Details）|代码完成，离线自检通过，**实机待验**；与 A 一起测（07「0.1.1 A＋B 实机清单」）|
-|统一构建器 `-ValidateOnly`（YiboUI / Forever 0.1.2）|通过|
-|发布|未发布；ReleaseProfiles 状态 `forever-0.1.2-eui-look-unreleased-client-pending`|
+|M0 骨架（清单、身份校验、Core 检查、存档、LSM 素材、设置页）|完成，实机加载与设置页正常|
+|M1 适配器：Details 皮肤、Questie 外观、EllesmereUI 外观（revision 5）|完成，实机通过（07「0.1.2 之后的实机结果」）|
+|A 底板三档（深色／浅透／无底，Details、Questie、EUI 聊天）|完成，实机通过；默认档留到下一版定|
+|B 深度皮肤（Questie 追踪框、Details）|完成，实机通过|
+|C EllesmereUI 外观：圆角（条 5、图标 6）、「Yibo 渐变」材质、血/能量分隔线、团队选中高亮、聊天底色与页签下划线|完成，实机通过；手改保留（第 9 条）、换配置（第 10 条，含「已套用在其他配置」）实机通过|
+|没还原就卸载|实测过：不报错，但三个插件停在套用后的样子；设置页与发布说明已写“卸载前先全部还原”|
+|条颜色（职业色／青绿，只管 Details）|代码完成，离线自检通过，实机待验|
+|「插件已更新」状态与一键重新套用|代码完成，只有离线自检覆盖（实机要等对方插件更新才能触发）|
+|Core 设置入口（小地图／图标栏）、关于/帮助列表与图标|Core 侧已登记（main d7954af，YiboCore Forever 0.18.0），实机待验|
+|5 人副本性能（开着深度皮肤）|未测|
+|离线自检 `Spec.lua`|274 项通过|
+|统一构建器 `-ValidateOnly`（YiboUI / Forever 0.1.3）|通过|
+|发布|未发布；ReleaseProfiles 状态 `forever-0.1.3-first-release-candidate`；CurseForge／Wago 项目尚未建立（见 09）|
 
+- 发布前还要实机过的项目、下一版微调清单见 07「0.1.3 发布候选」。
 - 离线自检：仓库根目录运行 `lua YiboUI/_NonRelease/Spec.lua`（本机 `C:\Program Files (x86)\Lua\5.1\lua.exe`）。离线结果不代替实机验收（07）。
-- 重新生成条材质：`python YiboUI/_NonRelease/GenerateMedia.py`。
+- 重新生成材质与图标：`python YiboUI/_NonRelease/GenerateMedia.py`。
 - 深度皮肤是独立的两行（「Questie 任务追踪 · 深度皮肤」「Details! 伤害统计 · 深度皮肤」），可单独套用/还原；Details 深度皮肤只作用于已切到 Yibo 皮肤的窗口。
 - 已知限制：
   - 不内置中文字体，中文用游戏字体；`Yibo 数字` 只用于数字。
-  - EllesmereUI 的字体不改（原因见 05）；边框样式/粗细、图标形状、账号级的鼠标提示与窗口皮肤也不改（原因见 08 §5）。
-  - YiboUI 未登记在 Core 的 Forever 插件目录（`YiboCore/Forever/Metadata.lua`）里，Core 会拒绝它的设置入口（小地图／Broker／内置条），所以只能从 Yibo 设置左侧导航进入 Yibo UI 页。登记需要改 Core，不在本次范围；代码在登记后会自动注册入口（三个通道默认关闭）。
+  - EllesmereUI 的字体不改（原因见 05）；边框样式/粗细、图标形状、账号级的鼠标提示与窗口皮肤也不改（原因见 08 §5）；改布局的效果（如分离能量条）不做（01 原则 6）。
+  - 设置入口要 YiboCore Forever 0.18.0 及以上（Core 目录里有 YiboUI）。YiboUI 本身只要求 API16；Core 较旧时没有小地图/图标栏入口，只能从 Yibo 设置左侧导航进入 Yibo UI 页。入口三个通道默认关闭。
+  - 卸载或停用前要先点「全部还原」，YiboUI 不在时没有代码能替玩家还原。
   - 不注册 Slash 命令。

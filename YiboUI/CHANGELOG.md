@@ -2,6 +2,40 @@
 
 玩家可见的更新说明见 `ReleaseNotes.yaml`；本文件只记开发。
 
+## Forever 0.1.3（2026-12-26，未发布，首个发布候选）
+
+定位定为风格化插件（统一外观层），先发第一版；底板默认档、字号间距、圆角定稿移到下一版（Docs/07「下一版（0.2.x）」）。发布前还要实机过的项目见 Docs/07「0.1.3 发布候选」，上架资料见 Docs/09。
+
+### 内容
+
+0.1.2 之后的提交（`git log --oneline 8dd3eef..49d1850 -- YiboUI Tools`）：
+
+- 047d1a7：EUI 小队框架刷新补调 `ns.ReloadPartyFrames`（团队设置页同样先 `ReloadFrames` 再 `ReloadPartyFrames`），修小队框套用后无变化；Details Yibo 皮肤关专精图标 `use_spec_icons = false`（Forever 上专精图标 id 是受限值，`DF:GetSpecInfoFromSpecIcon` 查表报错），行首显示职业图标。
+- 8aa439f：Details 未加载完（`Details.IsLoaded()` 为假）时注册皮肤带 `no_cache`，只在本次会话注册，下次调用再进缓存；注册失败时报出原因。
+- 9470114、82123ed：EllesmereUI 圆角改用 `Style.ellesmere`（条 5、图标 6；Details/Questie 深度皮肤仍是 `Style.deep` 2/3）；新材质 `Media/YiboBarGradient.tga`（LSM「Yibo 渐变」），EUI 所有写材质的键改用它；玩家/目标/焦点开 `borderPowerSeam`（血/能量分隔线，只在能量条贴着血条且有边框时）；聊天 `chat.activeUnderlineColorMode = "accent"`，刷新加 `ECHAT.ApplyTabAppearance`。适配器 revision 3 → 4 → 5，已套用的登录时自动重套。
+- c0ea2c9：新状态 `elsewhere`「已套用在其他配置」：EllesmereUI 适配器的 `AppliedHere` 比对套用时的配置名与当前配置；按钮仍是「还原」，全部还原包含它；切底板、条颜色和登录升级都跳过它。
+- 06197b1：设置「条颜色」职业色／青绿，存 `db.barColorMode`，只作用于 Details（Yibo 皮肤 `texture_class_colors`＋`fixed_texture_color`，已套用窗口用 Details 的 `SetBarSettings` 即时刷新）；切换时 `Registry:Reapply`。
+- a306f7a：套用时记录对方插件版本 `db.hostVersion[id]`（TOC `Version`）；版本变了显示 `updated`「插件已更新」，按钮「重新套用」（新操作 `reapply` ＝ 先还原再套用）；0.1.2 及更早已套用的在登录时由 `Registry:RecordHostVersions` 以当时版本为基线；还原清除记录。设置页「清除数据」说明后加卸载提示（`SETTINGS.UNINSTALL_NOTE`）。
+- f9a4f8a：插件图标 `Media/YiboUIIcon.tga`（64×64，`GenerateMedia.py` 生成），设置页注册时带 `icon`。
+- 49d1850：版本 0.1.3（TOC、`Bootstrap.lua`），ReleaseNotes 新增 0.1.3（含卸载提示），ReleaseProfiles 状态 `forever-0.1.3-first-release-candidate`。
+- 文档提交 cdddcec、add1610：0.1.2 之后实机结果、01 原则 6（不改布局）、卸载未还原的实测结果。
+- Core 侧（main d7954af，YiboCore Forever 0.18.0）：Forever 目录（`Forever/Metadata.lua`、`Data/AddonCatalog.lua`）登记 YiboUI，图标同为 `YiboUIIcon`。YiboUI 仍只要求 API16；Core 较旧时 `RegisterEntry` 不注册，没有小地图/图标栏入口，设置页照常可从导航进入。
+
+### 收尾核对（AGENTS.md「TOC 与运行入口」）
+
+|项目|记录|
+|---|---|
+|适用插件／目标|YiboUI / Forever（唯一目标）|
+|采用清单与实际加载名|不变：源码 `YiboUI_Forever.toc` → 玩家包 `YiboUI.toc`；TOC 只改版本号，Lua 文件未增删|
+|误目标写库保护|不变|
+|Core 就绪及版本检查|不变（API 16、localization:1、settings-workbench:2）；设置入口仍另需 `settings-entry:4`、`addon-availability:1` 与 Core 目录登记（YiboCore Forever 0.18.0 起有）|
+|单次初始化|不变；`RecordHostVersions` 与升级重套只在 `Lifecycle:OnLogin`（`loggedIn` 守卫）里执行一次|
+|存档身份|不变，`schema = 1`；新增可选键 `barColorMode`、`hostVersion`，缺失时按默认（职业色／登录补基线），无需迁移|
+|旧文件覆盖|0.1.2 → 0.1.3 新增 `Media/YiboBarGradient.tga`、`Media/YiboUIIcon.tga`，无删除或改名|
+|构建引用|`Build-ReleasePackages.ps1 -Addon YiboUI -Target Forever -ValidateOnly` 通过（0.1.3）；新 TGA 由构建器按 `Media/*.tga` 自动收|
+|已验|`lua YiboUI/_NonRelease/Spec.lua` 274 项通过；`Tools/ReleaseNotes.py check --addon YiboUI --target Forever --version 0.1.3` 通过；`Tools/Check-Localization.py --addon YiboUI` 0 未知键（18 个候选）|
+|待验（实机）|Docs/07「0.1.3 发布候选」：Core 0.18.0 下的入口与图标、条颜色、5 人副本性能；「插件已更新」只有 Spec 覆盖|
+
 ## Forever 0.1.2（2026-12-26，未发布）
 
 C 方向：EllesmereUI 自身采用 Yibo 外观。实机清单见 Docs/07「0.1.2 EllesmereUI 外观（C）实机清单」。
