@@ -2,7 +2,7 @@ format: 1
 addon: YiboCore
 
 releases:
-  - date: 2026-12-20
+  - date: 2026-12-26
     versions:
       Mists: 1.28.0
       Forever: 0.18.0
