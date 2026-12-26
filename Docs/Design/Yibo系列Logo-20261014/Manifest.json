@@ -194,6 +194,16 @@
       "design": "Docs/Design/YiboTransmog-Logo",
       "exporter": "Docs/Design/YiboTransmog-Logo/export-final.cjs",
       "designed": "2026-12-10"
+    },
+    "YiboUI": {
+      "directory": "YiboUI/Media",
+      "stem": "YiboUIIcon",
+      "source_visual_revision": 1,
+      "pipeline": "external",
+      "archives": [],
+      "design": "Docs/Design/YiboUI-Logo",
+      "exporter": "Docs/Design/YiboUI-Logo/export-final.cjs",
+      "designed": "2026-12-26"
     }
   },
   "changed_files": []

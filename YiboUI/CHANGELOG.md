@@ -8,6 +8,7 @@
 
 - 设置入口：声明 `supportsBroker`（`settings-entry:3`，已在 :4 门槛内），Core 有 `settings-entry:5`（Forever 0.18.0）时再声明 `supportsMinimap`；「页面与入口」的 Yibo UI 行出现 Broker 与小地图勾选，默认关闭。Spec 增加入口定义检查。
 - 插件列表图标：新增 `Media/YiboUIIcon-128.tga`，TOC `## IconTexture` 指向它（需完整重启游戏）。
+- 正式图标（2026-12-26）：N1a 画笔 + 系列六边形环，由 `Docs/Design/YiboUI-Logo/export-final.cjs` 导出全部尺寸与 `YiboUILogo`，登记系列 Manifest（external）；替换原程序占位图，路径不变；`GenerateMedia.py` 不再生成图标。
 ### 内容
 
 0.1.2 之后的提交（`git log --oneline 8dd3eef..49d1850 -- YiboUI Tools`）：

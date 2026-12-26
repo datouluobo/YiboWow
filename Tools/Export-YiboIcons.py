@@ -38,6 +38,8 @@ REGISTRY = {
         'exporter': 'Docs/Design/YiboRoster-Logo/export-final.cjs', 'designed': '2026-12-10'},
     'YiboTransmog': {'revision': 1, 'pipeline': 'external', 'design': 'Docs/Design/YiboTransmog-Logo',
         'exporter': 'Docs/Design/YiboTransmog-Logo/export-final.cjs', 'designed': '2026-12-10'},
+    'YiboUI': {'revision': 1, 'pipeline': 'external', 'design': 'Docs/Design/YiboUI-Logo',
+        'exporter': 'Docs/Design/YiboUI-Logo/export-final.cjs', 'designed': '2026-12-26'},
 }
 SIZES = (16, 24, 32, 64, 128, 512, 1024)
 TGA_SIZES = (16, 32, 64, 128, 512, 1024)

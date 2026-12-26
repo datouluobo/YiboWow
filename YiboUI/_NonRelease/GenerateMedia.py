@@ -156,7 +156,10 @@ def gradient_pixel(width):
 
 
 def icon_pixel(size):
-    """Addon icon: dark rounded tile, three Yibo bars (accent gradient) and the accent dot."""
+    """Retired placeholder icon (dark tile + three bars + dot), no longer written by main().
+
+    Since 2026-12-26 the addon icon (YiboUIIcon*.tga/png, YiboUILogo) comes from the external
+    logo pipeline: Docs/Design/YiboUI-Logo/export-final.cjs. Kept only for reference."""
     accent = (0x3D, 0xD6, 0xA3)
     bg = (0x12, 0x16, 0x19)
     pad, r = size * 0.06, size * 0.18
@@ -207,8 +210,7 @@ def main():
     write_tga(os.path.join(MEDIA, "YiboCheck.tga"), 32, 32, check_pixel(32))
     write_tga(os.path.join(MEDIA, "YiboMaskGradient.tga"), 256, 16, gradient_pixel(256))
     write_tga(os.path.join(MEDIA, "YiboMaskRounded.tga"), 8, 8, rounded_pixel(8, ROUNDED_RADIUS))
-    write_tga(os.path.join(MEDIA, "YiboUIIcon.tga"), 64, 64, icon_pixel(64))
-    write_tga(os.path.join(MEDIA, "YiboUIIcon-128.tga"), 128, 128, icon_pixel(128))
+    # Addon icon is NOT generated here any more: run Docs/Design/YiboUI-Logo/export-final.cjs.
     print("written to", MEDIA)
 
 

@@ -24,6 +24,8 @@ releases:
         en: "After switching EllesmereUI profile the status reads \"Applied to another profile\"."
       - zh: 配合新版 YiboCore，可加到小地图、Broker 或图标栏。
         en: With the latest YiboCore, Yibo UI can go on the minimap, Broker or icon bar.
+      - zh: 换上正式图标（画笔 + Yibo 系列六边形框）。
+        en: New official icon (brush in the Yibo hexagon frame).
     fixed:
       - zh: 修复 EllesmereUI 小队框架套用后没有变化。
         en: Fixed EllesmereUI party frames not changing after applying the look.
