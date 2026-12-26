@@ -208,6 +208,7 @@ def main():
     write_tga(os.path.join(MEDIA, "YiboMaskGradient.tga"), 256, 16, gradient_pixel(256))
     write_tga(os.path.join(MEDIA, "YiboMaskRounded.tga"), 8, 8, rounded_pixel(8, ROUNDED_RADIUS))
     write_tga(os.path.join(MEDIA, "YiboUIIcon.tga"), 64, 64, icon_pixel(64))
+    write_tga(os.path.join(MEDIA, "YiboUIIcon-128.tga"), 128, 128, icon_pixel(128))
     print("written to", MEDIA)
 
 
