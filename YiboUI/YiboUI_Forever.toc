@@ -6,7 +6,7 @@
 ## Notes-zhCN: 让已安装的插件换上统一的 Yibo 外观，只改外观、可还原。需要 YiboCore API16。
 ## Author: YiboSoft
 ## IconTexture: Interface\AddOns\YiboUI\Media\YiboUIIcon-128
-## Version: 0.1.3
+## Version: 0.1.4
 ## RequiredDeps: YiboCore
 ## Group: YiboCore
 ## LoadOnDemand: 0

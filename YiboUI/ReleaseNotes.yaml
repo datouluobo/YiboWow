@@ -4,79 +4,18 @@ addon: YiboUI
 releases:
   - date: 2026-12-26
     versions:
-      Forever: 0.1.3
+      Forever: 0.1.4
     notice:
       zh: 卸载或停用 Yibo UI 前，请先点「全部还原」。
       en: Click Revert all before disabling or removing Yibo UI.
     added:
-      - zh: 新增「条颜色」：Details 统计条可选职业色或青绿。
-        en: "New \"Bar colour\": Details bars in class colours or teal."
-      - zh: EllesmereUI 的条换上同色渐变，血条与能量条之间加分隔线。
-        en: EllesmereUI bars get a same-hue gradient and a line between health and power.
-      - zh: EllesmereUI 聊天页签下划线改为青绿。
-        en: The EllesmereUI chat tab underline is now teal.
-    improved:
-      - zh: EllesmereUI 圆角加大，条和图标的圆角更明显。
-        en: Larger EllesmereUI corner radius, so bars and icons look clearly rounded.
-      - zh: 插件更新后，设置页提示「插件已更新」，可一键重新套用。
-        en: After an addon updates, the settings page says so and offers a one-click re-apply.
-      - zh: 换了 EllesmereUI 配置后，状态显示「已套用在其他配置」。
-        en: "After switching EllesmereUI profile the status reads \"Applied to another profile\"."
-      - zh: 配合新版 YiboCore，可加到小地图、Broker 或图标栏。
-        en: With the latest YiboCore, Yibo UI can go on the minimap, Broker or icon bar.
-      - zh: 换上正式图标（画笔 + Yibo 系列六边形框）。
-        en: New official icon (brush in the Yibo hexagon frame).
-    fixed:
-      - zh: 修复 EllesmereUI 小队框架套用后没有变化。
-        en: Fixed EllesmereUI party frames not changing after applying the look.
-      - zh: 修复 Details 套用时偶尔报错。
-        en: Fixed an occasional error when applying the look to Details.
-
-  - date: 2026-12-26
-    versions:
-      Forever: 0.1.2
-    added:
-      - zh: EllesmereUI 的团队与小队框架也换上 Yibo 条材质。
-        en: EllesmereUI raid and party frames now use the Yibo bar texture too.
-      - zh: EllesmereUI 头像、施法条、团队框和姓名板改为小圆角。
-        en: EllesmereUI unit frames, cast bars, raid frames and nameplates get small rounded corners.
-      - zh: EllesmereUI 动作条、冷却和光环图标改为圆角，选中队友以强调色高亮。
-        en: EllesmereUI action, cooldown and aura icons are rounded; your target in group frames is accent-lit.
-      - zh: EllesmereUI 聊天框底色跟随「底板」选择。
-        en: "The EllesmereUI chat background now follows the \"Background\" choice."
-    improved:
-      - zh: 更新后，已套用的插件会自动按新版外观重新套用一次。
-        en: After an update, addons you already styled pick up the new look automatically.
-    fixed:
-      - zh: 修复 Details 窗口切换「浅透」「无底」后看不出变化的问题。
-        en: "Fixed Details windows not changing after switching to \"Light\" or \"None\"."
-      - zh: 修复 Details 深度皮肤套用时报错的问题。
-        en: Fixed an error when applying the Details deep skin.
-
-  - date: 2026-12-25
-    versions:
-      Forever: 0.1.1
-    added:
-      - zh: 新增「底板」三档：深色、浅透、无底，切换后立即生效。
-        en: "New \"Background\" choice: Dark, Light or None, applied right away."
-      - zh: 新增 Questie 任务追踪深度皮肤：强调色圆点、进度细条和完成勾。
-        en: "New Questie tracker deep skin: accent dot, thin progress bars and a check for finished quests."
-      - zh: 新增 Details 深度皮肤：圆角统计条、职业色渐变和标题圆点。
-        en: "New Details deep skin: rounded bars, class-colour fade and a title dot."
-    improved:
-      - zh: 套用 Questie 不再改动追踪框字号。
-        en: Applying the look to Questie no longer changes the tracker font sizes.
-    fixed:
-      - zh: 修复装过旧测试版后 Yibo UI 无法启动的问题。
-        en: Fixed Yibo UI not starting after an earlier test version had been installed.
-
-  - date: 2026-12-25
-    versions:
-      Forever: 0.1.0
-    added:
-      - zh: 让 Details、Questie 和 EllesmereUI 换上统一外观。
-        en: "New addon Yibo UI: apply the Yibo look to Details, the Questie tracker and EllesmereUI."
-      - zh: 每个插件都可单独套用或还原，还原时保留你之后手动改过的设置。
-        en: Apply or revert each addon on its own; reverting keeps settings you changed afterwards.
-      - zh: 新增 Yibo 条材质和数字字体，可在其它插件中选用。
-        en: New bar textures "Yibo 光面" and "Yibo 纯色" and the "Yibo 数字" number font for other addons.
+      - zh: 让 Details、Questie、EllesmereUI 换上统一外观。
+        en: "First release: give Details, Questie and EllesmereUI one shared look."
+      - zh: 每个插件可单独套用或还原，保留你之后手动改过的设置。
+        en: Apply or revert each addon on its own; your later edits are kept.
+      - zh: Details 与 Questie 可选深度皮肤：圆角条、进度细条和完成勾。
+        en: Optional deep skins for Details and Questie add rounded bars, progress lines and checks.
+      - zh: 「底板」三档（深色／浅透／无底）和 Details「条颜色」可随时切换。
+        en: "Switch the background (Dark, Light, None) and Details bar colour at any time."
+      - zh: 插件更新后提示「插件已更新」，可一键重新套用。
+        en: When a styled addon updates, Yibo UI offers a one-click re-apply.

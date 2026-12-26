@@ -17,6 +17,7 @@ on:
           - YiboNPCInteract
           - YiboRoster
           - YiboLegacy
+          - YiboUI
       target:
         description: Client target
         required: true
