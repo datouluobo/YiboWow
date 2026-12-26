@@ -78,6 +78,7 @@ function Lifecycle:Start()
         return false
     end
     Addon.Style:SetPanelPreset(Addon.db.panelPreset)
+    Addon.Style:SetBarColorMode(Addon.db.barColorMode)
     local registered, registerError = core:RegisterAddon(Addon.NAME, { version = Addon.VERSION, requiredAPI = Addon.REQUIRED_CORE_API })
     if not registered then self.failed = "register"; Addon:Print(tostring(registerError)); return false end
     local panel, panelError = core:RegisterSettingsPanel(Addon.NAME, {

@@ -90,6 +90,20 @@ function Settings:SetPanelPreset(id)
     self:Repaint()
 end
 
+function Settings:SetBarColorMode(mode)
+    Addon.db.barColorMode = Addon.Style:SetBarColorMode(mode)
+    local outcomes = Addon.Registry:Reapply()
+    if not outcomes then
+        Addon:Print(Addon:T("RESULT.BARCOLOR_COMBAT"))
+    else
+        Addon:Print(Addon:T("RESULT.BARCOLOR", Addon:T("BARCOLOR." .. Addon.db.barColorMode)))
+        for _, outcome in ipairs(outcomes) do
+            if outcome[1] == nil then Addon:Print(Addon:T("RESULT.FAILED", Name(Addon.Registry:Get(outcome.id)), tostring(outcome[2]))) end
+        end
+    end
+    self:Repaint()
+end
+
 function Settings:Repaint()
     local panel = self.panel
     if panel and panel.host and panel.host.refreshPanel then panel.host.refreshPanel() end
@@ -194,6 +208,15 @@ function Settings:CreatePanel(parent, host)
             panel.presetButtons[#panel.presetButtons + 1] = button
         end
         panel.panelNote = Text(panel, theme.Font.meta, colors.muted)
+        panel.barColorLabel = Text(panel, theme.Font.body, colors.text)
+        panel.barColorButtons = {}
+        for _, mode in ipairs(Addon.Style.barColorModes) do
+            local button = host.createButton(panel, 96, "", "secondary")
+            button:SetScript("OnClick", function() Settings:SetBarColorMode(mode) end)
+            button.mode = mode
+            panel.barColorButtons[#panel.barColorButtons + 1] = button
+        end
+        panel.barColorNote = Text(panel, theme.Font.meta, colors.muted)
         panel.rows = {}
         for _, adapter in ipairs(Addon.Registry:List()) do panel.rows[#panel.rows + 1] = BuildRow(panel, host, adapter) end
         panel.media = Text(panel, theme.Font.meta, colors.muted)
@@ -227,6 +250,20 @@ function Settings:CreatePanel(parent, host)
     y = y - 30
     panel.panelNote:ClearAllPoints(); panel.panelNote:SetPoint("TOPLEFT", 110, y)
     panel.panelNote:SetText(Addon:T("SETTINGS.PANEL_NOTE"))
+    y = y - 30
+    panel.barColorLabel:ClearAllPoints(); panel.barColorLabel:SetPoint("TOPLEFT", 12, y - 6)
+    panel.barColorLabel:SetText(Addon:T("SETTINGS.BARCOLOR"))
+    previous = nil
+    for _, button in ipairs(panel.barColorButtons) do
+        button:ClearAllPoints()
+        if previous then button:SetPoint("LEFT", previous, "RIGHT", 6, 0) else button:SetPoint("TOPLEFT", 110, y) end
+        local current = button.mode == Addon.Style.barColorMode
+        button:SetText((current and "● " or "") .. Addon:T("BARCOLOR." .. button.mode))
+        previous = button
+    end
+    y = y - 30
+    panel.barColorNote:ClearAllPoints(); panel.barColorNote:SetPoint("TOPLEFT", 110, y)
+    panel.barColorNote:SetText(Addon:T("SETTINGS.BARCOLOR_NOTE"))
     y = y - 30
     for key, label in pairs(panel.columns) do
         label:ClearAllPoints(); label:SetPoint("TOPLEFT", COLUMNS[key], y)

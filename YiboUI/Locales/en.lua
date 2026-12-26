@@ -82,6 +82,12 @@ if Addon.Target:MatchesClient() and type(Core) == "table" and type(Core.Locale) 
     ["PANEL.clear"] = "None",
     ["RESULT.UPGRADED"] = "Re-applied with the new version: %s.",
     ["RESULT.PANEL"] = "Background switched to %s.",
+    ["SETTINGS.BARCOLOR"] = "Bar colour",
+    ["SETTINGS.BARCOLOR_NOTE"] = "Affects Details statistic bars only for now (windows on the Yibo skin).",
+    ["BARCOLOR.class"] = "Class colour",
+    ["BARCOLOR.accent"] = "Teal",
+    ["RESULT.BARCOLOR"] = "Bar colour switched to %s.",
+    ["RESULT.BARCOLOR_COMBAT"] = "Cannot switch the bar colour in combat. Click again after combat.",
     ["RESULT.PANEL_COMBAT"] = "Cannot switch the background in combat. Click again after combat.",
     ["DB.WRONG_STORE"] = "Yibo UI saved data belongs to another client or a newer version. Yibo UI stopped without changing it.",
     })

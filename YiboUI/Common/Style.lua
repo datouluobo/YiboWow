@@ -63,6 +63,10 @@ Addon.Style = {
         { id = "clear", alpha = 0, header = 0.85, backdrop = false },
     },
     panelPreset = "solid",
+    -- Statistic bar colour (user 2026-12-26): class colours, or one fixed theme
+    -- colour (the accent). Details only for now (Docs/07 "后续" 3).
+    barColorModes = { "class", "accent" },
+    barColorMode = "class",
 }
 
 local Style = Addon.Style
@@ -72,6 +76,14 @@ function Style:GetPanelPreset(id)
         if preset.id == (id or self.panelPreset) then return preset end
     end
     return self.panelPresets[1]
+end
+
+function Style:SetBarColorMode(mode)
+    for _, known in ipairs(self.barColorModes) do
+        if known == mode then self.barColorMode = mode; return mode end
+    end
+    self.barColorMode = self.barColorModes[1]
+    return self.barColorMode
 end
 
 -- Selects a preset and updates colors.panel in place.

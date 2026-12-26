@@ -285,6 +285,7 @@ local function DetailsStub()
         function instance:SetBackgroundColor(r, g, b) self.bg = { r, g, b } end
         function instance:SetBackgroundAlpha(a) self.bg_alpha = a end
         function instance:InstanceColor(r, g, b, a) self.headerAlpha = a end
+        function instance:SetBarSettings(_, _, colorclass, fixed) self.barClass = colorclass; self.barFixed = fixed end
         instances[id] = instance
         return instance
     end
@@ -882,6 +883,24 @@ do -- Details: skin registered on every login, switched only on apply
     one:ChangeSkin("ElvUI Frame Style")             -- player picks another skin
     local _, kept = addon.Registry:Request("details", "revert")
     check(one.skin == "ElvUI Frame Style" and kept == 1, "player skin choice kept")
+end
+
+do -- Details: bar colour mode (class / accent) persists and reaches Yibo windows
+    local details
+    local addon = Boot({ loaded = { Details = true }, setup = function() details = DetailsStub() end })
+    Login()
+    addon.Registry:Request("details", "apply")
+    local skin = details.skins.Yibo
+    check(skin.instance_cprops.row_info.texture_class_colors == true, "default: class colours")
+    addon.Settings:SetBarColorMode("accent")
+    check(YiboUIForeverDB.barColorMode == "accent" and details.skins.Yibo.instance_cprops.row_info.texture_class_colors == false,
+        "accent: skin uses the fixed colour")
+    local fixed = details.skins.Yibo.instance_cprops.row_info.fixed_texture_color
+    check(math.abs(fixed[2] - 0xD6 / 255) < 1e-6, "fixed colour is the accent")
+    local window = details:GetInstance(1)
+    check(window.barClass == false and window.barFixed and math.abs(window.barFixed[2] - 0xD6 / 255) < 1e-6, "Yibo window bars set through Details' setter")
+    addon.Settings:SetBarColorMode("bogus")
+    check(YiboUIForeverDB.barColorMode == "class", "unknown mode falls back to class")
 end
 
 do -- Details: panel preset reaches windows already on the Yibo skin

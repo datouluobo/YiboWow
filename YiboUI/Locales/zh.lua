@@ -82,6 +82,12 @@ if Addon.Target:MatchesClient() and type(Core) == "table" and type(Core.Locale) 
     ["PANEL.clear"] = "无底",
     ["RESULT.UPGRADED"] = "已按新版本重新套用：%s。",
     ["RESULT.PANEL"] = "底板已切换为：%s。",
+    ["SETTINGS.BARCOLOR"] = "条颜色",
+    ["SETTINGS.BARCOLOR_NOTE"] = "目前只影响 Details 统计条（已套用 Yibo 皮肤的窗口）。",
+    ["BARCOLOR.class"] = "职业色",
+    ["BARCOLOR.accent"] = "青绿",
+    ["RESULT.BARCOLOR"] = "条颜色已切换为：%s。",
+    ["RESULT.BARCOLOR_COMBAT"] = "战斗中不能切换条颜色，脱战后再点一次。",
     ["RESULT.PANEL_COMBAT"] = "战斗中不能切换底板，已记下，脱战后再点一次。",
     ["DB.WRONG_STORE"] = "Yibo UI 存档来自其它客户端或更新的版本，已停止，未改动存档。",
     })

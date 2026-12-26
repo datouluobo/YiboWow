@@ -91,7 +91,9 @@ function Adapter:BuildSkin(style)
                 texture_background = media.statusbarFlat, texture_background_file = Addon.Media:Fetch("statusbarFlat"),
                 texture_background_class_color = false,
                 fixed_texture_background_color = { c.track[1], c.track[2], c.track[3], c.track[4] },
-                texture_class_colors = true, alpha = bars.statsAlpha,
+                texture_class_colors = style.barColorMode ~= "accent",
+                fixed_texture_color = { c.accent[1], c.accent[2], c.accent[3] },
+                alpha = bars.statsAlpha,
                 height = bars.statsRowHeight, space = { left = 0, right = 0, between = bars.statsRowGap },
                 font_face = textFont, font_face_file = textFile, font_size = size,
                 fixed_text_color = text,
@@ -141,6 +143,10 @@ function Adapter:ApplyPanel(style)
             if instance.SetBackgroundColor then instance:SetBackgroundColor(c.panel[1], c.panel[2], c.panel[3]) end
             if instance.SetBackgroundAlpha then instance:SetBackgroundAlpha(preset.alpha) end
             if instance.InstanceColor then instance:InstanceColor(c.panel[1], c.panel[2], c.panel[3], preset.header) end
+            -- Bar colour mode through Details' own setter (window_main.lua:3896-3982).
+            if instance.SetBarSettings then
+                instance:SetBarSettings(nil, nil, style.barColorMode ~= "accent", { c.accent[1], c.accent[2], c.accent[3] })
+            end
         end
     end
 end
