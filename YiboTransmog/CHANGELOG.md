@@ -1,6 +1,8 @@
 # YiboTransmog 更新记录
 
-## DEV-010 · 2026-12-27（未发布）
+## Forever 0.4.0 / Mists 0.3.0 / Retail 0.3.0（2026-12-27）
+
+- Crafting lists and output icons show collection status. Filter for missing appearances or missing sources, including sources of appearances you already own. Click the selected filter again to clear it.
 
 - Forever／Retail 原生专业配方树和 Mists 制造列表增加独立外观状态及「外观未入藏」「当前来源未入藏」两档互斥筛选，再点取消；详情沿用物品角标，按成品纹理短边缩放。行悬停使用现有幻化提示与去重。见[实现及验收](Docs/DEV-010-制造外观.md)。
 

@@ -2,6 +2,16 @@ format: 1
 addon: YiboTransmog
 
 releases:
+  - date: 2026-12-27
+    versions:
+      Forever: 0.4.0
+      Mists: 0.3.0
+      Retail: 0.3.0
+    added:
+      - zh: 制造配方列表和成品图标现在会显示外观收藏状态。
+        en: Crafting recipes and crafted item icons now show appearance collection status.
+      - zh: 可按「外观未入藏」或「当前来源未入藏」筛选配方，再点一次即可取消。
+        en: Filter by “Appearance not collected” or “Current source not collected”; click again to clear.
   - date: 2026-12-26
     versions:
       Retail: 0.2.2
