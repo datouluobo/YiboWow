@@ -179,6 +179,61 @@ end
 
 local function Hover(tooltip, itemID) tooltip:SetHyperlink(M.ItemLink(itemID)); return Texts(tooltip) end
 
+local check = "|A:common-icon-checkmark:14:14|a "
+local cross = "|A:common-icon-redx:14:14|a "
+local other = "幻化：同外观已收集 | 来源已收集：1/2 | " .. cross .. "Item 503（当前） | " .. check .. "Item 502"
+
+-- Native account source fixtures, independent of the visible wardrobe list.
+do
+    local addon, _, world = Boot("Forever")
+    local tip = GameTooltip
+    M.AddAppearance(world, 1, 48890, { { id = 123750, itemID = 10501 }, { id = 272272, itemID = 87213, owned = true } })
+    M.AddAppearance(world, 1, 52976, { { id = 138783, itemID = 28437, owned = true }, { id = 276718, itemID = 94581 } })
+    M.equal(Hover(tip, 10501), "幻化：同外观已收集 | 来源已收集：1/2 | " .. cross .. "Item 10501（当前） | " .. check .. "Item 87213", "48890 exact ownership")
+    M.equal(Hover(tip, 28437), "幻化：已收集 | 来源已收集：1/2 | " .. check .. "Item 28437（当前） | " .. cross .. "Item 94581", "52976 exact ownership")
+    local calls = world.calls.has
+    Hover(tip, 28437)
+    M.equal(world.calls.has, calls, "cached tooltip skips ownership scan")
+    world.secretSources[276718] = true
+    addon:NotifyChanged("test")
+    Hover(tip, 28437)
+    M.equal(Count(tip, "1/2（1 个未知）"), 1, "unknown disclosed")
+    M.equal(Count(tip, cross), 0, "unknown is not missing")
+    world.secretSources[276718] = nil
+    Hover(tip, 28437)
+    M.equal(Count(tip, cross), 1, "unknown not cached")
+
+    local sources = { { id = 9090, itemID = 900 }, { id = 9090, itemID = 900 } }
+    for i = 1, 9 do sources[#sources + 1] = { id = 9090 + i, itemID = 900, owned = i == 9 } end
+    M.AddAppearance(world, 1, 900, sources)
+    local lines = addon.Hints:TooltipLines({ state = "uncollected", details = { visualID = 900, sourceID = 9098 } })
+    M.equal(lines[2].text, "来源已收集：1/10", "distinct source IDs, count hidden ownership")
+    M.equal(lines[3].text, cross .. "Item 900（当前） · 来源 #9098", "current variant promoted")
+    M.equal(lines[11].text, "另有 2 个来源", "bounded list")
+
+    local nativeList = C_TransmogCollection.GetAllAppearanceSources
+    C_TransmogCollection.GetAllAppearanceSources = function() return { 9098, 9090, { __secret = true } } end
+    local partial = addon.Hints:TooltipLines({ state = "sourceOwned", details = { visualID = 900, sourceID = 9098 } })
+    M.equal(#partial, 1, "unreadable source ID suppresses incomplete denominator")
+    C_TransmogCollection.GetAllAppearanceSources = nativeList
+
+    function tip:GetName() return "GameTooltip" end
+    function tip:NumLines() return #self.lines end
+    world.items[87213].name, world.items[87213].cached = nil, false
+    addon:NotifyChanged("test")
+    Hover(tip, 10501)
+    M.check(world.requested[87213] and Count(tip, "物品 #87213") == 1, "pending name requested and identified")
+    local region = M.NewRegion("FontString")
+    _G.GameTooltipTextLeft5 = region
+    region:SetText(tip.lines[5].text)
+    world.items[87213].name, world.items[87213].cached = "Loaded", true
+    addon.Collection:OnItemData(87213, true)
+    addon.Messages:Fire(addon.MESSAGE.ITEM_DATA_LOADED, { itemIDs = { [87213] = true } })
+    M.equal(region:GetText(), check .. "Loaded", "open tooltip patched in place")
+    M.equal(#tip.lines, 5, "async update does not append")
+    _G.GameTooltipTextLeft5 = nil
+end
+
 -- 1. Tooltip states on every target ------------------------------------------------
 for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     local addon, core, world = Boot(targetName)
@@ -190,7 +245,7 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     M.check(status.bag and status.merchant, label .. "bag and merchant hooks installed")
     local tip = _G.GameTooltip
     M.equal(Hover(tip, 501), "幻化：已收集", label .. "source owned")
-    M.equal(Hover(tip, 503), "幻化：同外观已收集", label .. "same appearance, other source")
+    M.equal(Hover(tip, 503), other, label .. "same appearance, other source")
     M.equal(Hover(tip, 508), "幻化：临时入藏 | 交易或退货后失去", label .. "temporary with note")
     M.equal(Hover(tip, 507), "", label .. "ring: no appearance, no line")
     local leather = Hover(tip, 504)
@@ -254,7 +309,7 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     tip:SetBagItem(0, 2)
     M.equal(Count(tip, "可出售"), 0, label .. "uncollected bag item not marked")
     tip:SetBagItem(5, 1)
-    M.equal(Texts(tip), "幻化：同外观已收集", label .. "bank bag: no sell line")
+    M.equal(Texts(tip), other, label .. "bank bag: no sell line")
     tip:SetBagItem(0, 3)
     M.equal(Count(tip, "可出售"), targetName == "Forever" and 1 or 0, label .. "grey unlocked on loot only on Forever")
     M.check(tip.shows >= 2, label .. "tooltip relaid out after the bag line")
@@ -341,6 +396,9 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     _G.LootButton1, _G.GetLootSlotLink = loot, Link
     _G.GuildBankFrame, _G.GuildBankColumn1Button1 = { IsVisible = Visible }, guild
     _G.GetCurrentGuildBankTab, _G.GetGuildBankItemLink = function() return 1 end, Link
+    HoverAndLeave(guild, 503, function()
+        M.equal(Texts(tip), other, label .. "guild bank uses shared progress without sell hint")
+    end)
     if targetName == "Forever" then
         local drop, attachment = NewItem(), NewItem()
         drop.icon, drop.__it = M.NewRegion("Texture"), { 504 }
@@ -563,7 +621,7 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
 
     -- English resources.
     core.language = "en"
-    M.equal(Hover(tip, 503), "Transmog: Other source collected", label .. "enUS line")
+    M.equal(Hover(tip, 503), "Transmog: Other source collected | Sources collected: 1/2 | " .. cross .. "Item 503 (current) | " .. check .. "Item 502", label .. "enUS line")
     core.language = "zh"
     M.check(next(core.missingKeys) == nil, label .. "no missing locale keys")
 

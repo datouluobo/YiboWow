@@ -748,6 +748,29 @@ function Hooks:OnEvent(event)
     end
 end
 
+-- Update only our own unchanged placeholders. Rebuilding the native tooltip
+-- would lose guild-bank context, comparison lines and other addons' text.
+local function RefreshNames(tooltip, pending, items)
+    if not Usable(tooltip) or not tooltip:IsShown() then return end
+    local changed = 0
+    for key, line in pairs(pending) do
+        if items[line.pending] then
+            pending[key] = nil
+            local label = _G[key]
+            local text = label and label:GetText()
+            if not Secret(text) and text == line.text then
+                local display = Addon.Collection:GetItemDisplay(line.pending)
+                if display and display.name then
+                    local name = line.current and Addon:T("HINT.CURRENT", display.name) or display.name
+                    label:SetText(line.prefix .. name .. line.suffix)
+                    changed = changed + 1
+                end
+            end
+        end
+    end
+    Relayout(tooltip, changed)
+end
+
 -- Data changed (new appearance, item data loaded): redraw open hint UI.
 function Hooks:RefreshOpen()
     if Addon.Crafting then Addon.Crafting:Queue(true) end
@@ -770,7 +793,14 @@ function Hooks:Install()
         for _, event in ipairs(self.EVENTS) do pcall(self.frame.RegisterEvent, self.frame, event) end
         self.frame:SetScript("OnEvent", function(_, event) Hooks:OnEvent(event) end)
         Addon.Messages:Register(Addon.MESSAGE.DATA_CHANGED, Hooks, function() Hooks:RefreshOpen() end)
-        Addon.Messages:Register(Addon.MESSAGE.ITEM_DATA_LOADED, Hooks, function() Hooks:RefreshOpen() end)
+        Addon.Messages:Register(Addon.MESSAGE.ITEM_DATA_LOADED, Hooks, function(_, payload)
+            Hooks:RefreshOpen()
+            for tooltip, mark in pairs(Addon.Hints.marks) do
+                if mark.pending and payload and payload.itemIDs then
+                    pcall(RefreshNames, tooltip, mark.pending, payload.itemIDs)
+                end
+            end
+        end)
     end
     return self:GetStatus()
 end

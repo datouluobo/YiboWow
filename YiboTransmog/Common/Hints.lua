@@ -132,6 +132,79 @@ local function Color(token)
     return color[1], color[2], color[3]
 end
 
+-- Only the main tooltip expands sources. Keep the bounded Describe cache's
+-- lifetime and revision, but never cache unreadable ownership or missing names.
+local SOURCE_LIMIT = 8
+local function SourceSummary(result)
+    if result.sources then return result.sources end
+    local details = result.details
+    if not details or not details.visualID or not details.sourceID then return end
+    local ids, reason = Collection:GetAppearanceSourceIDs(details.visualID)
+    if not ids or reason == "partial" then return end
+    local summary = { total = 0, owned = 0, unknown = 0, rows = {} }
+    local seen = {}
+    for _, id in ipairs(ids) do
+        if not seen[id] then
+            seen[id] = true
+            summary.total = summary.total + 1
+            if id ~= details.sourceID and #summary.rows < SOURCE_LIMIT - 1 then
+                summary.rows[#summary.rows + 1] = { id = id }
+            end
+        end
+    end
+    if not seen[details.sourceID] then return end
+    if summary.total > 1 then
+        table.insert(summary.rows, 1, { id = details.sourceID })
+        for id in pairs(seen) do
+            local owned = Collection:HasSource(id)
+            seen[id] = owned
+            if owned then summary.owned = summary.owned + 1
+            elseif owned == nil then summary.unknown = summary.unknown + 1 end
+        end
+        for _, row in ipairs(summary.rows) do row.owned = seen[row.id] end
+    end
+    if summary.unknown == 0 then result.sources = summary end
+    return summary
+end
+
+local function SourceName(row, currentItem)
+    if row.name then return row.name end
+    local info = Collection:GetSourceInfo(row.id, true)
+    local itemID = info and info.itemID or currentItem
+    row.name = info and info.name
+    if not row.name and itemID then
+        local display = Collection:GetItemDisplay(itemID)
+        row.name = display and display.name
+        if not row.name then return Addon:T("HINT.ITEM_ID", itemID), itemID end
+    end
+    return row.name or Addon:T("HINT.SOURCE_ID", row.id)
+end
+
+local function AppendSources(lines, result)
+    local summary = SourceSummary(result)
+    if not summary or summary.total < 2 then return end
+    local r, g, b = Color("text")
+    local key = summary.unknown > 0 and "HINT.INCOMPLETE" or "HINT.SOURCES"
+    lines[#lines + 1] = { text = Addon:T(key, summary.owned, summary.total, summary.unknown), r = r, g = g, b = b }
+    local names, counts = {}, {}
+    for index, row in ipairs(summary.rows) do
+        local name, pending = SourceName(row, index == 1 and result.details.itemID)
+        names[index] = { name = name, pending = pending }
+        counts[name] = (counts[name] or 0) + 1
+    end
+    for index, row in ipairs(summary.rows) do
+        local name, pending = names[index].name, names[index].pending
+        local suffix = counts[name] > 1 and (" · " .. Addon:T("HINT.SOURCE_ID", row.id)) or ""
+        local icon = row.owned and Addon.ItemHooks.OWNED_ICON or Addon.ItemHooks.BADGE_ICON
+        local prefix = row.owned == nil and (Addon:T("STATE.UNKNOWN") .. " ") or ("|A:" .. icon .. ":14:14|a ")
+        if index == 1 then name = Addon:T("HINT.CURRENT", name) end
+        lines[#lines + 1] = { text = prefix .. name .. suffix, r = r, g = g, b = b, wrap = true,
+            pending = pending, prefix = prefix, suffix = suffix, current = index == 1 }
+    end
+    local extra = summary.total - #summary.rows
+    if extra > 0 then lines[#lines + 1] = { text = Addon:T("HINT.MORE", extra), r = r, g = g, b = b } end
+end
+
 -- Tooltip lines for a result: { { text, r, g, b, wrap }, ... }.
 -- context.bag (carried bag item) adds the sell line when enabled.
 function Hints:TooltipLines(result, options)
@@ -150,6 +223,7 @@ function Hints:TooltipLines(result, options)
             local noteKey = Rules:LearnNoteKey(result.bindType, result.restricted)
             if noteKey then lines[#lines + 1] = { text = Addon:T(noteKey), r = mr, g = mg, b = mb, wrap = true } end
         end
+        AppendSources(lines, result)
     end
     if options.sell and self:IsSafeToSell(result) then
         local r, g, b = Color("accent")
@@ -187,7 +261,16 @@ function Hints:ApplyTooltip(tooltip, item, context)
     if main then mark.main = true end
     if sell then mark.sell = true end
     local lines = self:TooltipLines(result, { main = main, sell = sell })
-    for _, line in ipairs(lines) do tooltip:AddLine(line.text, line.r, line.g, line.b, line.wrap == true) end
+    for _, line in ipairs(lines) do
+        tooltip:AddLine(line.text, line.r, line.g, line.b, line.wrap == true)
+        if line.pending and tooltip.NumLines and tooltip.GetName then
+            local name = tooltip:GetName()
+            if name then
+                mark.pending = mark.pending or {}
+                mark.pending[name .. "TextLeft" .. tooltip:NumLines()] = line
+            end
+        end
+    end
     return #lines
 end
 

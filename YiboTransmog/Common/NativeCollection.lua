@@ -153,6 +153,7 @@ function Collection:GetAppearanceSourceIDs(visualID)
     if Secret(list) or type(list) ~= "table" then return nil, "invalid" end
     local ids = {}
     for _, id in ipairs(list) do if Positive(id) then ids[#ids + 1] = id end end
+    if #ids ~= #list then return ids, "partial" end
     return ids
 end
 
@@ -179,14 +180,15 @@ function Collection:GetHasSourceFunction()
 end
 
 -- { sourceID, visualID, itemID, itemModID, categoryID, sourceType, quality }
--- or nil, reason. Names are deliberately not included (see GetItemDisplay).
-function Collection:GetSourceInfo(sourceID)
+-- or nil, reason. Only visible tooltip rows opt into source-specific names.
+function Collection:GetSourceInfo(sourceID, includeName)
     local ok, info = Call(C_TransmogCollection and C_TransmogCollection.GetSourceInfo, sourceID)
     if not ok then return nil, info == "missing" and "missing" or "error" end
     if Secret(info) or type(info) ~= "table" then return nil, "invalid" end
     local function Num(value) return (not Secret(value) and type(value) == "number") and value or nil end
     local itemID = Positive(info.itemID) and info.itemID or nil
     return { sourceID = sourceID, visualID = Positive(info.visualID) and info.visualID or nil,
+        name = includeName and not Secret(info.name) and type(info.name) == "string" and info.name ~= "" and info.name or nil,
         itemID = itemID, itemModID = Num(info.itemModID),
         categoryID = Positive(info.categoryID) and info.categoryID or nil,
         sourceType = Addon.Catalog:ResolveSourceType(Num(info.sourceType), itemID), quality = Num(info.quality) }
