@@ -666,6 +666,14 @@ do -- EllesmereUI: accent + textures, profile-pinned revert
     check(rf.frameWidth == 80 and calls.rf == 1, "raid layout untouched, raid frames reloaded")
     uf.target.healthBarTexture = "mine"
     EllesmereUIDB.activeProfile = "Other"           -- profile switched before revert
+    check(addon.Registry:GetStatus("ellesmere") == "elsewhere", "profile switched: status says applied elsewhere")
+    local chatBefore = calls.chat
+    addon.Settings:SetPanelPreset("light")
+    check(next(EllesmereUIDB.profiles.Other.addons) == nil and calls.chat == chatBefore, "preset switch leaves the other profile alone")
+    addon.Settings:SetPanelPreset("solid")
+    EllesmereUIDB.activeProfile = "Main"
+    check(addon.Registry:GetStatus("ellesmere") == "applied", "back on the applied profile: applied")
+    EllesmereUIDB.activeProfile = "Other"
     local result, kept = addon.Registry:Request("ellesmere", "revert")
     check(result == "done" and kept == 1, "ellesmere revert done, one kept")
     check(data.euiAccent == nil and uf.healthBarTexture == "none" and uf.player.healthBarTexture == "beautiful", "restored in original profile")

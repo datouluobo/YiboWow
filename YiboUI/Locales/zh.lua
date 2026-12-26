@@ -26,6 +26,8 @@ if Addon.Target:MatchesClient() and type(Core) == "table" and type(Core.Locale) 
     ["ACTION.CANCEL"] = "取消",
     ["STATUS.ready"] = "未套用",
     ["STATUS.applied"] = "已套用",
+    ["STATUS.elsewhere"] = "已套用在其他配置",
+    ["STATUS.ELSEWHERE_TIP"] = "套用时用的是另一个配置，当前配置没有 Yibo 外观。点“还原”会把那个配置恢复原样，之后可以在当前配置重新套用。",
     ["STATUS.reload"] = "需重载",
     ["STATUS.queued"] = "脱战后执行",
     ["STATUS.absent"] = "未安装",

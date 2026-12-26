@@ -26,6 +26,8 @@ if Addon.Target:MatchesClient() and type(Core) == "table" and type(Core.Locale) 
     ["ACTION.CANCEL"] = "Cancel",
     ["STATUS.ready"] = "Not applied",
     ["STATUS.applied"] = "Applied",
+    ["STATUS.elsewhere"] = "Applied to another profile",
+    ["STATUS.ELSEWHERE_TIP"] = "Applied while another profile was active; the current profile has no Yibo look. Revert restores that profile, then you can apply to the current one.",
     ["STATUS.reload"] = "Reload needed",
     ["STATUS.queued"] = "After combat",
     ["STATUS.absent"] = "Not installed",

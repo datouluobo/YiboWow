@@ -61,7 +61,14 @@ function Registry:GetStatus(id)
     if detected ~= "ok" then return detected end
     if self.queue[id] then return "queued" end
     if self.reload[id] then return "reload" end
-    return Addon.db.applied[id] and "applied" or "ready"
+    if not Addon.db.applied[id] then return "ready" end
+    -- Applied to data the player has switched away from (EllesmereUI profile):
+    -- the look is not on screen; revert still writes back where it was applied.
+    if type(adapter.AppliedHere) == "function" then
+        local ok, here = pcall(adapter.AppliedHere, adapter, Addon.db.backup[id] or {})
+        if ok and here == false then return "elsewhere" end
+    end
+    return "applied"
 end
 
 local function InCombat() return InCombatLockdown and InCombatLockdown() end
@@ -140,7 +147,9 @@ function Registry:UpgradeApplied()
     db.revision = db.revision or {}
     for _, adapter in ipairs(self.order) do
         local id = adapter.id
-        if db.applied[id] and (db.revision[id] or 1) < (adapter.revision or 1) and self:Detect(adapter) == "ok" then
+        -- Not while it is applied to another EUI profile: re-applying would move
+        -- the look onto the profile the player switched to without being asked.
+        if (db.revision[id] or 1) < (adapter.revision or 1) and self:GetStatus(id) == "applied" then
             self:Run(id, "revert")
             outcomes[#outcomes + 1] = { id = id, op = "apply", self:Run(id, "apply") }
         end
@@ -154,7 +163,7 @@ function Registry:Reapply()
     if InCombat() then return nil, "combat" end
     local outcomes = {}
     for _, adapter in ipairs(self.order) do
-        if Addon.db.applied[adapter.id] and self:Detect(adapter) == "ok" then
+        if self:GetStatus(adapter.id) == "applied" then
             self:Run(adapter.id, "revert")
             outcomes[#outcomes + 1] = { id = adapter.id, op = "apply", self:Run(adapter.id, "apply") }
         end

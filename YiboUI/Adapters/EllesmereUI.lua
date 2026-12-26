@@ -392,6 +392,14 @@ function Adapter:Apply(style, backup, written)
     return Refresh(data)
 end
 
+-- False when the player switched EUI profile after applying (in-game 2026-12-26:
+-- the Yibo look disappears with the switch while the row still said applied).
+function Adapter:AppliedHere(backup)
+    local db = _G.EllesmereUIDB
+    if type(db) ~= "table" or not backup.profile then return true end
+    return (db.activeProfile or "Default") == backup.profile
+end
+
 -- Writes back into the profile the backup was taken from, even when another
 -- profile is active now.
 function Adapter:Revert(backup, written)

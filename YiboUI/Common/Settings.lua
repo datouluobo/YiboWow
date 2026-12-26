@@ -132,11 +132,12 @@ local function PaintRow(row, host)
     local status = Addon.Registry:GetStatus(adapter.id)
     row.name:SetText(Name(adapter))
     row.status:SetText(Addon:T("STATUS." .. status))
-    row.status:SetTextColor(unpack(status == "applied" and colors.accent or (status == "outdated" and colors.warning) or colors.muted))
+    row.status:SetTextColor(unpack(status == "applied" and colors.accent
+        or ((status == "outdated" or status == "elsewhere") and colors.warning) or colors.muted))
     row.method:SetText(status == "absent" and "—" or Addon:T("METHOD." .. adapter.method))
     local action, op = nil, nil
     if status == "ready" then action, op = "ACTION.APPLY", "apply"
-    elseif status == "applied" then action, op = "ACTION.REVERT", "revert"
+    elseif status == "applied" or status == "elsewhere" then action, op = "ACTION.REVERT", "revert"
     elseif status == "reload" then action = "ACTION.RELOAD" end
     row.button:SetShown(status ~= "absent")
     row.button:SetText(Addon:T(action or "ACTION.APPLY"))
@@ -146,6 +147,8 @@ local function PaintRow(row, host)
     end)
     if status == "outdated" then
         host.bindTooltip(row.button, Name(adapter), { Addon:T("STATUS.OUTDATED_TIP", adapter.verified) })
+    elseif status == "elsewhere" then
+        host.bindTooltip(row.button, Name(adapter), { Addon:T("STATUS.ELSEWHERE_TIP") })
     elseif row.button.tooltipTitle then
         Addon.Core.UITheme:ClearTooltip(row.button)
     end
@@ -171,7 +174,11 @@ function Settings:CreatePanel(parent, host)
         panel.applyAll = host.createButton(panel, 110, Addon:T("SETTINGS.APPLY_ALL"), "primary")
         panel.applyAll:SetScript("OnClick", function() Settings:Run(Settings:Select("ready"), "apply") end)
         panel.revertAll = host.createButton(panel, 110, Addon:T("SETTINGS.REVERT_ALL"), "secondary")
-        panel.revertAll:SetScript("OnClick", function() Settings:Run(Settings:Select("applied"), "revert") end)
+        panel.revertAll:SetScript("OnClick", function()
+            local ids = Settings:Select("applied")
+            for _, id in ipairs(Settings:Select("elsewhere")) do ids[#ids + 1] = id end
+            Settings:Run(ids, "revert")
+        end)
         panel.columns = {}
         for _, key in ipairs({ "addon", "status", "method", "action" }) do
             local label = Text(panel, theme.Font.meta, colors.muted)
@@ -205,7 +212,7 @@ function Settings:CreatePanel(parent, host)
     panel.applyAll:ClearAllPoints(); panel.applyAll:SetPoint("TOPLEFT", 12, y)
     panel.revertAll:ClearAllPoints(); panel.revertAll:SetPoint("LEFT", panel.applyAll, "RIGHT", 8, 0)
     panel.applyAll:SetState(#self:Select("ready") > 0 and "default" or "disabled")
-    panel.revertAll:SetState(#self:Select("applied") > 0 and "default" or "disabled")
+    panel.revertAll:SetState((#self:Select("applied") + #self:Select("elsewhere")) > 0 and "default" or "disabled")
     y = y - 44
     panel.panelLabel:ClearAllPoints(); panel.panelLabel:SetPoint("TOPLEFT", 12, y - 6)
     panel.panelLabel:SetText(Addon:T("SETTINGS.PANEL"))
