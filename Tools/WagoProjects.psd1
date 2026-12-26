@@ -2,6 +2,7 @@
     YiboHunterPets = @{ ID = 'O67xDpK3'; Slug = 'yibohunterpets-hunter-pet-almanac-beastpaths' }
     YiboMounts = @{ ID = 'mKO5DWNx'; Slug = 'yibomounts-mount-collection' }
     YiboTransmog = @{ ID = 'x61j8pK1'; Slug = 'yibotransmog-transmog-collection' }
+    YiboUI = @{ ID = 'qGZqAqKd'; Slug = 'yiboui' }
     YiboCore = @{ ID = '5NRgmz63'; Slug = 'yibocore-account-and-character-manager' }
     YiboTaskHub = @{ ID = 'nGv0q56x'; Slug = 'yibotaskhub-action-hub' }
     YiboAutoOpen = @{ ID = '96EyMa6g'; Slug = 'yiboautoopen-auto-open' }
