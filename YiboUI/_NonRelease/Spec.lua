@@ -116,7 +116,9 @@ local function Reset(options)
     DEFAULT_CHAT_FRAME = { AddMessage = function(_, text) world.chat[#world.chat + 1] = text end }
     InCombatLockdown = function() return world.combat end
     IsLoggedIn = function() return world.loggedIn end
-    C_AddOns = { IsAddOnLoaded = function(name) return world.loaded[name] == true end }
+    world.versions = options.versions or {}
+    C_AddOns = { IsAddOnLoaded = function(name) return world.loaded[name] == true end,
+        GetAddOnMetadata = function(name, field) if field == "Version" then return world.versions[name] end end }
     STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
     -- Post-hook like the client's: the original runs first, its results are returned.
     hooksecurefunc = function(target, key, hook)
@@ -883,6 +885,39 @@ do -- Details: skin registered on every login, switched only on apply
     one:ChangeSkin("ElvUI Frame Style")             -- player picks another skin
     local _, kept = addon.Registry:Request("details", "revert")
     check(one.skin == "ElvUI Frame Style" and kept == 1, "player skin choice kept")
+end
+
+do -- host addon updated after apply: status "updated", re-apply refreshes the record
+    local profile
+    local addon = Boot({ loaded = { Questie = true }, versions = { Questie = "12.22.0" },
+        setup = function() profile = QuestieStub() end })
+    Login()
+    check(addon.Registry:Request("questie", "apply") == "done", "questie applied")
+    check(YiboUIForeverDB.hostVersion.questie == "12.22.0", "host version recorded at apply")
+    check(addon.Registry:GetStatus("questie") == "applied", "same version: applied")
+    world.versions.Questie = "12.23.0"
+    check(addon.Registry:GetStatus("questie") == "updated", "newer host: status updated")
+    addon.Settings:SetPanelPreset("light")
+    check(YiboUIForeverDB.hostVersion.questie == "12.23.0", "style switch re-applies an updated host too")
+    world.versions.Questie = "12.24.0"
+    local result = addon.Registry:Request("questie", "reapply")
+    check(result == "done" and addon.Registry:GetStatus("questie") == "applied"
+        and YiboUIForeverDB.hostVersion.questie == "12.24.0", "re-apply records the new version")
+    addon.Registry:Request("questie", "revert")
+    check(YiboUIForeverDB.hostVersion.questie == nil, "revert clears the record")
+    addon.Settings:SetPanelPreset("solid")
+end
+
+do -- 0.1.2 installs without a recorded host version get one at login, no prompt
+    local addon = Boot({ loaded = { Questie = true }, versions = { Questie = "12.22.0" },
+        setup = function() QuestieStub() end })
+    Login()
+    addon.Registry:Request("questie", "apply")
+    YiboUIForeverDB.hostVersion = nil
+    addon.Lifecycle.loggedIn = nil
+    addon.Lifecycle:OnLogin()
+    check(YiboUIForeverDB.hostVersion.questie == "12.22.0" and addon.Registry:GetStatus("questie") == "applied",
+        "baseline recorded, still applied")
 end
 
 do -- Details: bar colour mode (class / accent) persists and reaches Yibo windows

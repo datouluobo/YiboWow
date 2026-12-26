@@ -68,6 +68,11 @@ function Registry:GetStatus(id)
         local ok, here = pcall(adapter.AppliedHere, adapter, Addon.db.backup[id] or {})
         if ok and here == false then return "elsewhere" end
     end
+    -- The host addon was updated after applying: the look may no longer match
+    -- what this version of the adapter writes. Offer a re-apply instead of
+    -- staying silent (structure checks in Detect still guard every write).
+    local recorded = Addon.db.hostVersion and Addon.db.hostVersion[id]
+    if recorded and recorded ~= (Addon.GetAddOnVersion(adapter.addon) or "") then return "updated" end
     return "applied"
 end
 
@@ -125,6 +130,8 @@ function Registry:Run(id, op)
         if result == "reload" then self.reload[id] = true end
         db.revision = db.revision or {}
         db.revision[id] = adapter.revision or 1
+        db.hostVersion = db.hostVersion or {}
+        db.hostVersion[id] = Addon.GetAddOnVersion(adapter.addon) or ""
         return result or "done"
     elseif op == "revert" then
         if not db.applied[id] then return "skipped" end
@@ -132,8 +139,13 @@ function Registry:Run(id, op)
         if not ok then return nil, tostring(result) end
         db.backup[id], db.written[id], db.applied[id] = nil, nil, nil
         if db.revision then db.revision[id] = nil end
+        if db.hostVersion then db.hostVersion[id] = nil end
         self.reload[id] = result == "reload" or nil
         return result or "done", kept
+    elseif op == "reapply" then
+        local reverted, err = self:Run(id, "revert")
+        if reverted == nil then return nil, err end
+        return self:Run(id, "apply")
     end
     return nil, "unknown operation"
 end
@@ -149,12 +161,25 @@ function Registry:UpgradeApplied()
         local id = adapter.id
         -- Not while it is applied to another EUI profile: re-applying would move
         -- the look onto the profile the player switched to without being asked.
-        if (db.revision[id] or 1) < (adapter.revision or 1) and self:GetStatus(id) == "applied" then
+        if (db.revision[id] or 1) < (adapter.revision or 1)
+            and (self:GetStatus(id) == "applied" or self:GetStatus(id) == "updated") then
             self:Run(id, "revert")
             outcomes[#outcomes + 1] = { id = id, op = "apply", self:Run(id, "apply") }
         end
     end
     return outcomes
+end
+
+-- Installs applied before host versions were recorded (0.1.2 and earlier):
+-- take the version seen at this login as the baseline.
+function Registry:RecordHostVersions()
+    local db = Addon.db
+    db.hostVersion = db.hostVersion or {}
+    for _, adapter in ipairs(self.order) do
+        if db.applied[adapter.id] and db.hostVersion[adapter.id] == nil and self:Detect(adapter) == "ok" then
+            db.hostVersion[adapter.id] = Addon.GetAddOnVersion(adapter.addon) or ""
+        end
+    end
 end
 
 -- Re-applies every applied adapter after a style change (revert, then apply
@@ -163,7 +188,8 @@ function Registry:Reapply()
     if InCombat() then return nil, "combat" end
     local outcomes = {}
     for _, adapter in ipairs(self.order) do
-        if self:GetStatus(adapter.id) == "applied" then
+        local status = self:GetStatus(adapter.id)
+        if status == "applied" or status == "updated" then
             self:Run(adapter.id, "revert")
             outcomes[#outcomes + 1] = { id = adapter.id, op = "apply", self:Run(adapter.id, "apply") }
         end

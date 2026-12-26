@@ -121,6 +121,7 @@ function Lifecycle:OnLogin()
         if Addon.Registry:Detect(adapter) == "ok" then available = available + 1 end
     end
     Addon.Registry:Reattach()
+    Addon.Registry:RecordHostVersions()
     local upgraded = Addon.Registry:UpgradeApplied()
     for _, outcome in ipairs(upgraded) do
         local adapter = Addon.Registry:Get(outcome.id)

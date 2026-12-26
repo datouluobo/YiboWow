@@ -26,7 +26,7 @@ function Settings:ReportOutcomes(outcomes)
         elseif result == "queued" then
             groups.queued[#groups.queued + 1] = name
         elseif result ~= "skipped" then
-            local list = outcome.op == "apply" and groups.applied or groups.reverted
+            local list = (outcome.op == "apply" or outcome.op == "reapply") and groups.applied or groups.reverted
             list[#list + 1] = name
             if result == "reload" then groups.reload[#groups.reload + 1] = name end
             if type(extra) == "number" and extra > 0 then lines[#lines + 1] = Addon:T("RESULT.KEPT", name, extra) end
@@ -147,11 +147,12 @@ local function PaintRow(row, host)
     row.name:SetText(Name(adapter))
     row.status:SetText(Addon:T("STATUS." .. status))
     row.status:SetTextColor(unpack(status == "applied" and colors.accent
-        or ((status == "outdated" or status == "elsewhere") and colors.warning) or colors.muted))
+        or ((status == "outdated" or status == "elsewhere" or status == "updated") and colors.warning) or colors.muted))
     row.method:SetText(status == "absent" and "—" or Addon:T("METHOD." .. adapter.method))
     local action, op = nil, nil
     if status == "ready" then action, op = "ACTION.APPLY", "apply"
     elseif status == "applied" or status == "elsewhere" then action, op = "ACTION.REVERT", "revert"
+    elseif status == "updated" then action, op = "ACTION.REAPPLY", "reapply"
     elseif status == "reload" then action = "ACTION.RELOAD" end
     row.button:SetShown(status ~= "absent")
     row.button:SetText(Addon:T(action or "ACTION.APPLY"))
@@ -163,6 +164,9 @@ local function PaintRow(row, host)
         host.bindTooltip(row.button, Name(adapter), { Addon:T("STATUS.OUTDATED_TIP", adapter.verified) })
     elseif status == "elsewhere" then
         host.bindTooltip(row.button, Name(adapter), { Addon:T("STATUS.ELSEWHERE_TIP") })
+    elseif status == "updated" then
+        host.bindTooltip(row.button, Name(adapter), { Addon:T("STATUS.UPDATED_TIP",
+            tostring(Addon.db.hostVersion and Addon.db.hostVersion[adapter.id]), tostring(Addon.GetAddOnVersion(adapter.addon))) })
     elseif row.button.tooltipTitle then
         Addon.Core.UITheme:ClearTooltip(row.button)
     end
@@ -191,6 +195,7 @@ function Settings:CreatePanel(parent, host)
         panel.revertAll:SetScript("OnClick", function()
             local ids = Settings:Select("applied")
             for _, id in ipairs(Settings:Select("elsewhere")) do ids[#ids + 1] = id end
+            for _, id in ipairs(Settings:Select("updated")) do ids[#ids + 1] = id end
             Settings:Run(ids, "revert")
         end)
         panel.columns = {}
@@ -235,7 +240,8 @@ function Settings:CreatePanel(parent, host)
     panel.applyAll:ClearAllPoints(); panel.applyAll:SetPoint("TOPLEFT", 12, y)
     panel.revertAll:ClearAllPoints(); panel.revertAll:SetPoint("LEFT", panel.applyAll, "RIGHT", 8, 0)
     panel.applyAll:SetState(#self:Select("ready") > 0 and "default" or "disabled")
-    panel.revertAll:SetState((#self:Select("applied") + #self:Select("elsewhere")) > 0 and "default" or "disabled")
+    panel.revertAll:SetState((#self:Select("applied") + #self:Select("elsewhere") + #self:Select("updated")) > 0
+        and "default" or "disabled")
     y = y - 44
     panel.panelLabel:ClearAllPoints(); panel.panelLabel:SetPoint("TOPLEFT", 12, y - 6)
     panel.panelLabel:SetText(Addon:T("SETTINGS.PANEL"))
@@ -280,7 +286,7 @@ function Settings:CreatePanel(parent, host)
     panel.media:SetText(Addon:T("SETTINGS.MEDIA_NOTE"))
     y = y - math.max(18, panel.media:GetStringHeight() or 18) - 20
     panel.clearNote:ClearAllPoints(); panel.clearNote:SetPoint("TOPLEFT", 12, y)
-    panel.clearNote:SetText(Addon:T("SETTINGS.CLEAR_NOTE"))
+    panel.clearNote:SetText(Addon:T("SETTINGS.CLEAR_NOTE") .. " " .. Addon:T("SETTINGS.UNINSTALL_NOTE"))
     y = y - 22
     panel.clear:ClearAllPoints(); panel.clear:SetPoint("TOPLEFT", 12, y)
     y = y - 40
