@@ -60,6 +60,7 @@ function Addon:GetSettings()
 end
 
 function Addon:GetCustomItem(id)
+    if self.ItemTokens[id] then return end
     local name = self.Store:Items()[id]
     if name then return { id = "item:" .. id, itemID = id, title = name } end
 end
@@ -69,7 +70,7 @@ function Addon:AddCatalogItem(info)
     if not self.Store:ItemID(id) or type(name) ~= "string" or name == "" then
         return nil, self:T("CURRENCY.ENTER_A_VALID_ITEMID_0CEB2F")
     end
-    if self:GetCustomItem(id) then return nil, self:T("FOREVER.CUSTOM_DUPLICATE") end
+    if self.ItemTokens[id] or self:GetCustomItem(id) then return nil, self:T("FOREVER.CUSTOM_DUPLICATE") end
     local settings = self:GetSettings()
     settings.customItems = settings.customItems or {}
     settings.customItems[id] = name

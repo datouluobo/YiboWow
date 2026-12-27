@@ -97,7 +97,7 @@ local function AddEntryTooltip(row, character)
             text = Addon:FormatExact(value, entry)
         end
         GameTooltip:AddDoubleLine(DisplayName(character), text)
-        if Addon.AddCurrencyDetailLines then Addon:AddCurrencyDetailLines(character, entry) end
+        if entry.source == "money" then Addon.GoldChanges:Tooltip(character.id, value, state) end
         local weekly = Addon.FormatWeeklyProgress and Addon:FormatWeeklyProgress(value, entry)
         if weekly then GameTooltip:AddLine(weekly, Theme.Colors.muted[1], Theme.Colors.muted[2], Theme.Colors.muted[3]) end
         if state ~= "known" and Addon.StateDescription then

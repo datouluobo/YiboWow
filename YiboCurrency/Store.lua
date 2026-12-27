@@ -189,6 +189,7 @@ function Store:DeleteCharacter(character, aliases, context)
                     and deletedAt and snapshot.observedAt > deletedAt and snapshot.observedAt <= Now()
                 if not (context and context.replay and newerLocal) then record[kind] = nil end
             end
+            if not record.native then record.goldChanges = nil end
             if not record.native and not record.carriedTokens then self.db.characters[id] = nil end
             self.db.migration.blocked[id] = true
         end

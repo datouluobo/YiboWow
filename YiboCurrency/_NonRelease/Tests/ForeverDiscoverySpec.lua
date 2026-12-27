@@ -532,6 +532,40 @@ assertEqual(Addon.Store:Items()[101], nil, "Confirmed removal drops the custom c
 assertEqual(YiboCurrencyDB, nil, "Forever settings never write to the Mists database")
 
 
+_G.GetMoney = function() return 12344 end
+Addon.Scanner:Scan(true)
+Addon.Scanner:OnEvent("PLAYER_LOGOUT")
+Addon.Scanner:OnEvent("PLAYER_ENTERING_WORLD", false, true)
+Addon.Scanner:Scan(true)
+assertEqual(Addon.GoldChanges:Values(currentID, 12344), -1, "Forever reload preserves a one-copper loss")
+Addon.Scanner:OnEvent("PLAYER_ENTERING_WORLD", true, false)
+Addon.Scanner:Scan(true)
+assertEqual(Addon.GoldChanges:Values(currentID, 12344), 0, "a real login starts over")
+local tokenIDs = { 12844, 19858, 20558, 20559, 20560, 20800, 20801, 20802 }
+for _, id in ipairs(tokenIDs) do
+    local entry = Addon:GetCatalogEntry("item:" .. id)
+    assertTrue(entry and not entry.isCustom and not Addon:IsVisible(entry) and not Addon:IsMonitored(entry), "unseen token stays hidden")
+    assertTrue(not picker.add.Validate({ itemID = id }) and not Addon:AddCatalogItem({ itemID = id, name = "duplicate" }), "preset rejects duplicates")
+end
+local calls = 0
+_G.GetItemCount = function(id, bank)
+    assertEqual(bank, false, "only carried tokens")
+    if id == 20558 then calls = calls + 1; return 3 end
+    return 0
+end
+Addon.Store.db.settings.customItems[20800] = "Saved badge"
+Addon.Scanner:Scan(true, true)
+assertEqual(calls, 2, "one double-read, no duplicate scan")
+assertTrue(Addon:IsVisible(Addon:GetCatalogEntry("item:20558")), "positive count reveals token")
+assertTrue(not Addon:IsVisible(Addon:GetCatalogEntry("item:20559")), "confirmed empty token stays hidden")
+assertTrue(Addon:IsVisible(Addon:GetCatalogEntry("item:20800")), "previously custom token remains visible")
+local duplicates = 0
+for _, entry in ipairs(Addon:GetCatalog()) do if entry.id == "item:20800" then duplicates = duplicates + 1 end end
+assertEqual(duplicates, 1, "legacy overlap yields one entry")
+assertTrue(not Addon:RemoveCustomItem(20800), "preset cannot be removed as custom")
+Addon:SetCurrencyDisplay("item:20558", "main", false)
+assertTrue(not Addon:IsVisible(Addon:GetCatalogEntry("item:20558")), "manual hide wins over discovery")
+
 -- Test 7: Delete character cleans snapshot but retains directory
 local cleanupOwner = registeredOwners[Addon.NAME]
 assertTrue(cleanupOwner ~= nil, "Cleanup owner should be registered")

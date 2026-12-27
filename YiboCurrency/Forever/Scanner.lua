@@ -74,8 +74,10 @@ function Scanner:Request(confirmZero, confirmItems)
     end
     if C_Timer and type(C_Timer.After) == "function" then C_Timer.After(0.2, Run) else Run() end
 end
-function Scanner:OnEvent(event, unit)
-    if event == "PLAYER_ENTERING_WORLD" then self:Cancel(); self.inWorld = true; self:Request(false)
+function Scanner:OnEvent(event, unit, reload)
+    if event == "PLAYER_ENTERING_WORLD" then
+        Addon.GoldChanges:Enter(unit, reload)
+        self:Cancel(); self.inWorld = true; self:Request(false)
     elseif event == "PLAYER_LEAVING_WORLD" or event == "PLAYER_LOGOUT" then
         if event == "PLAYER_LOGOUT" and self.inWorld then self:Scan(false) end
         if event == "PLAYER_LOGOUT" then Addon.Store:ResetSession() end

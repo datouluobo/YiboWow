@@ -5,12 +5,21 @@ function Addon:GetCatalog()
     for id in pairs(items) do ids[#ids + 1] = id end
     table.sort(ids)
     for _, id in ipairs(ids) do
-        local info = Core.ItemResolver:GetInfo(id)
+        local info = Core.ItemResolver:GetInfo(id) or {}
         custom[#custom + 1] = { itemID = id, title = info.name or items[id], icon = info.icon }
     end
     local catalog = self:BuildDiscoveredCatalog(self.Catalog, self.Store:GetNativeDirectory(), custom, self.NativeCatalog)
     for _, entry in ipairs(catalog) do
         if entry.source == "currency" then entry.defaultVisible = false end
+        if self.ItemTokens[entry.itemID] then
+            entry.isCustom, entry.status, entry.expansion = false, nil, nil
+            entry.defaultVisible = self:GetSettings().customItems and self:GetSettings().customItems[entry.itemID] ~= nil or false
+            if not entry.defaultVisible then
+                for _, snapshot in pairs(self.Store.db.itemSnapshots or {}) do
+                    if snapshot[entry.itemID] and snapshot[entry.itemID].count > 0 then entry.defaultVisible = true; break end
+                end
+            end
+        end
     end
     return catalog
 end
@@ -73,12 +82,6 @@ function Page:Format(copper)
     return Addon:T("FOREVER.AMOUNT", string.format("%.0f", math.floor(copper / 10000)),
         string.format("%.0f", math.floor(copper / 100) % 100), string.format("%.0f", copper % 100))
 end
-local function FormatCoinIcons(copper)
-    local gold = math.floor(copper / 10000)
-    local silver = math.floor(copper / 100) % 100
-    return string.format("%.0f |TInterface\\MoneyFrame\\UI-GoldIcon:14:14|t    %02d |TInterface\\MoneyFrame\\UI-SilverIcon:14:14|t    %02d |TInterface\\MoneyFrame\\UI-CopperIcon:14:14|t",
-        gold, silver, copper % 100)
-end
 local function AddItemCountLine(label, count, fresh)
     local value = count == nil and Addon:T("FOREVER.CUSTOM_UNKNOWN") or string.format("%.0f", count)
     if count ~= nil and not fresh then label = label .. " · " .. Addon:T("FOREVER.HISTORICAL_BALANCE") end
@@ -135,23 +138,6 @@ function Addon:FormatProjectionTotal(total, entry)
     local value = total.confirmed > 0 and { quantity = total.quantity } or nil
     local text = self:FormatCell(value, total.complete and "known" or "stale", entry)
     return text
-end
-
-function Addon:AddCurrencyDetailLines(character, entry)
-    local id = character.id
-    if entry.source ~= "money" or id ~= Core.Characters:GetCurrentID() then return end
-    local snapshot, state = self.Store:Get(id)
-    local change = self.Store:GetSessionChange(id, snapshot, state)
-    local value
-    if change == nil then
-        value = self:T("FOREVER.SESSION_UNAVAILABLE")
-    elseif change == 0 then
-        value = self:T("FOREVER.SESSION_UNCHANGED")
-    else
-        local key = change > 0 and "FOREVER.SESSION_GAIN" or "FOREVER.SESSION_LOSS"
-        value = self:T(key, FormatCoinIcons(math.abs(change)))
-    end
-    GameTooltip:AddDoubleLine(self:T("FOREVER.SESSION_TITLE"), value)
 end
 
 local function HasCharacterSnapshot(character)

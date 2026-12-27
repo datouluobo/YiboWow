@@ -18,6 +18,7 @@ Mists/Bootstrap.lua
 Locales/zhCN.lua
 Locales/enUS.lua
 Common/Catalog.lua
+Common/GoldChanges.lua
 Mists/Catalog.lua
 Store.lua
 Migration.lua

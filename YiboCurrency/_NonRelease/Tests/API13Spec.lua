@@ -109,6 +109,7 @@ dofile("YiboCurrency/Mists/Bootstrap.lua")
 dofile("YiboCurrency/Locales/zhCN.lua")
 dofile("YiboCurrency/Locales/enUS.lua")
 dofile("YiboCurrency/Common/Catalog.lua")
+dofile("YiboCurrency/Common/GoldChanges.lua")
 dofile("YiboCurrency/Mists/Catalog.lua")
 dofile("YiboCurrency/Store.lua")
 dofile("YiboCurrency/Migration.lua")
@@ -144,6 +145,20 @@ settings.hoverTranspose = true
 view:SetFieldVisible("currency", "money", false)
 check(Addon.CoreIntegration:Initialize(), "API13 core initializes without Vault or optional goal actions")
 check(not Addon.GoalTargets.ref, "missing goal actions disable only the enhancement")
+local onScan = Addon.Scanner.frame:GetScript("OnEvent")
+onScan(nil, "PLAYER_ENTERING_WORLD", true, false)
+GetMoney = function() return 10001 end
+onScan(nil, "PLAYER_MONEY")
+check(Addon.GoldChanges:Values(characters[1].id, 10001) == 1, "Mists scanner records one copper")
+onScan(nil, "PLAYER_ENTERING_WORLD", false, true)
+check(Addon.GoldChanges:Values(characters[1].id, 10001) == 1, "Mists reload retains login baseline")
+local unstable = 0
+GetMoney = function() unstable = unstable + 1; return unstable end
+onScan(nil, "PLAYER_MONEY")
+check(Addon.Store:Get(characters[1].id, "native").data.moneyState == "error" and Addon.GoldChanges.live.balance == 10001,
+    "mismatched Mists reads neither confirm a balance nor replace the last valid sample")
+GetMoney = function() return 10000 end
+onScan(nil, "PLAYER_MONEY")
 check(Core.Registry:Get(Addon.NAME).requiredAPI == 13, "registered version gate is API13")
 check(not entryDefinition.defaultChannels.minimap and not entryDefinition.defaultChannels.broker and not entryDefinition.defaultChannels.builtinBar, "all three entry channels default off")
 local page = view._pages.currency
@@ -301,7 +316,14 @@ check(#GameTooltip.lines == 3 and GameTooltip.lines[1] == tooltipRow.entry.title
     and GameTooltip.lines[3] == Addon:T("CURRENCY.MISSING_DATA_DBC7DE"),
     "row tooltip explains incomplete totals without a duplicate roster")
 tooltipRow.goalHits[3].scripts.OnEnter()
-check(#GameTooltip.lines <= 6 and GameTooltip.lines[4]:find("Short", 1, true), "cell tooltip adds only the hovered character")
+check(GameTooltip.lines[4]:find("Short", 1, true) and not table.concat(GameTooltip.lines):find("Other", 1, true),
+    "cell tooltip adds only the hovered character")
+for index, key in ipairs({ "FOREVER.SESSION_TITLE", "GOLD.TODAY", "GOLD.YESTERDAY", "GOLD.WEEK", "GOLD.LAST_WEEK" }) do
+    check(GameTooltip.lines[index + 4]:find(Addon:T(key), 1, true), "gold cell shows " .. key)
+end
+tooltipRow.goalHits[4].scripts.OnEnter()
+check(GameTooltip.lines[5] == Addon:T("GOLD.OFFLINE") and not table.concat(GameTooltip.lines):find(Addon:T("FOREVER.SESSION_TITLE"), 1, true),
+    "offline character has no active session or current period claims")
 -- Exercise both display surfaces with the same built-in/custom row handlers.
 local function FindRow(host, id)
     for _, row in ipairs(host.currencyRows) do if row:IsShown() and row.entry.id == id then return row end end

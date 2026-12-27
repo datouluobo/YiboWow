@@ -13,3 +13,15 @@ Addon.NativeCatalog = {
     [3468] = { titleKey = "FOREVER.CURRENCY_RANK_POINTS", icon = 2022762 },
     [3469] = { titleKey = "FOREVER.CURRENCY_TARNISHED_UNDERMINE_REAL", icon = 133799 },
 }
+
+-- QuestieDB Forever 1.1.17 item identities; phase availability requires observation.
+Addon.ItemTokens = {
+    [20558] = "CURRENCY.WARSONG_GULCH_MARK_OF_HONOR_E09B43",
+    [20559] = "CURRENCY.ARATHI_BASIN_MARK_OF_HONOR_7851A6",
+    [20560] = "CURRENCY.ALTERAC_VALLEY_MARK_OF_HONOR_8AD297",
+    [12844] = "FOREVER.ARGENT_TOKEN",
+    [19858] = "FOREVER.ZANDALAR_TOKEN",
+    [20800] = "FOREVER.LOGISTICS_BADGE",
+    [20801] = "FOREVER.TACTICAL_BADGE",
+    [20802] = "FOREVER.COMBAT_BADGE",
+}

@@ -39,6 +39,11 @@ function Scanner:ReadNative(id)
     local previous = Addon.Store:Get(id, "native")
     local data = { currencies = {}, moneyState = "unknown" }
     local money, moneyError = Safe(GetMoney)
+    if issecretvalue and issecretvalue(money) then money, moneyError = nil, "unavailable" end
+    if self.entered and Addon.Store.Count(money) then
+        local confirmed = Safe(GetMoney)
+        if (issecretvalue and issecretvalue(confirmed)) or confirmed ~= money then money, moneyError = nil, "error" end
+    end
     if Addon.Store.Count(money) then data.moneyCopper, data.moneyState = money, "known"
     elseif previous then data.moneyCopper, data.moneyState = previous.data.moneyCopper, moneyError or "error"
     else data.moneyState = moneyError or "error" end
@@ -103,7 +108,12 @@ function Scanner:Scan(native, tokens)
     local success = true
     if native then
         local data, state, retryNeeded = self:ReadNative(character.id)
+        local current = Core.Characters:GetCurrent({ identityOnly = true })
+        if not current or current.id ~= character.id then return false end
         local ok = Addon.Store:Commit(character.id, "native", data, state)
+        if ok and self.entered and data.moneyState == "known" then
+            Addon.GoldChanges:Observe(character.id, Addon.Store.db.characters[character.id], data.moneyCopper)
+        end
         success = ok ~= nil and state == "known" and not retryNeeded and success
     end
     if tokens then
@@ -138,7 +148,13 @@ function Scanner:Initialize()
     if self.frame then return true end
     local frame = CreateFrame("Frame"); self.frame = frame
     for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_MONEY", "CURRENCY_DISPLAY_UPDATE", "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED" }) do frame:RegisterEvent(event) end
-    frame:SetScript("OnEvent", function(_, event) self:Request(event) end)
+    frame:SetScript("OnEvent", function(_, event, initial, reload)
+        if event == "PLAYER_ENTERING_WORLD" then
+            self.entered = true
+            Addon.GoldChanges:Enter(initial, reload)
+        end
+        self:Request(event)
+    end)
     self:Request("initialize")
     return true
 end

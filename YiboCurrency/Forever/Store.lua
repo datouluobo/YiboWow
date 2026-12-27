@@ -53,7 +53,10 @@ function Store:ItemID(id)
     return self:Count(id) and id > 0 and id <= 2147483647
 end
 function Store:Items()
-    return self.db.settings.customItems or {}
+    local items = {}
+    for id, key in pairs(Addon.ItemTokens) do items[id] = Addon:T(key) end
+    for id, name in pairs(self.db.settings.customItems or {}) do items[id] = name end
+    return items
 end
 function Store:CommitItems(id, counts, stamp)
     if not id or id ~= Addon.Core.Characters:GetCurrentID() or not self:Count(stamp) then return end
@@ -69,7 +72,7 @@ function Store:CommitItems(id, counts, stamp)
     self.db.itemSnapshots[id] = snapshot
 end
 function Store:GetItemCount(id, itemID)
-    if not id or id ~= Addon.Core.Characters:GetCurrentID() or not self:Items()[itemID] then return nil end
+    if not id or id ~= Addon.Core.Characters:GetCurrentID() or not (Addon.ItemTokens[itemID] or (self.db.settings.customItems or {})[itemID]) then return nil end
     local snapshots = self.db.itemSnapshots
     local row = snapshots and snapshots[id] and snapshots[id][itemID]
     if row then
@@ -121,17 +124,19 @@ end
 
 function Store:Commit(id, copper, observedAt)
     if not id or id ~= Addon.Core.Characters:GetCurrentID() or not self:Count(copper) or not self:Count(observedAt) then return false end
-    if self.sessionID ~= id then self.sessionID, self.sessionStart = id, copper end
-    self.db.characters[id] = { moneyCopper = copper, observedAt = observedAt }
+    local row = self.db.characters[id] or {}
+    row.moneyCopper, row.observedAt = copper, observedAt
+    Addon.GoldChanges:Observe(id, row, copper)
+    self.db.characters[id] = row
     self.freshID, self.error = id, nil; Addon:NotifyChanged(id); return true
 end
 function Store:GetSessionChange(id, snapshot, state)
-    if id and id == self.sessionID and state == "known" and snapshot then
-        return snapshot.moneyCopper - self.sessionStart
+    if state == "known" and snapshot then
+        return (Addon.GoldChanges:Values(id, snapshot.moneyCopper))
     end
 end
 function Store:ResetSession()
-    self.sessionID, self.sessionStart = nil, nil
+    Addon.GoldChanges.live = nil
     self.itemSessionID, self.itemSessionStart = nil, nil
     self.freshObservationsID, self.freshObservations = nil, nil
 end
@@ -155,7 +160,8 @@ function Store:Delete(character, context)
     if character.id == Addon.Core.Characters:GetCurrentID() then
         if not keepMoney or (items and not next(kept)) then Addon.Scanner:Cancel() end
         if not keepMoney then
-            self.freshID, self.error, self.sessionID, self.sessionStart = nil, nil, nil, nil
+            self.freshID, self.error = nil, nil
+            Addon.GoldChanges.live = nil
             self.freshObservationsID, self.freshObservations = nil, nil
         end
         for itemID in pairs(items or {}) do if not kept[itemID] then self:ClearItemSession(itemID) end end
