@@ -32,7 +32,19 @@ local function Widget(frameType)
                 self.scripts[event] = callback
             end
         end
-        if key == "SetText" then return function(self, value) self.text = value end end
+        if key == "HookScript" then
+            return function(self, event, hook)
+                local previous = self.scripts and self.scripts[event]
+                self:SetScript(event, function(...)
+                    if previous then previous(...) end
+                    hook(...)
+                end)
+            end
+        end
+        if key == "SetText" then return function(self, value)
+            self.text = value
+            if frameType == "EditBox" then self.scripts.OnTextChanged(self, false) end
+        end end
         if key == "SetShown" then return function(self, shown) self.shown = shown end end
         if key == "Show" or key == "Hide" then return function(self) self.shown = key == "Show" end end
         if key == "SetVerticalScroll" then return function(self, value) self.offset = value end end
@@ -42,7 +54,7 @@ local function Widget(frameType)
         if key == "SetContentHeight" then return function(self, height) self.contentHeight = height end end
         if key == "GetWidth" then return function(self) return self.width or 1000 end end
         if key == "GetHeight" then return function() return 600 end end
-        if key == "GetText" then return function() return "" end end
+        if key == "GetText" then return function(self) return self.text or "" end end
         return function() end
     end })
     return widget
@@ -108,15 +120,10 @@ function theme:CreateAdaptiveChoice(_, settings)
     function control:Hide() self.shown = false end
     return control
 end
-function theme:CreateInput(_, options)
-    local input = Widget('EditBox')
-    input.placeholder, input.clearButton = Widget(), Widget()
-    input.GetText = function(self) return self.text or "" end
-    input.SetValue = function(self, value, notify)
-        self.text = value
-        if notify then options.OnChanged(value, false, self) end
-    end
-    return input
+function theme:GetCharacterNameColor(class)
+    local color = class and RAID_CLASS_COLORS[class]
+    if color then return color.r, color.g, color.b end
+    return unpack(self.Colors.text)
 end
 function theme:GetDataRowColor() return { 0.2, 0.3, 0.4, 1 } end
 function theme:ApplyTextStyle() end
@@ -140,6 +147,7 @@ dofile("YiboVault/_NonRelease/Tests/Fixture.lua").Install()
 dofile("YiboCore/Runtime/Events.lua")
 function YiboCore:HasCapability(name, version) return name == "events" and version == 1 end
 dofile("YiboCore/UI/AccountView.lua")
+dofile("YiboCore/UI/Input.lua")
 dofile("YiboVault/Common/BagCapacity.lua")
 dofile("YiboVault/Mists/BagCapacity.lua")
 dofile("YiboVault/Common/StorageLayout.lua")
@@ -349,19 +357,44 @@ _G.C_Timer = { After = function(_, callback) delayedRefresh = callback end }
 _G.GetItemInfo = function(id)
     if tonumber(id) == 200 then return "Guild Materials" end
 end
-page.search:SetValue("  GUILD MATERIALS  ", true)
-delayedRefresh()
-assert(#page.slots == 1 and page.slots[1].itemID == 200 and page.itemCells[1].ownerLabel.text == "Guild · Realm"
+local function typeText(text)
+    delayedRefresh = nil
+    page.search.text = text
+    page.search.scripts.OnTextChanged(page.search, true)
+end
+local function search(text)
+    typeText(text)
+    if text:find("%S") then delayedRefresh() else assert(not delayedRefresh) end
+end
+search("  GUILD MATERIALS  ")
+assert(#page.slots == 1 and page.slots[1].itemID == 200 and page.resultHeaders[1].text == "Guild · Realm"
+    and page.itemCells[1].itemLabel.text == "Guild Materials" and page.searchClear.shown
     and page.itemCells[1].sourceLabel.text == "公会银行 · Materials" and not page.owners.shown
     and not page.header.shown and not page.areaButtons[3].shown, "guild and tab are visible directly in search")
-page.search:SetValue("", true)
-delayedRefresh()
-assert(page.selectedOwner == "two" and page.area == "bank" and page.owners.contentHeight == page.ownerRows[1].height * 3 + theme.Space.xxs * 2,
-    "clearing search restores the original MoP owner and source")
-local function search(text)
-    page.search:SetValue(text, true)
-    delayedRefresh()
-end
+typeText("Guild")
+local pending = assert(delayedRefresh)
+page.searchClear.scripts.OnClick(page.searchClear)
+assert(not page.searchResults and not page.searchClear.shown and not page.resultHeaders[1].shown
+    and page.header.shown and page.owners.shown and page.selectedOwner == "two" and page.area == "bank"
+    and page.owners.contentHeight == page.ownerRows[1].height * 3 + theme.Space.xxs * 2,
+    "Core clear click immediately restores the original MoP owner and source")
+local restored = page.slots
+pending()
+assert(page.slots == restored, "a stale timer must not refresh after clearing")
+search("200")
+page.search.IsInIMECompositionMode = function() return true end
+page.searchClear.scripts.OnClick(page.searchClear)
+assert(page.search.imePending and page.header.shown and not page.searchResults,
+    "Core OnClear exits even when IME delays OnChanged")
+page.search.IsInIMECompositionMode = nil
+restored = page.slots
+page.search.scripts.OnUpdate(page.search)
+assert(not page.search.imePending and page.slots == restored, "composition flush cannot refresh twice")
+search("200")
+assert(page.searchResults and page.resultHeaders[1].shown)
+typeText("")
+assert(not delayedRefresh and not page.searchResults and page.header.shown and page.owners.shown
+    and page.area == "bank" and not page.searchClear.shown, "keyboard deletion exits search synchronously")
 page.areaButtons[1].scripts.OnClick()
 assert(page.area == "bags" and #page.slots == 0)
 local bank = { itemID = 901, characterID = "two", source = "bank", quantity = 3 }
@@ -375,7 +408,7 @@ dataRevision = dataRevision + 1
 search("雕文")
 local first = page.itemCells[1]
 assert(#page.slots == 1 and first.item == bank and first.count.text == "3" and page.empty.text == ""
-    and first.ownerLabel.text == "Two" and first.sourceLabel.text == "个人银行", "empty bags cannot mask bank hits")
+    and page.resultHeaders[1].text == "Two" and first.itemLabel.text == "闪光雕文" and first.sourceLabel.text == "个人银行", "empty bags cannot mask bank hits")
 first.scripts.OnEnter(first)
 assert(appendedItemID == 901)
 page.explicitGuildKey = "guild-1"
@@ -386,13 +419,25 @@ for _, source in ipairs({ "bags", "equipment", "auction" }) do
 end
 hits.transitRecords = { { itemID = 901, characterID = "one", source = "mail", mailStatus = "in-transit", quantity = 2 } }
 dataRevision = dataRevision + 1
+YiboCore.Database.GetDB = function() return { characterDisplay = { one = { shortName = "Mage" } } } end
 search("901")
-assert(#page.slots == 6 and page.slots[6] == bank and page.itemCells[6].ownerLabel.text == "Two")
+local headers, cells = page.resultHeaders, page.itemCells
+assert(#page.slots == 6 and page.slots[6] == bank and #headers == 3 and headers[3].text == "Two")
+assert(headers[1].text == "Guild · Realm" and headers[1].textColor[1] == colors.text[1]
+    and headers[2].text == "Mage" and headers[2].textColor[1] == RAID_CLASS_COLORS.MAGE.r)
+for index, range in ipairs({ {1, 1}, {2, 5}, {6, 6} }) do
+    local start = cells[range[1]].points[1]
+    assert(start[4] == cells[1].points[1][4] and start[5] <= headers[index].points[1][5] - headers[index].height)
+    if index > 1 then
+        assert(headers[index].points[1][5] <= cells[range[1] - 1].points[1][5] - 42, "groups never share rows")
+    end
+end
+YiboCore.Database.GetDB = function() return {} end
 for index, label in ipairs({ "公会银行 · Materials", "背包", "邮件", "拍卖", "装备", "个人银行" }) do
     assert(page.itemCells[index].sourceLabel.text == label)
 end
-assert(page.itemCells[3].item == hits.transitRecords[1] and page.itemCells[3].ownerLabel.text == "One")
-local widePitch = page.itemCells[2].points[1][4]
+assert(page.itemCells[3].item == hits.transitRecords[1] and page.itemCells[3].itemLabel.text == "闪光雕文")
+local widePitch = cells[3].points[1][4] - cells[2].points[1][4]
 for i = 1, 100 do
     table.insert(hits.records, { itemID = 901, characterID = "one", source = "bags", sourceID = tostring(i), quantity = 1 })
 end
@@ -404,15 +449,15 @@ page.grid:SetVerticalScroll(page.grid.contentHeight - page.grid:GetHeight())
 YiboVault.StoragePage:LayoutCells(page)
 local last
 for _, cell in ipairs(page.itemCells) do if cell.slotIndex then last = cell end end
-assert(last.item == bank and last.ownerLabel.text == "Two" and last.sourceLabel.text == "个人银行")
+assert(last.item == bank and last.itemLabel.text == "闪光雕文" and last.sourceLabel.text == "个人银行")
 search("nothing matches")
-assert(#page.slots == 0 and page.empty.text ~= "" and not first.shown)
+assert(#page.slots == 0 and page.empty.text ~= "" and not first.shown and not headers[3].shown)
 page.explicitGuildKey = nil
 search("   ")
 assert(page.ownerPicker.shown and page.header.shown and page.areaButtons[1].shown
     and page.selectedOwner == "two" and page.area == "bags" and #page.slots == 0)
 page.areaButtons[3].scripts.OnClick()
-assert(first.item == bank and not first.ownerLabel.shown and not first.sourceLabel.shown)
+assert(first.item == bank and not first.itemLabel.shown and not first.sourceLabel.shown)
 page.ownerPicker:Select("one")
 local smallContext = setmetatable({ surfaceAvailableWidth = 320 }, { __index = wideContext })
 YiboVault.StoragePage:Refresh(host, smallContext)

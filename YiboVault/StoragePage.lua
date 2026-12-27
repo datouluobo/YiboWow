@@ -236,6 +236,7 @@ function StoragePage:Create(parent)
     self.page = page
     page.browse = Browse:New("bags")
     page.ownerRows, page.itemCells, page.areaButtons = {}, {}, {}
+    page.resultHeaders = {}
     if Core.Events and Core.Events.Fire and Core.HasCapability and Core:HasCapability("events", 1) then
         self.cellEvents = Core.Events
         self.cellEvents:Register("ITEM_CELL_LISTENER_READY_V1", page, ReplayCells)
@@ -254,11 +255,19 @@ function StoragePage:Create(parent)
         end
     end)
 
+    local function ExitSearch()
+        if not page.searchResults and not page.browseScroll then return end
+        page.searchRefreshSerial = (page.searchRefreshSerial or 0) + 1
+        if page.ready then StoragePage:Refresh(page, page.context) end
+    end
     page.search = Theme:CreateInput(page, {
         width = 340, height = 30, placeholder = Addon:T("TEXT.SEARCH_ACCOUNT_ITEMS_BY_NAME_OR_ID_CD46C9"), clearable = true,
+        -- OnClear also runs when SetText's programmatic notification is deferred.
+        clearButtonOptions = { OnClear = ExitSearch },
         OnChanged = function(value)
             local _, searching = page.browse:SetQuery(value)
-            if page.grid and searching then
+            if not searching then return ExitSearch() end
+            if page.grid then
                 page.browseScroll = page.browseScroll or page.grid:GetVerticalScroll() or 0
                 page.grid:SetVerticalScroll(0)
             end
@@ -481,6 +490,17 @@ function StoragePage:BuildSlots(records, areaID, freeSlots, freeGroups)
     return slots
 end
 
+local function SearchItemName(record)
+    local itemID = record.itemID
+    local name = itemNameCache[itemID]
+    if not name then
+        local info = Core.ItemResolver:GetInfo(itemID)
+        name = info and info.name
+        itemNameCache[itemID] = name
+    end
+    return name
+end
+
 function StoragePage:UpdateItemCell(page, cell, record, index)
     local item = record and record.itemID and record or nil
     local emptySlots = record and record.emptySlots
@@ -492,21 +512,21 @@ function StoragePage:UpdateItemCell(page, cell, record, index)
     cell.hiddenGuildKey = item and item.source == "guild-bank" and page.selectedHiddenGuildKey or nil
     if result then
         cell.hiddenGuildKey = result.hiddenGuildKey
-        if not cell.ownerLabel then
-            cell.ownerLabel = Text(cell, Theme.Font.body, Colors.text, "LEFT")
-            cell.ownerLabel:SetPoint("TOPLEFT", cell, "TOPRIGHT", Theme.Space.xs, 0)
+        if not cell.itemLabel then
+            cell.itemLabel = Text(cell, Theme.Font.body, Colors.text, "LEFT")
+            cell.itemLabel:SetPoint("TOPLEFT", cell, "TOPRIGHT", Theme.Space.xs, 0)
             cell.sourceLabel = Text(cell, Theme.Font.assist, Colors.muted, "LEFT")
             cell.sourceLabel:SetPoint("BOTTOMLEFT", cell, "BOTTOMRIGHT", Theme.Space.xs, 0)
         end
         local width = page.resultGeometry.size - CELL_SIZE - Theme.Space.xs
-        cell.ownerLabel:SetSize(width, CELL_SIZE / 2)
+        cell.itemLabel:SetSize(width, CELL_SIZE / 2)
         cell.sourceLabel:SetSize(width, CELL_SIZE / 2)
-        cell.ownerLabel:SetText(result.owner)
+        cell.itemLabel:SetText(SearchItemName(item) or tostring(item.itemID))
         cell.sourceLabel:SetText(result.source)
-        cell.ownerLabel:Show()
+        cell.itemLabel:Show()
         cell.sourceLabel:Show()
-    elseif cell.ownerLabel then
-        cell.ownerLabel:Hide()
+    elseif cell.itemLabel then
+        cell.itemLabel:Hide()
         cell.sourceLabel:Hide()
     end
     cell.icon:SetShown(item ~= nil)
@@ -543,6 +563,60 @@ function StoragePage:UpdateItemCell(page, cell, record, index)
     end
 end
 
+local function LayoutSearch(page, geometry)
+    local grid, content = page.grid, page.itemsContent
+    local inset, gap, size = geometry.inset, geometry.gap, geometry.size
+    local headerHeight = Theme.Size.standard
+    local function Measure(width)
+        local columns = Layout:GridColumns(width, size, gap, inset)
+        local height = inset
+        for _, section in ipairs(geometry.sections) do
+            section.top = height
+            section.rows = math.ceil(section.count / columns)
+            height = height + headerHeight + section.rows * ITEM_ROW_HEIGHT
+        end
+        return columns, height + inset
+    end
+    local columns, height = Measure(page.detailWidth)
+    local width = Core.AccountView:GetScrollSurfaceWidth(
+        { surfaceAvailableWidth = page.detailWidth }, grid, height, 0)
+    if width < page.detailWidth then columns, height = Measure(width) end
+
+    -- Keep slot indices dense: headings and incomplete rows never bind item buttons.
+    local viewport = grid:GetHeight() or 0
+    local top = math.max(0, math.min(grid:GetVerticalScroll() or 0, height - viewport))
+    local used = 0
+    for index, section in ipairs(geometry.sections) do
+        local header = page.resultHeaders[index] or Text(content, Theme.Font.section, Colors.text, "LEFT")
+        page.resultHeaders[index] = header
+        header:ClearAllPoints()
+        header:SetPoint("TOPLEFT", content, "TOPLEFT", inset, -section.top)
+        header:SetSize(width - 2 * inset, headerHeight)
+        header:SetTextColor(Theme:GetCharacterNameColor(section.class))
+        header:SetText(section.label)
+        header:Show()
+        local start = section.top + headerHeight
+        local first = math.max(0, math.floor((top - start) / ITEM_ROW_HEIGHT) - 2)
+        local last = math.min(section.rows, math.ceil((top + viewport - start) / ITEM_ROW_HEIGHT) + 2)
+        for offset = first * columns, math.min(last * columns, section.count) - 1 do
+            local slot = section.first + offset
+            used = used + 1
+            local cell = page.itemCells[used] or CreateItemCell(content)
+            page.itemCells[used], cell.slotIndex = cell, slot
+            StoragePage:UpdateItemCell(page, cell, page.slots[slot], slot)
+            cell:ClearAllPoints()
+            cell:SetPoint("TOPLEFT", content, "TOPLEFT",
+                Layout:GridOffset(width, columns, offset % columns + 1, size, gap, inset, true),
+                -start - math.floor(offset / columns) * ITEM_ROW_HEIGHT)
+            cell:Show()
+        end
+    end
+    for index = #geometry.sections + 1, #page.resultHeaders do page.resultHeaders[index]:Hide() end
+    Layout:HideGridCells(page.itemCells, used + 1)
+    content:SetSize(width, height)
+    grid:SetContentHeight(height)
+end
+
 function StoragePage:LayoutCells(page)
     if not page.detailWidth then return end
     local slots = page.slots or {}
@@ -550,20 +624,10 @@ function StoragePage:LayoutCells(page)
     if page.resultGeometry then
         geometry.size = math.max(CELL_SIZE, math.min(geometry.preferredWidth,
             page.detailWidth - Theme.Geometry.scrollbarGutter - 2 * geometry.inset))
+        return LayoutSearch(page, geometry)
     end
     Layout:RenderGrid(page.grid, page.itemsContent, page.itemCells, #slots, geometry, CreateItemCell,
         function(cell, slot) self:UpdateItemCell(page, cell, slots[slot], slot) end, page.detailWidth)
-end
-
-local function SearchItemName(record)
-    local itemID = record.itemID
-    local name = itemNameCache[itemID]
-    if not name then
-        local info = Core.ItemResolver:GetInfo(itemID)
-        name = info and info.name
-        itemNameCache[itemID] = name
-    end
-    return name
 end
 
 local function RecordArea(record)
@@ -576,18 +640,18 @@ local function CompareSource(left, right)
 end
 
 function StoragePage:ShowSearchResults(page, owners, groups)
-    local slots, results, labelWidth = {}, {}, 150
+    local slots, results, sections, labelWidth = {}, {}, {}, 150
     for _, owner in ipairs(owners) do
+        local first = #slots + 1
         local group = groups[owner.key]
         -- Tabs supply display order and localized names, never search eligibility.
         for _, tab in ipairs(owner.tabs) do
             local records = group and group.bySource[tab.id]
             if records then
                 local source = owner.guildKey and (Addon:T("TEXT.GUILD_BANK_973C01") .. " · " .. tab.label) or tab.label
-                local result = { owner = owner.label, source = source,
+                local result = { source = source,
                     hiddenGuildKey = owner.hidden and owner.guildKey or nil }
-                labelWidth = math.max(labelWidth, Theme:MeasureText(Theme.Font.body, owner.label),
-                    Theme:MeasureText(Theme.Font.assist, source))
+                labelWidth = math.max(labelWidth, Theme:MeasureText(Theme.Font.assist, source))
                 table.sort(records, CompareSource)
                 for _, record in ipairs(records) do
                     slots[#slots + 1] = record
@@ -595,9 +659,13 @@ function StoragePage:ShowSearchResults(page, owners, groups)
                 end
             end
         end
+        if #slots >= first then
+            sections[#sections + 1] = { first = first, count = #slots - first + 1, label = owner.label,
+                class = owner.character and owner.character.class }
+        end
     end
     page.slots, page.searchResults = slots, results
-    page.resultGeometry = { preferredWidth = CELL_SIZE + Theme.Space.xs + math.ceil(labelWidth) + 4,
+    page.resultGeometry = { sections = sections, preferredWidth = CELL_SIZE + Theme.Space.xs + math.ceil(labelWidth) + 4,
         gap = Theme.Space.sm, inset = gridGeometry.inset, rowHeight = ITEM_ROW_HEIGHT }
     self:LayoutChrome(page)
     page.empty:SetText(#slots == 0 and Addon:T("TEXT.NO_CACHED_ITEMS_MATCH_89E336") or "")
@@ -648,7 +716,7 @@ function StoragePage:Refresh(host, context)
         local entry = summaryByID[character.id]
         local auction = auctionStates[character.id] and auctionStates[character.id].locations.auction
         local displayName = Addon.Core.Characters:FormatName(character, {
-            nameMode = "short", realmMode = "sameRealm",
+            nameMode = "short", realmMode = searching and "omit" or "sameRealm",
             referenceRealm = (Addon.Core.Characters:GetCurrent() or {}).realm,
         })
         local owner = { key = character.id, label = displayName or character.id,
@@ -702,6 +770,7 @@ function StoragePage:Refresh(host, context)
     local groups = Browse:GroupRecords(query.records, query.transitRecords, needle, SearchItemName, RecordArea, ownerByKey)
     if searching then return self:ShowSearchResults(page, owners, groups) end
     page.searchResults, page.resultGeometry = nil, nil
+    for _, header in ipairs(page.resultHeaders) do header:Hide() end
 
     local selection = page.browse:Selection()
     local selected = Browse:ResolveOwner(selection, owners, ownerByKey)
@@ -821,11 +890,10 @@ function StoragePage:OpenGuild(guildKey)
     if page then
         page.explicitGuildKey = guildKey
         page.showHiddenGuilds = true
-        page.search:SetValue("", true)
+        page.search:SetValue("", false)
         page.browse:SetQuery("")
         page.browse:SelectOwner(guildKey, true)
-        -- The explicit refresh after opening the page supersedes the delayed
-        -- search refresh scheduled by the shared input's change callback.
+        -- The explicit refresh supersedes any pending non-empty search.
         page.searchRefreshSerial = (page.searchRefreshSerial or 0) + 1
     end
     Core.AccountView:ShowPage(Addon.AccountPage.ID)
