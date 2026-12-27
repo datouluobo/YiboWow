@@ -1,4 +1,5 @@
 @{
+    YiboCurrency = @{ ID = 'rN4JrdKD'; Slug = 'yibocurrency-currency-manager' }
     YiboHunterPets = @{ ID = 'O67xDpK3'; Slug = 'yibohunterpets-hunter-pet-almanac-beastpaths' }
     YiboMounts = @{ ID = 'mKO5DWNx'; Slug = 'yibomounts-mount-collection' }
     YiboTransmog = @{ ID = 'x61j8pK1'; Slug = 'yibotransmog-transmog-collection' }
