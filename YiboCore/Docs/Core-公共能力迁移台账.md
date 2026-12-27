@@ -582,13 +582,13 @@ R1-08复核（2026-10-27）：同方法引用重入、版本／方法变化拒�
 
 | 插件技术名 | 接入状态 | 已覆盖及证据 | 剩余范围与版本 |
 | --- | --- | --- | --- |
-| YiboAltoBoss | 部分接入（运行代码与自动化完成） | 2026-10-10 2.6.0 经 Core 提供 boss.target-catalog 与 action.todo / planned-targets，消费 task.boss-targets；奖励观察、精确副本／难度、旧目录稳定键及自动投影均由来源负责，136项联动检查通过 | 基础 API13 / localization:1；目标能力继续要求 business-services:1 / business-providers:1，五人本 DBM 可选桥接复用 events:1 与 character-identity:1；客户端映射、窗口、切号及重置验收完成；客户端验收完成：用户确认 2026-10-16 |
+| YiboAltoBoss | 部分接入（运行代码与自动化完成） | 2026-12-27 MoP API14 提供 boss.raid-evidence 1.0，完整扫描状态变化经 Contracts 通知，DEV-039 离线通过、客户端待验；2026-10-10 2.6.0 经 Core 提供 boss.target-catalog 与 action.todo / planned-targets，消费 task.boss-targets；奖励观察、精确副本／难度、旧目录稳定键及自动投影均由来源负责，136项联动检查通过 | 基础 API13 / localization:1；目标能力继续要求 business-services:1 / business-providers:1，五人本 DBM 可选桥接复用 events:1 与 character-identity:1；客户端映射、窗口、切号及重置验收完成；客户端验收完成：用户确认 2026-10-16 |
 | YiboAutoOpen | 待评估 | 无该新连接接入证据 | 真实协作出现时评估，独立开包功能不因此扩展 |
 | YiboBeastPaths | 不适用（当前范围） | 路线工具无跨业务查询、聚合或操作；Core 就绪通知复用公开 CORE_READY | 1.7.0 源码审查无业务对象／SavedVariables 读取；真实协作出现时重审 / 2026-10-13；客户端验收完成：用户确认 2026-10-16 |
 | YiboBuilds | 部分接入（代码／离线通过，客户端验收完成） | action.targets Provider为构筑所有者提供具体装备强化目标，Core负责发现与操作绑定 | 既有实际应用判断保持；双语标题与错误；最低API13 / business-providers:1 / business-item-actions:1；安全点击客户端验收完成验收；2026-10-15；客户端验收完成：用户确认 2026-10-16 |
 | YiboCrafting | 部分接入（当前连接代码完成） | 1.2.0 / API13；action.targets v1.2 注册／发现／公开库存调用，生命周期通知；制造规则与基线归来源，无业务私有访问 | GoalSourcesSpec72／GoalTargets 通过，尊重公开库存 validUntil；可选来源客户端验收完成，配方只读 Service 是后续产品功能 / 2026-10-12；客户端验收完成：用户确认 2026-10-16 |
 | YiboCurrency | 已接入（本轮连接范围，客户端验收完成） | 0.9.1工作树 / API13 / business-services:1、business-providers:1、character-archive-providers:1；vault.items经Resolve／Call，TOC无业务依赖，缺失／注销／不兼容／错误回退确认来源，返回覆盖校验 | VaultIntegrationSpec原样通过（已补身份夹具及生命周期回归）；货币权威迁移代码完成，实机验收完成；整角色Vault单一来源或自有随身快照，无旧Core运行读 / 2026-10-15；客户端验收完成：用户确认 2026-10-16 |
-| YiboLegendary | 待评估 | 无该新连接接入证据 | 真实待办／目标接入时评估；当前范围验收确认 2026-10-16，语言候选延期见 CAP-009 |
+| YiboLegendary | 部分接入 | 2026-12-27 MoP DEV-032 通过 business-services:1 读取 boss.raid-evidence 1.0；按角色、注册变化及周界刷新，复用 localization:1 显示未知原因 | API14；LegendaryWeeklySpec、DEV-039 离线通过，实机回包及跨周待验 |
 | YiboMail | 部分接入（Provider代码与自动化完成／客户端待验收） | 1.2.11-api1：既有mail.items v1.1 GetTransfers按全账号签名／时间证据索引匹配，纯状态复用缓存且公共revision保持最新；自动查看多封信合并通知。邮件与新邮件查看状态仍由Mail所有，Vault仅经Core Service消费 | 基础API13 / business-services:1；TransfersPerformanceSpec 20角色／3411历史约0.04秒（旧约0.73秒），100封确认1次通知；MailProviderSpec真实服务集成与缺失／不兼容／晚注册通过。客户端仍待复验；logistics／evidence仍未公开 / 2026-10-12 |
 | YiboMounts | 不适用 | 1.0.0 全面接入复核：Tooltip 图鉴只读取自身坐骑目录与 Core 账号级设置，无跨业务查询、提供或聚合需求 | 出现真实跨业务需求时按 Service／Provider 契约评估 / 2026-10-12；客户端验收完成：用户确认 2026-10-16 |
 | YiboQuestBlocker | 待评估 | 无该新连接接入证据 | 不把阻止接任务当成任务数据能力；真实需求出现再评估；客户端验收完成：用户确认 2026-10-16 |

@@ -50,9 +50,20 @@ F.FlushTimers(); eq(state("C").weekly, "UNKNOWN", "major mismatch")
 core.Contracts:Unregister("YiboAltoBoss", bad)
 YAB = { GetCurrentCharKey=function() return F.currentID end, GetAllBossList=function() return {} end }
 YiboAltoBossDB = { knownChars={ C={}, D={} }, characters={ C={}, D={} }, settings={} }
+local create, lockoutFrame = CreateFrame
+CreateFrame = function(...)
+    local frame = create(...)
+    function frame:RegisterEvent(event) if event == "UPDATE_INSTANCE_INFO" then lockoutFrame = self end end
+    return frame
+end
 for _, file in ipairs({ "Common/Locale", "Common/LockoutLocale", "Mists/InstanceLockouts", "Mists/RaidCatalog",
     "Mists/TargetCatalogRuntime", "Mists/TargetCatalog", "Mists/PlannedTargets", "Mists/RaidProgress" }) do
     dofile("YiboAltoBoss/" .. file .. ".lua")
+end
+CreateFrame = create
+local function serverScan()
+    lockoutFrame:GetScript("OnEvent")(lockoutFrame, "UPDATE_INSTANCE_INFO")
+    F.FlushTimers()
 end
 -- Journal-only raids have per-difficulty coverage, not an inferred loot rule.
 EJ_GetNumTiers = function() return 1 end
@@ -68,7 +79,38 @@ local plans = YAB.PlannedTargets
 assert(plans:Initialize()); assert(plans:Initialize()); F.FlushTimers()
 local ref = assert(core.Contracts:Resolve("boss.raid-evidence", { major=1 }))
 local function refresh() YAB.RefreshInstanceLockouts(); F.FlushTimers() end
-refresh(); eq(state("C").weekly, "UNKNOWN", "no lockout")
+refresh(); eq(state("C").weekly, "UNKNOWN", "unconfirmed empty list")
+eq(state("C").nextAction:match("[^\n]+ · (.+)"), a:T("WEEK.WHY_SCAN"))
+serverScan()
+eq(state("C").weekly, "OPEN", "same empty list confirmed via server event")
+eq(state("C", "WARGLAIVES").weekly, "OPEN")
+eq(state("D").weekly, "UNKNOWN")
+F.currentID = "D"; serverScan()
+eq(state("D", "VALANYR").weekly, "OPEN")
+local firstReset = reset
+reset = reset + 604800
+YAB.RaidProgress:Notify("D"); F.FlushTimers()
+eq(state("D", "VALANYR").weekly, "UNKNOWN", "complete previous week")
+eq(state("D", "VALANYR").nextAction:match("[^\n]+"), a:T("WEEK.WHY_STALE"))
+reset = firstReset
+refresh()
+F.currentID = "C"
+refresh(); eq(state("C").weekly, "UNKNOWN", "local read cannot renew coverage")
+saved = { { mode=9 } }; serverScan(); eq(state("C").weekly, "UNKNOWN", "missing map")
+saved = { { map=409, mode=4 } }; serverScan(); eq(state("C").weekly, "UNKNOWN", "different difficulty")
+eq(state("C").nextAction:match("[^\n]+ · (.+)"), a:T("WEEK.WHY_MODE"))
+saved = { { map=409, mode=9, {"Majordomo Executus", true} } }; serverScan()
+eq(state("C").weekly, "UNKNOWN", "one saved boss does not clear the others")
+eq(state("C").nextAction:match("[^\n]+ · (.+)"), a:T("WEEK.WHY_BOSS"))
+eq(state("C", "WARGLAIVES").weekly, "OPEN", "unrelated saved raid")
+saved = { { map=564, mode=4, {"Illidan Stormrage", true} } }; serverScan()
+eq(state("C", "WARGLAIVES").weekly, "USED", "TBC catalog alias 4 -> 176")
+local legacy = YiboAltoBossDB.knownChars.C
+YiboAltoBossDB.knownChars.C = nil
+saved = {}; serverScan()
+eq(state("C").weekly, "UNKNOWN", "no character mapping")
+eq(state("C").nextAction:match("[^\n]+ · (.+)"), a:T("WEEK.WHY_CHARACTER"))
+YiboAltoBossDB.knownChars.C = legacy
 local mc = { map=409, mode=9, {"Garr", true}, {"Baron Geddon", false}, {"Ragnaros", false} }
 saved = { mc, { map=580, mode=176, {"Kalecgos", false} }, { map=564, mode=176, {"Illidan Stormrage", true} } }
 refresh()

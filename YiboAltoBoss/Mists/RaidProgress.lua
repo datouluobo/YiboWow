@@ -33,10 +33,12 @@ local function Current(entry, cycle)
     return entry and entry.completed == true and entry.cycleKey == cycle
         and type(entry.validUntil) == "number" and entry.validUntil > Now()
 end
--- Unlike plan readiness, absence of a saved instance is not proof of an open boss.
+-- A missing row only proves absence after a complete server enumeration.
+-- Another difficulty on this map may share a lockout; never infer across it.
 local function ReadBoss(record, raid, boss, cycle, boundary, now)
     local result = { id = boss.canonicalID or boss.id, name = boss.name, state = "unknown" }
-    if not record or not cycle or boundary <= now then return result end
+    if not record then result.reason = "CHARACTER"; return result end
+    if not cycle or boundary <= now then result.reason = "RESET"; return result end
     local bucket = Bucket(record, raid.mapID, raid.difficultyID)
     for _, kind in ipairs({ "automatic", "manual" }) do
         local entry = bucket and bucket[kind] and bucket[kind][boss.id]
@@ -47,11 +49,24 @@ local function ReadBoss(record, raid, boss, cycle, boundary, now)
         end
     end
     local at = record.instanceLockoutsObservedAt
-    if not record.targetLockoutCycles or record.targetLockoutCycles.weekly ~= cycle
-        or type(at) ~= "number" or at <= 0 or at > now then return result end
-    local lock = record.instanceLockouts and record.instanceLockouts[raid.mapID .. ":" .. raid.difficultyID]
-    if not lock or not lock.locked or lock.instanceID ~= raid.mapID or lock.difficultyID ~= raid.difficultyID
-        or type(lock.resetAt) ~= "number" or lock.resetAt <= now then return result end
+    if type(at) ~= "number" or at <= 0 or at > now or type(record.instanceLockouts) ~= "table" then
+        result.reason = "SCAN"; return result
+    end
+    if not record.targetLockoutCycles or record.targetLockoutCycles.weekly ~= cycle then
+        result.reason = "STALE"; return result
+    end
+    local lock = record.instanceLockouts[raid.mapID .. ":" .. raid.difficultyID]
+    if not lock then
+        if record.lockoutsCompleteAt ~= at then result.reason = "SCAN"; return result end
+        for _, other in pairs(record.instanceLockouts) do
+            if other.instanceID == raid.mapID then result.reason = "MODE"; return result end
+        end
+        result.state, result.source = "open", "scan"
+        result.observedAt, result.validUntil = at, boundary
+        return result
+    end
+    if not lock.locked or lock.instanceID ~= raid.mapID or lock.difficultyID ~= raid.difficultyID
+        or type(lock.resetAt) ~= "number" or lock.resetAt <= now then result.reason = "SCAN"; return result end
     result.source, result.observedAt, result.validUntil = "lockout", at, math.min(boundary, lock.resetAt)
     local found
     for _, item in ipairs(lock.bosses or {}) do

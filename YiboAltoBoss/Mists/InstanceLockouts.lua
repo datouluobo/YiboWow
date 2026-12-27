@@ -390,14 +390,23 @@ local function SameLockouts(left, right, key)
     return true
 end
 
-function YAB.RefreshInstanceLockouts()
+function YAB.RefreshInstanceLockouts(serverUpdate)
     local key = CurrentKey()
     local record = EnsureCharacter(key)
-    if not record or not GetNumSavedInstances then return end
+    if not record or not GetNumSavedInstances or not GetSavedInstanceInfo then return end
+    local count = GetNumSavedInstances()
+    if type(count) ~= "number" or count < 0 or count % 1 ~= 0 then return end
+    -- Only UPDATE_INSTANCE_INFO can certify absence. A timeout or a local
+    -- post-kill read may still supply individual positive lockout records.
+    local complete = serverUpdate == true
     local lockouts, now, directoryChanged = {}, Now(), false
-    for index = 1, GetNumSavedInstances() do
+    for index = 1, count do
         local name, id, reset, difficultyID, locked, extended, _, _, maxPlayers, difficultyName, numEncounters, _, _, instanceID = GetSavedInstanceInfo(index)
+        if not name or type(locked) ~= "boolean" then complete = false end
         if locked and name then
+            if YAB.TargetCatalogRuntime then
+                difficultyID = YAB.TargetCatalogRuntime:CanonicalDifficulty(instanceID, difficultyID)
+            end
             local lockKey = tostring(instanceID or id or name) .. ":" .. tostring(difficultyID or difficultyName or "normal")
             local item = {
                 key = lockKey, name = name, shortName = ShortName(name), id = id,
@@ -427,18 +436,25 @@ function YAB.RefreshInstanceLockouts()
                     end
                 end
             end
+            if type(instanceID) ~= "number" or instanceID <= 0 or type(difficultyID) ~= "number"
+                or difficultyID <= 0 or item.resetAt <= now or lockouts[lockKey] then complete = false end
+            if lockouts[lockKey] then item.bosses = {} end -- conflicting rows cannot establish a boss state
             lockouts[lockKey] = item
         end
     end
     local changed = not record.instanceLockoutsObservedAt or not SameLockouts(record.instanceLockouts, lockouts)
+    local wasComplete = record.lockoutsCompleteAt ~= nil and record.lockoutsCompleteAt == record.instanceLockoutsObservedAt
+    complete = complete and GetNumSavedInstances() == count and YAB.PlannedTargets ~= nil
+        and YAB.PlannedTargets.providerRef ~= nil
     record.instanceLockouts = lockouts
     record.instanceLockoutsObservedAt = now
+    record.lockoutsCompleteAt = complete and now or nil
     if YAB.GetDungeonRunToken then YAB.GetDungeonRunToken() end
     if YAB.PlannedTargets and YAB.PlannedTargets.providerRef then
         local previousWeek = record.targetLockoutCycles and record.targetLockoutCycles.weekly
         record.targetLockoutCycles = { weekly = YAB.PlannedTargets:Period("weekly"), daily = YAB.PlannedTargets:Period("daily") }
         YAB.PlannedTargets:ScheduleChange()
-        if YAB.RaidProgress and (changed or previousWeek ~= record.targetLockoutCycles.weekly) then
+        if YAB.RaidProgress and (changed or wasComplete ~= complete or previousWeek ~= record.targetLockoutCycles.weekly) then
             YAB.RaidProgress:Notify(Core.Characters:ResolveLegacyKey(key))
         end
         if directoryChanged then
@@ -852,12 +868,12 @@ frame:SetScript("OnEvent", function(_, event, encounterID, encounterName, diffic
     end
     if event == "UPDATE_INSTANCE_INFO" then
         requestPending = false
-        YAB.RefreshInstanceLockouts()
+        YAB.RefreshInstanceLockouts(true)
         return
     end
     if event == "ENCOUNTER_END" then
         if tonumber(success) == 1 then YAB.RecordEncounterKill(encounterName, encounterID) end
-        C_Timer.After(1, YAB.RefreshInstanceLockouts)
+        ScheduleRequest()
         return
     end
     if event == "BOSS_KILL" then

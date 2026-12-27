@@ -53,7 +53,8 @@ local function Selection(id, state, store)
     return result
 end
 
-local function Summarize(selection, now, expiry)
+local reasons = { CHARACTER = true, STALE = true, SCAN = true, MODE = true }
+local function Summarize(selection, now, expiry, failure)
     local route = selection.route
     if selection.stop then return selection.stop, T(selection.stop .. "_ACTION") end
     local details, opened, killed, unknown = {}, 0, 0, 0
@@ -72,10 +73,11 @@ local function Summarize(selection, now, expiry)
                 and type(boss.observedAt) == "number" and boss.observedAt > 0 and boss.observedAt <= now
             if valid then seen[boss.id] = true end
             if valid and boss.state == "killed" then killed = killed + 1
-            elseif valid and boss.state == "open" and boss.source == "lockout" and name then
+            elseif valid and boss.state == "open" and (boss.source == "lockout" or boss.source == "scan") and name then
                 remaining[#remaining + 1], opened = name, opened + 1
             else
                 unknown = unknown + 1
+                failure = failure or (not boss and "CATALOG") or (reasons[boss.reason] and boss.reason) or "BOSS"
                 if name then missing[#missing + 1] = name else incomplete = true end
             end
         end
@@ -93,7 +95,12 @@ local function Summarize(selection, now, expiry)
     local status = unknown > 0 and "UNKNOWN" or opened == 0 and "USED" or killed > 0 and "PARTIAL" or "OPEN"
     if not route.drops and route.map ~= 603 then
         status = "UNKNOWN"
-        details[#details + 1] = T("LOOT")
+        table.insert(details, 1, T("LOOT"))
+    end
+    if failure then
+        local reason = T("WHY_" .. failure)
+        if route.drops and details[1] then details[1] = details[1] .. " · " .. reason
+        else table.insert(details, 1, reason) end
     end
     return status, table.concat(details, "\n")
 end
@@ -118,11 +125,15 @@ local function Build(character, service)
         end
     end
     local now, expiry, result = Addon:GetTimestamp(), nil, {}
+    local failure = "SERVICE"
     if service and #requests > 0 then
         local data = Addon.Core.Contracts:Call(Addon.NAME, service, "Query", { characterID = id, raids = requests })
-        if type(data) == "table" and data.characterID == id and data.cycleKey and type(data.raids) == "table"
+        failure = "QUERY"
+        if type(data) == "table" and data.characterID == id and not data.cycleKey then
+            failure = "RESET"
+        elseif type(data) == "table" and data.characterID == id and data.cycleKey and type(data.raids) == "table"
             and type(data.validUntil) == "number" and data.validUntil > now then
-            expiry = data.validUntil
+            failure, expiry = nil, data.validUntil
             for i, ref in ipairs(indices) do
                 local row = data.raids[i]
                 if type(row) == "table" and type(row.bosses) == "table" then
@@ -137,7 +148,7 @@ local function Build(character, service)
         end
     end
     for targetID, selection in pairs(selections) do
-        local code, detail = Summarize(selection, now, expiry)
+        local code, detail = Summarize(selection, now, expiry, failure)
         result[targetID] = { code = code, detail = detail, validUntil = not selection.stop and expiry or nil }
     end
     return result
@@ -216,7 +227,7 @@ function Weekly:State(snapshot, id)
     if not selection then return state end
     local weekly = self.cache[characterID] and self.cache[characterID][id]
     if not weekly or (weekly.validUntil and weekly.validUntil <= Addon:GetTimestamp()) or (state.evidence and state.evidence.source == "projection") then
-        local code, detail = Summarize(selection, Addon:GetTimestamp())
+        local code, detail = Summarize(selection, Addon:GetTimestamp(), nil, "PENDING")
         weekly = { code = code, detail = detail }
     end
     local view = {}
