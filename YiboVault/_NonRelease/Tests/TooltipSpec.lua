@@ -313,4 +313,32 @@ local noSnapshot = RenderCached()
 assert(noSnapshot:find('账号库存 / |cff20e07018+|r', 1, true)
     and noSnapshot:find('INV_Letter_15:13:13:0:0|t|cff87b3ba~|r', 1, true),
     'a genuinely unproven source remains unknown rather than being presented as known stock')
+-- A native rebuild can replace lines between the item post-call and the
+-- storage cell's explicit Append, even when OnTooltipCleared is unsupported.
+local rebuilt = { lines = { "Item" }, AddLine = tooltip.AddLine,
+    AddDoubleLine = tooltip.AddDoubleLine, Show = tooltip.Show }
+function rebuilt:NumLines() return #self.lines end
+local function InventoryHeaders()
+    local _, count = table.concat(rebuilt.lines, "\n"):gsub("账号库存", "")
+    return count
+end
+postCall(rebuilt, { id = 100 })
+local queries = queryCount
+assert(InventoryHeaders() == 1)
+rebuilt.lines = { "Item" }
+vaultTooltip:Append(rebuilt, 100)
+assert(InventoryHeaders() == 1, "storage hover must restore a replaced inventory section")
+rebuilt:AddLine("Other addon")
+postCall(rebuilt, { id = 100 })
+assert(InventoryHeaders() == 1 and queryCount == queries, "intact sections must not duplicate or requery")
+function rebuilt:GetName() return "VaultSpecTooltip" end
+local headerText
+_G.VaultSpecTooltipTextLeft3 = { GetText = function() return headerText end }
+headerText = rebuilt.lines[3]:match("^(.-) / ")
+vaultTooltip:Append(rebuilt, 100)
+assert(InventoryHeaders() == 1)
+rebuilt.lines, headerText = { "Item", "Stats", "Description" }, "Description"
+vaultTooltip:Append(rebuilt, 100)
+assert(InventoryHeaders() == 1 and queryCount == queries, "equal line counts can mask a replaced header")
+_G.VaultSpecTooltipTextLeft3 = nil
 print("YiboVault tooltip spec passed")

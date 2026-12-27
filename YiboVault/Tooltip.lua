@@ -141,6 +141,20 @@ local function CachedQuery(self, scope, itemID)
     return result
 end
 
+local HEADER_KEY = "TEXT.CFF20E070_YIBO_R_ACCOUNT_INVENTORY_02CF83"
+
+-- Some clients rebuild the native lines without firing OnTooltipCleared.
+-- Check the header, not the final line count: other addons may append rows.
+local function HeaderStillPresent(tooltip)
+    local index = tooltip._yiboVaultHeaderLine
+    if not index then return true end
+    local count = tooltip:NumLines()
+    if count and count < index then return false end
+    local name = tooltip.GetName and tooltip:GetName()
+    local line = name and _G[name .. "TextLeft" .. index]
+    return not line or not line.GetText or line:GetText() == Addon:T(HEADER_KEY)
+end
+
 function Tooltip:Append(tooltip, knownItemID)
     if not tooltip then return end
     if Addon.db and Addon.db.settings and Addon.db.settings.tooltipEnabled == false then return end
@@ -155,8 +169,9 @@ function Tooltip:Append(tooltip, knownItemID)
     local hiddenGuildKey = tooltip._yiboVaultGuildKey
     if not Addon:IsGuildHidden(hiddenGuildKey) then hiddenGuildKey = nil end
     if tooltip._yiboVaultAppliedItemID == itemID
-        and tooltip._yiboVaultAppliedGuildKey == hiddenGuildKey then return end
+        and tooltip._yiboVaultAppliedGuildKey == hiddenGuildKey and HeaderStillPresent(tooltip) then return end
     local scope, characters, allRealms = Addon.AccountPage:GetTooltipScope()
+    tooltip._yiboVaultHeaderLine = nil
     tooltip._yiboVaultAppliedItemID = itemID
     tooltip._yiboVaultAppliedGuildKey = hiddenGuildKey
     local result = CachedQuery(self, scope, itemID)
@@ -243,8 +258,9 @@ function Tooltip:Append(tooltip, knownItemID)
     if not hasCharacterRows and knownTotal == 0 and not hiddenResult then return end
 
     tooltip:AddLine(" ")
-    tooltip:AddDoubleLine(Addon:T("TEXT.CFF20E070_YIBO_R_ACCOUNT_INVENTORY_02CF83"), GreenNumber(TotalLabel(knownTotal, anyUnknown)),
+    tooltip:AddDoubleLine(Addon:T(HEADER_KEY), GreenNumber(TotalLabel(knownTotal, anyUnknown)),
         0.90, 0.96, 0.97, 0.53, 0.70, 0.73)
+    tooltip._yiboVaultHeaderLine = tooltip.NumLines and tooltip:NumLines()
     local budget, used, shown, remaining = RowBudget(tooltip), 0, 0, 0
     for _, character in ipairs(characters or {}) do
         local counts = byCharacter[character.id]
