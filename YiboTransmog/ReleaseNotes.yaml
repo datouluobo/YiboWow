@@ -4,6 +4,30 @@ addon: YiboTransmog
 releases:
   - date: 2026-12-27
     versions:
+      Forever: 0.4.2
+      Mists: 0.3.2
+      Retail: 0.3.2
+    notice:
+      zh: 外观来源数据仍可能不准确，请以游戏内收藏为准。
+      en: Appearance source data may still be inaccurate. Check your in-game collection to confirm.
+    added:
+      - zh: 多来源外观的物品提示显示账号收藏进度，可调整明细行数，设为零只看进度。
+        en: Multi-source tooltips show account progress. Set detail rows to zero to see progress only.
+      - zh: 熊猫人之谜的 alaTradeSkill 配方行显示收藏标记。
+        en: On Mists, alaTradeSkill recipe rows show collection icons.
+        targets: [Mists]
+      - zh: 熊猫人之谜原生制造列表可筛选未收藏的外观或来源。
+        en: On Mists, filter the native crafting list by missing appearance or missing source.
+        targets: [Mists]
+    improved:
+      - zh: 来源明细用物品品质色显示名称，右侧图标标明收藏状态。
+        en: Source names use item quality colors, with collection icons on the right.
+      - zh: 中文提示优先显示中文物品名，遇到内部模板名时改用部位说明。
+        en: Chinese tooltips prefer localized names and show equipment slots instead of internal template names.
+      - zh: 制造成品按账号收藏状态显示标记，包括当前角色不穿的护甲类型。
+        en: Crafted items show account collection status even for other armor types.
+  - date: 2026-12-27
+    versions:
       Forever: 0.4.1
       Mists: 0.3.1
       Retail: 0.3.1

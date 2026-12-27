@@ -1,6 +1,10 @@
 # YiboTransmog 更新记录
 
-## 未发布
+## Forever 0.4.2 / Mists 0.3.2 / Retail 0.3.2（2026-12-27）
+
+- 制造成品跨甲按账号收藏判断。MoP 的 alaTradeSkill 增加配方行标及选中详情；未收藏外观／来源筛选限原生制造列表。
+- 已知问题 B-014：来源数据仍可能不准确，后续版本跟进。本轮用户仅确认美术与设置。
+- Multi-source tooltips show account progress and adjustable detail rows, quality-colored names and collection icons. Chinese tooltips replace internal template names with slot descriptions. Crafted items use account status across armor types. On Mists, alaTradeSkill shows recipe markers and selected details; missing appearance/source filters apply to the native list only. Source data may still be inaccurate (B-014).
 
 - 物品和比较提示合并幻化状态、来源进度与折叠数，明细以品质色和右侧收藏标记显示。中文会话优先本地化名称，内部模板使用部位说明，异步补名沿用同一规则。
 
