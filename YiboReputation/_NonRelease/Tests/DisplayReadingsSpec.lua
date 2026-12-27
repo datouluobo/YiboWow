@@ -204,7 +204,7 @@ end
 do
     local target = "Mists"
     local env, core, addon, fire, flush, state, version = Boot(target)
-    Check(addon.CoreIntegration.initialized and addon.VERSION == version and version == "1.11.0", target .. ": initialized from the manifest, 1.11.0")
+    Check(addon.CoreIntegration.initialized and addon.VERSION == version and version == "1.12.0", target .. ": initialized from the manifest, 1.12.0")
     Check(addon.DisplayReadings and addon.DisplayReadings.ref, target .. ": display.readings registered")
     Check(core:CheckAPIVersion(16) and core:HasCapability("floating-display", 1) and core:HasCapability("business-item-actions", 5),
         target .. ": real Core provides API16 capabilities")
@@ -333,7 +333,7 @@ end
 do
     local target = "Forever"
     local env, core, addon, fire, flush, state, version = Boot(target)
-    Check(addon.initialized and addon.VERSION == version and version == "0.5.0", target .. ": initialized from the manifest, 0.5.0")
+    Check(addon.initialized and addon.VERSION == version and version == "0.6.0", target .. ": initialized from the manifest, 0.6.0")
     Check(addon.DisplayReadings and addon.DisplayReadings.ref, target .. ": display.readings registered")
     local snapshot = addon.Store.db.characters[GUID]
     Check(snapshot and snapshot.factions[72], target .. ": plugin scan committed")

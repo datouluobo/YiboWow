@@ -1,3 +1,8 @@
+## MoP 1.12.0 / 无限服 0.6.0 — 声望净收益 / Net reputation changes（2026-12-27）
+
+- DEV-024：矩阵详情沿用「本次净变化」开关，按角色和阵营记录连续在线读数的差额。今日与本周分别跟随服务器重置，不补算离线变化，无法确认周期时显示「—」。用户确认双服实机通过。
+- Matrix tooltips use the existing session change setting. Net changes are tracked per character and faction from consecutive online readings. Daily and weekly totals follow server resets independently, exclude offline changes and show “—” when the reset period is unknown.
+
 ## MoP 1.11.0 / 无限服 0.5.0 — 固定到屏幕（2026-12-17）
 
 - 无限服加入行动中心：声望格的项目菜单同时提供「加入行动中心」和「固定到屏幕」，一键以该角色的下一个声望等级为目标（已满级取最高级）。无限服只保存普通声望，按已保存快照判断，离线角色沿用快照时间；没有记录的角色显示待核实，等级无法确认的声望不能加入。两端共用同一份规则（`Common/GoalTargets.lua`）。无限服需要 YiboCore API16（business-item-actions:5），Core 较旧时只停用此功能。
