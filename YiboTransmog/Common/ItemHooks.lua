@@ -165,6 +165,7 @@ Hooks.BadgeIcon = BadgeIcon
 local crafting = setmetatable({}, { __mode = "k" })
 Hooks.crafting = crafting
 
+local vault = setmetatable({}, { __mode = "k" })
 local function Badge(button, shown)
     local badge = Hooks.badges[button]
     if not shown then
@@ -193,7 +194,9 @@ local function Badge(button, shown)
         badge:SetSize(size, size)
         local point = Addon.Settings:BadgeCorner()
         badge:ClearAllPoints()
-        badge:SetPoint(point, icon, point, 0, 0)
+        -- Vault reserves the bottom-right line for item level (outside V1 count placement).
+        local inset = vault[button] and point == "BOTTOMRIGHT" and 16 or 0
+        badge:SetPoint(point, icon, point, 0, inset)
         Hooks.cornerByButton[button] = point
         Hooks.badges[button] = badge
     end
@@ -217,7 +220,49 @@ local function Read(fn, ...)
     if ok and not Secret(value) then return value end
 end
 
+-- Vault owns the slot mapping, including hidden/recycled cells. A displayed
+-- character need not be able to wear the item; use the account output icon.
+local function PaintVault(button, binding)
+    local symbol = Addon.Crafting:Icon(binding.item)
+    Badge(button, symbol)
+    local corner = symbol and Hooks.cornerByButton[button]
+    if binding.onCorner and (corner or binding.corner) then
+        binding.onCorner(button, corner)
+    end
+    binding.corner = corner
+end
+
+local function BindVault(_, button, itemID, onCorner)
+    if type(button) ~= "table" or Secret(button) or not button.CreateTexture or Read(button.IsForbidden, button) then return end
+    local binding = vault[button] or {}
+    tracked[button], temporary[button] = nil, nil
+    local item = Item(itemID)
+    if not item then
+        vault[button] = nil
+        Badge(button, nil)
+        if binding.corner and binding.onCorner then binding.onCorner(button, nil) end
+        return
+    end
+    -- A new item may already have a recipe marker. Never release its corner.
+    if binding.item ~= item and binding.corner then
+        local info = Addon.Collection:GetItemClass(item)
+        if not info or info.classID == 9 then binding.corner = nil end -- recipe or unresolved
+    end
+    binding.item, binding.onCorner = item, type(onCorner) == "function" and onCorner or nil
+    vault[button] = binding
+    PaintVault(button, binding)
+    -- A recipe listener may release its previous corner later in this dispatch.
+    if binding.corner == "TOPLEFT" and binding.onCorner then
+        Addon.Collection:After(0, function()
+            if vault[button] == binding and binding.corner == "TOPLEFT" and binding.onCorner then
+                binding.onCorner(button, binding.corner)
+            end
+        end)
+    end
+end
+
 local function Paint(button, item, fromHover)
+    if vault[button] then return end
     if type(button) ~= "table" or Secret(button) or not button.CreateTexture or Read(button.IsForbidden, button) then return end
     if crafting[button] == "row" then return end
     item = Item(item)
@@ -477,6 +522,7 @@ local function RefreshSlots()
 end
 
 function Hooks:RefreshIcons()
+    for button, binding in pairs(vault) do PaintVault(button, binding) end
     for button, item in pairs(tracked) do
         if Read(button.IsVisible, button) == false then
             Paint(button, nil)
@@ -728,6 +774,7 @@ end
 function Hooks:OnEvent(event)
     if collectionEvents[event] then
         Addon.Hints:Invalidate()
+        if next(vault) then QueueIcons() end
         return
     end
     if event == "ACTIONBAR_SLOT_CHANGED" or event == "ACTIONBAR_PAGE_CHANGED" then
@@ -796,6 +843,12 @@ function Hooks:Install()
     if Addon.Crafting then Addon.Crafting:Install() end
     if config.dataProcessor then self:InstallDataProcessor() end
     if config.scriptHooks then self:InstallScriptHooks() end
+    local events = Addon.Core and Addon.Core.Events
+    if not self.installed.vault and events and type(events.Fire) == "function" then
+        self.installed.vault = true
+        events:Register("VAULT_ITEM_CELL_CHANGED_V1", self, BindVault)
+        events:Fire("ITEM_CELL_LISTENER_READY_V1")
+    end
     self:InstallIcons()
     self:InstallBagHook()
     self:InstallMerchant()

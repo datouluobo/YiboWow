@@ -769,5 +769,6 @@ do
     M.equal(#_G.GameTooltip.handlers.OnTooltipSetItem, 1, "one OnTooltipSetItem hook per tooltip")
 end
 
+dofile("YiboTransmog/_NonRelease/Tests/VaultCases.lua")(M, Boot)
 dofile("YiboTransmog/_NonRelease/Tests/CraftingCases.lua")(M, Boot, Count)
 M.finish("HintsSpec")
