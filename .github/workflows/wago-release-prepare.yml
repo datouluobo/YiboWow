@@ -17,6 +17,7 @@ on:
           - YiboTransmog
           - YiboCore
           - YiboTaskHub
+          - YiboTodo
           - YiboAutoOpen
           - YiboNPCInteract
           - YiboRoster

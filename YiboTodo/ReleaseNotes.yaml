@@ -4,10 +4,14 @@ addon: YiboTodo
 releases:
   - date: 2026-12-27
     versions:
-      Forever: 0.1.0
+      Forever: 0.1.1
     added:
       - zh: 在账号待办中为多个角色安排一次或重复任务，勾选完成后可撤销。
         en: Plan one-time or repeating tasks across characters and undo checkmarks.
+      - zh: 新计划默认只给当前角色，也可指定名单或选择所有符合条件的角色。
+        en: New plans default to your current character; you can pick a list or all eligible characters.
+      - zh: 多人计划可以逐个角色勾选，也可以共用一份进度。
+        en: Track progress separately for each character or share it across the group.
       - zh: 可将未完成计划送到行动中心，打开本人专业窗口还可试用冷却记录。
         en: Send unfinished plans to Action Hub and try cooldown tracking in your profession window.
 
