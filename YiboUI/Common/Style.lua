@@ -53,7 +53,12 @@ Addon.Style = {
     -- EllesmereUI corner radii (EUI rounded styles allow 1-16). The Docs/03
     -- values (2/3) were invisible at 1080p in-game (2026-12-26), so EUI uses
     -- larger ones; Details/Questie overlays keep style.deep.
-    ellesmere = { barRadius = 6, iconRadius = 7 },  -- in-game 2026-12-27: +1 on bars 5 / icons 6
+    ellesmere = {
+        barRadius = 6, iconRadius = 7,
+        -- Ink jade surfaces are independent of the tracker/chat backdrop preset.
+        surface = Hex("#091615", 0.95), edge = Hex("#3DD6A3", 0.65),
+        windowRadius = 8, floatingRadius = 6,
+    },
     -- Panel background presets (Docs/03 "待调", in-game comparison 2026-12-25).
     -- alpha = content background, header = title bar alpha, backdrop = whether
     -- a background is drawn at all (Questie tracker).

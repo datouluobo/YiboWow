@@ -130,7 +130,7 @@ end
 ---------------------------------------------------------------------------
 local function OverrideKeys(data)
     local held = {}
-    for _, store in ipairs({ data.specOverrides, data.condOverrides }) do
+    for _, store in ipairs({ data.specOverrides or {}, data.condOverrides or {} }) do
         for _, entry in ipairs(type(store) == "table" and store or {}) do
             local values = type(entry) == "table" and entry.values
             for _, map in pairs(type(values) == "table" and values or {}) do
@@ -412,3 +412,193 @@ function Adapter:Revert(backup, written)
 end
 
 Registry:Register(Adapter)
+
+-- Independent surfaces (Docs/11). Blizzard Skins+ reads the account root,
+-- not its child SV or the active profile. Bags uses the Lite module profile.
+local SKIN, BAGS = "EllesmereUIBlizzardSkin", "EllesmereUIBags"
+local Surface = { method = "config", verified = "10.2.5", fixedStyle = true }
+Surface.__index = Surface
+
+local function RGB(c, alpha)
+    return { r = c[1], g = c[2], b = c[3], a = alpha }
+end
+
+local function Border(db, prefix, put, v)
+    local thickness = db[prefix .. "BorderThickness"]
+    if thickness == "none" or db[prefix .. "BorderOpacity"] == 0 or db[prefix .. "BorderColorMode"] == "quality"
+        or (prefix == "tooltip" and not thickness and db.tooltipBorderSize == 0) then return end
+    local texture = db[prefix .. "BorderTexture"]
+    if texture and texture ~= "default" and not Rounds(texture) then return end
+    if prefix == "blizzWin" and (not texture or texture == "default") then
+        -- The atlas edge ignores all configured colours. Solid defaults to 1px.
+        put("blizzWinBorderTexture", "solid")
+    end
+    if prefix == "popupMenu" and db.popupMenuBorderGradientEnabled then
+        put("popupMenuBorderGradientEnabled", false)
+    end
+    put(prefix .. "BorderColorMode", "custom")
+    put(prefix .. "BorderColor", RGB(v.edge))
+    put(prefix .. "BorderOpacity", v.edge[4])
+end
+
+-- EUI_BlizzardSkin_Core.lua: WINDOW_ENABLE_KEYS is private. Ask the live
+-- resolver rather than guessing defaults for opt-in or stock-style cards.
+local windows = [[charsheet inspect lfg greatvault collections playerspells adventureguide professionsbook guild
+    calendar achievements mail catalyst socket itemupgrade loot loottoast bnettoast lootroll loothistory
+    groupinvite readycheck micromenu housing professions worldmap dressup transmog merchant auctionhouse macros
+    settings gamemenu addonlist craftorders trainer gossip itemtext quest inspectrecipe delves socialui queuestatus
+    delvepicker playerchoice trade flagcarrier flightmap bagbar legacysystem stable keyring shardtransfer]]
+local function WindowTargets(db, put, v)
+    local eui = EUI()
+    if eui.BlizzWindowSkinsKilled() then return "disabled" end
+    local active, legacyModern = false, false
+    for key in windows:gmatch("%S+") do
+        if eui.GetBlizzWindowStyle(key) == "eui" then active = true end
+        if db.blizzWindowSkinStyles and db.blizzWindowSkinStyles[key] == "modern" then legacyModern = true end
+    end
+    if not active then return "disabled" end
+    -- With no global selector an old mixed account resolves Modern per card.
+    -- Never clear the legacy exceptions as the options dropdown does.
+    local background = db.blizzWindowModernDefault
+    if not background or background.a ~= 0 then
+        if db.blizzWindowBackground ~= nil or not legacyModern then put("blizzWindowBackground", "custom") end
+        put("blizzWindowModernDefault", RGB(v.surface, v.surface[4]))
+    end
+    Border(db, "blizzWin", put, v)
+    local tex = db.blizzWinBorderTexture
+    if not tex or tex == "default" or Rounds(tex) then put("blizzWinCornerRadius", v.windowRadius) end
+    local bar = db.blizzWinAccentBar
+    if not (bar and bar.enabled == false) and not NS(SKIN).WSkin.UsesPixelBorders() then
+        local custom = Registry.Copy(bar or {})
+        custom.useCustom, custom.color = true, RGB(Addon.Style.colors.accent)
+        put("blizzWinAccentBar", custom)
+    end
+end
+
+local function PopupTargets(db, put, v)
+    if db.reskinPopupsMenus == false then return "disabled" end
+    Border(db, "popupMenu", put, v)
+    if Rounds(db.popupMenuBorderTexture) then put("popupMenuBorderCornerRadius", v.floatingRadius) end
+end
+
+local function TooltipTargets(db, put, v)
+    if db.customTooltips == false then return "disabled" end
+    if db.tooltipBgOpacity ~= 0 then
+        put("tooltipBgColor", RGB(v.surface))
+        put("tooltipBgOpacity", v.surface[4])
+    end
+    Border(db, "tooltip", put, v)
+    if (db.tooltipBorderTexture or "solid") == "solid" and db.tooltipRoundedCorners ~= false then
+        put("tooltipRoundedCorners", v.floatingRadius)
+    end
+end
+
+local function BagConflict(db, owner, profile)
+    -- EUI copies the outgoing module into other members on switch/logout.
+    local group = db.syncedModules and db.syncedModules[BAGS]
+    if group and group[owner] then
+        for name, member in pairs(group) do
+            if member and name ~= owner then return true end
+        end
+    end
+    local held = OverrideKeys(profile)
+    for _, key in ipairs({ "bagBgColor", "bagBgOpacity", "bagBgGradientEnabled" }) do
+        if Held(held, BAGS, { key }) then return true end
+    end
+end
+
+local function BagTargets(db, put, v)
+    local profile, ns = ProfileData(), NS(BAGS)
+    local p = ModuleProfile(profile, BAGS)
+    if not p or EUI()._bagsDB.profile ~= p then return "outdated" end
+    if BagConflict(db, db.activeProfile or "Default", profile) then return "shared" end
+    if p.enhancedBags == false or ns.PadUIStandDown() or p.bagBgOpacity == 0 then return "disabled" end
+    put("bagBgColor", RGB(v.surface, 1)) -- opaque tint over the atlas; opacity applies to both layers
+    put("bagBgOpacity", v.surface[4] * 100)
+    if p.bagBgGradientEnabled then put("bagBgGradientEnabled", false) end
+end
+
+local function RefreshWindows()
+    local ws = NS(SKIN).WSkin
+    -- Do not call AdoptForeverLootBorder: it permanently migrates a different setting.
+    local ok = Call(ws.RefreshStyles)
+    ok = Call(ws.RefreshBorders) and ok
+    return Call(ws.RefreshLooks) and ok
+end
+
+local function RefreshBags()
+    local apply, bags, bank = NS(BAGS).ApplyWindowBackground, _G.EUI_Bags, _G.EUI_BankFrame
+    local ok = not bags or Call(apply, bags.bg, bags.bgOverlay)
+    return (not bank or Call(apply, bank._bg, bank._bgOverlay)) and ok
+end
+
+function Surface:Touches() return { self.touch } end
+
+function Surface:Targets()
+    local targets = {}
+    local function Put(key, value) targets[#targets + 1] = { path = { key }, value = value } end
+    local status = self.collect(_G.EllesmereUIDB, Put, Addon.Style.ellesmere)
+    return targets, status or (#targets > 0 and "ok" or "disabled")
+end
+
+function Surface:Detect()
+    if not Addon.IsAddOnLoaded("EllesmereUI") or not Addon.IsAddOnLoaded(self.addon) then
+        return Addon.GetAddOnVersion(self.addon) and "unloaded" or "absent"
+    end
+    if _G.EUI_CLIENT_BLOCKED or type(EUI()) ~= "table" or type(NS(self.addon)) ~= "table"
+        or type(ProfileData()) ~= "table" then return "outdated" end
+    if self.addon == BAGS then
+        local backup = Addon.db and Addon.db.backup[self.id]
+        if backup then
+            local profile = backup.profile and ProfileData(backup.profile)
+            if not profile or not ModuleProfile(profile, BAGS) then return "outdated" end
+            if BagConflict(_G.EllesmereUIDB, backup.profile, profile) then return "shared" end
+            if not self:AppliedHere(backup) then return "ok" end
+        end
+    end
+    local _, status = self:Targets()
+    return status
+end
+
+function Surface:AppliedHere(backup)
+    return self.addon ~= BAGS or Adapter.AppliedHere(self, backup)
+end
+
+local function SurfaceRoot(backup)
+    if not backup.profile then return _G.EllesmereUIDB end
+    local data = ProfileData(backup.profile)
+    return data and ModuleProfile(data, BAGS)
+end
+
+function Surface:Apply(_, backup, written)
+    local targets, status = self:Targets()
+    assert(status == "ok", status)
+    if self.addon == BAGS then backup.profile = _G.EllesmereUIDB.activeProfile or "Default" end
+    backup.keys, written.keys = {}, {}
+    Registry.ApplyTargets(SurfaceRoot(backup), targets, backup.keys, written.keys)
+    return self:RefreshResult()
+end
+
+function Surface:RefreshResult()
+    if not self.refresh then return "done" end -- popups repaint at next show
+    local ok, refreshed = pcall(self.refresh)
+    return ok and refreshed and "done" or "reload"
+end
+
+function Surface:Revert(backup, written)
+    if self.addon == BAGS then assert(backup.profile, "missing bag profile") end
+    local root = SurfaceRoot(backup)
+    assert(root and backup.keys and written.keys, "missing surface backup or profile")
+    local kept = Registry.RevertTargets(root, backup.keys, written.keys)
+    return self:AppliedHere(backup) and self:RefreshResult() or "done", kept
+end
+
+local function RegisterSurface(id, folder, collect, refresh)
+    local suffix = "EUI_" .. id:upper()
+    Registry:Register(setmetatable({ id = "ellesmere-" .. id, addon = folder, nameKey = "ADAPTER." .. suffix,
+        touch = "TOUCH." .. suffix, collect = collect, refresh = refresh }, Surface))
+end
+RegisterSurface("windows", SKIN, WindowTargets, RefreshWindows)
+RegisterSurface("popups", SKIN, PopupTargets)
+RegisterSurface("tooltips", SKIN, TooltipTargets, function() return Call(EUI().SyncAuraTooltipSkin) end)
+RegisterSurface("bags", BAGS, BagTargets, RefreshBags)

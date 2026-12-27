@@ -5,7 +5,7 @@ local Addon = _G.YiboUI
 local Registry = { adapters = {}, order = {}, queue = {}, reload = {} }
 Addon.Registry = Registry
 
-local DETECT = { ok = true, outdated = true, absent = true }
+local DETECT = { ok = true, outdated = true, absent = true, unloaded = true, disabled = true, shared = true }
 -- overlay (Docs/04): runtime textures on the host's frames, post-hooks only,
 -- nothing saved except the applied flag; re-attached on every login.
 local METHODS = { skin = true, config = true, overlay = true }
@@ -58,6 +58,7 @@ function Registry:GetStatus(id)
     local adapter = self.adapters[id]
     if not adapter then return "absent" end
     local detected = self:Detect(adapter)
+    if detected == "disabled" and Addon.db.applied[id] then return "inactive" end
     if detected ~= "ok" then return detected end
     if self.queue[id] then return "queued" end
     if self.reload[id] then return "reload" end
@@ -113,7 +114,8 @@ end
 
 function Registry:Run(id, op)
     local adapter, db = self.adapters[id], Addon.db
-    if self:Detect(adapter) ~= "ok" then return nil, "unavailable" end
+    local status = self:Detect(adapter)
+    if status ~= "ok" and not (status == "disabled" and op == "revert") then return nil, "unavailable" end
     if op == "apply" then
         if db.applied[id] then return "skipped" end
         -- Stored before writing: a failure halfway still leaves a revertible record.
@@ -143,6 +145,15 @@ function Registry:Run(id, op)
         self.reload[id] = result == "reload" or nil
         return result or "done", kept
     elseif op == "reapply" then
+        -- Fixed surfaces have no preset-dependent keys. Repaint in place on
+        -- host updates; a revert/apply cycle would overwrite manual edits.
+        if adapter.fixedStyle and db.applied[id] then
+            if self:GetStatus(id) ~= "updated" then return "skipped" end
+            local result = adapter:RefreshResult()
+            self.reload[id] = result == "reload" or nil
+            db.hostVersion[id] = Addon.GetAddOnVersion(adapter.addon) or ""
+            return result
+        end
         local reverted, err = self:Run(id, "revert")
         if reverted == nil then return nil, err end
         return self:Run(id, "apply")
@@ -189,7 +200,7 @@ function Registry:Reapply()
     local outcomes = {}
     for _, adapter in ipairs(self.order) do
         local status = self:GetStatus(adapter.id)
-        if status == "applied" or status == "updated" then
+        if not adapter.fixedStyle and (status == "applied" or status == "updated") then
             self:Run(adapter.id, "revert")
             outcomes[#outcomes + 1] = { id = adapter.id, op = "apply", self:Run(adapter.id, "apply") }
         end

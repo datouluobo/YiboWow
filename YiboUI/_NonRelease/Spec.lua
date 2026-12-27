@@ -556,11 +556,11 @@ do -- repeated init is idempotent
     local count = 0
     for _, name in ipairs(LSM:List("statusbar")) do if name:find("^Yibo") then count = count + 1 end end
     check(count == 3, "media not duplicated on re-registration")
-    check(#addon.Registry:List() == 5, "five adapters registered once")
+    check(#addon.Registry:List() == 9, "nine adapters registered once")
     -- second load of an adapter file must not duplicate it
     assert(loadfile(ROOT .. "/Adapters/Questie.lua"))("YiboUI", {})
     assert(loadfile(ROOT .. "/Adapters/QuestieDeep.lua"))("YiboUI", {})
-    check(#addon.Registry:List() == 5, "adapter registration idempotent")
+    check(#addon.Registry:List() == 9, "adapter registration idempotent")
 end
 
 do -- adapters report absent when their addon is not loaded, and never write
@@ -575,7 +575,8 @@ do -- adapters report absent when their addon is not loaded, and never write
 end
 
 do -- outdated: loaded but structure differs -> outdated, no write, no error
-    local addon = Boot({ loaded = { Questie = true, EllesmereUI = true, Details = true }, setup = function()
+    local addon = Boot({ loaded = { Questie = true, EllesmereUI = true, Details = true,
+        EllesmereUIBlizzardSkin = true, EllesmereUIBags = true }, setup = function()
         local profile = QuestieStub(); profile.trackerFontQuest = nil
         EllesmereUI = {}
         Details = { skins = {} }
@@ -1225,6 +1226,109 @@ do -- settings entry: Broker always offered, minimap only with settings-entry:5,
     local v4 = EntryBoot(4)
     check(v4 and v4.definition.supportsBroker == true and v4.definition.supportsMinimap == nil, "settings-entry:4 offers Broker only")
     check(EntryBoot(3) == nil, "settings-entry:3 registers no entry")
+end
+
+do -- EUI 10.2.5: resident modules only, no LoadOnDemand options
+    local skin, bags = "EllesmereUIBlizzardSkin", "EllesmereUIBags"
+    local win, pop, tip, bag = "ellesmere-windows", "ellesmere-popups", "ellesmere-tooltips", "ellesmere-bags"
+    local loaded = { EllesmereUI = true, [skin] = true, [bags] = true }
+    local paints, calls = 0, 0
+    local function Paint() paints = paints + 1 end
+    local function Setup()
+        local main = EllesmereStub()
+        local ns = EllesmereUI._ModuleNS
+        ns[skin] = { WSkin = { RefreshStyles = Paint, RefreshBorders = Paint, RefreshLooks = Paint,
+            UsesPixelBorders = function() return EllesmereUIDB.blizzWinBorderTexture == "pixels" end } }
+        EllesmereUI.BlizzWindowSkinsKilled = function() return EllesmereUI.GetActiveProfileData().disableWindowSkins end
+        EllesmereUI.GetBlizzWindowStyle = function() return "eui" end
+        EllesmereUI.SyncAuraTooltipSkin = Paint
+        ns[bags] = { PadUIStandDown = function() return false end,
+            ApplyWindowBackground = function() calls = calls + 1 end }
+        EUI_Bags, EUI_BankFrame = {}, {}
+        main.addons[bags] = { bagBgGradientEnabled = true, bagSlotSize = 41 }
+        EllesmereUIDB.profiles.Other.addons[bags] = { bagBgOpacity = 70 }
+        EllesmereUI._bagsDB = { profile = main.addons[bags] }
+    end
+    local addon = Boot({ loaded = loaded, setup = Setup })
+    Login()
+    local reg, db = addon.Registry, EllesmereUIDB
+    local main, other = db.profiles.Main, db.profiles.Other
+    local p = main.addons[bags]
+    db.blizzWindowLegacyBackgrounds = { mail = false }
+    db.lootWindowBorderColorMode = "quality"
+    local orig = reg.Copy(db)
+    check(reg:Request("ellesmere", "apply") == "done" and not db.blizzWinCornerRadius, "original EUI row independent")
+    check(reg:Request(win, "apply") == "done" and paints == 3 and db.blizzWinCornerRadius == 8, "window refresh trio")
+    check(db.blizzWindowBackground == "custom" and db.blizzWindowModernDefault.a == .95
+        and Near(db.blizzWindowModernDefault.g, 22/255) and db.blizzWindowLegacyBackgrounds.mail == false, "window ink jade and exception")
+    check(db.blizzWinBorderTexture == "solid" and db.blizzWinAccentBar.useCustom and db.lootWindowBorderColorMode == "quality", "atlas edge and quality")
+    check(reg:Request(win, "apply") == "skipped" and paints == 3, "window backup not replaced")
+    check(reg:Request(pop, "apply") == "done" and db.popupMenuBorderCornerRadius == 6 and not db.tooltipBgColor, "independent popup")
+    check(reg:Request(tip, "apply") == "done" and paints == 4 and db.tooltipRoundedCorners == 6
+        and db.tooltipBgOpacity == .95 and Near(db.tooltipBgColor.r, 9/255), "tooltip keys and sync")
+    check(reg:Request(bag, "apply") == "done" and calls == 2 and p.bagBgOpacity == 95 and not p.bagBgGradientEnabled
+        and p.bagSlotSize == 41 and p.bagBgColor.a == 1, "both bag backgrounds only")
+    reg:Request("ellesmere", "revert")
+    db.activeProfile, EllesmereUI._bagsDB.profile = "Other", other.addons[bags]
+    check(reg:GetStatus(bag) == "elsewhere" and reg:GetStatus(win) == "applied", "profile vs account scope")
+    reg:Request(bag, "revert")
+    check(calls == 2 and reg.Same(p, orig.profiles.Main.addons[bags]) and other.addons[bags].bagBgOpacity == 70, "restore old bag profile only")
+    reg:Request(win, "revert")
+    check(not db.blizzWinAccentBar and db.tooltipRoundedCorners == 6 and db.popupMenuBorderCornerRadius == 6, "no shared key collision")
+    db.tooltipBgOpacity = .4
+    addon.Settings:SetPanelPreset("clear")
+    check(db.tooltipBgOpacity == .4 and db.tooltipBgColor, "preset leaves manual edits intact")
+    world.versions[skin] = "10.2.5"
+    check(reg:GetStatus(tip) == "updated" and reg:Request(tip, "reapply") == "done" and db.tooltipBgOpacity == .4,
+        "host update keeps hand edits and original backup")
+    db.customTooltips = false
+    check(reg:GetStatus(tip) == "inactive", "off after apply can revert")
+    local result, kept = reg:Request(tip, "revert")
+    check(result == "done" and kept == 1 and db.tooltipBgOpacity == .4 and db.customTooltips == false, "keep hand edit and master")
+    reg:Request(pop, "revert")
+    db.activeProfile, EllesmereUI._bagsDB.profile = "Main", p
+    db.customTooltips, db.tooltipBgOpacity = nil, nil
+    check(reg.Same(db, orig), "all originally absent keys restored")
+    main.disableWindowSkins, db.reskinPopupsMenus, db.customTooltips, p.enhancedBags = true, false, false, false
+    for _, id in ipairs({ win, pop, tip, bag }) do
+        check(reg:GetStatus(id) == "disabled" and not reg:Request(id, "apply") and not addon.db.applied[id], id .. " off")
+    end
+    p.enhancedBags = true
+    db.syncedModules = { [bags] = { Main = true, Other = true } }
+    check(reg:GetStatus(bag) == "shared" and not reg:Request(bag, "apply"), "no cross-profile bag sync")
+    db.syncedModules = nil
+    main.specOverrides = nil
+    main.condOverrides = { { values = { x = { [bags .. "\31bagBgColor\30r"] = 1 } } } }
+    check(reg:GetStatus(bag) == "shared", "conditional override without spec overrides")
+    main.disableWindowSkins, db.reskinPopupsMenus, db.customTooltips = false, true, true
+    db.blizzWindowSkinStyles = { mail = "modern", merchant = "eui" }
+    db.blizzWinAccentBar, db.popupMenuBorderTexture, db.tooltipBorderTexture = { enabled = false }, "pixels", "glow"
+    reg:Request(win, "apply")
+    check(not db.blizzWindowBackground and not db.blizzWinAccentBar.useCustom, "legacy mix and disabled strip preserved")
+    check(not reg:Request(pop, "apply") and not db.popupMenuBorderCornerRadius, "pixel art popup untouched")
+    EllesmereUI.SyncAuraTooltipSkin = function() error("refresh") end
+    check(reg:Request(tip, "apply") == "reload" and not db.tooltipRoundedCorners and reg:GetStatus(tip) == "reload", "non-solid tooltip; failed sync requests reload")
+    local saved = addon.db
+    addon = Boot({ loaded = loaded, db = saved, versions = world.versions, setup = function()
+        Setup(); EllesmereUIDB = db; EllesmereUI._bagsDB.profile = p
+    end })
+    Login()
+    reg = addon.Registry
+    check(reg:GetStatus(tip) == "applied" and reg:Request(tip, "revert") == "done" and not db.tooltipBgColor, "revert after reload")
+    loaded[skin] = false
+    addon.Settings:ClearData()
+    check(reg:GetStatus(win) == "unloaded" and saved.backup[win], "unloaded host cannot lose backup on clear")
+    world.versions[skin] = nil
+    check(reg:GetStatus(win) == "absent" and not reg:Request(win, "revert") and saved.backup[win], "removed host keeps backup")
+    loaded[skin] = true
+    local parent, host = NewFrame(), { createButton = NewFrame, bindTooltip = function() end }
+    local height = addon.Settings:CreatePanel(parent, host)
+    local rows = parent.yiboUIPanel.rows
+    check(#rows == 9 and height > 650, "workbench returns height for nine rows")
+    for _, row in ipairs(rows) do
+        if row.adapter.id == win then row.touches.GetStringHeight = function() return 52 end end
+    end
+    check(addon.Settings:CreatePanel(parent, host) == height + 34 and #world.missingText == 0, "wrapped touches increase scroll height")
 end
 
 print(string.format("YiboUI spec: %d passed, %d failed", passed, failures))

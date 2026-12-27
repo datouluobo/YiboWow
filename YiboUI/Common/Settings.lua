@@ -65,9 +65,15 @@ end
 function Settings:ClearData()
     local ids = {}
     for _, adapter in ipairs(Addon.Registry:List()) do
-        if Addon.db.applied[adapter.id] and Addon.Registry:Detect(adapter) == "ok" then ids[#ids + 1] = adapter.id end
+        if Addon.db.applied[adapter.id] then ids[#ids + 1] = adapter.id end
     end
-    for _, id in ipairs(ids) do Addon.Registry:Run(id, "revert") end
+    for _, id in ipairs(ids) do
+        if not Addon.Registry:Run(id, "revert") then
+            Addon:Print(Addon:T("RESULT.CLEAR_BLOCKED", Name(Addon.Registry:Get(id))))
+            self:Repaint()
+            return
+        end
+    end
     local db = Addon.db
     for key in pairs(db) do if key ~= "schema" and key ~= "target" then db[key] = nil end end
     db.applied, db.backup, db.written = {}, {}, {}
@@ -130,11 +136,14 @@ local function BuildRow(panel, host, adapter)
     row.name:SetPoint("LEFT", COLUMNS.addon, 0)
     row.status = Text(row, theme.Font.body, colors.muted)
     row.status:SetPoint("LEFT", COLUMNS.status, 0)
+    row.status:SetWidth(COLUMNS.method - COLUMNS.status - 6)
+    row.status:SetWordWrap(true)
     row.method = Text(row, theme.Font.body, colors.muted)
     row.method:SetPoint("LEFT", COLUMNS.method, 0)
     row.button = host.createButton(row, 80, "", "secondary")
     row.button:SetPoint("LEFT", COLUMNS.action, 0)
     row.touches = Text(panel, theme.Font.meta, colors.muted)
+    row.touches:SetWordWrap(true)
     row.touches:SetPoint("TOPLEFT", row, "BOTTOMLEFT", COLUMNS.addon + 8, 0)
     row.touches:SetPoint("RIGHT", panel, "RIGHT", -12, 0)
     row.adapter = adapter
@@ -151,10 +160,10 @@ local function PaintRow(row, host)
     row.method:SetText(status == "absent" and "—" or Addon:T("METHOD." .. adapter.method))
     local action, op = nil, nil
     if status == "ready" then action, op = "ACTION.APPLY", "apply"
-    elseif status == "applied" or status == "elsewhere" then action, op = "ACTION.REVERT", "revert"
+    elseif status == "applied" or status == "elsewhere" or status == "inactive" then action, op = "ACTION.REVERT", "revert"
     elseif status == "updated" then action, op = "ACTION.REAPPLY", "reapply"
     elseif status == "reload" then action = "ACTION.RELOAD" end
-    row.button:SetShown(status ~= "absent")
+    row.button:SetShown(action ~= nil or status == "outdated" or status == "queued")
     row.button:SetText(Addon:T(action or "ACTION.APPLY"))
     row.button:SetState((action and status ~= "queued") and "default" or "disabled")
     row.button:SetScript("OnClick", function()
@@ -175,7 +184,9 @@ local function PaintRow(row, host)
     local showTouches = status ~= "absent"
     row.touches:SetShown(showTouches)
     row.touches:SetText(showTouches and Addon:T("SETTINGS.TOUCHES", table.concat(touches, Addon:T("SETTINGS.LIST_SEPARATOR"))) or "")
-    return showTouches and (ROW_HEIGHT + TOUCH_HEIGHT) or ROW_HEIGHT
+    local height = math.max(ROW_HEIGHT, (row.status:GetStringHeight() or 0) + 4)
+    row:SetHeight(height)
+    return height + (showTouches and math.max(TOUCH_HEIGHT, row.touches:GetStringHeight() or 0) or 0)
 end
 
 function Settings:CreatePanel(parent, host)
@@ -194,6 +205,7 @@ function Settings:CreatePanel(parent, host)
         panel.revertAll = host.createButton(panel, 110, Addon:T("SETTINGS.REVERT_ALL"), "secondary")
         panel.revertAll:SetScript("OnClick", function()
             local ids = Settings:Select("applied")
+            for _, id in ipairs(Settings:Select("inactive")) do ids[#ids + 1] = id end
             for _, id in ipairs(Settings:Select("elsewhere")) do ids[#ids + 1] = id end
             for _, id in ipairs(Settings:Select("updated")) do ids[#ids + 1] = id end
             Settings:Run(ids, "revert")
@@ -240,7 +252,7 @@ function Settings:CreatePanel(parent, host)
     panel.applyAll:ClearAllPoints(); panel.applyAll:SetPoint("TOPLEFT", 12, y)
     panel.revertAll:ClearAllPoints(); panel.revertAll:SetPoint("LEFT", panel.applyAll, "RIGHT", 8, 0)
     panel.applyAll:SetState(#self:Select("ready") > 0 and "default" or "disabled")
-    panel.revertAll:SetState((#self:Select("applied") + #self:Select("elsewhere") + #self:Select("updated")) > 0
+    panel.revertAll:SetState((#self:Select("applied") + #self:Select("inactive") + #self:Select("elsewhere") + #self:Select("updated")) > 0
         and "default" or "disabled")
     y = y - 44
     panel.panelLabel:ClearAllPoints(); panel.panelLabel:SetPoint("TOPLEFT", 12, y - 6)
@@ -286,8 +298,10 @@ function Settings:CreatePanel(parent, host)
     panel.media:SetText(Addon:T("SETTINGS.MEDIA_NOTE"))
     y = y - math.max(18, panel.media:GetStringHeight() or 18) - 20
     panel.clearNote:ClearAllPoints(); panel.clearNote:SetPoint("TOPLEFT", 12, y)
+    panel.clearNote:SetPoint("RIGHT", panel, "RIGHT", -12, 0)
+    panel.clearNote:SetWordWrap(true)
     panel.clearNote:SetText(Addon:T("SETTINGS.CLEAR_NOTE") .. " " .. Addon:T("SETTINGS.UNINSTALL_NOTE"))
-    y = y - 22
+    y = y - math.max(18, panel.clearNote:GetStringHeight() or 0) - 4
     panel.clear:ClearAllPoints(); panel.clear:SetPoint("TOPLEFT", 12, y)
     y = y - 40
     panel:SetHeight(-y)
