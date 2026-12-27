@@ -31,11 +31,19 @@ try {
     function Build([string]$name) {
         $out = Join-Path $temp "build-$name"
         $isBundle = $bundle -and $name -eq $Addon
-        if ($isBundle) { & (Join-Path $repo 'Tools\Build-ReleasePackages.ps1') -Addon $name -OutputRoot $out | Out-Null }
-        else { & (Join-Path $repo 'Tools\Build-ReleasePackages.ps1') -Addon $name -Target $Target -OutputRoot $out | Out-Null }
-        $zip = Get-ChildItem $out -Filter "$name-$(if ($isBundle) { $addonSlug } else { $slug })-v*-curseforge.zip" | Select-Object -First 1
-        if (-not $zip) { throw "builder produced no $name $Target package" }
-        return $zip
+        $params = @{ Addon = $name; OutputRoot = $out }
+        if (-not $isBundle) { $params.Target = $Target }
+        $plan = & (Join-Path $repo 'Tools/Build-ReleasePackages.ps1') @params
+        if (-not $plan.Player) { throw "builder produced no $name $Target package" }
+        return Get-Item -LiteralPath $plan.Player
+    }
+    function PlayerVersion([string]$filename) {
+        # Current player packages and legacy -curseforge.zip, never source archives.
+        $prefix = [regex]::Escape("$Addon-$addonSlug-v")
+        if ($filename -like '*-github.zip') { return }
+        if ($filename -match "^$prefix([0-9]+[.][0-9]+(?:[.][0-9]+)?(?:[-+][0-9A-Za-z.-]+)?)[.]zip$") {
+            return $Matches[1] -replace '-curseforge$', ''
+        }
     }
     function Expand([IO.FileInfo]$zip, [string]$dir) {
         New-Item -ItemType Directory $dir -Force | Out-Null
@@ -45,17 +53,20 @@ try {
     Expand $coreZip (Join-Path $temp 'Core')
     $addonZip = if ($Addon -eq 'YiboCore') { $coreZip } else { Build $Addon }
     Expand $addonZip (Join-Path $temp 'Clean')
-    $newVersion = [regex]::Match($addonZip.Name, '-v(.+?)-curseforge\.zip$').Groups[1].Value
+    $newVersion = PlayerVersion $addonZip.Name
+    if (-not $newVersion) { throw "unexpected player package: $($addonZip.Name)" }
     Write-Host "Built $($addonZip.Name) with $($coreZip.Name)"
 
     $overlayArgs = @()
     if (-not $NoOverlay) {
-        $candidates = @(Get-ChildItem (Join-Path $repo 'Builds'), (Join-Path $repo "Builds\Archive\$Addon") -Filter "$Addon-$addonSlug-v*-curseforge.zip" -ErrorAction SilentlyContinue |
-            Where-Object { [regex]::Match($_.Name, '-v(.+?)-curseforge\.zip$').Groups[1].Value -ne $newVersion })
-        $start = if ($From) { $candidates | Where-Object { $_.Name -like "$Addon-$addonSlug-v$From-*curseforge.zip" -or $_.Name -eq "$Addon-$addonSlug-v$From-curseforge.zip" } | Select-Object -First 1 }
-                 else { $candidates | Sort-Object LastWriteTime -Descending | Select-Object -First 1 }
+        $candidates = @(Get-ChildItem (Join-Path $repo 'Builds'), (Join-Path $repo "Builds/Archive/$Addon") -File -Filter "$Addon-$addonSlug-v*.zip" -ErrorAction SilentlyContinue |
+            Where-Object {
+                $version = PlayerVersion $_.Name
+                $version -and $version -ne $newVersion -and (-not $From -or $version -eq $From -or $version -match ('^' + [regex]::Escape($From) + '-api[0-9]+$'))
+            })
+        $start = $candidates | Sort-Object LastWriteTime -Descending | Select-Object -First 1
         if (-not $start) { throw "no archived $Addon $Target upgrade start package found (use -From or -NoOverlay)" }
-        $fromVersion = [regex]::Match($start.Name, '-v(.+?)-curseforge\.zip$').Groups[1].Value
+        $fromVersion = PlayerVersion $start.Name
         $overlay = Join-Path $temp 'Overlay'
         Expand $start $overlay
         Expand $addonZip $overlay   # new package over the old install; old-only files stay

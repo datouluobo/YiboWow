@@ -36,7 +36,8 @@ local function Boot(root, opts)
         client = opts.client or target, coreRoot = coreRoot, locale = opts.locale,
         addon = not isCore and addon or nil, addonRoot = root, addonManifest = manifest,
         saved = opts.saved, coreSaved = opts.coreSaved,
-        configure = Fixture.Setup, afterFile = Fixture.AfterFile,
+        configure = Fixture.Setup and function(env) Fixture.Setup(env, root) end,
+        afterFile = Fixture.AfterFile,
     })
     if not ok then Check(false, (opts.tag or "?") .. "boot raised " .. tostring(r)); return nil end
     return r
