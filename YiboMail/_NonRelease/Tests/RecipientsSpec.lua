@@ -13,6 +13,11 @@ local events = {}
 A.Core = { Characters = { GetCurrent = function() return current end, GetAllCached = function() return roster end },
     Events = { Register = function(_, event, owner, callback) events[event] = function(...) callback(owner, ...) end end },
     AccountView = { GetVisibleCharacters = function() return { current, other } end } }
+YiboCore = { Capabilities = { Register = function() end }, Database = { GetDB = function()
+    return { characterDisplay = { b = { shortName = "Alt" } } }
+end } }
+dofile("YiboCore/Data/Characters.lua")
+A.Core.Characters.FormatName = YiboCore.Characters.FormatName
 A.db = { contacts = { { address = "Alpha", label = "First" }, { address = "alpha-Realm-With-Hyphen" }, { address = "|bad" }, { address = "Beta-Other Realm" } } }
 dofile("YiboMail/Recipients.lua"); dofile("YiboMail/Common/RecipientRuntime.lua")
 local R = A.Recipients; R:Initialize()
@@ -48,7 +53,13 @@ local union = R:AccountFriends(); local revision = R.friendRevision
 now = now + 5
 R:CommitFriends(other, { "One", "Same-OtherRealm" }, true)
 assert(R.friendRevision == revision and R:AccountFriends() == union)
-assert(#R:FriendOwners("Same-Other Realm") == 2)
+local owners = R:FriendOwners("Same-Other Realm")
+assert(#owners == 2 and owners[1]:find("B-Other Realm · ", 1, true) == 1)
+local entry = R:Candidates("characters")[1]
+assert(R:Label(entry) == "B-Other Realm" and entry.address == "B-Other Realm")
+other.realm = ""
+assert(R:FriendOwners("Same-Other Realm")[1]:find("B · ", 1, true) == 1)
+other.realm = "Other Realm"
 R:CommitFriends(other, { "One" }, true); assert(#R:AccountFriends() == 2)
 R:CommitFriends(third, { "Two" }, true); assert(#R:AccountFriends() == 2)
 assert(#R:Candidates("friends") == 2)

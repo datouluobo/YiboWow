@@ -33,6 +33,9 @@ Addon.db = {
 local recipients = Addon.Recipients
 recipients:Initialize()
 assert(#recipients.sources == 5 and recipients.sources[4].id == "friends" and recipients.sources[5].id == "guild")
+assert(recipients:Label(Addon.db.contacts[1]) == "Saved Friend")
+assert(recipients:Label({ address = "Saved Friend-Old Realm" }) == "Saved Friend")
+assert(recipients:Label({ address = "Saved Friend", label = "Alias" }) == "Alias")
 assert(recipients:FindContact("Saved Friend") and recipients:GetFaction("Saved Friend") == "Horde")
 assert(Addon.db.sendRecipientDisabled["saved friend"] and Addon.db.quickRecipients[1].address == "Saved Friend")
 assert(recipients:Key("Ab C") ~= recipients:Key("A Bc"), "the space between names is significant")

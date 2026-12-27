@@ -103,7 +103,9 @@ function R:Label(entry)
     if entry.label and entry.label ~= "" and self:Key(entry.label) ~= self:Key(entry.address) then return self:Escape(entry.label) end
     local address, _, name, realm = self:Normalize(entry.address)
     if not self.hasRealms then return self:Escape(address or entry.address) end
-    return self:Escape(name and (self:Key(realm) == self:Key((self:Current() or {}).realm) and name or name .. "-" .. realm) or entry.address)
+    if not name then return self:Escape(entry.address) end
+    return self:Escape(Addon.Core.Characters:FormatName({ name = name, realm = realm },
+        { nameMode = "short", realmMode = "sameRealm", referenceRealm = (self:Current() or {}).realm }))
 end
 function R:Changed(friends)
     self.revision = self.revision + 1
@@ -333,7 +335,8 @@ function R:FriendOwners(address)
     for _, character in ipairs(Addon.Core.Characters:GetAllCached({ identityOnly = true })) do
         local snapshot = Addon.db.friendsByCharacter[character.id]
         if character.id ~= currentID and snapshot and snapshot.addresses[key] then
-            owners[#owners + 1] = character.name .. "-" .. character.realm .. " · " .. date("%m-%d %H:%M", snapshot.updatedAt or 0)
+            local owner = Addon.Core.Characters:FormatName(character, { nameMode = "original", realmMode = "full" })
+            owners[#owners + 1] = owner .. " · " .. date("%m-%d %H:%M", snapshot.updatedAt or 0)
         end
     end
     return owners

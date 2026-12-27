@@ -103,7 +103,8 @@ function methods:SetTexture(value) self.texture = value end
 local A = YiboMail; A.Core = YiboCore
 local current = { id = 'a', name = 'A', realm = 'Realm' }
 local other = { id = 'b', name = 'B', realm = 'Other' }
-A.Core.Characters = { GetCurrent = function() return current end, GetAllCached = function() return { current, other } end }
+dofile('YiboCore/Data/Characters.lua')
+A.Core.Characters = { FormatName = A.Core.Characters.FormatName, GetCurrent = function() return current end, GetAllCached = function() return { current, other } end }
 A.Core.AccountView = { GetVisibleCharacters = function() return { current, other } end }
 dofile('_NonRelease/MailPerformance20261029/IdentityMock.lua')(A.Core.Characters)
 A.ViewModel = { Escape = function(_, s) return s end }
