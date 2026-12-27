@@ -9,6 +9,18 @@ end
 function G:Parse(text)
     if type(text) == "string" and #text <= 14 and text:match("^%d+$") then return tonumber(text) end
 end
+function G:ParseCoins(gold, silver, copper)
+    if gold == "" and silver == "" and copper == "" then return end
+    local g = self:Parse(gold == "" and "0" or gold)
+    local s = self:Parse(silver == "" and "0" or silver)
+    local c = self:Parse(copper == "" and "0" or copper)
+    if g and g <= math.floor(MAX / 10000) and s and s <= 99 and c and c <= 99 then
+        return g * 10000 + s * 100 + c
+    end
+end
+function G:Coins(value)
+    return string.format("%.0f", math.floor(value / 10000)), tostring(math.floor(value / 100) % 100), tostring(value % 100)
+end
 local function ValidAmount(mode, value)
     return Copper(value) and (mode == "reserve" or mode == "fixed" and value > 0)
 end
@@ -58,9 +70,9 @@ local function GoldOnly(rule)
     for key in pairs(rule) do if not fields[key] then return false end end
     return true
 end
-local function Resolve(rule)
+local function Resolve(rule, byID)
     if not GoldOnly(rule) then return nil, "store" end
-    local _, byID = G:Roster()
+    if not byID then byID = select(2, G:Roster()) end
     local sender, recipient = byID[rule.senderID], byID[rule.recipientID]
     if not sender or not recipient or sender == recipient then return nil, "identity" end
     if not ValidAmount(rule.mode, rule.copper) then return nil, "amount" end
@@ -103,8 +115,8 @@ function G:Delete(id, revision)
     return true
 end
 
-function G:Preview(rule, facts)
-    local sender, recipient = Resolve(rule)
+function G:Preview(rule, facts, byID)
+    local sender, recipient = Resolve(rule, byID)
     if not sender then return nil, recipient end
     local current = A.Recipients:Current()
     if not current or current.id ~= sender.id or A.Core.Characters:GetCurrentID() ~= sender.id
@@ -121,14 +133,14 @@ function G:Preview(rule, facts)
 end
 -- No verified pure-money pricing or ceiling on either target. Never borrow
 -- a price from the player's unrelated compose pane, or construct a draft.
-function G:ReadPreview(rule)
+function G:ReadPreview(rule, byID)
     if not GoldOnly(rule) then return nil, "store" end
     if not rule.senderID or rule.senderID ~= A.Core.Characters:GetCurrentID() then
-        return self:Preview(rule, {})
+        return self:Preview(rule, {}, byID)
     end
     local ok, balance = pcall(GetMoney)
     local facts = { balance = ok and Copper(balance) and balance or nil }
-    local quote, err, reason = self:Preview(rule, facts)
+    local quote, err, reason = self:Preview(rule, facts, byID)
     if err == "current" or err == "identity" then return nil, err end
     return quote, err, reason, facts.balance
 end

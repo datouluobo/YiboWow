@@ -88,16 +88,28 @@ local function Pick(c, value)
     end
     error('option missing: ' .. value)
 end
-Pick(p.senderID, a.id); Pick(p.recipientID, b.id); p.amount:SetValue('10000', true)
+Pick(p.senderID, a.id); Pick(p.recipientID, b.id); p.gold:SetValue('10000', true)
+assert(UI.draft.copper == 100000000)
+for _, field in ipairs({ p.silver, p.copper }) do
+    field:SetValue('100', true); assert(not p.save:IsEnabled() and not UI.draft.copper)
+    field:SetValue('', true)
+end
+for _, value in ipairs({ '1.2', '-1', '10000000000', '1e4', ' 2', '' }) do
+    p.gold:SetValue(value, true); assert(not p.save:IsEnabled())
+end
+for _, n in ipairs({ 0, 1, 99, 100, 9999, 10000, 125595892, 99999999999999 }) do
+    assert(G:ParseCoins(G:Coins(n)) == n)
+end
+p.gold:SetValue('1', true)
 assert(p.previewLabel:GetText():find(address, 1, true), p.previewLabel:GetText())
-assert(p.statusLabel:GetText() == A:T('GOLD.postage') and not p.statusLabel:GetText():find('GOLD.'))
+assert(p.lockLabel:GetText() == A:T('GOLD.lock') and not p.statusLabel:GetText():find('GOLD.'))
 Click(p.save); local id = UI.draft.id
 assert(id == 'g1' and #G:List() == 1 and not G:Save(rule, 0))
-Click(p.new); Pick(p.savedRules, id); Pick(p.mode, 'reserve'); p.amount:SetValue('5000', true); Click(p.save)
+Click(p.new); Pick(p.savedRules, id); Pick(p.mode, 'reserve'); p.gold:SetValue('', true); p.silver:SetValue('50', true); Click(p.save)
 A.db = A.Copy(A.db); A.SendRules:Initialize(); Load('Common/GoldRules'); Load('Common/GoldSettings')
 G, UI = A.GoldRules, A.GoldSettings
 parent.goldPanel = nil; host.refreshPanel(); p = parent.goldPanel; Pick(p.savedRules, id)
-assert(p.amount:GetText() == '5000' and UI.draft.mode == 'reserve' and #G:List() == 1)
+assert(p.gold:GetText() == '0' and p.silver:GetText() == '50' and UI.draft.mode == 'reserve' and #G:List() == 1)
 assert(#A.SendRules:List() == 1 and A.db.sendRuleRevision == 0)
 A.Core.ItemResolver = { GetInfo = function() return { name = 'Item', classID = 1 } end }
 assert(#A.SendRules:Match({ { itemID = 8 }, { itemID = 9 } }, {}).groups == 0)

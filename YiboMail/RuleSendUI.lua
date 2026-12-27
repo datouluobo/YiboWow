@@ -36,7 +36,11 @@ function U:Install()
     root.manage:SetHeight(theme.Size.compact); root.manage:SetScript("OnClick", function() U:OpenSettings() end)
     root.scroll = theme:CreateScrollFrame(root); root.scroll:SetPoint("TOPLEFT", 6, -6); root.scroll:SetPoint("BOTTOMRIGHT", -6, 6)
     root.content = CreateFrame("Frame", nil, root.scroll); root.content:SetSize(1, 1); root.scroll:SetScrollChild(root.content)
-    root.rows = {}
+    root.rows, root.goldLabels = {}, {}
+    root:RegisterEvent("PLAYER_MONEY")
+    root:SetScript("OnEvent", function()
+        if U.active and Addon.db.goldRules then U:Refresh() end
+    end)
     root.scroll:HookScript("OnSizeChanged", function() U:Refresh() end)
     self.action = theme:CreateButton(native.send, 112, Addon:T("UI.TEXT_0182"), "primary")
     self.action:SetPoint("RIGHT", SendMailCancelButton, "LEFT", -6, 0)
@@ -179,6 +183,9 @@ function U:SetActive(active)
 end
 function U:ReleaseRows(first)
     local root = self.root; if not root then return end
+    if not first then
+        for _, label in ipairs(root.goldLabels) do label:Hide(); label:SetText("") end
+    end
     local function Release(control)
         if not control then return end
         control:SetScript("OnClick", nil)
@@ -236,7 +243,8 @@ function U:Refresh()
     for _, conflict in ipairs(match.conflicts) do entries[#entries + 1] = { conflict = conflict } end
     for _, issue in ipairs(match.factionIssues or {}) do entries[#entries + 1] = { factionIssue = issue } end
     if match.pending and match.pending > 0 then entries[#entries + 1] = { message = match.unavailable or (Addon:T("UI.TEXT_0293") .. match.pending .. Addon:T("UI.TEXT_0046")) } end
-    if #entries == 0 then entries[1] = { message = match.blockedSender and Addon:T("UI.TEXT_0280") or Addon:T("UI.TEXT_0383") } end
+    local gold = Addon.GoldSettings and Addon.GoldSettings:MailboxRows(current) or {}
+    if #entries == 0 and #gold == 0 then entries[1] = { message = match.blockedSender and Addon:T("UI.TEXT_0280") or Addon:T("UI.TEXT_0383") } end
     local width = math.max(1, root.scroll:GetWidth())
     root.content:SetWidth(width)
     local top = 0
@@ -312,6 +320,17 @@ function U:Refresh()
         top = top + row:GetHeight() + 2
     end
     self:ReleaseRows(#entries + 1)
+    -- Separate, non-interactive font strings: never recycle item buttons or their handlers.
+    local theme = Addon.Core.UITheme
+    for i, text in ipairs(gold) do
+        local label = root.goldLabels[i] or theme:CreateText(root.content, theme.Font.body, theme.Colors.text, "LEFT")
+        root.goldLabels[i] = label
+        label:ClearAllPoints(); label:SetPoint("TOPLEFT", 8, -top - 5)
+        label:SetWidth(math.max(1, width - 16)); label:SetWordWrap(true); label:SetHeight(0)
+        label:SetText(text); label:Show(); label:SetHeight(math.max(20, label:GetStringHeight()))
+        top = top + label:GetHeight() + 12
+    end
+    for i = #gold + 1, #root.goldLabels do root.goldLabels[i]:Hide() end
     root.content:SetHeight(top); root.scroll:SetContentHeight(top)
     local label, enabled = c:ButtonState()
     local awaitingFaction

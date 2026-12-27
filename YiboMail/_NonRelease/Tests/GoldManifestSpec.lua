@@ -4,7 +4,33 @@ local function Click(c) c:GetScript('OnClick')(c) end
 -- Both actual target TOCs, lifecycle, settings entry and saved database reload.
 local Boot = dofile('_NonRelease/MailForever/Harness.lua')
 local function Open(saved)
-    local env, core, mail = Boot(saved, nil, forever)
+    local balance = 125595892
+    local env, core, mail, fire, flush, box = Boot(saved, function(e)
+        local m = getmetatable(e.UIParent).__index
+        m.GetRegions = function() end
+        m.SetParent = function(self, parent) self.parent = parent end
+        m.IsVisible = m.IsShown
+        e.MailFrame = e.CreateFrame('Frame', nil, e.UIParent); e.MailFrame:Hide(); e.MailFrame:SetSize(340, 460)
+        e.InboxFrame = e.CreateFrame('Frame', nil, e.MailFrame)
+        e.SendMailFrame = e.CreateFrame('Frame', nil, e.MailFrame); e.SendMailFrame:Hide()
+        for _, name in ipairs({ 'SendMailNameEditBox', 'SendMailSubjectEditBox', 'SendMailBodyEditBox',
+            'SendMailCancelButton', 'SendMailMailButton', 'SendMailMoney', 'SendMailCODButton' }) do
+            e[name] = e.CreateFrame('Button', nil, e.SendMailFrame)
+        end
+        e.GetMoney = function() return balance end
+        e.MoneyInputFrame_GetCopper = function() return 0 end
+        e.GetSendMailItem = function() end
+        e.GetSendMailItemLink = function() end
+        e.CheckInbox = function() end
+        e.MailFrameTab_OnClick = function() e.SendMailFrame:Show() end
+        e.SendMailFrame_Update = function() end
+    end, forever)
+    fire('PLAYER_ENTERING_WORLD')
+    local me = core.Characters:GetCurrent()
+    me.name = forever and 'Alpha First' or 'Alpha'
+    local alt = { id = 'Player-Alt', name = forever and 'Beta Second' or 'Beta', realm = me.realm, faction = me.faction }
+    core.Characters.GetCurrent = function() return me end
+    core.Characters.GetAllCached = function() return { me, alt } end
     assert(mail.initialized and mail.Target.id == target)
     core.Locale.language = language
     local root = env.CreateFrame('Frame', nil, env.UIParent)
@@ -22,16 +48,16 @@ local function Open(saved)
     assert(types.activeID == 'item' and s.panel:IsShown())
     Click(types.buttons.gold)
     assert(tabs.activeID == 'rules' and types.activeID == 'gold' and not s.panel:IsShown())
-    root.goldPanel.amount:SetValue('123', true)
+    root.goldPanel.gold:SetValue('123', true)
     s.requestedTab = 'rules'; helpers.refreshPanel()
     assert(types.activeID == 'item' and not root.goldPanel:IsShown())
     s.panel.target:SetValue('Unsaved', true)
     Click(types.buttons.gold)
-    assert(mail.GoldSettings.changed and root.goldPanel.amount:GetText() == '123')
+    assert(mail.GoldSettings.changed and root.goldPanel.gold:GetText() == '123')
     Click(tabs.buttons.cache)
     assert(not types:IsShown() and not root.goldPanel:IsShown() and not s.panel:IsShown())
     Click(tabs.buttons.rules)
-    assert(types:IsShown() and root.goldPanel:IsShown() and root.goldPanel.amount:GetText() == '123')
+    assert(types:IsShown() and root.goldPanel:IsShown() and root.goldPanel.gold:GetText() == '123')
     Click(types.buttons.item)
     assert(s.dirty and s.draft.recipient == 'Unsaved' and s.panel.target:GetText() == 'Unsaved')
     Click(types.buttons.gold)
@@ -39,12 +65,61 @@ local function Open(saved)
         root:SetWidth(width); helpers.refreshPanel()
         assert(root.goldPanel:IsShown() and root.goldPanel.lockLabel:GetText() == mail:T('GOLD.lock'))
         assert(root.goldPanel.lockLabel:GetHeight() >= root.goldPanel.lockLabel:GetStringHeight())
+        local p = root.goldPanel
+        local _, x, y = p.lockLabel:GetPoint(1)
+        assert((width == 1000 and x > 404 and y == -8) or (width < 1000 and x == 12 and y < p.save.points[1][3]))
+        assert(p.copperLabel.points[1][2] + p.copperLabel:GetWidth() <= width and p.senderID:GetWidth() <= 354)
     end
+    local p, u = root.goldPanel, mail.RuleSendUI
+    local function Pick(control, value)
+        for _, button in ipairs(control.menu.buttons) do
+            if button.option and button.option.value == value then Click(button); return end
+        end
+        error('missing option ' .. value)
+    end
+    if saved then
+        p.gold:SetValue('', true)
+        local discard
+        core.ItemConfirmation.Show = function(_, options) discard = options end
+        Pick(p.savedRules, 'g2'); discard.OnAccept()
+        assert(p.gold:GetText() == '9999999999' and p.silver:GetText() == '99' and p.copper:GetText() == '99')
+        Click(p.save); assert(mail.GoldRules:List()[1].copper == 99999999999999)
+        return mail
+    end
+    Pick(p.senderID, me.id); Pick(p.recipientID, alt.id); Pick(p.mode, 'reserve')
+    p.gold:SetValue('10000', true)
+    local excess = mail:T('GOLD.coins', '2559', '58', '92')
+    assert(p.previewLabel:GetText():find(excess, 1, true), p.previewLabel:GetText())
+    Click(p.save); assert(p.statusLabel:GetText() == mail:T('GOLD.saved'))
+    box.open = true; env.MailFrame:Show(); env.SendMailFrame:Show(); fire('MAIL_SHOW'); flush()
+    if not u.active then Click(u.tab) end
+    assert(u.active)
+    local function Row(text)
+        local label = u.root.goldLabels[1]
+        assert(label and label:IsShown() and label:GetText():find(text, 1, true), label and label:GetText() or 'no row')
+        assert(not u.root.rows[1] or not u.root.rows[1]:IsShown())
+    end
+    Row(excess); Row(alt.name); Row(mail:T('GOLD.lock')); Row(mail:T('GOLD.reserve'))
+    balance = 100000001; fire('PLAYER_MONEY')
+    local penny = mail:T('GOLD.coins', '0', '0', '1')
+    Row(penny); assert(p.previewLabel:GetText():find(penny, 1, true))
+    Pick(p.mode, 'fixed'); p.gold:SetValue('2', true); Click(p.save)
+    Row(mail:T('GOLD.fixed')); Row(mail:T('GOLD.coins', '2', '0', '0'))
+    assert(not u.action:IsEnabled() and not mail.RuleSendController.owned and #mail.SendRules:List() == 0)
+    Pick(p.senderID, alt.id); Pick(p.recipientID, me.id); Click(p.save)
+    assert(not u.root.goldLabels[1]:IsShown() and u.root.rows[1]:IsShown())
+    Pick(p.senderID, me.id); Pick(p.recipientID, alt.id); Click(p.save)
+    Row(alt.name)
+    assert((env.SendMailNameEditBox:GetText() or '') == '' and not mail.Compose.pendingSend)
+    local confirm
+    core.ItemConfirmation.Show = function(_, options) confirm = options end
+    Click(tabs.buttons.cache); Click(root.mailCacheSettings.goldDelete); confirm.OnAccept()
+    assert(not u.root.goldLabels[1]:IsShown() and u.root.rows[1]:IsShown())
     return mail
 end
 local mail = Open()
-mail.db.goldRules = { version = 1, revision = 2, entries = { g2 = { id = 'g2', mode = 'fixed', copper = 1,
-    senderID = 'Player-1', recipientID = 'Player-2' } } }
+mail.db.goldRules = { version = 1, revision = 2, entries = { g2 = { id = 'g2', mode = 'fixed', copper = 99999999999999,
+    senderID = 'Player-Test-1', recipientID = 'Player-Alt' } } }
 mail = Open(mail.Copy(mail.db))
 assert(mail.GoldRules:List()[1].id == 'g2' and #mail.SendRules:List() == 0)
 assert(not mail.GoldRules:ReadPreview(mail.GoldRules:List()[1]))

@@ -2,12 +2,12 @@ local A = _G.YiboMail
 local G, S = A.GoldRules, A.SendRulesSettings
 local UI = {}; A.GoldSettings = UI
 local function T(key, ...) return A:T("GOLD." .. key, ...) end
-local function Money(value) return A.ViewModel:Money(value) end
+local function Money(value) return T("coins", G:Coins(value)) end
 local function Place(c, x, y, w, h)
     c:ClearAllPoints(); c:SetPoint("TOPLEFT", x, -y); c:SetWidth(w); c:SetHeight(h)
 end
-local function Line(c, text, y, w)
-    Place(c, 12, y, w, 0); c:SetWordWrap(true); c:SetText(text)
+local function Line(c, text, y, w, x)
+    Place(c, x or 12, y, w, 0); c:SetWordWrap(true); c:SetText(text)
     local height = math.max(22, c:GetStringHeight()); c:SetHeight(height)
     return y + height + 6
 end
@@ -27,7 +27,7 @@ function UI:Load(id, notice)
     self.deleted = nil
     self.draft = rule or { mode = "fixed" }
     self.revision, self.notice, self.changed = revision, notice, nil
-    self.text = rule and string.format("%.0f", rule.copper) or ""
+    self.parts = rule and { G:Coins(rule.copper) } or { "", "", "" }
 end
 function UI:Select(id)
     local function Load() UI:Load(id); S:Refresh() end
@@ -39,10 +39,46 @@ local function Change(key, value)
     if key == "senderID" and value == UI.draft.recipientID then UI.draft.recipientID = nil end
     S:Refresh()
 end
+local units = { "gold", "silver", "copper" }
+local function Review(d, byID, mailbox)
+    local _, why, reason, balance = G:ReadPreview(d, byID)
+    local valid = why ~= "identity" and why ~= "amount" and why ~= "store"
+    local lines = {}
+    if mailbox then
+        lines[1] = T("row", Name(byID, d.recipientID), T(d.mode), Money(d.copper))
+    else
+        lines[1] = T("routeLabel", Name(byID, d.senderID), Name(byID, d.recipientID))
+        if valid then lines[#lines + 1] = T(d.mode .. "Plan", Money(d.copper)) end
+    end
+    if balance then
+        lines[#lines + 1] = T("cash", Money(balance))
+        if valid and balance < d.copper then lines[#lines + 1] = T("short")
+        elseif valid and d.mode == "reserve" then lines[#lines + 1] = T("beforeFee", Money(balance - d.copper)) end
+    end
+    if why and why ~= "postage" then lines[#lines + 1] = reason or T(why) end
+    if mailbox then lines[#lines + 1] = T("lock") end
+    return table.concat(lines, "\n"), valid
+end
+function UI:MailboxRows(current)
+    local rows, byID = {}
+    if not current or not A.db.goldRules or current.id ~= A.Core.Characters:GetCurrentID() then return rows end
+    local rules, err = G:List()
+    if err then return { T(err) } end
+    for _, rule in ipairs(rules) do
+        if rule.senderID == current.id then
+            byID = byID or select(2, G:Roster())
+            rows[#rows + 1] = Review(rule, byID, true)
+        end
+    end
+    return rows
+end
+local function RefreshMailbox()
+    if A.RuleSendUI and A.RuleSendUI.active then A.RuleSendUI:Refresh() end
+end
 local function Create(parent)
     local t, p = A.Core.UITheme, CreateFrame("Frame", nil, parent)
     parent.goldPanel = p
-    for _, key in ipairs({ "savedRules", "senderID", "recipientID", "mode", "amountLabel", "preview", "status", "lock", "help" }) do
+    for _, key in ipairs({ "savedRules", "senderID", "recipientID", "mode", "amount", "gold", "silver", "copper", "preview", "status", "lock" }) do
         p[key .. "Label"] = t:CreateText(p, t.Font.body, key == "lock" and t.Colors.warning or t.Colors.text, "LEFT")
     end
     for _, key in ipairs({ "savedRules", "senderID", "recipientID", "mode" }) do
@@ -52,16 +88,22 @@ local function Create(parent)
             if field == "savedRules" then UI:Select(v) else Change(field, v) end
         end)
     end
-    p.amount = t:CreateInput(p, { placeholder = T("example"), OnChanged = function(text)
-        if UI.text == text then return end
-        UI.text = text; Change("copper", G:Parse(text))
-    end })
+    for index, key in ipairs(units) do
+        local part = index
+        -- Validate the full paste, not a numeric edit box's truncated prefix.
+        p[key] = t:CreateInput(p, { placeholder = "0", OnChanged = function(text)
+            if UI.parts[part] == text then return end
+            UI.parts[part] = text
+            Change("copper", G:ParseCoins(unpack(UI.parts)))
+        end })
+    end
+    p:RegisterEvent("PLAYER_MONEY")
+    p:SetScript("OnEvent", function() if p:IsVisible() then S:Refresh() end end)
     p.new = t:CreateButton(p, 130, T("new")); p.new:SetScript("OnClick", function() UI:Select() end)
-    p.refresh = t:CreateButton(p, 130, T("refresh")); p.refresh:SetScript("OnClick", function() S:Refresh() end)
     p.save = t:CreateButton(p, 130, T("save"), "primary")
     p.save:SetScript("OnClick", function()
         local id, err = G:Save(UI.draft, UI.revision)
-        if id then UI:Load(id, "saved") else UI.notice = err end
+        if id then UI:Load(id, "saved"); RefreshMailbox() else UI.notice = err end
         S:Refresh()
     end)
     return p
@@ -75,7 +117,7 @@ function UI:Render(parent, width)
     local options = { savedRules = { { label = T("new"), disabled = true } }, senderID = {}, recipientID = {},
         mode = { { value = "fixed", label = T("fixed") }, { value = "reserve", label = T("reserve") } } }
     for _, rule in ipairs(rules) do
-        table.insert(options.savedRules, { value = rule.id, label = Summary(rule, byID) })
+        table.insert(options.savedRules, { value = rule.id, label = rule.id .. " · " .. Name(byID, rule.recipientID) .. " · " .. T(rule.mode) })
     end
     for _, key in ipairs({ "senderID", "recipientID" }) do
         if not byID[d[key]] then table.insert(options[key], { label = Name(byID, d[key]), value = d[key], disabled = true }) end
@@ -83,33 +125,41 @@ function UI:Render(parent, width)
             if key == "senderID" or c.id ~= d.senderID then table.insert(options[key], { value = c.id, label = c.label }) end
         end
     end
-    y = Line(p.lockLabel, T("lock"), y, w)
-    for _, key in ipairs({ "savedRules", "senderID", "recipientID", "mode", "amountLabel" }) do
-        local c = key == "amountLabel" and p.amount or p[key]
-        local label = p[key .. "Label"]; label:SetText(T(key))
-        local x = w >= 480 and 156 or 0
-        Place(label, 12, y, x > 0 and x - 6 or w, 26)
-        if x == 0 then y = y + 26 end
-        Place(c, 12 + x, y, w - x, 28); y = y + 36
+    local wide = w >= 740
+    local editor = math.min(w, wide and 404 or 460)
+    local indent = editor >= 366 and 106 or 0
+    for _, key in ipairs({ "savedRules", "senderID", "recipientID", "mode", "amount" }) do
+        local label = p[key .. "Label"]; label:SetText(T(key == "amount" and "amountLabel" or key))
+        Place(label, 12, y, indent > 0 and indent - 6 or editor, 24)
+        if indent == 0 then y = y + 24 end
+        local x, space = 12 + indent, editor - indent
         if options[key] then
+            local c = p[key]
+            Place(c, x, y, key == "mode" and math.min(space, 180) or space, 28)
             c:SetOptions(options[key]); c:SetValue(key == "savedRules" and d.id or d[key])
-        elseif c:GetText() ~= self.text then c:SetValue(self.text) end
+        else
+            for index, unit in ipairs(units) do
+                local input, suffix = p[unit], p[unit .. "Label"]
+                local size = index == 1 and math.min(134, space - 146) or 40
+                Place(input, x, y, size, 28); input:SetValue(self.parts[index])
+                Place(suffix, x + size + 3, y, 18, 28); suffix:SetText(T(unit))
+                x = x + size + 22
+            end
+        end
+        y = y + 34
     end
-    local quote, why, reason, balance = G:ReadPreview(d)
+    local preview, valid = Review(d, byID)
     local stale = err or self.revision ~= revision
-    local valid = not stale and why ~= "amount" and why ~= "identity"
-    local preview = T("routeLabel", Name(byID, d.senderID), Name(byID, d.recipientID))
-    if balance ~= nil then preview = preview .. "\n" .. T("cash", Money(balance)) end
-    if valid then preview = preview .. "\n" .. T(d.mode .. "Plan", Money(d.copper)) end
-    if quote then preview = preview .. "\n" .. T("quote", Money(quote.amount), Money(quote.postage), Money(quote.remaining)) end
-    y = Line(p.previewLabel, preview, y, w)
-    local status = stale and T("store") or reason or (why and T(why)) or ""
-    if self.notice then status = T(self.notice) .. "  " .. status end
-    y = Line(p.statusLabel, status, y, w)
-    p.save:SetEnabled(valid)
-    local size = math.floor((w - 16) / 3)
-    for i, c in ipairs({ p.new, p.refresh, p.save }) do Place(c, 12 + (i - 1) * (size + 8), y, size, 30) end
-    y = Line(p.helpLabel, T("help"), y + 40, w)
+    p.save:SetEnabled(valid and not stale)
+    Place(p.new, 12 + indent, y, 84, 28); Place(p.save, 104 + indent, y, 104, 28)
+    y = y + 38
+    local x = wide and editor + 40 or 12
+    local right = math.min(460, w - x + 12)
+    local top = Line(p.lockLabel, T("lock"), wide and 8 or y, right, x)
+    top = Line(p.previewLabel, preview, top + 4, right, x)
+    local status = stale and "store" or self.notice
+    top = Line(p.statusLabel, status and T(status) or "", top, right, x)
+    y = math.max(y, top)
     Place(p, 0, S.contentTop, width, y); p:Show(); return y
 end
 function UI:RenderDelete(cache, width)
@@ -131,7 +181,7 @@ function UI:RenderDelete(cache, width)
             return S.tab == "cache" and rev == revision and saved and saved.id == rule.id and Summary(saved, roster) == summary
         end
         A.Core.ItemConfirmation:Show({ text = T("confirmDelete", summary), IsCurrent = Current, OnAccept = function()
-            if Current() and G:Delete(rule.id, revision) then UI:Load(); UI.deleted = true; S:Refresh() end
+            if Current() and G:Delete(rule.id, revision) then UI:Load(); UI.deleted = true; RefreshMailbox(); S:Refresh() end
         end })
     end)
 end
