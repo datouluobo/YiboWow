@@ -1,4 +1,5 @@
 @{
+    YiboReputation = @{ ID = 'rNkeg8Ka'; Slug = 'yiboreputation-reputation-tracker' }
     YiboCurrency = @{ ID = 'rN4JrdKD'; Slug = 'yibocurrency-currency-manager' }
     YiboHunterPets = @{ ID = 'O67xDpK3'; Slug = 'yibohunterpets-hunter-pet-almanac-beastpaths' }
     YiboMounts = @{ ID = 'mKO5DWNx'; Slug = 'yibomounts-mount-collection' }
