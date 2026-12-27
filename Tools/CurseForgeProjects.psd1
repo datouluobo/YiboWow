@@ -4,6 +4,7 @@
     YiboMounts = @{ ID = 1691244; Slug = 'yibomounts' }
     YiboTransmog = @{ ID = 1865770; Slug = 'yibotransmog-transmog-collection' }
     YiboUI = @{ ID = 1905403; Slug = 'yiboui' }
+    YiboCurrency = @{ ID = 1676381; Slug = 'yibocurrency' }
     YiboCore = @{ ID = 1653084; Slug = 'yibocore' }
     YiboTaskHub = @{ ID = 1739626; Slug = 'yibotaskhub-action-hub' }
     YiboAutoOpen = @{ ID = 1696556; Slug = 'yiboautoopen' }

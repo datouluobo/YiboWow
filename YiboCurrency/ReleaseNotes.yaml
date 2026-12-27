@@ -2,6 +2,21 @@ format: 1
 addon: YiboCurrency
 
 releases:
+  - date: 2026-12-27
+    versions:
+      Mists: 1.3.0
+      Forever: 0.4.0
+    added:
+      - zh: 悬停当前角色金币，可查看本次登录、今日、昨日、本周和上周的金币净变化。
+        en: Hover over your gold to see net changes this session, today, yesterday, this week and last week.
+      - zh: 新增战场荣誉奖章等 8 种物品代币，默认在持有时显示。
+        en: Eight more item tokens, including battleground marks of honor, now appear when held by default.
+        targets: [Forever]
+    fixed:
+      - zh: 金币固定在主窗口第一行，旧设置隐藏的金币也会显示，无需重置。
+        en: Gold now stays in the first row of the main window even if older settings hid it.
+        targets: [Mists]
+
   # 基线（2026-12-19 建立）：记录建立时各目标的当前版本，不含说明条目，游戏内不显示。
   # 以后每次升版本号，在最前面加一条新版本记录（规范：Docs/玩家更新说明规范.md §7）。
   - date: 2026-12-19
