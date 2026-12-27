@@ -135,7 +135,7 @@ function F:EnsureFrame(providerID)
     local info = self._info[providerID]
     local title = info and info.title
     display.frames[id] = { kind = "feed", providerID = providerID, name = Clean(title, R.NAME_WIDTH) or providerID,
-        visible = true, items = {}, label = { title = title } }
+        visible = true, items = {}, layout = Core.FloatingFrames:TemplateLayout(), label = { title = title } }
     display.frameOrder[#display.frameOrder + 1] = id
     R:Notify({ [id] = true }, "feed-frame-created")
     self:Notify({ [id] = true }, "frame-created")

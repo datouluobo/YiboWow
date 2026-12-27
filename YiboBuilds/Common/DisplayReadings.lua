@@ -2,16 +2,37 @@ local Addon = _G.YiboBuilds
 local Monitor = Addon.StatMonitor
 local provider = "YiboBuilds:readings"
 local layouts = {
-    caster = { "spell", "castSpeed", "spellCrit", "spellHit", "mp5", "level" },
-    healer = { "healing", "castSpeed", "spellCrit", "mp5", "spell", "level" },
+    caster = { "spell", "castSpeed", "spellCrit", "spellHit", "mastery", "level" },
+    healer = { "healing", "castSpeed", "spellCrit", "mp5", "mastery", "level" },
     melee = { "attack", "speed", "crit", "hit", "expertise", "level" },
     ranged = { "ranged", "rangedSpeed", "rangedCrit", "rangedHit", "expertise", "level" },
     mixed = { "spell", "attack", "spellCrit", "crit", "mp5", "level" },
 }
 local percent = { castSpeed = true, speed = true, rangedSpeed = true, crit = true,
-    spellCrit = true, rangedCrit = true, expertise = true }
+    spellCrit = true, rangedCrit = true, expertise = true, mastery = true }
 local fields = { "spell", "healing", "attack", "ranged", "castSpeed", "speed", "rangedSpeed",
-    "spellCrit", "crit", "rangedCrit", "spellHit", "hit", "rangedHit", "expertise", "mp5", "level" }
+    "spellCrit", "crit", "rangedCrit", "spellHit", "hit", "rangedHit", "expertise", "mp5", "level", "mastery" }
+local hits = { spellHit = true, hit = true, rangedHit = true }
+for _, key in ipairs({ "spellHit", "hit", "rangedHit" }) do
+    percent[key .. "Total"], percent[key .. "Bonus"] = true, true
+end
+
+local function AutoField(row, slot)
+    local field = (layouts[row and row.profile] or layouts.mixed)[slot]
+    if hits[field] and row then
+        if row.values[field .. "Total"] then return field .. "Total" end
+        if row.values[field .. "Bonus"] then return field .. "Bonus" end
+    end
+    return field
+end
+
+function Monitor:LabelsChanged(previous, row)
+    for slot in ipairs(layouts.mixed) do
+        if AutoField(previous, slot) ~= AutoField(row, slot) then return true end
+    end
+    return false
+end
+
 local known = {}
 for _, key in ipairs(fields) do known[key] = true end
 
@@ -30,14 +51,24 @@ local function Resolve(ref)
     local row, status = Snapshot(ref.scope.characterID)
     if ref.itemType == "stat" and known[ref.objectID] then return ref.objectID, row, status end
     if ref.itemType == "auto" and type(ref.objectID) == "number" then
-        local layout = layouts[row and row.profile] or layouts.mixed
-        return layout[ref.objectID], row, status
+        return AutoField(row, ref.objectID), row, status
     end
 end
 
-local function Label(field, slot)
+local shortKeys = {
+    castSpeed = "haste", speed = "haste", rangedSpeed = "haste", expertise = "precision",
+    spellCrit = "critical", crit = "critical", rangedCrit = "critical",
+}
+
+local function Label(field, slot, profile)
     local name = Addon:T("STATS." .. field)
-    return { title = slot and Addon:T("STATS.SLOT", slot, name) or name, shortTitle = name,
+    local short = name
+    if slot then
+        if shortKeys[field] and profile ~= "mixed" and profile then short = Addon:T("STATS." .. shortKeys[field])
+        elseif field:match("Total$") then short = Addon:T("STATS.total")
+        elseif field:match("Bonus$") then short = Addon:T("STATS.bonus") end
+    end
+    return { title = slot and Addon:T("STATS.SLOT", slot, name) or name, shortTitle = short,
         group = Addon:T(slot and "STATS.AUTO" or "STATS.FIXED"), providerTitle = Addon:T("STATS.TITLE") }
 end
 
@@ -46,8 +77,8 @@ local function Search(request)
     local query = string.lower(request.query or "")
     local limit = math.max(1, math.min(50, math.floor(tonumber(request.limit) or 50)))
     local offset = math.max(0, math.floor(tonumber(request.cursor) or 0))
-    local function Offer(scope, field, slot)
-        local label = Label(field, slot)
+    local function Offer(scope, field, slot, profile)
+        local label = Label(field, slot, profile)
         local text = table.concat({ label.title, label.group, label.providerTitle, field }, " ")
         if not string.lower(text):find(query, 1, true) then return end
         count = count + 1
@@ -56,7 +87,7 @@ local function Search(request)
         rows[#rows + 1] = label
     end
     local function List(scope, row)
-        for slot, field in ipairs(layouts[row and row.profile] or layouts.mixed) do Offer(scope, field, slot) end
+        for slot in ipairs(layouts.mixed) do Offer(scope, AutoField(row, slot), slot, row and row.profile) end
         for _, field in ipairs(fields) do Offer(scope, field) end
     end
     local kinds = request.scopeKinds
@@ -79,8 +110,8 @@ end
 local function Describe(request)
     local items = {}
     for i, ref in ipairs(request.refs) do
-        local field = Resolve(ref)
-        items[i] = field and Label(field, ref.itemType == "auto" and ref.objectID) or { gone = true }
+        local field, row = Resolve(ref)
+        items[i] = field and Label(field, ref.itemType == "auto" and ref.objectID, row and row.profile) or { gone = true }
     end
     return { items = items }
 end

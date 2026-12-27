@@ -145,6 +145,8 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     local fCollapsed = assert(R:CreateFrame("Folded"))
     R:AddItem(fCollapsed, Ref(30))
     local fEmpty = assert(R:CreateFrame("Empty"))
+    -- Exercise drag, undo and cancel with a pre-center save (no explicit offsets).
+    for _, id in ipairs(display.frameOrder) do display.frames[id].layout = nil end
     display.frames[fRest].conditions = { restOnly = true }
     Run()
     FF:SetFrameShown(fEye, false)

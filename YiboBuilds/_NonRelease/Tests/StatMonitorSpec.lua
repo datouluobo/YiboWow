@@ -2,16 +2,17 @@
 local Harness = dofile("_NonRelease/BusinessReleaseHarness-20261122/Harness.lua")
 local provider = "YiboBuilds:readings"
 local function Test(target, locale)
-    local config, branch, spec, power, now = 101, 1, 102, 100, 10000
+    local config, branch, spec, power, now = 101, 1, 262, 27585, 10000
     local reads, scans = 0, 0
     local s = Harness.Boot({ client = target, locale = locale, coreRoot = "YiboCore", coreManifest = "YiboCore_" .. target .. ".toc",
         addons = {{ name = "YiboBuilds", root = "YiboBuilds", manifest = "YiboBuilds_" .. target .. ".toc" }},
         configure = function(e)
             local methods = getmetatable(e.UIParent).__index
+            methods.SetAlpha = function(self, alpha) self.actualAlpha = alpha end
             methods.SetInventoryItem = function() end
             methods.NumLines = function() return 0 end
             e.GetServerTime = function() return now end
-            e.GetAverageItemLevel = function() return 300, 212.5 end
+            e.GetAverageItemLevel = function() return 530, 518.8 end
             e.GetSpecialization = function() return 1 end
             e.GetSpecializationInfo = function() return spec, "Test" end
             e.C_ClassTalents = { GetActiveConfigID = function() return config end }
@@ -28,10 +29,19 @@ local function Test(target, locale)
             e.GetSpellBonusHealing = function() return 500 end
             e.UnitAttackPower = function() reads = reads + 1; return power, 20, -5 end
             e.GetCritChance = function() return 0 end
-            e.GetSpellCritChance = function() return 18.25 end
-            e.UnitSpellHaste = function() return 8.75 end
+            e.GetSpellCritChance = function(school)
+                if target == "Forever" then assert(not school); return 20.14 end
+                assert(school >= 2 and school <= 7)
+                return school == 6 and 20.14 or 23
+            end
+            e.GetMasteryEffect = function() return branch == 3 and 74.01 or 49.34, 2 end
+            e.GetSpellHitModifier = function() return 1 end
+            e.GetHitModifier = function() return 0 end
+            e.CR_HIT_MELEE = 6
+            e.GetCombatRatingBonus = function(index) return index == 8 and 13.92 or 7.77 end
+            e.UnitSpellHaste = function() return branch == 3 and 14.89 or 20.64 end
             e.CR_HIT_SPELL = 8
-            e.GetCombatRating = function(index) return index * 10 end
+            e.GetCombatRating = function(index) return index == 8 and 4732 or 2641 end
             e.GetManaRegen = function() return 15, 7 end
             e.GetExpertisePercent = function() error("unavailable") end
         end })
@@ -39,7 +49,7 @@ local function Test(target, locale)
     local r, id = core.FloatingReadings, core.Characters:GetCurrentID()
     local db = target == "Mists" and e.YiboBuildsDB or e.YiboBuildsForeverDB
     local history = assert(db.stats and db.stats[id], target .. " no stats")
-    local first = target == "Mists" and 102 or 101
+    local first = target == "Mists" and 262 or 101
     assert(history.active == first and history.entries[first].observedAt == now)
     local group = assert(r:Search("", { providerID = provider, limit = 50 }).groups[1])
     assert(group.providerTitle == (locale == "zhCN" and "角色属性" or "Character stats"), group.providerTitle)
@@ -47,13 +57,13 @@ local function Test(target, locale)
     while cursor do
         local page = assert(r:Search("", { providerID = provider, cursor = cursor }).groups[1])
         total, cursor = total + #page.rows, page.nextCursor
-        assert(total <= 22)
+        assert(total <= 23)
     end
-    assert(total == 22 and group.rows[1].ref.scope.kind == "current", total)
+    assert(total == 23 and group.rows[1].ref.scope.kind == "current", total)
     local refs = {}
     for i = 1, 6 do refs[i] = group.rows[i].ref end
     local preview = r:Preview(provider, refs)
-    for i, text in ipairs({ "107", "8.75%", "18.25%", "80", "35", "212.5" }) do
+    for i, text in ipairs({ "27592", "20.64%", "20.14%", "14.92%", "49.34%", "518.8" }) do
         assert(preview[i].text == text, target .. " " .. i .. " " .. group.rows[i].title .. ": " .. tostring(preview[i].text))
     end
     r:SetClock(function() return now end)
@@ -97,26 +107,79 @@ local function Test(target, locale)
     assert(frame ~= original and display.enabled and #display.frameOrder == 2)
     assert(#display.frames[original].items == 1 and display.frames[original].name == group.providerTitle)
     assert(r:IsFrameVisible(frame) and core.FloatingFrames:GetWidget(frame):IsShown())
-    assert(core.FloatingFrames:GetLayout(frame).anchor ~= core.FloatingFrames:GetLayout(original).anchor)
+    local ff, zh = core.FloatingFrames, locale == "zhCN"
+    local widget = ff:GetWidget(frame)
+    for _, fid in ipairs({ frame, original }) do
+        local p = ff:GetWidget(fid).points[1]
+        assert(p[1] == "CENTER" and p[2] == e.UIParent and p[3] == "CENTER" and math.abs(p[4]) <= 0.5 and math.abs(p[5]) <= 0.5)
+    end
+    local names = zh and { "法强", "急速", "暴击", "总命中", "精通", "装等" }
+        or { "Spell power", "Haste", "Crit", "Total hit", "Mastery", "ilvl" }
+    for i, name in ipairs(names) do
+        local row = widget.rows[i]
+        assert(row.name.text == name and row.value.text == preview[i].text and row.value.justifyH == "RIGHT", row.name.text)
+    end
+    assert(ff:GetAppearance(frame, "spacing") == "compact")
+    local preset = display.frames[frame]
+    preset.layout = { anchor = "LEFT", x = 42, y = 31 }
+    local oldCore = Harness.Copy(core.Database:GetDB())
+    s.Event("PLAYER_REGEN_DISABLED"); s.Flush(8)
+    assert(widget.actualAlpha == 1 and not ff:IsFrameMouseEnabled(frame))
+    assert(ff:GetWidget(original).actualAlpha == 0.3)
+    power, now = power + 10, now + 2
+    s.Event("UNIT_STATS", "player"); s.Flush(8)
+    assert(widget.rows[1].value.text == "27602" and widget.actualAlpha == 1)
+    power, now = power - 10, now + 2
+    preset.conditions = { combat = "fade" }
+    ff:SetAppearance(frame, "alpha", 0.8); s.Flush(8)
+    assert(widget.actualAlpha == 0.8 * 0.3)
+    preset.conditions = nil
+    display.defaults.conditions = { combat = "fade" }
+    ff:SetAppearance(frame, "alpha", nil); s.Flush(8)
+    assert(widget.actualAlpha == 0.3)
+    display.defaults.conditions = nil
+    s.Event("PLAYER_REGEN_ENABLED"); s.Flush(8)
     assert(#display.frames[frame].items == 6 and display.frames[frame].name == group.providerTitle)
     for i, item in ipairs(display.frames[frame].items) do
         assert(item.ref.providerID == provider and item.ref.itemType == "auto" and item.ref.objectID == i)
         assert(item.ref.scope.kind == "current" and r:GetDisplay(frame).items[i].text == preview[i].text)
     end
+    local rating = Harness.Copy(refs[4])
+    rating.itemType, rating.objectID = "stat", "spellHit"
+    assert(r:Preview(provider, { rating })[1].text == "4732")
+    local crit = e.GetSpellCritChance
+    e.GetSpellHitModifier, e.GetSpellCritChance = nil, function() error("unavailable") end
+    now = now + 2; s.Event("COMBAT_RATING_UPDATE"); s.Flush(8)
+    assert(widget.rows[3].value.text == core.FloatingFormat.EMPTY)
+    assert(widget.rows[4].name.text == (zh and "命中折算" or "Rating hit") and widget.rows[4].value.text == "13.92%")
+    e.GetSpellCritChance, e.GetCombatRatingBonus = crit, function(index) if index == 6 then return 7.77 end end
+    now = now + 2; s.Event("PLAYER_EQUIPMENT_CHANGED", 1); s.Flush(8)
+    assert(widget.rows[4].value.text == "4732" and widget.rows[3].value.text == "20.14%")
+    local pin = Harness.Copy(refs[1])
+    pin.scope = { kind = "character", characterID = id }
+    now = now + 2
+    assert(r:AddItem(frame, pin)); s.Flush(8)
+    assert(widget.rows[1].name.text ~= names[1] and widget.rows[7].name.text ~= names[1])
+    assert(r:RemoveItem(frame, 7))
     assert(r:RenameFrame(frame, "Custom"))
     assert(r:RemoveItem(frame, 6))
     settings.floatingState.selected = original
     Click()
     assert(settings.floatingState.selected == frame and #display.frameOrder == 2)
+    assert(ff:GetLayout(frame).anchor == "LEFT" and ff:GetLayout(frame).x == 42)
     assert(display.frames[frame].name == "Custom" and #display.frames[frame].items == 5)
     local function Item() return r:GetDisplay(frame).items[1] end
-    assert(Item().text == "107", Item().state)
+    assert(Item().text == "27592", Item().state)
+    power = 100
+    e.GetCritChance = function() return 22.38 end
     config, branch, spec, now = 202, 2, 103, now + 2
     s.Event("PLAYER_TALENT_UPDATE")
     s.Flush(8)
     assert(Item().title == (locale == "zhCN" and "近战攻强" or "Melee AP"), Item().title)
-    assert(Item().text == "115" and history.entries[first].values.spell == 107)
+    assert(Item().text == "115" and history.entries[first].values.spell == 27592)
     assert(history.active == (target == "Mists" and 103 or 202))
+    assert(widget.rows[3].value.text == "22.38%" and widget.rows[4].value.text == "7.77%")
+    e.GetCritChance = function() return 0 end
     local before, trees = reads, scans
     power, now = 200, now + 2
     s.Event("UNIT_AURA", "target")
@@ -135,6 +198,8 @@ local function Test(target, locale)
     s.Event("PLAYER_TALENT_UPDATE")
     s.Flush(8)
     assert(Item().text == "500", Item().text)
+    assert(widget.rows[2].value.text == "14.89%" and widget.rows[3].value.text == "20.14%")
+    assert(widget.rows[4].value.text == "35" and widget.rows[5].value.text == "74.01%")
     local fixed = assert(r:Search("spell", { providerID = provider }).groups[1])
     local spell
     for _, row in ipairs(fixed.rows) do if row.ref.objectID == "spell" then spell = row.ref end end
@@ -153,7 +218,7 @@ local function Test(target, locale)
     assert(display.enabled and #display.frameOrder == 2)
     local saved = Harness.Copy(db)
     local sv = target == "Mists" and "YiboBuildsDB" or "YiboBuildsForeverDB"
-    local other = Harness.Boot({ client = target, locale = locale, coreRoot = "YiboCore", coreManifest = "YiboCore_" .. target .. ".toc",
+    local other = Harness.Boot({ coreSaved = oldCore, client = target, locale = locale, coreRoot = "YiboCore", coreManifest = "YiboCore_" .. target .. ".toc",
         addons = {{ name = "YiboBuilds", root = "YiboBuilds", manifest = "YiboBuilds_" .. target .. ".toc", saved = { [sv] = saved } }},
         configure = function(env)
             env.TEST_GUID = "Player-4800-0ABCDEF2"
@@ -161,6 +226,11 @@ local function Test(target, locale)
             methods.SetInventoryItem = function() end
             methods.NumLines = function() return 0 end
         end })
+    local restored = other.Core.FloatingFrames:GetWidget(frame)
+    local layout = other.Core.FloatingFrames:GetLayout(frame)
+    assert(layout.anchor == "LEFT" and layout.x == 42 and layout.y == 31)
+    assert(restored.points[1][1] == "LEFT" and math.abs(restored.points[1][4] - 42) <= 0.5)
+    assert(other.Core.FloatingFrames:GetConditions(frame).combat == "show")
     local offline = Harness.Copy(refs[1])
     offline.scope = { kind = "character", characterID = id }
     local previews = other.Core.FloatingReadings:Preview(provider, { offline, refs[1] })

@@ -58,6 +58,10 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     Check(collapsed.badgeText == nil and not collapsed.badge.shown, target .. ": no badge without attention")
     Check(collapsed.icon.shown and collapsed.icon.texture == "Interface\\Icons\\INV_Misc_Note_01", target .. ": describe icon shown")
     Check(collapsed:GetFrameLevel() == FF.FRAME_LEVEL, target .. ": raised above other MEDIUM frames")
+    local center = collapsed.points[1]
+    Check(center[1] == "CENTER" and center[3] == "CENTER" and center[4] == 0 and center[5] == 0, target .. ": centered collapsed feed")
+    display.frames[frameID].layout = nil -- legacy provider placement
+    FF:Reposition()
     local layout = FF:GetLayout(frameID)
     local point = collapsed.points[1]
     Check(layout.anchor == "RIGHT" and point[1] == "RIGHT" and point[3] == "RIGHT", target .. ": placed at the provider's RIGHT anchor")

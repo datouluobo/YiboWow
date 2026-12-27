@@ -18,9 +18,31 @@ local function Attack(fn)
     local base, bonus, penalty = Read(fn, "player")
     if base and bonus and penalty then return base + bonus + penalty end
 end
-local function Rating(index)
-    if Number(index) then return Read(GetCombatRating, index) end
+-- Mists PaperDollFrame_SetSpellCritChance: minimum across non-physical schools.
+local function SpellCrit()
+    local lowest
+    for school = 2, 7 do
+        local chance = Read(GetSpellCritChance, school)
+        if not chance then
+            -- Only a client with no school result may use its aggregate API.
+            if school == 2 and not Monitor.schoolCritRequired then return Read(GetSpellCritChance) end
+            return nil
+        end
+        lowest = math.min(lowest or chance, chance)
+    end
+    return lowest
 end
+
+local function Hit(v, key, index, modifier)
+    if not Number(index) then return end
+    v[key] = Read(GetCombatRating, index)
+    local bonus = Read(GetCombatRatingBonus, index)
+    if not bonus then return end
+    v[key .. "Bonus"] = bonus
+    local extra = Read(modifier)
+    if extra then v[key .. "Total"] = Number(bonus + extra) end
+end
+
 local function Sample(character)
     local v = {}
     for school = 2, 7 do
@@ -32,9 +54,12 @@ local function Sample(character)
     v.attack, v.ranged = Attack(UnitAttackPower), Attack(UnitRangedAttackPower)
     v.castSpeed = Read(UnitSpellHaste, "player")
     v.speed, v.rangedSpeed = Read(GetMeleeHaste), Read(GetRangedHaste)
-    v.spellCrit = Read(GetSpellCritChance)
+    v.spellCrit = SpellCrit()
+    v.mastery = Read(GetMasteryEffect)
     v.crit, v.rangedCrit = Read(GetCritChance), Read(GetRangedCritChance)
-    v.spellHit, v.hit, v.rangedHit = Rating(CR_HIT_SPELL), Rating(CR_HIT_MELEE), Rating(CR_HIT_RANGED)
+    Hit(v, "spellHit", CR_HIT_SPELL, GetSpellHitModifier)
+    Hit(v, "hit", CR_HIT_MELEE, GetHitModifier)
+    Hit(v, "rangedHit", CR_HIT_RANGED, GetHitModifier)
     v.expertise = Read(GetExpertisePercent)
     local _, casting = Read(GetManaRegen)
     if casting then v.mp5 = casting * 5 end
@@ -98,7 +123,7 @@ function Monitor:Capture()
         stats[id] = history
         history.active, history.entries[key] = key, row
     end
-    if Different(previous, row) then self:Changed(id, not previous or previous.profile ~= profile) end
+    if Different(previous, row) then self:Changed(id, not previous or previous.profile ~= profile or self:LabelsChanged(previous, row)) end
 end
 
 function Monitor:Request()

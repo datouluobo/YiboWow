@@ -133,8 +133,13 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     Check(widget and widget:IsShown() and R:IsFrameVisible(f1), target .. ": frame shown and runtime visible")
     Check(widget.strata == "MEDIUM" and widget.parent == env.UIParent, target .. ": MEDIUM strata under UIParent")
     local p = Point(widget)
+    Check(p[1] == "CENTER" and p[2] == env.UIParent and p[3] == "CENTER" and math.abs(p[4]) <= 0.5 and math.abs(p[5]) <= 0.5,
+        target .. ": new item centered")
+    display.frames[f1].layout = nil
+    FF:Reposition()
+    p = Point(widget)
     Check(p[1] == "TOPRIGHT" and p[2] == env.UIParent and p[3] == "TOPRIGHT" and p[4] == -24 and p[5] == -180,
-        target .. ": default layout TOPRIGHT -24,-180")
+        target .. ": legacy layout TOPRIGHT -24,-180")
     local rows = ShownRows(widget)
     Check(#rows == 2 and rows[1].name.text:find("T1", 1, true) and rows[1].value.text == "5" and rows[2].value.text == "12",
         target .. ": shortTitle and formatted value")
@@ -306,6 +311,11 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     local feed = FF:GetWidget(feedID)
     Check(feed and feed:IsShown() and F:IsFrameVisible(feedID), target .. ": feed frame shown, runtime visible")
     local fp = Point(feed)
+    Check(fp[1] == "CENTER" and fp[3] == "CENTER" and math.abs(fp[4]) <= 0.5 and math.abs(fp[5]) <= 0.5,
+        target .. ": new feed centered")
+    display.frames[feedID].layout = nil
+    FF:Reposition()
+    fp = Point(feed)
     Check(fp[1] == "TOPLEFT" and fp[4] == 24 and fp[5] == -180, target .. ": provider defaultAnchor used for the default layout")
     rows = ShownRows(feed)
     local labels = {}

@@ -1,5 +1,6 @@
 local Monitor = _G.YiboBuilds.StatMonitor
 local Read = Monitor.Read
+Monitor.schoolCritRequired = true
 Monitor.profileEvents = { "PLAYER_SPECIALIZATION_CHANGED" }
 
 local profiles = {

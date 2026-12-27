@@ -320,7 +320,7 @@ local function CreateItemFrame(display, name, items, templateProvider)
     local id = "f" .. (highest + 1)
     display.frames[id] = { name = FrameName(name) or Core:Text("FLOATING.DEFAULT_FRAME_NAME", itemFrames + 1),
         visible = true, items = items or {}, templateProvider = templateProvider,
-        layout = templateProvider and Core.FloatingFrames:TemplateLayout() }
+        layout = Core.FloatingFrames:TemplateLayout() }
     display.frameOrder[#display.frameOrder + 1] = id
     Changed({ [id] = true }, "frame-created")
     return id
@@ -384,7 +384,6 @@ function R:CopyFrame(frameID, name)
     for _, field in ipairs({ "appearance", "conditions" }) do
         if type(frame[field]) == "table" then copy[field] = Copy(frame[field]) end
     end
-    if type(frame.layout) == "table" then copy.layout = Copy(frame.layout) end
     local at
     for index, value in ipairs(display.frameOrder) do if value == frameID then at = index end end
     self:MoveFrame(id, (at or #display.frameOrder) + 1)
@@ -976,7 +975,8 @@ local function BuildItem(self, frameID, index, item, options, currentID, now)
             model.settingsText = Core:Text("FLOATING.DETAIL_OLD_RECORD", math.floor((now - model.observedAt) / 86400))
         end
     elseif status == "unrecorded" then
-        model.text, model.settingsText = Core:Text("FLOATING.UNRECORDED"), Core:Text("FLOATING.DETAIL_UNRECORDED")
+        model.text = ref.providerID == options.templateProvider and Format.EMPTY or Core:Text("FLOATING.UNRECORDED")
+        model.settingsText = Core:Text("FLOATING.DETAIL_UNRECORDED")
         Muted(model)
     elseif status == "notApplicable" then
         model.hidden = not options.showNotApplicable
@@ -1003,7 +1003,7 @@ function R:GetDisplay(frameID, options)
     -- Built-in appearance defaults have one source: Core.FloatingFrames (§7.1).
     local builtin = Core.FloatingFrames and Core.FloatingFrames.APPEARANCE_DEFAULTS or {}
     options = type(options) == "table" and options or {}
-    local resolved = {}
+    local resolved = { templateProvider = frame.templateProvider }
     for _, field in ipairs({ "showNotApplicable", "countMode", "progressMode" }) do
         local value = options[field]
         if value == nil then value = appearance[field] end

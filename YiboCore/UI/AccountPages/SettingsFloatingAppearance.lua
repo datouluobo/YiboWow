@@ -187,6 +187,10 @@ local function Context(target, display)
             conditions = FF.NormalizeConditions(nil, FF.CONDITION_DEFAULTS) }
     else
         ctx.values = { appearance = FF:GetAppearance(target.frameID), conditions = FF:GetConditions(target.frameID) }
+        if target.frame.templateProvider then
+            globalAppearance = FF.NormalizeAppearance(DefaultsTable(display, "appearance"), FF._templateAppearance)
+            globalConditions = FF.NormalizeConditions(DefaultsTable(display, "conditions"), FF._templateConditions)
+        end
         ctx.base = { appearance = globalAppearance, conditions = globalConditions }
     end
     function ctx.Own(store, key)

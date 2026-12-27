@@ -189,12 +189,17 @@ local function SavedFrame(frameID)
     return type(frame) == "table" and frame or nil, display
 end
 
+-- Internal defaults shared with the settings reset preview. Global and per-frame
+-- overrides still win; no writes or migrations for existing presets.
+FF._templateAppearance = { spacing = "compact" }
+FF._templateConditions = { combat = "show" }
+
 -- GetAppearance(frameID, key?): the frame's appearance over the global
 -- defaults over APPEARANCE_DEFAULTS; with `key`, that one normalized value.
 function FF:GetAppearance(frameID, key)
     local frame, display = SavedFrame(frameID)
     local defaults = display and type(display.defaults) == "table" and display.defaults.appearance
-    local base = FF.NormalizeAppearance(defaults, FF.APPEARANCE_DEFAULTS)
+    local base = FF.NormalizeAppearance(defaults, frame and frame.templateProvider and FF._templateAppearance)
     local appearance = FF.NormalizeAppearance(frame and frame.appearance, base)
     if key ~= nil then return appearance[key] end
     return appearance
@@ -256,7 +261,7 @@ end
 function FF:GetConditions(frameID)
     local frame, display = SavedFrame(frameID)
     local defaults = display and type(display.defaults) == "table" and display.defaults.conditions
-    local base = FF.NormalizeConditions(defaults, FF.CONDITION_DEFAULTS)
+    local base = FF.NormalizeConditions(defaults, frame and frame.templateProvider and FF._templateConditions)
     return FF.NormalizeConditions(frame and frame.conditions, base)
 end
 
@@ -287,17 +292,9 @@ function FF:GetLayout(frameID)
     return { anchor = default.anchor, x = default.x, y = default.y }
 end
 
--- Start a preset away from existing default-position frames, without moving them.
+-- Persist only on creation. Frames without layout retain GetLayout's legacy fallback.
 function FF:TemplateLayout()
-    local used = {}
-    for _, id in ipairs(Store().frameOrder) do used[self:GetLayout(id).anchor] = true end
-    for _, anchor in ipairs({ "TOPRIGHT", "TOPLEFT", "BOTTOMRIGHT", "BOTTOMLEFT", "RIGHT", "LEFT" }) do
-        if not used[anchor] then
-            local fraction = self.ANCHORS[anchor]
-            local inset = fraction[2] == 0.5 and self.SIDE_EDGE_INSET or -self.DEFAULT_LAYOUT.x
-            return { anchor = anchor, x = SideOffset(fraction[1], inset), y = SideOffset(fraction[2], -self.DEFAULT_LAYOUT.y) }
-        end
-    end
+    return { anchor = "CENTER", x = 0, y = 0 }
 end
 
 -- ClampOffset(anchor, x, y, width, height, screenWidth, screenHeight) -> x, y
@@ -725,12 +722,25 @@ function FF:LayoutItems(frameID, widget, appearance)
     local rowHeight = Snap(widget, size + FF.ROW_SPACING[appearance.spacing])
     local padding = Snap(widget, FF.PADDING)
     local currentID = R:GetCurrentCharacterID()
+    local frame = SavedFrame(frameID)
+    local currentOnly = frame.templateProvider and appearance.characterName == "auto"
+    if currentOnly then
+        for _, item in ipairs(model.items) do
+            if item.ref.scope.kind ~= "current" then currentOnly = false; break end
+        end
+    end
     local labels = {}
     for index, item in ipairs(model.items) do
-        local prefix = FF.ScopePrefix(item.ref and item.ref.scope, appearance, currentID)
+        local prefix = not currentOnly and FF.ScopePrefix(item.ref.scope, appearance, currentID)
         labels[index] = prefix and (prefix .. " " .. item.title) or item.title
     end
     local signature = LayoutSignature(Store(), model.items, labels, appearance)
+    if frame.templateProvider then
+        -- A text reading can grow from a placeholder to a full percentage.
+        local widths = {}
+        for i, item in ipairs(model.items) do widths[i] = #(item.template or item.text) end
+        signature = signature .. "\31" .. table.concat(widths, ",")
+    end
     local cache = self._widthCache[frameID]
     if not cache or cache.signature ~= signature then
         local width, valueWidth = ItemWidth(model.items, labels, size, appearance)
