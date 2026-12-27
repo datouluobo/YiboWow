@@ -2,6 +2,15 @@ format: 1
 addon: YiboAltoBoss
 
 releases:
+  - date: 2026-12-27
+    versions:
+      Mists: 2.11.0
+    added:
+      - zh: 与传说之路联动，按角色显示本周还能挑战的团本首领。
+        en: With Legendary Progress, see which raid bosses each character can still fight this week.
+    improved:
+      - zh: 完整扫描确认没有锁定后，传说之路会自动更新；不完整的记录仍显示未知。
+        en: Legendary Progress refreshes after a full scan confirms no lockout. Partial records stay unknown.
   # 基线（2026-12-19 建立）：记录建立时各目标的当前版本，不含说明条目，游戏内不显示。
   # 以后每次升版本号，在最前面加一条新版本记录（规范：Docs/玩家更新说明规范.md §7）。
   - date: 2026-12-19

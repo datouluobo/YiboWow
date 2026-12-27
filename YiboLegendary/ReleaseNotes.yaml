@@ -2,6 +2,19 @@ format: 1
 addon: YiboLegendary
 
 releases:
+  - date: 2026-12-27
+    versions:
+      Mists: 2.4.0
+    added:
+      - zh: 搭配首领追踪，按角色查看风剑、橙披等路线本周剩余的首领，悬停可看明细。
+        en: With Boss Tracker, hover to see each character's remaining Thunderfury and cloak bosses this week.
+    improved:
+      - zh: 补全英文装备名称和获取路线说明，明确提示暂不支持追踪的目标。
+        en: Updated English item names and route descriptions, and clarified unavailable tracking.
+      - zh: 锁定更新后自动刷新下一步；资料不足时说明未知原因，仍可查看掉落来源。
+        en: Next steps refresh with lockouts. Missing progress is explained without hiding drop sources.
+      - zh: 目标列会按你在账号页调整的顺序排列。
+        en: Target columns follow your custom account page order.
   # 基线（2026-12-19 建立）：记录建立时各目标的当前版本，不含说明条目，游戏内不显示。
   # 以后每次升版本号，在最前面加一条新版本记录（规范：Docs/玩家更新说明规范.md §7）。
   - date: 2026-12-15

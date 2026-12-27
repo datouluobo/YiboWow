@@ -6,7 +6,7 @@ Addon.runtime = Addon.runtime or { testProjectionByCharacter = {}, snapshotsByCh
 Addon.runtime.testProjectionByCharacter = {}
 Addon.runtime.snapshotsByCharacter = {}
 Addon.NAME = "YiboLegendary"
-Addon.VERSION = "2.3.2"
+Addon.VERSION = "2.4.0"
 Addon.REQUIRED_CORE_API = 14
 
 function Addon:T(key, ...)
