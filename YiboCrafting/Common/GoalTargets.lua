@@ -182,7 +182,7 @@ function Targets:Evaluate(r)
             local intent, c = clean.intent, clean.intent.conditions
             local any = intent.scope.mode == "account"
             local ids = any and intent.scope.characterIDs or { intent.scope.characterID }
-            local done, known, learned, count, observedAt = false, true, false, 0, db.goalObservedAt
+            local done, known, learned, count, observedAt = false, #ids > 0, false, 0, db.goalObservedAt
             for _, id in ipairs(ids) do
                 local roleLearned = Addon.Store:GetRecipeState(id, c.professionID, intent.objectID) == "learned"
                 learned = learned or roleLearned
@@ -212,13 +212,20 @@ function Targets:Evaluate(r)
             if not known then
                 reasonKey = (any and "SHARED_" or "") .. (c.mode == "holding" and "HOLD_PROGRESS_PENDING" or "CAST_PROGRESS_PENDING")
             end
-            local reason = L(reasonKey, count, c.quantity)
+            local reason, freshness
+            if #ids == 0 then
+                -- No eligible crafter: neither a measured zero nor a previous observation.
+                reason, freshness, count = L("NO_ELIGIBLE_CRAFTER"), { state = "unavailable" }, nil
+            else
+                reason = L(reasonKey, count, c.quantity)
+                freshness = { state = known and "known" or "partial", observedAt = observedAt }
+            end
             result.evaluations[goal.id] = { task = { title = clean.title, reason = reason, summary = reason,
                 state = done and "completed" or "active",
                 readiness = done and "not-applicable" or ((not known or not learned) and "unknown" or "preparation"),
                 execution = any and { mode = "account", candidateCharacterIDs = ids } or { mode = "self", characterID = ids[1] },
                 beneficiary = any and { mode = "account" } or { mode = "character", characterID = ids[1] },
-                temporal = { kind = "persistent" }, freshness = { state = known and "known" or "partial", observedAt = observedAt },
+                temporal = { kind = "persistent" }, freshness = freshness,
                 item = c.mode == "holding" and { itemID = c.outputItemID, quantity = count } or nil,
                 nextAction = { kind = "open-page", pageID = "crafting" } } }
         elseif clean and clean.needsConfiguration and clean.title then

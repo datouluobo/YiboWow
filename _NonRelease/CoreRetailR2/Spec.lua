@@ -8,17 +8,27 @@ local function Start(saved, configure, alias)
     return e, c, fire, flush, load
 end
 -- Retail's only source manifest is YiboCore_Mainline.toc (AGENTS.md: no `_Retail.toc`
--- alias). Expected version, API, capabilities, domains and fields are derived from that
--- manifest and the sources it loads, so feature growth updates the expectation.
+-- alias). Derive version, API and capabilities from the manifest and its sources.
+-- Pin the Retail contract independently (YiboCore/Docs/三端角色档案字段参考.md):
+-- Common and Retail modules also register domains and archive fields.
+local expectedDomains = {
+    identity = 1, location = 1, rested = 1, equipment = 2, professions = 1,
+    specialization = 1, ["mythic-plus"] = 1, ["pvp-rating"] = 1,
+}
+local expectedFields = {
+    identity = "identity", appearance = "identity", level = "identity", zone = "location",
+    ["item-level"] = "equipment", ["rested-xp"] = "rested", resting = "rested",
+    specialization = "specialization", ["mythic-plus"] = "mythic-plus", ["pvp-rating"] = "pvp-rating",
+    ["profession-primary"] = "professions", ["profession-secondary"] = "professions",
+    archaeology = "professions", fishing = "professions", cooking = "professions",
+}
 local function ReadFile(path) local f = assert(io.open(path)); local s = f:read("*a"); f:close(); return s end
 local manifestText = ReadFile("YiboCore/YiboCore_Mainline.toc")
 Check(io.open("YiboCore/YiboCore_Retail.toc") == nil, "no _Retail.toc alias exists beside the Mainline manifest")
-local manifestFiles, manifestDomains, expectedCapabilities = {}, {}, {}
+local expectedCapabilities = {}
 for line in manifestText:gmatch("[^\r\n]+") do
     if line:match("%.lua$") then
         local path = "YiboCore/" .. line:gsub("\\", "/")
-        manifestFiles[#manifestFiles + 1] = path
-        if path:match("^YiboCore/Data/Domains/") then manifestDomains[#manifestDomains + 1] = path end
         for name in ReadFile(path):gmatch('Capabilities:Register%("([%w%-]+)"') do expectedCapabilities[name] = true end
     end
 end
@@ -43,28 +53,38 @@ for _, alias in ipairs({ false }) do
             and c:HasCapability("character-identity-cache", 1) and c:HasCapability("account-identity-context", 1)
             and c:HasCapability("character-identity", 2) and not c:HasCapability("profession-profile")
             and not c:HasCapability("calendar-day-query"), "only implemented infrastructure declared")
-        Check(#c.DataDomains:GetDefinitions() == #manifestDomains and c.DataDomains._definitions.identity ~= nil
-            and c.DataDomains._definitions.location == nil and c.DataDomains._definitions.professions == nil,
-            "only the manifest's Core domains (directory identity first) are registered")
+        Check(c:HasCapability("rested-xp", 1) and not c:HasCapability("rested-xp", 2), "Retail supports snapshots without offline estimates")
+        Check(#c.DataDomains:GetDefinitions() == Count(expectedDomains), "exact Retail domain count")
+        for id, version in pairs(expectedDomains) do
+            local domain = c.DataDomains._definitions[id]
+            Check(domain and domain.owner == "YiboCore" and domain.version == version, "Retail Core domain: " .. id)
+        end
         local row = c.Characters:GetCurrent()
         Check(row.id == e.TEST_GUID and row.class == "HUNTER" and row.domains.identity.state == "known", "real native GUID and class retained")
-        Check(row.domains.identity.data.race == nil and row.domains.identity.data.guild == nil and row.domains.location == nil, "no optional or retired collectors fabricated")
+        Check(row.domains.identity.data.race == nil and row.domains.identity.data.guild == nil, "missing optional identity facts are not fabricated")
+        Check(row.domains.location.state == "error" and next(row.domains.location.data) == nil, "failed zone read stores no invented location")
+        e.GetZoneText = function() return "RecoveredZone" end
+        e.UnitXP = function() return 100 end; e.UnitXPMax = function() return 1000 end
+        e.GetXPExhaustion = function() return 250 end; e.IsResting = function() return true end
+        fire("PLAYER_ENTERING_WORLD"); flush()
+        local domains = c.Characters:GetCurrent().domains
+        local location = domains.location.data
+        Check(domains.location.state == "known" and location.zone == "RecoveredZone" and location.subZone == "ProbeSubZone"
+            and location.mapID == 1, "Retail location recovers from native read failure")
+        local rested = c.Rested:GetSnapshot(e.TEST_GUID)
+        Check(domains.rested.state == "known" and rested and rested.xp == 100 and rested.xpMax == 1000
+            and rested.restedXP == 250 and rested.isResting == true, "Retail captures native rested XP on world entry")
         e.UnitLevel = function() return 66 end; fire("PLAYER_LEVEL_UP"); flush()
         Check(c.Characters:GetCurrent().level == 66 and c.Characters:GetCurrent().domains.identity.data.level == 66, "Retail level event refreshes directory before projection")
         local fields = c.Fields:GetByConsumer("character-archive")
-        -- Applicable = archive field definitions whose domain this manifest loaded and whose
-        -- `requires` target feature Retail declares (Core.Target:Has).
-        local expectedFields = {}
-        for definition in ReadFile("YiboCore/Data/Fields/CharacterArchive.lua"):gmatch('Register%(%{ id = "[^\n]*') do
-            local id, domain = definition:match('id = "([%w%.%-]+)", consumer = "character%-archive", domain = "([%w%-]+)"')
-            local requires = definition:match('requires = "([%w%.%-]+)"')
-            if id and c.DataDomains._definitions[domain] and (not requires or c.Target:Has(requires)) then expectedFields[id] = true end
-        end
+        Check(#fields == Count(expectedFields) and fields[1].id == "character.identity", "exact Retail archive count, identity first")
         local registered = {}
-        for _, field in ipairs(fields) do registered[field.id] = true end
-        local sameFields = Count(registered) == Count(expectedFields)
-        for id in pairs(expectedFields) do sameFields = sameFields and registered[id] == true end
-        Check(sameFields and fields[1].id == "character.identity" and registered["character.level"], "Retail only registers applicable fields")
+        for _, field in ipairs(fields) do registered[field.id] = field end
+        for name, domain in pairs(expectedFields) do
+            local field = registered["character." .. name]
+            Check(field and field.domain == domain and (not field.requires or c.Target:HasAll(field.requires)),
+                "applicable Retail archive field: character." .. name)
+        end
         Check(#c.AddonCatalog == 1 and c.AddonCatalog[1].name == "YiboBeastPaths" and next(c.CharacterCleanup.EXPECTED_OWNERS) == nil, "existing routes only, no future pet owner")
         Check(c.Characters:ImportLegacyCharacter("YiboBeastPaths", "ProbeCharacter-ProbeRealm", { name = "ProbeCharacter", realm = "ProbeRealm" }) == nil, "Retail cannot import legacy identity")
         local ready = 0; c.Events:Register("CORE_READY", "repeat", function() ready = ready + 1 end)

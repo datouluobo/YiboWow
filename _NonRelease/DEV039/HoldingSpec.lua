@@ -134,16 +134,28 @@ local function Run(target)
     local batch = {}
     for i = 1, 8 do batch[i] = Goal(i) end
     Check("batch", batch, { "C", "D", "F", "U" }, { C = 4, D = 0, F = 1, U = 2 }, "done", 4)
-    -- Replay an existing goal after all learned snapshots disappear. Report
-    -- freshness separately: no inventory was read, so don't bless known zero.
+    -- An old observation is not evidence when no eligible character remains.
+    YiboCrafting.Store.db.goalObservedAt = F.clock - 10
     learned = {}
     counts = { list = 0, call = 0, evaluate = 0, queries = {} }
     local empty = assert(craft:Evaluate({ goals = any }).evaluations.g1.task)
     eq(empty.readiness, "unknown"); eq(empty.state, "active")
     eq(#empty.execution.candidateCharacterIDs, 0)
+    eq(empty.freshness.state, "unavailable"); eq(empty.freshness.observedAt, nil)
+    eq(empty.item.itemID, 201); eq(empty.item.quantity, nil)
+    eq(empty.reason, F.Core.Locale:Get("YiboCrafting", "NO_ELIGIBLE_CRAFTER"))
+    eq(empty.summary, empty.reason)
     eq(counts.list, 1); eq(counts.call, 0); eq(counts.evaluate, 0)
     print(string.format("%s no-candidates 1x0 List/Call/Vault.Evaluate=%d/%d/%d readiness=%s freshness=%s quantity=%s",
         target, counts.list, counts.call, counts.evaluate, empty.readiness, empty.freshness.state, tostring(empty.item.quantity)))
+    local cast = F.Core.Defaults:Copy(any)
+    cast[1].intent.conditions.mode = "craft-times"
+    local pending = assert(craft:Evaluate({ goals = cast }).evaluations.g1.task)
+    eq(pending.freshness.state, "unavailable"); eq(pending.readiness, "unknown")
+    eq(pending.reason, empty.reason); eq(pending.item, nil); eq(counts.call, 0)
+    learned.C = true
+    Check("eligible-again-zero", any, c, { C = 0 }, "preparation", 0)
+    Check("eligible-again-done", any, c, { C = 4 }, "done", 4)
     F.Done("HoldingSpec " .. target)
 end
 
