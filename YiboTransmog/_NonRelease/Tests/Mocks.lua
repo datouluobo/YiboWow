@@ -595,6 +595,7 @@ function M.InstallCore(options)
     local resources, missingKeys = {}, {}
     core.language = options.language or "zh"
     core.Locale = {
+        GetLanguage = function() return core.language end,
         Register = function(_, owner, language, entries)
             resources[owner] = resources[owner] or {}
             resources[owner][language] = resources[owner][language] or {}

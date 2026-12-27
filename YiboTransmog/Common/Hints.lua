@@ -178,25 +178,45 @@ local function SourceSummary(result)
     return summary
 end
 
+local function LocalName(name)
+    return name and not name:lower():match("^%s*art template ") and name:find("[\228-\233][\128-\191][\128-\191]")
+end
+
+-- Only presentation changes: keep the native source and item IDs intact.
 local function SourceName(row, currentItem)
     if row.name then return row.name end
     local info = Collection:GetSourceInfo(row.id, true)
     local itemID = info and info.itemID or currentItem
-    row.name = info and info.name
-    if not row.name and itemID then
-        local display = Collection:GetItemDisplay(itemID)
-        row.name = display and display.name
-        if not row.name then return Addon:T("HINT.ITEM_ID", itemID), itemID end
+    local source = info and info.name
+    local zh = Addon.Core.Locale:GetLanguage() == "zh"
+    local display
+    if itemID and (not source or (zh and not LocalName(source)) or not info.quality) then
+        display = Collection:GetItemDisplay(itemID)
     end
-    return row.name or Addon:T("HINT.SOURCE_ID", row.id)
+    row.quality = (info and info.quality) or (display and display.quality)
+    local item = display and display.name
+    local name = source or item
+    if zh and not LocalName(name) then
+        local template = (source or ""):lower():match("^%s*art template (.+)")
+            or (item or ""):lower():match("^%s*art template (.+)")
+        if LocalName(item) then name = item
+        elseif template and template:match("%f[%a]chest%f[%A]") then name = Addon:T("HINT.TEMPLATE_CHEST")
+        elseif template and template:match("%f[%a]belt%f[%A]") then name = Addon:T("HINT.TEMPLATE_BELT")
+        else name = nil end
+    end
+    name = name or (itemID and Addon:T("HINT.ITEM_ID", itemID)) or Addon:T("HINT.SOURCE_ID", row.id)
+    if display and not item and not display.failed then return name, itemID end
+    row.name = name
+    return name
 end
 
 local function AppendSources(lines, result, summary)
     if not summary or summary.total < 2 then return end
-    local r, g, b = Color("text")
     local key = summary.unknown > 0 and "HINT.INCOMPLETE" or "HINT.SOURCES"
-    lines[#lines + 1] = { text = Addon:T(key, summary.owned, summary.total, summary.unknown), r = r, g = g, b = b }
-    if summary.limit == 0 then return end
+    local progress = Addon:T(key, summary.owned, summary.total, summary.unknown)
+    local extra = summary.total - #summary.rows
+    if summary.limit > 0 and extra > 0 then progress = progress .. Addon:T("HINT.MORE", extra) end
+    lines[1].text = lines[1].text .. "    " .. progress
     local names, counts = {}, {}
     for index, row in ipairs(summary.rows) do
         local name, pending = SourceName(row, index == 1 and result.details.itemID)
@@ -204,16 +224,27 @@ local function AppendSources(lines, result, summary)
         counts[name] = (counts[name] or 0) + 1
     end
     for index, row in ipairs(summary.rows) do
-        local name, pending = names[index].name, names[index].pending
-        local suffix = counts[name] > 1 and (" · " .. Addon:T("HINT.SOURCE_ID", row.id)) or ""
-        local icon = row.owned and Addon.ItemHooks.OWNED_ICON or Addon.ItemHooks.BADGE_ICON
-        local prefix = row.owned == nil and (Addon:T("STATE.UNKNOWN") .. " ") or ("|A:" .. icon .. ":14:14|a ")
+        local name = names[index].name
+        if counts[name] > 1 then name = name .. " · #" .. row.id end
         if index == 1 then name = Addon:T("HINT.CURRENT", name) end
-        lines[#lines + 1] = { text = prefix .. name .. suffix, r = r, g = g, b = b, wrap = true,
-            pending = pending, prefix = prefix, suffix = suffix, current = index == 1 }
+        local icon = row.owned and Addon.ItemHooks.OWNED_ICON or Addon.ItemHooks.BADGE_ICON
+        local right = row.owned == nil and Addon:T("STATE.UNKNOWN") or ("|A:" .. icon .. ":14:14|a")
+        local r, g, b = Collection:GetQualityColor(row.quality)
+        if not r then r, g, b = Color("text") end
+        lines[#lines + 1] = { text = name, right = right, r = r, g = g, b = b, wrap = true,
+            pending = names[index].pending, sourceIndex = index }
     end
-    local extra = summary.total - #summary.rows
-    if extra > 0 then lines[#lines + 1] = { text = Addon:T("HINT.MORE", extra), r = r, g = g, b = b } end
+end
+
+-- Recompute duplicate suffixes across the visible rows, never rescan ownership.
+function Hints:RefreshSourceLines(mark, items)
+    for _, line in pairs(mark.labels) do
+        if line.pending and items[line.pending] then
+            local lines = { { text = "" } }
+            AppendSources(lines, mark.result, mark.summary)
+            return lines
+        end
+    end
 end
 
 -- Tooltip lines for a result: { { text, r, g, b, wrap }, ... }.
@@ -277,12 +308,19 @@ function Hints:ApplyTooltip(tooltip, item, context)
     if sell then mark.sell = true end
     local lines = self:TooltipLines(result, { main = main, sell = sell, summary = mark.summary })
     for _, line in ipairs(lines) do
-        tooltip:AddLine(line.text, line.r, line.g, line.b, line.wrap == true)
-        if line.pending and tooltip.NumLines and tooltip.GetName then
+        local double = line.right and type(tooltip.AddDoubleLine) == "function"
+        if double then
+            tooltip:AddDoubleLine(line.text, line.right, line.r, line.g, line.b, 1, 1, 1)
+        else
+            if line.right then line.text = line.text .. "  " .. line.right end
+            tooltip:AddLine(line.text, line.r, line.g, line.b, line.wrap == true)
+        end
+        if line.sourceIndex and tooltip.NumLines and tooltip.GetName then
             local name = tooltip:GetName()
             if name then
-                mark.pending = mark.pending or {}
-                mark.pending[name .. "TextLeft" .. tooltip:NumLines()] = line
+                mark.labels = mark.labels or {}
+                mark.result, mark.double = result, double
+                mark.labels[name .. "TextLeft" .. tooltip:NumLines()] = line
             end
         end
     end

@@ -763,22 +763,21 @@ end
 
 -- Update only our own unchanged placeholders. Rebuilding the native tooltip
 -- would lose guild-bank context, comparison lines and other addons' text.
-local function RefreshNames(tooltip, pending, items)
+local function RefreshNames(tooltip, mark, items)
     if not Usable(tooltip) or not tooltip:IsShown() then return end
+    local rows = Addon.Hints:RefreshSourceLines(mark, items)
+    if not rows then return end
     local changed = 0
-    for key, line in pairs(pending) do
-        if items[line.pending] then
-            pending[key] = nil
-            local label = _G[key]
-            local text = label and label:GetText()
-            if not Secret(text) and text == line.text then
-                local display = Addon.Collection:GetItemDisplay(line.pending)
-                if display and display.name then
-                    local name = line.current and Addon:T("HINT.CURRENT", display.name) or display.name
-                    label:SetText(line.prefix .. name .. line.suffix)
-                    changed = changed + 1
-                end
-            end
+    for key, line in pairs(mark.labels) do
+        local label = _G[key]
+        local text = label and label:GetText()
+        if not Secret(text) and text == line.text then
+            local fresh = rows[line.sourceIndex + 1]
+            if not mark.double then fresh.text = fresh.text .. "  " .. fresh.right end
+            label:SetText(fresh.text)
+            if label.SetTextColor then label:SetTextColor(fresh.r, fresh.g, fresh.b) end
+            mark.labels[key] = fresh
+            changed = changed + 1
         end
     end
     Relayout(tooltip, changed)
@@ -809,8 +808,8 @@ function Hooks:Install()
         Addon.Messages:Register(Addon.MESSAGE.ITEM_DATA_LOADED, Hooks, function(_, payload)
             Hooks:RefreshOpen()
             for tooltip, mark in pairs(Addon.Hints.marks) do
-                if mark.pending and payload and payload.itemIDs then
-                    pcall(RefreshNames, tooltip, mark.pending, payload.itemIDs)
+                if mark.labels and payload and payload.itemIDs then
+                    pcall(RefreshNames, tooltip, mark, payload.itemIDs)
                 end
             end
         end)

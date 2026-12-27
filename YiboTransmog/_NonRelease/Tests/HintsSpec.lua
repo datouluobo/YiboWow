@@ -60,6 +60,10 @@ local function NewTooltip(name, config)
         assert(type(text) == "string" and type(r) == "number", "AddLine needs text and color")
         self.lines[#self.lines + 1] = { text = text, r = r, g = g, b = b, wrap = wrap }
     end
+    function tooltip:AddDoubleLine(text, right, r, g, b)
+        self:AddLine(text, r, g, b)
+        self.lines[#self.lines].right = right
+    end
     function tooltip:GetItem() return self.link and "name" or nil, self.link end
     function tooltip:Show() self.shown = true; self.shows = self.shows + 1 end
     function tooltip:IsShown() return self.shown end
@@ -89,7 +93,7 @@ end
 local function Count(tooltip, needle)
     local count = 0
     for _, line in ipairs(tooltip.lines) do
-        if line.text:find(needle, 1, true) then count = count + 1 end
+        if line.text:find(needle, 1, true) or (line.right and line.right:find(needle, 1, true)) then count = count + 1 end
     end
     return count
 end
@@ -179,9 +183,9 @@ end
 
 local function Hover(tooltip, itemID) tooltip:SetHyperlink(M.ItemLink(itemID)); return Texts(tooltip) end
 
-local check = "|A:common-icon-checkmark:14:14|a "
-local cross = "|A:common-icon-redx:14:14|a "
-local other = "幻化：同外观已收集 | 来源已收集：1/2 | " .. cross .. "Item 503（当前） | " .. check .. "Item 502"
+local check = "|A:common-icon-checkmark:14:14|a"
+local cross = "|A:common-icon-redx:14:14|a"
+local other = "幻化：同外观已收集    来源 1/2 | 物品 #503（当前） | 物品 #502"
 
 -- Native account source fixtures, independent of the visible wardrobe list.
 do
@@ -189,8 +193,8 @@ do
     local tip = GameTooltip
     M.AddAppearance(world, 1, 48890, { { id = 123750, itemID = 10501 }, { id = 272272, itemID = 87213, owned = true } })
     M.AddAppearance(world, 1, 52976, { { id = 138783, itemID = 28437, owned = true }, { id = 276718, itemID = 94581 } })
-    M.equal(Hover(tip, 10501), "幻化：同外观已收集 | 来源已收集：1/2 | " .. cross .. "Item 10501（当前） | " .. check .. "Item 87213", "48890 exact ownership")
-    M.equal(Hover(tip, 28437), "幻化：已收集 | 来源已收集：1/2 | " .. check .. "Item 28437（当前） | " .. cross .. "Item 94581", "52976 exact ownership")
+    M.equal(Hover(tip, 10501), "幻化：同外观已收集    来源 1/2 | 物品 #10501（当前） | 物品 #87213", "48890 exact ownership")
+    M.equal(Hover(tip, 28437), "幻化：已收集    来源 1/2 | 物品 #28437（当前） | 物品 #94581", "52976 exact ownership")
     local nativeItem = C_TransmogCollection.GetItemInfo
     C_TransmogCollection.GetItemInfo = function() return 48890, nil end
     M.equal(Hover(tip, 87213), "幻化：未知", "partial appearance not treated as no appearance")
@@ -213,27 +217,28 @@ do
     for i = 1, 9 do sources[#sources + 1] = { id = 9090 + i, itemID = 900, owned = i == 9 } end
     M.AddAppearance(world, 1, 900, sources)
     local lines = addon.Hints:TooltipLines({ state = "uncollected", details = { visualID = 900, sourceID = 9098 } })
-    M.equal(lines[2].text, "来源已收集：1/10", "distinct source IDs, count hidden ownership")
-    M.equal(lines[3].text, cross .. "Item 900（当前） · 来源 #9098", "current variant promoted")
-    M.equal(lines[11].text, "另有 2 个来源", "bounded list")
+    M.equal(lines[1].text, "幻化：同外观已收集    来源 1/10（另2条）", "distinct source IDs, count hidden ownership")
+    M.equal(lines[2].text, "物品 #900 · #9098（当前）", "current variant promoted")
+    M.equal(#lines, 9, "bounded list")
 
     local result = { state = "uncollected", details = { visualID = 900, sourceID = 9098 } }
     local settings = addon.Store.db.settings
     for _, limit in ipairs({ 20, 1, 0, 4 }) do
         settings.sourceLimit = limit
         local rows = addon.Hints:TooltipLines(result)
-        M.equal(rows[1].text, "幻化：同外观已收集", "hidden source decides headline")
-        M.equal(rows[2].text, "来源已收集：1/10", "full progress at limit " .. limit)
-        M.equal(#rows, 2 + math.min(10, limit) + (limit > 0 and limit < 10 and 1 or 0), "visible count " .. limit)
-        if limit == 20 then M.equal(rows[12].text, check .. "Item 900 · 来源 #9099", "last variant visible") end
+        local extra = limit > 0 and limit < 10 and ("（另" .. (10 - limit) .. "条）") or ""
+        M.equal(rows[1].text, "幻化：同外观已收集    来源 1/10" .. extra, "hidden source decides headline")
+        M.equal(rows[1].text:match("来源 %d+/%d+"), "来源 1/10", "full progress at limit " .. limit)
+        M.equal(#rows, 1 + math.min(10, limit), "visible count " .. limit)
+        if limit == 20 then M.equal(rows[11].text, "物品 #900 · #9099", "last variant visible") end
     end
     world.failingSources[9099] = true
     M.now = M.now + 1
     lines = addon.Hints:TooltipLines(result)
-    M.equal(lines[1].text, "幻化：未知", "unreadable hidden source prevents negative")
-    M.equal(lines[2].text, "来源已收集：0/10（1 个未知）", "unknown outside cap disclosed")
+    M.equal(lines[1].text, "幻化：未知    来源 0/10（1 个未知）（另6条）", "unreadable hidden source prevents negative")
+    M.equal(lines[1].text:match("来源 .-未知）"), "来源 0/10（1 个未知）", "unknown outside cap disclosed")
     world.failingSources[9099] = nil
-    M.equal(addon.Hints:TooltipLines(result)[2].text, "来源已收集：1/10", "unknown recovers without event")
+    M.equal(addon.Hints:TooltipLines(result)[1].text, "幻化：同外观已收集    来源 1/10（另6条）", "unknown recovers without event")
     settings.sourceLimit = nil
 
     local nativeList = C_TransmogCollection.GetAllAppearanceSources
@@ -246,7 +251,7 @@ do
     C_TransmogCollection.GetAllAppearanceSources = nil
     M.equal(addon.Hints:TooltipLines(result)[1].text, "幻化：未知", "native list missing")
     C_TransmogCollection.GetAllAppearanceSources = nativeList
-    M.equal(addon.Hints:TooltipLines(result)[2].text, "来源已收集：1/10", "list recovers immediately")
+    M.equal(addon.Hints:TooltipLines(result)[1].text, "幻化：同外观已收集    来源 1/10（另2条）", "list recovers immediately")
     C_TransmogCollection.GetAllAppearanceSources = function() return { 9098, 9090, { __secret = true } } end
     local partial = addon.Hints:TooltipLines({ state = "sourceOwned", details = { visualID = 900, sourceID = 9098 } })
     M.equal(#partial, 1, "unreadable source ID suppresses incomplete denominator")
@@ -259,14 +264,52 @@ do
     Hover(tip, 10501)
     M.check(world.requested[87213] and Count(tip, "物品 #87213") == 1, "pending name requested and identified")
     local region = M.NewRegion("FontString")
-    _G.GameTooltipTextLeft5 = region
-    region:SetText(tip.lines[5].text)
-    world.items[87213].name, world.items[87213].cached = "Loaded", true
+    _G.GameTooltipTextLeft4 = region
+    region:SetText(tip.lines[4].text)
+    world.items[87213].name, world.items[87213].cached = "Art Template Plate Belt - Plate_RaidDeathKnight_M_01 - Red", true
     addon.Collection:OnItemData(87213, true)
     addon.Messages:Fire(addon.MESSAGE.ITEM_DATA_LOADED, { itemIDs = { [87213] = true } })
-    M.equal(region:GetText(), check .. "Loaded", "open tooltip patched in place")
-    M.equal(#tip.lines, 5, "async update does not append")
-    _G.GameTooltipTextLeft5 = nil
+    M.equal(region:GetText(), "美术模板 · 腰带", "open tooltip patched in place")
+    M.equal(#tip.lines, 4, "async update does not append")
+    _G.GameTooltipTextLeft4 = nil
+
+    local chest = "Art Template Plate Chest - Plate_RaidWarrior_L_01 - Black"
+    local samples = {}
+    for i, name in ipairs({ "碎信胸甲", chest, "回响之环护胸", "回响之环战铠", "Hidden", "Hidden" }) do
+        samples[i] = { id = 8000 + i, itemID = 7000 + i, name = name, owned = i == 1, quality = 4 }
+    end
+    M.AddAppearance(world, 1, 8000, samples)
+    settings.sourceLimit = 4
+    M.equal(Hover(tip, 7001), "幻化：已收集    来源 1/6（另2条） | 碎信胸甲（当前） | 美术模板 · 胸甲 | 回响之环护胸 | 回响之环战铠", "chest snapshot")
+    M.equal(#tip.lines - 1, 5, "one header and four details")
+    M.equal(tip.lines[3].right, check, "current right check")
+    M.equal(tip.lines[4].right, cross, "template right cross")
+    M.equal(tip.lines[3].r, ITEM_QUALITY_COLORS[4].r, "source quality")
+    world.items[7002].name = "碎信胸甲"
+    local getSource = C_TransmogCollection.GetSourceInfo
+    C_TransmogCollection.GetSourceInfo = function(id)
+        local info = getSource(id)
+        if id == 8002 then info.name = chest end
+        return info
+    end
+    addon:NotifyChanged("test")
+    Hover(ShoppingTooltip1, 7001)
+    M.equal(ShoppingTooltip1.lines[4].text, "碎信胸甲 · #8002", "localized item beats internal source on comparison")
+    M.equal(ShoppingTooltip1.lines[3].text, "碎信胸甲 · #8001（当前）", "same name distinct source")
+    settings.sourceLimit = 0
+    M.equal(Hover(tip, 7001), "幻化：已收集    来源 1/6", "zero no overflow")
+    M.equal(#tip.lines - 1, 1, "one rendered summary")
+
+    settings.sourceLimit = 4
+    local belts = {}
+    for i, name in ipairs({ "沃拉的染血腰带", "装甲断牙护腰", world.items[87213].name,
+        "强化灵猴束腰", "Hidden", "Hidden", "Hidden" }) do
+        belts[i] = { id = 8200 + i, itemID = 7200 + i, name = name, owned = i == 1 }
+    end
+    M.AddAppearance(world, 1, 8200, belts)
+    M.equal(Hover(tip, 7201), "幻化：已收集    来源 1/7（另3条） | 沃拉的染血腰带（当前） | 装甲断牙护腰 | 美术模板 · 腰带 | 强化灵猴束腰", "belt snapshot")
+    M.equal(#tip.lines - 1, 5, "belt four details")
+    M.equal(Count(tip, "Plate_"), 0, "no internal asset code")
 end
 
 -- 1. Tooltip states on every target ------------------------------------------------
@@ -644,7 +687,7 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
         limit:Click()
         M.equal(saved.sourceLimit, expected, label .. "cycle saved limit")
     end
-    M.equal(Hover(tip, 503), "幻化：同外观已收集 | 来源已收集：1/2", label .. "zero: progress only")
+    M.equal(Hover(tip, 503), "幻化：同外观已收集    来源 1/2", label .. "zero: progress only")
     M.equal(Hover(tip, 501), "幻化：已收集", label .. "single remains compact")
     addon.Store.db = nil
     M.check(addon.Store:Initialize(), label .. "reopen saved variables")
@@ -652,8 +695,8 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     M.equal(limit:GetText(), "来源明细：0 条（仅进度）", label .. "zero survives reload")
     limit:Click()
     Hover(tip, 503)
-    M.equal(Count(tip, "Item 503"), 1, label .. "one: current visible immediately")
-    M.equal(Count(tip, "Item 502"), 0, label .. "one: other hidden")
+    M.equal(Count(tip, "物品 #503"), 1, label .. "one: current visible immediately")
+    M.equal(Count(tip, "物品 #502"), 0, label .. "one: other hidden")
     saved.sourceLimit = 8
     M.equal(Hover(tip, 503), other, label .. "restore full details")
     world.owned[2002] = true
@@ -689,7 +732,7 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     page.settings.CreateSettingsPanel(parent, context)
     M.equal(limit:GetText(), "Source details: 0 (progress only)", label .. "localized progress control")
     saved.sourceLimit = 8
-    M.equal(Hover(tip, 503), "Transmog: Other source collected | Sources collected: 1/2 | " .. cross .. "Item 503 (current) | " .. check .. "Item 502", label .. "enUS line")
+    M.equal(Hover(tip, 503), "Transmog: Other source collected    Sources 1/2 | Item 503 (current) | Item 502", label .. "enUS line")
     core.language = "zh"
     M.check(next(core.missingKeys) == nil, label .. "no missing locale keys")
 

@@ -189,7 +189,7 @@ display:Bind(row)
 local check, cross, circle, question = "|A:common-icon-checkmark:14:14|a", "|A:common-icon-redx:14:14|a",
     "|cffffd34e○|r", "|cffb1b6bd?|r"
 -- Offline only: compare the actual recipe render to the other addon's resolver.
-local transmog = { Target = {}, Model = { STATE = { SAME_APPEARANCE = "same", SOURCE_OWNED = "owned" } },
+local transmog = { Target = {}, Collection = { EVENTS = {} }, Model = { STATE = { SAME_APPEARANCE = "same", SOURCE_OWNED = "owned" } },
     Hints = { IsActive = function() return true end, Describe = function(_, item) return item end,
         IsNewAppearance = function(_, item) return item.state == "new" end } }
 assert(loadfile("YiboTransmog/Common/ItemHooks.lua"))("YiboTransmog", transmog)
