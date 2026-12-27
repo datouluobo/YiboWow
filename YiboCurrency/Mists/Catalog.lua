@@ -21,6 +21,7 @@ local CURRENT = Addon:T("CURRENCY.OBTAINABLE_2BF203")
 local LEGACY = Addon:T("CURRENCY.LEGACY_BALANCE_BEED3F")
 local EXPIRED = Addon:T("CURRENCY.EXPIRED_7CF7BF")
 
+Addon.mainFirstID = "money"
 Addon.Catalog = {
     { id = "money", title = Addon:T("CURRENCY.GOLD_61F608"), shortTitle = Addon:T("CURRENCY.GOLD_61F608"), icon = "Interface\\MoneyFrame\\UI-GoldIcon", expansion = Addon:T("CURRENCY.GENERAL_1A0FDC"), source = "money", sourceType = Addon:T("CURRENCY.GOLD_61F608"), status = CURRENT, totalAllowed = true, verified = "implemented" },
 

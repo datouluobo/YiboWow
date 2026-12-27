@@ -166,8 +166,10 @@ check(view:GetPageViewMode(page.id, page.viewModes) == "character-rows" and not 
     "legacy hover orientation migrates into Core on registration")
 check(#view:GetFieldDefinitions("currency") == 0 and #view:GetFieldDefinitions("currency", true) > 0,
     "Currency publishes its catalog order without transferring its visibility settings")
-check(not Addon:IsVisible({ id = "money" }) and not Addon:IsVisible({ id = "currency:392" }),
-    "Core's explicit false and the older addon choice both survive migration")
+check(settings.visible.money == false and Addon:IsVisible({ id = "money" }) and not Addon:IsVisible({ id = "currency:392" }),
+    "pinned gold overrides only the legacy main gold preference")
+check(not Addon:SetCurrencyDisplay("money", "main", false) and not settings.previewColumns.money,
+    "main gold cannot be hidden and does not enable hover")
 check(Addon:SetCurrencyDisplay("money", "main", true) and Addon:SetCurrencyDisplay("currency:392", "main", true), "Currency owns the imported choices")
 Addon:MigrateCatalogVisibility()
 check(Addon:IsVisible({ id = "money" }), "Repeated migration does not restore stale Core choices")
@@ -283,7 +285,33 @@ check(parent.currencyRows[1].cells[2]:GetText():find(Addon:FormatCompact({ quant
 local reorderedMain = view:BuildContext(page)
 reorderedMain.characters, reorderedMain.surfaceAvailableWidth = characters, 1400
 Addon:RefreshCurrencyPage(parent, reorderedMain)
-check(parent.currencyRows[1].entry.id == "currency:392", "main table follows the same order as transposed hover")
+check(parent.currencyRows[1].entry.id == "money" and parent.currencyRows[2].entry.id == "currency:392",
+    "only main pins gold ahead of the saved order")
+do
+    local visible, custom, preview = settings.visible, settings.customItems, settings.previewColumns
+    local orders = view:GetSettings().fieldOrders
+    settings.previewColumns = { money = false, ["currency:392"] = true }
+    settings.visible = {}
+    for _, entry in ipairs(Addon:GetCatalog()) do settings.visible[entry.id] = false end
+    settings.visible["currency:392"] = true
+    for _, withCustom in ipairs({ false, true }) do
+        settings.customItems = withCustom and { { itemID = 123, title = "Custom" } } or {}
+        orders.currency = { "item:123", "currency:392", "money", "money" }
+        Addon:EnsureDB(); Addon:MigrateCatalogVisibility()
+        local main = view:BuildContext(page)
+        main.characters, main.surfaceAvailableWidth = characters, 1400
+        Addon:RefreshCurrencyPage(parent, main)
+        local ids = {}
+        for _, row in ipairs(parent.currencyRows) do if row:IsShown() then ids[#ids + 1] = row.entry.id end end
+        check(table.concat(ids, ",") == (withCustom and "money,item:123,currency:392" or "money,currency:392"),
+            "legacy built-in and custom lists render exactly one gold row and keep remaining order")
+        parent.currencyRows[1].goalHits[3].scripts.OnEnter()
+        check(GameTooltip.lines[5]:find(Addon:T("FOREVER.SESSION_TITLE"), 1, true), "legacy first cell exposes login change")
+        check(#Addon:GetDisplayCatalog(true) == 1 and Addon:GetDisplayCatalog(true)[1].id == "currency:392"
+            and settings.visible.money == false and orders.currency[1] == "item:123", "saved choices remain intact")
+    end
+    settings.visible, settings.customItems, settings.previewColumns = visible, custom, preview
+end
 view:ResetFieldOrder(page.id)
 Addon:RefreshCurrencyPage(parent, { characters = characters, scope = "all", preview = false, surfaceAvailableWidth = 1400 })
 check(parent.currencyRows[1].entry.id == "money", "hover transpose never transposes the main window")
@@ -423,7 +451,7 @@ for _, entry in ipairs(Addon:GetCatalog()) do
             Addon:SetCurrencyDisplay(entry.id, "main", mainShown)
             check(Addon:SetCurrencyDisplay(entry.id, "hover", hoverShown), entry.id .. " hover choice can be stored")
             Addon:RefreshCurrencyPage(parent, MainContext())
-            check((FindRow(parent, entry.id) ~= nil) == mainShown, entry.id .. " main rendering matches Core")
+            check((FindRow(parent, entry.id) ~= nil) == (entry.id == "money" or mainShown), entry.id .. " main rendering respects pinned gold and other choices")
             Addon:RefreshCurrencyPage(parent, HoverContext())
             check((FindRow(parent, entry.id) ~= nil) == hoverShown, entry.id .. " hover follows its own choice")
             check(Addon:IsMonitored(entry) == hoverShown, entry.id .. " stored hover choice survives main visibility")

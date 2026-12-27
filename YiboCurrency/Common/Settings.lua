@@ -156,6 +156,7 @@ local function CatalogList(panel, picker, context, y, reservedHeight)
             local isShown = isMain and Addon.IsVisible or Addon.IsMonitored
             local offset = isMain and nameWidth + mainWidth / 2 or nameWidth + mainWidth + hoverWidth / 2
             control:ClearAllPoints(); control:SetPoint("LEFT", row, "LEFT", offset - 8, 0); control:SetWidth(24)
+            control:SetEnabled(not (isMain and entry.id == Addon.mainFirstID))
             control:SetChecked(isShown(Addon, entry)); control:Show()
             control:SetScript("OnClick", function(button)
                 local enabled = not isShown(Addon, entry)

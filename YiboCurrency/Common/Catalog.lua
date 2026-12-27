@@ -68,12 +68,18 @@ function Addon:GetCatalogEntry(reference)
     for _, entry in ipairs(self:GetCatalog()) do if entry.id == id then return entry end end
 end
 
-function Addon:GetDisplayCatalog(preview)
-    local result = {}
+function Addon:GetDisplayCatalog(preview, context)
+    local result, first = {}, nil
     local isShown = preview and self.IsMonitored or self.IsVisible
     for _, entry in ipairs(self:GetCatalog()) do
-        if isShown(self, entry) then result[#result + 1] = entry end
+        if not preview and entry.id == self.mainFirstID then
+            first = entry
+        elseif isShown(self, entry) then
+            result[#result + 1] = entry
+        end
     end
+    if context and context.OrderFields then result = context:OrderFields(result) end
+    if first then table.insert(result, 1, first) end
     return result
 end
 
@@ -86,6 +92,7 @@ function Addon:GetCatalogOrderFields()
 end
 
 function Addon:IsVisible(entry)
+    if entry.id == self.mainFirstID then return true end
     local value = self:GetSettings().visible[entry.id]
     if value == nil then return entry.defaultVisible ~= false end
     return value == true
@@ -107,6 +114,7 @@ function Addon:SetCurrencyDisplay(reference, surface, visible)
     local entry = self:GetCatalogEntry(reference)
     if not entry then return false end
     if surface == "main" then
+        if entry.id == self.mainFirstID then return visible == true end
         self:GetSettings().visible[entry.id] = visible == true
     elseif surface == "hover" then
         self:GetSettings().previewColumns[entry.id] = visible == true
