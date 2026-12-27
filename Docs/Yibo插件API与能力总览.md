@@ -1,6 +1,6 @@
 # Yibo 插件 API 与能力总览
 
-2026-12-27 · [DEV-039](DEV-039-业务能力声明与发现.md) 阶段二评审基线 `d40005d34bdf2d82fd8b4dd6e16e8bf3ce31b443`。第三阶段离线证据与两项差异复验见专项文末，未改变静态基线。这是开发索引，不随包加载。下文「提供」指目标清单加载、启动路径存在且满足条件时尝试注册，不表示本机已注册、角色已有数据或渠道已发布。方法和门槛以该提交的定义与调用点为准。
+2026-12-27 · [DEV-039](DEV-039-业务能力声明与发现.md) 阶段二评审基线 `d40005d34bdf2d82fd8b4dd6e16e8bf3ce31b443`。第三阶段离线证据与两项差异复验见专项文末，未改变静态基线。这是开发索引，不随包加载。下文「提供」指目标清单加载、启动路径存在且满足条件时尝试注册，不表示本机已注册、角色已有数据或渠道已发布。方法和门槛以该提交的定义与调用点为准；DEV-009 配方需求与固定读数按 `7354007` 补充。
 
 ## 1. 从业务问题反查
 
@@ -12,10 +12,10 @@ M = Mists，F = Forever，R = Retail（源码 `_Mainline.toc`）。短名均加 
 | 看材料缺口、物品代币、拍卖到期 | `vault.items` | Crafting、Currency、Mail MF，方法门槛各异 |
 | 区分收件箱、在途物品和金币 | `mail.items` | Vault MF |
 | 判断成品持有或其他业务目标 | `action.targets` | TaskHub MF；Crafting MF 指定 Vault |
-| 把一次选择变成需求、检查重复 | `action.demands` | Core 菜单与绑定，实际服务 MF |
+| 把一次选择变成需求、检查重复 | `action.demands` | Core 菜单与绑定、Crafting MF 配方入口，实际服务 MF |
 | 汇集当前能做的事、查附近商人 | `action.opportunities`、`npc.locations` | TaskHub、Crafting MF |
 | 查团本本周证据、反查追踪需求 | `boss.raid-evidence`、`task.boss-targets` | Legendary、AltoBoss M |
-| 显示读数、行动列表、档案金币 | `display.readings`、`display.feeds`、`character-archive.fields` | Core MFR，业务来源限 MF |
+| 显示配方学习等读数、行动列表、档案金币 | `display.readings`、`display.feeds`、`character-archive.fields` | Core MFR，业务来源限 MF |
 | 查旧刷取目录、旧待办投影 | `boss.target-catalog`、`action.todo` | 本基线未见正式消费，不能当成当前 TaskHub 输入 |
 
 **先分三层。** [Registry](../YiboCore/Runtime/Registry.lua) 登记身份与最低 API；[Contracts](../YiboCore/Runtime/Contracts.lua) 要求 owner 和 caller 已登记，单服务 `Resolve`，多来源 `List`，用返回描述 `Call`。最后按业务结果判断具体角色、范围、覆盖、采样与有效期。缺服务、调用失败、未采集、陈旧、部分覆盖、已知空和已知零分别处理；不要从无行推断没有。角色用 Core ID，存档与重置解释归来源。下列服务与来源合计 **8 个 service 名、6 个 provider 名**，不是登录成功数。
@@ -43,6 +43,7 @@ MF `mail.items` `YiboMail:inbox` → Vault。Mail `Common/Lifecycle:86` → [Ite
 ### 需求与首领
 
 - MF `action.demands` 1.1 `YiboTaskHub:demands` → Core MFR `UI/BusinessItemActions:137–182`、`UI/ItemActionsMenu:467–478`。≥1.0 `Add/Configure/Locate/Lookup`，≥1.1 `LookupItems` 批查；`Update/Query` 也定义，未见外部调用。`Common/Lifecycle:54` → [Common/Needs](../YiboTaskHub/Common/Needs.lua) 保存角色或账号意图，按来源和规范身份判重，变更带 revision，重开传 restart；Core `Runtime/Addons` 的 `action-center` 门控只查主版，不能替代批查门槛。无服务则无对应操作。R 没有 TaskHub 来源。
+- MF [Crafting/Common/RecipeActions](../YiboCrafting/Common/RecipeActions.lua) 也消费 `action.demands` ≥1.0（API16、A5、`business-providers:1`，需自身目标来源）。详情按所选角色和次数、原生窗口按当前角色 1 次提交已学配方；`Lookup` 查重，已有则 `Locate`，否则 `Add`、必要时 `Configure`。服务不可用时禁用添加。
 - M `task.boss-targets` 1.0 `YiboTaskHub:boss-targets` → AltoBoss ≥1.0。TaskHub `Mists/Bootstrap` 将 `Mists/BossTargets` 纳入 modules，按角色集 Query 过滤 `YiboAltoBoss:targets` 需求，变更发 sourceEpoch/revision。AltoBoss `Mists/PlannedTargets:31–38` 消费计划，不是击杀证据；缺失不能确认追踪集合。
 - M `boss.raid-evidence` 1.0 `YiboAltoBoss:raid-evidence` → Legendary ≥1.0。AltoBoss `Mists/CoreIntegration:321` → [PlannedTargets:270–332](../YiboAltoBoss/Mists/PlannedTargets.lua)，需 services/providers 1 等、前置目录与旧来源注册成功且有 RaidProgress；失败可 Shutdown。`Query({characterID, raids})` 按单角色批量查团本。[RaidProgress:38–105](../YiboAltoBoss/Mists/RaidProgress.lua) 判断周期、难度、首领与锁定，击杀证据或锁定受周界和各自有效期约束，缺记录为 unknown。Legendary `Bootstrap:220` → [Mists/Weekly:59–228](../YiboLegendary/Mists/Weekly.lua) 另查 services 1，DEV-032 反馈修复后接受有效 lockout 明确未击杀或 scan 证实同周完整枚举无该图锁定；空旧档、同图其他难度、已有锁定缺首领、过期、服务缺失不推可刷。可选 reason 见联动记录，完整性变化也按角色通知。按契约事件、角色变化和到期刷新，周机会不等于最终获得。见 [DEV-032](../YiboLegendary/Docs/传说之路开发与联动.md)。
 - M `boss.target-catalog` 1.0 `YiboAltoBoss:target-catalog`：同一 PlannedTargets 先注册，`Query` 返回追踪目录，副本更新时失效；未见外部 Resolve，不能据此判断角色进度。
@@ -82,6 +83,7 @@ ID 均为技术名加 `:targets`。各插件 `GoalTargets` 定义，表中注明
 ### 展示与兼容来源
 
 - `display.readings` 1.0 → Core `Runtime/FloatingReadings` ≥1.0。MF Currency、Mail、Reputation `Common/DisplayReadings` 各 `:readings`，API16、`floating-display:1`、A5。`Search/Describe/Validate/Read` 依来源支持，按引用批读角色或账号读数；余额、邮件到期、声望采样及来源变化失效，不能把失效引用显示成零。
+- MF [Crafting/Common/RecipePins](../YiboCrafting/Common/RecipePins.lua) 注册 `YiboCrafting:readings`，`display.readings` 1.0 → Core 悬浮框 ≥1.0。API16、A5、`business-providers:1`、`floating-display:1`。仅从配方详情固定，`Search` 返回空列表；`Describe/Read` 按指定或当前角色批读最近观测的学习状态与时间，学习状态变化通知刷新。无记录为 `unrecorded`，无效引用为 `gone`／`unknown-ref`；缺悬浮能力不注册读数，不影响添加需求。
 - MF Builds `Common/DisplayReadings` 注册 `YiboBuilds:readings`，`display.readings` 1.1 → Core 悬浮框（兼容 1.0；可选 `FrameTemplate` 提供跟随当前角色的六个自动槽，缺失时隐藏模板）。API16、`floating-display:1`、`business-providers:1`，`Search/Describe/Read` 按角色批读自动槽或固定属性；当前事件合并更新，离线 stale，未知 unrecorded，缺能力只停监控。见[属性契约](../YiboBuilds/Docs/角色属性与悬浮监控.md)。
 - `display.feeds` 1.0 → Core `Runtime/FloatingFeeds` ≥1.0。MF TaskHub `Common/HubFeed:432–445` `:hub`，`Describe/GetRows/Activate` 输出限行的行动中枢与点击操作；行随需求、机会和提醒快照变化，缺来源不再可操作。
 - `character-archive.fields` 1.0 → Core `Runtime/ArchiveFields:23,72` ≥1.0。MF Currency `ArchiveProvider:28–34` `:archive-currency`，`GetFields/Read` 按角色集提供 `character.money`，带 revision、生成时间；角色采样和来源变化失效，非通用货币目录。

@@ -51,7 +51,21 @@ local e,c,a,fire,flush,d,manifestVersion=Boot()
 Check(a.initialized and a.VERSION==manifestVersion and c:IsInitialized() and c:CheckAPIVersion(14),"Crafting and compatible Core target manifests start")
 Check(e.YiboCraftingDB.sentinel=="mists" and not e.YiboCraftingDB.characters,"Mists store untouched")
 Check(a.RecipeCatalog[165][1294289] and not a.RecipeCatalog.catalogVersion
-    and not a.GoalTargets and not a.RecipeStateScanner,"only the Forever reference catalog is loaded")
+    and not a.RecipeStateScanner,"Forever loads its own catalog without the Mists scanner")
+Check(a.GoalTargets.ref and a.GoalTargets.Recipe(165,1294289)==a.RecipeCatalog[165][1294289],
+    "shared goal targets resolve the Forever catalog")
+local function CheckProvider(name,id,minor)
+    local count=0
+    for _,provider in ipairs(c.Contracts:List(name,{major=1})) do
+        if provider.owner=="YiboCrafting" then
+            Check(provider.providerID==id and provider.version.minor==minor,name.." provider identity and version")
+            count=count+1
+        end
+    end
+    Check(count==1,name.." registered once by Crafting")
+end
+CheckProvider("action.targets","YiboCrafting:targets",2)
+CheckProvider("display.readings","YiboCrafting:readings",0)
 local hoofwarmers = a.RecipeCatalog[165][1294289]
 Check(hoofwarmers.products[1]==274490 and hoofwarmers.teachingItems[1]==274491
     and hoofwarmers.materials[1][1]==4304 and hoofwarmers.materials[1][2]==12
