@@ -786,6 +786,72 @@ local function WindowState()
     if owned == 2 and not eui.BlizzWindowSkinsKilled() then return db, eui, NS(SKIN).WSkin.FFD end
 end
 
+-- Manual /run snapshot only. SetWindowBorderDetails records the paper-doll
+-- texture on the atlas host, not in the shell's (sparse) roundTex list.
+local function ProbeBottomLeft(name, states, pixel)
+    local f = _G[name]
+    if not f then return "absent" end
+    if f:IsForbidden() or f:IsProtected() then return "restricted" end
+    if not f:IsVisible() then return "hidden" end
+    local d = states[f]
+    if not d then return "no-FFD" end
+    local rect = d.shellRect or f
+    if not Visible(rect) then return "rect-unavailable" end
+    local k = rect:GetEffectiveScale() / pixel
+    local x, y = rect:GetLeft()*k, rect:GetBottom()*k
+    local rows = { string.format("BL=%.2f,%.2f k=%.3f rUI=%s bits=%d", x, y, k,
+        tostring(d.roundKey), d.rounded and (d.roundCorners or 15) or 0) }
+    local function Inspect(key, t)
+        if not t then return end
+        if (t.IsForbidden and t:IsForbidden()) or (t.IsProtected and t:IsProtected()) then return key .. "=restricted" end
+        local owner = t:GetParent()
+        if not Visible(owner) then return key .. "=unavailable" end
+        if not t:IsShown() then return key .. "=hidden" end
+        local listed = false
+        for _, tex in pairs(d.roundTex or {}) do if tex == t then listed = true end end
+        local s = owner:GetEffectiveScale() / pixel
+        local _, _, u, v = t:GetTexCoord()
+        return string.format("%s dBL=%.2f,%.2f uv=%.3f,%.3f a=%.2f masks=%s list=%d", key,
+            t:GetLeft()*s-x, t:GetBottom()*s-y, u, v, owner:GetEffectiveAlpha()*t:GetAlpha(),
+            tostring(t.GetNumMaskTextures and t:GetNumMaskTextures() or "?"), listed and 1 or 0)
+    end
+    local function Record(key, t)
+        local ok, line = pcall(Inspect, key, t)
+        rows[#rows+1] = ok and (line or key .. "=absent") or key .. "=unreadable"
+    end
+    local host = d.atlasBorderFrame
+    if host and not host:IsForbidden() and not host:IsProtected() then
+        local border = states[host]
+        Record("model", border and border.windowLeftPaneBg)
+    else rows[#rows+1] = "host=unavailable" end
+    Record("bg", d.bg)
+    if d.bgOverlay then Record("overlay", d.bgOverlay) end
+    if d.modernBg then Record("modern", d.modernBg) end
+    local layer = layers[name]
+    if layer and Visible(layer.frame) then
+        local s = layer.frame:GetEffectiveScale() / pixel
+        rows[#rows+1] = string.format("arc dBL=%.2f,%.2f R=%.2f bits=%d",
+            layer.frame:GetLeft()*s-x, layer.frame:GetBottom()*s-y, layer.r, layer.bits)
+    else rows[#rows+1] = "arc=off" end
+    return rows
+end
+
+function Addon:ProbeCorners()
+    if not self.initialized then return end
+    if InCombatLockdown() then self:Print("BL=combat"); return end
+    local eui = EUI()
+    local ns = eui and NS(SKIN)
+    local states = ns and ns.WSkin and ns.WSkin.FFD
+    if not states or not eui.PP or not eui.PP.perfect or Addon.GetAddOnVersion(SKIN) ~= Windows.verified
+        or Addon.GetAddOnVersion("EllesmereUI") ~= Windows.verified then self:Print("BL=unsupported"); return end
+    for _, name in ipairs({ "CharacterFrame", "ProfessionsBookFrame" }) do
+        local ok, result = pcall(ProbeBottomLeft, name, states, eui.PP.perfect)
+        if ok and type(result) == "table" then
+            for _, line in ipairs(result) do self:Print(name .. " " .. line) end
+        else self:Print(name .. " " .. (ok and result or "unreadable")) end
+    end
+end
+
 local function UpdateArcs()
     local ok, db, eui, states = pcall(WindowState)
     for name, key in pairs(shells) do

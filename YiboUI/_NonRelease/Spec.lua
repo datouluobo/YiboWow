@@ -1446,14 +1446,19 @@ do -- EUI 10.2.5: resident modules only, no LoadOnDemand options
     local function Tick() windows.watcher.scripts.OnUpdate(nil, .06) end
     local function Measure(bits, radius)
         Tick()
-        local area, valid = {}, true
+        local area, valid, outside = {}, true, 0
         for _, t in ipairs(cells) do
             if t.shown then
                 local x, y = t.x*scale, t.y*scale
                 valid = valid and Near(t.w*scale, 1) and x >= 1 and y >= 1 and x < radius and y < radius
                 area[t.point] = (area[t.point] or 0) + t.a/db.blizzWinBorderOpacity
+                -- Nearest point of the entire 1px cell to the arc centre.
+                if math.max(0, radius-x-1)^2 + math.max(0, radius-y-1)^2 >= radius^2 then
+                    outside = outside + 1
+                end
             end
         end
+        check(outside == 0, "no wholly exterior arc cells r=" .. radius)
         -- The measured opacity-weighted area plus the host's outer 1px
         -- quadrant must equal a 2px annulus, independently at each corner.
         for i, point in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do
@@ -1469,6 +1474,48 @@ do -- EUI 10.2.5: resident modules only, no LoadOnDemand options
         check(overlay and overlay.shown and valid, "1px sides, 2px arc area bits=" .. bits .. " r=" .. radius)
     end
     Measure(15, 8)
+    do
+        local oldPrint, lines, reads = addon.Print, {}, 0
+        function addon:Print(line) lines[#lines+1] = line end
+        local function Position(f, x, y)
+            function f:GetLeft() return x end
+            function f:GetBottom() return y end
+        end
+        Position(CharacterFrame, 20, 40)
+        Position(overlay, 21, 39)
+        function overlay:IsVisible() return self.shown end
+        function overlay:GetEffectiveScale() return scale end
+        local function Texture(owner, masks)
+            local t = NewFrame()
+            Position(t, 20, 40)
+            function t:GetParent() reads = reads + 1; return owner end
+            function t:GetTexCoord() return 0, .06, 0, .94 end
+            function t:GetAlpha() return .8 end
+            function t:GetNumMaskTextures() return masks end
+            return t
+        end
+        local model = Texture(CharacterFrame, 0)
+        state.atlasBorderFrame, states[ring] = ring, { windowLeftPaneBg = model }
+        ProfessionsBookFrame = Shell()
+        Position(ProfessionsBookFrame, 20, 40)
+        local bg = Texture(ProfessionsBookFrame, 2)
+        states[ProfessionsBookFrame] = { bg = bg, roundTex = { [3] = bg }, rounded = true, roundKey = 8 }
+        Tick(); check(reads == 0, "no probe on arc refresh")
+        addon:ProbeCorners()
+        local report = table.concat(lines, "\n")
+        check(report:find("CharacterFrame model dBL=0.00,0.00 uv=0.000,0.940 a=0.80 masks=0 list=0", 1, true), "unmasked model at shell origin")
+        check(report:find("ProfessionsBookFrame bg dBL=0.00,0.00 uv=0.000,0.940 a=0.80 masks=2 list=1", 1, true), "masked comparison shell")
+        check(report:find("arc dBL=1.00,-1.00 R=8.00", 1, true), "live overlay displacement")
+        lines, world.combat = {}, true
+        addon:ProbeCorners()
+        check(#lines == 1 and reads == 2, "no probe in combat")
+        world.combat = false
+        function CharacterFrame:IsProtected() return true end
+        addon:ProbeCorners()
+        check(lines[2] == "CharacterFrame restricted" and reads == 3, "restricted shell skipped independently")
+        CharacterFrame.IsProtected, states[ProfessionsBookFrame], ProfessionsBookFrame = nil, nil, nil
+        addon.Print = oldPrint
+    end
     scale, c._snapEdge = .5, 2
     Measure(15, 4)
     scale, c._snapEdge = 1.25, .8
