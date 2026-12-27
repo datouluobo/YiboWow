@@ -204,7 +204,7 @@ local function BuildRoster(currentID)
             professions = {}
             for _, profession in ipairs(profile.data.professions or {}) do professions[profession.id] = profession end
         end
-        local role = { id = character.id, character = character, professions = professions }
+        local role = { id = character.id, character = character, professions = professions, domain = profile }
         roster.byID[character.id] = role
         roster.list[#roster.list + 1] = role
     end
@@ -505,8 +505,8 @@ end
 
 local function NeedRecipes(need)
     local conditions = type(need.conditions) == "table" and need.conditions or {}
-    if need.providerID == TARGETS_PROVIDER and PositiveID(conditions.professionID) and PositiveID(need.objectID) then
-        if not Entry(conditions.professionID, need.objectID) then return nil end
+    if need.providerID == TARGETS_PROVIDER then
+        if not PositiveID(conditions.professionID) or not PositiveID(need.objectID) or not Entry(conditions.professionID, need.objectID) then return nil end
         local itemID = PositiveID(conditions.outputItemID) and conditions.outputItemID
             or Products(Entry(conditions.professionID, need.objectID))[1]
         return { { professionID = conditions.professionID, recipeID = need.objectID } }, itemID,
@@ -518,17 +518,36 @@ local function NeedRecipes(need)
     end
 end
 
--- Crafters allowed by the need: a crafting need scoped to one character only
--- admits that character; an account-scoped one its candidate list.
+-- Only our shared targets with an explicit realm have a derived roster.
+-- Legacy lists without that scope and other providers' lists stay fixed.
 local function Allowed(need, isCraftingNeed)
     local scope = type(need.scope) == "table" and need.scope or {}
-    if not isCraftingNeed then return nil end
-    if scope.mode == "character" and type(scope.characterID) == "string" then return { [scope.characterID] = true } end
-    if scope.mode == "account" and type(scope.characterIDs) == "table" and #scope.characterIDs > 0 then
+    if isCraftingNeed then
+        local c = need.conditions
+        if scope.mode == "character" or scope.characterID or c.executorMode == "character" then
+            local id = scope.characterID
+            if Addon.Store.ResolveCharacterID then id = Addon.Store:ResolveCharacterID(id) end
+            return type(id) == "string" and { [id] = true } or {}
+        end
+        if scope.mode ~= "account" or (c.executorMode ~= nil and c.executorMode ~= "any") then return {} end
+        if c.realmScope ~= nil then
+            if type(c.realmScope) ~= "string" or (c.realmScope ~= "all" and not c.realmScope:match("^realm:.+")) then return {} end
+            return nil, c.realmScope
+        end
+    end
+    if scope.mode == "account" and type(scope.characterIDs) == "table" then
         local set = {}
         for _, id in ipairs(scope.characterIDs) do set[id] = true end
         return set
     end
+    if isCraftingNeed then return {} end
+end
+
+local function CanCraft(role, ref, isCraftingNeed, realmScope)
+    if isCraftingNeed then
+        return Addon.GoalTargets:CanCraft(role.character, role.domain, ref.professionID, ref.recipeID, realmScope)
+    end
+    return O:AccountState(role, ref.professionID, ref.recipeID) == "learned"
 end
 
 local function Beneficiary(need, isCraftingNeed)
@@ -541,12 +560,12 @@ function O:Craft(context, roster, needs)
     for _, need in ipairs(needs or {}) do
         if #result >= self.PER_INTEREST then break end
         local refs, itemID, quantity, isCraftingNeed = NeedRecipes(need)
-        local allowed = refs and Allowed(need, isCraftingNeed)
+        local allowed, realmScope = Allowed(need, isCraftingNeed)
         local best
         for _, ref in ipairs(refs or {}) do
             local crafters = {}
             for _, role in ipairs(roster.list) do
-                if (not allowed or allowed[role.id]) and self:AccountState(role, ref.professionID, ref.recipeID) == "learned" then
+                if (not allowed or allowed[role.id]) and CanCraft(role, ref, isCraftingNeed, realmScope) then
                     if role.id == roster.currentID then table.insert(crafters, 1, role.id) else crafters[#crafters + 1] = role.id end
                 end
             end
@@ -669,5 +688,8 @@ function O:Register()
     if not ref then return nil, err end
     self.ref = ref
     Core.Events:Register("BUSINESS_CONTRACT_CHANGED", self, function(owner, descriptor) owner:OnContractChanged(nil, descriptor) end)
+    Core.Events:Register("DATA_DOMAIN_UPDATED", self, function(owner, snapshot)
+        if snapshot.domainID == "professions" then owner:NotifyChanged({ MERCHANT, NEARBY, CRAFT }, "professions") end
+    end)
     return true
 end

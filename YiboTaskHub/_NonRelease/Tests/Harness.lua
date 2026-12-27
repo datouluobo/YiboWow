@@ -154,6 +154,7 @@ function H.Targets(hub, owner, providerID, options)
                 evaluations[goal.id] = { task = { title = goal.title, state = done and "completed" or "active",
                     freshness = { state = "known" }, temporal = { kind = "persistent" } } }
             end
+            if options.onEvaluate then options.onEvaluate(request.goals, evaluations) end
             return { sourceEpoch = owner .. ":epoch", revision = 1, evaluations = evaluations }
         end,
     }

@@ -31,18 +31,22 @@ local function SpellName(spellID)
     return type(name) == "string" and name ~= "" and name or nil
 end
 local function Realm(character) return character and character.realm or "" end
+function Targets:CanCraft(character, domain, professionID, recipeID, realmScope)
+    if not domain or domain.state ~= "known" then return false end
+    if realmScope and realmScope ~= "all" and realmScope ~= "realm:" .. Realm(character) then return false end
+    for _, profession in ipairs(domain.data and domain.data.professions or {}) do
+        if profession.id == professionID then
+            return Addon.Store:GetRecipeState(character.id, professionID, recipeID) == "learned"
+        end
+    end
+    return false
+end
 local function ProfessionCharacters(professionID, recipeID, realmScope)
     local ids = {}
     for _, character in ipairs(Core.Characters:GetAll({ identityOnly = true })) do
         local domain = Core.DataDomains:Get(character.id, "professions")
-        if domain and domain.state == "known" and (not realmScope or realmScope == "all" or realmScope == "realm:" .. Realm(character)) then
-            for _, profession in ipairs(domain.data and domain.data.professions or {}) do
-                if profession.id == professionID
-                    and (not recipeID or Addon.Store:GetRecipeState(character.id, professionID, recipeID) == "learned") then
-                    ids[#ids + 1] = character.id
-                    break
-                end
-            end
+        if Targets:CanCraft(character, domain, professionID, recipeID, realmScope) then
+            ids[#ids + 1] = character.id
         end
     end
     table.sort(ids)

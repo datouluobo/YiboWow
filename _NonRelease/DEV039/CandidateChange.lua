@@ -1,7 +1,7 @@
--- Diagnostic, not an assertion that a missing suggestion is correct.
 -- Lua 5.1 from repository root. Real manifests, synthetic profession evidence.
 local Harness = dofile('YiboTaskHub/_NonRelease/Tests/Harness.lua')
-local first, second = 'Player-Hub-1', 'Player-Alt-A'
+local first, second, third = 'Player-Hub-1', 'Player-Alt-A', 'Player-Alt-B'
+local provider, interest = 'YiboCrafting:opportunities', 'YiboCrafting:can-craft-for-need'
 local function run(target, profession, recipe, product)
     local h = Harness.Boot(target)
     h.env.GetServerTime = function() return h.server end
@@ -12,52 +12,110 @@ local function run(target, profession, recipe, product)
     h.event('ADDON_LOADED','YiboCrafting'); h.event('PLAYER_LOGIN')
     local c, core = h.env.YiboCrafting, h.core
     local roster = core.Database:GetDB().characters.byID
-    local alt = core.Defaults:Copy(roster[first])
-    alt.id,alt.name,alt.seenOrder = second,'Alt',2
-    alt.domains.identity.data.id,alt.domains.identity.data.name = second,'Alt'
-    roster[second] = alt
-    for _,id in ipairs({first,second}) do
-        roster[id].domains.professions = {state='known',revision=1,updatedAt=h.server,schemaVersion=1,
-            data={professions={{id=profession,name='Profession',skillLevel=300,maxSkillLevel=450}}}}
+    local profile = {professions={{id=profession,name='Profession',skillLevel=300,maxSkillLevel=450}}}
+    local function addAlt(id, order)
+        local alt = core.Defaults:Copy(roster[first])
+        alt.id,alt.name,alt.seenOrder,alt.realm = id,'Alt'..order,order,'Original'
+        local identity = alt.domains.identity.data
+        identity.id,identity.name,identity.realm = id,alt.name,alt.realm
+        roster[id] = alt
+        core.Characters:InvalidateAllCache()
     end
-    core.Characters:InvalidateAllCache()
-    local function switch(maker)
-        for _,id in ipairs({first,second}) do
-            local row
-            if target == 'Forever' then
-                row={observedAt=h.server,recipes={[recipe]={recipeID=recipe,name='Recipe',learned=id==maker,observedAt=h.server}}}
-            else
-                row={learnedRecipeIDs={},recipeSpellSnapshot={source='IsPlayerSpell',catalogVersion=c.RecipeCatalog.catalogVersion,states={[recipe]=id==maker}}}
+    assert(core.DomainStore:Commit(first,'professions',profile,'known'))
+    addAlt(second,2)
+    local function switch(...)
+        local makers = {}
+        for _,id in ipairs({...}) do makers[id] = true end
+        for _,id in ipairs({first,second,third}) do
+            if roster[id] then
+                local learned = makers[id] == true
+                local row
+                if target == 'Forever' then
+                    row={observedAt=h.server,recipes={[recipe]={recipeID=recipe,name='Recipe',learned=learned,observedAt=h.server}}}
+                else
+                    row={learnedRecipeIDs={},recipeSpellSnapshot={source='IsPlayerSpell',catalogVersion=c.RecipeCatalog.catalogVersion,states={[recipe]=learned}}}
+                end
+                c.Store.db.characters[id]={professions={[profession]=row}}
             end
-            c.Store.db.characters[id]={professions={[profession]=row}}
         end
         c.RecipeService:NotifyChanged(); h.run(3)
     end
-    switch(first)
     local needs,opps=h.addon.Needs,h.addon.Opportunities
     local service=assert(core.Contracts:Resolve('action.demands',{major=1}))
-    local result=assert(core.Contracts:Call('YiboCrafting',service,'Add',{intent={providerID='YiboCrafting:targets',objectID=recipe,
-        scope={mode='account'},conditions={executorMode='any',realmScope='all',mode='holding',professionID=profession,quantity=2,outputItemID=product}}}))
-    assert(result.id); h.run(3)
-    local function inspect(label,expected)
-        local intent=needs:Get(result.id).intent
-        local normalized=assert(needs:Normalize(intent)).intent
-        assert(#normalized.scope.characterIDs==1 and normalized.scope.characterIDs[1]==expected)
-        local unit=opps.units['YiboCrafting:opportunities']['YiboCrafting:can-craft-for-need']
-        local rows=unit and unit.opportunities or {}
-        local actual
-        for _,row in ipairs(rows) do if row.needID==result.id then actual=row.who[1] end end
-        print(target,label,'saved',table.concat(intent.scope.characterIDs,','),'eligible',expected,'suggested',actual or 'NONE')
-        assert(#needs:List()==1)
-        return actual==expected
+    local function add(realm)
+        local result=assert(core.Contracts:Call('YiboCrafting',service,'Add',{intent={providerID='YiboCrafting:targets',objectID=recipe,
+            scope={mode='account'},conditions={executorMode='any',realmScope=realm,mode='holding',professionID=profession,quantity=2,outputItemID=product}}}))
+        assert(result.id); h.run(3)
+        return result.id
     end
-    assert(inspect('initial',first))
+    local function inspect(id,label,expected)
+        local unit=assert(opps.units[provider][interest])
+        local actual
+        for _,row in ipairs(unit.opportunities) do
+            if row.needID==id then
+                assert(not actual and #row.who==1, target..' '..label..': unexpected extra crafter')
+                actual=row.who[1]
+            end
+        end
+        assert(actual==expected,target..' '..label..': expected '..tostring(expected)..', got '..tostring(actual))
+        -- The Hub rejects an empty scope for creation; the source still reports it.
+        local normalized=assert(c.GoalTargets:Normalize({intent=needs:Get(id).intent})).intent.scope.characterIDs
+        assert(#normalized==(expected and 1 or 0) and normalized[1]==expected,label..': target mismatch')
+    end
+    switch(first)
+    local all=add('all')
+    inspect(all,'initial',first)
     switch(second)
-    local automatic=inspect('after-switch',second)
+    inspect(all,'automatic',second)
     opps:NeedsChanged(); h.run(3)
-    local forced=inspect('after-refresh',second)
-    return automatic and forced
+    inspect(all,'forced',second)
+    switch(first); inspect(all,'back',first)
+    switch(); inspect(all,'none',nil)
+    switch(second); inspect(all,'recovered',second)
+    local scoped=add('realm:Original')
+    inspect(scoped,'original realm',second)
+    switch(first); inspect(scoped,'outside only',nil)
+    addAlt(third,3)
+    switch(first,third); inspect(scoped,'new alt, current outside',third)
+    switch(third); inspect(all,'new alt',third)
+    -- No recipe notification or explicit Hub refresh for profession changes.
+    assert(core.DomainStore:Commit(third,'professions',{professions={}},'known')); h.run(3)
+    inspect(scoped,'profession lost',nil)
+    assert(core.DomainStore:Commit(third,'professions',profile,'known')); h.run(3)
+    inspect(scoped,'profession restored',third)
+    assert(#needs:List()==2 and needs:Get(scoped).intent.conditions.realmScope=='realm:Original')
+
+    -- Direct projections also exercise old intents the editor no longer creates.
+    local function project(label,need,expected)
+        need.id='fixture'
+        local rows=c.Opportunities:Evaluate({context={characterID=first},interests={{id=interest}},needs={need}}).opportunities
+        assert(#rows==(expected and 1 or 0) and (not expected or (#rows[1].who==1 and rows[1].who[1]==expected)),target..' '..label)
+    end
+    local old=core.Defaults:Copy(needs:Get(scoped).intent)
+    old.scope.characterIDs={second}
+    old.conditions.executorMode=nil
+    project('implicit any with original realm',old,third)
+    old.conditions.realmScope=nil
+    project('legacy fixed list',old,nil)
+    old.scope.characterIDs={third}
+    project('legacy listed crafter',old,third)
+    old.conditions.realmScope='realm:'
+    project('invalid realm',old,nil)
+    old.conditions.realmScope=nil
+    old.scope.characterIDs={}
+    project('legacy empty list',old,nil)
+    old.scope={mode='character',characterID=second}
+    old.conditions.executorMode='character'
+    project('specified unavailable',old,nil)
+    switch(second,third)
+    project('specified restored',old,second)
+    local item={providerID='YiboVault:targets',objectID=product,scope={mode='account',characterIDs={first}},
+        conditions={professionID=profession,executorMode='any',realmScope='all'}}
+    project('external fixed list',item,nil)
+    item.scope.characterIDs={third}
+    project('external allowed',item,third)
+    assert(#item.scope.characterIDs==1 and item.scope.characterIDs[1]==third)
+    print(target,'CandidateChange passed')
 end
-local m=run('Mists',164,21161,17193)
-local f=run('Forever',129,7929,6451)
-assert(m and f,'eligible crafter did not follow the learned-recipe change')
+run('Mists',164,21161,17193)
+run('Forever',129,7929,6451)

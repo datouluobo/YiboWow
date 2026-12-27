@@ -1,6 +1,6 @@
 -- Repository root: lua.exe _NonRelease/DEV039/PilotSpec.lua (Lua 5.1)
 -- Real target manifests and contracts. Only client inputs and saved learning
--- snapshots are synthetic. Keep automatic observations before any manual read-through.
+-- snapshots are synthetic. Only the final cache probe may explicitly evaluate.
 local H = dofile("YiboTaskHub/_NonRelease/Tests/Harness.lua")
 local ME, ALT = "Player-Hub-1", "Player-Alt-A"
 local PROF, RECIPE, PRODUCT, COUNT = 129, 7929, 6451, 4
@@ -128,7 +128,8 @@ local function Run(target)
     end
     local id = Add(ME, "holding").id
     Drain(h)
-    Report("AUTO Add", id)
+    local initial, firstTask = Report("AUTO Add", id)
+    assert(initial.state == "active" and firstTask and firstTask.freshness.state == "known" and firstTask.item.quantity == 0, "initial assessment missing")
     local again = Add(ME, "holding")
     assert(again.existing and again.id == id and Size() == 1)
     local function Suggestion(key, who)
@@ -144,70 +145,61 @@ local function Run(target)
     end
     Suggestion(id, ME)
     local before, forwarded = changes, relay
+    local startOuter, startInner, startQueries = outer, inner, queries
     Bags(COUNT)
     local auto = Report("AUTO bags=4", id)
     assert(changes > before and relay > forwarded, "missing inventory notification")
-    if auto.state ~= "completed" then print(target, "GAP: no automatic completion after bag events") end
-
-    -- Explicit consumer call, never invalidate the cache here.
-    local function Evaluate(label, key, expected)
-        local a, b, q = outer, inner, queries
-        local calls = needs:Evaluate()
-        local n, task = Report("MANUAL " .. label, key)
-        assert(calls == 1 and outer == a + 1 and inner == b + expected and queries == q + expected, label .. " call counts")
-        return n, task
-    end
-    local done, task
-    if auto.state == "completed" then done, task = auto, auto.evaluation.task
-    else done, task = Evaluate("bags=4", id, 1) end
-    assert(done.state == "completed" and task.state == "completed" and task.freshness.state == "known" and task.item.quantity == COUNT)
+    assert(auto.state == "completed", "inventory reached the goal but it did not complete automatically")
+    local task = auto.evaluation.task
+    assert(task.state == "completed" and task.freshness.state == "known" and task.item.quantity == COUNT)
+    assert(outer > startOuter and inner > startInner and queries > startQueries, "no real inventory evaluation")
+    for _, row in ipairs(hub.Opportunities:Collect()) do assert(row.needID ~= id, "completed suggestion still shown") end
     local other = Add(ALT, "holding").id
     local casts = Add(ME, "craft-times").id
     assert(other ~= id and casts ~= id and other ~= casts and Size() == 3)
     Drain(h); Suggestion(other, ALT)
-    Evaluate("isolated", other, 1)
     assert(needs:Get(other).state == "active" and needs:Get(casts).state == "active")
+    assert(needs:GetEvaluation(other).task.freshness.state ~= "known")
+    assert(needs:GetEvaluation(casts).task.state == "active")
     assert(needs:Remove(other)); assert(needs:Remove(casts))
     learn(ALT, false); Bags(0)
     local any = Add(nil, "holding").id
-    Drain(h)
     local function Zero(label)
-        local n, t = Evaluate(label, any, 1)
+        Drain(h)
+        local n, t = Report("AUTO " .. label, any)
         assert(n.state == "active" and t.freshness.state == "known" and t.item.quantity == 0)
     end
     Zero("zero")
     local a, b, q = outer, inner, queries
-    assert(needs:Evaluate() == 0 and outer == a and inner == b and queries == q)
-    Report("MANUAL cache hit", any)
     learn(ME, false); Drain(h)
-    local n, t = Evaluate("no candidate", any, 0)
+    local n, t = Report("AUTO no candidate", any)
     assert(n.state == "active" and t.readiness == "unknown" and t.freshness.state == "unavailable" and t.item.quantity == nil)
-    learn(ME, true); Drain(h); Zero("learned again")
+    assert(outer > a and inner == b and queries == q, "empty candidates queried inventory")
+    learn(ME, true); Zero("learned again")
     for _, addon in ipairs({ vault, craft }) do
         local source = addon.GoalTargets
         local revision = needs:Get(any).revision
         assert(contracts:Unregister(addon.NAME, source.ref)); Drain(h)
+        local missing, pending = Report("AUTO " .. addon.NAME .. " absent", any)
         if addon == vault then
-            local _, missing = Evaluate("Vault absent", any, 0)
-            assert(missing.freshness.state ~= "known")
+            assert(pending and pending.freshness.state ~= "known")
         else
-            assert(needs:Evaluate() == 0 and needs:GetEvaluation(any).unavailable)
-            Report("MANUAL Crafting absent", any)
+            assert(missing.evaluation.unavailable and missing.evaluation.reason == "source-missing")
         end
-        assert(needs:Get(any).state == "active" and needs:Get(any).revision == revision)
-        source.ref = assert(contracts:Register(addon.NAME, source.definition)); Drain(h)
+        assert(missing.state == "active" and missing.revision == revision)
+        source.ref = assert(contracts:Register(addon.NAME, source.definition))
         Zero(addon.NAME .. " restored")
         assert(needs:Get(any).revision == revision and Size() == 2)
     end
-    print(target, "manual checks passed; automatic completion=" .. tostring(auto.state == "completed"))
-    return auto.state == "completed"
+    assert(needs:Get(id).revision == auto.revision and needs:Get(id).state == "completed")
+    a, b, q = outer, inner, queries
+    assert(needs:Evaluate() == 0 and outer == a and inner == b and queries == q, "cache miss")
+    print(target, "automatic checks and final cache probe passed")
 end
 
-local ok, automatic = true, true
+local ok = true
 for _, target in ipairs({ "Mists", "Forever" }) do
-    local passed, result = xpcall(function() return Run(target) end, debug.traceback)
-    if not passed then ok = false; print(target, result)
-    elseif not result then automatic = false end
+    local passed, err = xpcall(function() Run(target) end, debug.traceback)
+    if not passed then ok = false; print(target, err) end
 end
 assert(ok, "pilot assertions failed")
-assert(automatic, "automatic completion missing; manual evaluation is not an automatic pass")

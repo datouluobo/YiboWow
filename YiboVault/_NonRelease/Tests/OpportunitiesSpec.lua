@@ -156,7 +156,20 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     env.C_Container = wrapped
     local queries, warms = 0, 0
     local query, warm = vault.Items.Query, vault.Items.WarmPersonalCountsIndex
-    vault.Items.Query = function(...) queries = queries + 1; return query(...) end
+    -- TaskHub may also run action.targets on this clock. Account for its
+    -- inventory reads separately, keeping the zero-query budget for opportunities.
+    local goals, targetQueries, inTarget = vault.GoalTargets, 0, false
+    local evaluateTarget = goals.Evaluate
+    function goals:Evaluate(request)
+        inTarget = true
+        local result = evaluateTarget(self, request)
+        inTarget = false
+        return result
+    end
+    vault.Items.Query = function(...)
+        if inTarget then targetQueries = targetQueries + 1 else queries = queries + 1 end
+        return query(...)
+    end
     vault.Items.WarmPersonalCountsIndex = function(...) warms = warms + 1; return warm(...) end
 
     -- TaskHub reuses a unit while the context is unchanged; each trigger
@@ -279,7 +292,9 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     Check(O.stats.evaluate == before, target .. ": zone trigger does not call Vault")
 
     Check(reads == 0, target .. ": Evaluate performed no client container reads")
-    Check(queries == 0, target .. ": Evaluate never ran a full Items:Query")
+    goals.Evaluate = evaluateTarget
+    Check(not inTarget and targetQueries == 1, target .. ": automatic target assessment used one inventory query")
+    Check(queries == 0, target .. ": opportunity Evaluate never ran a full Items:Query")
     Check(warms == 0, target .. ": Evaluate never rebuilt the counts index")
     env.C_Container, vault.Items.Query, vault.Items.WarmPersonalCountsIndex = container, query, warm
 

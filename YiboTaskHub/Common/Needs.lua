@@ -140,7 +140,7 @@ function Needs:Changed(providerID, reason)
     local root = Root()
     root.revision = root.revision + 1
     self.itemIndex = nil
-    if providerID then self.cache[providerID] = nil else self.cache = {} end
+    if reason ~= "need-completed" then self:InvalidateSource(providerID) end
     if self.ref then Core().Contracts:NotifyChanged(Addon.NAME, self.ref, { revision = root.revision, reason = reason or "needs-changed" }) end
     if Addon.BossTargets and Addon.BossTargets.NeedsChanged then Addon.BossTargets:NeedsChanged(providerID) end
     if Addon.Opportunities and Addon.Opportunities.NeedsChanged then Addon.Opportunities:NeedsChanged() end
@@ -329,7 +329,7 @@ function Needs:Update(id, revision, patch)
     end
     copy.revision, copy.updatedAt = need.revision + 1, Addon:Now()
     Root().byID[id] = copy
-    if need.intent.providerID ~= copy.intent.providerID then self.cache[need.intent.providerID] = nil end
+    if need.intent.providerID ~= copy.intent.providerID then self:InvalidateSource(need.intent.providerID) end
     self.evaluations[id] = nil
     self:Changed(copy.intent.providerID, "need-updated")
     return { id = id, revision = copy.revision }
@@ -352,8 +352,48 @@ function Needs:Remove(id) return Patch(id, "removed") end
 -- Evaluates active needs grouped by source. A source is called again only
 -- when its registration, need set or revisions changed, or the source
 -- announced a change. Returns the number of sources called.
+local function BatchKey(descriptor, list)
+    local key = descriptor and descriptor.registrationRef or "missing"
+    for _, need in ipairs(list) do
+        if need.state == "active" then key = key .. "|" .. need.id .. ":" .. need.revision end
+    end
+    return key
+end
+
+local function CanComplete(need, evaluation, task, now)
+    if need.intent.repeatPolicy ~= "once" or evaluation.invalid or not task or task.state ~= "completed" then return false end
+    local freshness = task.freshness
+    if type(freshness) ~= "table" or freshness.state ~= "known" then return false end
+    local untilAt = freshness.validUntil
+    return untilAt == nil or (type(untilAt) == "number" and untilAt > now)
+end
+
+local function ApplyResults(list, response, err, descriptor)
+    local valid = type(response) == "table" and type(response.evaluations) == "table"
+    local completed, now = false, Addon:Now()
+    for _, need in ipairs(list) do
+        local evaluation = valid and response.evaluations[need.id]
+        if type(evaluation) == "table" then
+            local task = type(evaluation.task) == "table" and evaluation.task or nil
+            Needs.evaluations[need.id] = { task = task, reason = evaluation.reason, invalid = evaluation.invalid == true,
+                evaluatedAt = now, sourceEpoch = response.sourceEpoch }
+            if CanComplete(need, evaluation, task, now) then
+                need.state, need.revision, need.updatedAt, need.completedAt = "completed", need.revision + 1, now, now
+                completed = true
+            end
+        else
+            Needs.evaluations[need.id] = { reason = valid and "not-evaluated" or (err or (descriptor and "invalid-result" or "source-missing")),
+                evaluatedAt = now, unavailable = true }
+        end
+    end
+    return completed
+end
+
 function Needs:Evaluate()
-    local groups = {}
+    if self.evaluating then return 0 end
+    self.pending = nil
+    self.evaluating, self.deferred = true, {}
+    local session, groups = self.ref, {}
     for _, need in pairs(Root().byID) do
         if need.state == "active" then
             local providerID = need.intent.providerID
@@ -363,12 +403,14 @@ function Needs:Evaluate()
     end
     local calls = 0
     for providerID, list in pairs(groups) do
+        if self.ref ~= session then break end
         table.sort(list, function(a, b) return a.id < b.id end)
         local descriptor = Descriptor(providerID)
-        local key = (descriptor and descriptor.registrationRef or "missing")
-        for _, need in ipairs(list) do key = key .. "|" .. need.id .. ":" .. need.revision end
-        if self.cache[providerID] ~= key then
+        local key = BatchKey(descriptor, list)
+        if not self.deferred[true] and not self.deferred[providerID] and self.cache[providerID] ~= key then
             local response, err
+            self.currentSource = providerID
+            self.cache[providerID] = key
             if descriptor then
                 calls = calls + 1
                 local goals = {}
@@ -377,36 +419,45 @@ function Needs:Evaluate()
                 end
                 response, err = Core().Contracts:Call(Addon.NAME, descriptor, "Evaluate", { goals = goals })
             end
-            local valid = type(response) == "table" and type(response.evaluations) == "table"
-            local completed = false
-            for _, need in ipairs(list) do
-                local evaluation = valid and response.evaluations[need.id]
-                if type(evaluation) == "table" then
-                    local task = type(evaluation.task) == "table" and evaluation.task or nil
-                    self.evaluations[need.id] = { task = task, reason = evaluation.reason, invalid = evaluation.invalid == true,
-                        evaluatedAt = Addon:Now(), sourceEpoch = response.sourceEpoch }
-                    local fresh = task and type(task.freshness) == "table" and task.freshness.state == "known"
-                    if fresh and task.state == "completed" and need.intent.repeatPolicy == "once" then
-                        need.state, need.revision, need.updatedAt, need.completedAt = "completed", need.revision + 1, Addon:Now(), Addon:Now()
-                        completed = true
-                    end
+            -- A callback can pause/remove a need, replace the registration or stop the service.
+            if self.ref == session and self.cache[providerID] == key then
+                if ApplyResults(list, response, err, descriptor) then
+                    self.cache[providerID] = BatchKey(descriptor, list)
+                    self:Changed(providerID, "need-completed")
                 else
-                    self.evaluations[need.id] = { reason = valid and "not-evaluated" or (err or (descriptor and "invalid-result" or "source-missing")),
-                        evaluatedAt = Addon:Now(), unavailable = true }
+                    for _, callback in pairs(self.listeners) do pcall(callback, "needs-evaluated") end
                 end
             end
-            self.cache[providerID] = key
-            if completed then self:Changed(providerID, "need-completed") end
+            self.currentSource = nil
         end
     end
+    local retry = next(self.deferred)
+    self.evaluating, self.deferred = nil, nil
+    if retry and self.ref == session then self:ScheduleEvaluation() end
     return calls
 end
 function Needs:GetEvaluation(id)
     local evaluation = self.evaluations[id]
     return evaluation and Copy(evaluation) or nil
 end
+function Needs:ScheduleEvaluation()
+    if not Needs.ref or Needs.pending or Needs.evaluating then return end
+    local ticket = {}
+    Needs.pending = ticket
+    Addon:After(0.1, function()
+        if Needs.pending ~= ticket then return end
+        Needs.pending = nil
+        Needs:Evaluate()
+    end)
+end
+
 function Needs:InvalidateSource(providerID)
     if providerID then self.cache[providerID] = nil else self.cache = {} end
+    if self.evaluating then
+        self.deferred[providerID or true] = true
+    else
+        self:ScheduleEvaluation()
+    end
 end
 
 ---------------------------------------------------------------------------
@@ -530,15 +581,23 @@ function Needs:Initialize()
         if changed then Needs:Changed(nil, "character-id-changed") end
     end
     self.onContract = self.onContract or function(_, descriptor)
-        if descriptor and descriptor.name == TARGETS then Needs:InvalidateSource(descriptor.providerID) end
+        if descriptor and descriptor.name == TARGETS and descriptor.version.major == 1 then
+            Needs:InvalidateSource(descriptor.providerID)
+        end
+    end
+    self.onSourceChanged = self.onSourceChanged or function(_, descriptor)
+        -- Ignore synchronous echoes from Evaluate / completion, never lifecycle events.
+        if descriptor and descriptor.providerID ~= Needs.currentSource then Needs.onContract(nil, descriptor) end
     end
     core.Events:Register("CHARACTER_ID_CHANGED", self, self.onIDChanged)
-    for _, event in ipairs({ "BUSINESS_CONTRACT_REGISTERED", "BUSINESS_CONTRACT_UNREGISTERED", "BUSINESS_CONTRACT_CHANGED" }) do
+    core.Events:Register("BUSINESS_CONTRACT_CHANGED", self, self.onSourceChanged)
+    for _, event in ipairs({ "BUSINESS_CONTRACT_REGISTERED", "BUSINESS_CONTRACT_UNREGISTERED" }) do
         core.Events:Register(event, self, self.onContract)
     end
     local err
     self.ref, err = core.Contracts:Register(Addon.NAME, self.definition)
     if not self.ref then self:Shutdown(); return nil, err end
+    if next(Root().byID) then self:ScheduleEvaluation() end
     return true
 end
 
@@ -551,5 +610,6 @@ function Needs:Shutdown()
         if self.ref then core.Contracts:Unregister(Addon.NAME, self.ref) end
     end
     self.ref, self.itemIndex, self.pendingConfiguration = nil, nil, nil
+    self.pending = nil
     self.evaluations, self.cache = {}, {}
 end

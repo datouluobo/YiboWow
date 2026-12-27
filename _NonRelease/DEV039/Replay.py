@@ -99,7 +99,8 @@ if __name__ == '__main__':
             print(line)
     print('Expected/observed:', len(expected), len(seen), Counter(x[0] for x in seen))
     assert expected == seen, (expected-seen, seen-expected)
-    for path in [root+'HoldingSpec.lua', fixture+'GoalsSpec.lua', fixture+'CraftingCastSpec.lua',
+    for path in [root+'PilotSpec.lua', root+'CandidateChange.lua', 'YiboTaskHub/_NonRelease/Tests/NeedsScheduleSpec.lua',
+                 root+'HoldingSpec.lua', fixture+'GoalsSpec.lua', fixture+'CraftingCastSpec.lua',
                  fixture+'CustomBossGoalsSpec.lua', '_NonRelease/MatrixBudget/Spec.lua',
                  'YiboCore/_NonRelease/Tests/ContractsSpec.lua','YiboTaskHub/_NonRelease/Tests/OpportunitiesSpec.lua',
                  'YiboVault/_NonRelease/Tests/MailProviderSpec.lua','YiboCurrency/_NonRelease/Tests/VaultIntegrationSpec.lua',
