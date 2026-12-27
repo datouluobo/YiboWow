@@ -555,13 +555,33 @@ local function Top(form, state, display)
     local hint
     if not available then hint = Core:Text("SETTINGS.FLOATING_COMING_SOON")
     elseif combat then hint = Core:Text("SETTINGS.FLOATING_LAYOUT_COMBAT") end
-    form:Buttons({
+    local actions = {
         { label = Core:Text("SETTINGS.FLOATING_EDIT_LAYOUT"), kind = "primary", key = "floating.layout",
             disabled = not available or combat or not enabled, hint = hint,
             onClick = function() Page:EnterLayout(state) end },
         { label = Core:Text("SETTINGS.FLOATING_DEFAULTS_LINK"), key = "floating.defaults",
             onClick = function() Page:OpenAppearance(Page.DEFAULTS_ID) end },
-    })
+    }
+    for _, template in ipairs(Readings():FrameTemplates()) do
+        local descriptor = template.descriptor
+        actions[#actions + 1] = {
+            label = Core:Text("SETTINGS.FLOATING_TEMPLATE", template.name),
+            key = "floating.template:" .. descriptor.providerID,
+            onClick = function()
+                local id, code = Readings():ApplyFrameTemplate(descriptor)
+                if id then
+                    SetMessage(state, nil)
+                    state.selected, state.focusRename = id, nil
+                    if display.enabled == false then Frames():SetEnabled(true) end
+                    if not display.frames[id].visible then Frames():SetFrameShown(id, true) end
+                else
+                    SetMessage(state, "top", code == "unavailable" and Core:Text("SETTINGS.FLOATING_UNAVAILABLE") or ErrorText(code))
+                end
+                Refresh()
+            end,
+        }
+    end
+    form:Buttons(actions)
     if available and combat then form:Note(Core:Text("SETTINGS.FLOATING_LAYOUT_COMBAT"), COLORS.warning).settingKey = "floating.combat" end
     if not enabled then form:Note(Core:Text("SETTINGS.FLOATING_DISABLED_NOTE"), COLORS.warning) end
     ShowMessage(form, state, "top")

@@ -307,11 +307,10 @@ local function Changed(frameIDs, reason)
     R:Notify(frameIDs, reason)
 end
 
-function R:CreateFrame(name)
-    local display = self:Sanitize()
+local function CreateItemFrame(display, name, items, templateProvider)
     if not display then return nil, "not-ready" end
     local itemFrames = ItemFrameCount(display)
-    if itemFrames >= self.LIMITS.frames then return nil, "frame-limit" end
+    if itemFrames >= R.LIMITS.frames then return nil, "frame-limit" end
     if name ~= nil and not FrameName(name) then return nil, "invalid-name" end
     local highest = 0
     for id in pairs(display.frames) do
@@ -320,10 +319,15 @@ function R:CreateFrame(name)
     end
     local id = "f" .. (highest + 1)
     display.frames[id] = { name = FrameName(name) or Core:Text("FLOATING.DEFAULT_FRAME_NAME", itemFrames + 1),
-        visible = true, items = {} }
+        visible = true, items = items or {}, templateProvider = templateProvider,
+        layout = templateProvider and Core.FloatingFrames:TemplateLayout() }
     display.frameOrder[#display.frameOrder + 1] = id
     Changed({ [id] = true }, "frame-created")
     return id
+end
+
+function R:CreateFrame(name)
+    return CreateItemFrame(self:Sanitize(), name)
 end
 
 function R:RenameFrame(frameID, name)
@@ -548,6 +552,50 @@ end
 
 local function Call(descriptor, method, request)
     return Core.Contracts:Call(Core.NAME, descriptor, method, request)
+end
+
+-- One optional preset per provider. Never infer it from paged search results.
+local function Template(descriptor)
+    if not Core.Addons:IsAvailable(descriptor.owner) then return end
+    local data = Call(descriptor, "FrameTemplate", {})
+    if type(data) == "table" and FrameName(data.name) and type(data.refs) == "table" and #data.refs > 0 then
+        return data
+    end
+end
+
+function R:FrameTemplates()
+    local result = {}
+    for _, descriptor in ipairs(Core.Contracts:List(self.CONTRACT, { major = 1, minMinor = 1 }) or {}) do
+        local data = Template(descriptor)
+        if data then result[#result + 1] = { descriptor = descriptor, name = FrameName(data.name) } end
+    end
+    return result
+end
+
+function R:ApplyFrameTemplate(descriptor)
+    -- Recheck registration at click time, before touching settings.
+    local data = Template(descriptor)
+    if not data then return nil, "unavailable" end
+    local display = Store()
+    if not display then return nil, "not-ready" end
+    local providerID = descriptor.providerID
+    for _, id in ipairs(display.frameOrder) do
+        local frame = display.frames[id]
+        if not IsFeed(frame) and frame.templateProvider == providerID then return id end
+    end
+    if #data.refs > self.LIMITS.itemsPerFrame then return nil, "item-limit" end
+    if ItemCount(display) + #data.refs > self.LIMITS.items then return nil, "total-limit" end
+    local items, seen = {}, {}
+    for index = 1, #data.refs do
+        local ref = R.NormalizeRef(data.refs[index])
+        if not ref or ref.providerID ~= providerID then return nil, "invalid-ref" end
+        local key = R.RefKey(ref)
+        if seen[key] then return nil, "duplicate" end
+        items[index], seen[key] = { ref = ref }, true
+    end
+    local id, code = CreateItemFrame(display, data.name, items, providerID)
+    if id then self:MarkDirty(providerID, { labels = true, frameID = id }) end
+    return id, code
 end
 
 -- Visible frames, enabled store, started runtime: the only time Read runs.

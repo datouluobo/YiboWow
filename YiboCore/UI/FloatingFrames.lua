@@ -287,6 +287,19 @@ function FF:GetLayout(frameID)
     return { anchor = default.anchor, x = default.x, y = default.y }
 end
 
+-- Start a preset away from existing default-position frames, without moving them.
+function FF:TemplateLayout()
+    local used = {}
+    for _, id in ipairs(Store().frameOrder) do used[self:GetLayout(id).anchor] = true end
+    for _, anchor in ipairs({ "TOPRIGHT", "TOPLEFT", "BOTTOMRIGHT", "BOTTOMLEFT", "RIGHT", "LEFT" }) do
+        if not used[anchor] then
+            local fraction = self.ANCHORS[anchor]
+            local inset = fraction[2] == 0.5 and self.SIDE_EDGE_INSET or -self.DEFAULT_LAYOUT.x
+            return { anchor = anchor, x = SideOffset(fraction[1], inset), y = SideOffset(fraction[2], -self.DEFAULT_LAYOUT.y) }
+        end
+    end
+end
+
 -- ClampOffset(anchor, x, y, width, height, screenWidth, screenHeight) -> x, y
 -- keeping the whole frame inside the screen with SCREEN_MARGIN.  Because the
 -- frame is anchored at `anchor`, growth follows it: right-anchored frames

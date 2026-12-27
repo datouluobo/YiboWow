@@ -22,7 +22,7 @@ for owner in 'AltoBoss Builds Crafting Currency Legendary Mail Reputation Todo V
     if owner not in ('Legendary', 'Todo'):
         expect('F', owner, 'targets', 'action.targets', 2 if owner == 'Crafting' else 1)
 for owner in 'Builds Currency Mail Reputation'.split():
-    expect('MF', owner, 'readings', 'display.readings')
+    expect('MF', owner, 'readings', 'display.readings', 1 if owner == 'Builds' else 0)
 for owner in 'Crafting Currency Mail Todo Vault'.split():
     expect('MF', owner, 'opportunities', 'action.opportunities')
 for suffix in ('nomi', 'profession-cooldown', 'activities'):

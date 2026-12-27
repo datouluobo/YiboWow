@@ -1332,6 +1332,7 @@ Core 在 API14 下提供 `account-compact-layout:2`，包含试点的 v1 测宽�
 
 | 插件 | 状态 | 范围与验证 | 最近审查 |
 |---|---|---|---|
+| YiboBuilds | 部分接入 | Mists／Forever API16，`display.readings` 1.1 自动与固定属性、可选 FrameTemplate；StatMonitorSpec 双语点击与天赋切换离线通过，实机待验 | 2026-12-27 |
 | YiboCore | 已接入 | 消费方、悬浮框与菜单固定操作；Floating* 专项与 `ItemActionsMenuSpec` 离线通过。实机待验 | 2026-12-17 |
 | YiboTaskHub | 部分接入（代码完成，离线通过，实机待验） | 1.0.0 Mists／Forever 工作树：提供 `display.feeds` v1 来源 `YiboTaskHub:hub`（中枢框；Describe／GetRows／Activate），需求经 Needs 的 `action.demands` 提供；首次注册经公开 `FloatingFrames:Collapse` 默认收缩（Core 没有创建时指定初始状态的选项，见后续）；设置「中枢图标大小」（16–64 px）经公开 `FloatingFrames:SetAppearance` 写中枢框 `collapseSize`。HubFeedSpec、HubPanelSpec 离线通过 | 2026-12-18 |
 | YiboCurrency | 部分接入（代码完成，离线通过，实机待验） | Mists 1.1.8／Forever 0.2.5；provider `YiboCurrency:readings`，item 类型 currency／money（`"gold"`）／item，角色与账号范围；账号合计使用账号页同一角色集合，部分未记录时状态 ok、弱化并加明细行，Forever 原生货币无账号读数；容量或周上限 ≥ 90% 标 attention（只有 MoP 有上限数据）。账号页角色格与合计格提供 `payloads.pin`，货币名称格与悬停预览不绑定。固定功能要求 API16＋`floating-display:1`＋`business-item-actions:5`，插件总体最低仍为 API13。`DisplayReadingsSpec` 181 项。[记录](../../YiboCurrency/Docs/悬浮显示读数来源-实施与验收.md) | 2026-12-17 |
