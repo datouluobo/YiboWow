@@ -90,6 +90,7 @@ function Addon:Initialize()
     end)
     if not service then return nil, serviceError end
     if self.GoalTargets then self.GoalTargets:Initialize() end
+    if self.RecipeActions then self.RecipeActions:Initialize() end
     self.MerchantRecipes:Configure(self.RecipeCatalog.professions, function(entry, recipeID)
         local items = self.MistsTeachingItems[recipeID]
         if not entry.teachingItemID then return items end

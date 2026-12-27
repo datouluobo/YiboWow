@@ -2,6 +2,11 @@ local Core = _G.YiboCore
 if not (Core and Core.Locale) then return end
 
 Core.Locale:Register("YiboCrafting", "zh", {
+    ["DEMAND_ADD"] = "加入行动中心",
+    ["DEMAND_VIEW"] = "在行动中心查看",
+    ["DEMAND_UNAVAILABLE"] = "行动中心不可用，请确认已启用兼容版本。",
+    ["DEMAND_COMBAT"] = "战斗结束后再加入或查看需求。",
+    ["NATIVE_SELECTION"] = "请在自己的专业窗口中选择已学配方。无法读取当前选择时不能添加。",
     ["PROGRESS"] = "%d / %d",
     ["PROGRESS_SHARED"] = "任一已学角色独立达成：%d / %d",
     ["CAST_PROGRESS_PENDING"] = "制造进度 %d / %d；离线制造证据待核实。",
@@ -42,6 +47,11 @@ Core.Locale:Register("YiboCrafting", "zh", {
 })
 
 Core.Locale:Register("YiboCrafting", "en", {
+    ["DEMAND_ADD"] = "Add to Action Center",
+    ["DEMAND_VIEW"] = "View in Action Center",
+    ["DEMAND_UNAVAILABLE"] = "Action Center is unavailable. Enable a compatible version.",
+    ["DEMAND_COMBAT"] = "Wait until combat ends to add or view a goal.",
+    ["NATIVE_SELECTION"] = "Select a learned recipe in your own profession window. The current selection could not be read.",
     ["PROGRESS"] = "%d / %d",
     ["PROGRESS_SHARED"] = "Any eligible character independently: %d / %d",
     ["CAST_PROGRESS_PENDING"] = "Craft progress %d / %d; offline crafting evidence needs verification.",

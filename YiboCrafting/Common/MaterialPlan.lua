@@ -126,7 +126,7 @@ function Plan:CreateControls(panel, back)
             panel.renderDetails()
         end,
     })
-    row.quantity:SetPoint("RIGHT")
+    if Addon.RecipeActions then Addon.RecipeActions:CreateDetail(panel, row) else row.quantity:SetPoint("RIGHT") end
     local quantityLabel = Theme:CreateText(row, Theme.Font.body, Theme.Colors.text)
     quantityLabel:SetPoint("RIGHT", row.quantity, "LEFT", -gap, 0)
     quantityLabel:SetText(L("PLAN_CRAFT_COUNT"))
@@ -163,7 +163,7 @@ function Plan:Configure(panel, back, options, sameRecipe)
         eligible[character.id] = true
         choices[#choices + 1] = { value = character.id, label = options.names[character.id], class = character.class }
     end
-    local active = #choices > 1 and materials and #materials > 0
+    local active = Addon.RecipeActions ~= nil or (#choices > 1 and materials and #materials > 0)
     row:SetShown(active == true)
     panel.scroll:ClearAllPoints()
     panel.scroll:SetPoint("TOPLEFT", active and row or back, "BOTTOMLEFT", 0, -Theme.Space.xs)
@@ -174,7 +174,7 @@ function Plan:Configure(panel, back, options, sameRecipe)
         quantity = quantity, names = options.names, characterIDs = {}, itemIDs = {} }
     for _, character in ipairs(options.context.characters) do plan.characterIDs[#plan.characterIDs + 1] = character.id end
     local seen = {}
-    for _, material in ipairs(materials) do
+    for _, material in ipairs(materials or {}) do
         local itemID = material[1]
         if not seen[itemID] then plan.itemIDs[#plan.itemIDs + 1], seen[itemID] = itemID, true end
     end
@@ -183,6 +183,10 @@ function Plan:Configure(panel, back, options, sameRecipe)
     row.crafter:SetValue(plan.crafter)
     if not previous then row.quantity:SetValue(quantity) end
     local function Invalidate(_, descriptor, change)
+        if descriptor.name == "action.demands" and Addon.RecipeActions and panel.materialPlan == plan then
+            Addon.RecipeActions:RefreshDetail(panel)
+            return
+        end
         if descriptor.name ~= SERVICE or plan.queued then return end
         if type(change) == "table" and (change.source and not SOURCE_KEYS[change.source]
             or change.characterID and not plan.names[change.characterID]) then return end

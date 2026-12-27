@@ -344,6 +344,7 @@ function Matrix:OpenDetails(parent, entry, options)
         panel:SetScript("OnHide", function()
             CancelDetailRequests(panel)
             plan:Close(panel)
+            if Addon.RecipeActions and Addon.RecipeActions.detail == panel then Addon.RecipeActions.detail = nil end
             panel.renderDetails = nil
             panel.entry, panel.detailLines = nil, nil
             if list then
@@ -368,6 +369,7 @@ function Matrix:OpenDetails(parent, entry, options)
         panel.scroll:SetVerticalScroll(0)
     end
     local function Render(unresolved)
+        if Addon.RecipeActions then Addon.RecipeActions:RefreshDetail(panel) end
         local lines = { unpack(makers) }
         options.appendDetails(lines, unresolved, function()
             plan:AppendLines(panel, lines, options.materials, options.itemName, unresolved)

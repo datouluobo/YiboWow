@@ -18,12 +18,15 @@ Locales/Categories.lua
 Locales/Targets.lua
 Locales/Opportunities.lua
 Store.lua
+Common/LegacyTradeSkill.lua
 Collector.lua
 CategoryCatalog.lua
 Mists/RecipeCatalog.lua
 Mists/TeachingItems.lua
 RecipeStateScanner.lua
 Common/GoalTargets.lua
+Common/RecipePins.lua
+Common/RecipeActions.lua
 Common/RecipeProduct.lua
 Common/MaterialPlan.lua
 Common/RecipeMatrix.lua

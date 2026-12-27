@@ -54,6 +54,7 @@ function Addon:Initialize()
     -- Action Center sources; optional (need Core API16). The minimum Core
     -- API15 above is unchanged: below API16 only these two stop.
     if self.GoalTargets then self.GoalTargets:Initialize() end
+    if self.RecipeActions then self.RecipeActions:Initialize() end
     if self.Opportunities then self.Opportunities:Register() end
     core.Events:Register("DATA_DOMAIN_UPDATED",self,function(_,change)
         if change.domainID=="professions" and change.characterID==core.Characters:GetCurrentID() then

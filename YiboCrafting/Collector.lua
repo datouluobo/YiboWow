@@ -5,44 +5,8 @@ Addon.Collector = Collector
 
 local NON_CATEGORY_HEADERS = { ["全部"] = true, ["搜索"] = true, All = true, Search = true }
 
-local function RecipeID(link)
-    if type(link) ~= "string" then return nil end
-    local family, id = link:match("|H([^:|]+):(%d+)")
-    if family == "spell" or family == "enchant" or family == "trade" then return tonumber(id) end
-end
-
-local function OwnWindowShown()
-    if not (TradeSkillFrame and TradeSkillFrame.IsShown and TradeSkillFrame:IsShown()) then return false end
-    local function ReadFlag(name)
-        local callback = _G[name]
-        if type(callback) ~= "function" then return nil end
-        local ok, value = pcall(callback)
-        if not ok then return nil end
-        return value == true
-    end
-    local linked, guild = ReadFlag("IsTradeSkillLinked"), ReadFlag("IsTradeSkillGuild")
-    if linked == true or guild == true then return false end
-    -- MoP Classic does not expose IsTradeSkillGuild.  A shown frame with an
-    -- explicit false result from either source check is still an own-window
-    -- candidate; unavailable optional checks must not suppress every scan.
-    return linked == false or guild == false
-end
-
-local function CurrentProfession(characterID)
-    if not (Core and Core.DataDomains) then return nil end
-    local domain = Core.DataDomains:Get(characterID, "professions")
-    if not domain or domain.state ~= "known" then return nil end
-    local line = type(GetTradeSkillLine) == "function" and GetTradeSkillLine() or nil
-    if type(line) ~= "string" or line == "" or line == "UNKNOWN" then return nil end
-    local id
-    for _, entry in ipairs(domain.data and domain.data.professions or {}) do
-        if entry.name == line and type(entry.id) == "number" then
-            if id and id ~= entry.id then return nil end
-            id = entry.id
-        end
-    end
-    return id
-end
+local Legacy = Addon.LegacyTradeSkill
+local RecipeID, OwnWindowShown, CurrentProfession = Legacy.RecipeID, Legacy.OwnWindowShown, Legacy.CurrentProfession
 
 function Collector:Scan(reason)
     if not OwnWindowShown() then return nil, "own-window-unavailable" end

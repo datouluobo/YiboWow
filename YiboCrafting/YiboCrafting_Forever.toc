@@ -17,6 +17,7 @@ Forever/Locale.lua
 Locales/Targets.lua
 Locales/Opportunities.lua
 Forever/Store.lua
+Common/LegacyTradeSkill.lua
 Forever/Scanner.lua
 Forever/RecipeCatalog.lua
 Common/RecipeProduct.lua
@@ -27,6 +28,8 @@ Common/RecipeService.lua
 Common/MerchantRecipes.lua
 Common/MerchantRecipeDisplay.lua
 Common/GoalTargets.lua
+Common/RecipePins.lua
+Common/RecipeActions.lua
 Common/Opportunities.lua
 Common/AuctionRecipeDisplay.lua
 Forever/AccountPage.lua

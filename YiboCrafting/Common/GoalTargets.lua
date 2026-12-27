@@ -30,6 +30,7 @@ local function SpellName(spellID)
     end
     return type(name) == "string" and name ~= "" and name or nil
 end
+Targets.Recipe, Targets.SpellName = Recipe, SpellName
 local function Realm(character) return character and character.realm or "" end
 function Targets:CanCraft(character, domain, professionID, recipeID, realmScope)
     if not domain or domain.state ~= "known" then return false end
@@ -246,6 +247,9 @@ function Targets:Evaluate(r)
     return result
 end
 function Targets:RecipeStatesChanged(characterID, professionID)
+    if Addon.RecipePins and Addon.RecipePins.ref then
+        Core.Contracts:NotifyChanged(Addon.NAME, Addon.RecipePins.ref, { characterID = characterID })
+    end
     if not self.ref then return end
     local db = Addon.Store.db
     db.goalRevision = (db.goalRevision or 0) + 1

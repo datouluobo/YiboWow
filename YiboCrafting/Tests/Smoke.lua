@@ -88,6 +88,7 @@ YiboCore = {
 dofile("YiboCrafting/Namespace.lua")
 dofile("YiboCrafting/Tests/LoadLocale.lua")
 dofile("YiboCrafting/Store.lua")
+dofile("YiboCrafting/Common/LegacyTradeSkill.lua")
 dofile("YiboCrafting/Collector.lua")
 dofile("YiboCrafting/Common/RecipeProduct.lua")
 dofile("YiboCrafting/Common/RecipeMatrix.lua")
