@@ -9,9 +9,12 @@ A.recipes = { 17187, 17559, 17560, 17561, 17562, 17563, 17564, 17565, 17566, 185
 local stamp = "%Y-%m-%d %H:%M"
 function A.Draft(index)
     local p = A.presets[index]
+    local id = A.core.Characters:GetCurrentID()
+    local selected = {}
+    if type(id) == "string" and id ~= "" then selected[id] = true end
     return { preset = p and p[1], name = p and T(p[1]) or "", note = "", icon = p and p[3] or 134400,
         mode = p and p[2] or "once", anchor = date("%Y-%m-%d 00:00"), minutes = 1440,
-        level = 1, profession = 0, remind = true, selected = {}, done = {} }
+        level = 1, profession = 0, remind = true, limited = true, selected = selected, done = {} }
 end
 function A.Title(plan)
     if plan.name ~= "" then return plan.name end
@@ -28,7 +31,17 @@ local function Anchor(value)
         hour = tonumber(h), min = tonumber(minute), sec = 0 })
     if ok and at and date(stamp, at) == value then return at end
 end
-function A.Save(plan, index)
+function A.EligibleCount(plan, roster)
+    local count = 0
+    local level = Integer(plan.level, 1, 255)
+    if not level then return 0 end
+    local criteria = { level = level, profession = plan.profession, limited = plan.limited, selected = plan.selected }
+    for _, c in ipairs(roster) do
+        if A.Eligible(criteria, c) then count = count + 1 end
+    end
+    return count
+end
+function A.Save(plan, index, roster)
     local name = plan.name:gsub("^%s+", ""):gsub("%s+$", "")
     if name:gsub("　", ""):match("^%s*$") then return false, "name", "required" end
     if name:find("|") then return false, "name", "badName" end
@@ -49,6 +62,9 @@ function A.Save(plan, index)
     plan.name = plan.preset and not unchangedCustom and name == T(plan.preset) and "" or name
     plan.level, plan.profession, plan.icon, plan.minutes = level, profession, icon, minutes or 1440
     plan.at = at
+    if not index and roster and A.EligibleCount(plan, roster) == 0 then
+        return false, "selected", "noneEligible"
+    end
     if not index then
         A.db.serial = A.db.serial + 1
         plan.id, index = A.db.serial, #A.db.plans + 1

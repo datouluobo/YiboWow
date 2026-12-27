@@ -60,6 +60,7 @@ local function Button(page, x, y, w, text, click, tip)
     b:SetState(click and "default" or "disabled")
     b:SetScript("OnClick", click)
     Tip(b, tip or text)
+    return b
 end
 local function Redraw(page) A.Refresh(page, page.context) end
 local function Composing(box)
@@ -73,7 +74,10 @@ local function Input(page, key, x, y, width)
     local box = page.inputs[key]
     if not box then
         box = A.core.UITheme:CreateInput(page, { OnChanged = function(text, _, input)
-            if input.draft and input.draft == page.draft then input.draft[key] = text end
+            if input.draft and input.draft == page.draft then
+                input.draft[key] = text
+                if key == "level" and input.active then page.invalid = nil; Redraw(page) end
+            end
         end })
         page.inputs[key] = box
     end
@@ -117,14 +121,92 @@ local function Pager(page, key, x, y, n, per)
     Button(page, x + 98, y, 28, ">", Step(1))
     return (value - 1) * per
 end
-local function Editor(page, roster)
-    local p = page.draft
-    local function Switch(key, left, right, x)
-        Button(page, x, 182, 182, T(p[key] and left or right), function()
-            if key == "limited" and page.invalid == "badSelection" then page.invalid = nil end
-            p[key] = not p[key]; Redraw(page)
+-- Keep the manual list separate from the fixed ID and the dynamic all scope.
+-- Only limited/selected are persisted, including for plans from older sessions.
+local function Assignment(page, roster, bottom)
+    local p, choice = page.draft, page.choice
+    local function Changed()
+        page.invalid = nil
+        Redraw(page)
+    end
+    Label(page, 0, 174, 88, T("scope"))
+    local function Scope(key, x, width)
+        local button = Button(page, x, 174, width, T(key), function()
+            choice.mode = key
+            p.limited = key ~= "all"
+            p.selected = key == "current" and choice.current or choice.manual
+            Changed()
+        end)
+        if choice.mode == key then button:SetState("selected") end
+    end
+    Scope("current", 92, 132)
+    Scope("selected", 228, 154)
+    Scope("all", 386, 170)
+    local count = 0
+    for _, checked in pairs(p.selected) do if checked then count = count + 1 end end
+    if not p.limited or count > 1 then
+        Label(page, 0, 204, 88, T("completion"))
+        local function Completion(shared, x, width)
+            local b = Button(page, x, 204, width, T(shared and "shared" or "separate"), function()
+                p.shared = shared; Changed()
+            end)
+            if (not not p.shared) == shared then b:SetState("selected") end
+        end
+        Completion(false, 92, 136)
+        Completion(true, 232, 184)
+    else
+        -- Keep the account key for shared plans even while only one ID is assigned.
+        if choice.mode == "current" then
+            for _, c in ipairs(roster) do
+                if p.selected[c.id] then Label(page, 0, 204, 416, Short(c)); break end
+            end
+        end
+    end
+    Button(page, 420, 204, 136, T(p.remind and "remind" or "silent"), function()
+        p.remind = not p.remind; Redraw(page)
+    end)
+    if choice.mode ~= "selected" then return end
+    local width = page:GetWidth() - 16
+    local rows = math.max(1, math.floor((bottom - 264) / 30))
+    local cols = math.max(4, math.floor(width / 134))
+    if rows * cols < #roster then cols = math.max(cols, math.floor(width / 112)) end
+    local last = math.max(0, math.ceil(#roster / cols) - rows)
+    choice.offset = math.min(choice.offset, last)
+    local start = choice.offset * cols
+    local finish = math.min(#roster, start + rows * cols)
+    local function Bulk(all)
+        if all then
+            for _, c in ipairs(roster) do p.selected[c.id] = true end
+        else
+            for id in pairs(p.selected) do p.selected[id] = nil end
+        end
+        Changed()
+    end
+    Button(page, 0, 234, 100, T("selectAll"), function() Bulk(true) end)
+    Button(page, 104, 234, 80, T("clear"), function() Bulk(false) end)
+    Label(page, 192, 234, 146, T("chosen", count))
+    if last > 0 then
+        Label(page, 340, 234, width - 340, T("scroll", start + 1, finish, #roster))
+        page:EnableMouseWheel(true)
+        page:SetScript("OnMouseWheel", function(_, delta)
+            choice.offset = math.max(0, math.min(last, choice.offset - delta))
+            Redraw(page)
         end)
     end
+    local cell = math.floor(width / cols)
+    for i = start + 1, finish do
+        local c, n = roster[i], i - start - 1
+        local checked = p.selected[c.id]
+        local full = A.core.Characters:FormatName(c, { nameMode = "original", realmMode = "full" })
+        local b = Button(page, n % cols * cell, 264 + math.floor(n / cols) * 30, cell - 4,
+            (checked and "[x] " or "[ ] ") .. Short(c), function()
+                p.selected[c.id] = not checked or nil; Changed()
+            end, full)
+        if checked then b:SetState("selected") end
+    end
+end
+local function Editor(page, roster)
+    local p = page.draft
     if page.confirm then
         Label(page, 0, 0, 550, A.Title(A.db.plans[page.index]))
         Label(page, 0, 32, 550, T("confirm"))
@@ -148,14 +230,15 @@ local function Editor(page, roster)
         icons[#icons + 1] = { value = p.icon, label = "|T" .. p.icon .. ":18|t " .. T("customIcon") }
     end
     icons[#icons + 1] = { value = "custom", label = T("customIcon") }
-    Menu(page, "icon", 0, 58, 200, icons, page.customIcon and "custom" or p.icon, function(value)
+    if page.customIcon then Input(page, "icon", 154, 58, 104) end
+    Menu(page, "icon", 0, 58, page.customIcon and 146 or 200, icons, page.customIcon and "custom" or p.icon, function(value)
         page.customIcon = value == "custom"
         if not page.customIcon then
             if page.inputs.icon then page.inputs.icon.active = false end
             p.icon = value
         end
     end)
-    Input(page, "level", 208, 58, 108)
+    Input(page, "level", 266, 58, 96)
     local skills, seen = { { value = 0, label = T("any") } }, { [0] = true }
     for _, c in ipairs(roster) do
         local profile = A.core.DataDomains:Get(c.id, "professions")
@@ -176,17 +259,19 @@ local function Editor(page, roster)
         end
     end
     if not seen[p.profession] then skills[#skills + 1] = { value = p.profession, label = T("savedSkill") } end
-    Menu(page, "profession", 324, 58, 232, skills, p.profession, function(value) p.profession = value end)
+    Menu(page, "profession", 370, 58, 186, skills, p.profession, function(value) p.profession = value end)
+    local footer = math.min(page:GetHeight() - 42, 490)
     if p.preset and not page.index then
-        Button(page, 250, 282, 300, T("preset") .. " · " .. T(p.preset) .. " >", function()
+        Button(page, 250, footer, 306, T("preset") .. " · " .. T(p.preset) .. " >", function()
             if ReadInputs(page) then page.invalid = "composing"; Redraw(page); return end
-            page.templates[p.preset] = { draft = p, customIcon = page.customIcon }
+            page.templates[p.preset] = { draft = p, customIcon = page.customIcon, choice = page.choice }
             for i, preset in ipairs(A.presets) do
                 if preset[1] == p.preset then
                     local nextDraft = A.Draft(i % #A.presets + 1)
                     local cached = page.templates[nextDraft.preset]
                     page.draft = cached and cached.draft or nextDraft
                     page.customIcon = cached and cached.customIcon
+                    page.choice = cached and cached.choice or { mode = "current", current = nextDraft.selected, manual = {}, offset = 0 }
                     break
                 end
             end
@@ -199,27 +284,14 @@ local function Editor(page, roster)
     Menu(page, "cycle", 0, 116, 152, modes, p.mode, function(value) p.mode = value end)
     if p.mode == "fixed" or p.mode == "after" then Input(page, "minutes", 160, 116, 126) end
     if p.mode ~= "once" and p.mode ~= "after" then Input(page, "anchor", 294, 116, 262) end
-    Switch("limited", "selected", "all", 0)
-    Switch("shared", "shared", "separate", 187)
-    Switch("remind", "remind", "silent", 374)
-    if p.limited then
-        local first = Pager(page, "choice", 430, 216, #roster, 3)
-        for i = 1, 3 do
-            local c = roster[first + i]
-            if c then
-                Button(page, (i - 1) * 142, 216, 138, (p.selected[c.id] and "[x] " or "[ ] ") .. Short(c), function()
-                    if page.invalid == "badSelection" then page.invalid = nil end
-                    p.selected[c.id] = not p.selected[c.id] or nil; Redraw(page)
-                end)
-            end
-        end
-    end
-    if page.customIcon then Input(page, "icon", 0, 316, 200) end
-    Label(page, 0, 248, 556, T(page.invalid or "hint"))
-    Button(page, 0, 282, 116, T("save"), function()
+    Assignment(page, roster, footer - 30)
+    local message = page.invalid
+    if page.choice.mode == "current" and not next(p.selected) then message = "noCurrent" end
+    Label(page, 0, footer - 30, 556, message and T(message) or T("eligible", A.EligibleCount(p, roster)))
+    Button(page, 0, footer, 116, T("save"), function()
         local pending = ReadInputs(page)
         if pending then page.invalid = "composing"; Redraw(page); return end
-        local ok, field, message = A.Save(Copy(p), page.index)
+        local ok, field, message = A.Save(Copy(p), page.index, roster)
         if not ok then
             page.invalid = message
             Redraw(page)
@@ -230,9 +302,9 @@ local function Editor(page, roster)
         page.draft, page.templates = nil, nil
         Redraw(page)
     end)
-    Button(page, 124, 282, 116, T("cancel"), function() page.draft, page.templates = nil, nil; Redraw(page) end)
+    Button(page, 124, footer, 116, T("cancel"), function() page.draft, page.templates = nil, nil; Redraw(page) end)
     if page.index then
-        Button(page, 440, 282, 116, T("delete"), function() page.confirm = true; Redraw(page) end)
+        Button(page, 440, footer, 116, T("delete"), function() page.confirm = true; Redraw(page) end)
     end
 end
 local function Preview(page, roster)
@@ -271,7 +343,11 @@ local function Matrix(page, roster)
     local function Edit(draft, index)
         if draft.preset then draft.name = A.Title(draft) end
         page.templates, page.customIcon = {}, nil
-        page.draft, page.index, page.invalid, page.choice = draft, index, false, 1
+        page.draft, page.index, page.invalid = draft, index, false
+        draft.selected = draft.selected or {}
+        page.choice = { mode = index and (draft.limited and "selected" or "all") or "current",
+            current = index and A.Draft().selected or draft.selected,
+            manual = index and draft.selected or {}, offset = 0 }
         Redraw(page)
         if not index then page.inputs.name:SetFocus() end
     end
@@ -338,6 +414,10 @@ local function Matrix(page, roster)
 end
 function A.Refresh(page, context)
     page.context = context
+    if page:GetScript("OnMouseWheel") then
+        page:SetScript("OnMouseWheel", nil)
+        page:EnableMouseWheel(false)
+    end
     if page.draft then ReadInputs(page) end
     for _, box in pairs(page.inputs) do box.active = false end
     local pools = { page.buttons, page.labels, page.menus }
@@ -365,5 +445,5 @@ function A.Metrics(context)
         return { minContentWidth = 280, naturalContentWidth = #A.db.plans == 0 and 580 or 360,
             minContentHeight = 42, naturalContentHeight = height }
     end
-    return { minContentWidth = 582, naturalContentWidth = 820, minContentHeight = 388, naturalContentHeight = 540 }
+    return { minContentWidth = 582, naturalContentWidth = 820, minContentHeight = 456, naturalContentHeight = 540 }
 end

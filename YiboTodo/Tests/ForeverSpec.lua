@@ -90,23 +90,81 @@ name:InputText("邮箱"); name.composing = false
 Click(T("save"))
 check(not page.samples and Visible("邮箱") and A.db.plans[1].name == "邮箱", "commit before deferred callback, visible from cooldowns")
 Click("邮箱"); Click(T("delete")); Click(T("delete"))
-Click(T("add")); Click(T("all")); Click(T("separate")); Click("[ ]"); Click("[ ]"); Click(T("save"))
+check(core.Characters:GetCurrentID() == c.id, "fixture current first")
+e.TEST_GUID = nil
+Click(T("preset")); Click(T("save"))
+check(Visible(T("noCurrent")) and #A.db.plans == 0 and page.draft.limited, "missing ID fails closed")
+Click(T("cancel")); e.TEST_GUID = c.id
+Click(T("add")); name:InputText("Locked")
+check(not Visible(T("completion")) and Visible(T("eligible", 1)), "only current by default")
+page.inputs.level:InputText("255"); Click(T("save"))
+check(Visible(T("noneEligible")) and #A.db.plans == 0, "zero eligible blocked")
+page.inputs.level:InputText("1"); Click(T("save"))
+e.TEST_GUID = alt.id
+A.Refresh(page, { characters = { alt, c } }); Click("Locked")
+check(page.choice.mode == "selected" and page.draft.selected[c.id] and not page.draft.selected[alt.id], "switch retains creator")
+Click(T("current")); check(page.draft.selected[alt.id] and not page.draft.selected[c.id], "explicit reassignment")
+Click(T("selected")); Click(T("save"))
+check(A.Eligible(A.db.plans[1], c) and not A.Eligible(A.db.plans[1], alt), "fixed assignment survives edit")
+e.TEST_GUID = c.id
+A.Refresh(page, ctx); Click("Locked"); Click(T("delete")); Click(T("delete"))
+local many = { characters = { c, alt } }
+local function Fill(n)
+    for i = #many.characters + 1, n do
+        many.characters[i] = { id = "Player-Test-" .. i, name = "Roster" .. i .. " LongFamilyName", level = 31 }
+    end
+    A.Refresh(page, many)
+end
+local function CheckLayout(expected)
+    local boxes, cells = {}, 0
+    for _, pool in ipairs({ page.buttons, page.labels, page.menus, page.inputs }) do
+        for key, control in pairs(pool) do
+            if (pool == page.inputs and control.active) or (type(key) == "number" and key <= pool.used) then
+                local _, x, y = control:GetPoint(1)
+                y = -y
+                local right, bottom = x + control:GetWidth(), y + control:GetHeight()
+                assert(x >= 0 and y >= 0 and right <= page:GetWidth() and bottom <= page:GetHeight(), "outside editor")
+                for _, box in ipairs(boxes) do
+                    assert(x >= box[3] or y >= box[4] or right <= box[1] or bottom <= box[2], "overlapping controls")
+                end
+                boxes[#boxes + 1] = { x, y, right, bottom }
+                if pool == page.buttons and control.label:GetText():match("^%[[ x]%]") then cells = cells + 1 end
+            end
+        end
+    end
+    check(cells == expected, "visible roster cells: " .. expected)
+end
+page:SetSize(582, 456)
+Fill(12); Click(T("add")); Click(T("selected")); CheckLayout(12)
+check(not next(page.draft.selected) and Visible("Roster12") and not page.scripts.OnMouseWheel, "12 visible from empty")
+Click("Roster12"); Click(T("all")); Click(T("current")); Click(T("selected"))
+check(Visible("[x] Roster12") and Visible(T("chosen", 1)), "manual intent retained")
+Fill(20); Click(T("selectAll")); Choose(1, "custom"); CheckLayout(20)
+page:SetSize(800, 540); A.Refresh(page, many)
+CheckLayout(20); check(Visible("Roster20") and not page.scripts.OnMouseWheel, "20 visible")
+Fill(50); Click(T("selectAll")); page:Fire("OnMouseWheel", -10)
+check(Visible("[x] Roster50") and Visible(T("chosen", 50)), "scroll and bulk selection")
+Click(T("clear")); check(not next(page.draft.selected), "clear offscreen too")
+Click(T("cancel")); A.Refresh(page, ctx)
+Click(T("add")); Click(T("selected")); Click("[ ]"); Click("[ ]"); Click(T("shared")); Click(T("save"))
 check(page.invalid == "required" and name:HasFocus() and page.draft.selected[c.id] and page.draft.selected[alt.id], "two selected and empty name")
 name:InputText("共享"); Click(T("save"))
 check(A.db.plans[1].shared and A.Eligible(A.db.plans[1], alt), "two selected shared save")
+Click("[ ]"); Click("共享"); Click(T("current")); Click(T("save"))
+check(A.db.plans[1].shared and A.State(A.db.plans[1], c, now) and not A.Eligible(A.db.plans[1], alt), "shared account progress survives narrowing")
 Click("共享"); Click(T("delete")); Click(T("delete"))
 Click(T("add")); name:InputText("Test plan"); page.inputs.note:InputText("Check this")
 Choose(3, "fixed"); page.inputs.minutes:InputText("0")
 Choose(3, "daily"); Choose(3, "fixed"); Click(T("save"))
 check(Visible(T("badMinutes")) and page.inputs.minutes:HasFocus() and page.inputs.minutes:GetText() == "0", "field error after cycle switch")
-Choose(3, "once"); Click(T("all")); Click(T("save"))
+Choose(3, "once"); Click(T("selected")); Click(T("save"))
 check(Visible(T("badSelection")) and name:GetText() == "Test plan", "selection error preserves input")
-Click(T("selected")); Click(T("save"))
+Click(T("all")); Click(T("save"))
 local p = A.db.plans[1]
 check(p and p.note == "Check this", "UI input and save")
 Click("[ ]"); check(A.State(p, c, now) and not A.State(p, alt, now), "independent")
 Click("[x]"); check(A.State(p, c, now) == false, "undo")
-Click("Test plan"); Click(T("separate")); Click(T("save")); p = A.db.plans[1]
+Click("Test plan"); Click(T("shared")); Click(T("save")); p = A.db.plans[1]
 Click("[ ]"); check(A.State(p, alt, now), "shared")
 Click("[x]")
 local req = { interests = { { id = A.interest } } }
@@ -145,7 +203,7 @@ Click(T("delete")); Click(T("delete")); check(#A.db.plans == 0, "confirm deletio
 Click(T("preset")); check(name:GetText() == T("mail"), "preset inside input")
 name:InputText("改名"); for i = 1, #A.presets do Click(T("preset")) end
 check(name:GetText() == "改名", "preset draft retained")
-Click(T("cancel")); Click(T("preset")); Click(T("save")); check(A.db.plans[1].mode == "daily", "preset")
+Click(T("cancel")); Click(T("preset")); Click(T("save")); check(A.db.plans[1].mode == "daily" and A.db.plans[1].selected[c.id] and not A.Eligible(A.db.plans[1], alt), "preset current only")
 for _, mode in ipairs(A.modes) do
     local plan = A.Draft(2)
     plan.mode, plan.minutes = mode, 7
@@ -195,12 +253,16 @@ check(e.YiboTodoDB.marker and A.db == e.YiboTodoForeverDB, "independent stores")
 core.Locale.previewLanguage = "en"
 A.Refresh(page, ctx)
 check(T("title") == "Account Tasks" and A.Title(A.db.plans[1]) == "Check mail", "English preset by stable ID")
-Click(T("plans")); Click(T("preset")); Click(T("preset")); Click(T("all")); Click("[ ]"); Click(T("save"))
+Click(T("plans")); Click(T("preset")); Click(T("preset")); Click(T("selected")); Click("[ ]"); Click(T("save"))
 local selected = A.db.plans[#A.db.plans]
 check(selected.preset == "train" and selected.selected[c.id] and not A.Eligible(selected, alt), "English preset selection and assignment")
 local preview = e.CreateFrame("Frame")
 A.Create(preview); A.Refresh(preview, { preview = true, characters = ctx.characters })
-check(preview.labels.used == 2 and preview.buttons.used == 0, "read-only preview")
+check(preview.labels.used == 1 and preview.buttons.used == 0, "only assigned character in preview")
+local legacy = A.db.plans[1]
+legacy.limited = nil
+A.Refresh(preview, { preview = true, characters = ctx.characters })
+check(preview.labels.used == 2 and preview.buttons.used == 0, "legacy unrestricted preview")
 local saved = A.db
 local reboot = dofile("_NonRelease/CoreRetailR2/Harness.lua")
 local env, _, event = reboot("Forever")
