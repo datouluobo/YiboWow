@@ -296,6 +296,7 @@ function Talents:Scan()
     for _, tree in ipairs(second) do tree.observedNodeIDs = nil end
     Store:WriteSnapshot(id, "talents", configID, { observedAt = stamp, trees = second })
     self.freshID, self.freshConfig = id, configID
+    if Addon.StatMonitor then Addon.StatMonitor:OnTalents(id, configID, second) end
     Addon:NotifyChanged()
     return true
 end

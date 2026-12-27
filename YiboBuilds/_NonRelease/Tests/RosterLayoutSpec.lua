@@ -40,7 +40,10 @@ for _, locale in ipairs({ "zhCN", "enUS" }) do
     characters[#characters].realm = longRealm
     assert(Resize(1220) > wideWidth, "long realm names can take more than the comfortable list width")
     panel.buildsRoster.rows[2]:GetScript("OnClick")(panel.buildsRoster.rows[2])
+    core.Database:GetDB().characterDisplay[characters[2].id] = { shortName = "JD" }
     Resize(740)
+    assert(panel.buildsCharacterPicker.options[2].label == "JD-" .. characters[2].realm)
+    assert(panel.buildsRoster.rows[2].tooltipTitle == characters[2].name .. "-" .. characters[2].realm)
     assert(not panel.buildsRoster:IsShown() and panel.buildsCharacterPicker:IsShown()
         and panel.buildsCharacterPicker.value == characters[2].id, "narrow view preserves selection in the dropdown")
     Resize(1220)

@@ -82,6 +82,7 @@ ID 均为技术名加 `:targets`。各插件 `GoalTargets` 定义，表中注明
 ### 展示与兼容来源
 
 - `display.readings` 1.0 → Core `Runtime/FloatingReadings` ≥1.0。MF Currency、Mail、Reputation `Common/DisplayReadings` 各 `:readings`，API16、`floating-display:1`、A5。`Search/Describe/Validate/Read` 依来源支持，按引用批读角色或账号读数；余额、邮件到期、声望采样及来源变化失效，不能把失效引用显示成零。
+- MF Builds `Common/DisplayReadings` 注册 `YiboBuilds:readings`，`display.readings` 1.0 → Core 悬浮框。API16、`floating-display:1`、`business-providers:1`，`Search/Describe/Read` 按角色批读自动槽或固定属性；当前事件合并更新，离线 stale，未知 unrecorded，缺能力只停监控。见[属性契约](../YiboBuilds/Docs/角色属性与悬浮监控.md)。
 - `display.feeds` 1.0 → Core `Runtime/FloatingFeeds` ≥1.0。MF TaskHub `Common/HubFeed:432–445` `:hub`，`Describe/GetRows/Activate` 输出限行的行动中枢与点击操作；行随需求、机会和提醒快照变化，缺来源不再可操作。
 - `character-archive.fields` 1.0 → Core `Runtime/ArchiveFields:23,72` ≥1.0。MF Currency `ArchiveProvider:28–34` `:archive-currency`，`GetFields/Read` 按角色集提供 `character.money`，带 revision、生成时间；角色采样和来源变化失效，非通用货币目录。
 - `action.todo` 1.0 旧 `Query` 投影：M AltoBoss `Mists/PlannedTargets` `:planned-targets`；MF Mail `ActionTodo` `:inbox-collection`；M Todo `ActionContracts` 组装 `ActionTodo/ActionNomi/ActionActivities` 的 `:profession-cooldown/:nomi/:activities`（末项按模块存在）。随计划、邮箱或周期活动修订变化。未见正式 List 消费；不可因旧来源缺失推断无任务。
@@ -95,7 +96,7 @@ ID 均为技术名加 `:targets`。各插件 `GoalTargets` 定义，表中注明
 | YiboAltoBoss | MF | API14 `Mists/CoreRequirements` → `CoreIntegration` → PlannedTargets；`Forever/Target` → Bootstrap；F 仅目标 |
 | YiboAutoOpen | MF | `Bootstrap`、`CoreIntegration`；M 可选、F 要 API13。开包清单与执行队列内部使用，不是库存 |
 | YiboBeastPaths | MR | 旧实现，可选 Core，`Common/OfflinePetRuntime`、各端 OfflinePetReader；路线与旧宠物观察未开放 |
-| YiboBuilds | MF | API15 `Bootstrap` → CoreIntegration／`Forever/Bootstrap`，目标、配方联动分开 |
+| YiboBuilds | MF | API15 `Bootstrap` → CoreIntegration／`Forever/Bootstrap`，目标、配方联动、属性悬浮读数（API16）分开 |
 | YiboCrafting | MF | API15 根目录／`Forever/Bootstrap`，目录注册与增强入口分开；未提供通用材料计划服务 |
 | YiboCurrency | MF | API13 `CoreIntegration`／`Forever/Bootstrap`，档案、目标、读数、机会；余额规则归本插件 |
 | YiboHunterPets | MFR | MR 可选 Core，`Paths/Transition`、`Stable/OfflinePetRuntime`；F API15 `Forever/Bootstrap` 图志。路线、宠物和技能状态未开放 |

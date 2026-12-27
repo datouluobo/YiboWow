@@ -139,8 +139,12 @@ Check(select(2,a2.Store:Get(e2.TEST_GUID))=="stale" and #c2.AccountView.frame.in
 a2.AccountPage:Refresh(c2.AccountView.frame.instances.builds,{characters={},fields=a2.AccountPage:Fields()})
 Check(#c2.AccountView.frame.instances.builds.renderedEquipment==0,"Core hidden character excluded")
 f2("PLAYER_ENTERING_WORLD"); fl2(); c2.AccountView.frame:Hide()
+assert(c2.Characters:SetShortName(e2.TEST_GUID,"JD"))
 Check(c2.AccountView:ShowPreview("builds",e2.Minimap),"Core preview opens")
 local preview = c2.AccountView.frame.instances.builds
+Check(preview.previewRows[1].name:GetText():sub(1,2)=="JD" and preview.previewRows[1].tooltipTitle==c2.Characters:GetCurrent().name,
+    "preview uses short name and original identity without realm suffix")
+assert(c2.Characters:SetShortName(e2.TEST_GUID,""))
 Check(#preview.previewRows[1].cells==19 and not preview.refresh:IsShown() and not preview.header:IsShown(),"preview renders an equipment icon row")
 Check(preview.previewModeStrip:GetParent()==c2.AccountView.frame.titleBar and preview.previewModeStrip:IsShown(),
     "the shared preview mode strip is hosted in the Core title bar")

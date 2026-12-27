@@ -21,7 +21,7 @@ for owner in 'AltoBoss Builds Crafting Currency Legendary Mail Reputation Todo V
     expect('M', owner, 'targets', 'action.targets', 2 if owner in ('AltoBoss', 'Crafting', 'Todo') else 1)
     if owner not in ('Legendary', 'Todo'):
         expect('F', owner, 'targets', 'action.targets', 2 if owner == 'Crafting' else 1)
-for owner in 'Currency Mail Reputation'.split():
+for owner in 'Builds Currency Mail Reputation'.split():
     expect('MF', owner, 'readings', 'display.readings')
 for owner in 'Crafting Currency Mail Todo Vault'.split():
     expect('MF', owner, 'opportunities', 'action.opportunities')

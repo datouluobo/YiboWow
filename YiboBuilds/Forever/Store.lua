@@ -201,6 +201,7 @@ function Store:Delete(character,context)
         if records then records[key]=nil end
         return true
     end
+    if Addon.StatMonitor then Addon.StatMonitor:Delete(id, context) end
     DeleteRecord(self.db.characters)
     DeleteRecord(self.db.talents)
     local configs = self.db.configurations and self.db.configurations[id]

@@ -61,6 +61,7 @@ local function Run(target, forever, locale)
     local wearer = assert(core.Characters:RefreshCurrent())
     env.TEST_GUID, characterName = "Player-1-Maker", "Maker"
     local maker = assert(core.Characters:RefreshCurrent())
+    assert(core.Characters:SetShortName(maker.id, "MK"))
     env.TEST_GUID, characterName = wearer.id, "Wearer"
     LoadAddon("YiboBuilds")
     fire("PLAYER_LOGIN")
@@ -142,7 +143,8 @@ local function Run(target, forever, locale)
     local links = assert(detail.craftingLinks, table.concat(env.TEST_MESSAGES, "\n"))
     local row = links.rows[1]
     assert(links:IsShown() and row.product:GetText() == "Item" .. productID)
-    assert(row.makers:GetText():find("Maker", 1, true) and not row.makers:GetText():find("Wearer", 1, true))
+    assert(row.makers:GetText():find("MK", 1, true) and not row.makers:GetText():find("Maker", 1, true))
+    assert(not row.makers:GetText():find("Wearer", 1, true))
 
     core.AccountView:GetSettings().pages.crafting = false
     row.button:Fire("OnClick")

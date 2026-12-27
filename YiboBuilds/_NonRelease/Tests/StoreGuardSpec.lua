@@ -60,13 +60,15 @@ do
     LoadManifest()
     host.onEvent(nil, "ADDON_LOADED", "YiboBuilds")
     Check(Serialize(existing) == before, "ADDON_LOADED alone does not write the store")
-    host.onEvent(nil, "PLAYER_LOGIN")
+    local startup = host.onEvent
+    startup(nil, "PLAYER_LOGIN")
     Check(YiboBuilds.CoreIntegration.initialized and host.addonRegistrations == 1 and host.pages == 1 and host.entries == 1, "API15 Core initializes once")
     Check(YiboBuildsDB == existing and existing.marker == "keep" and existing.settings.appearanceMode == "prototype"
         and existing.settings.previewColumns.spec == false and existing.settings.previewColumns.talent1 == true
         and existing.characters["Player-1"] ~= nil, "defaults filled after Core check, existing data kept")
-    host.onEvent(nil, "ADDON_LOADED", "YiboBuilds"); host.onEvent(nil, "PLAYER_LOGIN")
-    Check(host.addonRegistrations == 1 and host.pages == 1 and host.entries == 1 and #messages == 0, "repeat events do not re-register")
+    Check(not YiboBuilds.StatMonitor.ref and #messages == 1 and messages[1]:find("API16", 1, true), "API15: only monitoring unavailable, upgrade notice")
+    startup(nil, "ADDON_LOADED", "YiboBuilds"); startup(nil, "PLAYER_LOGIN")
+    Check(host.addonRegistrations == 1 and host.pages == 1 and host.entries == 1 and #messages == 1, "repeat events do not re-register")
 end
 
 -- 3. Mists package on the Forever client: one install notice, no frame, no Core query, store untouched.

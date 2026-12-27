@@ -31,6 +31,10 @@ Snapshot.lua
 Mists/Data/GemCatalog.lua
 Mists/Gems.lua
 Common/CraftingLinks.lua
+Common/StatLocale.lua
+Common/StatMonitor.lua
+Mists/StatProfile.lua
+Common/DisplayReadings.lua
 AccountPage.lua
 GoalTargets.lua
 CoreIntegration.lua

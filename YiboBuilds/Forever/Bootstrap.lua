@@ -37,13 +37,14 @@ function Addon:Initialize()
     end
     self.Core = core
     if not self.Store:Initialize() then self:Print(self:T("FOREVER.STORE_MISMATCH")); return false end
+    if self.StatMonitor then self.StatMonitor.db = self.Store.db end
     local ok, err = core:RegisterAddon(self.NAME, { version = self.VERSION, requiredAPI = 15 })
     if not ok then self:Print(err); return false end
     ok, err = core.CharacterCleanup:RegisterOwner(self.NAME, {
         Inspect = function(character)
             local db = Addon.Store.db
             local id=character.id
-            return { hasData = self.Store:HasSnapshot(id) or (db.characters[id] ~= nil or (db.talents or {})[id] ~= nil)
+            return { hasData = (Addon.StatMonitor and Addon.StatMonitor:History(id) ~= nil) or self.Store:HasSnapshot(id) or (db.characters[id] ~= nil or (db.talents or {})[id] ~= nil)
                 or (type(db.equipmentBaselines) == "table" and db.equipmentBaselines[id] ~= nil), label = Addon:T("FOREVER.TITLE") }
         end,
         Delete = function(character, _, context) return Addon.Store:Delete(character, context) end })
@@ -53,6 +54,7 @@ function Addon:Initialize()
     -- Optional Add to Action Center (API16 + business-item-actions:5); gated inside.
     if self.GoalTargets then self.GoalTargets:Initialize() end
     self.initialized, self._unsupportedEvents = true, {}
+    if self.StatMonitor then self.StatMonitor:Initialize() end
     local function Register(event)
         local registered, reason = pcall(self.Frame.RegisterEvent, self.Frame, event)
         if not registered then self._unsupportedEvents[event] = tostring(reason) end

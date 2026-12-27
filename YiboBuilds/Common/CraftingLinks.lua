@@ -37,7 +37,7 @@ function Links:Render(parent, top, width, products, context, preferredID)
     for _, character in ipairs(core.AccountView:GetVisibleCharacters({identityOnly = true})) do
         if not realm or character.realm == realm then
             roster[#roster + 1] = character.id
-            names[character.id] = core.Characters:FormatName(character, {realmMode = realm and "omit" or "full"})
+            names[character.id] = core.Characters:FormatName(character, {nameMode = "short", realmMode = realm and "omit" or "full"})
         end
     end
     for itemID in pairs(products) do items[#items + 1] = itemID end

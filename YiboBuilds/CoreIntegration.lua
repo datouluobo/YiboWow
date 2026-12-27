@@ -9,7 +9,8 @@ function Integration:Initialize()
         return nil, Addon.STARTUP_REQUIREMENTS
     end
     -- Defaults are filled only after client, Core readiness, API and capabilities passed.
-    Addon:EnsureDB()
+    local db = Addon:EnsureDB()
+    if Addon.StatMonitor then Addon.StatMonitor.db = db end
     Addon.Core = Core
     local registered, err = Core:RegisterAddon(Addon.NAME, { version = Addon.VERSION, requiredAPI = Addon.REQUIRED_CORE_API })
     if not registered then return nil, err end
@@ -17,11 +18,12 @@ function Integration:Initialize()
         local cleanup, cleanupError = Core.CharacterCleanup:RegisterOwner(Addon.NAME, {
             Inspect = function(character)
                 local record = Addon.Snapshot:GetCharacter(character.id)
-                return { hasData = record ~= nil, label = Addon:T("UI.BUILD_SNAPSHOT"), detail = record and Addon:T("UI.PRIMARY_SECONDARY_BUILDS_RECORDED") or Addon:T("UI.NO_BUILD_CACHE") }
+                return { hasData = record ~= nil or (Addon.StatMonitor and Addon.StatMonitor:History(character.id) ~= nil) or false, label = Addon:T("UI.BUILD_SNAPSHOT"), detail = record and Addon:T("UI.PRIMARY_SECONDARY_BUILDS_RECORDED") or Addon:T("UI.NO_BUILD_CACHE") }
             end,
             Delete = function(character, aliases, context)
                 local db = Addon:EnsureDB()
                 local function Remove(id)
+                    if Addon.StatMonitor then Addon.StatMonitor:Delete(id, context) end
                     local record = db.characters[id]
                     -- Keep only data freshly observed after the deletion tombstone.
                     if context and context.replay and record then
@@ -95,6 +97,7 @@ function Integration:Initialize()
         local targets, targetError = Addon.GoalTargets:Initialize()
         if not targets then return nil, targetError end
     end
+    if Addon.StatMonitor then Addon.StatMonitor:Initialize() end
     self.initialized = true
     return true
 end

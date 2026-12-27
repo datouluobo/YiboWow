@@ -2395,7 +2395,7 @@ function Page.Refresh(parent, context)
         local options = {}
         for _, character in ipairs(characters) do
             options[#options + 1] = { value = character.id, class = character.class,
-                label = Core.Characters:FormatName(character, { realmMode = context.scope == "all" and "full" or "omit" }) }
+                label = CharacterLabel(character, context) }
         end
         picker:SetOptions(options); picker:SetValue(selected.id)
     end
@@ -2419,7 +2419,7 @@ function Page.Refresh(parent, context)
         row.realm:SetText(showRealm and character.realm or "")
         row.realm:SetShown(showRealm)
         row.level:SetText(tostring(character.level or ""))
-        Theme:BindTooltip(row, Core.Characters:FormatName(character, { realmMode = "full" }))
+        Theme:BindTooltip(row, Core.Characters:FormatName(character, { nameMode = "original", realmMode = "full" }))
         row:SetState(character.id == parent.buildsSelectedID and "selected" or "default")
         row:SetScript("OnClick", function() parent.buildsCharacterPicker:Select(character.id) end); row:Show()
     end

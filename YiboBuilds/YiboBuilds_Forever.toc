@@ -25,5 +25,9 @@ Forever/Enhancements.lua
 Forever/GoalTargets.lua
 Common/EquipmentView.lua
 Common/CraftingLinks.lua
+Common/StatLocale.lua
+Common/StatMonitor.lua
+Forever/StatProfile.lua
+Common/DisplayReadings.lua
 Forever/AccountPage.lua
 Forever/Bootstrap.lua

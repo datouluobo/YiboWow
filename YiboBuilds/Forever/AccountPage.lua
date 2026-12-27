@@ -577,9 +577,10 @@ function Page:RefreshEquipmentPreview(parent, context)
         row.background:SetColorTexture(unpack(Theme:GetDataRowColor(count)))
         row.name:SetWidth(math.max(1, nameWidth - 4))
         local level = mode == "current" and character.profile and character.profile.itemLevel
-        local name = Core.Characters:FormatName(character, {realmMode = context.scope == "all" and "full" or "omit"})
+        local name = Core.Characters:FormatName(character, {nameMode = "short", realmMode = context.scope == "all" and "full" or "omit"})
         row.name:SetText(type(level) == "number" and level > 0 and string.format("%s [%.0f]", name, level) or name)
         row.name:SetTextColor(Theme:GetCharacterNameColor(character.class))
+        Theme:BindTooltip(row, Core.Characters:FormatName(character, {nameMode = "original", realmMode = "full"}))
         local store = Addon.Store
         local _, activeConfig = store:Configuration(character.id)
         local changes
