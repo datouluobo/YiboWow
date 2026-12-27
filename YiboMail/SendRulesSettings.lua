@@ -36,6 +36,10 @@ function S:Edit(id, recipient, duringRender)
     end)
 end
 function S:OpenTab(tab)
+    if self.ruleType == "gold" then
+        -- A hidden item draft must keep its dirty flag until explicitly replaced.
+        self.tab = tab; self:Refresh(); return
+    end
     self:ConfirmLeave(function() S.tab = tab; S:Refresh() end)
 end
 function S:DeleteSelectedRule()
@@ -92,7 +96,6 @@ function S:Host(parent, host, business, cache, width, businessHeight)
         parent.mailSettingsTabs = t:CreateBusinessTabs(parent, {
             { id = "business", title = Addon:T("UI.TEXT_0093"), width = 112 },
             { id = "rules", title = Addon:T("UI.TEXT_0503"), width = 112 },
-            { id = "gold", title = Addon:T("GOLD.tab"), width = 112 },
             { id = "cache", title = Addon:T("UI.TEXT_0353"), width = 132 },
         }, function(id) S:OpenTab(id) end)
     end
@@ -101,7 +104,7 @@ function S:Host(parent, host, business, cache, width, businessHeight)
     parent.mailSettingsTabs:SetPoint("TOPRIGHT")
     parent.mailSettingsTabs:Show()
     local left, top = 0, 0
-    for _, id in ipairs({ "business", "rules", "gold", "cache" }) do
+    for _, id in ipairs({ "business", "rules", "cache" }) do
         local button = parent.mailSettingsTabs.buttons[id]
         local padding = width < 480 and 10 or 24
         local tabWidth = math.min(width, math.max(width < 480 and 72 or 112, t:MeasureText(t.Font.body, button.label:GetText()) + padding))
@@ -116,11 +119,11 @@ function S:Host(parent, host, business, cache, width, businessHeight)
         self.requestedTab, self.requestedRule, self.requestedRecipient = nil, nil, nil
         if self.dirty then
             self:ConfirmLeave(function()
-                S.tab = tab
+                S.tab, S.ruleType = tab, "item"
                 if id or recipient then S:Edit(id, recipient) else S:Refresh() end
             end)
         else
-            self.tab = tab
+            self.tab, self.ruleType = tab, "item"
             if recipient or id and Addon.db.sendRules[id] then S:Edit(id, recipient, true) end
         end
     end
@@ -132,10 +135,28 @@ function S:Host(parent, host, business, cache, width, businessHeight)
         self:RenderRuleDelete(cache, width)
         if Addon.GoldSettings then Addon.GoldSettings:RenderDelete(cache, width) end
     end
-    if self.panel then self.panel:SetShown(self.tab == "rules") end
-    if parent.goldPanel then parent.goldPanel:SetShown(self.tab == "gold") end
-    if self.tab == "gold" then return self.contentTop + Addon.GoldSettings:Render(parent, width) end
-    if self.tab == "rules" then return self.contentTop + self:Render(parent, width, host) end
+    local rules = self.tab == "rules"
+    if rules and Addon.GoldSettings then
+        if not parent.ruleTypes then
+            parent.ruleTypes = t:CreateBusinessTabs(parent, {
+                { id = "item", title = Addon:T("RULE.ITEM_TAB") },
+                { id = "gold", title = Addon:T("GOLD.tab") },
+            }, function(id)
+                -- Switch views without replacing either editor's unsaved draft.
+                S.ruleType = id
+                S:Refresh()
+            end)
+        end
+        Place(parent.ruleTypes, 0, self.contentTop, width)
+        parent.ruleTypes:SetActive(self.ruleType or "item")
+        self.contentTop = self.contentTop + t.Size.action + 8
+    end
+    if parent.ruleTypes then parent.ruleTypes:SetShown(rules) end
+    local gold = rules and self.ruleType == "gold" and Addon.GoldSettings ~= nil
+    if self.panel then self.panel:SetShown(rules and not gold) end
+    if parent.goldPanel then parent.goldPanel:SetShown(gold) end
+    if gold then return self.contentTop + Addon.GoldSettings:Render(parent, width) end
+    if rules then return self.contentTop + self:Render(parent, width, host) end
     return self.contentTop + (self.tab == "business" and businessHeight or cache:GetHeight())
 end
 local function Count(values)

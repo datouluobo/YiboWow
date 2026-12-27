@@ -77,7 +77,9 @@ local business, cache = CreateFrame('Frame', nil, parent), CreateFrame('Frame', 
 local host = { availableHeight = 500 }
 function host.refreshPanel() return S:Host(parent, host, business, cache, 400, 376) end
 local function Click(c) assert(c:IsEnabled()); c:GetScript('OnClick')(c) end
-host.refreshPanel(); Click(parent.mailSettingsTabs.buttons.gold)
+-- Start in the gold editor; GoldManifestSpec exercises both real editors.
+S.ruleType = 'gold'
+host.refreshPanel(); Click(parent.mailSettingsTabs.buttons.rules)
 local p = parent.goldPanel
 assert(p:IsShown() and not p.save:IsEnabled())
 local function Pick(c, value)

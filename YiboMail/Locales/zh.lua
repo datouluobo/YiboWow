@@ -1,6 +1,7 @@
 local Core = _G.YiboCore
 if Core and Core.Locale and type(Core.Locale.Register) == "function" then
     Core.Locale:Register("YiboMail", "zh", {
+        ["RULE.ITEM_TAB"] = "物品规则",
         ["GOLD.tab"] = "金币规则",
         ["GOLD.lock"] = "仅预览 · 两端尚未核实金币邮费和单封上限，规则寄金已关闭。不会填写发件箱。",
         ["GOLD.savedRules"] = "已存规则",
@@ -38,7 +39,7 @@ if Core and Core.Locale and type(Core.Locale.Register) == "function" then
         ["GOLD.funds"] = "余额不足以支付金额和邮费。",
         ["GOLD.surplus"] = "扣除邮费后没有多余金币。",
         ["GOLD.delete"] = "删除金币规则",
-        ["GOLD.selectDelete"] = "请在「金币规则」选择要删除的规则。",
+        ["GOLD.selectDelete"] = "请在「规则管理 → 金币规则」选择要删除的规则。",
         ["GOLD.confirmDelete"] = "永久删除金币规则？\n%s",
         ["GOLD.deleted"] = "金币规则已删除。",
         ["ERROR.CORE_REGISTER"] = "邮件助手未启动：无法向 Core 注册，请重新登录后重试。",

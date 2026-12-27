@@ -1,6 +1,7 @@
 local Core = _G.YiboCore
 if Core and Core.Locale and type(Core.Locale.Register) == "function" then
     Core.Locale:Register("YiboMail", "en", {
+        ["RULE.ITEM_TAB"] = "Item rules",
         ["GOLD.tab"] = "Gold rules",
         ["GOLD.lock"] = "Preview only. Gold sending is off: postage and limits are unverified. Your outbox stays untouched.",
         ["GOLD.savedRules"] = "Saved rules",
@@ -38,7 +39,7 @@ if Core and Core.Locale and type(Core.Locale.Register) == "function" then
         ["GOLD.funds"] = "Insufficient balance after postage.",
         ["GOLD.surplus"] = "No surplus after postage.",
         ["GOLD.delete"] = "Delete gold rule",
-        ["GOLD.selectDelete"] = "Select a saved rule under Gold rules first.",
+        ["GOLD.selectDelete"] = "Select a saved rule under Mail rules → Gold rules first.",
         ["GOLD.confirmDelete"] = "Permanently delete this gold rule?\n%s",
         ["GOLD.deleted"] = "Gold rule deleted.",
         ["ERROR.CORE_REGISTER"] = "Mail did not start: Core registration failed. Log in again to retry.",
