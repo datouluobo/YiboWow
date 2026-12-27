@@ -791,9 +791,9 @@ local function WindowState()
 end
 
 -- Borrow the exact body mask, including its inner inset and nine-slice.
--- We own only the model -> mask association, never the mask or its anchors.
-local clipped, bodyMask, clipShell, clipHost, clipState
-local clipStatus, arcStatus = "idle", "idle"
+-- Each link is ours only until the host enrolls that texture itself.
+local modelClip, sideClip = { status = "idle" }, { status = "idle", right = true }
+local arcStatus = "idle"
 local function Safe(obj)
     return obj and not (obj.IsForbidden and obj:IsForbidden()) and not (obj.IsProtected and obj:IsProtected())
 end
@@ -808,22 +808,40 @@ local function Attached(t, mask)
     return false
 end
 
-local function ReleaseModel()
-    if not clipped then return true end
-    if InCombatLockdown() or not Safe(clipShell) or not Safe(clipHost) or not Safe(clipped)
-        or not Safe(clipped:GetParent()) or not Safe(bodyMask) then return false end
-    -- If EUI enrolled the model with the same body mask, the link is now its own.
-    local bg = clipState.bg
-    local adopted = Listed(clipState, clipped) and Safe(bg) and Attached(bg, bodyMask)
-    if not adopted and Attached(clipped, bodyMask) then
-        clipped:RemoveMaskTexture(bodyMask)
-        if Attached(clipped, bodyMask) then return false end
+local function ReleaseClip(link)
+    local t, mask, d = link.texture, link.mask, link.state
+    if not t then return true end
+    if InCombatLockdown() or not Safe(link.shell) or not Safe(link.host) or not Safe(t)
+        or not Safe(t:GetParent()) or not Safe(mask) or (link.pane and not Safe(link.pane)) then return false end
+    if not (Listed(d, t) and Safe(d.bg) and Attached(d.bg, mask)) and Attached(t, mask) then
+        t:RemoveMaskTexture(mask)
+        if Attached(t, mask) then return false end
     end
-    clipped, bodyMask, clipShell, clipHost, clipState = nil, nil, nil, nil, nil
+    link.texture, link.mask, link.shell, link.host, link.state, link.pane = nil, nil, nil, nil, nil, nil
     return true
 end
 
-local function ModelTarget(states, eui)
+local function Sidebar(f)
+    local tabs = _G.PaperDollSidebarTabs
+    if not Visible(tabs) or not Visible(f.RightPaneHost) then return end
+    local point, t, relative, x, y = tabs:GetPoint(1)
+    if point == "TOP" and relative == "TOP" and x == 0 and y == 4 then return t end
+end
+
+-- Both Forever backdrops fill their dedicated child and meet the shell bottom.
+-- File paths are not identities: GetTexture may return a numeric file ID.
+local function Fits(t, owner, rect, right)
+    if not Visible(rect) or owner:GetEffectiveScale() ~= rect:GetEffectiveScale() then return false end
+    local x, y, w, h = t:GetRect()
+    local ox, oy, ow, oh = owner:GetRect()
+    local rx, ry, rw, rh = rect:GetRect()
+    local function near(a, b) return math.abs(a-b) < .01 end
+    return x and ox and rx and w > 0 and h > 0 and w <= rw and h <= rh
+        and near(x, ox) and near(y, oy) and near(w, ow) and near(h, oh) and near(y, ry)
+        and (right and near(x+w, rx+rw) or not right and near(x, rx))
+end
+
+local function ClipTarget(link, states, eui)
     local f = _G.CharacterFrame
     if not states or not Visible(f) then return nil, "inactive" end
     local d = states[f]
@@ -835,29 +853,38 @@ local function ModelTarget(states, eui)
         or bg:GetNumMaskTextures() ~= 1 or overlay:GetNumMaskTextures() ~= 1 then return nil, "body" end
     local mask = bg:GetMaskTexture(1)
     if not Safe(mask) or mask ~= overlay:GetMaskTexture(1) or mask:GetParent() ~= f then return nil, "mask" end
-    local t = states[host] and states[host].windowLeftPaneBg
-    if not Safe(t) or Listed(d, t) or not t:IsShown() then return nil, "model" end
-    local owner = t:GetParent()
-    if not Visible(owner) or owner:GetParent() ~= f then return nil, "page" end
-    local path = t.GetTextureFilePath and t:GetTextureFilePath() or t:GetTexture()
-    if type(path) ~= "string" or path:lower():gsub("/", "\\") ~= "interface\\addons\\ellesmereuiblizzardskin\\media\\character-bg.png" then
-        return nil, "art"
+    local t, pane
+    if link.right then
+        t, pane = Sidebar(f), f.RightPaneHost
+    else
+        t = states[host] and states[host].windowLeftPaneBg
     end
+    if not Safe(t) or Listed(d, t) or not t:IsShown() then return nil, "inactive" end
+    if not t:IsObjectType("Texture") or t:GetDrawLayer() ~= "BACKGROUND" then return nil, "type" end
+    local owner = t:GetParent()
+    if not Visible(owner) or owner:GetParent() ~= (pane or f) then return nil, "page" end
+    if not Fits(t, owner, d.shellRect or f, link.right) then return nil, "geometry" end
     local n = t:GetNumMaskTextures()
-    if n ~= 0 and not (n == 1 and t == clipped and t:GetMaskTexture(1) == bodyMask) then return nil, "existing" end
-    return t, mask, f, host, d
+    if n ~= 0 and not (n == 1 and t == link.texture and t:GetMaskTexture(1) == link.mask) then return nil, "existing" end
+    return t, mask, f, host, d, pane
 end
 
-local function SyncModel(states, eui)
+local function SyncClip(link, states, eui)
     if InCombatLockdown() then return "combat" end
-    local t, mask, f, host, d = ModelTarget(states, eui)
-    if clipped and t == clipped and mask == bodyMask and Attached(t, mask) then return "on" end
-    if not ReleaseModel() then return "deferred" end
+    local t, mask, f, host, d, pane = ClipTarget(link, states, eui)
+    if t and t == link.texture and mask == link.mask and d == link.state and Attached(t, mask) then return "on" end
+    if not ReleaseClip(link) then return "deferred" end
     if not t then return mask end
     if t:GetNumMaskTextures() ~= 0 then return "existing" end
-    clipped, bodyMask, clipShell, clipHost, clipState = t, mask, f, host, d
+    link.texture, link.mask, link.shell, link.host, link.state, link.pane = t, mask, f, host, d, pane
     t:AddMaskTexture(mask)
     return Attached(t, mask) and "on" or "rejected"
+end
+
+local function UpdateClip(link, states, eui)
+    local ok, status = pcall(SyncClip, link, states, eui)
+    link.status = ok and status or "error"
+    if not ok then pcall(ReleaseClip, link) end
 end
 
 -- Manual /run snapshot only. SetWindowBorderDetails records the paper-doll
@@ -886,6 +913,15 @@ local function ProbeBottomLeft(name, states, pixel)
         local _, _, u, v = t:GetTexCoord()
         local right = key == "sidebar"
         local dx = right and (t:GetRight()*s-rect:GetRight()*k) or (t:GetLeft()*s-x)
+        if key == "model" then
+            local function Art(method)
+                if not method then return "-" end
+                local ok, value = pcall(method, t)
+                if not ok or (issecretvalue and issecretvalue(value)) then return "?" end
+                return type(value) .. ":" .. tostring(value):match("[^/\\]*$")
+            end
+            rows[#rows+1] = "texture=" .. Art(t.GetTexture) .. " path=" .. Art(t.GetTextureFilePath)
+        end
         return string.format("%s %s=%.2f,%.2f uv=%.3f,%.3f a=%.2f masks=%s list=%d", key,
             right and "dBR" or "dBL", dx, t:GetBottom()*s-y, u, v, owner:GetEffectiveAlpha()*t:GetAlpha(),
             tostring(t.GetNumMaskTextures and t:GetNumMaskTextures() or "?"), listed and 1 or 0)
@@ -909,7 +945,7 @@ local function ProbeBottomLeft(name, states, pixel)
             layer.frame:GetLeft()*s-x, layer.frame:GetBottom()*s-y, layer.r, layer.bits)
     else rows[#rows+1] = "arc=off:" .. (shells[name] and arcStatus or "scope") end
     if name == "CharacterFrame" then
-        rows[#rows+1] = "clip=" .. clipStatus
+        rows[#rows+1] = "clip=" .. modelClip.status .. " sidebarClip=" .. sideClip.status
         local tabs = _G.PaperDollSidebarTabs
         if Visible(tabs) then
             local anchor, side = tabs:GetPoint(1)
@@ -937,10 +973,9 @@ end
 
 local function UpdateArcs()
     local ok, db, eui, states = pcall(WindowState)
-    local synced, status = pcall(SyncModel, states, eui)
-    clipStatus = synced and status or "error"
-    if not synced then pcall(ReleaseModel) end
-    if not Addon.db.applied[Windows.id] and not clipped then Windows.watcher:Hide() end
+    UpdateClip(modelClip, states, eui)
+    UpdateClip(sideClip, states, eui)
+    if not Addon.db.applied[Windows.id] and not modelClip.texture and not sideClip.texture then Windows.watcher:Hide() end
     for name, key in pairs(shells) do
         local success, shown, reason
         if ok and states then success, shown, reason = pcall(DrawShell, name, key, db, eui, states) end
@@ -971,9 +1006,10 @@ function Windows:Apply(style, backup, written)
 end
 
 function Windows:Revert(backup, written)
-    pcall(ReleaseModel)
-    if self.watcher and not clipped then self.watcher:Hide() end
-    clipStatus, arcStatus = clipped and "deferred" or "off", "off"
+    UpdateClip(modelClip)
+    UpdateClip(sideClip)
+    if self.watcher and not modelClip.texture and not sideClip.texture then self.watcher:Hide() end
+    arcStatus = "off"
     for _, layer in pairs(layers) do layer.frame:Hide() end
     return Surface.Revert(self, backup, written)
 end

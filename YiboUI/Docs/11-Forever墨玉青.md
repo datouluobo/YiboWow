@@ -51,6 +51,14 @@
 - 复测：脱战 `/reload` 打开角色装备页，静止后 `/run YiboUI:ProbeCorners()`，预期 `model masks=1 list=0`、`clip=on`，左下外侧透出世界；回传 `arc=off:` 原因（如 `alpha:1.00/0.90`、`width`、`ring`）和右栏行。切声望再返回、关开、缩放、进出战斗后不重复。还原窗口适配后若模型仍显示且宿主未接管，应恢复 0，重新套用再验。实机新绘制及污染待验。
 - Lua 5.1 Spec 390 项通过，含共享对象身份、换页和关闭、缩放换遮罩、保护与战斗、宿主接管、三遮罩、还原重套、强制不透明与右栏只读模拟；Forever ValidateOnly 通过。公共台账有并行修改，证据暂记此处。
 
+### 30bf2dd 实机失败与双侧裁切复测（取代上一轮预期）
+
+- 装备页截图：`clip=art`，model dBL 与 sidebar dBR 都为 0,0，二者均 `masks=0 list=0`；bg、overlay、modern 均 1/1。旧实现已通过公共遮罩检查，却在要求完整 PNG 路径时退出，根本未挂左侧遮罩。`arc=off:alpha:1.00/0.90` 确认补弧保护生效，保持原样。
+- 本机 `CharacterSheetForever` 用 `Interface\AddOns\EllesmereUIBlizzardSkin\Media\character-bg.png`，文件存在。宿主 `RoundedCorners.ArtOf` 分开读文件 ID 和路径。用数字 GetTexture、空 GetTextureFilePath 样本回放 30bf2dd 复现 `clip=art`；截图未记录实际返回形式，不能断言是数字还是路径差异。现仅按需打印 `texture`、`path` 类型与末段。
+- 左侧仅取 atlas 宿主 FFD 的 `windowLeftPaneBg`，父框直属角色壳；右侧仅取 `PaperDollSidebarTabs` 的 TOP → TOP (0,4) 锚定对象，父框直属 `RightPaneHost`。两者必须为可见 BACKGROUND 纹理、铺满各自父框、同缩放贴壳底及对应外侧、未登记且无其它遮罩。独立借用同一公共遮罩，分别撤销。未改布局、遮罩本身、登记表或第三方文件。
+- Lua 5.1 Spec 395 项通过（数字、无扩展名、错误锚点/图层/几何、双侧切页、换罩、关闭、还原重套及保护）；Forever ValidateOnly 通过。重读本机 rounded-7.tga 左右下向内四个对角 texel，alpha 均为 0/0/255/255；对应左底样点 122、右底 0.2×255=51，按遮罩相乘外角为 0、内侧分别保留 122 和 51。仅素材与模拟，不代表客户端实际合成。
+- 脱战 `/reload`，打开装备页并展开右栏，执行 `/run YiboUI:ProbeCorners()`，预期 `clip=on sidebarClip=on`，model、sidebar 各 `masks=1 list=0`，两下角外透、内部底图正常。切声望返回、关开、缩放和脱战后复查；还原且未被宿主接管时应各为 0。若异常回传全行及两角截图。视觉与污染待实机验收。
+
 ### 本次收尾
 
 仅 YiboUI Forever 0.1.5 适配器内的 EUI 专有几何，Core 无对应宿主能力；不增加公共接口或变更语言键。沿用 `YiboUI_Forever.toc`（安装包 `YiboUI.toc`）、16001、CAMELOT 误目标写库保护、Core 就绪/API16 与 localization:1、settings-workbench:2、单次登录和 `YiboUIForeverDB`。加载链与构建引用未变，没有新增运行文件或覆盖残留。Lua 5.1 Spec 验证输出贴图位置、面积、半径 4/8/10 px、地图位和停用还原；Forever ValidateOnly 仅验证构建，均不是客户端渲染证据。未升版、未发布。

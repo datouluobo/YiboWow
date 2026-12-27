@@ -1518,7 +1518,12 @@ do -- EUI 10.2.5: resident modules only, no LoadOnDemand options
         function pane:GetParent() return CharacterFrame end
         function pane:IsVisible() return self.shown end
         function model:GetParent() return pane end
-        function model:GetTextureFilePath() return "Interface/AddOns/EllesmereUIBlizzardSkin/Media/character-bg.png" end
+        function pane:GetRect() return 20, 40, 260, 270 end
+        model.GetRect = pane.GetRect
+        function model:IsObjectType(kind) return kind == "Texture" end
+        function model:GetDrawLayer() return "BACKGROUND" end
+        function model:GetTexture() return 12345 end
+        function model:GetTextureFilePath() return nil end
         function model:GetNumMaskTextures() return #masks end
         function model:GetMaskTexture(i) return masks[i] end
         function model:AddMaskTexture(m) adds = adds + 1; masks[#masks+1] = m end
@@ -1539,23 +1544,46 @@ do -- EUI 10.2.5: resident modules only, no LoadOnDemand options
         c._snapEdge = 1
         local tint = c._top.GetVertexColor
         function c._top:GetVertexColor() local r, g, b = tint(); return r, g, b, 1 end
-        local side = Texture(pane, 0)
+        local panel, sideMasks = Shell(), {}
+        CharacterFrame.RightPaneHost = Shell()
+        function panel:GetParent() return CharacterFrame.RightPaneHost end
+        function panel:GetRect() return 280, 40, 140, 270 end
+        local side = Texture(panel, 0)
+        side.GetRect, side.GetDrawLayer = panel.GetRect, model.GetDrawLayer
+        function side:GetNumMaskTextures() return #sideMasks end
+        function side:GetMaskTexture(i) return sideMasks[i] end
+        function side:AddMaskTexture(m) sideMasks[#sideMasks+1] = m end
+        function side:RemoveMaskTexture(m) if sideMasks[1] == m then table.remove(sideMasks, 1) end end
         function side:IsObjectType(kind) return kind == "Texture" end
         function side:GetRight() return 420 end
         function CharacterFrame:GetRight() return 420 end
         PaperDollSidebarTabs = Shell()
-        function PaperDollSidebarTabs:GetPoint() return "TOP", side end
+        function PaperDollSidebarTabs:GetPoint() return "TOP", side, "TOP", 0, 4 end
         lines = {}; Tick(); addon:ProbeCorners(); report = table.concat(lines, "\n")
         check(report:find("arc=off:alpha:1.00/0.90", 1, true) and masks[1] == body, "opaque host skips arc only")
-        check(report:find("sidebar dBR=0.00,0.00", 1, true) and side:GetNumMaskTextures() == 0, "sidebar probe only")
-        PaperDollSidebarTabs, c._top.GetVertexColor = nil, tint
-        pane:Hide(); Tick(); check(#masks == 0 and removes == 1, "page hide releases model")
-        pane:Show(); Tick(); check(masks[1] == body, "return to equipment")
+        check(report:find("sidebar dBR=0.00,0.00", 1, true) and sideMasks[1] == body, "sidebar shares exact mask")
+        check(report:find("clip=on sidebarClip=on", 1, true) and report:find("texture=number:12345", 1, true), "numeric art and both clip diagnostics")
+        c._top.GetVertexColor = tint
+        function PaperDollSidebarTabs:IsVisible() return self.shown end
+        pane:Hide(); PaperDollSidebarTabs:Hide(); Tick()
+        check(#masks == 0 and removes == 1 and #sideMasks == 0, "page hide releases both")
+        function model:GetTexture() return "Interface/AddOns/EllesmereUIBlizzardSkin/Media/character-bg" end
+        pane:Show(); PaperDollSidebarTabs:Show(); Tick(); Tick()
+        check(masks[1] == body and #sideMasks == 1, "extensionless return to equipment")
         scale, c._snapEdge = 1.251, 1/1.251
         body = Texture(CharacterFrame, 0); Tick()
-        check(#masks == 1 and masks[1] == body and removes == 2, "follow replacement shell mask at screenshot scale")
+        check(#masks == 1 and masks[1] == body and removes == 2 and sideMasks[1] == body, "follow replacement shell mask at screenshot scale")
         scale, c._snapEdge = 1, 1
         local other = NewFrame()
+        sideMasks[2] = other; Tick()
+        check(#sideMasks == 1 and sideMasks[1] == other and masks[1] == body, "sidebar existing mask independent")
+        sideMasks = {}; panel.IsProtected = function() return true end; Tick()
+        check(#sideMasks == 0, "protected sidebar skipped")
+        panel.IsProtected = nil
+        local anchor = PaperDollSidebarTabs.GetPoint
+        function PaperDollSidebarTabs:GetPoint() return "TOP", side, "TOP", 0, 0 end
+        Tick(); check(#sideMasks == 0, "unrecognized anchor skipped")
+        PaperDollSidebarTabs.GetPoint = anchor
         masks[2] = other; Tick()
         check(#masks == 1 and masks[1] == other, "host addition preserved")
         masks[2], masks[3] = other, other; Tick(); check(#masks == 3 and adds == 3, "no fourth mask")
@@ -1569,17 +1597,20 @@ do -- EUI 10.2.5: resident modules only, no LoadOnDemand options
         check(masks[1] == body, "host adoption retains shared mask")
         state.roundTex[7], masks = nil, {}; Tick()
         reg:Request(win, "revert")
-        check(#masks == 0 and state.bg:GetMaskTexture(1) == body and not windows.watcher.shown, "revert removes only our link")
-        reg:Request(win, "apply"); Tick(); check(masks[1] == body, "reapply after revert")
+        check(#masks == 0 and #sideMasks == 0 and state.bg:GetMaskTexture(1) == body and not windows.watcher.shown, "revert removes only our link")
+        reg:Request(win, "apply"); Tick(); check(masks[1] == body and sideMasks[1] == body, "reapply after revert")
         CharacterFrame.IsVisible = function() return false end
-        Tick(); check(#masks == 0, "closing character releases model")
+        Tick(); check(#masks == 0 and #sideMasks == 0, "closing character releases both")
         CharacterFrame.IsVisible = function() return true end
-        local art = model.GetTextureFilePath
-        model.GetTextureFilePath = function() return "other.png" end
-        Tick(); check(#masks == 0, "unrecognized replacement art skipped")
-        model.GetTextureFilePath = art; Tick()
+        model.GetRect = panel.GetRect
+        Tick(); check(#masks == 0 and sideMasks[1] == body, "misaligned model skipped independently")
+        model.GetRect = pane.GetRect
+        function model:GetDrawLayer() return "ARTWORK" end
+        Tick(); check(#masks == 0, "non-background rejected")
+        model.GetDrawLayer = side.GetDrawLayer; Tick()
         check(masks[1] == body, "recognized model restored")
-        state.bg = nil; Tick(); check(#masks == 0, "missing body disables clip")
+        state.bg = nil; Tick(); check(#masks == 0 and #sideMasks == 0, "missing body disables both")
+        PaperDollSidebarTabs = nil
         addon.Print = oldPrint
     end
     scale, c._snapEdge = .5, 2
