@@ -35,6 +35,7 @@ local function StaticDirectory(mapID)
     local legacy = YiboAltoBossDB.targetLegacyDirectories and YiboAltoBossDB.targetLegacyDirectories[mapID]
     for _, boss in ipairs(static.encounters) do
         local item = Copy(boss)
+        item.canonicalID = boss.id
         item.name = Text(item.nameKey)
         item.aliases = Aliases(item.aliasesKey)
         YAB.TargetCatalog:EnrichEncounterAliases(item)
@@ -146,9 +147,14 @@ function Runtime:BuildInstances()
                             difficulty.encounters = Copy(expected.encounters)
                             difficulty.complete, difficulty.finalEncounterID = true, expected.finalEncounterID
                         else
-                            local final
-                            for _, e in ipairs(expected.encounters) do if e.id == expected.finalEncounterID then final = e end end
-                            for _, e in ipairs(difficulty.encounters) do if final and Matches(final, e.name) then difficulty.finalEncounterID = e.id end end
+                            for _, e in ipairs(difficulty.encounters) do
+                                for _, known in ipairs(expected.encounters) do
+                                    if Matches(known, e.name) then
+                                        e.canonicalID = known.canonicalID
+                                        if known.id == expected.finalEncounterID then difficulty.finalEncounterID = e.id end
+                                    end
+                                end
+                            end
                         end
                     end end
                 end

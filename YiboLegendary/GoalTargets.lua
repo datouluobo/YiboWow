@@ -18,15 +18,15 @@ function Targets:Evaluate(r)
             local id = clean.intent.scope.characterID
             local store = Addon.db.byCharacter[id]
             local snapshot = store and store.snapshot
-            local state = snapshot and snapshot.targets and snapshot.targets[clean.intent.objectID]
+            local state = Addon.Weekly:State(snapshot, clean.intent.objectID)
             local evidence = state and state.evidence
             local known = evidence and (evidence.source == "real" or evidence.source == "manual") and state.status ~= "unknown" and state.status ~= "pending_sync" and state.status ~= "unavailable"
             local done = known and state.acquired == true
-            local reason = known and (state.nextAction or state.progressText or state.stageLabel) or "传奇进度待同步或仅有测试投影"
+            local reason = state and state.weekly and (state.weekLabel .. " · " .. state.nextAction) or known and (state.nextAction or state.progressText or state.stageLabel) or Addon:T("WEEK.GOAL")
             result.evaluations[goal.id] = { task = { title = clean.title, reason = reason, summary = reason,
-                state = done and "completed" or "active", readiness = known and (done and "not-applicable" or (state.status == "ineligible" and "blocked" or "actionable")) or "unknown",
+                state = done and "completed" or "active", readiness = known and (done and "not-applicable" or ((state.blocked or state.status == "ineligible") and "blocked" or "actionable")) or "unknown",
                 execution = { mode = "self", characterID = id }, beneficiary = { mode = "character", characterID = id },
-                temporal = { kind = "persistent" }, freshness = { state = known and "known" or "partial", observedAt = evidence and evidence.updatedAt },
+                temporal = { kind = "persistent" }, freshness = { state = known and "known" or "partial", observedAt = evidence and evidence.updatedAt, validUntil = state and state.weekValidUntil },
                 nextAction = { kind = "open-page", pageID = "legendary" } } }
         else result.evaluations[goal.id] = { reason = err } end
     end

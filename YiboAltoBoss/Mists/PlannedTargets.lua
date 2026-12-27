@@ -296,6 +296,13 @@ function Plans:Initialize()
     if not self.catalogRef then self:Shutdown(); return nil, err end
     self.providerRef, err = core.Contracts:Register(self.OWNER, self.providerDefinition)
     if not self.providerRef then self:Shutdown(); return nil, err end
+    if YAB.RaidProgress then
+        self.evidenceDefinition = self.evidenceDefinition or { kind = "service", name = "boss.raid-evidence",
+            providerID = self.OWNER .. ":raid-evidence", version = { major = 1, minor = 0 },
+            methods = { Query = function(request) return YAB.RaidProgress:Query(request) end } }
+        self.evidenceRef, err = core.Contracts:Register(self.OWNER, self.evidenceDefinition)
+        if not self.evidenceRef then self:Shutdown(); return nil, err end
+    end
     self.frame = self.frame or CreateFrame("Frame")
     for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "QUEST_LOG_UPDATE", "UPDATE_INSTANCE_INFO", "CALENDAR_UPDATE_EVENT_LIST", "PLAYER_REGEN_ENABLED" }) do self.frame:RegisterEvent(event) end
     self.frame:SetScript("OnEvent", function(_, event)
@@ -320,6 +327,7 @@ function Plans:Shutdown()
     local core = Core()
     for _, event in ipairs({ "BUSINESS_CONTRACT_REGISTERED", "BUSINESS_CONTRACT_UNREGISTERED", "BUSINESS_CONTRACT_CHANGED",
         "CHARACTER_UPDATED", "CHARACTER_ID_CHANGED", "CHARACTER_CACHE_DELETED" }) do core.Events:Unregister(event, self) end
+    if self.evidenceRef then core.Contracts:Unregister(self.OWNER, self.evidenceRef); self.evidenceRef = nil end
     if self.catalogRef then core.Contracts:Unregister(self.OWNER, self.catalogRef) end
     if self.providerRef then core.Contracts:Unregister(self.OWNER, self.providerRef) end
     self.generation = (self.generation or 0) + 1

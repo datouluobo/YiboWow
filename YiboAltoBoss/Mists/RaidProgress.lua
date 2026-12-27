@@ -33,7 +33,79 @@ local function Current(entry, cycle)
     return entry and entry.completed == true and entry.cycleKey == cycle
         and type(entry.validUntil) == "number" and entry.validUntil > Now()
 end
-local function Changed()
+-- Unlike plan readiness, absence of a saved instance is not proof of an open boss.
+local function ReadBoss(record, raid, boss, cycle, boundary, now)
+    local result = { id = boss.canonicalID or boss.id, name = boss.name, state = "unknown" }
+    if not record or not cycle or boundary <= now then return result end
+    local bucket = Bucket(record, raid.mapID, raid.difficultyID)
+    for _, kind in ipairs({ "automatic", "manual" }) do
+        local entry = bucket and bucket[kind] and bucket[kind][boss.id]
+        if Current(entry, cycle) and type(entry.observedAt) == "number" and entry.observedAt > 0 and entry.observedAt <= now then
+            result.state, result.source = "killed", entry.source
+            result.observedAt, result.validUntil = entry.observedAt, math.min(entry.validUntil, boundary)
+            return result
+        end
+    end
+    local at = record.instanceLockoutsObservedAt
+    if not record.targetLockoutCycles or record.targetLockoutCycles.weekly ~= cycle
+        or type(at) ~= "number" or at <= 0 or at > now then return result end
+    local lock = record.instanceLockouts and record.instanceLockouts[raid.mapID .. ":" .. raid.difficultyID]
+    if not lock or not lock.locked or lock.instanceID ~= raid.mapID or lock.difficultyID ~= raid.difficultyID
+        or type(lock.resetAt) ~= "number" or lock.resetAt <= now then return result end
+    result.source, result.observedAt, result.validUntil = "lockout", at, math.min(boundary, lock.resetAt)
+    local found
+    for _, item in ipairs(lock.bosses or {}) do
+        if item.encounterID == boss.id then
+            if found or type(item.killed) ~= "boolean" then return result end
+            found = item
+        end
+    end
+    if found then result.state = found.killed and "killed" or "open" end
+    return result
+end
+
+function Evidence:Query(request)
+    if type(request) ~= "table" or type(request.characterID) ~= "string" or type(request.raids) ~= "table" then return nil, "invalid-request" end
+    local cycle, boundary = YAB.PlannedTargets:Period("weekly")
+    local record, now = Record(request.characterID), Now()
+    local result = { characterID = request.characterID, cycleKey = cycle, validUntil = boundary, raids = {} }
+    for index, raid in ipairs(request.raids) do
+        if type(raid) ~= "table" or type(raid.mapID) ~= "number" or type(raid.difficultyID) ~= "number"
+            or (raid.encounterIDs ~= nil and type(raid.encounterIDs) ~= "table") then return nil, "invalid-raid" end
+        local row = { mapID = raid.mapID, difficultyID = raid.difficultyID, covered = false, bosses = {} }
+        result.raids[index] = row
+        local definition = YAB.TargetCatalog:FindInstance(raid.mapID)
+        if definition and definition.isRaid and definition.mapID == raid.mapID then
+            for _, d in ipairs(definition.difficulties) do
+                if d.id == raid.difficultyID and d.complete and d.trackable ~= false then
+                    local byID, ids, seen = {}, {}, {}
+                    row.covered = #d.encounters > 0
+                    for _, boss in ipairs(d.encounters) do
+                        local id = boss.canonicalID or boss.id
+                        if byID[id] or seen[boss.id] then row.covered = false end
+                        byID[id], seen[boss.id], ids[#ids + 1] = boss, true, id
+                    end
+                    if row.covered then
+                        for _, id in ipairs(raid.encounterIDs or ids) do
+                            local boss = byID[id]
+                            row.bosses[#row.bosses + 1] = boss and ReadBoss(record, raid, boss, cycle, boundary, now)
+                                or { id = id, state = "unknown" }
+                        end
+                    end
+                    break
+                end
+            end
+        end
+    end
+    return result
+end
+
+function Evidence:Notify(id)
+    local plans = YAB.PlannedTargets
+    if plans.evidenceRef then Core.Contracts:NotifyChanged(plans.OWNER, plans.evidenceRef, { characterID = id }) end
+end
+local function Changed(id)
+    Evidence:Notify(id)
     if YAB.PersistDB then YAB.PersistDB() end
     YAB.PlannedTargets:ScheduleChange()
 end
@@ -45,7 +117,7 @@ function Evidence:Observe(id, mapID, difficultyID, encounterID)
     if Current(bucket.automatic[encounterID], cycle) then return end
     bucket.automatic[encounterID] = { completed = true, cycleKey = cycle, validUntil = boundary,
         observedAt = Now(), source = "encounter" }
-    Changed(); return true
+    Changed(id); return true
 end
 function Evidence:Apply(id, target, progress)
     local mapID, difficultyID, ids = Selection(target)
@@ -89,7 +161,7 @@ function Evidence:Actions(id, target, intent)
     local record, meta = Record(id), YiboAltoBossDB.plannedTargetSource
     if not mapID or not cycle or not record or not meta then return end
     local character = Core.Characters:Get(id, { identityOnly = true })
-    local name = Core.Characters:FormatName(character, { realmMode = "full" })
+    local name = Core.Characters:FormatName(character, { nameMode = "original", realmMode = "full" })
     local title = YAB.PlannedTargets:Describe(target)
     local bucket, hasManual = Bucket(record, mapID, difficultyID), false
     for _, bossID in ipairs(ids) do if Current(bucket and bucket.manual and bucket.manual[bossID], cycle) then hasManual = true end end
@@ -121,6 +193,6 @@ function Evidence:Confirm(request, revoke)
         bucket.manual[bossID] = { completed = not revoke, source = "manual", cycleKey = cycle,
             observedAt = Now(), validUntil = boundary }
     end
-    Changed()
+    Changed(id)
     return { message = Text(revoke and "GOAL.CONFIRM_REVOKED" or "GOAL.CONFIRM_SAVED") }
 end

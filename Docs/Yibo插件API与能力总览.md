@@ -6,6 +6,7 @@
 
 | 要解决的问题 | 提供方与契约 | 已见消费者或核查入口 | 使用边界 |
 | --- | --- | --- | --- |
+| 查角色团本周锁定 | AltoBoss Mists · `boss.raid-evidence` 1.0 | Legendary Mists · [DEV-032](../YiboLegendary/Docs/传说之路开发与联动.md) | Query 批量只读；无记录、缺首领、过期均不推出可刷。源码已接入，实机待验 |
 | 查制造产物／打开配方 | Crafting · `crafting.recipes` 1.0 | YiboCrafting/Common/RecipeService.lua | LookupProducts 查询；OpenRecipe 打开页面，不能用于探测 |
 | 查库存、个人数量、拍卖时间 | Vault · `vault.items` 1.3 | Currency/VaultIntegration、Mail/Common/Opportunities 与 Expiry | 不同调用要求不同最低次版本，不能用最新提供版本替代消费门槛 |
 | 邮箱、在途物品与金币 | Mail · `mail.items` 1.0～1.2 | YiboVault/Items.lua、Forever/MailProvider.lua | 按 transfers 与 Expiry 条件注册，在途与已持有分开 |

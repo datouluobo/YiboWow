@@ -108,10 +108,19 @@ local function ThunderfurySnapshot(character, store, target)
     end
     local _, leftSeen = Observe(store, 18563); local _, rightSeen = Observe(store, 18564)
     local bindings = (leftSeen and 1 or 0) + (rightSeen and 1 or 0)
-    if bindings < 2 then return Snapshot(target.id, "obtainable", false, "逐风者禁锢之颅", string.format("关键掉落 %d/2 · 本周可刷", bindings), "前往熔火之心击败加尔与迦顿男爵。", { leftSeen and "BINDING_RIGHT" or "BINDING_LEFT", rightSeen and "BINDING_LEFT" or "BINDING_RIGHT" }, Evidence("real", Addon:GetTimestamp())) end
+    if bindings < 2 then
+        local nodes, sources = {}, {}
+        for i, missing in ipairs({ not leftSeen, not rightSeen }) do
+            if missing then
+                nodes[#nodes + 1] = target.nodes[i].id
+                sources[#sources + 1] = target.nodes[i].boss
+            end
+        end
+        return Snapshot(target.id, "in_progress", false, Addon:T("WEEK.DROPS"), Addon:T("WEEK.BINDINGS", bindings), table.concat(sources, ", "), nodes)
+    end
     local ingots, ingotsSeen = Observe(store, 18562)
     if not ingotsSeen or (ingots or 0) < 10 then return Snapshot(target.id, "in_progress", false, "收集元素锭", string.format("元素锭 %d/10", ingots or 0), "前往黑翼之巢收集元素锭。", { "ELEMENTIUM" }, Evidence("real", Addon:GetTimestamp())) end
-    return Snapshot(target.id, "obtainable", false, "召唤逐风者桑德兰", "材料已齐", "前往希利苏斯完成最终事件。", { "THUNDERAAN" }, Evidence("real", Addon:GetTimestamp()))
+    return Snapshot(target.id, "in_progress", false, "召唤逐风者桑德兰", "材料已齐", "前往希利苏斯完成最终事件。", { "THUNDERAAN" }, Evidence("real", Addon:GetTimestamp()))
 end
 
 local function SoridalSnapshot(character, store, target)
@@ -124,7 +133,7 @@ local function SoridalSnapshot(character, store, target)
     end
     local manual = ManualState(store, target.id)
     if manual then return Snapshot(target.id, "completed", true, "已获得", "玩家确认", "—", { "SORIDAL_ITEM" }, Evidence("manual", manual.updatedAt, manual)) end
-    return Snapshot(target.id, "obtainable", false, "基尔加丹掉落", "未获得", "前往太阳之井高地击败基尔加丹。", { "SORIDAL_DROP" }, Evidence("real", Addon:GetTimestamp(), { kind="bossDrop", boss="基尔加丹" }))
+    return Snapshot(target.id, "in_progress", false, target.nodes[1].title, Addon:T("WEEK.MISSING"), target.nodes[1].boss, { "SORIDAL_DROP" })
 end
 
 local function CollectionSnapshot(character, store, target)
@@ -144,8 +153,10 @@ local function CollectionSnapshot(character, store, target)
         if hasMain and hasOff then
             return Snapshot(target.id, "completed", true, "已获得双刃", "主手／副手均已获得", "—", { "WARGLAIVE_MAIN", "WARGLAIVE_OFF" }, Evidence("real", Addon:GetTimestamp(), { kind="items", itemIds={32837, 32838} }))
         end
-        local nodeID = hasMain and "WARGLAIVE_OFF" or "WARGLAIVE_MAIN"
-        return Snapshot(target.id, "obtainable", false, "收集埃辛诺斯战刃", string.format("已获得 %d/2 把战刃", (hasMain and 1 or 0) + (hasOff and 1 or 0)), "前往黑暗神殿击败伊利丹·怒风。", { nodeID }, Evidence("real", Addon:GetTimestamp(), { kind="items", itemIds={32837, 32838} }))
+        local nodes = {}
+        if not hasMain then nodes[#nodes + 1] = "WARGLAIVE_MAIN" end
+        if not hasOff then nodes[#nodes + 1] = "WARGLAIVE_OFF" end
+        return Snapshot(target.id, "in_progress", false, target.title, Addon:T(hasMain and "WEEK.OFF" or hasOff and "WEEK.MAIN" or "WEEK.BOTH"), target.nodes[1].boss, nodes)
     end
     if target.finalItemsRequired and target.finalItemsRequired > 1 then
         local foundCount = 0
@@ -160,9 +171,14 @@ local function CollectionSnapshot(character, store, target)
         return Snapshot(target.id, "completed", true, "已获得", target.title, "—", nil, Evidence("real", Addon:GetTimestamp(), { kind="item", itemId=itemID }))
     end
     local intermediate = IntermediateSnapshot(store, target, LatestIntermediate(store, target))
-    if intermediate then return intermediate end
+    if intermediate then
+        -- The crafted hammer can precede the Eye. Keep both changes observable
+        -- even when the last catalog node (the hammer) stays unchanged.
+        if target.id == "SULFURAS" then intermediate.evidence.eyeSeen = store.observedItems[17204] == true end
+        return intermediate
+    end
     local firstNode = target.nodes and target.nodes[1]
-    return Snapshot(target.id, "obtainable", false, target.routeLabel or "可获取", "未获得", target.routeDescription or "按路线继续收集。", firstNode and { firstNode.id } or nil, Evidence("real", Addon:GetTimestamp(), { kind="route", targetId=target.id }))
+    return Snapshot(target.id, "in_progress", false, target.routeLabel, Addon:T("WEEK.MISSING"), target.routeDescription or "按路线继续收集。", firstNode and { firstNode.id } or nil, Evidence("real", Addon:GetTimestamp(), { kind="route", targetId=target.id }))
 end
 
 local function HistoricalItemSnapshot(character, store, target)
@@ -196,11 +212,11 @@ end
 
 local function ProjectionState(target, nodeID)
     local states = {
-        BINDING_LEFT=Snapshot(target.id, "obtainable", false, "逐风者禁锢之颅", "关键掉落 1/2 · 本周可刷", "继续前往熔火之心击败另一名首领。", { "BINDING_RIGHT" }, Evidence("projection", Addon:GetTimestamp())),
-        BINDING_RIGHT=Snapshot(target.id, "obtainable", false, "逐风者禁锢之颅", "关键掉落 1/2 · 本周可刷", "继续前往熔火之心击败另一名首领。", { "BINDING_LEFT" }, Evidence("projection", Addon:GetTimestamp())),
+        BINDING_LEFT=Snapshot(target.id, "in_progress", false, Addon:T("WEEK.DROPS"), Addon:T("WEEK.BINDINGS", 1), target.nodes[2].boss, { "BINDING_RIGHT" }, Evidence("projection", Addon:GetTimestamp())),
+        BINDING_RIGHT=Snapshot(target.id, "in_progress", false, Addon:T("WEEK.DROPS"), Addon:T("WEEK.BINDINGS", 1), target.nodes[1].boss, { "BINDING_LEFT" }, Evidence("projection", Addon:GetTimestamp())),
         BINDINGS=Snapshot(target.id, "in_progress", false, "收集元素锭", "元素锭 0/10", "前往黑翼之巢收集元素锭。", { "ELEMENTIUM" }, Evidence("projection", Addon:GetTimestamp())),
         ELEMENTIUM=Snapshot(target.id, "in_progress", false, "收集元素锭", "元素锭 4/10", "继续收集元素锭。", { "ELEMENTIUM" }, Evidence("projection", Addon:GetTimestamp())),
-        THUNDERAAN=Snapshot(target.id, "obtainable", false, "召唤逐风者桑德兰", "材料已齐", "前往希利苏斯完成最终事件。", { "THUNDERAAN" }, Evidence("projection", Addon:GetTimestamp())),
+        THUNDERAAN=Snapshot(target.id, "in_progress", false, "召唤逐风者桑德兰", "材料已齐", "前往希利苏斯完成最终事件。", { "THUNDERAAN" }, Evidence("projection", Addon:GetTimestamp())),
         COMPLETED=Snapshot(target.id, "completed", true, "已获得", "雷霆之怒", "—", nil, Evidence("projection", Addon:GetTimestamp())),
     }
     return states[string.upper(nodeID or "")]

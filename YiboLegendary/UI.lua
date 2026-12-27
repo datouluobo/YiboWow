@@ -18,12 +18,12 @@ local STATUS = {
     unknown = { label = Addon:T("STATUS.UNKNOWN"), color = { 1, 0.48, 0.5 }, icon = "Interface\\RaidFrame\\ReadyCheck-NotReady" },
 }
 
-local function CharacterLabel(character, context)
+local function CharacterLabel(character, context, original)
     local realmMode = context and context.scope == "all" and "full" or "omit"
-    local formatted = Addon.Core.Characters:FormatName(character, { realmMode = realmMode })
+    local formatted = Addon.Core.Characters:FormatName(character, { nameMode = original and "original" or "short", realmMode = original and "full" or realmMode })
     return formatted or character.name or Addon:T("CHARACTER.UNKNOWN")
 end
-local function TargetState(snapshot, id) return snapshot and snapshot.targets and snapshot.targets[id] end
+local function TargetState(snapshot, id) return Addon.Weekly:State(snapshot, id) end
 local function DisplayState(snapshot, target)
     local state = TargetState(snapshot, target.id)
     if state or not target.catalogOnly then return state end
@@ -33,6 +33,10 @@ local function DisplayState(snapshot, target)
     return { targetId=target.id, status="pending_sync", placeholder=true, acquired=false, stageLabel=Addon:T("TARGET.PENDING_BADGE"), progressText=Addon:T("TARGET.PENDING_HINT"), nextAction=Addon:T("TARGET.PENDING_NEXT") }
 end
 local function StateMeta(state)
+    if state and state.weekLabel then
+        local meta = STATUS[state.status]
+        return { label = state.weekLabel, color = meta.color, icon = meta.icon }
+    end
     if state and state.placeholder and state.status == "unavailable" then return STATUS.unavailable end
     if state and state.placeholder then return { label=Addon:T("TARGET.PENDING_BADGE"), color=C.muted } end
     return STATUS[state and state.status or "unknown"] or STATUS.unknown
@@ -49,6 +53,7 @@ local function CellProjection(snapshot, target)
         -- The matrix is a decision surface: show the player's outcome, not
         -- the collection mechanism. Evidence remains available in the tooltip.
         value = state.evidence and state.evidence.kind == "quest" and Addon:T("STATUS.QUEST_COMPLETE") or Addon:T("STATUS.OWNED")
+    elseif state and state.weekLabel then value = state.weekLabel
     elseif state and state.placeholder then value = state.status == "unavailable" and Addon:T("TARGET.ARCHIVED_BADGE") or Addon:T("TARGET.PENDING_BADGE")
     elseif not state then value = Addon:T("STATUS.PENDING_SYNC")
     elseif state.status == "ineligible" then value = Addon:T("STATUS.INELIGIBLE")
@@ -56,11 +61,11 @@ local function CellProjection(snapshot, target)
     elseif state.status == "pending_sync" then value = Addon:T("STATUS.PENDING_SYNC")
     else
         local progress = tostring(state.progressText or "")
-        value = progress:match("(%d+/%d+)") or (progress:find("材料已齐") and Addon:T("STATUS.MATERIALS_READY")) or (progress:match("^未获得") and Addon:T("STATUS.NOT_ACQUIRED")) or (progress:find("可刷") and Addon:T("STATUS.OBTAINABLE")) or progress
+        value = progress:match("(%d+/%d+)") or (progress:find("材料已齐") and Addon:T("STATUS.MATERIALS_READY")) or (progress:match("^未获得") and Addon:T("STATUS.NOT_ACQUIRED")) or progress
         if value == "" then value = meta.label end
     end
     return { state=state, icon=meta.icon, color=meta.color, value=value, status=meta.label,
-        tooltipValue=(state and state.progressText) or Addon:T("STATUS.UNSYNCED"), evidence=EvidenceLabel(state) }
+        tooltipValue=state and state.weekly and ((state.progressText or "—") .. "\n" .. state.nextAction) or (state and state.progressText) or Addon:T("STATUS.UNSYNCED"), evidence=state and state.weekSource or EvidenceLabel(state) }
 end
 local function TargetIcon(target)
     local itemID = target and target.iconItemId
@@ -97,7 +102,7 @@ end
 function UI:GetEligibleCharacters(characters)
     local result = {}
     self._eligibleCharacterIDs = self._eligibleCharacterIDs or {}
-    for _, character in ipairs(characters or Addon.Core.Characters:GetAll({ identityOnly = true })) do
+    for _, character in ipairs(characters or Addon.Core.AccountView:GetVisibleCharacters({ identityOnly = true })) do
         local store = Addon.db.byCharacter[character.id]
         local snapshot = Addon.runtime.snapshotsByCharacter[character.id] or (store and store.snapshot)
         if (character.level or 0) >= 90 and (snapshot or self._eligibleCharacterIDs[character.id]) then
@@ -127,10 +132,10 @@ function UI:GetMainRoster(context, previousRoster)
             roster[#roster + 1] = { character = character, snapshot = Addon.runtime.snapshotsByCharacter[character.id] or (store and store.snapshot) }
         end
     end
-    if #roster > 0 then return roster end
+    if #roster > 0 or (context and context.characters) then return roster end
     if previousRoster and #previousRoster > 0 then return previousRoster end
-    if Addon.Core.Characters and Addon.Core.Characters.GetAll then
-        for _, character in ipairs(Addon.Core.Characters:GetAll({ identityOnly = true })) do
+    if Addon.Core.AccountView.GetVisibleCharacters then
+        for _, character in ipairs(Addon.Core.AccountView:GetVisibleCharacters({ identityOnly = true })) do
             if (character.level or 0) >= 90 then
                 local store = Addon.db.byCharacter[character.id]
                 roster[#roster + 1] = { character = character, snapshot = Addon.runtime.snapshotsByCharacter[character.id] or (store and store.snapshot) }
@@ -479,7 +484,7 @@ function UI:RefreshMain(context)
         local tooltipText = targetDefinition.archived and Addon:T("TARGET.ARCHIVED_HINT") or targetDefinition.availability == "catalog" and Addon:T("TARGET.PENDING_HINT") or Addon:T("TARGET.ACQUIRED_COUNT", complete, total)
         Theme:BindTooltip(button, targetDefinition.title, { { text = tooltipText, color = C.muted }, { text = id == target.id and Addon:T("TARGET.CURRENT") or Addon:T("TARGET.CLICK_HINT"), color = C.accent } })
     end
-    page.detail.title:SetText(target.title); page.detail.meta:SetText(target.expansionLabel .. " · " .. target.routeLabel); page.detail.badge:SetText(target.archived and Addon:T("TARGET.ARCHIVED_BADGE") or target.availability == "obtainable" and Addon:T("TARGET.OBTAINABLE_BADGE") or target.availability == "catalog" and Addon:T("TARGET.PENDING_BADGE") or Addon:T("TARGET.HISTORY_BADGE"))
+    page.detail.title:SetText(target.title); page.detail.meta:SetText(target.expansionLabel .. " · " .. target.routeLabel); page.detail.badge:SetText(target.archived and Addon:T("TARGET.ARCHIVED_BADGE") or target.availability == "obtainable" and Addon:T("WEEK.ROUTE") or target.availability == "catalog" and Addon:T("TARGET.PENDING_BADGE") or Addon:T("TARGET.HISTORY_BADGE"))
     local lines = {}
     if target.id == "CLOAK" then lines = { Addon:T("ROUTE.CLOAK_1"), Addon:T("ROUTE.CLOAK_2") } else for _, node in ipairs(target.nodes or {}) do lines[#lines + 1] = node.title .. " · " .. (node.boss or Addon:T("ROUTE.QUEST_MATERIALS")) end end
     if #lines == 0 then lines = { target.routeDescription or Addon:T("ROUTE.FALLBACK") } end
@@ -493,12 +498,22 @@ function UI:RefreshMain(context)
         local red, green, blue = ClassColor(item.character); local coords = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[item.character.class]
         if coords then row.professionIcon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES"); row.professionIcon:SetTexCoord(unpack(coords)); row.professionIcon:ClearAllPoints(); row.professionIcon:SetPoint("LEFT", CELL_INSET, 0); row.professionIcon:Show() else row.professionIcon:Hide() end
         row.cells.character:SetText(CharacterLabel(item.character, context)); row.cells.character:SetTextColor(red, green, blue); row.cells.character:Show()
-        row.cells.stage:SetText((state and state.stageLabel) or Theme.StatusText.unsynced); row.cells.stage:SetTextColor(C.text[1], C.text[2], C.text[3]); row.cells.stage:Show()
+        row.cells.stage:SetText((state and (state.weekLabel or state.stageLabel)) or Theme.StatusText.unsynced); row.cells.stage:SetTextColor(C.text[1], C.text[2], C.text[3]); row.cells.stage:Show()
         row.cells.progress:SetText((state and state.progressText) or "—"); row.cells.progress:SetTextColor(meta.color[1], meta.color[2], meta.color[3]); row.cells.progress:Show()
-        row.cells.action:SetText((state and state.nextAction) or "登录该角色后同步。"); row.cells.action:SetTextColor(C.muted[1], C.muted[2], C.muted[3]); row.cells.action:Show()
-        local evidenceText = state and state.evidence and ({ real="自动检测", projection="测试投影", manual="玩家确认" })[state.evidence.source] or "—"
-        row.tooltipLines = { { text=CharacterLabel(item.character, context), color={red,green,blue} }, { text="状态：" .. meta.label, color=meta.color }, { text="检查点：" .. (state and state.stageLabel or Theme.StatusText.unsynced), color=C.text }, { text="进度：" .. (state and state.progressText or "—"), color=C.muted }, { text="证据：" .. evidenceText, color=C.muted }, { text="下一步：" .. (state and state.nextAction or "登录该角色后同步。"), color=C.muted } }
-        if item.snapshot and tonumber(item.snapshot.updatedAt) and tonumber(item.snapshot.updatedAt) > 0 and date then row.tooltipLines[#row.tooltipLines + 1] = { kind="pair", label="最近同步", value=date("%m-%d %H:%M", item.snapshot.updatedAt) } end
+        row.cells.action:SetText((state and state.nextAction and state.nextAction:match("[^\n]+")) or Addon:T("WEEK.LOGIN")); row.cells.action:SetTextColor(C.muted[1], C.muted[2], C.muted[3]); row.cells.action:Show()
+        local evidenceText = EvidenceLabel(state)
+        row.tooltipLines = {
+            { text=CharacterLabel(item.character, context, true), color={red,green,blue} },
+            { text=Addon:T("TOOLTIP.STATUS", meta.label), color=meta.color },
+            { text=Addon:T("TOOLTIP.STAGE", state and state.stageLabel or Theme.StatusText.unsynced), color=C.text },
+            { text=Addon:T("TOOLTIP.PROGRESS", state and state.progressText or "—"), color=C.muted },
+            { text=Addon:T("TOOLTIP.EVIDENCE", evidenceText), color=C.muted },
+        }
+        if state and state.weekSource then row.tooltipLines[#row.tooltipLines + 1] = { text=state.weekSource, color=meta.color } end
+        for line in (state and state.nextAction or Addon:T("WEEK.LOGIN")):gmatch("[^\n]+") do
+            row.tooltipLines[#row.tooltipLines + 1] = { text=line, color=C.muted }
+        end
+        if item.snapshot and tonumber(item.snapshot.updatedAt) and tonumber(item.snapshot.updatedAt) > 0 and date then row.tooltipLines[#row.tooltipLines + 1] = { kind="pair", label=Addon:T("TOOLTIP.SYNCED"), value=date("%m-%d %H:%M", item.snapshot.updatedAt) } end
         if Addon.GoalTargets and Addon.GoalTargets.ref then
             Addon.GoalTargets:Bind(row, target.id, item.character.id, nil)
             row.tooltipLines = Addon.Core.BusinessItemActions:TooltipLines(row.tooltipLines, row)
@@ -575,7 +590,7 @@ function UI:RefreshPreview(context)
         -- widened below to the scroll viewport so its zebra background and
         -- right-side safety margin never stop at the final target column.
         Theme:ApplyDataColumnTints(row, columns, Theme.Table.previewRowHeight, CELL_INSET)
-        local red,green,blue=ClassColor(item.character); row.tooltipLines={{text=CharacterLabel(item.character, context),color={red,green,blue}}}
+        local red,green,blue=ClassColor(item.character); row.tooltipLines={{text=CharacterLabel(item.character, context, true),color={red,green,blue}}}
         for _,field in ipairs(columns) do
             -- Core measures row identities using body 16px.  Use that same
             -- role here; assist 14px made the Core-owned column look as if it
@@ -631,7 +646,7 @@ end
 function UI:PrintStatus() local store,character=Addon:GetCharacterStore();local target=self:GetSelectedTarget();local snapshot=character and (Addon.runtime.snapshotsByCharacter[character.id] or (store and store.snapshot));local state=snapshot and TargetState(snapshot,target.id);Addon:Print(target.shortTitle.."："..(state and state.stageLabel or Theme.StatusText.unsynced)) end
 function UI:ConfirmManualEvidence(character, targetID, revoke)
     StaticPopupDialogs.YIBO_LEGENDARY_MANUAL = {
-        text = revoke and Addon:T("CONFIRM.REVOKE", CharacterLabel(character, {scope="all"}), (Addon.Catalog:GetTarget(targetID) or {}).title or targetID) or Addon:T("CONFIRM.ACQUIRE", CharacterLabel(character, {scope="all"}), (Addon.Catalog:GetTarget(targetID) or {}).title or targetID),
+        text = revoke and Addon:T("CONFIRM.REVOKE", CharacterLabel(character, nil, true), (Addon.Catalog:GetTarget(targetID) or {}).title or targetID) or Addon:T("CONFIRM.ACQUIRE", CharacterLabel(character, nil, true), (Addon.Catalog:GetTarget(targetID) or {}).title or targetID),
         button1 = revoke and Addon:T("CONFIRM.REVOKE_BUTTON") or Addon:T("CONFIRM.ACQUIRE_BUTTON"), button2 = Addon:T("CONFIRM.CANCEL"), timeout = 0, whileDead = true, hideOnEscape = true,
         OnAccept = function() if revoke then Addon.Model:ClearManualEvidence(character.id, targetID) else Addon.Model:SetManualEvidence(character.id, targetID) end; Addon:Refresh("manual") end,
     }
@@ -689,7 +704,7 @@ function UI:Initialize()
             for _,item in ipairs(UI:GetVisibleCharacters(characters)) do
                 for _,target in ipairs(Addon.Catalog:GetTargets()) do
                     local state=TargetState(item.snapshot,target.id)
-                    if state and (state.status=="obtainable" or state.status=="in_progress") then
+                    if state and not state.blocked and (state.status=="obtainable" or state.status=="in_progress") then
                         actions[#actions+1]={priority=1,title=CharacterLabel(item.character,{scope="all"}).." · "..target.shortTitle,text=state.nextAction}
                     end
                 end

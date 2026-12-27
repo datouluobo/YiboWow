@@ -435,8 +435,12 @@ function YAB.RefreshInstanceLockouts()
     record.instanceLockoutsObservedAt = now
     if YAB.GetDungeonRunToken then YAB.GetDungeonRunToken() end
     if YAB.PlannedTargets and YAB.PlannedTargets.providerRef then
+        local previousWeek = record.targetLockoutCycles and record.targetLockoutCycles.weekly
         record.targetLockoutCycles = { weekly = YAB.PlannedTargets:Period("weekly"), daily = YAB.PlannedTargets:Period("daily") }
         YAB.PlannedTargets:ScheduleChange()
+        if YAB.RaidProgress and (changed or previousWeek ~= record.targetLockoutCycles.weekly) then
+            YAB.RaidProgress:Notify(Core.Characters:ResolveLegacyKey(key))
+        end
         if directoryChanged then
             YiboCore.Contracts:NotifyChanged("YiboAltoBoss", YAB.PlannedTargets.catalogRef, { reason = "legacy-directory-observed" })
         end

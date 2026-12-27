@@ -355,6 +355,7 @@ local legendaryState = { status = "completed", acquired = true, evidence = { sou
 YiboLegendary = { NAME = "YiboLegendary", Core = Core, db = { byCharacter = { C = { snapshot = { targets = { cloak = legendaryState } } } } },
     GetTimestamp = function() return F.clock end, Catalog = { GetTarget = function(_, id) if id == "cloak" then return { id = id, title = "披风" } end end } }
 F.Localize("YiboLegendary", { "Interface" })
+dofile("YiboLegendary/Mists/Weekly.lua")
 dofile("YiboLegendary/GoalTargets.lua"); local Legendary = YiboLegendary.GoalTargets; assert(Legendary:Initialize())
 local legendaryCell, legendaryClicks = CreateFrame("Button"), 0
 Legendary:Bind(legendaryCell, "cloak", "C", function() legendaryClicks = legendaryClicks + 1 end)

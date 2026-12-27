@@ -132,7 +132,7 @@ Check(#previewEntries < #recipes, "Crafting preview measures its density-limited
 -- Legendary target columns and complete role rows.
 YiboLegendary = { NAME = "YiboLegendary", Core = Core, runtime = { snapshotsByCharacter = {} }, db = { byCharacter = {} } }
 function YiboLegendary:T(key, ...) return Core.Locale:Get(self.NAME, key, ...) end
-dofile("YiboLegendary/Locales/Interface.lua"); dofile("YiboLegendary/UI.lua")
+dofile("YiboLegendary/Locales/Interface.lua"); dofile("YiboLegendary/Mists/Weekly.lua"); dofile("YiboLegendary/UI.lua")
 local legendary, targets = YiboLegendary.UI, {}
 for i = 1, 13 do targets[i] = { id = "target" .. i, title = "Target " .. i, shortTitle = "T" .. i, expansionLabel = "Expansion", routeLabel = "Route" } end
 YiboLegendary.Catalog = { GetTargets = function() return targets end, GetTarget = function(_, id) return { id = id } end }
@@ -199,6 +199,39 @@ Check(YQB.AccountPage.GetSurfaceMetrics(emptyQuest).scrollContentHeight == 44, "
 local hiddenTargets = Context(true); hiddenTargets.GetFieldVisible = function() return false end
 local emptyTargetColumns = legendary:GetSurfaceMetrics(hiddenTargets)
 Check(emptyTargetColumns.naturalContentWidth < legendary:GetSurfaceMetrics(Context(true)).naturalContentWidth, "Legendary hidden target columns change natural width")
+
+-- Render an old optimistic save through both real surfaces without querying on hover.
+local addon, role = YiboLegendary, roster[1]
+addon.Data = { definitions = {} }
+addon.GetTimestamp = function() return 100 end
+dofile("YiboLegendary/Catalog.lua")
+addon.db.settings = { selectedTargetId = "THUNDERFURY" }
+local store = addon.db.byCharacter[role.id]
+store.observedItems = { [18563] = true }
+store.snapshot = { characterID = role.id, targets = { THUNDERFURY = {
+    status = "obtainable", progressText = "1/2 OLD", nextAction = "OLD", evidence = { source = "real" },
+} } }
+local ctx = Context(true)
+ctx.characters, ctx.surfaceAvailableWidth, ctx.surfaceAvailableHeight = {role}, 1200, 400
+ctx.GetFieldVisible = function(_, id) return id == "THUNDERFURY" end
+local format = Core.Characters.FormatName
+Core.Characters.FormatName = function(_, _, options) return options.nameMode end
+legendary:RefreshPreview(ctx)
+local preview = legendary.details.preview.rows[1]
+Check(preview.cells.THUNDERFURY.label:GetText() == addon:T("WEEK.UNKNOWN"), "legacy hover cannot promise availability")
+Check(preview.cells.character:GetText() == "short" and preview.tooltipLines[1].text == "original", "hover row and identity")
+legendary.details.main = legendary:CreateMain(legendary.details)
+ctx.preview = false
+legendary:RefreshMain(ctx)
+local row = legendary.details.main.detail.rows[1]
+local nodes = addon.Catalog:GetTarget("THUNDERFURY").nodes
+Check(row.cells.stage:GetText() == addon:T("WEEK.UNKNOWN") and not row.cells.progress:GetText():find("OLD"), "legacy row is reprojected")
+Check(row.cells.action:GetText():find(nodes[2].boss, 1, true) and not row.cells.action:GetText():find(nodes[1].boss, 1, true), "only missing boss remains")
+Check(row.cells.character:GetText() == "short" and row.tooltipLines[1].text == "original", "main row and identity")
+addon.Weekly.cache[role.id] = { THUNDERFURY = { code="USED", detail=addon:T("WEEK.USED"), validUntil=200 } }
+legendary:RefreshMain(ctx); ctx.preview = true; legendary:RefreshPreview(ctx)
+Check(row.cells.stage:GetText() == addon:T("WEEK.USED") and preview.cells.THUNDERFURY.label:GetText() == row.cells.stage:GetText(), "exhausted projection agrees")
+Core.Characters.FormatName = format
 
 -- Source invariant supplements runtime checks: business matrices must not own a track constant or screen budget.
 for _, path in ipairs({ "YiboAltoBoss/Mists/AccountPage.lua", "YiboAltoBoss/Common/LockoutsPage.lua", "YiboCrafting/Common/RecipeMatrix.lua", "YiboCrafting/Mists/AccountPage.lua",

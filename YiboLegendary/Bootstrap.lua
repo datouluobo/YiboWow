@@ -99,12 +99,16 @@ function Addon:Refresh(reason, currencyID, quantity, quantityChange, quantityGai
     self.runtime.snapshotsByCharacter[character.id] = snapshot
     local hasProjection = false
     for _, state in pairs(snapshot.targets or {}) do if state.evidence and state.evidence.source == "projection" then hasProjection = true; break end end
-    if not hasProjection then store.snapshot = snapshot end
-    if self.GoalTargets and self.GoalTargets.ref and not SameSnapshot(previous, snapshot) then
+    local changed = not SameSnapshot(previous, snapshot)
+    if not hasProjection then
+        store.snapshot = snapshot
+        if changed and self.Weekly and self.Weekly.ready then self.Weekly:Refresh(character.id) end
+    end
+    if self.GoalTargets and self.GoalTargets.ref and changed then
         self.db.goalRevision = (self.db.goalRevision or 0) + 1
         self.Core.Contracts:NotifyChanged(self.NAME, self.GoalTargets.ref, { reason = "legendary-progress-changed", characterID = character.id })
     end
-    if self.UI and not SameSnapshot(previous, snapshot) then
+    if self.UI and changed then
         self.UI:Refresh(reason)
     end
 end
@@ -213,6 +217,7 @@ function Addon:Initialize()
     if self.GoalTargets then self.GoalTargets:Initialize() end
     self.initialized = true
     self:Refresh("initialize")
+    if self.Weekly then self.Weekly:Initialize() end
     self.UI:Initialize()
 end
 

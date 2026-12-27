@@ -18,5 +18,6 @@ Locales\Interface.lua
 Data.lua
 Catalog.lua
 Model.lua
+Mists\Weekly.lua
 GoalTargets.lua
 UI.lua
