@@ -9,6 +9,7 @@
     YiboCurrency = @{ ID = 1676381; Slug = 'yibocurrency' }
     YiboCore = @{ ID = 1653084; Slug = 'yibocore' }
     YiboTaskHub = @{ ID = 1739626; Slug = 'yibotaskhub-action-hub' }
+    YiboTodo = @{ ID = 1674245; Slug = 'yibotodo' }
     YiboAutoOpen = @{ ID = 1696556; Slug = 'yiboautoopen' }
     YiboNPCInteract = @{ ID = 1570489; Slug = 'yibonpcinteract' }
     YiboRoster = @{ ID = 1864765; Slug = 'yiboroster-alt-roster-planner' }
