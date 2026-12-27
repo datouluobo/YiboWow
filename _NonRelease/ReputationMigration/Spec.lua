@@ -71,6 +71,7 @@ assert(loadfile("YiboReputation/Mists/Bootstrap.lua"))("YiboReputation")
 local addon = YiboReputation
 local bootstrap = frames[#frames]
 dofile("YiboReputation/Locales/Interface.lua")
+dofile("YiboReputation/Common/Gains.lua")
 dofile("YiboReputation/Common/Display.lua")
 for _, file in ipairs({ "ReputationCatalog", "Store", "Migration", "Scanner", "ReputationHierarchy", "Friendship", "ReputationFormat", "MatrixData" }) do
     dofile("YiboReputation/Mists/"..file..".lua")
@@ -237,6 +238,16 @@ Check(addon:GetSnapshot("Player-A").data.factions[1272].value==13000, "import ne
 Check(db.characters.byID["Player-A"].domains.reputation.data.factions[1272].value==12345, "no dual write")
 Check(core.DataDomains:Dispatch("UPDATE_FACTION")==0, "Core no longer collects reputation")
 
+C_DateAndTime={GetSecondsUntilWeeklyReset=function() return 90000-now end}
+GetQuestResetTime=function() return 2000-now end
+assert(addon:ScanCurrent("clock-ready"))
+rows[1].rank,rows[1].min,rows[1].max,rows[1].value=5,3000,9000,8900
+assert(addon:ScanCurrent("loss"))
+local fact=addon:GetMatrixCell(addon:GetSnapshot(currentID), {factionID=1272}, {id=currentID})
+Check(fact.session==-4100 and addon.Gains:Detail(fact.gainID,fact.factionID)==addon:T("MATRIX.PERIOD_DETAIL","-4100","-4100"), "Mists cross-rank loss in details")
+rows[1].rank,rows[1].min,rows[1].max,rows[1].value=6,9000,21000,13000
+assert(addon:ScanCurrent("recover-standing"))
+Check(addon.Gains:Session(currentID,1272)==0 and addon.Gains:Periods(currentID,1272)==0, "opposite deltas cancel")
 local savedNum, savedRows, savedID=GetNumFactions,GetFactionInfo,GetFactionInfoByID
 GetFactionInfo=function() error("native failure") end
 Check(not addon:ScanCurrent("error"))

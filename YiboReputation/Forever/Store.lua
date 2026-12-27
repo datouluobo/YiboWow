@@ -93,11 +93,9 @@ function Store:RowState(id, factionID)
         and self.freshFactions[factionID] and "observed" or "stale"
 end
 function Store:GetSessionChange(id, factionID)
-    if not id or self.sessionID ~= id or id ~= Addon.Core.Characters:GetCurrentID()
+    if not id or id ~= Addon.Core.Characters:GetCurrentID()
         or self:RowState(id, factionID) ~= "observed" then return nil end
-    local baseline = self.sessionStart[factionID]
-    local current = self.db.characters[id].factions[factionID]
-    return baseline and current and current.value - baseline.value or nil
+    return Addon.Gains:Session(id, factionID)
 end
 function Store:ToggleWatched(factionID)
     if not self:Integer(factionID, 1, 2147483647) then return false end
@@ -116,20 +114,20 @@ function Store:ToggleWatched(factionID)
     Addon:NotifyChanged()
     return true
 end
+local function Reading(row)
+    if Addon.ReputationDisplay:OrdinaryRank(row) then
+        local scope = tostring(row.isAccountWide)
+        return row.value, row.factionID == 1168 and scope .. ":" .. row.name or scope
+    end
+end
 function Store:Commit(id, factions, stamp)
     if not id or id ~= Addon.Core.Characters:GetCurrentID() or not self:Integer(stamp, 0, 9007199254740991) then return false end
     for factionID, row in pairs(factions) do if not self:ValidRow(factionID, row) then return false end end
     local previous = self.db.characters[id]
     local snapshot = previous and Addon.Core.Defaults:Copy(previous) or { factions = {} }
-    if self.sessionID ~= id then self.sessionID, self.sessionStart = id, {} end
+    Addon.Gains:Observe(id, snapshot, factions, Reading)
     self.freshFactions = {}
     for factionID, row in pairs(factions) do
-        local baseline = self.sessionStart[factionID]
-        if not Addon.ReputationDisplay:OrdinaryRank(row) then
-            self.sessionStart[factionID] = nil
-        elseif not baseline or baseline.isAccountWide ~= row.isAccountWide then
-            self.sessionStart[factionID] = { value = row.value, isAccountWide = row.isAccountWide }
-        end
         snapshot.factions[factionID] = Addon.Core.Defaults:Copy(row)
         self.freshFactions[factionID] = true
     end
@@ -160,12 +158,12 @@ function Store:Delete(character, context)
         for id, row in pairs(snapshot.factions) do
             if row.observedAt > context.deletedAt and row.observedAt <= now then kept[id] = row end
         end
-        if next(kept) then snapshot.factions = kept; Addon:NotifyChanged(character.id); return true end
+        if next(kept) then snapshot.factions, snapshot.gains = kept, nil; Addon.Gains:Forget(character.id); Addon:NotifyChanged(character.id); return true end
     end
     self.db.characters[character.id] = nil
     if character.id == Addon.Core.Characters:GetCurrentID() then
         Addon.Scanner:Cancel(); self.freshID, self.freshFactions, self.error = nil, nil, nil
-        self.sessionID, self.sessionStart = nil, nil
+        Addon.Gains:Forget(character.id)
     end
     Addon:NotifyChanged(character.id); return true
 end

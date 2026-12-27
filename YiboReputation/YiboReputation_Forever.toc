@@ -15,6 +15,7 @@
 
 Forever/Namespace.lua
 Locales/Interface.lua
+Common/Gains.lua
 Common/Display.lua
 Forever/Store.lua
 Forever/Scanner.lua

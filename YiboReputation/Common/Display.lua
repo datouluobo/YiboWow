@@ -70,8 +70,8 @@ function Display:ForCell(fact, fields, measureOnly)
                 local amount = BreakUpLargeNumbers and BreakUpLargeNumbers(fact.remaining) or tostring(fact.remaining)
                 details[#details + 1] = Addon:T("MATRIX.EXALTED_REMAINING", amount)
             end
-        elseif field.id == "session" and session then
-            details[#details + 1] = Addon:T("MATRIX.SESSION_DETAIL", session)
+        elseif field.id == "session" and fields.session and (session or fact.gainID) then
+            details[#details + 1] = Addon:T("MATRIX.SESSION_DETAIL", session or "—")
         elseif field.id == "scope" and fact.scope and fields.scope then
             details[#details + 1] = Addon:T(fact.scope)
         elseif field.id == "state" and state and (fields.state or not (rank or hasProgress)) then
@@ -81,7 +81,8 @@ function Display:ForCell(fact, fields, measureOnly)
     if (stale or (showRemaining and (fact.offline or fact.state == "stale"))) and fact.observedAt and date then
         details[#details + 1] = Addon:T("MATRIX.OBSERVED_AT", date("%m-%d %H:%M", fact.observedAt))
     end
-    return { text = text, color = self:Color(fact.colorRank or fact.rank), fraction = fraction,
+    return { gainID = fields.session and fact.gainID, factionID = fact.factionID,
+        text = text, color = self:Color(fact.colorRank or fact.rank), fraction = fraction,
         previousFraction = previousFraction, details = details,
         baseColor = fact.complete and completedBaseColor or (exalted and exaltedBaseColor or nil),
         textColor = completeLabel and completedTextColor or nil,

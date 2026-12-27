@@ -87,6 +87,7 @@ function Scanner:Scan()
     return Addon.Store:Commit(id, second, stamp)
 end
 function Scanner:Fail(state)
+    Addon.Gains:Interrupt(Addon.Store.freshID)
     Addon.Store.freshID, Addon.Store.freshFactions, Addon.Store.error = nil, nil, state
     Addon:NotifyChanged(); return false
 end

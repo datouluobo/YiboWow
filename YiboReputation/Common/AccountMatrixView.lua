@@ -57,6 +57,9 @@ local function UpdateMatrixTooltip(row)
     for _, line in ipairs(display.details) do
         GameTooltip:AddLine(line, unpack(Theme.Colors.text))
     end
+    if display.gainID then
+        GameTooltip:AddLine(Addon.Gains:Detail(display.gainID, display.factionID), unpack(Theme.Colors.text))
+    end
     GameTooltip:Show()
     GameTooltip.YiboReputationMatrix = true
     GameTooltip.YiboReputationMatrixRow = row

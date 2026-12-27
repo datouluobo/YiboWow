@@ -110,6 +110,7 @@ function Addon:CommitSnapshot(characterID, data, state, context)
     if not valid then return nil, err end
     local changed = not previous or previous.schemaVersion ~= schema or previous.state ~= state or not Equal(previous.data, nextData)
     if successful then
+        if context and context.reading then Addon.Gains:Observe(characterID, record, data.factions, context.reading) end
         record.lastScanAt = now; record.origin = { kind="local-scan" }
         record.identityAliases = Core.Characters:GetAliases(characterID)
     end
@@ -140,6 +141,7 @@ function Addon:DeleteCharacter(character, aliases)
     local ids = { [id]=true }
     for oldID, record in pairs(db.characters) do if LegacyMatches(record, oldID, aliases) then ids[oldID] = true end end
     for target in pairs(ids) do
+        self.Gains:Forget(target)
         db.migrations.coreReputationV1.blocked[target] = true
         db.characters[target], db.migrations.coreReputationV1.characters[target], db.identityConflicts[target] = nil, nil, nil
     end

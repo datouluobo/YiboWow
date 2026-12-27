@@ -148,13 +148,16 @@ function Addon:GetMatrixCell(snapshot, node, character)
         return { state = (node.guildName or state == "unavailable") and "unavailable" or "missing" }
     end
     local state = snapshot.state == "stale" and "stale" or nil
-    local session = not state and self.Scanner:GetSessionChange(character.id, data)
+    local gainID = snapshot.state == "known" and character.id
+    local session = gainID and self.Scanner:GetSessionChange(character.id, data)
     local friend = self:GetFriendship(data)
     if friend then
         local current, minimum, maximum = tonumber(friend.current), tonumber(friend.min), tonumber(friend.max)
         local friendshipTotal = self:GetSettings().showFriendshipTotal and tonumber(friend.totalMax)
         if friendshipTotal and friendshipTotal > 0 then minimum, maximum = 0, friendshipTotal end
-        return { state = state, observedAt = snapshot.updatedAt, session = session, rankLabel = data.factionID == 1359 and self:GetNomiDisplay(data) or friend.name,
+        return { state = state, observedAt = snapshot.updatedAt, session = session,
+            gainID = gainID, factionID = data.factionID,
+            rankLabel = data.factionID == 1359 and self:GetNomiDisplay(data) or friend.name,
             colorRank = friend.rank and math.min(8, friend.rank + 2),
             current = current and minimum and current - minimum, maximum = maximum and minimum and maximum - minimum,
             friendship = true, complete = self:IsComplete(data), completeLabel = self:T("FRIENDSHIP.FALLBACK_6") }
@@ -162,7 +165,8 @@ function Addon:GetMatrixCell(snapshot, node, character)
     local value, minimum, maximum = tonumber(data.value), tonumber(data.min), tonumber(data.max)
     local rank = tonumber(data.standingID)
     local remaining = self:GetExaltedRemaining(rank, value, minimum, maximum)
-    return { state = state, observedAt = snapshot.updatedAt, session = session, rank = rank,
+    return { state = state, observedAt = snapshot.updatedAt, session = session,
+        gainID = gainID, factionID = data.factionID, rank = rank,
         current = value and minimum and value - minimum, maximum = maximum and minimum and maximum - minimum,
         complete = self:IsComplete(data), remaining = remaining,
         offline = remaining and remaining > 0 and Core.Characters:GetCurrentID() ~= character.id }

@@ -53,6 +53,7 @@ function Addon:GetMatrixCell(snapshot, node, character)
     return { state = state, observedAt = data.observedAt, rank = data.reaction, current = data.value - data.minimum,
         maximum = data.maximum - data.minimum, complete = self.ReputationDisplay:IsComplete(data), scope = scope,
         remaining = (not state or state == "stale") and self.ReputationDisplay:GetExaltedRemaining(data) or nil,
+        gainID = (not state or state == "stale") and character.id, factionID = node.factionID,
         session = self.Store:GetSessionChange(character.id, node.factionID) }
 end
 

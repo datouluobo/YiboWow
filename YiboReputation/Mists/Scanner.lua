@@ -85,16 +85,20 @@ function Scanner:Collect()
         enumeratedCount=enumeratedCount, registeredCount=registeredCount }, "known", discovered
 end
 
-local function SessionValue(row)
-    if row.friendship then return tonumber(row.friendship.reaction) end
-    return tonumber(row.value)
+local function Reading(row)
+    local friend = row.friendship
+    if friend then
+        local value = friend.reaction
+        if value and value >= 0 and (not friend.maxValue or value <= friend.maxValue) then
+            return value, "friendship"
+        end
+    elseif Addon:GetExaltedRemaining(row.standingID, row.value, row.min, row.max) then
+        return row.value, row.factionID == 1168 and "guild:" .. row.name or "ordinary"
+    end
 end
 
 function Scanner:GetSessionChange(characterID, row)
-    local baseline = self.sessionID == characterID and self.sessionStart[row.factionID]
-    local value = baseline and SessionValue(row)
-    if value and baseline.friendship == (row.friendship ~= nil)
-        and (row.factionID ~= 1168 or baseline.name == row.name) then return value - baseline.value end
+    if characterID == Core.Characters:GetCurrentID() then return Addon.Gains:Session(characterID, row.factionID) end
 end
 
 function Addon:ScanCurrent(reason)
@@ -103,23 +107,14 @@ function Addon:ScanCurrent(reason)
     local ok, data, state, detail = pcall(self.Scanner.Collect, self.Scanner)
     if not ok then data, state, detail = nil, "error", tostring(data) end
     local snapshot, changed = self:CommitSnapshot(character.id, data, state, {
-        reason=reason, error=state ~= "known" and detail or nil,
+        reading=Reading, reason=reason, error=state ~= "known" and detail or nil,
     })
+    if not snapshot or state ~= "known" then self.Gains:Interrupt(character.id) end
     if not snapshot then
         self:CommitSnapshot(character.id, nil, "error", { reason=reason, error=changed })
         return nil, changed
     end
     if state == "known" then
-        local scanner = self.Scanner
-        if scanner.sessionID ~= character.id then scanner.sessionID, scanner.sessionStart = character.id, {} end
-        for id, row in pairs(data.factions) do
-            local value = SessionValue(row)
-            local baseline = scanner.sessionStart[id]
-            local friendship = row.friendship ~= nil
-            if value and (not baseline or baseline.friendship ~= friendship or (id == 1168 and baseline.name ~= row.name)) then
-                scanner.sessionStart[id] = { value = value, friendship = friendship, name = row.name }
-            end
-        end
         for id in pairs(detail or {}) do
             self.FactionRegistry[id] = self.FactionRegistry[id] or { factionID=id, discovered=true }
         end

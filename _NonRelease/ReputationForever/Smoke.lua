@@ -10,6 +10,8 @@ local function Boot(saved,configure,defaultManifest,localeCase)
     if localeCase then e.GetLocale=function() return localeCase.client end end
     e.TEST_GUID="Player-Test-1"; e.GetServerTime=function() return 200000 end; e.IsLoggedIn=function() return true end
     e.date = os.date
+    e.C_DateAndTime = { GetSecondsUntilDailyReset=function() return 300 end,
+        GetSecondsUntilWeeklyReset=function() return 90000 end }
     fire("ADDON_LOADED"); fire("PLAYER_LOGIN")
     e.YiboReputationDB={sentinel="mists"}; e.YiboReputationForeverDB=saved
     local data={rows={{isHeader=true,isHeaderWithRep=false,name="Group"},Faction(72,4500,false),Faction(9999,-100,true)},reads=0}
@@ -49,7 +51,7 @@ end
 local e,c,a,fire,flush,d,manifestVersion=Boot()
 Check(a.initialized and manifestVersion and a.VERSION==manifestVersion,"Forever manifest starts")
 Check(not e.YiboReputationDB.settings and e.YiboReputationDB.sentinel=="mists","Mists save untouched")
-Check(not a.Migration and not a.FactionRegistry and not a.GoalTargets and not a.Nomi,"MoP catalogs and operations excluded")
+Check(not a.Migration and not a.FactionRegistry and a.GoalTargets and not a.Nomi,"shared goals loaded, MoP catalogs and operations excluded")
 Check(not a.Scanner:Scan() and d.reads==0,"no native reads before world entry")
 e.SlashCmdList.YIBOREPUTATION(""); flush()
 local panel=c.AccountView.frame.instances.reputation
@@ -179,6 +181,7 @@ Check(a.Store:Get(e.TEST_GUID).factions[9999] and a.Store:RowState(e.TEST_GUID,9
 d.rows[2].currentStanding=5000; fire("FACTION_STANDING_CHANGED",72,5000); flush()
 Check(a.Store:Get(e.TEST_GUID).factions[72].value==5000,"native standing changes saved")
 local increased = Cell(panel,1)
+Check(a.Gains:Detail(increased.gainID, increased.factionID)==a:T("MATRIX.PERIOD_DETAIL","+500","+500"), "net periods follow the rendered character and faction")
 local progressBar = panel.matrixRows[1].progressBars[2]
 Check(a.Store:GetSessionChange(e.TEST_GUID,72)==500 and increased.text=="2000" and increased.delta=="+500"
     and math.abs(increased.previousFraction - 1500/6000) < 0.00001
@@ -303,6 +306,9 @@ for _,case in ipairs({{"zhCN","auto","zh"},{"enUS","auto","en"},{"zhCN","en","en
     local view = core.AccountView.frame.instances.reputation
     Check(core.Locale:GetLanguage()==case[3] and ID(view,1)==72,"four session language modes")
     Check(Cell(view,1).details[1]==addon:T("STANDING.5") and Cell(view,1).text=="1500" and not Cell(view,1).delta,"localized standing and progress in each session language")
+    local cell = Cell(view,1)
+    local periods = addon.Gains:Detail(cell.gainID, cell.factionID)
+    Check(periods == (case[3]=="zh" and "今日净收益：0　本周净收益：0" or "Net today: 0   Net this week: 0"), "localized daily and weekly totals")
     Check(#core.Locale:GetMissingEnglish("YiboReputation")==0,"target resources complete")
 end
 Check(#e.TEST_MESSAGES==0,"no hidden callback failures: "..table.concat(e.TEST_MESSAGES," | "))

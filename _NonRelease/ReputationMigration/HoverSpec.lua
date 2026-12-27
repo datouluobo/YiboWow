@@ -13,7 +13,8 @@ UIParent = {}
 GetCursorPosition = function() return cursor end
 GameTooltip = {
     shown = false, Hide = function(self) self.shown = false end, IsShown = function(self) return self.shown end,
-    SetOwner = function() end, ClearLines = function() draws = draws + 1 end, AddLine = function() end,
+    SetOwner = function() end, ClearLines = function(self) draws = draws + 1; self.lines = {} end,
+    AddLine = function(self, text) table.insert(self.lines, text) end,
     Show = function(self) self.shown = true end,
 }
 local row = {
@@ -22,7 +23,13 @@ local row = {
     tooltipColumns = { { left = 0, width = 200 }, { left = 200, width = 80 }, { left = 280, width = 80 } },
     displays = { { details = {"1000/3000"} }, { details = {"2000/3000"} } },
 }
+YiboReputation.Gains = { Detail = function(_, id, key)
+    assert(id == "A" and key == 1272)
+    return "Net today: -10   Net this week: +30"
+end }
+row.displays[1].gainID, row.displays[1].factionID = "A", 1272
 for i = 1, 100 do showTooltip(row) end
+assert(GameTooltip.lines[3] == "Net today: -10   Net this week: +30", "periods shown on hover")
 assert(draws == 1 and reads == 0, "stationary tooltip rebuild")
 cursor = 300; showTooltip(row); assert(draws == 2 and reads == 0, "column switch")
 row.tooltipColumn = nil; showTooltip(row); assert(draws == 3, "rerender")
