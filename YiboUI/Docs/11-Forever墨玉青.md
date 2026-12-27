@@ -57,7 +57,13 @@
 - 本机 `CharacterSheetForever` 用 `Interface\AddOns\EllesmereUIBlizzardSkin\Media\character-bg.png`，文件存在。宿主 `RoundedCorners.ArtOf` 分开读文件 ID 和路径。用数字 GetTexture、空 GetTextureFilePath 样本回放 30bf2dd 复现 `clip=art`；截图未记录实际返回形式，不能断言是数字还是路径差异。现仅按需打印 `texture`、`path` 类型与末段。
 - 左侧仅取 atlas 宿主 FFD 的 `windowLeftPaneBg`，父框直属角色壳；右侧仅取 `PaperDollSidebarTabs` 的 TOP → TOP (0,4) 锚定对象，父框直属 `RightPaneHost`。两者必须为可见 BACKGROUND 纹理、铺满各自父框、同缩放贴壳底及对应外侧、未登记且无其它遮罩。独立借用同一公共遮罩，分别撤销。未改布局、遮罩本身、登记表或第三方文件。
 - Lua 5.1 Spec 395 项通过（数字、无扩展名、错误锚点/图层/几何、双侧切页、换罩、关闭、还原重套及保护）；Forever ValidateOnly 通过。重读本机 rounded-7.tga 左右下向内四个对角 texel，alpha 均为 0/0/255/255；对应左底样点 122、右底 0.2×255=51，按遮罩相乘外角为 0、内侧分别保留 122 和 51。仅素材与模拟，不代表客户端实际合成。
-- 脱战 `/reload`，打开装备页并展开右栏，执行 `/run YiboUI:ProbeCorners()`，预期 `clip=on sidebarClip=on`，model、sidebar 各 `masks=1 list=0`，两下角外透、内部底图正常。切声望返回、关开、缩放和脱战后复查；还原且未被宿主接管时应各为 0。若异常回传全行及两角截图。视觉与污染待实机验收。
+- 脱战 `/reload`，打开装备页并展开右栏，执行 `/run YiboUI:ProbeCorners()`，预期 `clip=on sidebarClip=on`，model、sidebar 各 `masks=1 list=0`，两下角外透、内部底图正常。切声望返回、关开、缩放和脱战后复查；还原且未被宿主接管时应各为 0。若异常回传全行及两角截图。
+
+### 754289a 角色装备面板双侧裁切｜局部实机通过
+
+- 2026-12-27 17:02（UTC+8），用户反馈“这次显示对了”。实机截图显示，右栏展开时，角色装备面板左右下角的直角残影均已消失。
+- 探针：`clip=on sidebarClip=on`，model、sidebar 各 `masks=1 list=0`，`texture=number:-3723 path=number:-3723`。`arc=off:alpha:1.00/0.90`，补弧未启用，不在本次验收范围内。
+- 切页、关开、缩放、脱战、还原及污染检查仍待实测；本次不判定整版通过。
 
 ### 本次收尾
 
