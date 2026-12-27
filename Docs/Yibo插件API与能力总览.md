@@ -1,5 +1,23 @@
 # Yibo 插件 API 与能力总览
 
+## 开发查阅入口（2026-12-27）
+
+先按业务问题找权威来源，再核对目标清单、注册条件与调用点。下表是提交 `a1d6e94` 的源码抽查，不代表所有客户端已启用或已经验收。旧版记录和后续补记按各自日期理解。登记规则及性能取舍见 [DEV-039 评审稿](DEV-039-业务能力声明与发现.md)。
+
+| 要解决的问题 | 提供方与契约 | 已见消费者或核查入口 | 使用边界 |
+| --- | --- | --- | --- |
+| 查制造产物／打开配方 | Crafting · `crafting.recipes` 1.0 | YiboCrafting/Common/RecipeService.lua | LookupProducts 查询；OpenRecipe 打开页面，不能用于探测 |
+| 查库存、个人数量、拍卖时间 | Vault · `vault.items` 1.3 | Currency/VaultIntegration、Mail/Common/Opportunities 与 Expiry | 不同调用要求不同最低次版本，不能用最新提供版本替代消费门槛 |
+| 邮箱、在途物品与金币 | Mail · `mail.items` 1.0～1.2 | YiboVault/Items.lua、Forever/MailProvider.lua | 按 transfers 与 Expiry 条件注册，在途与已持有分开 |
+| 按业务目标判断完成 | 多个 `action.targets` v1 来源，含 Vault、Crafting、Builds、AltoBoss、Legendary、Mail、Todo、Currency、Reputation | TaskHub；Crafting 还指定 Vault 评估持有目标 | 同名来源不能互换；各目标按实际加载核实 |
+| 汇总当前可行动事项 | `action.opportunities` v1，见 Crafting、Mail、Vault、Currency、Todo | YiboTaskHub/Common/Opportunities.lua | Todo Forever 见 Forever/Model.lua 与 Bootstrap.lua；不据此推断与 Mists 功能相同 |
+| 添加需求 | TaskHub · `action.demands` v1 | YiboCore/UI/BusinessItemActions.lua | 操作分别要求 1.0 或 1.1；功能门控见 Runtime/Addons.lua |
+| 展示读数、信息流与档案字段 | Currency、Mail、Reputation 的读数；TaskHub 的信息流；Currency 的档案字段 | display.readings、display.feeds、character-archive.fields | 展示来源不能替代业务查询 |
+
+**下一轮盘点**：AutoOpen、HunterPets、Legacy、Mounts、NPCInteract、Roster、Transmog、UI 及其他未覆盖目标逐项核查，未列出不等于没有能力。旧名迁移入口不重复算提供方。对每个插件按客户端记录：能力与适用对象、操作及范围、契约与版本、注册条件、消费者最低要求、数据时效、失败语义、证据位置。区分已注册、已有业务但未公开、待核查和无对外需求。变更提供方或消费者时更新同一行，计划中的接口只在方案中记录。
+
+## 历史版本与分阶段接入记录
+
 > 文档状态：2026-10-12 工作树。Core **1.12.0 / API v13** 新增 [语言服务](../YiboCore/Docs/API-v13-语言服务.md) / localization:1，Core 公共界面已接入；TaskHub **0.6.0 / schema4** 的静态界面已接入 Core 中英文资源，客户端待验收。保留的 API v12 已提供 business-item-actions:1；九个来源的 action.targets v1 与 Task 的 action.demands v1 已接入。230项新目标检查及672项既有集成回归通过。TaskHub 尚未发布，详见 [实施与验证](行动中心-主动添加实施与验证.md)。
 >
 > 本文区分“当前已实现”和“方案规划中”。详细接口以版本契约为准，接入范围、最低版本、验证缺口和迁移状态以 [Core 公共能力迁移台账](../YiboCore/Docs/Core-公共能力迁移台账.md) 为准。内部 Lua 模块不自动构成公共 API。
