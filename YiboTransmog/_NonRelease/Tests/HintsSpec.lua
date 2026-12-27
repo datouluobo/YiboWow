@@ -191,6 +191,12 @@ do
     M.AddAppearance(world, 1, 52976, { { id = 138783, itemID = 28437, owned = true }, { id = 276718, itemID = 94581 } })
     M.equal(Hover(tip, 10501), "幻化：同外观已收集 | 来源已收集：1/2 | " .. cross .. "Item 10501（当前） | " .. check .. "Item 87213", "48890 exact ownership")
     M.equal(Hover(tip, 28437), "幻化：已收集 | 来源已收集：1/2 | " .. check .. "Item 28437（当前） | " .. cross .. "Item 94581", "52976 exact ownership")
+    local nativeItem = C_TransmogCollection.GetItemInfo
+    C_TransmogCollection.GetItemInfo = function() return 48890, nil end
+    M.equal(Hover(tip, 87213), "幻化：未知", "partial appearance not treated as no appearance")
+    C_TransmogCollection.GetItemInfo = nativeItem
+    Hover(tip, 87213)
+    M.equal(Count(tip, "1/2"), 1, "partial item mapping retries")
     local calls = world.calls.has
     Hover(tip, 28437)
     M.equal(world.calls.has, calls, "cached tooltip skips ownership scan")
@@ -211,7 +217,36 @@ do
     M.equal(lines[3].text, cross .. "Item 900（当前） · 来源 #9098", "current variant promoted")
     M.equal(lines[11].text, "另有 2 个来源", "bounded list")
 
+    local result = { state = "uncollected", details = { visualID = 900, sourceID = 9098 } }
+    local settings = addon.Store.db.settings
+    for _, limit in ipairs({ 20, 1, 0, 4 }) do
+        settings.sourceLimit = limit
+        local rows = addon.Hints:TooltipLines(result)
+        M.equal(rows[1].text, "幻化：同外观已收集", "hidden source decides headline")
+        M.equal(rows[2].text, "来源已收集：1/10", "full progress at limit " .. limit)
+        M.equal(#rows, 2 + math.min(10, limit) + (limit > 0 and limit < 10 and 1 or 0), "visible count " .. limit)
+        if limit == 20 then M.equal(rows[12].text, check .. "Item 900 · 来源 #9099", "last variant visible") end
+    end
+    world.failingSources[9099] = true
+    M.now = M.now + 1
+    lines = addon.Hints:TooltipLines(result)
+    M.equal(lines[1].text, "幻化：未知", "unreadable hidden source prevents negative")
+    M.equal(lines[2].text, "来源已收集：0/10（1 个未知）", "unknown outside cap disclosed")
+    world.failingSources[9099] = nil
+    M.equal(addon.Hints:TooltipLines(result)[2].text, "来源已收集：1/10", "unknown recovers without event")
+    settings.sourceLimit = nil
+
     local nativeList = C_TransmogCollection.GetAllAppearanceSources
+    for _, list in ipairs({ {}, { 9098, 9090, [7] = 9099 }, { 9098, 0 }, { 9098, 1.5 }, { 9090, 9099 } }) do
+        C_TransmogCollection.GetAllAppearanceSources = function() return list end
+        lines = addon.Hints:TooltipLines(result)
+        M.equal(#lines, 1, "no misleading progress for partial data")
+        M.equal(lines[1].text, "幻化：未知", "no false negative for partial list")
+    end
+    C_TransmogCollection.GetAllAppearanceSources = nil
+    M.equal(addon.Hints:TooltipLines(result)[1].text, "幻化：未知", "native list missing")
+    C_TransmogCollection.GetAllAppearanceSources = nativeList
+    M.equal(addon.Hints:TooltipLines(result)[2].text, "来源已收集：1/10", "list recovers immediately")
     C_TransmogCollection.GetAllAppearanceSources = function() return { 9098, 9090, { __secret = true } } end
     local partial = addon.Hints:TooltipLines({ state = "sourceOwned", details = { visualID = 900, sourceID = 9098 } })
     M.equal(#partial, 1, "unreadable source ID suppresses incomplete denominator")
@@ -601,6 +636,33 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     }
     local height = page.settings.CreateSettingsPanel(parent, context)
     M.check(type(height) == "number" and height > 0, label .. "panel returns its height")
+    local limit = parent.yiboTransmogSettings.limit
+    M.equal(addon.Settings:SourceLimit(), 8, label .. "default detail limit")
+    saved.sourceLimit = -1
+    M.equal(addon.Settings:SourceLimit(), 8, label .. "invalid limit fallback")
+    for _, expected in ipairs({ 10, 12, 16, 20, 0 }) do
+        limit:Click()
+        M.equal(saved.sourceLimit, expected, label .. "cycle saved limit")
+    end
+    M.equal(Hover(tip, 503), "幻化：同外观已收集 | 来源已收集：1/2", label .. "zero: progress only")
+    M.equal(Hover(tip, 501), "幻化：已收集", label .. "single remains compact")
+    addon.Store.db = nil
+    M.check(addon.Store:Initialize(), label .. "reopen saved variables")
+    page.settings.CreateSettingsPanel(parent, context)
+    M.equal(limit:GetText(), "来源明细：0 条（仅进度）", label .. "zero survives reload")
+    limit:Click()
+    Hover(tip, 503)
+    M.equal(Count(tip, "Item 503"), 1, label .. "one: current visible immediately")
+    M.equal(Count(tip, "Item 502"), 0, label .. "one: other hidden")
+    saved.sourceLimit = 8
+    M.equal(Hover(tip, 503), other, label .. "restore full details")
+    world.owned[2002] = true
+    M.FireEvent("TRANSMOG_COLLECTION_UPDATED")
+    Hover(tip, 503)
+    M.equal(Count(tip, "2/2"), 1, label .. "refresh before delayed index sweep")
+    world.owned[2002] = nil
+    M.FireEvent("TRANSMOG_COLLECTION_UPDATED")
+    M.equal(Hover(tip, 503), other, label .. "refresh removal")
     local checks = parent.yiboTransmogSettings.checks
     parent.yiboTransmogSettings.corner:Click()
     M.equal(addon.Settings:BadgeCorner(), "TOPRIGHT", label .. "move badge")
@@ -621,6 +683,12 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
 
     -- English resources.
     core.language = "en"
+    page.settings.CreateSettingsPanel(parent, context)
+    M.equal(limit:GetText(), "Source details: up to 8", label .. "localized detail control")
+    saved.sourceLimit = 0
+    page.settings.CreateSettingsPanel(parent, context)
+    M.equal(limit:GetText(), "Source details: 0 (progress only)", label .. "localized progress control")
+    saved.sourceLimit = 8
     M.equal(Hover(tip, 503), "Transmog: Other source collected | Sources collected: 1/2 | " .. cross .. "Item 503 (current) | " .. check .. "Item 502", label .. "enUS line")
     core.language = "zh"
     M.check(next(core.missingKeys) == nil, label .. "no missing locale keys")

@@ -151,9 +151,22 @@ function Collection:GetAppearanceSourceIDs(visualID)
     local ok, list = Call(C_TransmogCollection and C_TransmogCollection.GetAllAppearanceSources, visualID)
     if not ok then return nil, list == "missing" and "missing" or "error" end
     if Secret(list) or type(list) ~= "table" then return nil, "invalid" end
-    local ids = {}
-    for _, id in ipairs(list) do if Positive(id) then ids[#ids + 1] = id end end
-    if #ids ~= #list then return ids, "partial" end
+    -- Neither # nor ipairs alone detects a hole before a valid tail.
+    local count = 0
+    for key, id in pairs(list) do
+        if not Positive(key) or not Positive(id) then return nil, "partial" end
+        count = count + 1
+    end
+    if count == 0 then return nil, "empty" end
+    if count == 1 and list[1] then return list end
+    local ids, seen = {}, {}
+    for index = 1, count do
+        local id = list[index]
+        if not id then return nil, "partial" end
+        if not seen[id] then
+            ids[#ids + 1], seen[id] = id, true
+        end
+    end
     return ids
 end
 
@@ -200,6 +213,12 @@ end
 function Collection:GetSourceState(sourceID)
     local has, reason = self:HasSource(sourceID)
     if has == nil then return nil, reason end
+    return self:ClassifySource(sourceID, has)
+end
+
+-- Classify the same account flag used for tooltip progress, without a second read.
+function Collection:ClassifySource(sourceID, has)
+    if has == nil then return nil end
     if not has then return Addon.Model.SOURCE.NONE end
     local conditional = self:IsSourceConditional(sourceID)
     if conditional == true then return Addon.Model.SOURCE.CONDITIONAL end
@@ -266,6 +285,9 @@ function Collection:GetItemAppearance(itemRef)
     if cached == false then
         self:RequestItem(class.itemID)
         return nil, "pending"
+    end
+    if Secret(visualID) or Secret(sourceID) or Positive(visualID) or Positive(sourceID) then
+        return nil, "partial"
     end
     if cached == true then return { hasAppearance = false, itemID = class.itemID } end
     return nil, "invalid"

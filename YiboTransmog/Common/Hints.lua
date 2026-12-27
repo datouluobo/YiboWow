@@ -105,7 +105,8 @@ function Hints:Describe(item)
     return result
 end
 
-function Hints:OnSettingsChanged() if self.cache then self.cache:Clear() end end
+function Hints:Invalidate() if self.cache then self.cache:Clear() end end
+function Hints:OnSettingsChanged() self:Invalidate() end
 
 -- The appearance would be new to the account under the target binding rules.
 function Hints:IsNewAppearance(result)
@@ -116,12 +117,13 @@ end
 -- Selling keeps the appearance: already permanently collected, or a Forever
 -- grey / white item (unlocked on loot, T2). Items without a sell price are
 -- never marked.
-function Hints:IsSafeToSell(result)
+function Hints:IsSafeToSell(result, state)
     Bind()
     if type(result) ~= "table" or result.state == Model.STATE.NO_APPEARANCE then return false end
     if result.sellPrice == 0 then return false end
-    if Rules:IsSafeToSell(result.state) then return true end
-    return result.state ~= Model.STATE.UNKNOWN and result.state ~= Model.STATE.TEMPORARY
+    state = state or result.state
+    if Rules:IsSafeToSell(state) then return true end
+    return state ~= Model.STATE.UNKNOWN and state ~= Model.STATE.TEMPORARY
         and Rules:UnlocksOnLoot(result.quality) == true
 end
 
@@ -132,38 +134,47 @@ local function Color(token)
     return color[1], color[2], color[3]
 end
 
--- Only the main tooltip expands sources. Keep the bounded Describe cache's
--- lifetime and revision, but never cache unreadable ownership or missing names.
-local SOURCE_LIMIT = 8
+-- Tooltip-only snapshot. Collection notifications can precede the index refresh;
+-- use the same native flags for the headline and progress, never the row limit.
 local function SourceSummary(result)
-    if result.sources then return result.sources end
     local details = result.details
     if not details or not details.visualID or not details.sourceID then return end
-    local ids, reason = Collection:GetAppearanceSourceIDs(details.visualID)
-    if not ids or reason == "partial" then return end
-    local summary = { total = 0, owned = 0, unknown = 0, rows = {} }
-    local seen = {}
-    for _, id in ipairs(ids) do
-        if not seen[id] then
-            seen[id] = true
-            summary.total = summary.total + 1
-            if id ~= details.sourceID and #summary.rows < SOURCE_LIMIT - 1 then
-                summary.rows[#summary.rows + 1] = { id = id }
+    local now, revision, limit = Collection:Now(), Revision(), Settings:SourceLimit()
+    local cached = result.sources
+    if cached and now and cached.at == now and cached.revision == revision and cached.limit == limit then
+        return cached
+    end
+    result.sources = nil
+    local current = details.sourceID
+    local ids = Collection:GetAppearanceSourceIDs(details.visualID)
+    local summary = { at = now, revision = revision, limit = limit, owned = 0, unknown = 0, rows = {} }
+    local visual, found = Model.VISUAL.NONE, false
+    local currentOwned = Collection:HasSource(current)
+    local source = Collection:ClassifySource(current, currentOwned)
+    if limit > 0 then summary.rows[1] = { id = current, owned = currentOwned } end
+    for _, id in ipairs(ids or {}) do
+        local owned
+        if id == current then
+            found, owned = true, currentOwned
+        else
+            owned = Collection:HasSource(id)
+            if #summary.rows < limit then summary.rows[#summary.rows + 1] = { id = id, owned = owned } end
+            if visual ~= Model.VISUAL.OWNED then
+                local state = Collection:ClassifySource(id, owned)
+                if state == Model.SOURCE.PERMANENT then visual = Model.VISUAL.OWNED
+                elseif not state then visual = Model.VISUAL.UNKNOWN end
             end
         end
+        if owned then summary.owned = summary.owned + 1
+        elseif owned == nil then summary.unknown = summary.unknown + 1 end
     end
-    if not seen[details.sourceID] then return end
-    if summary.total > 1 then
-        table.insert(summary.rows, 1, { id = details.sourceID })
-        for id in pairs(seen) do
-            local owned = Collection:HasSource(id)
-            seen[id] = owned
-            if owned then summary.owned = summary.owned + 1
-            elseif owned == nil then summary.unknown = summary.unknown + 1 end
-        end
-        for _, row in ipairs(summary.rows) do row.owned = seen[row.id] end
+    if not found then visual = Model.VISUAL.UNKNOWN end
+    summary.total = found and #ids or 0
+    summary.state = Model:Resolve({ hasAppearance = true, source = source, visual = visual })
+    if summary.state == Model.STATE.UNCOLLECTED and result.bindType == 1 and CollectRule(details) == false then
+        summary.state = Model.STATE.NOT_COLLECTABLE
     end
-    if summary.unknown == 0 then result.sources = summary end
+    if found and summary.unknown == 0 and summary.state ~= Model.STATE.UNKNOWN then result.sources = summary end
     return summary
 end
 
@@ -180,12 +191,12 @@ local function SourceName(row, currentItem)
     return row.name or Addon:T("HINT.SOURCE_ID", row.id)
 end
 
-local function AppendSources(lines, result)
-    local summary = SourceSummary(result)
+local function AppendSources(lines, result, summary)
     if not summary or summary.total < 2 then return end
     local r, g, b = Color("text")
     local key = summary.unknown > 0 and "HINT.INCOMPLETE" or "HINT.SOURCES"
     lines[#lines + 1] = { text = Addon:T(key, summary.owned, summary.total, summary.unknown), r = r, g = g, b = b }
+    if summary.limit == 0 then return end
     local names, counts = {}, {}
     for index, row in ipairs(summary.rows) do
         local name, pending = SourceName(row, index == 1 and result.details.itemID)
@@ -212,8 +223,9 @@ function Hints:TooltipLines(result, options)
     options = options or {}
     local lines = {}
     if type(result) ~= "table" or result.state == Model.STATE.NO_APPEARANCE then return lines end
+    local summary = options.summary or (options.main ~= false and SourceSummary(result))
+    local state = summary and summary.state or result.state
     if options.main ~= false then
-        local state = result.state
         local r, g, b = Color(COLOR_TOKEN[state] or "muted")
         lines[#lines + 1] = { text = Addon:T("HINT.LINE", Addon:T(LINE_KEY[state] or "STATE.UNKNOWN")), r = r, g = g, b = b }
         local mr, mg, mb = Color("muted")
@@ -223,9 +235,9 @@ function Hints:TooltipLines(result, options)
             local noteKey = Rules:LearnNoteKey(result.bindType, result.restricted)
             if noteKey then lines[#lines + 1] = { text = Addon:T(noteKey), r = mr, g = mg, b = mb, wrap = true } end
         end
-        AppendSources(lines, result)
+        AppendSources(lines, result, summary)
     end
-    if options.sell and self:IsSafeToSell(result) then
+    if options.sell and self:IsSafeToSell(result, state) then
         local r, g, b = Color("accent")
         lines[#lines + 1] = { text = Addon:T("HINT.SAFE_TO_SELL"), r = r, g = g, b = b }
     end
@@ -258,9 +270,12 @@ function Hints:ApplyTooltip(tooltip, item, context)
     if not main and not sell then return 0 end
     local result = self:Describe(item)
     if not result then return 0 end
-    if main then mark.main = true end
+    if main then
+        mark.main = true
+        mark.summary = SourceSummary(result)
+    end
     if sell then mark.sell = true end
-    local lines = self:TooltipLines(result, { main = main, sell = sell })
+    local lines = self:TooltipLines(result, { main = main, sell = sell, summary = mark.summary })
     for _, line in ipairs(lines) do
         tooltip:AddLine(line.text, line.r, line.g, line.b, line.wrap == true)
         if line.pending and tooltip.NumLines and tooltip.GetName then

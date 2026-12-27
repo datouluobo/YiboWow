@@ -46,6 +46,8 @@ Core.Locale:Register("YiboTransmog", "en", {
     ["QUEST.UNKNOWN"] = "%d rewards could not be read yet",
     ["SETTINGS.SECTION"] = "Item hints",
     ["SETTINGS.NOTE"] = "Green check: owned, unrestricted. Yellow ring: other source or restricted. Red X: new appearance.",
+    ["SETTINGS.SOURCE_LIMIT"] = "Source details: up to %d",
+    ["SETTINGS.PROGRESS_ONLY"] = "Source details: 0 (progress only)",
     ["SETTINGS.TOOLTIP"] = "Appearance status on item tooltips",
     ["SETTINGS.SELL_HINT"] = "Mark bag items safe to sell",
     ["SETTINGS.MERCHANT_BADGE"] = "Show transmog collection badges",

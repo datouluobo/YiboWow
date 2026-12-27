@@ -705,6 +705,15 @@ end
 Hooks.EVENTS = { "MERCHANT_SHOW", "MERCHANT_UPDATE", "QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_COMPLETE",
     "QUEST_FINISHED", "ADDON_LOADED", "ACTIONBAR_SLOT_CHANGED", "ACTIONBAR_PAGE_CHANGED" }
 
+-- Invalidate even when reconciliation finds no change in appearance totals.
+local collectionEvents = {}
+for _, event in ipairs(Addon.Collection.EVENTS or {}) do
+    if event:match("^TRANSMOG_.*COLLECTION_") then
+        collectionEvents[event] = true
+        Hooks.EVENTS[#Hooks.EVENTS + 1] = event
+    end
+end
+
 local iconEvents = { "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "PLAYERBANKSLOTS_CHANGED",
     "GUILDBANKBAGSLOTS_CHANGED", "MAIL_INBOX_UPDATE", "MAIL_SHOW", "MAIL_SEND_INFO_UPDATE",
     "TRADE_PLAYER_ITEM_CHANGED", "TRADE_TARGET_ITEM_CHANGED", "LOOT_OPENED", "LOOT_SLOT_CLEARED",
@@ -717,6 +726,10 @@ for _, event in ipairs(iconEvents) do
 end
 
 function Hooks:OnEvent(event)
+    if collectionEvents[event] then
+        Addon.Hints:Invalidate()
+        return
+    end
     if event == "ACTIONBAR_SLOT_CHANGED" or event == "ACTIONBAR_PAGE_CHANGED" then
         if not self.actionPending then
             self.actionPending = true

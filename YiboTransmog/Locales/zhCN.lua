@@ -46,6 +46,8 @@ Core.Locale:Register("YiboTransmog", "zh", {
     ["QUEST.UNKNOWN"] = "%d 件奖励的外观暂时读不到",
     ["SETTINGS.SECTION"] = "物品提示",
     ["SETTINGS.NOTE"] = "绿勾：此来源已收藏且无限制；黄圈：其他来源或受限；红叉：可收集新外观。",
+    ["SETTINGS.SOURCE_LIMIT"] = "来源明细：最多 %d 条",
+    ["SETTINGS.PROGRESS_ONLY"] = "来源明细：0 条（仅进度）",
     ["SETTINGS.TOOLTIP"] = "物品悬停显示外观状态",
     ["SETTINGS.SELL_HINT"] = "背包物品提示「可出售」",
     ["SETTINGS.MERCHANT_BADGE"] = "显示幻化收藏角标",

@@ -24,6 +24,22 @@ local function Saved()
     return db and type(db.settings) == "table" and db.settings or nil
 end
 
+local limits = { 8, 10, 12, 16, 20, 0, 1, 2, 4, 6 }
+
+function Settings:SourceLimit()
+    local saved = Saved()
+    local value = saved and saved.sourceLimit
+    for index, limit in ipairs(limits) do
+        if limit == value then return limit, index end
+    end
+    return limits[1], 1
+end
+
+local function LimitLabel()
+    local limit = Settings:SourceLimit()
+    return limit == 0 and Addon:T("SETTINGS.PROGRESS_ONLY") or Addon:T("SETTINGS.SOURCE_LIMIT", limit)
+end
+
 local corners = { "BOTTOMRIGHT", "TOPRIGHT", "TOPLEFT", "BOTTOMLEFT" }
 
 function Settings:BadgeCorner()
@@ -65,7 +81,7 @@ end
 function Settings:CreatePanel(parent, context)
     local theme = Addon.Core.UITheme
     local rowHeight = theme.Size.standard
-    local height = 80 + (1 + #self.KEYS) * rowHeight + theme.Space.sm
+    local height = 80 + (2 + #self.KEYS) * rowHeight + theme.Space.sm
     local panel = parent.yiboTransmogSettings
     if not panel then
         local section = context.createSection(parent, Addon:T("SETTINGS.SECTION"), parent:GetWidth(), height)
@@ -97,8 +113,18 @@ function Settings:CreatePanel(parent, context)
             Addon.ItemHooks:RefreshOpen()
             if Addon.Pages then Addon.Pages:Notify() end
         end)
+        panel.limit = context.createButton(section, 240, LimitLabel())
+        panel.limit:SetPoint("TOPLEFT", 12, -66 - (#self.KEYS + 1) * rowHeight)
+        panel.limit:SetScript("OnClick", function(button)
+            local saved = Saved()
+            if not saved then return end
+            local _, index = Settings:SourceLimit()
+            saved.sourceLimit = limits[index % #limits + 1]
+            button:SetText(LimitLabel())
+        end)
         parent.yiboTransmogSettings = panel
     end
+    panel.limit:SetText(LimitLabel())
     panel.corner:SetText(CornerLabel())
     panel.section:SetWidth(parent:GetWidth())
     panel.section:Show()
