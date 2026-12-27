@@ -1287,7 +1287,8 @@ do -- EUI 10.2.5: resident modules only, no LoadOnDemand options
         and db.tooltipBgOpacity == .95 and Near(db.tooltipBgColor.r, 9/255), "tooltip keys and sync")
     check(reg:Request(bag, "apply") == "done" and calls == 2 and p.bagBgOpacity == 95 and not p.bagBgGradientEnabled
         and p.bagSlotSize == 41 and p.bagBgColor.a == 1, "both bag backgrounds only")
-    check(db.blizzWinBorderThickness == "normal" and db.popupMenuBorderThicknessPx == "2|2|solid"
+    check(db.blizzWinBorderThickness == "thin" and db.blizzWinBorderThicknessPx == "1|1|solid"
+        and db.popupMenuBorderThicknessPx == "2|2|solid"
         and db.tooltipBorderThickness == "normal" and db.blizzWinBorderOpacity == .90, "solid ring coverage")
     local backup, written = addon.db.backup[win], addon.db.written[win]
     -- Reconstruct revision 1: no width ownership, original .65 alpha.
@@ -1300,7 +1301,7 @@ do -- EUI 10.2.5: resident modules only, no LoadOnDemand options
     written.level, addon.db.revision[win] = nil, 1
     db.blizzWinCornerRadius = 10
     reg:UpgradeApplied()
-    check(addon.db.revision[win] == 2 and db.blizzWinBorderThickness == "normal" and db.blizzWinBorderOpacity == .90
+    check(addon.db.revision[win] == 3 and db.blizzWinBorderThickness == "thin" and db.blizzWinBorderOpacity == .90
         and db.blizzWinCornerRadius == 10 and backup == addon.db.backup[win], "in-place migration keeps manual radius")
     db.blizzWinCornerRadius = 8
     local originalRow = addon.db.backup.ellesmere
@@ -1383,6 +1384,117 @@ do -- EUI 10.2.5: resident modules only, no LoadOnDemand options
         if row.adapter.id == win then row.touches.GetStringHeight = function() return 52 end end
     end
     check(addon.Settings:CreatePanel(parent, host) == height + 34 and #world.missingText == 0, "wrapped touches increase scroll height")
+
+    addon = Boot({ loaded = loaded, setup = Setup, versions = { [skin] = "10.2.5", EllesmereUI = "10.2.5" } })
+    Login()
+    reg, db = addon.Registry, EllesmereUIDB
+    reg:Request(win, "apply")
+    local windows = reg:Get(win)
+    local function OldWidth()
+        addon.db.revision[win] = 2
+        for i, entry in ipairs(addon.db.backup[win].keys) do
+            local key = entry.path[1]
+            if key:find("BorderThickness") then
+                db[key] = key:find("Px") and "2|2|solid" or "normal"
+                addon.db.written[win].keys[i].value = db[key]
+            end
+        end
+    end
+    OldWidth()
+    db.blizzWinBorderThicknessPx = "2|4|solid"
+    reg:UpgradeApplied()
+    check(db.blizzWinBorderThickness == "normal" and db.blizzWinBorderThicknessPx == "2|4|solid", "manual pair survives v2")
+    OldWidth()
+    reg:UpgradeApplied()
+    check(addon.db.revision[win] == 3 and db.blizzWinBorderThickness == "thin" and db.blizzWinBorderThicknessPx == "1|1|solid", "managed v2 to v3")
+
+    local scale, cells, overlay = 1, {}
+    local function Shell()
+        local f = NewFrame()
+        function f:IsVisible() return true end
+        function f:GetEffectiveScale() return scale end
+        function f:GetEffectiveAlpha() return 1 end
+        function f:GetRect() return 20, 40, 400, 300 end
+        return f
+    end
+    UIParent, CharacterFrame = Shell(), Shell()
+    local ring, c = Shell(), Shell()
+    c._top, c._bottom, c._left, c._right, c._snapEdge = NewFrame(), NewFrame(), NewFrame(), NewFrame(), 1
+    function c._top:GetVertexColor()
+        local color = db.blizzWinBorderColor
+        return color.r, color.g, color.b, db.blizzWinBorderOpacity
+    end
+    EllesmereUI.PP = { perfect = 1, GetBorders = function() return c end }
+    EllesmereUI.RoundedRadiusCap = function(r) return r end
+    local state = { shellKey = "charsheet", rounded = true, roundFromWindow = true, roundKey = 8,
+        roundStyleKey = "solid", roundRing = ring, roundBorder = ring }
+    local states = { [CharacterFrame] = state }
+    EllesmereUI._ModuleNS[skin].WSkin.FFD = states
+    CreateFrame = function(_, _, owner)
+        check(owner == UIParent, "no host children")
+        overlay, cells = NewFrame(), {}
+        function overlay:CreateTexture()
+            local cell = NewFrame()
+            function cell:SetPoint(point, _, _, x, y) self.point, self.x, self.y = point, math.abs(x), math.abs(y) end
+            function cell:SetSize(w) self.w = w end
+            function cell:SetColorTexture(_, _, _, a) self.a = a end
+            cells[#cells + 1] = cell
+            return cell
+        end
+        return overlay
+    end
+    local function Tick() windows.watcher.scripts.OnUpdate(nil, .06) end
+    local function Measure(bits, radius)
+        Tick()
+        local area, valid = {}, true
+        for _, t in ipairs(cells) do
+            if t.shown then
+                local x, y = t.x*scale, t.y*scale
+                valid = valid and Near(t.w*scale, 1) and x >= 1 and y >= 1 and x < radius and y < radius
+                area[t.point] = (area[t.point] or 0) + t.a/db.blizzWinBorderOpacity
+            end
+        end
+        -- The measured opacity-weighted area plus the host's outer 1px
+        -- quadrant must equal a 2px annulus, independently at each corner.
+        for i, point in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do
+            -- EUI snaps the hole radius in UI units, not physical pixels.
+            -- At 1.25x the 9px inner square contains an 8.75px fillet.
+            local hole = math.floor(8 - 1/scale + .5) * scale
+            local holeArea = (radius-1)^2 - (1-math.pi/4)*hole^2
+            local total = (area[point] or 0) + math.pi*radius^2/4 - holeArea
+            if band(bits, 2^(i-1)) > 0 then
+                valid = valid and math.abs(total - math.pi*(radius-1)) < .35
+            else valid = valid and not area[point] end
+        end
+        check(overlay and overlay.shown and valid, "1px sides, 2px arc area bits=" .. bits .. " r=" .. radius)
+    end
+    Measure(15, 8)
+    scale, c._snapEdge = .5, 2
+    Measure(15, 4)
+    scale, c._snapEdge = 1.25, .8
+    Measure(15, 10)
+    scale, c._snapEdge = 1, 1
+    WorldMapFrame, CharacterFrame = CharacterFrame, nil
+    state.shellKey, state.roundAvoid, state.roundCorners = "worldmap", true, 11
+    Measure(11, 8)
+    state.roundCorners = 3
+    Measure(3, 8)
+    state.rounded = nil; Tick(); check(not overlay.shown, "square map clears all arcs")
+    state.rounded = true
+    WorldMapFrame.IsMaximized = function() return true end
+    Tick(); check(not overlay.shown, "maximized map ignores stale bits")
+    FriendsFrame, WorldMapFrame = WorldMapFrame, nil
+    state.shellKey, state.roundCorners = "socialui", nil
+    Measure(15, 8)
+    c._snapEdge = 2; Tick(); check(not overlay.shown, "no extra paint on thick ring")
+    c._snapEdge = 1; world.combat = true; Tick(); check(not overlay.shown, "combat suspends arcs")
+    world.combat = false; FriendsFrame.IsProtected = function() return true end
+    Tick(); check(not overlay.shown, "protected shell skipped")
+    FriendsFrame.IsProtected = nil; db.blizzWinBorderOpacity = .4
+    Tick(); check(not overlay.shown, "manual edits suspend arcs")
+    db.blizzWinBorderOpacity = .90; Measure(15, 8)
+    reg:Request(win, "revert")
+    check(not overlay.shown and not windows.watcher.shown and not db.blizzWinBorderThicknessPx, "revert removes arcs and stops watcher")
 end
 
 print(string.format("YiboUI spec: %d passed, %d failed", passed, failures))

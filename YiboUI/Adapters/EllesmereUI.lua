@@ -436,15 +436,16 @@ local function Border(db, prefix, put, v)
     if prefix == "popupMenu" and db.popupMenuBorderGradientEnabled then
         put("popupMenuBorderGradientEnabled", false)
     end
-    -- Solid is a masked ring. Keep heavier/custom widths, but give a
-    -- one-pixel arc a second pixel of coverage (including exact-size mode).
+    -- Window shells get their second arc pixel separately. Floating
+    -- surfaces have no equivalent shell state; keep their uniform ring.
     local exact = db[prefix .. "BorderThicknessPx"]
-    if (not texture or texture == "solid" or (prefix == "blizzWin" and texture == "default"))
+    if not (prefix == "blizzWin" and db.blizzWinBorderGradientEnabled)
+        and (not texture or texture == "solid" or (prefix == "blizzWin" and texture == "default"))
         and (not thickness or thickness == "thin" or thickness == "normal")
         and not (prefix == "tooltip" and not thickness and (db.tooltipBorderSize or 0) > 2)
         and (not exact or exact == "1|1|solid" or exact == "2|2|solid") then
-        put(prefix .. "BorderThickness", "normal")
-        put(prefix .. "BorderThicknessPx", "2|2|solid")
+        put(prefix .. "BorderThickness", prefix == "blizzWin" and "thin" or "normal")
+        put(prefix .. "BorderThicknessPx", prefix == "blizzWin" and "1|1|solid" or "2|2|solid")
     end
     put(prefix .. "BorderColorMode", "custom")
     put(prefix .. "BorderColor", RGB(v.edge))
@@ -602,8 +603,12 @@ function Surface:UpdateJade(backup, written, upgrade)
         local key, record = entry.path[1], written.keys[i]
         owned[key] = record and Registry.Same(root[key], record.value) and record or false
     end
+    -- A changed step or exact override releases the pair together.
+    if self.id == "ellesmere-windows" and not (owned.blizzWinBorderThickness and owned.blizzWinBorderThicknessPx) then
+        owned.blizzWinBorderThickness, owned.blizzWinBorderThicknessPx = nil, nil
+    end
     local addWidth = {}
-    if upgrade then
+    if upgrade and (Addon.db.revision[self.id] or 1) == 1 then
         for _, target in ipairs(targets) do
             local key = target.path[1]
             local prefix = key:match("^(.-)BorderThickness$")
@@ -651,6 +656,165 @@ local function RegisterSurface(id, folder, collect, refresh)
         touch = "TOUCH." .. suffix, collect = collect, refresh = refresh }, Surface))
 end
 RegisterSurface("windows", SKIN, WindowTargets, RefreshWindows)
+local Windows = Registry:Get("ellesmere-windows")
+Windows.revision = 3
 RegisterSurface("popups", SKIN, PopupTargets)
 RegisterSurface("tooltips", SKIN, TooltipTargets, function() return Call(EUI().SyncAuraTooltipSkin) end)
 RegisterSurface("bags", BAGS, BagTargets, RefreshBags)
+
+-- WindowEngine.RoundShell exposes the final corner bits in WSkin.FFD.
+-- Read only existing entries (GetFFD would allocate). No anchors, hooks,
+-- textures or children on Blizzard/EUI objects, even for movable shells.
+local shells = { CharacterFrame = "charsheet", FriendsFrame = "socialui",
+    SocialUIFrame = "socialui", WorldMapFrame = "worldmap" }
+local points = { "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }
+local layers = {}
+
+-- In physical pixels the existing hole begins one pixel in, with a
+-- radius rounded in shell units by RoundedCorners.Fit. Fill only the
+-- part of that hole outside the desired inner circle (outer radius - 2).
+local function Arc(layer, radius, inner, bits, unit, color, alpha)
+    local used = 0
+    for y = 1, math.ceil(radius) - 1 do
+        for x = 1, math.ceil(radius) - 1 do
+            local hits = 0
+            for j = 0, 3 do
+                for i = 0, 3 do
+                    local u, v = x + (i + .5) / 4, y + (j + .5) / 4
+                    local dx, dy = math.max(0, inner + 1 - u), math.max(0, inner + 1 - v)
+                    if u < radius and v < radius and dx*dx + dy*dy <= inner*inner
+                        and (radius-u)^2 + (radius-v)^2 >= (radius-2)^2 then hits = hits + 1 end
+                end
+            end
+            if hits > 0 then
+                for k, point in ipairs(points) do
+                    if math.floor(bits / 2^(k-1)) % 2 == 1 then
+                        used = used + 1
+                        local t = layer.cells[used]
+                        if not t then
+                            t = layer.frame:CreateTexture(nil, "OVERLAY")
+                            layer.cells[used] = t
+                        end
+                        t:ClearAllPoints()
+                        t:SetPoint(point, layer.frame, point, (k % 2 == 1 and x or -x)*unit, (k <= 2 and -y or y)*unit)
+                        t:SetSize(unit, unit)
+                        t:SetColorTexture(color.r, color.g, color.b, alpha * hits / 16)
+                        t:Show()
+                    end
+                end
+            end
+        end
+    end
+    for i = used + 1, #layer.cells do layer.cells[i]:Hide() end
+end
+
+local function Visible(f)
+    return f and not f:IsForbidden() and not f:IsProtected() and f:IsVisible()
+end
+
+local function DrawShell(name, key, db, eui, states)
+    local f = _G[name]
+    if not Visible(f) then return end
+    local d = states[f]
+    if not d or d.shellKey ~= key or not d.rounded or not d.roundFromWindow
+        or d.roundStyleKey ~= "solid" or d.roundRing ~= d.roundBorder or not Visible(d.roundRing)
+        or d.roundKey ~= db.blizzWinCornerRadius or eui.GetBlizzWindowStyle(key) ~= "eui" then return end
+    if key == "worldmap" and (not d.roundAvoid or not d.roundCorners or (f.IsMaximized and f:IsMaximized())) then return end
+    local bits = d.roundCorners or 15
+    local rect, pp = d.shellRect or f, eui.PP
+    local c = pp.GetBorders(d.roundRing)
+    if bits < 1 or bits > 15 or not Visible(rect) or not Visible(c) or c._borderGradient
+        or not c._top:IsShown() or not c._left:IsShown() or not c._right:IsShown() or not c._bottom:IsShown() then return end
+    local scale, pixel = rect:GetEffectiveScale(), pp.perfect
+    local unit = pixel / UIParent:GetEffectiveScale()
+    local k = scale / pixel
+    if k <= 0 or unit <= 0 or math.abs(c._snapEdge * c:GetEffectiveScale() / pixel - 1) > .001 then return end
+    local x, y, w, h = rect:GetRect()
+    local radius = eui.RoundedRadiusCap(math.min(16, math.floor(d.roundKey)), w, h)
+    local r = radius * k
+    if r <= 2 or r > 32 or math.min(w, h)*k < 2*r + 4 then return end
+    local inner = math.max(1, math.floor(radius - 1/k + .5)) * k
+    local color, alpha = db.blizzWinBorderColor, db.blizzWinBorderOpacity
+    local red, green, blue, a = c._top:GetVertexColor()
+    if math.abs(red-color.r) + math.abs(green-color.g) + math.abs(blue-color.b) + math.abs(a-alpha) > .02 then return end
+    local layer = layers[name]
+    if not layer then
+        layer = { frame = CreateFrame("Frame", nil, UIParent), cells = {} }
+        layers[name] = layer
+        layer.frame:EnableMouse(false)
+    end
+    local frame = layer.frame
+    local strata, level = c:GetFrameStrata(), c:GetFrameLevel()
+    if layer.strata ~= strata or layer.level ~= level then
+        frame:SetFrameStrata(strata)
+        frame:SetFrameLevel(level)
+        layer.strata, layer.level = strata, level
+    end
+    if layer.x ~= x or layer.y ~= y or layer.w ~= w or layer.h ~= h or layer.scale ~= scale or layer.unit ~= unit then
+        frame:ClearAllPoints()
+        frame:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x*k*unit, y*k*unit)
+        frame:SetSize(w*k*unit, h*k*unit)
+        layer.x, layer.y, layer.w, layer.h, layer.scale = x, y, w, h, scale
+    end
+    if layer.r ~= r or layer.inner ~= inner or layer.bits ~= bits or layer.unit ~= unit or layer.alpha ~= alpha then
+        Arc(layer, r, inner, bits, unit, color, alpha)
+        layer.r, layer.inner, layer.bits, layer.unit, layer.alpha = r, inner, bits, unit, alpha
+    end
+    frame:SetAlpha(c:GetEffectiveAlpha() / UIParent:GetEffectiveAlpha())
+    frame:Show()
+    return true
+end
+
+local offsets = { "blizzWinBorderOffsetX", "blizzWinBorderOffsetY", "blizzWinBorderShiftX", "blizzWinBorderShiftY" }
+local function WindowState()
+    local store, id, db = Addon.db, Windows.id, _G.EllesmereUIDB
+    if InCombatLockdown() or not store.applied[id] or Registry.reload[id] or Registry.queue[id]
+        or store.revision[id] ~= Windows.revision or store.hostVersion[id] ~= Windows.verified
+        or not db or db.blizzWinBorderTexture ~= "solid" or db.blizzWinBorderThickness ~= "thin"
+        or db.blizzWinBorderThicknessPx ~= "1|1|solid" or db.blizzWinBorderColorMode ~= "custom"
+        or db.blizzWinBorderGradientEnabled or db.blizzWinBorderBehind then return end
+    for _, key in ipairs(offsets) do if (db[key] or 0) ~= 0 then return end end
+    local owned = 0
+    for i, entry in ipairs(store.backup[id].keys) do
+        local key = entry.path[1]
+        if key:match("^blizzWinBorder") or key == "blizzWinCornerRadius" then
+            if not Registry.Same(db[key], store.written[id].keys[i].value) then return end
+            if key:match("^blizzWinBorderThickness") then owned = owned + 1 end
+        end
+    end
+    local eui = EUI()
+    if owned == 2 and not eui.BlizzWindowSkinsKilled() then return db, eui, NS(SKIN).WSkin.FFD end
+end
+
+local function UpdateArcs()
+    local ok, db, eui, states = pcall(WindowState)
+    for name, key in pairs(shells) do
+        local success, shown
+        if ok and states then success, shown = pcall(DrawShell, name, key, db, eui, states) end
+        if not (success and shown) and layers[name] then layers[name].frame:Hide() end
+    end
+end
+
+function Windows:OnLogin()
+    if not Addon.db.applied[self.id] or Addon.GetAddOnVersion(SKIN) ~= self.verified
+        or Addon.GetAddOnVersion("EllesmereUI") ~= self.verified then return end
+    if self.watcher then self.watcher:Show(); return end
+    self.watcher = CreateFrame("Frame")
+    local elapsed = 0
+    self.watcher:SetScript("OnUpdate", function(_, dt)
+        elapsed = elapsed + dt
+        if elapsed >= .05 then elapsed = 0; UpdateArcs() end
+    end)
+end
+
+function Windows:Apply(style, backup, written)
+    local result = Surface.Apply(self, style, backup, written)
+    if result == "done" then self:OnLogin() end
+    return result
+end
+
+function Windows:Revert(backup, written)
+    if self.watcher then self.watcher:Hide() end
+    for _, layer in pairs(layers) do layer.frame:Hide() end
+    return Surface.Revert(self, backup, written)
+end
