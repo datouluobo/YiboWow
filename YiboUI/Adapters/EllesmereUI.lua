@@ -416,7 +416,7 @@ Registry:Register(Adapter)
 -- Independent surfaces (Docs/11). Blizzard Skins+ reads the account root,
 -- not its child SV or the active profile. Bags uses the Lite module profile.
 local SKIN, BAGS = "EllesmereUIBlizzardSkin", "EllesmereUIBags"
-local Surface = { method = "config", verified = "10.2.5", fixedStyle = true }
+local Surface = { method = "config", verified = "10.2.5", fixedStyle = true, revision = 2 }
 Surface.__index = Surface
 
 local function RGB(c, alpha)
@@ -435,6 +435,16 @@ local function Border(db, prefix, put, v)
     end
     if prefix == "popupMenu" and db.popupMenuBorderGradientEnabled then
         put("popupMenuBorderGradientEnabled", false)
+    end
+    -- Solid is a masked ring. Keep heavier/custom widths, but give a
+    -- one-pixel arc a second pixel of coverage (including exact-size mode).
+    local exact = db[prefix .. "BorderThicknessPx"]
+    if (not texture or texture == "solid" or (prefix == "blizzWin" and texture == "default"))
+        and (not thickness or thickness == "thin" or thickness == "normal")
+        and not (prefix == "tooltip" and not thickness and (db.tooltipBorderSize or 0) > 2)
+        and (not exact or exact == "1|1|solid" or exact == "2|2|solid") then
+        put(prefix .. "BorderThickness", "normal")
+        put(prefix .. "BorderThicknessPx", "2|2|solid")
     end
     put(prefix .. "BorderColorMode", "custom")
     put(prefix .. "BorderColor", RGB(v.edge))
@@ -466,11 +476,11 @@ local function WindowTargets(db, put, v)
     end
     Border(db, "blizzWin", put, v)
     local tex = db.blizzWinBorderTexture
-    if not tex or tex == "default" or Rounds(tex) then put("blizzWinCornerRadius", v.windowRadius) end
+    if not tex or tex == "default" or Rounds(tex) then put("blizzWinCornerRadius", Addon.Style.ellesmere.windowRadius) end
     local bar = db.blizzWinAccentBar
     if not (bar and bar.enabled == false) and not NS(SKIN).WSkin.UsesPixelBorders() then
         local custom = Registry.Copy(bar or {})
-        custom.useCustom, custom.color = true, RGB(Addon.Style.colors.accent)
+        custom.useCustom, custom.color = true, RGB(v.strip)
         put("blizzWinAccentBar", custom)
     end
 end
@@ -478,7 +488,7 @@ end
 local function PopupTargets(db, put, v)
     if db.reskinPopupsMenus == false then return "disabled" end
     Border(db, "popupMenu", put, v)
-    if Rounds(db.popupMenuBorderTexture) then put("popupMenuBorderCornerRadius", v.floatingRadius) end
+    if Rounds(db.popupMenuBorderTexture) then put("popupMenuBorderCornerRadius", Addon.Style.ellesmere.floatingRadius) end
 end
 
 local function TooltipTargets(db, put, v)
@@ -489,7 +499,7 @@ local function TooltipTargets(db, put, v)
     end
     Border(db, "tooltip", put, v)
     if (db.tooltipBorderTexture or "solid") == "solid" and db.tooltipRoundedCorners ~= false then
-        put("tooltipRoundedCorners", v.floatingRadius)
+        put("tooltipRoundedCorners", Addon.Style.ellesmere.floatingRadius)
     end
 end
 
@@ -537,7 +547,8 @@ function Surface:Touches() return { self.touch } end
 function Surface:Targets()
     local targets = {}
     local function Put(key, value) targets[#targets + 1] = { path = { key }, value = value } end
-    local status = self.collect(_G.EllesmereUIDB, Put, Addon.Style.ellesmere)
+    local style = Addon.Style
+    local status = self.collect(_G.EllesmereUIDB, Put, style.jade[style.jadeLevel])
     return targets, status or (#targets > 0 and "ok" or "disabled")
 end
 
@@ -576,6 +587,47 @@ function Surface:Apply(_, backup, written)
     if self.addon == BAGS then backup.profile = _G.EllesmereUIDB.activeProfile or "Default" end
     backup.keys, written.keys = {}, {}
     Registry.ApplyTargets(SurfaceRoot(backup), targets, backup.keys, written.keys)
+    written.level = Addon.Style.jadeLevel
+    return self:RefreshResult()
+end
+
+-- Never re-apply a surface to change colour. The first snapshot defines
+-- ownership; revision 1 may acquire only the new thin-line width pair.
+function Surface:UpdateJade(backup, written, upgrade)
+    assert(backup and written and backup.keys and written.keys and self:AppliedHere(backup), "missing surface snapshot")
+    local root, owned = SurfaceRoot(backup), {}
+    local targets, status = self:Targets()
+    assert(root and status == "ok", status)
+    for i, entry in ipairs(backup.keys) do
+        local key, record = entry.path[1], written.keys[i]
+        owned[key] = record and Registry.Same(root[key], record.value) and record or false
+    end
+    local addWidth = {}
+    if upgrade then
+        for _, target in ipairs(targets) do
+            local key = target.path[1]
+            local prefix = key:match("^(.-)BorderThickness$")
+            if prefix and owned[prefix .. "BorderOpacity"] and owned[prefix .. "BorderColor"]
+                and root[key] == nil and not root[key .. "Px"] then
+                addWidth[key], addWidth[key .. "Px"] = true, true
+            end
+        end
+    end
+    for _, target in ipairs(targets) do
+        local key, value = target.path[1], target.value
+        local record = owned[key]
+        if addWidth[key] and record == nil then
+            local i = #backup.keys + 1
+            backup.keys[i] = { path = target.path, value = root[key] }
+            record = {}
+            written.keys[i] = record
+        end
+        if record and not Registry.Same(root[key], value) then
+            record.value = Registry.Copy(value)
+            root[key] = Registry.Copy(value)
+        end
+    end
+    written.level = Addon.Style.jadeLevel
     return self:RefreshResult()
 end
 

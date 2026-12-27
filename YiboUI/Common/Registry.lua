@@ -145,11 +145,14 @@ function Registry:Run(id, op)
         self.reload[id] = result == "reload" or nil
         return result or "done", kept
     elseif op == "reapply" then
-        -- Fixed surfaces have no preset-dependent keys. Repaint in place on
+        -- Jade surfaces are independent of the backdrop. Update in place on
         -- host updates; a revert/apply cycle would overwrite manual edits.
         if adapter.fixedStyle and db.applied[id] then
             if self:GetStatus(id) ~= "updated" then return "skipped" end
-            local result = adapter:RefreshResult()
+            local ok, result = pcall(adapter.UpdateJade, adapter, db.backup[id], db.written[id],
+                (db.revision[id] or 1) < adapter.revision)
+            if not ok then return nil, tostring(result) end
+            db.revision[id] = adapter.revision
             self.reload[id] = result == "reload" or nil
             db.hostVersion[id] = Addon.GetAddOnVersion(adapter.addon) or ""
             return result
@@ -164,7 +167,7 @@ end
 -- An adapter applied by an older YiboUI that writes fewer keys than the
 -- current one (lower revision) is re-applied once, so new targets take effect
 -- without the player reverting by hand. Skipped in combat (next login).
-function Registry:UpgradeApplied()
+function Registry:UpgradeApplied(jadeOnly)
     if InCombat() then return {} end
     local db, outcomes = Addon.db, {}
     db.revision = db.revision or {}
@@ -172,7 +175,19 @@ function Registry:UpgradeApplied()
         local id = adapter.id
         -- Not while it is applied to another EUI profile: re-applying would move
         -- the look onto the profile the player switched to without being asked.
-        if (db.revision[id] or 1) < (adapter.revision or 1)
+        local upgrade = (db.revision[id] or 1) < (adapter.revision or 1)
+        if adapter.UpdateJade and db.applied[id] then
+            local written = db.written[id]
+            if (upgrade or jadeOnly or (written and written.level ~= Addon.Style.jadeLevel))
+                and self:GetStatus(id) == "applied" then
+                local ok, result = pcall(adapter.UpdateJade, adapter, db.backup[id], written, upgrade)
+                if ok then
+                    db.revision[id] = adapter.revision
+                    self.reload[id] = result == "reload" or nil
+                end
+                outcomes[#outcomes + 1] = { id = id, op = "apply", ok and result or nil, not ok and result or nil }
+            end
+        elseif not jadeOnly and upgrade
             and (self:GetStatus(id) == "applied" or self:GetStatus(id) == "updated") then
             self:Run(id, "revert")
             outcomes[#outcomes + 1] = { id = id, op = "apply", self:Run(id, "apply") }

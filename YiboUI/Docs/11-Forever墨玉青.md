@@ -1,6 +1,6 @@
 # Forever 第二稿 · 墨玉青
 
-本机 EUI 10.2.5。核对 `EUI_BlizzardSkin_Options`、`EUI_Appearance_Adapters_Skins` 和 `EUI_Bags_Options`，只使用常驻模块，不加载 Options、不挂框体。`Style.ellesmere` 的 #091615 / 95%、青绿边线、窗口 8 / 浮层 6 独立于聊天底板。沿用原 EUI 项和 revision，已有套用不扩权。
+本机 EUI 10.2.5。核对 `EUI_BlizzardSkin_Options`、`EUI_Appearance_Adapters_Skins` 和 `EUI_Bags_Options`，只使用常驻模块，不加载 Options、不挂框体。`Style.jade` 的三档配色与 `Style.ellesmere` 的圆角独立于聊天底板。原 EUI 项 revision 不变，以下四项单独迁移。
 
 | 独立项 | 存储与生效 |
 | --- | --- |
@@ -11,6 +11,22 @@
 
 按键保存原值和写入值；只回退仍相等的键，nil 还原为缺省。账号项切配置仍共享，背包按原配置还原。主开关关闭后允许还原；模块不可用时保留备份。刷新失败提示重载。Core 工作台按返回高度滚动，行说明按换行实测高度累加。
 
-后续等级建议：一级仅配色，二级加入圆角和强调条，三级仅在有独立可撤销接口时扩展细节。本稿固定第二稿令牌，不新增控件。
+## 主题色等级
 
-验证：Lua 5.1 Spec、Forever ValidateOnly；未改入口、存档、依赖及版本。实机待验：中英文滚动到底、各项分别开关、品质色与旧背景例外、切配置、重载及退出再登录后还原。
+`YiboUIForeverDB.jadeLevel` 独立保存。未选或无效时取浓郁；上表数值为浓郁。三档都保留窗口 8、浮层 6，不改布局。菜单与弹窗仅边线，背包与银行仅底色，提示有底色和边线，游戏面板还含可用的强调条。
+
+| 等级 | 底色 / 不透明度 | 边线 / 不透明度 | 窗口强调条 |
+| --- | --- | --- | --- |
+| 轻度 light | #111416 / 88% | #77958F / 74% | #879493 |
+| 标准 standard | #0D1919 / 92% | #56AC95 / 82% | #719E94 |
+| 浓郁 rich（第二稿配色） | #091615 / 95% | #3DD6A3 / 90% | #3DD6A3 |
+
+切档仅对状态为 applied 的四项原位更新，战斗中拒绝切档。旧 revision 1 登录迁移至 2：按键名匹配原快照，只更新仍等于上次写入的键；仅在原边色和透明度仍受管、线宽缺省时追加宽度备份。非当前配置、同步/覆盖冲突、停用、待重载等跳过；恢复可写后再点当前档或重新登录，宿主更新须先确认重新套用。未套用项仅在以后套用时读取等级。
+
+底板预设与等级无关。Details 统计条颜色仅调用 `RefreshBarColor`，战斗中合并到最后一次选择，脱战先处理已有套用/还原队列，再检查是否仍已套用。未套用或没有可更新的 Yibo 窗口分别提示，不重套皮肤。
+
+## 四角细线排查（本机 Forever EUI 10.2.5）
+
+截图好友和角色面板的弧线较细。`EUI_BlizzardSkin_WindowEngine.lua:861` 以默认一步交给 `EUI_BlizzardSkin_TooltipSkin.lua` 的 `_resolveConfiguredBorder` / `_applyConfiguredBorder`。`EllesmereUI_PixelPerfect.lua:1520,1564` 中 thin 为 1、normal 为 2，精确宽度仅在步数与材质匹配时生效。`EllesmereUI_RoundedCorners.lua:66` 的 solid 是九切片填充减去内遮罩，非四条线直接拼接；提示另走 `_ttRound` 整像素宽度。1 px 加原 65% 不透明度，在缩放和弧边部分覆盖处可能显得断续，不能凭截图认定遮罩有缺口。
+
+对可用的普通 solid 细线使用 `BorderThickness=normal` 与 `BorderThicknessPx=2|2|solid`，并按档提高边线不透明度；不加框体、不改第三方、不强制改粗线或特殊材质。实机待测：同缩放前后对照好友、角色、菜单和提示四角，复测不同 UI 缩放、品质色、旧背景例外、中英文滚动、切配置与重登还原。离线 Spec 和 Forever ValidateOnly 不验证渲染。

@@ -56,8 +56,14 @@ Addon.Style = {
     ellesmere = {
         barRadius = 6, iconRadius = 7,
         -- Ink jade surfaces are independent of the tracker/chat backdrop preset.
-        surface = Hex("#091615", 0.95), edge = Hex("#3DD6A3", 0.65),
         windowRadius = 8, floatingRadius = 6,
+    },
+    jadeLevels = { "light", "standard", "rich" },
+    jadeLevel = "rich",
+    jade = {
+        light = { surface = Hex("#111416", .88), edge = Hex("#77958F", .74), strip = Hex("#879493") },
+        standard = { surface = Hex("#0D1919", .92), edge = Hex("#56AC95", .82), strip = Hex("#719E94") },
+        rich = { surface = Hex("#091615", .95), edge = Hex("#3DD6A3", .90), strip = Hex("#3DD6A3") },
     },
     -- Panel background presets (Docs/03 "待调", in-game comparison 2026-12-25).
     -- alpha = content background, header = title bar alpha, backdrop = whether
@@ -81,6 +87,11 @@ function Style:GetPanelPreset(id)
         if preset.id == (id or self.panelPreset) then return preset end
     end
     return self.panelPresets[1]
+end
+
+function Style:SetJadeLevel(level)
+    self.jadeLevel = self.jade[level] and level or "rich"
+    return self.jadeLevel
 end
 
 function Style:SetBarColorMode(mode)

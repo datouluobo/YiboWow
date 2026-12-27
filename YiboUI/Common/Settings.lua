@@ -78,6 +78,8 @@ function Settings:ClearData()
     for key in pairs(db) do if key ~= "schema" and key ~= "target" then db[key] = nil end end
     db.applied, db.backup, db.written = {}, {}, {}
     Addon.Registry.queue, Addon.Registry.reload = {}, {}
+    self.pendingBarColor = nil
+    Addon.Style:SetJadeLevel(nil)
     Addon:Print(Addon:T("RESULT.CLEARED"))
     self:Repaint()
 end
@@ -96,17 +98,46 @@ function Settings:SetPanelPreset(id)
     self:Repaint()
 end
 
+function Settings:SetJadeLevel(level)
+    if InCombatLockdown and InCombatLockdown() then
+        Addon:Print(Addon:T("RESULT.JADE_COMBAT"))
+        return
+    end
+    Addon.db.jadeLevel = Addon.Style:SetJadeLevel(level)
+    Addon:Print(Addon:T("RESULT.JADE", Addon:T("JADE." .. Addon.db.jadeLevel)))
+    for _, outcome in ipairs(Addon.Registry:UpgradeApplied(true)) do
+        local name = Name(Addon.Registry:Get(outcome.id))
+        if not outcome[1] then Addon:Print(Addon:T("RESULT.FAILED", name, tostring(outcome[2])))
+        elseif outcome[1] == "reload" then Addon:Print(Addon:T("RESULT.RELOAD", name)) end
+    end
+    self:Repaint()
+end
+
+function Settings:RefreshBarColor()
+    self.pendingBarColor = nil
+    local reg = Addon.Registry
+    local adapter = reg:Get("details")
+    if not Addon.db.applied.details then
+        Addon:Print(Addon:T("RESULT.BARCOLOR_OFF"))
+    elseif InCombatLockdown and InCombatLockdown() then
+        -- Separate flag: never replace a pending apply/revert for Details.
+        self.pendingBarColor = true
+        reg:EnsureCombatFrame()
+        reg.combatFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
+        Addon:Print(Addon:T("RESULT.BARCOLOR_COMBAT"))
+    elseif reg:Detect(adapter) ~= "ok" then
+        Addon:Print(Addon:T("RESULT.BARCOLOR_UNAVAILABLE"))
+    else
+        local ok, count = pcall(adapter.RefreshBarColor, adapter, Addon.Style)
+        if not ok then Addon:Print(Addon:T("RESULT.FAILED", Name(adapter), tostring(count)))
+        elseif count == 0 then Addon:Print(Addon:T("RESULT.BARCOLOR_EMPTY"))
+        else Addon:Print(Addon:T("RESULT.BARCOLOR", Addon:T("BARCOLOR." .. Addon.db.barColorMode), count)) end
+    end
+end
+
 function Settings:SetBarColorMode(mode)
     Addon.db.barColorMode = Addon.Style:SetBarColorMode(mode)
-    local outcomes = Addon.Registry:Reapply()
-    if not outcomes then
-        Addon:Print(Addon:T("RESULT.BARCOLOR_COMBAT"))
-    else
-        Addon:Print(Addon:T("RESULT.BARCOLOR", Addon:T("BARCOLOR." .. Addon.db.barColorMode)))
-        for _, outcome in ipairs(outcomes) do
-            if outcome[1] == nil then Addon:Print(Addon:T("RESULT.FAILED", Name(Addon.Registry:Get(outcome.id)), tostring(outcome[2]))) end
-        end
-    end
+    self:RefreshBarColor()
     self:Repaint()
 end
 
@@ -225,6 +256,15 @@ function Settings:CreatePanel(parent, host)
             panel.presetButtons[#panel.presetButtons + 1] = button
         end
         panel.panelNote = Text(panel, theme.Font.meta, colors.muted)
+        panel.jadeLabel = Text(panel, theme.Font.body, colors.text)
+        panel.jadeNote = Text(panel, theme.Font.meta, colors.muted)
+        panel.jadeButtons = {}
+        for _, level in ipairs(Addon.Style.jadeLevels) do
+            local button = host.createButton(panel, 96, "", "secondary")
+            button:SetScript("OnClick", function() Settings:SetJadeLevel(level) end)
+            button.level = level
+            panel.jadeButtons[#panel.jadeButtons + 1] = button
+        end
         panel.barColorLabel = Text(panel, theme.Font.body, colors.text)
         panel.barColorButtons = {}
         for _, mode in ipairs(Addon.Style.barColorModes) do
@@ -269,20 +309,38 @@ function Settings:CreatePanel(parent, host)
     panel.panelNote:ClearAllPoints(); panel.panelNote:SetPoint("TOPLEFT", 110, y)
     panel.panelNote:SetText(Addon:T("SETTINGS.PANEL_NOTE"))
     y = y - 30
+    panel.jadeLabel:ClearAllPoints(); panel.jadeLabel:SetPoint("TOPLEFT", 12, y - 6)
+    panel.jadeLabel:SetText(Addon:T("SETTINGS.JADE"))
+    previous = nil
+    for _, button in ipairs(panel.jadeButtons) do
+        button:ClearAllPoints()
+        if previous then button:SetPoint("LEFT", previous, "RIGHT", 6, 0) else button:SetPoint("TOPLEFT", 164, y) end
+        local current = button.level == Addon.Style.jadeLevel
+        button:SetText((current and "● " or "") .. Addon:T("JADE." .. button.level))
+        previous = button
+    end
+    y = y - 30
+    panel.jadeNote:ClearAllPoints(); panel.jadeNote:SetPoint("TOPLEFT", 12, y)
+    panel.jadeNote:SetPoint("RIGHT", panel, "RIGHT", -12, 0)
+    panel.jadeNote:SetWordWrap(true)
+    panel.jadeNote:SetText(Addon:T("SETTINGS.JADE_NOTE"))
+    y = y - math.max(18, panel.jadeNote:GetStringHeight() or 0) - 12
     panel.barColorLabel:ClearAllPoints(); panel.barColorLabel:SetPoint("TOPLEFT", 12, y - 6)
     panel.barColorLabel:SetText(Addon:T("SETTINGS.BARCOLOR"))
     previous = nil
     for _, button in ipairs(panel.barColorButtons) do
         button:ClearAllPoints()
-        if previous then button:SetPoint("LEFT", previous, "RIGHT", 6, 0) else button:SetPoint("TOPLEFT", 110, y) end
+        if previous then button:SetPoint("LEFT", previous, "RIGHT", 6, 0) else button:SetPoint("TOPLEFT", 164, y) end
         local current = button.mode == Addon.Style.barColorMode
         button:SetText((current and "● " or "") .. Addon:T("BARCOLOR." .. button.mode))
         previous = button
     end
     y = y - 30
-    panel.barColorNote:ClearAllPoints(); panel.barColorNote:SetPoint("TOPLEFT", 110, y)
+    panel.barColorNote:ClearAllPoints(); panel.barColorNote:SetPoint("TOPLEFT", 12, y)
+    panel.barColorNote:SetPoint("RIGHT", panel, "RIGHT", -12, 0)
+    panel.barColorNote:SetWordWrap(true)
     panel.barColorNote:SetText(Addon:T("SETTINGS.BARCOLOR_NOTE"))
-    y = y - 30
+    y = y - math.max(18, panel.barColorNote:GetStringHeight() or 0) - 12
     for key, label in pairs(panel.columns) do
         label:ClearAllPoints(); label:SetPoint("TOPLEFT", COLUMNS[key], y)
     end

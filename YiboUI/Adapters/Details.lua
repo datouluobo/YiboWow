@@ -132,6 +132,27 @@ local function OpenInstances()
     return list
 end
 
+-- Details' setter refreshes the rows itself (window_main.lua:3896-3982).
+local function PaintBars(instance, style)
+    if type(instance.SetBarSettings) ~= "function" then return false end
+    local accent = style.colors.accent
+    instance:SetBarSettings(nil, nil, style.barColorMode ~= "accent", { accent[1], accent[2], accent[3] })
+    return true
+end
+
+-- Update the skin for future windows without changing any current skin,
+-- restoring a snapshot, or reapplying unrelated appearance settings.
+function Adapter:RefreshBarColor(style)
+    if not Addon.db.applied[self.id] or self:Detect() ~= "ok" then return 0 end
+    local ok, reason = self:OnLogin(style)
+    if not ok then error(reason) end
+    local count = 0
+    for _, instance in ipairs(OpenInstances()) do
+        if instance.skin == SKIN and PaintBars(instance, style) then count = count + 1 end
+    end
+    return count
+end
+
 -- Background alpha of the panel preset on every window that shows the Yibo
 -- skin. ChangeSkin on a window already on "Yibo" only refreshes and does not
 -- re-read instance_cprops (window_main.lua:6629), so the preset is pushed
@@ -143,10 +164,7 @@ function Adapter:ApplyPanel(style)
             if instance.SetBackgroundColor then instance:SetBackgroundColor(c.panel[1], c.panel[2], c.panel[3]) end
             if instance.SetBackgroundAlpha then instance:SetBackgroundAlpha(preset.alpha) end
             if instance.InstanceColor then instance:InstanceColor(c.panel[1], c.panel[2], c.panel[3], preset.header) end
-            -- Bar colour mode through Details' own setter (window_main.lua:3896-3982).
-            if instance.SetBarSettings then
-                instance:SetBarSettings(nil, nil, style.barColorMode ~= "accent", { c.accent[1], c.accent[2], c.accent[3] })
-            end
+            PaintBars(instance, style)
         end
     end
 end

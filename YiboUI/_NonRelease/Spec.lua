@@ -948,6 +948,25 @@ do -- Details: bar colour mode (class / accent) persists and reaches Yibo window
     check(window.barClass == false and window.barFixed and math.abs(window.barFixed[2] - 0xD6 / 255) < 1e-6, "Yibo window bars set through Details' setter")
     addon.Settings:SetBarColorMode("bogus")
     check(YiboUIForeverDB.barColorMode == "class", "unknown mode falls back to class")
+    local reg, backup = addon.Registry, addon.db.backup.details
+    reg.Reapply = function() error("colour must not reapply adapters") end
+    window.bg_alpha = .37
+    world.combat = true
+    addon.Settings:SetBarColorMode("accent")
+    check(window.barClass and addon.Settings.pendingBarColor, "defer only bar refresh")
+    world.combat = false
+    Fire("PLAYER_REGEN_ENABLED")
+    check(window.barClass == false and window.bg_alpha == .37 and backup == addon.db.backup.details,
+        "combat refresh preserves original backup and manual background")
+    for _, instance in details:ListInstances() do instance.skin = "Other" end
+    addon.Settings:SetBarColorMode("class")
+    check(ChatContains(addon:T("RESULT.BARCOLOR_EMPTY")) and window.barClass == false, "no eligible windows")
+    world.combat = true
+    reg:Request("details", "revert")
+    addon.Settings:SetBarColorMode("accent")
+    world.combat = false
+    Fire("PLAYER_REGEN_ENABLED")
+    check(not addon.db.applied.details and ChatContains(addon:T("RESULT.BARCOLOR_OFF")), "queued revert takes precedence")
 end
 
 do -- Details: panel preset reaches windows already on the Yibo skin
@@ -1268,11 +1287,43 @@ do -- EUI 10.2.5: resident modules only, no LoadOnDemand options
         and db.tooltipBgOpacity == .95 and Near(db.tooltipBgColor.r, 9/255), "tooltip keys and sync")
     check(reg:Request(bag, "apply") == "done" and calls == 2 and p.bagBgOpacity == 95 and not p.bagBgGradientEnabled
         and p.bagSlotSize == 41 and p.bagBgColor.a == 1, "both bag backgrounds only")
+    check(db.blizzWinBorderThickness == "normal" and db.popupMenuBorderThicknessPx == "2|2|solid"
+        and db.tooltipBorderThickness == "normal" and db.blizzWinBorderOpacity == .90, "solid ring coverage")
+    local backup, written = addon.db.backup[win], addon.db.written[win]
+    -- Reconstruct revision 1: no width ownership, original .65 alpha.
+    for i = #backup.keys, 1, -1 do
+        local key = backup.keys[i].path[1]
+        if key:find("BorderThickness") then
+            table.remove(backup.keys, i); table.remove(written.keys, i); db[key] = nil
+        elseif key == "blizzWinBorderOpacity" then db[key], written.keys[i].value = .65, .65 end
+    end
+    written.level, addon.db.revision[win] = nil, 1
+    db.blizzWinCornerRadius = 10
+    reg:UpgradeApplied()
+    check(addon.db.revision[win] == 2 and db.blizzWinBorderThickness == "normal" and db.blizzWinBorderOpacity == .90
+        and db.blizzWinCornerRadius == 10 and backup == addon.db.backup[win], "in-place migration keeps manual radius")
+    db.blizzWinCornerRadius = 8
+    local originalRow = addon.db.backup.ellesmere
+    world.combat = true
+    addon.Settings:SetJadeLevel("light")
+    world.combat = false
+    check(addon.Style.jadeLevel == "rich" and p.bagBgOpacity == 95, "combat refuses jade switch")
+    addon.Settings:SetJadeLevel("light")
+    check(db.blizzWinBorderOpacity == .74 and db.popupMenuBorderOpacity == .74 and db.tooltipBgOpacity == .88
+        and p.bagBgOpacity == 88 and addon.db.jadeLevel == "light", "light reaches four applied surfaces")
+    db.tooltipBorderOpacity = .31
+    addon.Settings:SetJadeLevel("standard")
+    check(db.blizzWinBorderOpacity == .82 and db.tooltipBorderOpacity == .31 and p.bagBgOpacity == 92
+        and originalRow == addon.db.backup.ellesmere and addon.Style.barColorMode == "class", "standard respects edits and other adapters")
+    db.tooltipBorderOpacity = .74
     reg:Request("ellesmere", "revert")
     db.activeProfile, EllesmereUI._bagsDB.profile = "Other", other.addons[bags]
+    local before = calls
+    addon.Settings:SetJadeLevel("rich")
+    check(p.bagBgOpacity == 92 and calls == before and db.tooltipBgOpacity == .95, "switch skips foreign bag profile")
     check(reg:GetStatus(bag) == "elsewhere" and reg:GetStatus(win) == "applied", "profile vs account scope")
     reg:Request(bag, "revert")
-    check(calls == 2 and reg.Same(p, orig.profiles.Main.addons[bags]) and other.addons[bags].bagBgOpacity == 70, "restore old bag profile only")
+    check(calls == before and reg.Same(p, orig.profiles.Main.addons[bags]) and other.addons[bags].bagBgOpacity == 70, "restore old bag profile only")
     reg:Request(win, "revert")
     check(not db.blizzWinAccentBar and db.tooltipRoundedCorners == 6 and db.popupMenuBorderCornerRadius == 6, "no shared key collision")
     db.tooltipBgOpacity = .4
@@ -1306,6 +1357,8 @@ do -- EUI 10.2.5: resident modules only, no LoadOnDemand options
     reg:Request(win, "apply")
     check(not db.blizzWindowBackground and not db.blizzWinAccentBar.useCustom, "legacy mix and disabled strip preserved")
     check(not reg:Request(pop, "apply") and not db.popupMenuBorderCornerRadius, "pixel art popup untouched")
+    addon.Settings:SetJadeLevel("standard")
+    check(not db.tooltipBgColor and not db.popupMenuBorderOpacity, "level does not apply unselected surfaces")
     EllesmereUI.SyncAuraTooltipSkin = function() error("refresh") end
     check(reg:Request(tip, "apply") == "reload" and not db.tooltipRoundedCorners and reg:GetStatus(tip) == "reload", "non-solid tooltip; failed sync requests reload")
     local saved = addon.db
@@ -1314,6 +1367,7 @@ do -- EUI 10.2.5: resident modules only, no LoadOnDemand options
     end })
     Login()
     reg = addon.Registry
+    check(addon.Style.jadeLevel == "standard" and db.tooltipBgOpacity == .92, "jade selection survives reload")
     check(reg:GetStatus(tip) == "applied" and reg:Request(tip, "revert") == "done" and not db.tooltipBgColor, "revert after reload")
     loaded[skin] = false
     addon.Settings:ClearData()

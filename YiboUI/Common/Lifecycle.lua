@@ -79,6 +79,7 @@ function Lifecycle:Start()
     end
     Addon.Style:SetPanelPreset(Addon.db.panelPreset)
     Addon.Style:SetBarColorMode(Addon.db.barColorMode)
+    Addon.Style:SetJadeLevel(Addon.db.jadeLevel)
     local registered, registerError = core:RegisterAddon(Addon.NAME, { version = Addon.VERSION, requiredAPI = Addon.REQUIRED_CORE_API })
     if not registered then self.failed = "register"; Addon:Print(tostring(registerError)); return false end
     local panel, panelError = core:RegisterSettingsPanel(Addon.NAME, {
@@ -87,7 +88,10 @@ function Lifecycle:Start()
         CreateSettingsPanel = function(parent, host) return Addon.Settings:CreatePanel(parent, host) end,
     })
     if not panel then Addon:Print(tostring(panelError)) else self:RegisterEntry(core) end
-    Addon.Registry.OnQueueFlushed = function(outcomes) Addon.Settings:ReportOutcomes(outcomes) end
+    Addon.Registry.OnQueueFlushed = function(outcomes)
+        if #outcomes > 0 then Addon.Settings:ReportOutcomes(outcomes) end
+        if Addon.Settings.pendingBarColor then Addon.Settings:RefreshBarColor() end
+    end
     Addon.initialized = true
     if IsLoggedIn and IsLoggedIn() then self:OnLogin() end
     return true
