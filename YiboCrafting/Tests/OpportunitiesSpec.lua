@@ -87,20 +87,23 @@ local function SetStates(hub, target, characterID, professionID, states)
     end
 end
 
--- Fake vault.items 1.1 (bags only) answering MaterialPlan's reader.
+-- Fake vault.items 1.1 answering the real MaterialPlan reader.
 local function Vault(hub, stock)
     H.Owner(hub.core, "YiboVault")
-    local calls = { query = 0 }
-    assert(hub.core.Contracts:Register("YiboVault", { kind = "service", name = "vault.items", providerID = "YiboVault:items",
+    local calls = { query = 0, bank = {}, status = {} }
+    calls.ref = assert(hub.core.Contracts:Register("YiboVault", { kind = "service", name = "vault.items", providerID = "YiboVault:items",
         version = { major = 1, minor = 1 }, methods = {
             HasCapability = function() return true end,
             Query = function(request)
                 calls.query = calls.query + 1
                 local records, coverage = {}, { bags = {} }
                 for _, id in ipairs(request.scope.characterIDs) do
-                    coverage.bags[id] = { scanStatus = "complete" }
-                    local quantity = stock[id] and stock[id][request.itemID]
-                    if quantity then records[#records + 1] = { characterID = id, source = "bags", state = "observed", quantity = quantity } end
+                    coverage.bags[id] = { scanStatus = calls.status[id] or "complete" }
+                    for source, items in pairs({ bags = stock[id], bank = calls.bank[id] }) do
+                        local quantity = items[request.itemID]
+                        if quantity then records[#records + 1] = { characterID = id, source = source,
+                            state = calls.status[id] == "stale" and "stale" or "observed", quantity = quantity } end
+                    end
                 end
                 return { records = records, coverage = coverage }
             end } }))
@@ -348,7 +351,7 @@ do
     local craft = Units(hub, CRAFT)
     Check(#craft == 1 and craft[1].needID == need.id and craft[1].priority == 1 and craft[1].step == 3, target .. ": craft row for crafting need")
     Check(EndsWith(craft[1].title, CoverageTail(hub, "CRAFT_SELF", 2)), target .. ": materials enough for 2: " .. craft[1].title)
-    Check(craft[1].title:find(T(hub, "FOR_NEED", addon.Needs:Get(need.id).title), 1, true) ~= nil, target .. ": own crafting need named in the title")
+    Check(craft[1].title:find("×2", 1, true) ~= nil, target .. ": requested quantity in compact title")
     -- One material short of a third craft: still 2; drop to 1 per material: 0.
     stock[entry.materials[1][1]] = entry.materials[1][2] - 1
     addon.Opportunities:NeedsChanged(); hub.run(2)
@@ -357,6 +360,79 @@ do
 end
 
 -------------------------------------------------------------------------------
+-- Real TaskHub + Core feed normalization, including the four-material MoP rifle.
+for _, target in ipairs({ "Mists", "Forever" }) do
+    local hub = Boot(target)
+    local core, addon = hub.core, hub.addon
+    local mists = target == "Mists"
+    core.Locale.previewLanguage = mists and "zh" or "en"
+    local prof, recipe, product = mists and 202 or 129, mists and 54353 or 7929, mists and 39688 or 6451
+    local item = mists and 40533 or 4306
+    if not mists then
+        local current = core.Database:GetDB().characters.byID[CURRENT]
+        current.realm, current.domains.identity.data.realm = "", ""
+    end
+    Roster(hub, { [CURRENT] = { prof }, [ALT_A] = {}, [ALT_B] = {}, [OTHER_REALM] = {} })
+    SetStates(hub, target, CURRENT, prof, { [recipe] = true })
+    assert(core.Characters:SetShortName(ALT_A, "Alt"))
+    assert(core.Characters:SetShortName(ALT_B, "Bob"))
+    if hub.crafting.RecipeItemNames then hub.crafting.RecipeItemNames[item] = nil end
+    local loaded, requested = false, 0
+    local read = core.Client.ReadItemInfo
+    function core.Client:ReadItemInfo(id)
+        if id == item then return loaded and { name = mists and "胡桃木枪托" or "Silk Cloth" } or {} end
+        if id == product then return { name = mists and "S型火枪" or "Bandage" } end
+        return read(self, id)
+    end
+    function core.Client:RequestItemData(id)
+        if id == item then requested = requested + 1; return true end
+        return false
+    end
+    hub.run(2)
+    assert(addon.Needs:Add({ providerID = "YiboCrafting:targets", objectID = recipe,
+        scope = { mode = "character", characterID = CURRENT },
+        conditions = { professionID = prof, outputItemID = product, quantity = 1, executorMode = "character", mode = "craft-times" } }))
+    hub.run(1)
+    local function Row()
+        local feeds = core.FloatingFeeds
+        local frame = addon.HubFeed:GetFrameID()
+        feeds:SetFrameVisible(frame, true)
+        feeds:Fetch("YiboTaskHub:hub")
+        return assert(feeds:GetRows(frame, { now = hub.server }).rows[1])
+    end
+    local unknown = Row().text
+    local stock = { [ALT_A] = { [item] = 17 }, [OTHER_REALM] = { [item] = 999 } }
+    local vault = Vault(hub, stock)
+    vault.bank[ALT_B] = { [mists and 36913 or item] = 23 }
+    hub.run(2)
+    local row = Row()
+    Check(EndsWith(row.text, CoverageTail(hub, "CRAFT_SELF", 0)) and row.text ~= unknown, target .. ": confirmed empty crafter bags only")
+    Check(requested == 1, target .. ": one pending name request")
+    loaded = true
+    core.ItemResolver:Finish(item, true)
+    hub.run(2)
+    row = Row()
+    print(target, row.text, #row.detail, table.concat(row.detail, " | "))
+    Check(#row.detail == (mists and 5 or 3), target .. ": one Task need plus materials and additional locations")
+    Check(DetailHas(row, mists and "胡桃木枪托" or "Silk Cloth"), target .. ": resolved material replaces ID")
+    Check(DetailHas(row, mists and "Alt背包17" or "Alt Bags 17") and DetailHas(row, mists and "Bob银行23" or "Bob Bank 23"), target .. ": visible short names, sources and counts")
+    Check(not DetailHas(row, "999") and DetailHas(row, mists and "转移待确认" or "check transfer"), target .. ": no cross-realm or promised transfer")
+    local function Changed()
+        core.Contracts:NotifyChanged("YiboVault", vault.ref, { source = "bags" })
+        hub.run(2)
+        return Row()
+    end
+    vault.status[CURRENT] = "partial"
+    Check(Changed().text == unknown, target .. ": partial coverage is not zero")
+    vault.status[CURRENT], vault.status[ALT_A] = "stale", "stale"
+    stock[CURRENT] = { [item] = 90 }
+    row = Changed()
+    Check(row.text == unknown and DetailHas(row, mists and "过期90" or "90 stale") and DetailHas(row, mists and "17（过期）" or "17 (stale)"), target .. ": stale counts labeled, not ready")
+    core.Contracts:Unregister("YiboVault", vault.ref)
+    hub.run(2)
+    Check(not DetailHas(Row(), "Alt"), target .. ": removed Vault clears locations")
+end
+
 -- Without npc-locations: positions skipped, base features stay.
 -------------------------------------------------------------------------------
 do

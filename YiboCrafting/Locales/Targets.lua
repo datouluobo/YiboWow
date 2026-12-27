@@ -4,6 +4,9 @@ if not (Core and Core.Locale) then return end
 Core.Locale:Register("YiboCrafting", "zh", {
     ["DEMAND_ADD"] = "加入行动中心",
     ["DEMAND_VIEW"] = "在行动中心查看",
+    ["DEMAND_ADD_SHORT"] = "加入行动",
+    ["DEMAND_VIEW_SHORT"] = "查看行动",
+    ["RECIPE_MENU_HINT"] = "中键点击配方标题或图标，打开操作菜单。",
     ["DEMAND_UNAVAILABLE"] = "行动中心不可用，请确认已启用兼容版本。",
     ["DEMAND_COMBAT"] = "战斗结束后再加入或查看需求。",
     ["NATIVE_SELECTION"] = "请在自己的专业窗口中选择已学配方。无法读取当前选择时不能添加。",
@@ -49,6 +52,9 @@ Core.Locale:Register("YiboCrafting", "zh", {
 Core.Locale:Register("YiboCrafting", "en", {
     ["DEMAND_ADD"] = "Add to Action Center",
     ["DEMAND_VIEW"] = "View in Action Center",
+    ["DEMAND_ADD_SHORT"] = "Add goal",
+    ["DEMAND_VIEW_SHORT"] = "View goal",
+    ["RECIPE_MENU_HINT"] = "Middle-click the recipe title or icon to open the actions menu.",
     ["DEMAND_UNAVAILABLE"] = "Action Center is unavailable. Enable a compatible version.",
     ["DEMAND_COMBAT"] = "Wait until combat ends to add or view a goal.",
     ["NATIVE_SELECTION"] = "Select a learned recipe in your own profession window. The current selection could not be read.",

@@ -134,7 +134,8 @@ _G.YiboVault = { Items = {
 }, IsGuildHidden = function() return false end }
 YiboVault.Core = YiboCore
 dofile("YiboVault/_NonRelease/Tests/Fixture.lua").Install()
-YiboCore.Events = { Register = function() end }
+dofile("YiboCore/Runtime/Events.lua")
+function YiboCore:HasCapability(name, version) return name == "events" and version == 1 end
 dofile("YiboCore/UI/AccountView.lua")
 dofile("YiboVault/Common/BagCapacity.lua")
 dofile("YiboVault/Mists/BagCapacity.lua")
@@ -371,4 +372,71 @@ YiboVault.StoragePage:Refresh(host, { scope = "realm:Realm", characters = {
 assert(page.selectedOwner == "one" and page.ownerRows[1].name.text == "One"
     and page.owners.contentHeight == page.ownerRows[1].height,
     "changing realm drops out-of-scope guilds and characters from the owner list")
+-- Late Crafting install against the actual pooled Mists button, not a call to Bind.
+local function render(record)
+    page.slots = { record }
+    YiboVault.StoragePage:LayoutCells(page)
+    return page.itemCells[1]
+end
+GetItemInfo = function() return "Plan", nil, 4 end
+local plan = { itemID = 5488, characterID = "two", source = "bags", quantity = 1 }
+local cell = render(plan)
+assert(not cell.badge and cell.count.text == "1")
+YiboCrafting = { Store = { db = { settings = {} } } }
+dofile("YiboCrafting/Common/MerchantRecipes.lua")
+dofile("YiboCrafting/Common/MerchantRecipeDisplay.lua")
+local state = "learned"
+YiboCrafting.MerchantRecipes:Configure({ [185] = { [6418] = {} } },
+    function() return { 5488 } end, function() return state end)
+YiboCore.Characters.GetCurrentID = function() return "one" end
+YiboCore.Characters.GetAllCached = function() return { { id = "one" } } end
+YiboCore.DataDomains = { Get = function() return { state = "known", data = { professions = { { id = 185 } } } } end }
+YiboCore.Locale.Get = function(_, _, key) return key end
+hooksecurefunc = function() end
+function cell:GetFrameLevel() return 2 end
+function cell:IsShown() return true end
+function CreateFrame(_, _, parent)
+    local mark = Widget()
+    function mark:Show() self.shown = true end
+    function mark:Hide() self.shown = false end
+    function mark:CreateTexture()
+        local icon = Widget()
+        function icon:SetAtlas(atlas) self.atlas = atlas end
+        return icon
+    end
+    parent.badge = mark
+    return mark
+end
+local display = YiboCrafting.MerchantRecipeDisplay
+assert(display:Install() and display:Install())
+local badge = assert(cell.badge)
+assert(badge.shown and badge.icon.atlas == "common-icon-checkmark")
+local panel = {}
+display.CreateSettingsPanel(panel, { createButton = function() return Widget() end, bindTooltip = function() end })
+for _, point in ipairs({ "TOPLEFT", "BOTTOMLEFT", "BOTTOMRIGHT", "TOPRIGHT" }) do
+    panel.craftingCorner.scripts.OnClick(panel.craftingCorner)
+    assert(badge.points[1][1] == point and badge.points[1][2] == cell and #badge.points == 1)
+    assert(cell.count.points[1][1] == (point == "TOPLEFT" and "TOPRIGHT" or "TOPLEFT"))
+end
+panel.craftingCorner.scripts.OnClick(panel.craftingCorner)
+state = "unlearned"
+display:Refresh()
+assert(badge.icon.atlas == "common-icon-redx")
+for _, other in ipairs({ { itemID = 200 }, { emptySlots = 2 }, false }) do
+    assert(render(other) == cell and not badge.shown and cell.count.points[1][1] == "TOPLEFT")
+    display:Refresh()
+    assert(not badge.shown and render(plan).badge == badge and badge.shown)
+end
+function cell:Hide() self.scripts.OnHide(self) end
+function cell:Show() self.scripts.OnShow(self) end
+render(nil)
+assert(not cell.slotIndex and not badge.shown)
+page.pendingItemInfo[plan.itemID] = true
+page.scripts.OnEvent(page, "GET_ITEM_INFO_RECEIVED", plan.itemID, true)
+assert(not badge.shown, "late item data cannot revive a released cell")
+assert(render(plan) == cell and badge.shown)
+cell:Hide()
+assert(not badge.shown)
+cell:Show()
+assert(badge.shown)
 print("YiboVault storage page create spec passed")

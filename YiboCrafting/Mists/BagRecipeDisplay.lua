@@ -2,6 +2,16 @@ local Display = _G.YiboCrafting.MerchantRecipeDisplay
 local watched = {}
 local queued
 
+-- Blizzard container buttons can update quality without passing the item.
+function Display:BagItemID(button)
+    if not (button.GetBagID and C_Container and C_Container.GetContainerItemID) then return end
+    local bag = button:GetBagID()
+    local slot = button.GetSlotID and button:GetSlotID() or button:GetID()
+    if type(bag) == "number" and type(slot) == "number" and slot > 0 then
+        return C_Container.GetContainerItemID(bag, slot)
+    end
+end
+
 local function Refresh()
     queued = false
     if not _G.NDui_Backpack then return end

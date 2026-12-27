@@ -74,13 +74,27 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     local function Event(name) driver:Fire("OnEvent", name) end
     local function Poll() driver:Fire("OnUpdate", 0.21) end
     Event("TRADE_SKILL_SHOW")
-    assert(not native:IsEnabled() and native.reason == "NATIVE_SELECTION")
+    assert(not native:IsShown() and not actions.anchor)
     local window = env.CreateFrame("Frame")
+    window:SetWidth(715)
+    local close = env.CreateFrame("Button", window)
+    window.CloseButton = close
+    close.GetCenter = function() return 680, 877 end
+    close.GetLeft = function() return window:GetRight() - 54 end
+    local icon, title = env.CreateFrame("Button", window), window:CreateFontString()
+    local toggle = env.CreateFrame("Button", window)
+    toggle.GetLeft = function() return close:GetLeft() - 72 end
+    toggle.GetTop = function() return 886 end
+    toggle.GetBottom = function() return 868 end
+    local original = function() end
+    icon:SetScript("OnClick", original)
     if target == "Forever" then
         env.ProfessionsFrame = window
         local form = env.CreateFrame("Frame")
         window.CraftingPage = env.CreateFrame("Frame")
         window.CraftingPage.SchematicForm = form
+        form.OutputIcon, form.RecipeName = icon, title
+        window.SearchBox = toggle
         form.GetRecipeInfo = function() return { recipeID = selected, learned = true } end
         local function Profession() return { professionID = 129 } end
         env.C_TradeSkillUI = { IsTradeSkillReady = function() return true end,
@@ -88,6 +102,9 @@ for _, target in ipairs({ "Mists", "Forever" }) do
             GetProfessionInfoByRecipeID = Profession }
     else
         env.TradeSkillFrame = window
+        env.TradeSkillSkillIcon, env.TradeSkillSkillName = icon, title
+        window.Frame = { HookedFrame = window, ToggleButton = toggle, ScrollFrame = env.CreateFrame("Frame", window),
+            selected_sid = 3275, hash = { [3275] = 2 } }
         env.GetTradeSkillLine = function() return "First Aid" end
         env.GetTradeSkillSelectionIndex = function() return 2 end
         env.GetTradeSkillInfo = function() return "Bandage", "optimal" end
@@ -96,19 +113,63 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     end
     Poll()
     assert(native:IsEnabled() and actions.anchor == window, native.reason)
+    local function CheckPlacement()
+        local point, relative, edge, x, y = native:GetPoint(1)
+        assert(point == "RIGHT" and relative == window and edge == "TOPLEFT")
+        assert(window:GetLeft() + x < toggle:GetLeft() and x - native:GetWidth() > window:GetWidth() / 2)
+        assert(-y - native:GetHeight() / 2 >= 10 and -y + native:GetHeight() / 2 <= 36)
+    end
+    CheckPlacement()
+    assert(native.label:GetText() == core.Locale:Get(addon.NAME, "DEMAND_ADD_SHORT"))
+    window:SetWidth(380); Poll(); assert(not native:IsShown())
+    window:SetWidth(450); Poll(); CheckPlacement()
+    assert(native.icon:IsShown() and native.label:GetText() == "")
+    assert(native.fullLabel == core.Locale:Get(addon.NAME, "DEMAND_ADD"))
+    local function Release(region, mouse, focus)
+        env.TEST_MOUSE_OVER = region
+        env.GetMouseFoci = function() return { focus or (region == title and window or region) } end
+        driver:Fire("OnEvent", "GLOBAL_MOUSE_UP", mouse or "MiddleButton")
+        return core.ItemActionsMenu:GetContext()
+    end
+    core.ItemActionsMenu:Hide()
+    assert(not Release(icon, "LeftButton") and not Release(title, "RightButton"))
+    assert(not Release(title, nil, panel) and not Release(toggle))
+    if window.Frame then
+        window.Frame.selected_sid = 3276
+        assert(not Release(icon))
+        window.Frame.selected_sid = 3275
+    end
+    window:SetWidth(380); Poll(); assert(not native:IsShown())
+    title.IsMouseOver = false
+    env.GetCursorPosition = function() return 40, 650 end
+    assert(Release(title).control == driver)
+    title.IsMouseOver = nil
+    window:SetWidth(450); Poll()
+    local nativePin = core.BusinessItemActions.bindings[driver].payloads.pin()
+    assert(nativePin.scope.characterID == id)
+    core.ItemActionsMenu:FindRow(core:Text("ITEM_ACTIONS.PIN"), 1):Fire("OnEnter")
+    core.ItemActionsMenu:FindRow("Craft", 2):Fire("OnClick")
+    assert(core.FloatingReadings:FindRef(nativePin)[1] == frameID)
+    assert(Release(icon).control == driver and icon:GetScript("OnClick") == original)
     selected = 3276
+    assert(not core.BusinessItemActions.bindings[driver].payloads.pin())
+    Poll(); assert(not core.ItemActionsMenu:GetContext())
     native:Fire("OnClick")
     assert(not native:IsEnabled() and #Needs() == 1)
     linked, selected = true, 3275
     Poll(); assert(not native:IsEnabled())
     linked, combat = false, true
     Event("PLAYER_REGEN_DISABLED"); Event("TRADE_SKILL_SHOW")
-    assert(not native:IsShown() and not button:IsEnabled())
+    assert(not native:IsShown() and not button:IsEnabled() and not panel.recipeHit:IsShown())
+    assert(not Release(icon))
     combat = false
     Event("PLAYER_REGEN_ENABLED")
     assert(native:IsShown() and native:IsEnabled() and button:IsEnabled())
     native:Fire("OnClick")
     assert(#Needs() == 2)
+    assert(native.check:IsShown() and native.fullLabel == core.Locale:Get(addon.NAME, "DEMAND_VIEW"))
+    window:SetWidth(715); Poll(); CheckPlacement()
+    assert(not native.icon:IsShown() and native.label:GetText() == core.Locale:Get(addon.NAME, "DEMAND_VIEW_SHORT"))
     local current = assert(hub.addon.Needs:Lookup(native.readIntent()))
     native:Fire("OnClick"); assert(located == current.id and #Needs() == 2)
     for _, item in ipairs(Needs()) do

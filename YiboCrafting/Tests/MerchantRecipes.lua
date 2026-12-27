@@ -235,7 +235,8 @@ GameTooltip:SetMerchantItem(slot)
 assert(#lines == 0)
 slot = 11
 MerchantFrame_UpdateItemQualityBorders()
-assert(mark:IsShown())
+SetItemButtonQuality(MerchantItem1ItemButton, 2)
+assert(mark:IsShown(), "a generic quality update must not erase the merchant link binding")
 MerchantFrame.selectedTab = 2
 MerchantFrame_UpdateBuybackInfo()
 assert(not mark:IsShown())
@@ -278,6 +279,14 @@ if target == "Mists" then
         assert(bag == 2)
         return bagContents[index]
     end }
+    function bagButton:GetBagID() return 2 end
+    function bagButton:GetSlotID() return 4 end
+    SetItemButtonQuality(bagButton, 2)
+    assert(bagButton.badge:IsShown(), "native quality update without a link resolves the bag slot")
+    bagContents[4] = nil
+    SetItemButtonQuality(bagButton)
+    assert(not bagButton.badge:IsShown(), "empty native slot releases the recipe")
+    bagContents[4] = itemID
     NDui_Backpack, NDui_BackpackBag = Region(), Region()
     display:Install()
     assert(#pending == 0)

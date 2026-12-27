@@ -147,6 +147,32 @@ local function CreateOwnerRow(page, index)
     return row
 end
 
+local function PlaceCount(cell, corner)
+    local point = corner == "TOPLEFT" and "TOPRIGHT" or "TOPLEFT"
+    if cell.countPoint == point then return end
+    cell.countPoint = point
+    cell.count:ClearAllPoints()
+    cell.count:SetPoint(point, point == "TOPLEFT" and 3 or -3, -2)
+end
+
+-- V1: live button, item ID (nil releases it), optional corner callback.
+-- Keep frame references on the synchronous bus, never pass inventory records.
+local function PublishCell(cell, item)
+    if not StoragePage.cellEvents then return end
+    local id = item and item.itemID or nil
+    if cell.publishedItemID == id then return end
+    cell.publishedItemID = id
+    StoragePage.cellEvents:Fire("VAULT_ITEM_CELL_CHANGED_V1", cell, id, PlaceCount)
+end
+
+local function ReplayCells(page)
+    for _, cell in ipairs(page.itemCells) do
+        if cell.publishedItemID then
+            StoragePage.cellEvents:Fire("VAULT_ITEM_CELL_CHANGED_V1", cell, cell.publishedItemID, PlaceCount)
+        end
+    end
+end
+
 local function CreateItemCell(content)
     local cell = CreateFrame("Button", nil, content, "BackdropTemplate")
     cell:SetSize(CELL_SIZE, CELL_SIZE)
@@ -161,7 +187,7 @@ local function CreateItemCell(content)
     end)
     cell.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     cell.count = Text(cell, Theme.Font.assist, Colors.text, "LEFT")
-    cell.count:SetPoint("TOPLEFT", 3, -2)
+    PlaceCount(cell)
     cell.itemLevel = Text(cell, Theme.Font.section, { 0.78, 0.62, 1 }, "RIGHT")
     cell.itemLevel:SetPoint("BOTTOMRIGHT", -3, 2)
     cell.itemLevel:SetWidth(CELL_SIZE - 6)
@@ -195,7 +221,11 @@ local function CreateItemCell(content)
         control:SetBackdropBorderColor(unpack(control.borderColor or Colors.lineSoft))
         if GameTooltip then GameTooltip._yiboVaultGuildKey = nil; GameTooltip:Hide() end
     end)
-    cell:SetScript("OnHide", function(control) Layout:HideCellTooltip(control) end)
+    cell:SetScript("OnShow", function(control) PublishCell(control, control.item) end)
+    cell:SetScript("OnHide", function(control)
+        PublishCell(control, nil)
+        Layout:HideCellTooltip(control)
+    end)
     return cell
 end
 
@@ -206,6 +236,10 @@ function StoragePage:Create(parent)
     self.page = page
     page.browse = Browse:New("bags")
     page.ownerRows, page.itemCells, page.areaButtons = {}, {}, {}
+    if Core.Events and Core.Events.Fire and Core.HasCapability and Core:HasCapability("events", 1) then
+        self.cellEvents = Core.Events
+        self.cellEvents:Register("ITEM_CELL_LISTENER_READY_V1", page, ReplayCells)
+    end
     page.pendingItemInfo = {}
     page:RegisterEvent("GET_ITEM_INFO_RECEIVED")
     page:SetScript("OnEvent", function(_, event, itemID, succeeded)
@@ -214,7 +248,7 @@ function StoragePage:Create(parent)
         if succeeded == false then return end
         for index = 1, #page.itemCells do
             local cell = page.itemCells[index]
-            if cell and cell.item and cell.item.itemID == itemID then
+            if cell and cell.slotIndex and cell.item and cell.item.itemID == itemID then
                 StoragePage:UpdateItemCell(page, cell, cell.item, cell.slotIndex or index)
             end
         end
@@ -428,6 +462,7 @@ function StoragePage:UpdateItemCell(page, cell, record, index)
     Layout:ClearReusedCellTooltip(cell, cell.item, item)
     if Addon.GoalTargets then Addon.GoalTargets:Bind(cell, item) end
     cell.item = item
+    PublishCell(cell, item)
     cell.hiddenGuildKey = item and item.source == "guild-bank" and page.selectedHiddenGuildKey or nil
     cell.icon:SetShown(item ~= nil)
     cell.icon:SetTexture(item and ItemIcon(item.itemID) or nil)

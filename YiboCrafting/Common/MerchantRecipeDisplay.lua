@@ -74,6 +74,7 @@ function Display.CreateSettingsPanel(parent, context)
             control:SetText(CornerLabel())
             for owner, mark in pairs(marks) do
                 if mark.anchor ~= "RIGHT" then Position(mark, owner, false) end
+                if mark.onCorner then mark.onCorner(owner, mark.anchor) end
             end
         end)
         context.bindTooltip(button, L("LEARNING_STATE"), { L("BADGE_LEGEND") })
@@ -237,6 +238,17 @@ function Display:Install()
     if not (GameTooltip and hooksecurefunc) then return end
     if not self.installed then
         self.installed = true
+        if Core.Events and Core.Events.Fire and Core.HasCapability and Core:HasCapability("events", 1) then
+            Core.Events:Register("VAULT_ITEM_CELL_CHANGED_V1", self, function(owner, button, itemID, onCorner)
+                owner:Bind(button, itemID)
+                local mark = marks[button]
+                if mark then
+                    mark.onCorner = bound[button] and onCorner or nil
+                    if onCorner then onCorner(button, bound[button] and mark.anchor) end
+                end
+            end)
+            Core.Events:Fire("ITEM_CELL_LISTENER_READY_V1")
+        end
         InstallTooltip(GameTooltip)
         if ItemRefTooltip then InstallTooltip(ItemRefTooltip) end
         local types = Enum and Enum.TooltipDataType
@@ -261,7 +273,9 @@ function Display:Install()
     if not self.qualityInstalled and type(SetItemButtonQuality) == "function" then
         self.qualityInstalled = true
         hooksecurefunc("SetItemButtonQuality", function(button, _, item)
-            if button and not button:IsForbidden() then self:Bind(button, item) end
+            if not button or button:IsForbidden() or merchantButtons[button] then return end
+            if IsReadable(item) and item == nil and self.BagItemID then item = self:BagItemID(button) end
+            self:Bind(button, item)
         end)
     end
     InstallMerchant()
