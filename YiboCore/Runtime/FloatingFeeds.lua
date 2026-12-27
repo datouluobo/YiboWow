@@ -26,6 +26,7 @@ F.TEXT_WIDTH = 64
 F.SECTION_WIDTH = 24
 F.TITLE_WIDTH = 64
 F.DETAIL_LINES = 6
+F.STRUCTURED_TOOLTIP = true
 F.WHO_LIMIT = 8
 F.ANCHORS = {
     TOPLEFT = true, TOP = true, TOPRIGHT = true, LEFT = true, CENTER = true, RIGHT = true,
@@ -261,7 +262,27 @@ end
 local function NormalizeRow(row)
     if type(row) ~= "table" or not RowID(row.id) then return nil end
     local R = Readings()
-    local result = { id = row.id, text = Clean(row.text, F.TEXT_WIDTH) }
+    local result = { id = row.id }
+    -- Structured tooltips opt into wrapping instead of the compact feed's
+    -- width and line limits. Only Core may introduce colour escapes.
+    if type(row.tooltip) == "table" and Core.FloatingFormat then
+        local lines = {}
+        for _, line in ipairs(row.tooltip) do
+            if type(line) == "table" and type(line.text) == "string" then
+                local text = Core.FloatingFormat.Clean(line.text)
+                if text ~= "" then
+                    lines[#lines + 1] = { text = text, who = CharacterIDs(line.who), forWhom = CharacterIDs(line.forWhom) }
+                end
+            end
+        end
+        if #lines > 0 then result.tooltip = lines end
+    end
+    if result.tooltip and type(row.text) == "string" then
+        local text = Core.FloatingFormat.Clean(row.text)
+        if text ~= "" then result.text = text end
+    else
+        result.text = Clean(row.text, F.TEXT_WIDTH)
+    end
     result.section = Clean(row.section, F.SECTION_WIDTH)
     result.who = CharacterIDs(row.who)
     -- floating-display:2 (2026-12-19): characters the row is for, drawn by
@@ -427,7 +448,7 @@ local function WhoNames(who)
     local names = {}
     for index, id in ipairs(who) do
         local ok, character = pcall(Core.Characters.Get, Core.Characters, id)
-        local name = ok and type(character) == "table" and Core.Characters:GetDisplayName(character, "short")
+        local name = ok and type(character) == "table" and Core.Characters:DisplayName(character, { nameMode = "short", realmMode = "omit" })
         names[index] = type(name) == "string" and name ~= "" and name or id
     end
     return names

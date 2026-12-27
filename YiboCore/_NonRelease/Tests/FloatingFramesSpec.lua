@@ -433,6 +433,21 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     Check(byID.alt.name.text:find(hex .. "ProbeCharacter|r", 1, true) == 1 and byID.alt.name.text:find("|cff%x+9|r"),
         target .. ": who name class-coloured first, count highlighted")
 
+    local long = string.rep("long item ", 12) .. "end"
+    hub.rows = {
+        { id = "wrapped", text = long, tooltip = { { text = "|cffff0000" .. long .. "|r", who = { currentID } } } },
+        { id = "next", text = "Next" },
+    }
+    F:MarkDirty("HubAddon:feed"); Run(1)
+    FF:InvalidateLayout(feedID); Run()
+    local wrapped, following = unpack(ShownRows(feed))
+    Check(wrapped.name.text == long and wrapped.name:GetStringHeight() > following.rowHeight,
+        target .. ": structured summary uses full text past feed width")
+    Check(wrapped.rowHeight >= wrapped.name:GetStringHeight() and following.offsetY >= wrapped.offsetY + wrapped.rowHeight,
+        target .. ": wrapped text has room before next row")
+    Check(FF:GetTooltipLines(wrapped)[1] == "    " .. hex .. "ProbeCharacter|r " .. long,
+        target .. ": tooltip strips provider markup, keeps full text and Core colour")
+
     -- floating-display:2 (2026-12-19 Forever report: "此处" rows all white):
     -- forWhom names follow the text in class colour, emphasis in accent.
     Check(core:HasCapability("floating-display", 2), target .. ": floating-display:2 registered")

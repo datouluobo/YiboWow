@@ -610,7 +610,7 @@ local function CharacterLabel(characterID, appearance)
     local Characters = Core.Characters
     local ok, character = pcall(Characters.Get, Characters, characterID)
     character = ok and type(character) == "table" and character or nil
-    local name = character and Characters:GetDisplayName(character, "short")
+    local name = character and Characters:DisplayName(character, { nameMode = "short", realmMode = "omit" })
     if type(name) ~= "string" or name == "" then name = characterID end
     if appearance.classColor and character then
         return HexColor(Characters:GetDisplayColor(character)) .. name .. "|r"
@@ -931,21 +931,30 @@ function FF:LayoutFeed(frameID, widget, appearance)
         row.rowID = entry.kind == "row" and entry.row.id or entry.kind == "more" and entry.more.id or nil
         ApplyFont(row.name, entry.size, appearance); ApplyFont(row.value, size, appearance)
         if entry.kind == "section" and index > 1 then y = y + Snap(widget, FF.SECTION_GAP) end
-        local height = Snap(widget, entry.size + spacing)
+        local wrap = row.model and row.model.tooltip ~= nil or false
+        if row.name.SetWordWrap then row.name:SetWordWrap(wrap) end
+        if row.name.SetNonSpaceWrap then row.name:SetNonSpaceWrap(wrap) end
+        row.name:SetText(entry.label)
+        local value = entry.kind == "row" and entry.row.valueText
+        local valueWidth = value and math.min(Measure(size, value), contentWidth / 2) or 0
+        local flush = entry.kind == "section" or entry.kind == "title" or entry.kind == "empty"
+        local left = flush and 0 or Snap(row, inset)
+        local nameWidth = contentWidth - left - (value and (valueWidth + FF.GAP) or 0)
+        local textHeight = entry.size
+        if wrap and row.name.GetStringHeight then
+            row.name:SetWidth(Snap(row, math.max(1, nameWidth)))
+            textHeight = math.max(textHeight, math.ceil(row.name:GetStringHeight() or 0))
+        end
+        local height = Snap(widget, textHeight + spacing)
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", widget, "TOPLEFT", padding, -y)
         row:SetSize(contentWidth, height)
         row.offsetY, row.rowHeight = y, height
         y = y + height
-        row.name:SetText(entry.label)
         row.strike:Hide()
-        local value = entry.kind == "row" and entry.row.valueText
-        local valueWidth = value and math.min(Measure(size, value), contentWidth / 2) or 0
         row.value:SetText(value or "")
         row.value:SetJustifyH("RIGHT")
-        local flush = entry.kind == "section" or entry.kind == "title" or entry.kind == "empty"
-        local left = flush and 0 or Snap(row, inset)
-        PlaceRowText(row, height, entry.size, left, valueWidth, contentWidth - left - (value and (valueWidth + FF.GAP) or 0))
+        PlaceRowText(row, height, textHeight, left, valueWidth, nameWidth)
         if flush then
             row.name:SetTextColor(Color(entry.kind == "title" and "text" or "muted"))
         else
@@ -1790,6 +1799,12 @@ function FF:GetTooltipLines(row)
         for _, line in ipairs(model.detail or {}) do lines[#lines + 1] = line end
         if model.observedAt then lines[#lines + 1] = Core:Text("FLOATING.TOOLTIP_OBSERVED", FormatTime(model.observedAt)) end
         lines[#lines + 1] = Core:Text("FLOATING.TOOLTIP_SOURCE", model.providerTitle or model.providerID or "")
+    elseif model.tooltip then
+        local names = WhoLabel(model)
+        if names then lines[#lines + 1] = names end
+        for _, line in ipairs(model.tooltip) do
+            lines[#lines + 1] = (line.who and "    " or "") .. FeedLabel(line)
+        end
     else
         if model.text then lines[#lines + 1] = model.text end
         for _, line in ipairs(model.detail or {}) do lines[#lines + 1] = line end
@@ -1806,7 +1821,8 @@ function FF:ShowTooltip(row)
     self._tooltipOwner = row
     if GameTooltip.ClearLines then GameTooltip:ClearLines() end
     for index, line in ipairs(lines) do
-        if index == 1 then GameTooltip:AddLine(line, Color("text")) else GameTooltip:AddLine(line, Color("muted")) end
+        local r, g, b = Color(index == 1 and "text" or "muted")
+        GameTooltip:AddLine(line, r, g, b, row.model.tooltip ~= nil)
     end
     if self._alt and not self._inCombat and not self._editMode then GameTooltip:AddLine(Core:Text("FLOATING.ALT_MOVE_HINT"), Color("muted")) end
     GameTooltip:Show()

@@ -214,11 +214,13 @@ FeedRow = {
     tone      = "good",
     icon      = nil,
     attention = true,
-    detail    = { "..." },         -- 悬停明细
+    detail    = { "..." },         -- 兼容明细（最多 6 行）
+    tooltip   = { { text = "...", who = { characterID }, forWhom = nil } }, -- 可选，替代默认标题与明细
     expiresAt = nil,               -- 可选；到时 Core 自动淡出该行，提供者无需为此通知
 }
 ```
 
+- `floating-display:2` 且 `Core.FloatingFeeds.STRUCTURED_TOOLTIP` 时，`tooltip` 可传有序的纯文本行，按需附 `who`／`forWhom` ID 列表。Core 去除外部标记，用职业色短名绘制角色；整行的 `who` 作为悬停标题。有效结构行启用主行按宽度换行测高和悬停逐行换行，不套用紧凑文本的宽度与六行限制；缺失或无有效行时沿用默认展示。
 - 提供者用 `NotifyChanged` 通知刷新，节流规则与 3.6 相同。
 - 动态框默认**可交互**：中枢需要点击行（例如标出 NPC 位置），与普通框默认穿透不同。可以在设置中改为穿透，这时按住 Alt 操作。战斗中自动变为穿透。
 - `total` 超过可显示的行数时，Core 在框底显示「还有 N 项」，点击后由提供者打开完整列表。

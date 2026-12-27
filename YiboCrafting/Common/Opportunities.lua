@@ -499,6 +499,13 @@ end
 -- Keep other characters and the crafter's bank out of the ready count.
 local function Locations(stock, ids, names, crafterID)
     local fresh, stale = {}, {}
+    local function Location(id, label, quantity, status)
+        local function Format(name)
+            local text = L("LOCATION", name, label, quantity)
+            return status and L(status, text) or text
+        end
+        return { who = { id }, text = Format(""), plain = Format(names[id]) }
+    end
     for _, id in ipairs(ids) do
         local locations = stock and stock.byCharacter[id]
         for _, source in ipairs({ "bags", "bank" }) do
@@ -506,11 +513,10 @@ local function Locations(stock, ids, names, crafterID)
             if amount and (id ~= crafterID or source ~= "bags") then
                 local label = UI(source == "bags" and "PLAN_BAGS" or "PLAN_BANK")
                 if amount.observed > 0 then
-                    local text = L("LOCATION", names[id], label, amount.observed)
-                    fresh[#fresh + 1] = id == crafterID and text or L("CHECK_TRANSFER", text)
+                    fresh[#fresh + 1] = Location(id, label, amount.observed, id ~= crafterID and "CHECK_TRANSFER")
                 end
                 if amount.stale > 0 then
-                    stale[#stale + 1] = L("STALE_LOCATION", L("LOCATION", names[id], label, amount.stale))
+                    stale[#stale + 1] = Location(id, label, amount.stale, "STALE_LOCATION")
                 end
             end
         end
@@ -520,7 +526,7 @@ end
 
 function O:Coverage(entry, crafterID, roster)
     local materials = entry and entry.materials
-    if not materials or #materials == 0 then return nil, {} end
+    if not materials or #materials == 0 then return nil, {}, {} end
     local realm = roster.byID[crafterID].character.realm or ""
     local ids, names = {}, {}
     local shared = realm ~= "" or (Core:HasCapability("target-features", 1) and Core.Target:GetFeatureState("realm-name") == "absent")
@@ -560,23 +566,29 @@ function O:Coverage(entry, crafterID, roster)
         for _, location in ipairs(history) do fresh[#fresh + 1] = location end
         local name = MaterialName(id)
         local text = L("MATERIAL_LINE", name, have, required[id])
-        if fresh[1] then text = L("WITH_STOCK", text, fresh[1]) end
         rows[index] = { text = text, name = name, locations = fresh, rank = rank, index = index }
     end
-    -- TaskHub prepends the need, beneficiary and route within six lines.
+    -- Keep stocked materials first in the compact panel projection.
     table.sort(rows, function(a, b)
         if a.rank ~= b.rank then return a.rank < b.rank end
         return a.index < b.index
     end)
-    local lines = {}
-    for _, row in ipairs(rows) do lines[#lines + 1] = row.text end
+    local lines, feed = {}, {}
+    for _, row in ipairs(rows) do
+        feed[#feed + 1] = { text = row.text }
+        for _, location in ipairs(row.locations) do
+            feed[#feed + 1] = { text = location.text, who = location.who }
+        end
+        local first = row.locations[1]
+        lines[#lines + 1] = first and L("WITH_STOCK", row.text, first.plain) or row.text
+    end
     for _, row in ipairs(rows) do
         for i = 2, #row.locations do
             if #lines >= self.DETAIL_LINES then break end
-            lines[#lines + 1] = L("WITH_STOCK", row.name, row.locations[i])
+            lines[#lines + 1] = L("WITH_STOCK", row.name, row.locations[i].plain)
         end
     end
-    return complete and times or nil, lines, rows[1].locations[1] and L("WITH_STOCK", rows[1].name, rows[1].locations[1])
+    return complete and times or nil, lines, feed
 end
 
 local function NeedRecipes(need)
@@ -656,7 +668,7 @@ function O:Craft(context, roster, needs)
             local beneficiary = Beneficiary(need, isCraftingNeed)
             local forName = beneficiary and beneficiary ~= crafterID and CharacterName(roster, beneficiary)
             local product = L("PRODUCT", ProductName(itemID, ref), quantity)
-            local times, detail, location = self:Coverage(Entry(ref.professionID, ref.recipeID), crafterID, roster)
+            local times, detail, feed = self:Coverage(Entry(ref.professionID, ref.recipeID), crafterID, roster)
             if quantity > 1 then table.insert(detail, 1, L("NEED_LINE", need.title or product, quantity)) end
             local title
             if best.selfCraft then
@@ -666,12 +678,11 @@ function O:Craft(context, roster, needs)
                 local crafter = CharacterName(roster, crafterID)
                 if forName then title = L(times and "CRAFT_OTHER" or "CRAFT_OTHER_UNKNOWN", crafter, forName, product, times)
                 else title = L(times and "OTHER" or "OTHER_UNKNOWN", crafter, product, times) end
-                -- TaskHub's collapsed other-character rows only project titles.
-                if location then title = L("WITH_STOCK", title, location) end
             end
             if #best.crafters > 1 then detail[#detail + 1] = L("CRAFTERS", Names(roster, { unpack(best.crafters, 1, math.min(3, #best.crafters)) })) end
             local id = self.PROVIDER .. ":craft:" .. need.id .. ":" .. RefKey(ref.professionID, ref.recipeID)
             result[#result + 1] = { id = id, baseKey = "craft:" .. need.id .. ":" .. RefKey(ref.professionID, ref.recipeID), kind = "craft",
+                feedSummary = L("CRAFT_SUMMARY", product), feedTitle = L(times and "SELF" or "SELF_UNKNOWN", product, times), feedDetail = feed,
                 title = title, who = { unpack(best.crafters, 1, math.min(3, #best.crafters)) }, forWhom = beneficiary and { beneficiary } or {},
                 needID = need.id, interestID = CRAFT, priority = best.selfCraft and 1 or 2,
                 scope = best.selfCraft and (context.tradeSkillOpen and "here" or "character") or "account",

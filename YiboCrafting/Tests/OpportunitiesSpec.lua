@@ -433,6 +433,70 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     Check(not DetailHas(Row(), "Alt"), target .. ": removed Vault clears locations")
 end
 
+-- Expand the real feed and hover its grouped row, not a hand-built FeedRow.
+do
+    local hub = Boot("Mists")
+    local core, addon = hub.core, hub.addon
+    core.Locale.previewLanguage = "zh"
+    local function Timer(delay, callback)
+        hub.timers[#hub.timers + 1] = { at = hub.now + delay, callback = callback }
+    end
+    core.FloatingFeeds:SetClock(function() return hub.now end, function() return hub.server end, Timer)
+    core.FloatingFrames:SetTimer(Timer)
+    Roster(hub, { [CURRENT] = {}, [ALT_A] = { 202 }, [ALT_B] = {} })
+    hub.env.RAID_CLASS_COLORS.MAGE = { r = 0.25, g = 0.78, b = 0.92 }
+    local holder = core.Database:GetDB().characters.byID[ALT_B]
+    holder.class, holder.domains.identity.data.class = "MAGE", "MAGE"
+    SetStates(hub, "Mists", ALT_A, 202, { [54353] = true })
+    assert(core.Characters:SetShortName(ALT_A, "图腾"))
+    assert(core.Characters:SetShortName(ALT_B, "暴风矿石店"))
+    assert(core.Characters:SetShortName(CURRENT, "仓库"))
+    local long = string.rep("长材料名", 12) .. "末尾"
+    local names = { [39688] = "S型火枪", [36913] = "萨隆邪铁锭", [40533] = long }
+    local read = core.Client.ReadItemInfo
+    function core.Client:ReadItemInfo(id)
+        if names[id] then return { name = names[id] } end
+        return read(self, id)
+    end
+    local vault = Vault(hub, { [ALT_B] = { [36913] = 12345 }, [CURRENT] = { [36913] = 67 } })
+    vault.bank[ALT_B] = { [36913] = 89 }
+    vault.status[ALT_A] = "partial"
+    hub.run(2)
+    assert(addon.Needs:Add({ providerID = "YiboCrafting:targets", objectID = 54353,
+        scope = { mode = "character", characterID = ALT_A },
+        conditions = { professionID = 202, outputItemID = 39688, quantity = 1, executorMode = "character", mode = "craft-times" } }))
+    hub.run(2)
+    local frames, id = core.FloatingFrames, addon.HubFeed:GetFrameID()
+    hub.flush()
+    hub.run(2)
+    frames:Expand(id)
+    hub.flush()
+    hub.run(2)
+    local widget = assert(frames:GetWidget(id))
+    local row
+    for _, button in ipairs(widget.rows) do if button.rowID == "c:" .. ALT_A then row = button end end
+    assert(row, "missing grouped crafter")
+    local colors = { [ALT_A] = "|cffff7d0a图腾|r", [ALT_B] = "|cff40c7eb暴风矿石店|r", [CURRENT] = "|cffff7d0a仓库|r" }
+    local function Colored(id) return colors[id] end
+    Check(row.name.text == Colored(ALT_A) .. " 制作S型火枪 ×1", "short summary, one class-coloured crafter")
+    local tip, lines = hub.env.GameTooltip, {}
+    local add = tip.AddLine
+    function tip:AddLine(text, r, g, b, wrap)
+        Check(wrap == true, "tooltip wrap enabled")
+        return add(self, text, r, g, b, wrap)
+    end
+    row:Fire("OnEnter")
+    for _, line in ipairs(tip.lines) do lines[#lines + 1] = line.text end
+    Check(tip.owner == row and tip.shown and #lines == 9, "header, task, four materials, three locations")
+    Check(lines[1] == Colored(ALT_A) and lines[2] == "制作S型火枪 ×1（背包未确认）", "task appears once")
+    Check(lines[3] == "萨隆邪铁锭：背包?/每次10", "material on separate line")
+    local text = table.concat(lines, "\n")
+    Check(text:find(long, 1, true) and not text:find("…", 1, true), "full material past width and six-line limits")
+    for _, suffix in ipairs({ Colored(ALT_B) .. " 背包12345", Colored(ALT_B) .. " 银行89", Colored(CURRENT) .. " 背包67" }) do
+        Check(Has(lines, "    " .. suffix .. "（转移待确认）"), "separate holder: " .. suffix)
+    end
+end
+
 -- Without npc-locations: positions skipped, base features stay.
 -------------------------------------------------------------------------------
 do

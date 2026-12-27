@@ -1318,6 +1318,8 @@ Core 在 API14 下提供 `account-compact-layout:2`，包含试点的 v1 测宽�
 
 ## CAP-023 悬浮显示 `floating-display:1`
 
+- 2026-12-27：`floating-display:2` 可选 `STRUCTURED_TOOLTIP`，见[动态框契约](Core-悬浮显示设计方案.md)。TaskHub（Mists／Forever）接入其他角色分组及制造明细；Crafting 在 `action.opportunities` v1 附带可选 `feedSummary`（成品数量）、`feedTitle`（无角色前缀的任务）、`feedDetail`（材料与持有者 ID 行）。旧接口保留 `title`／`detail`。`HubFeedSpec`、`OpportunitiesSpec` 及 Core 三端 `FloatingFramesSpec` 离线通过，MoP 实机待验。
+
 - 2026-12-18 MoP 实测反馈后（Core 工作树，未发布，离线通过，实机待验）：
   - 动态框 0 行时被整框隐藏（`LayoutFeed` 无行返回 false，`RefreshFrame` 据此 Hide）；改为始终显示标题加「暂无可做的事」。侧边 `defaultAnchor` 距边由 24 改为 120，避开竖排动作条，帧层级提高到 20。TaskHub 无需改动，`HubFeedSpec` 照常通过。
   - 编辑摆放提前交付设计方案 6.3、6.4 的框间磁吸、跨框拖动、拖出新建框、整框合并（停留 0.3 秒），全部可撤销，「完成」时删除被拖空的框；对齐网格仍未实现。

@@ -34,7 +34,7 @@ local function T(...) return Addon:T(...) end
 function HubFeed.ShortName(characterID)
     local characters = Core().Characters
     local ok, character = pcall(characters.Get, characters, characterID, { identityOnly = true })
-    local name = ok and type(character) == "table" and characters:GetDisplayName(character, "short")
+    local name = ok and type(character) == "table" and characters:DisplayName(character, { nameMode = "short", realmMode = "omit" })
     return type(name) == "string" and name ~= "" and name or tostring(characterID)
 end
 
@@ -43,6 +43,11 @@ end
 function HubFeed.RichRows()
     local core = Core()
     return core and type(core.HasCapability) == "function" and core:HasCapability("floating-display", 2) or false
+end
+
+local function StructuredTooltip()
+    local feeds = Core().FloatingFeeds
+    return HubFeed.RichRows() and feeds and feeds.STRUCTURED_TOOLTIP
 end
 
 function HubFeed.Names(ids)
@@ -79,7 +84,7 @@ end
 ---------------------------------------------------------------------------
 -- Rows
 ---------------------------------------------------------------------------
-function HubFeed:Detail(opportunity, routes)
+function HubFeed:Detail(opportunity, routes, tooltip)
     local lines = {}
     local forOthers = Without(opportunity.forWhom, opportunity.who)
     if #forOthers > 0 then lines[#lines + 1] = T("HUB.DETAIL_FOR", HubFeed.Names(forOthers)) end
@@ -95,6 +100,10 @@ function HubFeed:Detail(opportunity, routes)
         for _, line in ipairs(Addon.Routes:DetailLines(route, opportunity.id, self.DETAIL_LINES - #lines)) do
             lines[#lines + 1] = line
         end
+    end
+    if tooltip then
+        -- The structured heading already carries beneficiary IDs.
+        for index = #forOthers > 0 and 2 or 1, #lines do tooltip[#tooltip + 1] = { text = lines[index] } end
     end
     for _, line in ipairs(opportunity.detail or {}) do
         if #lines >= self.DETAIL_LINES then break end
@@ -118,14 +127,36 @@ function HubFeed:OpportunityRow(opportunity, group, currentID, routes)
     local forOthers = Without(opportunity.forWhom, opportunity.who)
     if #forOthers > 0 and not rich then text = text .. " " .. T("HUB.FOR", HubFeed.Names(forOthers)) end
     local row = { id = HubFeed.RowID("o:", opportunity.id), section = T("HUB.SECTION." .. group), text = text,
-        tone = TONES[opportunity.priority], attention = opportunity.priority == 1, expiresAt = opportunity.expiresAt,
-        detail = self:Detail(opportunity, routes) }
+        tone = TONES[opportunity.priority], attention = opportunity.priority == 1, expiresAt = opportunity.expiresAt }
     if rich then
         if #forOthers > 0 then row.forWhom = forOthers end
         if type(label) == "string" and label ~= "" then row.emphasis = label end
     end
+    if opportunity.feedTitle and StructuredTooltip() then
+        row.text = opportunity.feedTitle
+        row.tooltip = { { text = row.text, forWhom = row.forWhom } }
+    end
+    row.detail = self:Detail(opportunity, routes, row.tooltip)
+    if row.tooltip then
+        for _, line in ipairs(opportunity.feedDetail or {}) do row.tooltip[#row.tooltip + 1] = line end
+    end
     if HasOther(opportunity.who, currentID) then row.who = opportunity.who end
     return row
+end
+
+-- Providers may supply a name-free summary and a separate sequence of
+-- material and holder lines. Keep IDs intact until Core draws the tooltip.
+local function OtherTitle(item, name)
+    if item.feedSummary then return item.feedSummary end
+    local title = item.title
+    if name and title:sub(1, #name) == name then
+        local rest = title:sub(#name + 1)
+        if rest:match("^%s") or rest:match("^:") or rest:match("^：") then
+            rest = rest:gsub("^：", ""):gsub("^:?%s*", "")
+            if rest ~= "" then return rest end
+        end
+    end
+    return title
 end
 
 -- Other characters: one summary row per character, in priority order.
@@ -141,13 +172,19 @@ function HubFeed:OtherRows(list)
     local rows, entries = {}, {}
     for _, characterID in ipairs(order) do
         local items = byCharacter[characterID]
-        local first, attention, detail = items[1], false, {}
+        local first, attention, detail, tooltip = items[1], false, {}, {}
+        local name = characterID ~= "" and HubFeed.ShortName(characterID)
+        local summary = OtherTitle(first, name)
         for _, opportunity in ipairs(items) do
             if opportunity.priority == 1 then attention = true end
-            if #detail < self.DETAIL_LINES then detail[#detail + 1] = opportunity.title end
+            local title = opportunity.feedTitle or OtherTitle(opportunity, name)
+            if #detail < self.DETAIL_LINES then detail[#detail + 1] = title end
+            tooltip[#tooltip + 1] = { text = title, forWhom = opportunity.feedTitle and Without(opportunity.forWhom, opportunity.who) }
+            for _, line in ipairs(opportunity.feedDetail or {}) do tooltip[#tooltip + 1] = line end
         end
         local row = { id = HubFeed.RowID("c:", characterID ~= "" and characterID or "-"), section = T("HUB.SECTION.others"),
-            text = #items == 1 and first.title or T("HUB.OTHERS_ROW", first.title, #items),
+            text = #items == 1 and summary or T("HUB.OTHERS_ROW", summary, #items),
+            tooltip = StructuredTooltip() and tooltip or nil,
             tone = TONES[first.priority], attention = attention, detail = detail }
         if characterID ~= "" then row.who = { characterID } end
         rows[#rows + 1] = row

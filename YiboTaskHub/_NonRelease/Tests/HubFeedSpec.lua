@@ -62,7 +62,7 @@ for _, target in ipairs({ "Mists", "Forever" }) do
             Opp("cur:1", i, { priority = 3, who = { currentID } }),
             Opp(long, i, { priority = 2 }),
             Opp("alt:1", a, { scope = "account", who = { "Player-Alt-2" } }),
-            Opp("alt:2", a, { scope = "account", who = { "Player-Alt-2" }, priority = 1 }),
+            Opp("alt:2", a, { scope = "account", who = { "Player-Alt-2" }, priority = 1, title = "Stormy: T alt:2" }),
             Opp("alt:3", a, { scope = "account", who = { "Player-Alt-3" } }),
         }
         local enabled, result = {}, {}
@@ -112,6 +112,8 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     local alt2, alt3 = Find(rows, "c:Player-Alt-2"), Find(rows, "c:Player-Alt-3")
     Check(alt2 and alt3 and alt2.section == L("HUB.SECTION.others"), target .. ": others summarized one row per character")
     Check(alt2.text == L("HUB.OTHERS_ROW", "T alt:2", 2) and alt2.attention == true and alt2.who[1] == "Player-Alt-2", target .. ": summary row text, attention, who")
+    Check(#alt2.tooltip == 2 and alt2.tooltip[1].text == "T alt:2" and alt2.tooltip[2].text == "T alt:1",
+        target .. ": one tooltip line per task, no repeated owner or summary")
     -- who/text split (2026-12-18): the character goes in `who` as a Core
     -- character ID, never baked into text, so Core draws the class-coloured name.
     Check(#alt2.who == 1 and not alt2.text:find("Stormy", 1, true) and not alt3.text:find("Shiny", 1, true)
