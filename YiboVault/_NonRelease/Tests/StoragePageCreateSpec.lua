@@ -34,6 +34,9 @@ local function Widget(frameType)
         end
         if key == "SetText" then return function(self, value) self.text = value end end
         if key == "SetShown" then return function(self, shown) self.shown = shown end end
+        if key == "Show" or key == "Hide" then return function(self) self.shown = key == "Show" end end
+        if key == "SetVerticalScroll" then return function(self, value) self.offset = value end end
+        if key == "GetVerticalScroll" then return function(self) return self.offset or 0 end end
         if key == "SetEnabled" then return function(self, enabled) self.enabled = enabled end end
         if key == "SetScrollChild" then return function(self, child) self.scrollChild = child end end
         if key == "SetContentHeight" then return function(self, height) self.contentHeight = height end end
@@ -348,12 +351,77 @@ _G.GetItemInfo = function(id)
 end
 page.search:SetValue("  GUILD MATERIALS  ", true)
 delayedRefresh()
-assert(page.selectedOwner == "guild-1" and page.area == "tab:2" and page.slots[1].itemID == 200
-    and page.owners.contentHeight == page.ownerRows[1].height, "name search groups authorized guild items on their scanned tab")
+assert(#page.slots == 1 and page.slots[1].itemID == 200 and page.itemCells[1].ownerLabel.text == "Guild · Realm"
+    and page.itemCells[1].sourceLabel.text == "公会银行 · Materials" and not page.owners.shown
+    and not page.header.shown and not page.areaButtons[3].shown, "guild and tab are visible directly in search")
 page.search:SetValue("", true)
 delayedRefresh()
 assert(page.selectedOwner == "two" and page.area == "bank" and page.owners.contentHeight == page.ownerRows[1].height * 3 + theme.Space.xxs * 2,
     "clearing search restores the original MoP owner and source")
+local function search(text)
+    page.search:SetValue(text, true)
+    delayedRefresh()
+end
+page.areaButtons[1].scripts.OnClick()
+assert(page.area == "bags" and #page.slots == 0)
+local bank = { itemID = 901, characterID = "two", source = "bank", quantity = 3 }
+local hits = { records = { bank } }
+YiboVault.Items.Query = function(_, options)
+    assert(not options.guildKey, "a browse deep link cannot restrict search to one guild")
+    return hits
+end
+GetItemInfo = function(id) if tonumber(id) == 901 then return "闪光雕文" end end
+dataRevision = dataRevision + 1
+search("雕文")
+local first = page.itemCells[1]
+assert(#page.slots == 1 and first.item == bank and first.count.text == "3" and page.empty.text == ""
+    and first.ownerLabel.text == "Two" and first.sourceLabel.text == "个人银行", "empty bags cannot mask bank hits")
+first.scripts.OnEnter(first)
+assert(appendedItemID == 901)
+page.explicitGuildKey = "guild-1"
+hits.records[2] = { itemID = 901, guildKey = "guild-1", source = "guild-bank", location = { tabID = 2 }, quantity = 1 }
+hits.records[3] = { itemID = 901, characterID = "outside", source = "bags", quantity = 1 }
+for _, source in ipairs({ "bags", "equipment", "auction" }) do
+    table.insert(hits.records, { itemID = 901, characterID = "one", source = source, quantity = 1 })
+end
+hits.transitRecords = { { itemID = 901, characterID = "one", source = "mail", mailStatus = "in-transit", quantity = 2 } }
+dataRevision = dataRevision + 1
+search("901")
+assert(#page.slots == 6 and page.slots[6] == bank and page.itemCells[6].ownerLabel.text == "Two")
+for index, label in ipairs({ "公会银行 · Materials", "背包", "邮件", "拍卖", "装备", "个人银行" }) do
+    assert(page.itemCells[index].sourceLabel.text == label)
+end
+assert(page.itemCells[3].item == hits.transitRecords[1] and page.itemCells[3].ownerLabel.text == "One")
+local widePitch = page.itemCells[2].points[1][4]
+for i = 1, 100 do
+    table.insert(hits.records, { itemID = 901, characterID = "one", source = "bags", sourceID = tostring(i), quantity = 1 })
+end
+dataRevision = dataRevision + 1
+YiboVault.StoragePage:Refresh(host, narrowContext)
+assert(not page.ownerPicker.shown and not guildMenu.shown and page.grid.contentHeight > page.grid:GetHeight()
+    and #page.itemCells < #page.slots and widePitch >= page.resultGeometry.size)
+page.grid:SetVerticalScroll(page.grid.contentHeight - page.grid:GetHeight())
+YiboVault.StoragePage:LayoutCells(page)
+local last
+for _, cell in ipairs(page.itemCells) do if cell.slotIndex then last = cell end end
+assert(last.item == bank and last.ownerLabel.text == "Two" and last.sourceLabel.text == "个人银行")
+search("nothing matches")
+assert(#page.slots == 0 and page.empty.text ~= "" and not first.shown)
+page.explicitGuildKey = nil
+search("   ")
+assert(page.ownerPicker.shown and page.header.shown and page.areaButtons[1].shown
+    and page.selectedOwner == "two" and page.area == "bags" and #page.slots == 0)
+page.areaButtons[3].scripts.OnClick()
+assert(first.item == bank and not first.ownerLabel.shown and not first.sourceLabel.shown)
+page.ownerPicker:Select("one")
+local smallContext = setmetatable({ surfaceAvailableWidth = 320 }, { __index = wideContext })
+YiboVault.StoragePage:Refresh(host, smallContext)
+assert(page.area == "bags" and page.grid.contentHeight > page.grid:GetHeight() + 47)
+page.grid:SetVerticalScroll(47)
+search("901")
+assert(page.grid:GetVerticalScroll() == 0 and page.search:GetWidth() == page.detailWidth)
+search("")
+assert(page.grid:GetVerticalScroll() == 47 and page.area == "bags" and page.selectedOwner == "one")
 YiboVault.Items.GetStorageSummary = function(_, scope)
     assert(#scope.characterIDs == 1 and scope.characterIDs[1] == "one",
         "the warehouse summary must receive only the selected realm's character IDs")
@@ -364,6 +432,7 @@ YiboVault.Items.Query = function(_, options)
         "item query must use the same selected realm as the owner list")
     return { records = {} }
 end
+dataRevision = dataRevision + 1
 page.browse:SelectOwner("guild-1")
 YiboVault.StoragePage:Refresh(host, { scope = "realm:Realm", characters = {
     { id = "one", name = "One", realm = "Realm", class = "MAGE" },
@@ -373,6 +442,8 @@ assert(page.selectedOwner == "one" and page.ownerRows[1].name.text == "One"
     and page.owners.contentHeight == page.ownerRows[1].height,
     "changing realm drops out-of-scope guilds and characters from the owner list")
 -- Late Crafting install against the actual pooled Mists button, not a call to Bind.
+page.areaButtons[1].scripts.OnClick()
+assert(page.area == "bags")
 local function render(record)
     page.slots = { record }
     YiboVault.StoragePage:LayoutCells(page)
@@ -395,6 +466,8 @@ YiboCore.Locale.Get = function(_, _, key) return key end
 hooksecurefunc = function() end
 function cell:GetFrameLevel() return 2 end
 function cell:IsShown() return true end
+function cell:Hide() self.scripts.OnHide(self) end
+function cell:Show() self.scripts.OnShow(self) end
 function CreateFrame(_, _, parent)
     local mark = Widget()
     function mark:Show() self.shown = true end
@@ -411,6 +484,15 @@ local display = YiboCrafting.MerchantRecipeDisplay
 assert(display:Install() and display:Install())
 local badge = assert(cell.badge)
 assert(badge.shown and badge.icon.atlas == "common-icon-checkmark")
+YiboVault.Items.Query = function()
+    return { records = { { itemID = 5488, characterID = "one", source = "bank", quantity = 1 }, plan } }
+end
+dataRevision = dataRevision + 1
+search("5488")
+assert(#page.slots == 1 and cell.item.characterID == "one" and cell.sourceLabel.shown
+    and cell.badge == badge and badge.shown, "realm-scoped bank search uses the same decorated item button")
+search("")
+assert(not badge.shown and render(plan).badge == badge and badge.shown)
 local panel = {}
 display.CreateSettingsPanel(panel, { createButton = function() return Widget() end, bindTooltip = function() end })
 for _, point in ipairs({ "TOPLEFT", "BOTTOMLEFT", "BOTTOMRIGHT", "TOPRIGHT" }) do
@@ -427,8 +509,6 @@ for _, other in ipairs({ { itemID = 200 }, { emptySlots = 2 }, false }) do
     display:Refresh()
     assert(not badge.shown and render(plan).badge == badge and badge.shown)
 end
-function cell:Hide() self.scripts.OnHide(self) end
-function cell:Show() self.scripts.OnShow(self) end
 render(nil)
 assert(not cell.slotIndex and not badge.shown)
 page.pendingItemInfo[plan.itemID] = true

@@ -257,8 +257,11 @@ function StoragePage:Create(parent)
     page.search = Theme:CreateInput(page, {
         width = 340, height = 30, placeholder = Addon:T("TEXT.SEARCH_ACCOUNT_ITEMS_BY_NAME_OR_ID_CD46C9"), clearable = true,
         OnChanged = function(value)
-            page.browse:SetQuery(value)
-            if page.grid then page.grid:SetVerticalScroll(0) end
+            local _, searching = page.browse:SetQuery(value)
+            if page.grid and searching then
+                page.browseScroll = page.browseScroll or page.grid:GetVerticalScroll() or 0
+                page.grid:SetVerticalScroll(0)
+            end
             page.searchRefreshSerial = (page.searchRefreshSerial or 0) + 1
             local serial = page.searchRefreshSerial
             C_Timer.After(0.15, function()
@@ -350,6 +353,28 @@ end
 function StoragePage:LayoutChrome(page)
     local width = page.context and page.context.surfaceAvailableWidth or page:GetWidth()
     local inset, rowGap = Theme.Geometry.mainInset, Theme.Space.xs
+    page.header:SetShown(not page.searchResults)
+    if page.searchResults then
+        page.owners:Hide()
+        page.ownerPicker:Layout(1, { compact = false })
+        Layout:HideTabs(page.areaButtons)
+        if page.guildTabDropdown then page.guildTabDropdown:Hide() end
+        Layout:PlaceOccupancy(page, {}, inset, inset, width)
+        page.transitMoney:Hide()
+        page.detailWidth = math.max(1, width - 2 * inset)
+        local stacked = page.detailWidth < page.showHidden:GetWidth() + Theme.Space.sm + 220
+        page.showHidden:ClearAllPoints()
+        page.showHidden:SetPoint("TOPLEFT", inset, -inset)
+        local left = stacked and 0 or page.showHidden:GetWidth() + Theme.Space.sm
+        local top = stacked and Theme.Size.standard + rowGap or 0
+        page.search:ClearAllPoints()
+        page.search:SetPoint("TOPLEFT", page, "TOPLEFT", inset + left, -inset - top)
+        page.search:SetWidth(page.detailWidth - left)
+        page.grid:ClearAllPoints()
+        page.grid:SetPoint("TOPLEFT", page, "TOPLEFT", inset, -inset - top - page.search:GetHeight() - rowGap)
+        page.grid:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -inset, inset)
+        return
+    end
     local compact = width < Theme.Geometry.characterRosterMinWidth
     local left = compact and inset or (page.ownerWidth or OWNER_WIDTH) + inset + Theme.Space.sm + Theme.Geometry.scrollbarGutter
     local searchTop = compact and (inset + Theme.Size.standard + rowGap) or inset
@@ -463,7 +488,27 @@ function StoragePage:UpdateItemCell(page, cell, record, index)
     if Addon.GoalTargets then Addon.GoalTargets:Bind(cell, item) end
     cell.item = item
     PublishCell(cell, item)
+    local result = page.searchResults and page.searchResults[index]
     cell.hiddenGuildKey = item and item.source == "guild-bank" and page.selectedHiddenGuildKey or nil
+    if result then
+        cell.hiddenGuildKey = result.hiddenGuildKey
+        if not cell.ownerLabel then
+            cell.ownerLabel = Text(cell, Theme.Font.body, Colors.text, "LEFT")
+            cell.ownerLabel:SetPoint("TOPLEFT", cell, "TOPRIGHT", Theme.Space.xs, 0)
+            cell.sourceLabel = Text(cell, Theme.Font.assist, Colors.muted, "LEFT")
+            cell.sourceLabel:SetPoint("BOTTOMLEFT", cell, "BOTTOMRIGHT", Theme.Space.xs, 0)
+        end
+        local width = page.resultGeometry.size - CELL_SIZE - Theme.Space.xs
+        cell.ownerLabel:SetSize(width, CELL_SIZE / 2)
+        cell.sourceLabel:SetSize(width, CELL_SIZE / 2)
+        cell.ownerLabel:SetText(result.owner)
+        cell.sourceLabel:SetText(result.source)
+        cell.ownerLabel:Show()
+        cell.sourceLabel:Show()
+    elseif cell.ownerLabel then
+        cell.ownerLabel:Hide()
+        cell.sourceLabel:Hide()
+    end
     cell.icon:SetShown(item ~= nil)
     cell.icon:SetTexture(item and ItemIcon(item.itemID) or nil)
     local itemLevel
@@ -501,7 +546,12 @@ end
 function StoragePage:LayoutCells(page)
     if not page.detailWidth then return end
     local slots = page.slots or {}
-    Layout:RenderGrid(page.grid, page.itemsContent, page.itemCells, #slots, gridGeometry, CreateItemCell,
+    local geometry = page.resultGeometry or gridGeometry
+    if page.resultGeometry then
+        geometry.size = math.max(CELL_SIZE, math.min(geometry.preferredWidth,
+            page.detailWidth - Theme.Geometry.scrollbarGutter - 2 * geometry.inset))
+    end
+    Layout:RenderGrid(page.grid, page.itemsContent, page.itemCells, #slots, geometry, CreateItemCell,
         function(cell, slot) self:UpdateItemCell(page, cell, slots[slot], slot) end, page.detailWidth)
 end
 
@@ -521,6 +571,39 @@ local function RecordArea(record)
         or record.source
 end
 
+local function CompareSource(left, right)
+    return tostring(left.sourceID) < tostring(right.sourceID)
+end
+
+function StoragePage:ShowSearchResults(page, owners, groups)
+    local slots, results, labelWidth = {}, {}, 150
+    for _, owner in ipairs(owners) do
+        local group = groups[owner.key]
+        -- Tabs supply display order and localized names, never search eligibility.
+        for _, tab in ipairs(owner.tabs) do
+            local records = group and group.bySource[tab.id]
+            if records then
+                local source = owner.guildKey and (Addon:T("TEXT.GUILD_BANK_973C01") .. " · " .. tab.label) or tab.label
+                local result = { owner = owner.label, source = source,
+                    hiddenGuildKey = owner.hidden and owner.guildKey or nil }
+                labelWidth = math.max(labelWidth, Theme:MeasureText(Theme.Font.body, owner.label),
+                    Theme:MeasureText(Theme.Font.assist, source))
+                table.sort(records, CompareSource)
+                for _, record in ipairs(records) do
+                    slots[#slots + 1] = record
+                    results[#slots] = result
+                end
+            end
+        end
+    end
+    page.slots, page.searchResults = slots, results
+    page.resultGeometry = { preferredWidth = CELL_SIZE + Theme.Space.xs + math.ceil(labelWidth) + 4,
+        gap = Theme.Space.sm, inset = gridGeometry.inset, rowHeight = ITEM_ROW_HEIGHT }
+    self:LayoutChrome(page)
+    page.empty:SetText(#slots == 0 and Addon:T("TEXT.NO_CACHED_ITEMS_MATCH_89E336") or "")
+    self:LayoutCells(page)
+end
+
 function StoragePage:Refresh(host, context)
     local page = host and (host.yiboVaultStoragePage or host)
     if not page then return end
@@ -537,8 +620,9 @@ function StoragePage:Refresh(host, context)
 
     local characters = ScopedCharacters(page.context)
     local scope = Scope(characters)
+    local needle, searching = page.browse:SetQuery(page.search:GetText())
     local guildOptions = { includeHiddenGuilds = page.showHiddenGuilds == true,
-        guildKey = page.explicitGuildKey }
+        guildKey = not searching and page.explicitGuildKey or nil }
     local revision = Addon.Items:GetRevision()
     local cacheKey = table.concat({ tostring(revision), table.concat(scope.characterIDs, "\030"),
         guildOptions.includeHiddenGuilds and "1" or "0", guildOptions.guildKey or "" }, "\031")
@@ -555,7 +639,6 @@ function StoragePage:Refresh(host, context)
     end
     local summary, query, auctionStates = snapshot.summary, snapshot.query, snapshot.auctionStates
     page.showHidden:SetChecked(page.showHiddenGuilds == true)
-    local needle, searching = page.browse:SetQuery(page.search:GetText())
     local transitMoney = not searching and Addon.Items:GetMailTransitMoney(scope) or {}
     local summaryByID = {}
     for _, entry in ipairs(summary.characters) do summaryByID[entry.characterID] = entry end
@@ -617,16 +700,8 @@ function StoragePage:Refresh(host, context)
     page.showHidden:SetWidth(page.ownerWidth)
     page.owners:SetWidth(page.ownerWidth)
     local groups = Browse:GroupRecords(query.records, query.transitRecords, needle, SearchItemName, RecordArea, ownerByKey)
-    if searching then
-        local matched, matchedByKey = {}, {}
-        for _, owner in ipairs(owners) do
-            if groups[owner.key] and groups[owner.key].quantity > 0 then
-                matched[#matched + 1] = owner
-                matchedByKey[owner.key] = owner
-            end
-        end
-        owners, ownerByKey = matched, matchedByKey
-    end
+    if searching then return self:ShowSearchResults(page, owners, groups) end
+    page.searchResults, page.resultGeometry = nil, nil
 
     local selection = page.browse:Selection()
     local selected = Browse:ResolveOwner(selection, owners, ownerByKey)
@@ -642,6 +717,7 @@ function StoragePage:Refresh(host, context)
         }
     end
     if page.renderedOwner ~= page.selectedOwner or page.renderedArea ~= page.area then
+        page.browseScroll = nil
         page.grid:SetVerticalScroll(0)
     end
     page.renderedOwner, page.renderedArea = page.selectedOwner, page.area
@@ -663,8 +739,7 @@ function StoragePage:Refresh(host, context)
         row.name:SetPoint("TOPRIGHT", row, "TOPRIGHT", currentRow and -23 or -6, -4)
         row.name:SetHeight(17)
         row.name:SetText(owner.label)
-        row.meta:SetText((owner.hidden and Addon:T("TEXT.HIDDEN_EXCLUDED_FROM_TOTALS_9EDBA9") or tostring(owner.realm or ""))
-            .. (searching and (Addon:T("TEXT.MATCH_6E5E57") .. tostring(groups[owner.key].quantity)) or ""))
+        row.meta:SetText(owner.hidden and Addon:T("TEXT.HIDDEN_EXCLUDED_FROM_TOTALS_9EDBA9") or tostring(owner.realm or ""))
         local coords = owner.character and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[owner.character.class]
         if coords then
             row.icon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES")
@@ -714,7 +789,7 @@ function StoragePage:Refresh(host, context)
     end
     local bagArea = selected and selected.entry and selected.entry.bags
     local bankArea = selected and selected.entry and selected.entry.bank
-    local containerSource = not searching and (page.area == "bags" or page.area == "bank")
+    local containerSource = page.area == "bags" or page.area == "bank"
     page.occupancyLabels = Addon.BagCapacity:OccupancyLabels(containerSource and area, page.area)
     page.bagCapacity:SetText(not containerSource and bagArea and (Addon:T("TEXT.BAGS_CBB611") .. CapacityText(bagArea)) or "")
     page.bankCapacity:SetText(not containerSource and bankArea and (Addon:T("TEXT.PERSONAL_BANK_32E155") .. CapacityText(bankArea)) or "")
@@ -724,16 +799,19 @@ function StoragePage:Refresh(host, context)
 
     local group = selected and groups[selected.key]
     local records = group and group.bySource[page.area] or {}
-    table.sort(records, function(left, right) return tostring(left.sourceID) < tostring(right.sourceID) end)
-    local freeSlots = not searching and area and tonumber(area.freeSlots) or nil
-    local freeGroups = not searching and Addon.BagCapacity:Group(area, page.area) or nil
-    page.slots = selected and self:BuildSlots(records, searching and "search" or page.area, freeSlots, freeGroups) or {}
+    table.sort(records, CompareSource)
+    local freeSlots = area and tonumber(area.freeSlots) or nil
+    local freeGroups = Addon.BagCapacity:Group(area, page.area)
+    page.slots = selected and self:BuildSlots(records, page.area, freeSlots, freeGroups) or {}
     local emptyMessage = not selected and Addon:T("TEXT.NO_CHARACTERS_OR_SCANNED_GUILD_BANKS_ARE_I_F21456")
         or not page.area and Addon:T("TEXT.NO_VIEWABLE_SOURCE_HAS_BEEN_SCANNED_YET_63655B")
         or Addon:T("TEXT.NO_RECORDED_ITEMS_IN_THIS_STORAGE_AREA_34E6E1")
-    page.empty:SetText(searching and (#page.slots == 0 and Addon:T("TEXT.NO_CACHED_ITEMS_MATCH_89E336") or "")
-        or #page.slots == 0 and emptyMessage or "")
+    page.empty:SetText(#page.slots == 0 and emptyMessage or "")
     self:LayoutCells(page)
+    if page.browseScroll then
+        page.grid:SetVerticalScroll(page.browseScroll)
+        page.browseScroll = nil
+    end
 end
 
 function StoragePage:OpenGuild(guildKey)
