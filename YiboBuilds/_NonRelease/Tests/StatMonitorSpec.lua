@@ -155,6 +155,41 @@ local function Test(target, locale)
     e.GetSpellCritChance, e.GetCombatRatingBonus = crit, function(index) if index == 6 then return 7.77 end end
     now = now + 2; s.Event("PLAYER_EQUIPMENT_CHANGED", 1); s.Flush(8)
     assert(widget.rows[4].value.text == "4732" and widget.rows[3].value.text == "20.14%")
+    local ap = zh and "攻强" or "AP"
+    assert(group.rows[9].title == (zh and "近战攻强" or "Melee AP"))
+    assert(group.rows[10].title == (zh and "远程攻强" or "Ranged AP"))
+    if target == "Mists" then
+        local function Switch(nextSpec)
+            spec, now = nextSpec, now + 2
+            s.Event("PLAYER_SPECIALIZATION_CHANGED", "player"); s.Flush(8)
+            assert(history.active == spec)
+        end
+        e.UnitRangedAttackPower = function() return 42000, 10, -5 end
+        Switch(253)
+        assert(widget.rows[1].name.text == ap and widget.rows[1].value.text == "42005")
+        e.GetMeleeHaste = function() return 13.94 end
+        e.GetCritChance = function() return 22.38 end
+        e.GetExpertisePercent = function() return 7.16 end
+        e.GetBlockChance = function() return 22.1 end
+        e.GetDodgeChance = function() return 5 end
+        e.GetParryChance = function() return 23.7 end
+        Switch(71)
+        assert(widget.rows[1].name.text == ap and widget.rows[1].value.text == "27600")
+        Switch(73)
+        local tank = zh and { "格挡", "躲闪", "招架", "精通", "精准", "装等" }
+            or { "Block", "Dodge", "Parry", "Mastery", "Expertise", "ilvl" }
+        for i, value in ipairs({ "22.10%", "5.00%", "23.70%", "49.34%", "7.16%", "518.8" }) do
+            assert(widget.rows[i].name.text == tank[i] and widget.rows[i].value.text == value, tank[i])
+        end
+        e.GetBlockChance, e.GetDodgeChance, e.GetParryChance = nil, function() return 99999 end, function() error("restricted") end
+        Switch(73)
+        for i = 1, 3 do assert(widget.rows[i].value.text == core.FloatingFormat.EMPTY) end
+        e.GetExpertisePercent = nil
+        Switch(71)
+        assert(widget.rows[1].name.text == ap and widget.rows[2].value.text == "13.94%")
+        assert(widget.rows[3].value.text == "22.38%" and widget.rows[4].value.text == "7.77%")
+        Switch(262)
+    end
     local pin = Harness.Copy(refs[1])
     pin.scope = { kind = "character", characterID = id }
     now = now + 2
@@ -175,7 +210,38 @@ local function Test(target, locale)
     config, branch, spec, now = 202, 2, 103, now + 2
     s.Event("PLAYER_TALENT_UPDATE")
     s.Flush(8)
-    assert(Item().title == (locale == "zhCN" and "近战攻强" or "Melee AP"), Item().title)
+    assert(Item().title == ap, Item().title)
+    -- Simulate a proportional outlined font: the same byte count can grow
+    -- past both a cached template and the initial percentage reserve.
+    local function Ink(text)
+        local width = text:GetStringWidth()
+        if text.yiboFont.flags ~= "" then width = width + 5 end
+        if text.text == "22.38%" then width = width + 6 * text.fontSize end
+        return width
+    end
+    widget.widthProbe.GetUnboundedStringWidth = Ink
+    e.GetMeleeHaste = function() return 13.94 end
+    ff:SetAppearance(frame, "background", false)
+    for _, align in ipairs({ "compact", "split" }) do
+        ff:SetAppearance(frame, "align", align)
+        e.GetCritChance = function() return 11.11 end
+        now = now + 2; s.Event("UNIT_STATS", "player"); s.Flush(8)
+        ff:InvalidateLayout(frame); s.Flush(8)
+        local narrow = widget:GetWidth()
+        e.GetCritChance = function() return 22.38 end
+        now = now + 2; s.Event("UNIT_STATS", "player"); s.Flush(8)
+        local wide = widget:GetWidth()
+        assert(wide > narrow and widget.rows[2].value.text == "13.94%")
+        for i = 2, 3 do
+            local value = widget.rows[i].value
+            assert(value.yiboFont.flags ~= "" and value:GetWidth() >= Ink(value) + 2, value.text)
+        end
+        e.GetCritChance = function() return 1.11 end
+        now = now + 2; s.Event("UNIT_STATS", "player"); s.Flush(8)
+        assert(widget:GetWidth() == wide)
+    end
+    e.GetCritChance = function() return 22.38 end
+    now = now + 2; s.Event("UNIT_STATS", "player"); s.Flush(8)
     assert(Item().text == "115" and history.entries[first].values.spell == 27592)
     assert(history.active == (target == "Mists" and 103 or 202))
     assert(widget.rows[3].value.text == "22.38%" and widget.rows[4].value.text == "7.77%")

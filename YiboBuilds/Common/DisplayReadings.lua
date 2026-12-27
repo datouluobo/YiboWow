@@ -4,11 +4,13 @@ local provider = "YiboBuilds:readings"
 local layouts = {
     caster = { "spell", "castSpeed", "spellCrit", "spellHit", "mastery", "level" },
     healer = { "healing", "castSpeed", "spellCrit", "mp5", "mastery", "level" },
+    tank = { "block", "dodge", "parry", "mastery", "expertise", "level" },
     melee = { "attack", "speed", "crit", "hit", "expertise", "level" },
     ranged = { "ranged", "rangedSpeed", "rangedCrit", "rangedHit", "expertise", "level" },
     mixed = { "spell", "attack", "spellCrit", "crit", "mp5", "level" },
 }
-local percent = { castSpeed = true, speed = true, rangedSpeed = true, crit = true,
+local percent = { block = true, dodge = true, parry = true,
+    castSpeed = true, speed = true, rangedSpeed = true, crit = true,
     spellCrit = true, rangedCrit = true, expertise = true, mastery = true }
 local fields = { "spell", "healing", "attack", "ranged", "castSpeed", "speed", "rangedSpeed",
     "spellCrit", "crit", "rangedCrit", "spellHit", "hit", "rangedHit", "expertise", "mp5", "level", "mastery" }
@@ -64,7 +66,8 @@ local function Label(field, slot, profile)
     local name = Addon:T("STATS." .. field)
     local short = name
     if slot then
-        if shortKeys[field] and profile ~= "mixed" and profile then short = Addon:T("STATS." .. shortKeys[field])
+        if field == "attack" or field == "ranged" then short = Addon:T("STATS.ap")
+        elseif shortKeys[field] and profile ~= "mixed" and profile then short = Addon:T("STATS." .. shortKeys[field])
         elseif field:match("Total$") then short = Addon:T("STATS.total")
         elseif field:match("Bonus$") then short = Addon:T("STATS.bonus") end
     end

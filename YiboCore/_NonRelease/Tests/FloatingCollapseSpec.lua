@@ -376,15 +376,21 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     Check(FF:IsFrameMouseEnabled(f1), target .. ": Alt makes it clickable")
     collapsed:Fire("OnClick", "LeftButton")
     Check(not FF:IsCollapsed(f1), target .. ": Alt + click expands")
-    -- Alt on the expanded (click-through item) frame shows the quick
-    -- buttons outside its top corner facing the screen centre (BOTTOMLEFT
-    -- anchor: to the right of the frame).
+    local function CheckToolbar(owner)
+        local minus, close = owner.collapseButton, owner.closeButton
+        local right = 0
+        for _, control in ipairs({ close, minus }) do
+            local point = Point(control)
+            Check(control.shown and control.yiboMouse and point[1] == "TOPRIGHT" and point[2] == owner
+                and point[3] == "TOPRIGHT", target .. ": active inside toolbar")
+            Check(control:GetWidth() >= 20 and control:GetHeight() >= 20 and point[4] <= right
+                and point[4] - control:GetWidth() >= -owner:GetWidth(), target .. ": separate horizontal hit areas")
+            Check(point[5] <= 0 and point[5] - control:GetHeight() > Point(owner.rows[1])[5], target .. ": clears first row")
+            right = point[4] - control:GetWidth()
+        end
+    end
+    CheckToolbar(widget)
     local button = widget.collapseButton
-    Check(button and button.shown and button.yiboMouse, target .. ": Alt shows the collapse button")
-    local bp = Point(button)
-    Check(bp[1] == "TOPLEFT" and bp[2] == widget and bp[3] == "TOPRIGHT" and bp[4] == FF.HOVER_GAP,
-        target .. ": collapse button outside the top-right corner (frame on the left half)")
-    Check(button:GetWidth() == FF.HOVER_BUTTON and button.texture.texture == FF.COLLAPSE_TEXTURE, target .. ": collapse button size and icon")
     button:Fire("OnEnter")
     Check(env.GameTooltip.owner == button and env.GameTooltip.lines[1].text == "收缩", target .. ": collapse button tooltip 收缩")
     button:Fire("OnLeave")
@@ -395,30 +401,30 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     Check(not button.shown and not button.yiboMouse, target .. ": Alt up hides the collapse button")
 
     ---------------------------------------------------------------------------
-    -- Quick edit entries (2026-12-18): Alt lock button, collapsed right-click
-    -- menu, /yco float edit; combat rules unchanged
-    ---------------------------------------------------------------------------
     local L = core.FloatingLayout
+    local height, top = widget:GetHeight(), Point(widget.rows[1])[5]
     Alt(true)
-    local edit = widget.editButton
-    Check(edit and edit.shown and edit.yiboMouse and edit.texture.texture == FF.EDIT_TEXTURE,
-        target .. ": Alt shows the edit (lock) button with a native texture")
-    local ep = Point(edit)
-    Check(ep[1] == "TOPLEFT" and ep[2] == widget.collapseButton and ep[3] == "TOPRIGHT", target .. ": edit button beside the collapse button")
-    edit:Fire("OnEnter")
-    Check(env.GameTooltip.owner == edit and env.GameTooltip.lines[1].text == "编辑摆放", target .. ": edit button tooltip 编辑摆放")
-    edit:Fire("OnLeave")
-    edit:Fire("OnClick", "LeftButton")
-    Check(L:IsActive() and FF:IsEditMode(), target .. ": edit button enters placement mode")
-    Check(not edit.shown, target .. ": edit button hidden in placement mode")
-    L:Exit(true)
+    local close = widget.closeButton
+    local savedLayout = display.frames[f1].layout
+    display.frames[f1].layout = { anchor = "TOPRIGHT", x = 100, y = 100 }
+    FF:SetAppearance(f1, "background", false); Run()
+    CheckToolbar(widget)
+    Check(Point(widget)[4] <= 0 and Point(widget)[5] <= 0, target .. ": toolbar clamped inside top-right edge")
+    display.frames[f1].layout = savedLayout
+    FF:SetAppearance(f1, "background", nil); Run()
+    close:Fire("OnEnter")
+    Check(env.GameTooltip.owner == close and env.GameTooltip.lines[1].text == "关闭悬浮框", target .. ": close tooltip")
+    close:Fire("OnLeave")
+    close:Fire("OnClick", "LeftButton")
+    Check(not widget:IsShown() and display.frames[f1].visible == false, target .. ": close hides without deleting")
+    FF:SetFrameShown(f1, true); Run()
     Alt(false)
-    Check(not edit.shown and not edit.yiboMouse, target .. ": Alt up hides the edit button")
-    -- Combat: no edit button, Enter refused.
+    Check(widget:GetHeight() == height and Point(widget.rows[1])[5] == top and not close.yiboMouse,
+        target .. ": Alt release restores original geometry")
     world.alt = true
     FF:SetInCombat(true)
     FF:SetAltDown(true)
-    Check(not edit.shown and widget.collapseButton.shown, target .. ": no edit button in combat, Alt collapse kept")
+    Check(not close.shown and widget.collapseButton.shown, target .. ": combat keeps collapse only")
     FF:SetInCombat(false)
     Alt(false)
     -- Item frames are click-through: hovering without Alt shows nothing.
@@ -537,41 +543,19 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     Check(not FF:AreQuickButtonsShown(feedID), target .. ": no quick buttons before hover")
     env.TEST_MOUSE_OVER = feedWidget
     feedWidget:Fire("OnEnter")
-    local feedCollapse, feedEdit = feedWidget.collapseButton, feedWidget.editButton
-    Check(FF:AreQuickButtonsShown(feedID) and feedCollapse.yiboMouse and feedEdit.shown and feedEdit.yiboMouse,
-        target .. ": hover shows 收缩 and 编辑摆放")
-    local anchorFraction = FF.ANCHORS[feedWidget.layoutAnchor]
-    local cp = Point(feedCollapse)
-    if anchorFraction[1] > 0.5 then
-        Check(cp[1] == "TOPRIGHT" and cp[3] == "TOPLEFT" and cp[4] == -FF.HOVER_GAP, target .. ": right-half frame: buttons on its left")
-    else
-        Check(cp[1] == "TOPLEFT" and cp[3] == "TOPRIGHT", target .. ": left-half frame: buttons on its right")
-    end
-    -- Leaving the frame onto a button keeps them (grace + re-check).
+    Check(not FF:AreQuickButtonsShown(feedID), target .. ": hover alone never opens toolbar")
     env.TEST_MOUSE_OVER = nil
     feedWidget:Fire("OnLeave")
-    env.TEST_MOUSE_OVER = feedEdit
-    feedEdit:Fire("OnEnter")
-    Run(FF.HOVER_GRACE + 0.1)
-    Check(FF:AreQuickButtonsShown(feedID), target .. ": moving onto a button keeps them")
-    Check(env.GameTooltip.lines[1].text == "编辑摆放", target .. ": hover button tooltip")
-    -- Row enter/leave counts as inside too.
-    env.TEST_MOUSE_OVER = nil
-    feedEdit:Fire("OnLeave")
-    Check(FF:AreQuickButtonsShown(feedID), target .. ": grace before hiding")
-    Run(FF.HOVER_GRACE + 0.1)
-    Check(not FF:AreQuickButtonsShown(feedID) and not feedEdit.shown, target .. ": leaving frame and buttons hides them")
-    -- Leave then re-enter within the grace keeps them.
-    feedWidget:Fire("OnEnter"); feedWidget:Fire("OnLeave"); feedWidget:Fire("OnEnter")
-    Run(FF.HOVER_GRACE + 0.1)
-    Check(FF:AreQuickButtonsShown(feedID), target .. ": re-entering cancels the hide")
-    feedEdit:Fire("OnClick", "LeftButton")
-    Check(L:IsActive() and not feedEdit.shown and not feedCollapse.shown, target .. ": hover 编辑摆放 enters placement mode, buttons hidden")
-    L:Exit(true); Run()
-    feedWidget:Fire("OnEnter")
-    feedCollapse:Fire("OnClick", "LeftButton"); Run()
-    Check(FF:IsCollapsed(feedID) and not feedWidget:IsShown(), target .. ": hover 收缩 collapses")
+    local normalHeight = feedWidget:GetHeight()
+    Alt(true)
+    CheckToolbar(feedWidget)
+    feedWidget.collapseButton:Fire("OnClick", "LeftButton"); Run()
+    Check(FF:IsCollapsed(feedID) and not feedWidget:IsShown(), target .. ": Alt feed collapse")
     FF:Expand(feedID); Run()
+    feedWidget.closeButton:Fire("OnClick", "LeftButton"); Run()
+    Check(not feedWidget:IsShown() and display.frames[feedID].visible == false, target .. ": Alt feed close")
+    FF:SetFrameShown(feedID, true); Alt(false); Run()
+    Check(feedWidget:GetHeight() == normalHeight, target .. ": feed restores normal size")
     -- Combat: no hover buttons; click-through feeds only with Alt.
     FF:SetInCombat(true)
     feedWidget:Fire("OnEnter")
@@ -581,7 +565,7 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     feedWidget:Fire("OnEnter")
     Check(not FF:AreQuickButtonsShown(feedID) and feedWidget.yiboBodyMouse == false, target .. ": click-through feed: no hover buttons")
     Alt(true)
-    Check(FF:AreQuickButtonsShown(feedID) and feedEdit.shown, target .. ": click-through feed: buttons while Alt is held")
+    Check(FF:AreQuickButtonsShown(feedID) and feedWidget.closeButton.shown, target .. ": click-through feed: buttons while Alt is held")
     Alt(false)
     Check(not FF:AreQuickButtonsShown(feedID), target .. ": Alt up hides them")
     FF:SetAppearance(feedID, "clickThrough", nil); Run()

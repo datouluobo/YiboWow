@@ -784,6 +784,8 @@ Core.Locale:Register("YiboCore", "zh", {
     ["FLOATING.MENU_APPEARANCE"] = "外观…",
     ["FLOATING.MENU_SETTINGS"] = "设置",
     ["FLOATING.ALT_MOVE_HINT"] = "按住 Alt 拖动可移动（按住 Shift 不贴边）",
+    ["FLOATING.CLOSE"] = "关闭悬浮框",
+    ["FLOATING.CLOSE_HINT"] = "在设置的「悬浮框 · 内容」中可重新显示",
     ["FLOATING.COLLAPSE_HINT"] = "收缩为小图标，点击图标即可展开",
     ["ITEM_ACTIONS.TITLE"] = "%s · %s",
     ["ITEM_ACTIONS.TITLE_PLAIN"] = "项目操作",

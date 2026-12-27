@@ -114,6 +114,7 @@ function Monitor:Capture()
         return
     end
     local row = { key = key, profile = profile, observedAt = now, values = Sample(character) }
+    if profile == "tank" and self.SampleTank then self:SampleTank(row.values) end
     local previous = self.currentID == id and self.live
     self.live, self.currentID = row, id
     if next(row.values) and (self.db.stats == nil or type(self.db.stats) == "table") then

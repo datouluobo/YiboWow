@@ -784,6 +784,8 @@ Core.Locale:Register("YiboCore", "en", {
     ["FLOATING.MENU_APPEARANCE"] = "Appearance...",
     ["FLOATING.MENU_SETTINGS"] = "Settings",
     ["FLOATING.ALT_MOVE_HINT"] = "Hold Alt and drag to move (Shift skips snapping)",
+    ["FLOATING.CLOSE"] = "Close frame",
+    ["FLOATING.CLOSE_HINT"] = "Show it again in Settings → Floating frames · Content",
     ["FLOATING.COLLAPSE_HINT"] = "Collapse to an icon; click the icon to expand",
     ["ITEM_ACTIONS.TITLE"] = "%s · %s",
     ["ITEM_ACTIONS.TITLE_PLAIN"] = "Item actions",

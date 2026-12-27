@@ -177,7 +177,8 @@ function Layout:GetFrameRect(frameID)
     local frames = FF()
     local widget = DisplayedWidget(frameID)
     if not widget then return nil end
-    local width, height = widget:GetWidth() or 0, widget:GetHeight() or 0
+    -- Persist and snap the body, not the transient Alt toolbar above it.
+    local width, height = widget:GetWidth() or 0, (widget:GetHeight() or 0) - (widget.toolbarHeight or 0)
     local screenWidth, screenHeight = ScreenSize()
     local layout = frames:GetLayout(frameID)
     local x, y = frames.ClampOffset(layout.anchor, layout.x, layout.y, width, height, screenWidth, screenHeight)

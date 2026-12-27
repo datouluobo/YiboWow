@@ -13,7 +13,7 @@ if Core.FloatingFrames then return end
 -- corner and keeps its reads (the badge needs data); a frame hidden by a
 -- condition stops its reads.  Placement mode (§6.1-6.4) lives in
 -- UI/FloatingLayout.lua; this file only honours SetEditMode and offers the
--- quick entries (hover / Alt 编辑摆放 and 收缩 buttons, collapsed widget
+-- quick entries (Alt close and collapse buttons, collapsed widget
 -- right-click menu) and
 -- forwards Alt presses for Alt move (FloatingLayout:AltMouseDown).
 -- An enabled feed frame is always drawn, with a title + muted placeholder
@@ -85,17 +85,13 @@ FF.DOT_SIZE = 10
 FF.BADGE_CHARS = 4
 FF.BADGE_FONT = 10
 FF.BAR_NAME_WIDTH = 8
--- Quick buttons beside an expanded frame (编辑摆放 / 收缩): box size, icon
--- size, gap, and the grace before they hide after the cursor leaves.
+-- Temporary header; ordinary frames reserve no toolbar space.
 FF.HOVER_BUTTON = 20
-FF.HOVER_ICON = 14
-FF.HOVER_GAP = 2
-FF.HOVER_GRACE = 0.3
 FF.FLASH_DURATION = 0.6
 FF.CORE_ICON = "Interface\\AddOns\\YiboCore\\Media\\YiboCoreIcon"
-FF.COLLAPSE_TEXTURE = "Interface\\Buttons\\UI-MinusButton-Up"
--- Quick edit button (lock icon): native texture, no glyph.
-FF.EDIT_TEXTURE = "Interface\\Buttons\\LockButton-Unlocked-Up"
+local function HeaderHeight()
+    return FF._alt and not FF._editMode and FF.HOVER_BUTTON + 4 or 0
+end
 FF.MENU_WIDTH = 120
 FF.DOT_MASK = "Interface\\CHARACTERFRAME\\TempPortraitAlphaMask"
 -- Instance types counted as 副本或团队中.
@@ -316,7 +312,10 @@ end
 local function Place(widget, layout)
     local width, height = widget:GetWidth() or 0, widget:GetHeight() or 0
     local screenWidth, screenHeight = UIParent:GetWidth() or 0, UIParent:GetHeight() or 0
-    local x, y = FF.ClampOffset(layout.anchor, layout.x, layout.y, width, height, screenWidth, screenHeight)
+    -- Grow upward from the normal body, clamping the whole toolbar at the top edge.
+    local header = widget.toolbarHeight or 0
+    local offset = layout.y + header * FF.ANCHORS[layout.anchor][2]
+    local x, y = FF.ClampOffset(layout.anchor, layout.x, offset, width, height, screenWidth, screenHeight)
     -- Saved offsets come from cursor positions (fractional UI units); snap
     -- the frame's bottom-left corner to a whole physical pixel so its text
     -- is not resampled (blurry) on screen.  Not persisted.
@@ -556,10 +555,10 @@ local function NewRow(widget)
     row.strike = row:CreateTexture(nil, "OVERLAY")
     if row.RegisterForClicks then row:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
     row:SetScript("OnEnter", function(control)
-        FF:SetHover(control.widget, true); FF:NoteQuickHover(control.widget, true); FF:ShowTooltip(control)
+        FF:SetHover(control.widget, true); FF:ShowTooltip(control)
     end)
     row:SetScript("OnLeave", function(control)
-        HideTooltip(control); FF:CheckHover(control.widget); FF:NoteQuickHover(control.widget, false)
+        HideTooltip(control); FF:CheckHover(control.widget)
     end)
     row:SetScript("OnClick", function(control, button)
         if SwallowClick(control) then return end
@@ -580,8 +579,8 @@ local function EnsureWidget(frameID)
     if widget.SetFrameLevel then widget:SetFrameLevel(FF.FRAME_LEVEL) end
     widget:SetClampedToScreen(true)
     widget:EnableMouse(false)
-    widget:SetScript("OnEnter", function(control) FF:SetHover(control, true); FF:NoteQuickHover(control, true) end)
-    widget:SetScript("OnLeave", function(control) FF:CheckHover(control); FF:NoteQuickHover(control, false) end)
+    widget:SetScript("OnEnter", function(control) FF:SetHover(control, true) end)
+    widget:SetScript("OnLeave", function(control) FF:CheckHover(control) end)
     widget:SetScript("OnMouseDown", function(control, button) AltMouseDown(control, control.frameID, button) end)
     widget:SetScript("OnMouseUp", function(control, button) AltMouseUp(control, button) end)
     local theme = Theme()
@@ -672,31 +671,62 @@ function FF.ScopeTooltip(scope, currentID)
     return nil
 end
 
--- Width inputs that are allowed to change the width: item keys, whether a
--- value template is known yet (pending -> first reading), row labels (scope
--- prefix + title), appearance, locale.  Value changes are not part of it
--- (design §6.5).
+-- Measure unbounded text with exactly the rendered font, including the
+-- implicit outline on transparent frames. Leave room for ink and snapping.
+local function ItemMeasure(widget, size, appearance)
+    local probe = widget.widthProbe
+    if not probe then
+        probe = NewText(widget)
+        probe:Hide()
+        widget.widthProbe = probe
+    end
+    if not probe.yiboFont or probe.yiboFont.size ~= size or probe.outline ~= appearance.outline or probe.shadow ~= appearance.shadow then
+        ApplyFont(probe, size, appearance)
+        probe.outline, probe.shadow = appearance.outline, appearance.shadow
+    end
+    local ink = appearance.outline == "thick" and 4 or (appearance.outline == "thin" and 2 or 0)
+    local extra = ink + (appearance.shadow and 1 or 0) + math.ceil(size * 0.25)
+    return function(value)
+        probe:SetText(value)
+        local width = probe.GetUnboundedStringWidth and probe:GetUnboundedStringWidth() or probe:GetStringWidth()
+        return math.ceil(width or 0) + extra
+    end
+end
+
 local function LayoutSignature(display, models, labels, appearance)
     local parts = { Core.Locale and Core.Locale.GetLanguage and tostring(Core.Locale:GetLanguage()) or "" }
-    for _, key in ipairs({ "fontScale", "outline", "align", "spacing", "characterName", "countMode", "progressMode", "showNotApplicable" }) do
+    for _, key in ipairs({ "fontScale", "outline", "shadow", "align", "spacing", "characterName", "countMode", "progressMode", "showNotApplicable" }) do
         parts[#parts + 1] = tostring(appearance[key])
     end
     for index, model in ipairs(models) do
-        parts[#parts + 1] = table.concat({ tostring(model.key), model.template and "t" or "-",
+        parts[#parts + 1] = table.concat({ tostring(model.key),
             model.hidden and "h" or "-", tostring(labels[index]) }, "\31")
     end
     return table.concat(parts, "\30")
 end
 
-local function ItemWidth(models, labels, size, appearance)
-    local Format = Core.FloatingFormat
+-- Cache structural inputs, but allow actual values to widen either layout.
+-- Never shrink on a transient reading or a narrower digit of the same length.
+local function ItemWidth(cache, models, labels, measure, appearance)
     local maxName, maxValue, maxPair = 0, 0, 0
     for index, model in ipairs(models) do
         if not model.hidden then
-            local name = Measure(size, labels[index])
-            local value = Measure(size, model.template or (model.text ~= "" and model.text) or (Format and Format.EMPTY) or "-")
-            maxName, maxValue = math.max(maxName, name), math.max(maxValue, value)
-            maxPair = math.max(maxPair, name + FF.GAP + value)
+            local name = cache.names[index] or measure(labels[index])
+            cache.names[index] = name
+            local text = model.text ~= "" and model.text or Core.FloatingFormat.EMPTY
+            local last = cache.values[index]
+            if not last or last.text ~= text or last.template ~= model.template then
+                local width = measure(text)
+                if model.template then width = math.max(width, measure(model.template)) end
+                if text:match("^%d+%.%d%d%%$") then
+                    cache.percent = cache.percent or measure("888.88%")
+                    width = math.max(width, cache.percent)
+                end
+                last = { text = text, template = model.template, width = width }
+                cache.values[index] = last
+            end
+            maxName, maxValue = math.max(maxName, name), math.max(maxValue, last.width)
+            maxPair = math.max(maxPair, name + FF.GAP + last.width)
         end
     end
     local content = appearance.align == "compact" and maxPair or (maxName + FF.GAP + maxValue)
@@ -735,20 +765,18 @@ function FF:LayoutItems(frameID, widget, appearance)
         labels[index] = prefix and (prefix .. " " .. item.title) or item.title
     end
     local signature = LayoutSignature(Store(), model.items, labels, appearance)
-    if frame.templateProvider then
-        -- A text reading can grow from a placeholder to a full percentage.
-        local widths = {}
-        for i, item in ipairs(model.items) do widths[i] = #(item.template or item.text) end
-        signature = signature .. "\31" .. table.concat(widths, ",")
-    end
     local cache = self._widthCache[frameID]
     if not cache or cache.signature ~= signature then
-        local width, valueWidth = ItemWidth(model.items, labels, size, appearance)
-        cache = { signature = signature, width = Snap(widget, width), valueWidth = Snap(widget, valueWidth) }
+        cache = { signature = signature, names = {}, values = {}, width = 0, valueWidth = 0 }
         self._widthCache[frameID] = cache
         self._widthComputations = (self._widthComputations or 0) + 1
     end
-    local contentWidth = cache.width - padding * 2
+    local width, valueWidth = ItemWidth(cache, model.items, labels, ItemMeasure(widget, size, appearance), appearance)
+    cache.width = math.max(cache.width, Snap(widget, width))
+    cache.valueWidth = math.max(cache.valueWidth, Snap(widget, valueWidth))
+    local header = HeaderHeight()
+    local frameWidth = math.max(cache.width, header > 0 and FF.HOVER_BUTTON * 2 + 4 or 0)
+    local contentWidth = frameWidth - padding * 2
     local shown = 0
     for index, item in ipairs(model.items) do
         if not item.hidden then
@@ -758,9 +786,9 @@ function FF:LayoutItems(frameID, widget, appearance)
             row.kind, row.model, row.rowID = "item", item, nil
             ApplyFont(row.name, size, appearance); ApplyFont(row.value, size, appearance)
             row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", widget, "TOPLEFT", padding, -(padding + (shown - 1) * rowHeight))
+            row:SetPoint("TOPLEFT", widget, "TOPLEFT", padding, -(header + padding + (shown - 1) * rowHeight))
             row:SetSize(contentWidth, rowHeight)
-            row.offsetY, row.rowHeight = padding + (shown - 1) * rowHeight, rowHeight
+            row.offsetY, row.rowHeight = header + padding + (shown - 1) * rowHeight, rowHeight
             local valueText = item.text ~= "" and item.text or (Format and Format.EMPTY) or "-"
             row.name:SetText(labels[index]); row.value:SetText(valueText)
             local tone = item.muted and "muted" or item.toneKey or "text"
@@ -768,7 +796,7 @@ function FF:LayoutItems(frameID, widget, appearance)
             row.value:SetTextColor(Color(tone))
             if appearance.align == "compact" then
                 row.value:SetJustifyH("LEFT")
-                local nameWidth = Snap(row, math.min(Measure(size, labels[index]), contentWidth))
+                local nameWidth = Snap(row, math.min(cache.names[index], contentWidth))
                 local top = -Snap(row, math.max(0, (rowHeight - size) / 2))
                 row.name:ClearAllPoints(); row.value:ClearAllPoints()
                 row.name:SetPoint("TOPLEFT", row, "TOPLEFT", 0, top); row.name:SetWidth(nameWidth)
@@ -793,7 +821,7 @@ function FF:LayoutItems(frameID, widget, appearance)
         end
     end
     for index = shown + 1, #widget.rows do widget.rows[index]:Hide(); widget.rows[index].model = nil end
-    widget:SetSize(cache.width, shown * rowHeight + padding * 2)
+    widget:SetSize(frameWidth, header + shown * rowHeight + padding * 2)
     return shown > 0
 end
 
@@ -922,7 +950,7 @@ function FF:LayoutFeed(frameID, widget, appearance)
     local padding = Snap(widget, FF.PADDING)
     local contentWidth = width - padding * 2
     local interactive = self:IsFeedInteractive(frameID, appearance)
-    local y = padding
+    local y = padding + HeaderHeight()
     for index, entry in ipairs(entries) do
         local row = widget.rows[index] or NewRow(widget)
         widget.rows[index] = row
@@ -1618,16 +1646,6 @@ local function ApplyCollapsedMouse(collapsed)
     if not enabled then HideTooltip(collapsed) end
 end
 
--- Quick buttons (2026-12-19): 编辑摆放 and 收缩 beside the top corner of an
--- expanded frame, outside it on the side facing the screen centre (a frame
--- on the right half gets them on its left), so they never cover a title or
--- value.  They show while the cursor is over an interactive frame (a feed
--- frame that is not click-through, out of combat) and, for every frame,
--- while Alt is held (click-through frames: the only way to reach them).
--- Leaving the frame and its buttons hides them after HOVER_GRACE seconds,
--- so moving from the frame onto a button keeps them.  Never in placement
--- mode; 编辑摆放 never in combat (placement refuses combat), 收缩 in combat
--- only through Alt.
 local function QuickTooltip(control, title, hint)
     if not GameTooltip then return end
     local fraction = FF.ANCHORS[control.widget and control.widget.layoutAnchor or "TOPRIGHT"] or FF.ANCHORS.TOPRIGHT
@@ -1639,109 +1657,59 @@ local function QuickTooltip(control, title, hint)
     GameTooltip:Show()
 end
 
-local function NewQuickButton(widget, texture, onClick, title, hint)
-    local button = CreateFrame("Button", nil, widget, "BackdropTemplate")
+local function NewQuickButton(widget, close, onClick, title, hint)
+    local button = CreateFrame("Button", nil, widget)
     button.widget = widget
     button:SetSize(FF.HOVER_BUTTON, FF.HOVER_BUTTON)
+    button:SetPoint("TOPRIGHT", widget, "TOPRIGHT", -2 - (close and 0 or FF.HOVER_BUTTON), -2)
     if button.SetFrameLevel and widget.GetFrameLevel then button:SetFrameLevel((widget:GetFrameLevel() or 1) + 5) end
-    local theme = Theme()
-    if theme and theme.ApplyPixelBackdrop and button.SetBackdrop then
-        theme:ApplyPixelBackdrop(button)
-        local r, g, b = Color("panel"); button:SetBackdropColor(r, g, b, 0.96)
-        local lr, lg, lb = Color("line"); button:SetBackdropBorderColor(lr, lg, lb, 1)
+    if button.SetIgnoreParentAlpha then button:SetIgnoreParentAlpha(true) end
+    local fill = button:CreateTexture(nil, "BACKGROUND")
+    fill:SetAllPoints(button)
+    local function Paint(hover)
+        if hover and close then fill:SetColorTexture(0.68, 0.14, 0.16, 1)
+        elseif hover then fill:SetColorTexture(0.08, 0.42, 0.39, 1)
+        else fill:SetColorTexture(0.06, 0.08, 0.10, 0.96) end
     end
-    button.texture = button:CreateTexture(nil, "OVERLAY")
-    button.texture:SetSize(FF.HOVER_ICON, FF.HOVER_ICON)
-    button.texture:SetPoint("CENTER", button, "CENTER", 0, 0)
-    button.texture:SetTexture(texture)
+    Paint(false)
+    local function Stroke(dy)
+        local line = button:CreateLine(nil, "OVERLAY")
+        line:SetThickness(2)
+        line:SetStartPoint("CENTER", button, -5, -dy)
+        line:SetEndPoint("CENTER", button, 5, dy)
+        line:SetColorTexture(1, 1, 1, 1)
+    end
+    if close then Stroke(5); Stroke(-5) else Stroke(0) end
     if button.RegisterForClicks then button:RegisterForClicks("LeftButtonUp") end
-    button:SetScript("OnClick", function(control) if control.yiboMouse then onClick(control.widget) end end)
+    button:SetScript("OnClick", function(control)
+        if control.yiboMouse and FF._alt then HideTooltip(control); onClick(control.widget) end
+    end)
     button:SetScript("OnEnter", function(control)
-        FF:SetHover(control.widget, true)
-        FF:NoteQuickHover(control.widget, true)
-        if control.SetBackdropBorderColor then control:SetBackdropBorderColor(Color("accent")) end
-        QuickTooltip(control, Core:Text(title), hint and Core:Text(hint) or nil)
+        Paint(true)
+        QuickTooltip(control, Core:Text(title), Core:Text(hint))
     end)
     button:SetScript("OnLeave", function(control)
-        if control.SetBackdropBorderColor then local r, g, b = Color("line"); control:SetBackdropBorderColor(r, g, b, 1) end
-        HideTooltip(control); FF:CheckHover(control.widget); FF:NoteQuickHover(control.widget, false)
+        Paint(false); HideTooltip(control); FF:CheckHover(control.widget)
     end)
-    button:Hide()
+    button:SetScript("OnHide", function(control) Paint(false); HideTooltip(control) end)
     return button
 end
 
--- Places the pair outside the top corner facing the screen centre:
--- [编辑][收缩]|frame  or  frame|[收缩][编辑].
-local function PlaceQuickButtons(widget)
-    local collapse, edit = widget.collapseButton, widget.editButton
-    local fraction = FF.ANCHORS[widget.layoutAnchor or "TOPRIGHT"] or FF.ANCHORS.TOPRIGHT
-    local gap = FF.HOVER_GAP
-    if collapse then
-        collapse:ClearAllPoints()
-        if fraction[1] > 0.5 then collapse:SetPoint("TOPRIGHT", widget, "TOPLEFT", -gap, 0)
-        else collapse:SetPoint("TOPLEFT", widget, "TOPRIGHT", gap, 0) end
-    end
-    if edit then
-        edit:ClearAllPoints()
-        local beside = collapse and collapse:IsShown() and collapse or widget
-        if fraction[1] > 0.5 then edit:SetPoint("TOPRIGHT", beside, "TOPLEFT", -gap, 0)
-        else edit:SetPoint("TOPLEFT", beside, "TOPRIGHT", gap, 0) end
-    end
-end
-
 local function UpdateQuickButtons(widget)
-    local base = widget:IsShown() == true and not FF._editMode
-    local alt = base and FF._alt == true
-    local hover = base and widget.yiboHoverable == true and widget.yiboHoverShown == true
-    local collapseShown = alt or hover
-    local editShown = (alt or hover) and not FF._inCombat
-    if collapseShown and not widget.collapseButton then
-        widget.collapseButton = NewQuickButton(widget, FF.COLLAPSE_TEXTURE,
+    local shown = widget:IsShown() == true and not FF._editMode and FF._alt == true
+    if shown and not widget.collapseButton then
+        widget.collapseButton = NewQuickButton(widget, false,
             function(owner) FF:Collapse(owner.frameID) end, "FLOATING.COLLAPSE", "FLOATING.COLLAPSE_HINT")
+        widget.closeButton = NewQuickButton(widget, true,
+            function(owner) FF:SetFrameShown(owner.frameID, false) end, "FLOATING.CLOSE", "FLOATING.CLOSE_HINT")
     end
-    if editShown and not widget.editButton then
-        widget.editButton = NewQuickButton(widget, FF.EDIT_TEXTURE,
-            function() FF:EnterEdit() end, "FLOATING.EDIT_LAYOUT", "FLOATING.ALT_MOVE_HINT")
+    local function Toggle(button, visible)
+        if not button then return end
+        if visible then button:Show() else button:Hide() end
+        SetMouse(button, visible)
     end
-    local collapse, edit = widget.collapseButton, widget.editButton
-    if collapse then
-        if collapseShown then collapse:Show() else collapse:Hide() end
-        SetMouse(collapse, collapseShown)
-    end
-    if edit then
-        if editShown then edit:Show() else edit:Hide() end
-        SetMouse(edit, editShown)
-    end
-    if collapseShown or editShown then PlaceQuickButtons(widget) end
-end
-
-local function IsOver(region)
-    if not (region and region.IsShown and region:IsShown() and region.IsMouseOver) then return false end
-    local ok, over = pcall(region.IsMouseOver, region)
-    return ok and over == true
-end
-
--- NoteQuickHover(widget, inside): OnEnter / OnLeave of the frame body, its
--- rows and its quick buttons.  Entering shows the buttons of a hoverable
--- frame and cancels a pending hide; leaving re-checks after HOVER_GRACE.
-function FF:NoteQuickHover(widget, inside)
-    if not widget or widget.isCollapsed then return end
-    widget.yiboHoverSerial = (widget.yiboHoverSerial or 0) + 1
-    if inside then
-        if widget.yiboHoverable and not widget.yiboHoverShown then
-            widget.yiboHoverShown = true
-            UpdateQuickButtons(widget)
-        end
-        return
-    end
-    if not widget.yiboHoverShown then return end
-    local serial = widget.yiboHoverSerial
-    self._timer(FF.HOVER_GRACE, function()
-        if widget.yiboHoverSerial ~= serial or not widget.yiboHoverShown then return end
-        if IsOver(widget) or IsOver(widget.collapseButton) or IsOver(widget.editButton) then return end
-        widget.yiboHoverShown = nil
-        UpdateQuickButtons(widget)
-    end)
+    Toggle(widget.collapseButton, shown)
+    Toggle(widget.closeButton, shown and not FF._inCombat)
 end
 
 -- Whether the quick buttons of an expanded frame are shown (spec helper).
@@ -1761,9 +1729,8 @@ local function ApplyMouse(widget)
         SetMouse(row, interactive and row:IsShown() and (not isFeed or row.rowID ~= nil))
     end
     local altShown = FF._alt == true and not FF._editMode and widget:IsShown() == true
-    -- Hover quick buttons: frames that take clicks without Alt.
+    -- Interactive feeds still receive row hover and click events.
     widget.yiboHoverable = isFeed and interactive and not FF._inCombat and widget:IsShown() == true or nil
-    if not widget.yiboHoverable then widget.yiboHoverShown = nil end
     UpdateQuickButtons(widget)
     -- The frame body takes the mouse while Alt is held (Alt move out of
     -- combat, mouseoverFade) and on a hoverable frame (hover detection).
@@ -1841,7 +1808,9 @@ function FF:SetAltDown(down)
     self._alt = down
     -- Releasing Alt mid-drag drops the frame where it is.
     if not down and Layout() and Layout().OnAltReleased then Layout():OnAltReleased() end
-    for _, widget in pairs(self._widgets) do ApplyMouse(widget) end
+    for id, widget in pairs(self._widgets) do
+        if widget:IsShown() then self:RefreshFrame(id) else ApplyMouse(widget) end
+    end
     for _, collapsed in pairs(self._collapsedWidgets) do ApplyCollapsedMouse(collapsed) end
     if not down then HideTooltip() end
 end
@@ -1925,6 +1894,7 @@ function FF:RefreshFrame(frameID)
     widget = EnsureWidget(frameID)
     widget.kind = frame.kind == "feed" and "feed" or "items"
     ApplyChrome(widget, appearance)
+    widget.toolbarHeight = HeaderHeight()
     local hasRows
     if widget.kind == "feed" then hasRows = self:LayoutFeed(frameID, widget, appearance)
     else hasRows = self:LayoutItems(frameID, widget, appearance) end
