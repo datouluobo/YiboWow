@@ -88,6 +88,9 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     for id, name in pairs({ [ALT2] = "Shiny", [ALT3] = "Stormy", [ALT4] = "Thunder", [ALT5] = "Fresh" }) do
         db.characters.byID[id] = { id = id, name = name, realm = "ProbeRealm", class = "MAGE" }
     end
+    db.characterDisplay = db.characterDisplay or {}
+    db.characterDisplay[ALT2] = { shortName = "Sun" }
+    db.characterDisplay[ALT3] = { shortName = "Rain" }
     core.Characters:InvalidateAllCache()
 
     -- Vault data: personal snapshots, a guild bank and an in-transit mail.
@@ -208,6 +211,8 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     Check(hereCount == 3, target .. ": across needs the cap keeps the current character's rows first")
     local shiny = byHolder[ALT2]
     Check(shiny and shiny.kind == "send" and shiny.scope == "account", target .. ": other character's bags -> send, scope account")
+    Check(shiny.title:find("Rain", 1, true) and Has(shiny.detail, "Sun"),
+        target .. ": send title and holder detail use Core short names")
     Check(shiny.title:find("×4", 1, true), target .. ": send title uses the bag quantity")
     local guild
     for _, opportunity in ipairs(raw.opportunities) do if opportunity.id:find("guild:test", 1, true) then guild = opportunity end end
@@ -215,8 +220,8 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     Check(Has(guild.detail, "20"), target .. ": guild stock in detail")
     -- Remaining = 10 - 2 held; in-transit 5 is not counted but mentioned.
     local L = function(...) return vault:T(...) end
-    Check(Has(here.detail, L("OPP.RECIPIENT_HELD", "Stormy", 2)), target .. ": recipient held excludes in-transit")
-    Check(Has(here.detail, L("OPP.IN_TRANSIT", 5, "Stormy")), target .. ": in-transit mentioned in detail")
+    Check(Has(here.detail, L("OPP.RECIPIENT_HELD", "Rain", 2)), target .. ": recipient held excludes in-transit")
+    Check(Has(here.detail, L("OPP.IN_TRANSIT", 5, "Rain")), target .. ": in-transit mentioned in detail")
     Check(guild.title:find("×8", 1, true), target .. ": collect amount capped by the remaining need (not reduced by transit)")
     local again = O:Evaluate({ trigger = "bags", context = { characterID = GUID }, interests = { { id = HOLDERS } },
         needs = { { id = needA.id, title = "A", providerID = "YiboVault:targets", targetType = "inventory", objectID = ITEM_A,

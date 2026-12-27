@@ -550,7 +550,7 @@ function StoragePage:Refresh(host, context)
     for _, guild in ipairs(summary.guilds) do
         local guildName = guild.guildName or Addon:T("TEXT.GUILD_AE2266")
         local hidden = Addon:IsGuildHidden(guild.guildKey)
-        local owner = { key = guild.guildKey, label = guild.realm and (guildName .. " · " .. tostring(guild.realm)) or guildName,
+        local owner = { key = guild.guildKey, label = Addon:GuildLabel(guildName, guild.realm, " · "),
             realm = guild.realm, guildKey = guild.guildKey, hidden = hidden, tabAreas = {}, tabs = {} }
         for _, tab in ipairs(guild.tabs.locations or {}) do
             local tabID = tonumber(tab.location and tab.location.tabID)

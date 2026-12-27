@@ -32,7 +32,8 @@ local function ConfirmGuildDelete(key, refresh)
             if data.refresh then data.refresh() end
         end,
     }
-    local name = tostring(guild.guildName or Addon:T("TEXT.PREVIOUS_GUILD_380DF6")) .. "-" .. tostring(guild.realm or Addon:T("TEXT.UNKNOWN_REALM_7EFD20"))
+    local name = Addon:GuildLabel(guild.guildName or Addon:T("TEXT.PREVIOUS_GUILD_380DF6"),
+        guild.realm or Addon:T("TEXT.UNKNOWN_REALM_7EFD20"))
     StaticPopup_Show(DELETE_GUILD_POPUP,
         Addon:T("TEXT.DELETE_017540") .. name .. Addon:T("TEXT.AND_ALL_GUILD_BANK_TABS_ITEMS_AND_CAPACITY_CD1BD3"),
         nil, { key = key, refresh = refresh })
@@ -176,7 +177,7 @@ function Settings:CreatePanel(parent, context)
                 row.name:SetPoint("LEFT", row, "LEFT", 0, 0)
                 row.name:SetPoint("RIGHT", row, "RIGHT", -230, 0)
             end
-            row.name:SetText(guild.name .. " · " .. guild.realm .. (guild.hidden and Addon:T("TEXT.HIDDEN_5FC6CF") or ""))
+            row.name:SetText(Addon:GuildLabel(guild.name, guild.realm, " · ") .. (guild.hidden and Addon:T("TEXT.HIDDEN_5FC6CF") or ""))
             row.view:ClearAllPoints()
             row.toggle:ClearAllPoints()
             row.delete:ClearAllPoints()

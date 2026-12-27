@@ -26,6 +26,11 @@ Addon.CAPABILITIES = {
 Addon.SourceClasses = { bags = "physical", equipment = "physical", bank = "physical", ["guild-bank"] = "physical", auction = "listed", mail = "external" }
 Addon.Frame = CreateFrame("Frame")
 
+function Addon:GuildLabel(name, realm, separator)
+    if not realm or realm == "" then return name end
+    return name .. (separator or "-") .. tostring(realm)
+end
+
 function Addon:Now()
     if type(GetServerTime) == "function" then
         local value = GetServerTime()

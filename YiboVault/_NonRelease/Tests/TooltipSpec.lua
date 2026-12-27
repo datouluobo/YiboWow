@@ -1,5 +1,6 @@
 local queryCount, revision, itemChanged = 0, 1, nil
 local hiddenGuild = false
+local guildRealm = "Realm"
 local mailState = { status = "partial", unscannedCount = 2 }
 local equipmentState, auctionState, otherAuctionState = { status = "known" }, { status = "known" }, { status = "known" }
 local bagLocations, bankLocations, guildLocations = {}, {}, {}
@@ -72,9 +73,9 @@ _G.YiboVault = {
                 { source = "equipment", characterID = "A-Realm", quantity = 1 },
                 { source = "auction", characterID = "A-Realm", quantity = 2 },
                 { source = "auction", characterID = "B-Other", quantity = 1 },
-                { source = "guild-bank", guildKey = "shared", guildName = "Guild", realm = "Realm",
+                { source = "guild-bank", guildKey = "shared", guildName = "Guild", realm = guildRealm,
                     location = { tabID = 2, tabName = "旧材料" }, quantity = 4 },
-                { source = "guild-bank", guildKey = "shared", guildName = "Guild", realm = "Realm",
+                { source = "guild-bank", guildKey = "shared", guildName = "Guild", realm = guildRealm,
                     location = { tabID = 7, tabName = "消耗品" }, quantity = 5 },
             },
             totals = { totalQuantity = 24, physicalQuantity = 15, listedQuantity = 3, externalQuantity = 6 },
@@ -250,6 +251,15 @@ assert(hiddenText:find("账号库存 / |cff20e07024|r", 1, true)
     and hiddenText:find("已隐藏 · 不计入账号合计", 1, true)
     and hiddenText:find("Hidden Guild-Realm / |cff20e0705|r", 1, true),
     "an explicitly browsed hidden guild must show its detail outside the account total")
+revision = revision + 1
+guildRealm, YiboVault.db.byGuild.hidden.realm = "", ""
+local noRealm = { lines = {}, _yiboVaultGuildKey = "hidden", AddLine = tooltip.AddLine,
+    AddDoubleLine = tooltip.AddDoubleLine, Show = tooltip.Show }
+vaultTooltip:Append(noRealm, 100)
+local noRealmText = table.concat(noRealm.lines, "\n")
+assert(noRealmText:find("Guild / |cff20e0709|r", 1, true)
+    and noRealmText:find("Hidden Guild / |cff20e0705|r", 1, true), "empty realms must not add a dash")
+guildRealm, YiboVault.db.byGuild.hidden.realm = "Realm", "Realm"
 YiboVault.db.settings.tooltipEnabled = false
 local disabled = { lines = {}, _yiboVaultGuildKey = "hidden" }
 disabled.AddLine, disabled.AddDoubleLine, disabled.Show =

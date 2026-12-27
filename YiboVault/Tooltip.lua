@@ -281,7 +281,7 @@ function Tooltip:Append(tooltip, knownItemID)
     for _, key in ipairs(guildKeys) do
         local guild = guilds[key]
         local name = guild.name
-        if allRealms and guild.realm then name = name .. "-" .. tostring(guild.realm) end
+        if allRealms then name = Addon:GuildLabel(name, guild.realm) end
         local parts = {}
         for _, tabID in ipairs(guild.tabIDs) do
             local tabName = guild.tabNames[tabID] or Addon:T("TEXT.UNNAMED_355630")
@@ -320,7 +320,7 @@ function Tooltip:Append(tooltip, knownItemID)
             parts[#parts + 1] = "P" .. tabID .. "·" .. tabNames[tabID] .. " " .. GreenNumber(tabCounts[tabID])
         end
         local name = hiddenGuild.guildName or Addon:T("TEXT.GUILD_AE2266")
-        if allRealms and hiddenGuild.realm then name = name .. "-" .. hiddenGuild.realm end
+        if allRealms then name = Addon:GuildLabel(name, hiddenGuild.realm) end
         AddOwnerRow(tooltip, name, hiddenTotal > 0 and tostring(hiddenTotal) or "~", parts)
     end
     tooltip:Show()

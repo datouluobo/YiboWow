@@ -167,12 +167,16 @@ local function SelectOwner(parent, id)
     Core.AccountView:NotifyPageChanged(PAGE_ID)
 end
 
+local function CharacterLabel(character)
+    return Core.Characters:FormatName(character, { nameMode = "short", realmMode = "full" })
+end
+
 local function PaintRoster(parent, owners, selected)
     if parent.compactRoster then
         local options = {}
         for _, owner in ipairs(owners) do
             options[#options + 1] = { value = owner.id, class = owner.class,
-                label = owner.label or Core.Characters:FormatName(owner, { realmMode = "full" }) }
+                label = owner.label or CharacterLabel(owner) }
         end
         local picker = parent.ownerPicker
         picker:SetOptions(options); picker:SetValue(selected and selected.id)
@@ -195,7 +199,7 @@ local function PaintRoster(parent, owners, selected)
         end
         button.ownerID = owner.id
         button:SetWidth(width)
-        button:SetText(owner.label or Core.Characters:FormatName(owner, {realmMode="full"}))
+        button:SetText(owner.label or CharacterLabel(owner))
         button.characterClass = owner.class
         button:SetState(selected and selected.id == owner.id and "selected" or "default")
         button:Show()
@@ -219,7 +223,7 @@ local function LabelSearchOwners(byID, groups, characters)
     for _, character in ipairs(characters) do
         local owner = byID[character.id]
         if owner then
-            owner.label = Core.Characters:FormatName(character, {realmMode="full"})
+            owner.label = CharacterLabel(character)
             owner.class = character.class
             ordered[#ordered + 1] = owner
         end
@@ -365,7 +369,7 @@ local function PaintItemTile(parent, tile, record)
     tile.locationText = record.state == "stale" and Addon:T("FOREVER.SEARCH_STALE_LOCATION",LocationLabel(record))
         or LocationLabel(record)
     local owner = parent.searchOwners and parent.searchOwners[record.characterID]
-    if owner then tile.locationText = Core.Characters:FormatName(owner, { realmMode = "full" }) .. " · " .. tile.locationText end
+    if owner then tile.locationText = Core.Characters:FormatName(owner, { nameMode = "original", realmMode = "full" }) .. " · " .. tile.locationText end
     if record.guildKey and Addon:IsGuildHidden(record.guildKey) then
         tile.locationText = Addon:T("TEXT.HIDDEN_EXCLUDED_FROM_ACCOUNT_TOTAL_79BC9B") .. " · " .. tile.locationText
     end
@@ -417,7 +421,7 @@ function Page:Refresh(parent, context)
     local width = context.surfaceAvailableWidth or parent:GetWidth()
     local rosterWidth = Theme:MeasureText(Theme.Font.body, Addon:T("TEXT.SHOW_HIDDEN_GUILDS_4B158B")) + 26
     for _, candidate in ipairs(characters) do
-        local name = Core.Characters:FormatName(candidate, { realmMode = "full" })
+        local name = CharacterLabel(candidate)
         rosterWidth = math.max(rosterWidth, Theme:MeasureText(Theme.Font.body, name) + 32)
     end
     rosterWidth = math.max(124, math.min(204, math.floor(width * 0.32), math.ceil(rosterWidth)))

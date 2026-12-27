@@ -216,9 +216,12 @@ local altAuction = { sourceID = "alt-auction", source = "auction", characterID =
     itemID = 7099, quantity = 4, auctionID = 20, location = { container = "auction", slot = 1 } }
 vault:ReplaceLocation(rosterAlt.id, "auction", "auction", { altAuction }, altAuction.location, nil, { status = "stale" })
 vault.AccountPage:Refresh(page,rosterContext)
+Check(page.rosterButtons[2].label:GetText() == rosterAlt.name, "unset short name falls back to the original name")
+core.Database:GetDB().characterDisplay[rosterAlt.id] = { shortName = "Alias" }
 local readsBeforeAlt = data.reads
 page.browse:SelectOwner(rosterAlt.id)
 vault.AccountPage:Refresh(page,rosterContext)
+Check(page.rosterButtons[2].label:GetText() == "Alias", "normal roster uses the Core short name")
 Check(page.rosterButtons[2].state=="selected" and page.renderedStatus=="stale" and page.refresh.state=="disabled"
     and not page.tabs["guild-bank"]:IsShown() and data.reads==readsBeforeAlt, "other character uses historical physical cache without a native read")
 page.tabs.mail:Fire("OnClick")
@@ -232,6 +235,10 @@ Check(#page.renderedRecords == 1 and page.renderedRecords[1].characterID == rost
     and page.renderedRecords[1].state == "stale", "account search finds an offline auction from the current character view")
 Check(page.rosterButtons[1].ownerID == rosterAlt.id and not page.rosterButtons[2]:IsShown(),
     "search roster shows only matching holders")
+Check(page.rosterButtons[1].label:GetText() == "Alias", "matching holder label uses the short name")
+Check(page.grid[1].locationText:find(rosterAlt.name .. " · ", 1, true) == 1,
+    "item hover keeps the original identity without an empty realm suffix")
+core.Database:GetDB().characterDisplay[rosterAlt.id] = nil
 page.search:SetValue("42")
 vault.AccountPage:Refresh(page, rosterContext)
 Check(page.rosterButtons[1].ownerID == currentCharacter.id and page.rosterButtons[2].ownerID == rosterAlt.id,

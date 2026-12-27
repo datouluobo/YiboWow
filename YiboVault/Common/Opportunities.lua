@@ -58,7 +58,7 @@ end
 local function CharacterName(characterID)
     local characters = Core().Characters
     local identity = characters:Get(characterID, { identityOnly = true })
-    return identity and characters:FormatName(identity) or T("OPP.UNKNOWN_CHARACTER")
+    return identity and characters:FormatName(identity, { nameMode = "short" }) or T("OPP.UNKNOWN_CHARACTER")
 end
 
 local function PositiveInteger(value)
