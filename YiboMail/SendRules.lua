@@ -5,6 +5,15 @@ local function ItemInfo(value)
     if not info then return nil end
     return info.name, info.link, info.icon, info.classID, info.subclassID
 end
+-- A numeric legacy key alone does not prove that a record is an item rule.
+-- Preserve unrecognized shapes in place without projecting them into batches.
+local itemFields = { id = true, kind = true, itemID = true, itemIDs = true, classID = true, subclassID = true,
+    enabled = true, recipient = true, excluded = true, characters = true }
+local function IsItemRule(rule, legacy)
+    if type(rule) ~= "table" then return false end
+    for field in pairs(rule) do if not itemFields[field] then return false end end
+    return rule.kind == "item" or (legacy and rule.kind == nil) or (not legacy and rule.kind == "category")
+end
 function Rules:Initialize()
     local db = Addon.db
     db.sendRules = type(db.sendRules) == "table" and db.sendRules or {}
@@ -22,7 +31,7 @@ function Rules:Initialize()
     if not db.sendRulesMigrated then
         for id, old in pairs(db.rules or {}) do
             local address = type(old) == "table" and Addon.Recipients:Normalize(old.recipient)
-            if tonumber(id) and address then
+            if tonumber(id) and address and IsItemRule(old, true) then
                 db.nextSendRuleID = db.nextSendRuleID + 1
                 local key = "r" .. db.nextSendRuleID
                 db.sendRules[key] = { id = key, kind = "item", itemID = tonumber(id), recipient = address,
@@ -98,7 +107,7 @@ function Rules:List()
     local result = {}
     if self.incompatible then return result end
     for id, rule in pairs(Addon.db.sendRules) do
-        if type(rule) == "table" then rule.id = id; result[#result + 1] = rule end
+        if IsItemRule(rule) then rule.id = id; result[#result + 1] = rule end
     end
     table.sort(result, function(a, b) return a.id < b.id end)
     return result
@@ -113,6 +122,7 @@ function Rules:RecipientsOverlap(first, second)
 end
 function Rules:Save(draft, id)
     if self.incompatible then return nil, Addon:T("UI.TEXT_0502") end
+    if not IsItemRule(draft) or id and not IsItemRule(Addon.db.sendRules[id]) then return nil, Addon:T("UI.TEXT_0560") end
     local rule = Addon.Copy(draft)
     local address, err = Addon.Recipients:Normalize(rule.recipient)
     if not address then return nil, err end

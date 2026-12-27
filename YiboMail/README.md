@@ -1,5 +1,7 @@
 # YiboMail - 邮件助手
 
+开发中：[金币规则](Docs/DEV-008-金币规则.md) 在 Core 设置 → 邮件助手 → 金币规则。两端均可配置固定额与保留额，只预览、不写发件箱、不发送；删除在「数据与缓存」。
+
 当前源码版本为 Mists `1.6.0-api1` 和 Forever `0.5.0-api1`。两端需要 Core API15，Forever 另需 Core `0.13.2` 的 `friend-presence:2`。无限服好友范围及旧包覆盖待实机验收。[更新日志](CHANGELOG.md) · [无限服验收台账](../Docs/无限服适配与发布验收台账.md)
 
 2026-11-23 工作树的 Mail 入口悬停可显示在途邮件、可选 Vault 退件和超过期限的待核实时间。扫到后改用原生期限，去向不明且超期时显示负数。双端实机待验，见[邮件倒计时推算与验收](Docs/邮件倒计时推算与验收.md)。
@@ -79,6 +81,8 @@ RecipientUI.lua
 SendRules.lua
 RuleSendController.lua
 SendRulesSettings.lua
+Common/GoldRules.lua
+Common/GoldSettings.lua
 RuleSendUI.lua
 Items.lua
 Common/TransferMigration.lua

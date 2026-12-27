@@ -92,6 +92,7 @@ function S:Host(parent, host, business, cache, width, businessHeight)
         parent.mailSettingsTabs = t:CreateBusinessTabs(parent, {
             { id = "business", title = Addon:T("UI.TEXT_0093"), width = 112 },
             { id = "rules", title = Addon:T("UI.TEXT_0503"), width = 112 },
+            { id = "gold", title = Addon:T("GOLD.tab"), width = 112 },
             { id = "cache", title = Addon:T("UI.TEXT_0353"), width = 132 },
         }, function(id) S:OpenTab(id) end)
     end
@@ -99,13 +100,17 @@ function S:Host(parent, host, business, cache, width, businessHeight)
     parent.mailSettingsTabs:SetPoint("TOPLEFT")
     parent.mailSettingsTabs:SetPoint("TOPRIGHT")
     parent.mailSettingsTabs:Show()
-    local left = 0
-    for _, id in ipairs({ "business", "rules", "cache" }) do
+    local left, top = 0, 0
+    for _, id in ipairs({ "business", "rules", "gold", "cache" }) do
         local button = parent.mailSettingsTabs.buttons[id]
-        local tabWidth = math.min(width / 3, math.max(112, t:MeasureText(t.Font.body, button.label:GetText()) + 24))
-        button:ClearAllPoints(); button:SetPoint("TOPLEFT", left, 0); button:SetWidth(tabWidth)
+        local padding = width < 480 and 10 or 24
+        local tabWidth = math.min(width, math.max(width < 480 and 72 or 112, t:MeasureText(t.Font.body, button.label:GetText()) + padding))
+        if left + tabWidth > width then left, top = 0, top + t.Size.action + 4 end
+        button:ClearAllPoints(); button:SetPoint("TOPLEFT", left, -top); button:SetWidth(tabWidth)
         left = left + tabWidth
     end
+    parent.mailSettingsTabs:SetHeight(top + t.Size.action)
+    self.contentTop = top + 44
     if self.requestedTab then
         local tab, id, recipient = self.requestedTab, self.requestedRule, self.requestedRecipient
         self.requestedTab, self.requestedRule, self.requestedRecipient = nil, nil, nil
@@ -122,13 +127,16 @@ function S:Host(parent, host, business, cache, width, businessHeight)
     self.tab = self.tab or "business"
     parent.mailSettingsTabs:SetActive(self.tab)
     business:SetShown(self.tab == "business"); cache:SetShown(self.tab == "cache")
-    Place(business, 0, 44); Place(cache, 0, 44)
+    Place(business, 0, self.contentTop); Place(cache, 0, self.contentTop)
     if self.tab == "cache" then
         self:RenderRuleDelete(cache, width)
+        if Addon.GoldSettings then Addon.GoldSettings:RenderDelete(cache, width) end
     end
     if self.panel then self.panel:SetShown(self.tab == "rules") end
-    if self.tab == "rules" then return 44 + self:Render(parent, width, host) end
-    return 44 + (self.tab == "business" and businessHeight or cache:GetHeight())
+    if parent.goldPanel then parent.goldPanel:SetShown(self.tab == "gold") end
+    if self.tab == "gold" then return self.contentTop + Addon.GoldSettings:Render(parent, width) end
+    if self.tab == "rules" then return self.contentTop + self:Render(parent, width, host) end
+    return self.contentTop + (self.tab == "business" and businessHeight or cache:GetHeight())
 end
 local function Count(values)
     local count = 0; for _ in pairs(values or {}) do count = count + 1 end; return count
@@ -648,7 +656,7 @@ function S:Render(parent, width, host)
     if p:GetParent() ~= parent then p:SetParent(parent) end
     if not self.draft then self.draft = { kind = "item", enabled = true, recipient = "", excluded = {}, characters = {} }; self.syncDraft = true end
     self.editing, self.rendering = true, true
-    Place(p, 0, 44, width); p:Show(); p.editor:Show(); p.list:Show()
+    Place(p, 0, self.contentTop or 44, width); p:Show(); p.editor:Show(); p.list:Show()
     local twoColumns = width >= 780
     local editorWidth = twoColumns and math.floor((width - 24) * 0.58) or width
     local listWidth = twoColumns and width - editorWidth - 24 or width

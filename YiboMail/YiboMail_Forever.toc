@@ -25,6 +25,8 @@ SendRules.lua
 Common/RuleCategories.lua
 RuleSendController.lua
 SendRulesSettings.lua
+Common/GoldRules.lua
+Common/GoldSettings.lua
 RuleSendUI.lua
 Items.lua
 Common/TransferMigration.lua
