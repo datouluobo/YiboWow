@@ -4,6 +4,21 @@ addon: YiboUI
 releases:
   - date: 2026-12-27
     versions:
+      Forever: 0.2.0
+    added:
+      - zh: 墨玉青可分别套用到游戏面板、菜单与弹窗、鼠标提示、背包与银行。
+        en: Apply Ink Jade separately to game panels, menus and popups, tooltips, or bags and bank.
+      - zh: 墨玉青主题色可选轻度、标准或浓郁，默认浓郁。
+        en: Choose Light, Standard or Rich for Ink Jade. Rich is the default.
+    improved:
+      - zh: 更改 Details 统计条颜色时只刷新条色，战斗中以最后一次选择为准。
+        en: Only Details bar colors refresh when changed. In combat, your last choice applies after combat.
+    fixed:
+      - zh: 修复角色装备面板展开右栏时左右下角的直角残影。
+        en: Fixed square edges at both bottom corners of the character panel with the sidebar open.
+
+  - date: 2026-12-27
+    versions:
       Forever: 0.1.5
     improved:
       - zh: 新装默认底板改为「无底」；已选过底板的保持原选择。
