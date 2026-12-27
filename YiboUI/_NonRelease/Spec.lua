@@ -1514,6 +1514,72 @@ do -- EUI 10.2.5: resident modules only, no LoadOnDemand options
         addon:ProbeCorners()
         check(lines[2] == "CharacterFrame restricted" and reads == 3, "restricted shell skipped independently")
         CharacterFrame.IsProtected, states[ProfessionsBookFrame], ProfessionsBookFrame = nil, nil, nil
+        local pane, masks, adds, removes = Shell(), {}, 0, 0
+        function pane:GetParent() return CharacterFrame end
+        function pane:IsVisible() return self.shown end
+        function model:GetParent() return pane end
+        function model:GetTextureFilePath() return "Interface/AddOns/EllesmereUIBlizzardSkin/Media/character-bg.png" end
+        function model:GetNumMaskTextures() return #masks end
+        function model:GetMaskTexture(i) return masks[i] end
+        function model:AddMaskTexture(m) adds = adds + 1; masks[#masks+1] = m end
+        function model:RemoveMaskTexture(m)
+            removes = removes + 1
+            for i, old in ipairs(masks) do if old == m then table.remove(masks, i); break end end
+        end
+        local body = Texture(CharacterFrame, 0)
+        state.bg, state.bgOverlay = Texture(CharacterFrame, 1), Texture(CharacterFrame, 1)
+        state.roundTex = { state.bg, state.bgOverlay }
+        function state.bg:GetMaskTexture() return body end
+        function state.bgOverlay:GetMaskTexture() return body end
+        c._snapEdge = 2
+        Tick(); Tick(); windows:OnLogin(); Tick()
+        check(#masks == 1 and masks[1] == body and adds == 1 and removes == 0, "borrow exact body mask once even without arc")
+        lines = {}; addon:ProbeCorners(); report = table.concat(lines, "\n")
+        check(report:find("arc=off:width", 1, true) and report:find("clip=on", 1, true), "separate arc and clip reasons")
+        c._snapEdge = 1
+        local tint = c._top.GetVertexColor
+        function c._top:GetVertexColor() local r, g, b = tint(); return r, g, b, 1 end
+        local side = Texture(pane, 0)
+        function side:IsObjectType(kind) return kind == "Texture" end
+        function side:GetRight() return 420 end
+        function CharacterFrame:GetRight() return 420 end
+        PaperDollSidebarTabs = Shell()
+        function PaperDollSidebarTabs:GetPoint() return "TOP", side end
+        lines = {}; Tick(); addon:ProbeCorners(); report = table.concat(lines, "\n")
+        check(report:find("arc=off:alpha:1.00/0.90", 1, true) and masks[1] == body, "opaque host skips arc only")
+        check(report:find("sidebar dBR=0.00,0.00", 1, true) and side:GetNumMaskTextures() == 0, "sidebar probe only")
+        PaperDollSidebarTabs, c._top.GetVertexColor = nil, tint
+        pane:Hide(); Tick(); check(#masks == 0 and removes == 1, "page hide releases model")
+        pane:Show(); Tick(); check(masks[1] == body, "return to equipment")
+        scale, c._snapEdge = 1.251, 1/1.251
+        body = Texture(CharacterFrame, 0); Tick()
+        check(#masks == 1 and masks[1] == body and removes == 2, "follow replacement shell mask at screenshot scale")
+        scale, c._snapEdge = 1, 1
+        local other = NewFrame()
+        masks[2] = other; Tick()
+        check(#masks == 1 and masks[1] == other, "host addition preserved")
+        masks[2], masks[3] = other, other; Tick(); check(#masks == 3 and adds == 3, "no fourth mask")
+        masks = {}; world.combat = true; Tick(); check(#masks == 0, "no combat attach")
+        world.combat = false; Tick(); world.combat = true; pane:Hide(); Tick()
+        check(masks[1] == body, "no combat detach")
+        world.combat = false; Tick(); check(#masks == 0, "deferred detach")
+        pane:Show(); pane.IsProtected = function() return true end; Tick()
+        check(#masks == 0, "protected owner skipped")
+        pane.IsProtected = nil; Tick(); state.roundTex[7] = model; Tick()
+        check(masks[1] == body, "host adoption retains shared mask")
+        state.roundTex[7], masks = nil, {}; Tick()
+        reg:Request(win, "revert")
+        check(#masks == 0 and state.bg:GetMaskTexture(1) == body and not windows.watcher.shown, "revert removes only our link")
+        reg:Request(win, "apply"); Tick(); check(masks[1] == body, "reapply after revert")
+        CharacterFrame.IsVisible = function() return false end
+        Tick(); check(#masks == 0, "closing character releases model")
+        CharacterFrame.IsVisible = function() return true end
+        local art = model.GetTextureFilePath
+        model.GetTextureFilePath = function() return "other.png" end
+        Tick(); check(#masks == 0, "unrecognized replacement art skipped")
+        model.GetTextureFilePath = art; Tick()
+        check(masks[1] == body, "recognized model restored")
+        state.bg = nil; Tick(); check(#masks == 0, "missing body disables clip")
         addon.Print = oldPrint
     end
     scale, c._snapEdge = .5, 2

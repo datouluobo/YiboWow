@@ -43,6 +43,14 @@
 - 使用本次源码重载，脱战同时打开角色的装备页和专业书，静止后执行 `/run YiboUI:ProbeCorners()`，回传聊天输出。再切到隐藏模型的页签复测，比较暗区是否随 `model` 消失。只读已有 FFD，不遍历框体、不定时采集。`BL` 从屏幕左下起算，`dBL` 相对壳左下，均为物理 px；`k` 为 px/UI 单位，`rUI` 为宿主半径键，`bits` 的 4 位是左下。`a` 为父层有效 alpha × 纹理 alpha，不含图片像素；`uv` 为纹理左下采样点。`model` 偏移近零、`masks=0 list=0` 且换页同步消失支持模型漏底；`?` 不等于零。`arc` 为实际补弧层位置，静止时偏移应接近零。`restricted` 跳过保护对象，`unreadable` 表示读取失败。
 - Lua 5.1 Spec 370 项通过：实际输出中完全位于外圆之外的补弧格为 0（4/8/10 px 静态几何，不含客户端采样与拖动），模拟读出模型 0 遮罩、专业底板 2 遮罩和补弧偏移 (+1,−1)，覆盖战斗与保护跳过。Forever ValidateOnly 通过。实机诊断、漏层归属及外侧透明均待验。诊断沿用 YiboUI 命名空间与 Print，字段为开发调试数据，未加命令或设置。
 
+### 角色模型底图裁切（revision 3，运行时）
+
+- 修复前实机：左下 `model dBL=0,0 uv=0,.941 a=1 masks=0 list=0`，公共 bg/overlay/modern 均 `masks=1 list=1`，声望页暗角消失。用户授权仅给遗漏的装饰底图加可撤销关联。`k=1.251 rUI=8 bits=15`，按 1 px 边计算外半径 10.008 px，`RoundedCorners.Fit` 内半径取整为 7 UI。离线读取本机 `rounded-7.tga`（15×15），左下 7×7 内 6 个 texel 完全透明，对角前四点 alpha 0/0/255/255；`character-bg.png` (0,969) alpha 122，按上述覆盖率相乘为 0/0/122/122。仅验证素材，不等于屏幕像素或 GPU 插值。
+- 在已套用且轮廓归属有效的 10.2.5 角色壳，验证模型来源、父级、素材、圆角和公共层登记，直接给零遮罩模型关联 bg 与 overlay 共有的唯一壳遮罩。沿用宿主实际内缩、九切片和锚点，不写遮罩、框体或列表，不复制素材。沿用 50 ms 刷新；换页、关闭、换遮罩、还原只解除自己的关联，EUI 接管同一关联则保留。战斗或保护期间不写，已有裁切可保留至安全时再处理；重载重新识别。已有其它遮罩不叠加。
+- 右栏 `SidebarPanel` 为贴右下的黑色 0.2 背景，未取得实机遮罩证据；仅在 `PaperDollSidebarTabs` 的 TOP 锚点可读且指向纹理时输出 `sidebar dBR`（右下物理偏移），不改右栏。`CharacterSheetForever` 调用 `SetWindowBorderDetails(..., true)`，`WindowEngine:859` 对 solid 强制 alpha 1，`TooltipSkin:104` 覆盖配置 0.90，足以触发补弧色差保护；尚未确认实机第一处退出点。保留 1 px 直边、2 px 目标弧和半径；裁切不依赖补弧绘制成功。
+- 复测：脱战 `/reload` 打开角色装备页，静止后 `/run YiboUI:ProbeCorners()`，预期 `model masks=1 list=0`、`clip=on`，左下外侧透出世界；回传 `arc=off:` 原因（如 `alpha:1.00/0.90`、`width`、`ring`）和右栏行。切声望再返回、关开、缩放、进出战斗后不重复。还原窗口适配后若模型仍显示且宿主未接管，应恢复 0，重新套用再验。实机新绘制及污染待验。
+- Lua 5.1 Spec 390 项通过，含共享对象身份、换页和关闭、缩放换遮罩、保护与战斗、宿主接管、三遮罩、还原重套、强制不透明与右栏只读模拟；Forever ValidateOnly 通过。公共台账有并行修改，证据暂记此处。
+
 ### 本次收尾
 
 仅 YiboUI Forever 0.1.5 适配器内的 EUI 专有几何，Core 无对应宿主能力；不增加公共接口或变更语言键。沿用 `YiboUI_Forever.toc`（安装包 `YiboUI.toc`）、16001、CAMELOT 误目标写库保护、Core 就绪/API16 与 localization:1、settings-workbench:2、单次登录和 `YiboUIForeverDB`。加载链与构建引用未变，没有新增运行文件或覆盖残留。Lua 5.1 Spec 验证输出贴图位置、面积、半径 4/8/10 px、地图位和停用还原；Forever ValidateOnly 仅验证构建，均不是客户端渲染证据。未升版、未发布。

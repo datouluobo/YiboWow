@@ -716,27 +716,31 @@ local function DrawShell(name, key, db, eui, states)
     local f = _G[name]
     if not Visible(f) then return end
     local d = states[f]
-    if not d or d.shellKey ~= key or not d.rounded or not d.roundFromWindow
-        or d.roundStyleKey ~= "solid" or d.roundRing ~= d.roundBorder or not Visible(d.roundRing)
+    if not d or d.shellKey ~= key or not d.rounded or not d.roundFromWindow then return nil, "ring" end
+    if d.roundStyleKey ~= "solid" or d.roundRing ~= d.roundBorder or not Visible(d.roundRing)
         or d.roundKey ~= db.blizzWinCornerRadius or eui.GetBlizzWindowStyle(key) ~= "eui" then return end
     if key == "worldmap" and (not d.roundAvoid or not d.roundCorners or (f.IsMaximized and f:IsMaximized())) then return end
     local bits = d.roundCorners or 15
     local rect, pp = d.shellRect or f, eui.PP
     local c = pp.GetBorders(d.roundRing)
     if bits < 1 or bits > 15 or not Visible(rect) or not Visible(c) or c._borderGradient
-        or not c._top:IsShown() or not c._left:IsShown() or not c._right:IsShown() or not c._bottom:IsShown() then return end
+        or not c._top:IsShown() or not c._left:IsShown() or not c._right:IsShown() or not c._bottom:IsShown() then return nil, "strips" end
     local scale, pixel = rect:GetEffectiveScale(), pp.perfect
     local unit = pixel / UIParent:GetEffectiveScale()
     local k = scale / pixel
-    if k <= 0 or unit <= 0 or math.abs(c._snapEdge * c:GetEffectiveScale() / pixel - 1) > .001 then return end
+    if k <= 0 or unit <= 0 or math.abs(c._snapEdge * c:GetEffectiveScale() / pixel - 1) > .001 then return nil, "width" end
     local x, y, w, h = rect:GetRect()
     local radius = eui.RoundedRadiusCap(math.min(16, math.floor(d.roundKey)), w, h)
     local r = radius * k
-    if r <= 2 or r > 32 or math.min(w, h)*k < 2*r + 4 then return end
+    if r <= 2 or r > 32 or math.min(w, h)*k < 2*r + 4 then return nil, "radius" end
     local inner = math.max(1, math.floor(radius - 1/k + .5)) * k
     local color, alpha = db.blizzWinBorderColor, db.blizzWinBorderOpacity
     local red, green, blue, a = c._top:GetVertexColor()
-    if math.abs(red-color.r) + math.abs(green-color.g) + math.abs(blue-color.b) + math.abs(a-alpha) > .02 then return end
+    if math.abs(red-color.r) + math.abs(green-color.g) + math.abs(blue-color.b) + math.abs(a-alpha) > .02 then
+        -- CharacterSheetForever requests an opaque border even at 90% in DB.
+        if math.abs(a-alpha) > .02 then return nil, string.format("alpha:%.2f/%.2f", a, alpha) end
+        return nil, "tint"
+    end
     local layer = layers[name]
     if not layer then
         layer = { frame = CreateFrame("Frame", nil, UIParent), cells = {} }
@@ -772,18 +776,88 @@ local function WindowState()
         or store.revision[id] ~= Windows.revision or store.hostVersion[id] ~= Windows.verified
         or not db or db.blizzWinBorderTexture ~= "solid" or db.blizzWinBorderThickness ~= "thin"
         or db.blizzWinBorderThicknessPx ~= "1|1|solid" or db.blizzWinBorderColorMode ~= "custom"
-        or db.blizzWinBorderGradientEnabled or db.blizzWinBorderBehind then return end
-    for _, key in ipairs(offsets) do if (db[key] or 0) ~= 0 then return end end
+        or db.blizzWinBorderGradientEnabled or db.blizzWinBorderBehind then return nil, "config" end
+    for _, key in ipairs(offsets) do if (db[key] or 0) ~= 0 then return nil, "offset" end end
     local owned = 0
     for i, entry in ipairs(store.backup[id].keys) do
         local key = entry.path[1]
         if key:match("^blizzWinBorder") or key == "blizzWinCornerRadius" then
-            if not Registry.Same(db[key], store.written[id].keys[i].value) then return end
+            if not Registry.Same(db[key], store.written[id].keys[i].value) then return nil, "edited:" .. key end
             if key:match("^blizzWinBorderThickness") then owned = owned + 1 end
         end
     end
     local eui = EUI()
     if owned == 2 and not eui.BlizzWindowSkinsKilled() then return db, eui, NS(SKIN).WSkin.FFD end
+end
+
+-- Borrow the exact body mask, including its inner inset and nine-slice.
+-- We own only the model -> mask association, never the mask or its anchors.
+local clipped, bodyMask, clipShell, clipHost, clipState
+local clipStatus, arcStatus = "idle", "idle"
+local function Safe(obj)
+    return obj and not (obj.IsForbidden and obj:IsForbidden()) and not (obj.IsProtected and obj:IsProtected())
+end
+
+local function Listed(d, t)
+    for _, tex in pairs(d.roundTex or {}) do if tex == t then return true end end
+    return false
+end
+
+local function Attached(t, mask)
+    for i = 1, t:GetNumMaskTextures() do if t:GetMaskTexture(i) == mask then return true end end
+    return false
+end
+
+local function ReleaseModel()
+    if not clipped then return true end
+    if InCombatLockdown() or not Safe(clipShell) or not Safe(clipHost) or not Safe(clipped)
+        or not Safe(clipped:GetParent()) or not Safe(bodyMask) then return false end
+    -- If EUI enrolled the model with the same body mask, the link is now its own.
+    local bg = clipState.bg
+    local adopted = Listed(clipState, clipped) and Safe(bg) and Attached(bg, bodyMask)
+    if not adopted and Attached(clipped, bodyMask) then
+        clipped:RemoveMaskTexture(bodyMask)
+        if Attached(clipped, bodyMask) then return false end
+    end
+    clipped, bodyMask, clipShell, clipHost, clipState = nil, nil, nil, nil, nil
+    return true
+end
+
+local function ModelTarget(states, eui)
+    local f = _G.CharacterFrame
+    if not states or not Visible(f) then return nil, "inactive" end
+    local d = states[f]
+    if not d or d.shellKey ~= "charsheet" or not d.rounded or d.roundStyleKey ~= "solid"
+        or (d.roundCorners or 15) ~= 15 or d.roundKey ~= Addon.Style.ellesmere.windowRadius
+        or eui.GetBlizzWindowStyle("charsheet") ~= "eui" then return nil, "shell" end
+    local host, bg, overlay = d.atlasBorderFrame, d.bg, d.bgOverlay
+    if not Safe(host) or not Safe(bg) or not Safe(overlay) or not Listed(d, bg) or not Listed(d, overlay)
+        or bg:GetNumMaskTextures() ~= 1 or overlay:GetNumMaskTextures() ~= 1 then return nil, "body" end
+    local mask = bg:GetMaskTexture(1)
+    if not Safe(mask) or mask ~= overlay:GetMaskTexture(1) or mask:GetParent() ~= f then return nil, "mask" end
+    local t = states[host] and states[host].windowLeftPaneBg
+    if not Safe(t) or Listed(d, t) or not t:IsShown() then return nil, "model" end
+    local owner = t:GetParent()
+    if not Visible(owner) or owner:GetParent() ~= f then return nil, "page" end
+    local path = t.GetTextureFilePath and t:GetTextureFilePath() or t:GetTexture()
+    if type(path) ~= "string" or path:lower():gsub("/", "\\") ~= "interface\\addons\\ellesmereuiblizzardskin\\media\\character-bg.png" then
+        return nil, "art"
+    end
+    local n = t:GetNumMaskTextures()
+    if n ~= 0 and not (n == 1 and t == clipped and t:GetMaskTexture(1) == bodyMask) then return nil, "existing" end
+    return t, mask, f, host, d
+end
+
+local function SyncModel(states, eui)
+    if InCombatLockdown() then return "combat" end
+    local t, mask, f, host, d = ModelTarget(states, eui)
+    if clipped and t == clipped and mask == bodyMask and Attached(t, mask) then return "on" end
+    if not ReleaseModel() then return "deferred" end
+    if not t then return mask end
+    if t:GetNumMaskTextures() ~= 0 then return "existing" end
+    clipped, bodyMask, clipShell, clipHost, clipState = t, mask, f, host, d
+    t:AddMaskTexture(mask)
+    return Attached(t, mask) and "on" or "rejected"
 end
 
 -- Manual /run snapshot only. SetWindowBorderDetails records the paper-doll
@@ -807,12 +881,13 @@ local function ProbeBottomLeft(name, states, pixel)
         local owner = t:GetParent()
         if not Visible(owner) then return key .. "=unavailable" end
         if not t:IsShown() then return key .. "=hidden" end
-        local listed = false
-        for _, tex in pairs(d.roundTex or {}) do if tex == t then listed = true end end
+        local listed = Listed(d, t)
         local s = owner:GetEffectiveScale() / pixel
         local _, _, u, v = t:GetTexCoord()
-        return string.format("%s dBL=%.2f,%.2f uv=%.3f,%.3f a=%.2f masks=%s list=%d", key,
-            t:GetLeft()*s-x, t:GetBottom()*s-y, u, v, owner:GetEffectiveAlpha()*t:GetAlpha(),
+        local right = key == "sidebar"
+        local dx = right and (t:GetRight()*s-rect:GetRight()*k) or (t:GetLeft()*s-x)
+        return string.format("%s %s=%.2f,%.2f uv=%.3f,%.3f a=%.2f masks=%s list=%d", key,
+            right and "dBR" or "dBL", dx, t:GetBottom()*s-y, u, v, owner:GetEffectiveAlpha()*t:GetAlpha(),
             tostring(t.GetNumMaskTextures and t:GetNumMaskTextures() or "?"), listed and 1 or 0)
     end
     local function Record(key, t)
@@ -832,7 +907,15 @@ local function ProbeBottomLeft(name, states, pixel)
         local s = layer.frame:GetEffectiveScale() / pixel
         rows[#rows+1] = string.format("arc dBL=%.2f,%.2f R=%.2f bits=%d",
             layer.frame:GetLeft()*s-x, layer.frame:GetBottom()*s-y, layer.r, layer.bits)
-    else rows[#rows+1] = "arc=off" end
+    else rows[#rows+1] = "arc=off:" .. (shells[name] and arcStatus or "scope") end
+    if name == "CharacterFrame" then
+        rows[#rows+1] = "clip=" .. clipStatus
+        local tabs = _G.PaperDollSidebarTabs
+        if Visible(tabs) then
+            local anchor, side = tabs:GetPoint(1)
+            if anchor == "TOP" and Safe(side) and side:IsObjectType("Texture") then Record("sidebar", side) end
+        end
+    end
     return rows
 end
 
@@ -854,9 +937,17 @@ end
 
 local function UpdateArcs()
     local ok, db, eui, states = pcall(WindowState)
+    local synced, status = pcall(SyncModel, states, eui)
+    clipStatus = synced and status or "error"
+    if not synced then pcall(ReleaseModel) end
+    if not Addon.db.applied[Windows.id] and not clipped then Windows.watcher:Hide() end
     for name, key in pairs(shells) do
-        local success, shown
-        if ok and states then success, shown = pcall(DrawShell, name, key, db, eui, states) end
+        local success, shown, reason
+        if ok and states then success, shown, reason = pcall(DrawShell, name, key, db, eui, states) end
+        if name == "CharacterFrame" then
+            arcStatus = not ok and "state-error" or not states and (eui or "ownership")
+                or not success and "draw-error" or reason or "shell"
+        end
         if not (success and shown) and layers[name] then layers[name].frame:Hide() end
     end
 end
@@ -880,7 +971,9 @@ function Windows:Apply(style, backup, written)
 end
 
 function Windows:Revert(backup, written)
-    if self.watcher then self.watcher:Hide() end
+    pcall(ReleaseModel)
+    if self.watcher and not clipped then self.watcher:Hide() end
+    clipStatus, arcStatus = clipped and "deferred" or "off", "off"
     for _, layer in pairs(layers) do layer.frame:Hide() end
     return Surface.Revert(self, backup, written)
 end
