@@ -3,6 +3,12 @@ if Addon.HasCompatibleCore and not Addon:HasCompatibleCore() then return end
 local Core = _G.YiboCore
 if not (Core and Core.Locale and Core.Locale.Register) then return end
 Core.Locale:Register("YiboBuilds", "zh", {
+    ["STATS.PROFILE"] = "当前专精：%s",
+    ["STATS.strength"] = "力量",
+    ["STATS.agility"] = "敏捷",
+    ["STATS.stamina"] = "耐力",
+    ["STATS.intellect"] = "智力",
+    ["STATS.spirit"] = "精神",
     ["STATS.ap"] = "攻强",
     ["STATS.block"] = "格挡",
     ["STATS.dodge"] = "躲闪",
@@ -42,6 +48,12 @@ Core.Locale:Register("YiboBuilds", "zh", {
     ["STATS.level"] = "装等",
 })
 Core.Locale:Register("YiboBuilds", "en", {
+    ["STATS.PROFILE"] = "Current specialization: %s",
+    ["STATS.strength"] = "Strength",
+    ["STATS.agility"] = "Agility",
+    ["STATS.stamina"] = "Stamina",
+    ["STATS.intellect"] = "Intellect",
+    ["STATS.spirit"] = "Spirit",
     ["STATS.ap"] = "AP",
     ["STATS.block"] = "Block",
     ["STATS.dodge"] = "Dodge",

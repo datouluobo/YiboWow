@@ -127,7 +127,8 @@ end
 local function NormalizeLabel(label)
     if type(label) ~= "table" then return {} end
     local result = {}
-    for field, width in pairs({ title = R.TITLE_WIDTH, shortTitle = R.SHORT_TITLE_WIDTH, providerTitle = R.TITLE_WIDTH }) do
+    for field, width in pairs({ title = R.TITLE_WIDTH, shortTitle = R.SHORT_TITLE_WIDTH,
+        templateTitle = R.SHORT_TITLE_WIDTH, providerTitle = R.TITLE_WIDTH }) do
         local text = CleanText(label[field], width)
         if text and text ~= "" then result[field] = text end
     end
@@ -304,6 +305,13 @@ local function GetFrame(frameID)
 end
 
 local function Changed(frameIDs, reason)
+    if reason:match("^item%-") then
+        local display = Store()
+        for id in pairs(frameIDs) do
+            local frame = display.frames[id]
+            if frame.templateKey then frame.templateEdited = true end
+        end
+    end
     R:Notify(frameIDs, reason)
 end
 
@@ -483,18 +491,30 @@ function R:FindRef(ref)
     return result
 end
 
-local function CharacterRefs(characterID, remove)
+local function CharacterRefs(characterID, remove, rename)
     local display = R:Sanitize()
     if not display or type(characterID) ~= "string" then return 0, {} end
     local count, frames = 0, {}
+    local function Visit(id, items)
+        if type(items) ~= "table" then return end
+        for index = #items, 1, -1 do
+            local item = items[index]
+            local ref = type(item) == "table" and R.NormalizeRef(item.ref)
+            if ref and ref.scope.kind == "character" and ref.scope.characterID == characterID then
+                count, frames[id] = count + 1, true
+                if rename then
+                    ref.scope.characterID = rename
+                    if IndexOf({ items = items }, R.RefKey(ref), index) then table.remove(items, index)
+                    else item.ref = ref end
+                elseif remove then table.remove(items, index) end
+            end
+        end
+    end
     for _, id in ipairs(display.frameOrder) do
         local frame = display.frames[id]
-        for index = #frame.items, 1, -1 do
-            local scope = frame.items[index].ref.scope
-            if scope.kind == "character" and scope.characterID == characterID then
-                count, frames[id] = count + 1, true
-                if remove then table.remove(frame.items, index) end
-            end
+        Visit(id, frame.items)
+        if type(frame.templateLists) == "table" then
+            for _, items in pairs(frame.templateLists) do Visit(id, items) end
         end
     end
     return count, frames
@@ -514,22 +534,8 @@ end
 
 -- A legacy fallback ID promoted to the GUID keeps its pins.
 function R:RenameCharacter(oldID, newID)
-    local display = self:Sanitize()
-    if not display or type(oldID) ~= "string" or type(newID) ~= "string" or oldID == newID then return 0 end
-    local count, frames = 0, {}
-    for _, id in ipairs(display.frameOrder) do
-        local frame = display.frames[id]
-        for index = #frame.items, 1, -1 do
-            local ref = frame.items[index].ref
-            if ref.scope.kind == "character" and ref.scope.characterID == oldID then
-                local renamed = Copy(ref)
-                renamed.scope.characterID = newID
-                if IndexOf(frame, R.RefKey(renamed), index) then table.remove(frame.items, index)
-                else frame.items[index].ref = renamed end
-                count, frames[id] = count + 1, true
-            end
-        end
-    end
+    if type(oldID) ~= "string" or type(newID) ~= "string" or oldID == newID then return 0 end
+    local count, frames = CharacterRefs(oldID, false, newID)
     if count > 0 then Changed(frames, "character-renamed") end
     return count
 end
@@ -556,7 +562,7 @@ end
 -- One optional preset per provider. Never infer it from paged search results.
 local function Template(descriptor)
     if not Core.Addons:IsAvailable(descriptor.owner) then return end
-    local data = Call(descriptor, "FrameTemplate", {})
+    local data = Call(descriptor, "FrameTemplate", { profiles = true })
     if type(data) == "table" and FrameName(data.name) and type(data.refs) == "table" and #data.refs > 0 then
         return data
     end
@@ -571,6 +577,111 @@ function R:FrameTemplates()
     return result
 end
 
+-- Keep only the active list in items: inactive pins must not trigger reads.
+-- Archive edits, not defaults, so later provider revisions can take effect.
+local function Matches(items, refs)
+    if type(refs) ~= "table" or #items ~= #refs then return false end
+    for i, item in ipairs(items) do
+        if R.RefKey(item.ref) ~= R.RefKey(refs[i]) then return false end
+    end
+    return true
+end
+
+local function ProfileKey(data)
+    local key = data and data.profileKey
+    if type(key) == "string" and #key <= 64 and key:match("^[%w:_%-]+$") then return key end
+end
+
+function R:TemplateProfile(frame)
+    local descriptor = frame.templateKey and self:GetProvider(frame.templateProvider)
+    local data = descriptor and Template(descriptor)
+    if data and ProfileKey(data) == frame.templateKey then return FrameName(data.profileName) or frame.templateKey end
+end
+
+local function SwitchProfile(id, frame, data, reset)
+    local key = ProfileKey(data)
+    if not key then return nil, "unavailable" end
+    local old = frame.templateKey
+    if not reset and not old and not Matches(frame.items, data.legacyRefs) and not Matches(frame.items, data.refs) then
+        -- A manually edited legacy list has no trustworthy profile of origin.
+        frame.templateKey, frame.templateEdited = key, true
+        return true
+    end
+    if not reset and key == old and (frame.templateEdited or Matches(frame.items, data.refs)) then return true end
+    local saved = type(frame.templateLists) == "table" and frame.templateLists or {}
+    local custom = not reset and type(saved[key]) == "table" and saved[key]
+    local source = custom or data.refs
+    if #source > R.LIMITS.itemsPerFrame then return nil, "item-limit" end
+    if ItemCount(Store()) - #frame.items + #source > R.LIMITS.items then return nil, "total-limit" end
+    local items, seen, providers = {}, {}, {}
+    for i, entry in ipairs(source) do
+        if type(entry) ~= "table" then return nil, "invalid-ref" end
+        local ref = R.NormalizeRef(custom and entry.ref or entry)
+        if not ref or (not custom and ref.providerID ~= frame.templateProvider) then return nil, "invalid-ref" end
+        local identity = R.RefKey(ref)
+        if seen[identity] then return nil, "duplicate" end
+        seen[identity], providers[ref.providerID] = true, true
+        items[i] = { ref = ref, label = custom and NormalizeLabel(entry.label) or nil }
+    end
+    if old and old ~= key and frame.templateEdited then saved[old] = frame.items end
+    saved[key] = nil
+    frame.items, frame.templateLists = items, saved
+    frame.templateKey, frame.templateEdited = key, custom and true or nil
+    for provider in pairs(providers) do R:MarkDirty(provider, { frameID = id, labels = true }) end
+    Changed({ [id] = true }, "template-changed")
+    return true
+end
+
+local pendingTemplates = {}
+function R:TemplateError(frame)
+    local code = pendingTemplates[frame.templateProvider]
+    if type(code) == "string" then return code end
+end
+
+local function SyncTemplate(descriptor)
+    local display = Store()
+    local provider = descriptor.providerID
+    local previous = pendingTemplates[provider]
+    pendingTemplates[provider] = nil
+    for _, id in ipairs(display and display.frameOrder or {}) do
+        local frame = display.frames[id]
+        if frame.templateProvider == provider then
+            local data = Template(descriptor)
+            if not ProfileKey(data) then return end
+            -- Keep placement undo/cancel scoped to the list captured on entry.
+            if Core.FloatingLayout and Core.FloatingLayout:IsActive() then
+                pendingTemplates[provider] = true
+                return
+            end
+            local ok, code = SwitchProfile(id, frame, data)
+            if not ok and code == "total-limit" then pendingTemplates[provider] = code end
+            if previous ~= pendingTemplates[provider] then Changed({ [id] = true }, "template-availability") end
+            return ok, code
+        end
+    end
+end
+
+function R:RetryTemplates()
+    for provider in pairs(pendingTemplates) do
+        local descriptor = self:GetProvider(provider)
+        if descriptor then SyncTemplate(descriptor) else pendingTemplates[provider] = nil end
+    end
+end
+
+R:Subscribe(function(_, reason)
+    if reason == "item-removed" or reason == "frame-deleted" or reason == "character-removed" then
+        R:RetryTemplates()
+    end
+end)
+
+function R:ResetTemplate(id, expected)
+    local _, frame = GetFrame(id)
+    local descriptor = frame and self:GetProvider(frame.templateProvider)
+    local data = descriptor and Template(descriptor)
+    if not expected or ProfileKey(data) ~= expected then return nil, "unavailable" end
+    return SwitchProfile(id, frame, data, true)
+end
+
 function R:ApplyFrameTemplate(descriptor)
     -- Recheck registration at click time, before touching settings.
     local data = Template(descriptor)
@@ -580,7 +691,13 @@ function R:ApplyFrameTemplate(descriptor)
     local providerID = descriptor.providerID
     for _, id in ipairs(display.frameOrder) do
         local frame = display.frames[id]
-        if not IsFeed(frame) and frame.templateProvider == providerID then return id end
+        if not IsFeed(frame) and frame.templateProvider == providerID then
+            if ProfileKey(data) then
+                local ok, code = SwitchProfile(id, frame, data)
+                if not ok then return nil, code end
+            end
+            return id
+        end
     end
     if #data.refs > self.LIMITS.itemsPerFrame then return nil, "item-limit" end
     if ItemCount(display) + #data.refs > self.LIMITS.items then return nil, "total-limit" end
@@ -593,7 +710,10 @@ function R:ApplyFrameTemplate(descriptor)
         items[index], seen[key] = { ref = ref }, true
     end
     local id, code = CreateItemFrame(display, data.name, items, providerID)
-    if id then self:MarkDirty(providerID, { labels = true, frameID = id }) end
+    if id then
+        display.frames[id].templateKey = ProfileKey(data)
+        self:MarkDirty(providerID, { labels = true, frameID = id })
+    end
     return id, code
 end
 
@@ -928,7 +1048,8 @@ local function BuildItem(self, frameID, index, item, options, currentID, now)
     local model = {
         frameID = frameID, index = index, key = R.RefKey(ref), ref = Copy(ref), label = Copy(label),
         providerID = ref.providerID, providerTitle = label.providerTitle,
-        title = label.shortTitle or label.title or Core:Text("FLOATING.UNTITLED_ITEM"),
+        title = (options.templateProvider == ref.providerID and label.templateTitle)
+            or label.shortTitle or label.title or Core:Text("FLOATING.UNTITLED_ITEM"),
         text = "", toneKey = "text", hidden = false, muted = false, strike = false,
     }
     if not self._providers[ref.providerID] then
@@ -1080,7 +1201,7 @@ function R:Search(text, options)
     for _, providerID in ipairs(providers) do
         if not options.providerID or options.providerID == providerID then
             local descriptor = self._providers[providerID]
-            local request = { query = query ~= "" and query or nil, limit = limit }
+            local request = { query = query ~= "" and query or nil, limit = limit, profileKey = ProfileKey(options) }
             if #characterIDs > 0 then request.characterIDs = Copy(characterIDs) end
             if type(options.scopeKinds) == "table" then request.scopeKinds = Copy(options.scopeKinds) end
             if type(options.cursor) == "string" or type(options.cursor) == "number" then request.cursor = options.cursor end
@@ -1118,7 +1239,10 @@ function R:Start()
     self:Sanitize()
     self._currentID = self:GetCurrentCharacterID()
     self:DiscoverProviders()
-    for providerID in pairs(self._providers) do self:Validate(providerID) end
+    for providerID, descriptor in pairs(self._providers) do
+        SyncTemplate(descriptor)
+        self:Validate(providerID)
+    end
     self:MarkAllDirty(true)
     return true
 end
@@ -1132,6 +1256,7 @@ function R:OnProviderRegistered(descriptor)
     self:DiscoverProviders()
     local providerID = descriptor.providerID
     if not self._providers[providerID] then return end
+    SyncTemplate(descriptor)
     self:Validate(providerID)
     self:MarkDirty(providerID, { labels = true })
     self:Notify(ProviderFrames(providerID), "provider-registered")
@@ -1142,6 +1267,7 @@ function R:OnProviderUnregistered(descriptor)
     local providerID = descriptor.providerID
     self:DiscoverProviders()
     if self._providers[providerID] then return end
+    pendingTemplates[providerID] = nil
     local prefix = Escape(providerID) .. "|"
     for _, store in ipairs({ self._readings, self._gone, self._invalid }) do
         for key in pairs(store) do if key:sub(1, #prefix) == prefix then store[key] = nil end end
@@ -1156,6 +1282,7 @@ function R:OnProviderChanged(descriptor, change)
     local current = self._providers[descriptor.providerID]
     if not current or current.registrationRef ~= descriptor.registrationRef then return end
     change = type(change) == "table" and change or {}
+    if change.labels then SyncTemplate(descriptor) end
     self:MarkDirty(descriptor.providerID, { characterIDs = change.characterIDs, objectIDs = change.objectIDs,
         labels = change.labels == true })
 end

@@ -450,7 +450,7 @@ function Page:Tabs()
 end
 
 local function SearchKey(state)
-    return table.concat({ state.tab or "", state.query or "", state.character or "all", state.generation or 0 }, "\031")
+    return table.concat({ state.tab or "", state.query or "", state.character or "all", state.profileKey or "", state.generation or 0 }, "\031")
 end
 
 local function PreviewRows(providerID, rows)
@@ -484,7 +484,7 @@ local function MergeRows(tab, rows)
 end
 
 local function Fetch(state, tab, cursor)
-    local options = { providerID = state.tab, limit = Readings().SEARCH_GROUP_LIMIT }
+    local options = { providerID = state.tab, limit = Readings().SEARCH_GROUP_LIMIT, profileKey = state.profileKey }
     if cursor ~= nil then options.cursor = cursor end
     if state.character ~= "all" then options.characterIDs = { state.character } end
     local result = Readings():Search(state.query or "", options)
@@ -753,6 +753,17 @@ end
 
 local function Items(form, state, frameID, frame)
     form:Heading(Core:Text("SETTINGS.FLOATING_ITEMS"), "items")
+    local profile = Readings():TemplateProfile(frame)
+    if profile then
+        form:Note(Core:Text("SETTINGS.FLOATING_PROFILE", profile))
+        local key = frame.templateKey
+        form:Buttons({ { label = Core:Text("SETTINGS.FLOATING_PROFILE_RESET"), key = "floating.profileReset",
+            onClick = function()
+                local ok, code = Readings():ResetTemplate(frameID, key)
+                SetMessage(state, "items", not ok and ErrorText(code) or nil)
+                Refresh()
+            end } })
+    end
     ShowMessage(form, state, "items")
     local model = Readings():GetDisplay(frameID)
     local items = model and model.items or {}
@@ -916,6 +927,7 @@ local function AddItems(form, state, frameID, frame)
     local valid = false
     for _, tab in ipairs(tabs) do if tab.value == state.tab then valid = true end end
     if not valid then state.tab = tabs[1].value end
+    state.profileKey = state.tab == frame.templateProvider and frame.templateKey or nil
     -- Run the active tab first: it learns the provider title for the label.
     local tab = Page:RunSearch(state)
     tabs = Page:Tabs()
@@ -1044,6 +1056,11 @@ local function Detail(form, state, display, order, narrow)
     AppearanceLink(form, selected)
     if not feed then
         form:Rule()
+        local code = Readings():TemplateError(frame)
+        if code then
+            form:Note(ErrorText(code), COLORS.danger)
+            return
+        end
         Items(form, state, selected, frame)
         form:Rule()
         AddItems(form, state, selected, frame)

@@ -85,13 +85,10 @@ FF.DOT_SIZE = 10
 FF.BADGE_CHARS = 4
 FF.BADGE_FONT = 10
 FF.BAR_NAME_WIDTH = 8
--- Temporary header; ordinary frames reserve no toolbar space.
+-- Quick actions overlay the first row and never participate in layout.
 FF.HOVER_BUTTON = 20
 FF.FLASH_DURATION = 0.6
 FF.CORE_ICON = "Interface\\AddOns\\YiboCore\\Media\\YiboCoreIcon"
-local function HeaderHeight()
-    return FF._alt and not FF._editMode and FF.HOVER_BUTTON + 4 or 0
-end
 FF.MENU_WIDTH = 120
 FF.DOT_MASK = "Interface\\CHARACTERFRAME\\TempPortraitAlphaMask"
 -- Instance types counted as 副本或团队中.
@@ -312,10 +309,7 @@ end
 local function Place(widget, layout)
     local width, height = widget:GetWidth() or 0, widget:GetHeight() or 0
     local screenWidth, screenHeight = UIParent:GetWidth() or 0, UIParent:GetHeight() or 0
-    -- Grow upward from the normal body, clamping the whole toolbar at the top edge.
-    local header = widget.toolbarHeight or 0
-    local offset = layout.y + header * FF.ANCHORS[layout.anchor][2]
-    local x, y = FF.ClampOffset(layout.anchor, layout.x, offset, width, height, screenWidth, screenHeight)
+    local x, y = FF.ClampOffset(layout.anchor, layout.x, layout.y, width, height, screenWidth, screenHeight)
     -- Saved offsets come from cursor positions (fractional UI units); snap
     -- the frame's bottom-left corner to a whole physical pixel so its text
     -- is not resampled (blurry) on screen.  Not persisted.
@@ -774,8 +768,7 @@ function FF:LayoutItems(frameID, widget, appearance)
     local width, valueWidth = ItemWidth(cache, model.items, labels, ItemMeasure(widget, size, appearance), appearance)
     cache.width = math.max(cache.width, Snap(widget, width))
     cache.valueWidth = math.max(cache.valueWidth, Snap(widget, valueWidth))
-    local header = HeaderHeight()
-    local frameWidth = math.max(cache.width, header > 0 and FF.HOVER_BUTTON * 2 + 4 or 0)
+    local frameWidth = cache.width
     local contentWidth = frameWidth - padding * 2
     local shown = 0
     for index, item in ipairs(model.items) do
@@ -786,9 +779,9 @@ function FF:LayoutItems(frameID, widget, appearance)
             row.kind, row.model, row.rowID = "item", item, nil
             ApplyFont(row.name, size, appearance); ApplyFont(row.value, size, appearance)
             row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", widget, "TOPLEFT", padding, -(header + padding + (shown - 1) * rowHeight))
+            row:SetPoint("TOPLEFT", widget, "TOPLEFT", padding, -(padding + (shown - 1) * rowHeight))
             row:SetSize(contentWidth, rowHeight)
-            row.offsetY, row.rowHeight = header + padding + (shown - 1) * rowHeight, rowHeight
+            row.offsetY, row.rowHeight = padding + (shown - 1) * rowHeight, rowHeight
             local valueText = item.text ~= "" and item.text or (Format and Format.EMPTY) or "-"
             row.name:SetText(labels[index]); row.value:SetText(valueText)
             local tone = item.muted and "muted" or item.toneKey or "text"
@@ -821,7 +814,7 @@ function FF:LayoutItems(frameID, widget, appearance)
         end
     end
     for index = shown + 1, #widget.rows do widget.rows[index]:Hide(); widget.rows[index].model = nil end
-    widget:SetSize(frameWidth, header + shown * rowHeight + padding * 2)
+    widget:SetSize(frameWidth, shown * rowHeight + padding * 2)
     return shown > 0
 end
 
@@ -950,7 +943,7 @@ function FF:LayoutFeed(frameID, widget, appearance)
     local padding = Snap(widget, FF.PADDING)
     local contentWidth = width - padding * 2
     local interactive = self:IsFeedInteractive(frameID, appearance)
-    local y = padding + HeaderHeight()
+    local y = padding
     for index, entry in ipairs(entries) do
         local row = widget.rows[index] or NewRow(widget)
         widget.rows[index] = row
@@ -1660,8 +1653,6 @@ end
 local function NewQuickButton(widget, close, onClick, title, hint)
     local button = CreateFrame("Button", nil, widget)
     button.widget = widget
-    button:SetSize(FF.HOVER_BUTTON, FF.HOVER_BUTTON)
-    button:SetPoint("TOPRIGHT", widget, "TOPRIGHT", -2 - (close and 0 or FF.HOVER_BUTTON), -2)
     if button.SetFrameLevel and widget.GetFrameLevel then button:SetFrameLevel((widget:GetFrameLevel() or 1) + 5) end
     if button.SetIgnoreParentAlpha then button:SetIgnoreParentAlpha(true) end
     local fill = button:CreateTexture(nil, "BACKGROUND")
@@ -1707,6 +1698,33 @@ local function UpdateQuickButtons(widget)
         if not button then return end
         if visible then button:Show() else button:Hide() end
         SetMouse(button, visible)
+    end
+    local first = widget.rows[1]
+    if shown and first then
+        local width = widget:GetWidth()
+        local size = math.min(FF.HOVER_BUTTON, first.rowHeight, (width - 2) / 2)
+        local top = first.offsetY + (first.rowHeight - size) / 2
+        local right = 2
+        for _, button in ipairs({ widget.closeButton, widget.collapseButton }) do
+            button:ClearAllPoints()
+            button:SetSize(size, size)
+            button:SetPoint("TOPRIGHT", widget, "TOPRIGHT", -right, -top)
+            if button ~= widget.closeButton or not FF._inCombat then right = right + size end
+        end
+        -- Keep the text regions anchored and measured, even for wrapped feeds.
+        local free = width - right - Snap(widget, FF.PADDING) - 4
+        local ink = first.name:GetStringWidth() or first:GetWidth()
+        if first.kind == "row" or first.kind == "more" then ink = ink + Snap(first, FF.MARKER + 4) end
+        first.name:SetAlpha(ink > free and 0 or 1)
+        first.value:SetAlpha(0)
+        first.strike:SetAlpha(0)
+        first.marker:SetAlpha(free < FF.MARKER and 0 or 1)
+        widget.maskedRow = first
+    elseif widget.maskedRow then
+        local row = widget.maskedRow
+        row.name:SetAlpha(1); row.value:SetAlpha(1)
+        row.strike:SetAlpha(1); row.marker:SetAlpha(1)
+        widget.maskedRow = nil
     end
     Toggle(widget.collapseButton, shown)
     Toggle(widget.closeButton, shown and not FF._inCombat)
@@ -1808,9 +1826,7 @@ function FF:SetAltDown(down)
     self._alt = down
     -- Releasing Alt mid-drag drops the frame where it is.
     if not down and Layout() and Layout().OnAltReleased then Layout():OnAltReleased() end
-    for id, widget in pairs(self._widgets) do
-        if widget:IsShown() then self:RefreshFrame(id) else ApplyMouse(widget) end
-    end
+    for _, widget in pairs(self._widgets) do ApplyMouse(widget) end
     for _, collapsed in pairs(self._collapsedWidgets) do ApplyCollapsedMouse(collapsed) end
     if not down then HideTooltip() end
 end
@@ -1841,7 +1857,7 @@ end
 function FF:IsActive(frameID)
     local frame, display = SavedFrame(frameID)
     if not frame or not display then return false end
-    if frame.kind ~= "feed" and #(frame.items or {}) == 0 then return false end
+    if frame.kind ~= "feed" and (#(frame.items or {}) == 0 or Readings():TemplateError(frame)) then return false end
     -- Placement mode (Core.FloatingLayout) shows every non-empty frame:
     -- eye-hidden (at EDIT_HIDDEN_ALPHA), condition-hidden and switched off.
     if self._editMode then return true end
@@ -1894,7 +1910,6 @@ function FF:RefreshFrame(frameID)
     widget = EnsureWidget(frameID)
     widget.kind = frame.kind == "feed" and "feed" or "items"
     ApplyChrome(widget, appearance)
-    widget.toolbarHeight = HeaderHeight()
     local hasRows
     if widget.kind == "feed" then hasRows = self:LayoutFeed(frameID, widget, appearance)
     else hasRows = self:LayoutItems(frameID, widget, appearance) end

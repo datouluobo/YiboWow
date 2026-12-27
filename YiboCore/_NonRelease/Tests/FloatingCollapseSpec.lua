@@ -383,9 +383,11 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
             local point = Point(control)
             Check(control.shown and control.yiboMouse and point[1] == "TOPRIGHT" and point[2] == owner
                 and point[3] == "TOPRIGHT", target .. ": active inside toolbar")
-            Check(control:GetWidth() >= 20 and control:GetHeight() >= 20 and point[4] <= right
+            Check(control:GetWidth() > 0 and control:GetHeight() > 0 and point[4] <= right
                 and point[4] - control:GetWidth() >= -owner:GetWidth(), target .. ": separate horizontal hit areas")
-            Check(point[5] <= 0 and point[5] - control:GetHeight() > Point(owner.rows[1])[5], target .. ": clears first row")
+            local top = Point(owner.rows[1])[5]
+            Check(point[5] <= top and point[5] - control:GetHeight() >= top - owner.rows[1]:GetHeight(),
+                target .. ": buttons inside first row")
             right = point[4] - control:GetWidth()
         end
     end
@@ -403,12 +405,33 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     ---------------------------------------------------------------------------
     local L = core.FloatingLayout
     local height, top = widget:GetHeight(), Point(widget.rows[1])[5]
+    local function Geometry(owner)
+        local rect = L:GetFrameRect(owner.frameID)
+        local parts = { owner:GetWidth(), owner:GetHeight(), rect.left, rect.bottom, rect.width, rect.height }
+        local function Add(control)
+            for _, v in ipairs(Point(control)) do parts[#parts + 1] = tostring(v) end
+        end
+        Add(owner)
+        for _, row in ipairs(owner.rows) do if row:IsShown() then Add(row); Add(row.value); Add(row.name) end end
+        return table.concat(parts, "|")
+    end
+    local before = Geometry(widget)
+    Alt(true)
+    Check(Geometry(widget) == before, target .. ": Alt down preserves all geometry")
+    Alt(false)
+    Check(Geometry(widget) == before, target .. ": Alt up preserves all geometry")
     Alt(true)
     local close = widget.closeButton
     local savedLayout = display.frames[f1].layout
     display.frames[f1].layout = { anchor = "TOPRIGHT", x = 100, y = 100 }
     FF:SetAppearance(f1, "background", false); Run()
     CheckToolbar(widget)
+    local edge = Geometry(widget)
+    Alt(false)
+    Check(Geometry(widget) == edge, target .. ": top edge release")
+    Alt(true)
+    Check(Geometry(widget) == edge and display.frames[f1].layout.x == 100 and display.frames[f1].layout.y == 100,
+        target .. ": top edge Alt never saves clamped position")
     Check(Point(widget)[4] <= 0 and Point(widget)[5] <= 0, target .. ": toolbar clamped inside top-right edge")
     display.frames[f1].layout = savedLayout
     FF:SetAppearance(f1, "background", nil); Run()
@@ -546,9 +569,13 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     Check(not FF:AreQuickButtonsShown(feedID), target .. ": hover alone never opens toolbar")
     env.TEST_MOUSE_OVER = nil
     feedWidget:Fire("OnLeave")
-    local normalHeight = feedWidget:GetHeight()
+    local normalHeight, normalGeometry = feedWidget:GetHeight(), Geometry(feedWidget)
     Alt(true)
     CheckToolbar(feedWidget)
+    Check(Geometry(feedWidget) == normalGeometry, target .. ": feed Alt geometry")
+    Alt(false)
+    Check(Geometry(feedWidget) == normalGeometry, target .. ": feed Alt release geometry")
+    Alt(true)
     feedWidget.collapseButton:Fire("OnClick", "LeftButton"); Run()
     Check(FF:IsCollapsed(feedID) and not feedWidget:IsShown(), target .. ": Alt feed collapse")
     FF:Expand(feedID); Run()

@@ -114,7 +114,7 @@ function Monitor:Capture()
         return
     end
     local row = { key = key, profile = profile, observedAt = now, values = Sample(character) }
-    if profile == "tank" and self.SampleTank then self:SampleTank(row.values) end
+    if self.SampleProfile then self:SampleProfile(row.values, key) end
     local previous = self.currentID == id and self.live
     self.live, self.currentID = row, id
     if next(row.values) and (self.db.stats == nil or type(self.db.stats) == "table") then
@@ -124,7 +124,7 @@ function Monitor:Capture()
         stats[id] = history
         history.active, history.entries[key] = key, row
     end
-    if Different(previous, row) then self:Changed(id, not previous or previous.profile ~= profile or self:LabelsChanged(previous, row)) end
+    if Different(previous, row) then self:Changed(id, not previous or previous.key ~= key or previous.profile ~= profile or self:LabelsChanged(previous, row)) end
 end
 
 function Monitor:Request()

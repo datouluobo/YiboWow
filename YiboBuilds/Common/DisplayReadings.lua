@@ -14,23 +14,26 @@ local percent = { block = true, dodge = true, parry = true,
     spellCrit = true, rangedCrit = true, expertise = true, mastery = true }
 local fields = { "spell", "healing", "attack", "ranged", "castSpeed", "speed", "rangedSpeed",
     "spellCrit", "crit", "rangedCrit", "spellHit", "hit", "rangedHit", "expertise", "mp5", "level", "mastery" }
+for _, field in ipairs(Monitor.extraFields or {}) do fields[#fields + 1] = field end
+local accuracy = { accuracy = "hit", rangedAccuracy = "rangedHit", spellAccuracy = "spellHit" }
 local hits = { spellHit = true, hit = true, rangedHit = true }
 for _, key in ipairs({ "spellHit", "hit", "rangedHit" }) do
     percent[key .. "Total"], percent[key .. "Bonus"] = true, true
 end
 
+local function HitField(row, key)
+    if row and row.values[key .. "Total"] then return key .. "Total" end
+    if row and row.values[key .. "Bonus"] then return key .. "Bonus" end
+end
+
 local function AutoField(row, slot)
     local field = (layouts[row and row.profile] or layouts.mixed)[slot]
-    if hits[field] and row then
-        if row.values[field .. "Total"] then return field .. "Total" end
-        if row.values[field .. "Bonus"] then return field .. "Bonus" end
-    end
-    return field
+    return hits[field] and HitField(row, field) or field
 end
 
 function Monitor:LabelsChanged(previous, row)
-    for slot in ipairs(layouts.mixed) do
-        if AutoField(previous, slot) ~= AutoField(row, slot) then return true end
+    for field in pairs(hits) do
+        if HitField(previous, field) ~= HitField(row, field) then return true end
     end
     return false
 end
@@ -51,7 +54,13 @@ local function Resolve(ref)
     if type(ref) ~= "table" or ref.providerID ~= provider or ref.variant or type(ref.scope) ~= "table"
         or ref.scope.kind ~= "character" or type(ref.scope.characterID) ~= "string" then return end
     local row, status = Snapshot(ref.scope.characterID)
-    if ref.itemType == "stat" and known[ref.objectID] then return ref.objectID, row, status end
+    if ref.itemType == "stat" and known[ref.objectID] then
+        local key = accuracy[ref.objectID]
+        if key then
+            return HitField(row, key) or key .. "Total", row, status
+        end
+        return ref.objectID, row, status
+    end
     if ref.itemType == "auto" and type(ref.objectID) == "number" then
         return AutoField(row, ref.objectID), row, status
     end
@@ -65,13 +74,14 @@ local shortKeys = {
 local function Label(field, slot, profile)
     local name = Addon:T("STATS." .. field)
     local short = name
-    if slot then
+    if slot or Monitor.defaults then
         if field == "attack" or field == "ranged" then short = Addon:T("STATS.ap")
         elseif shortKeys[field] and profile ~= "mixed" and profile then short = Addon:T("STATS." .. shortKeys[field])
         elseif field:match("Total$") then short = Addon:T("STATS.total")
         elseif field:match("Bonus$") then short = Addon:T("STATS.bonus") end
     end
-    return { title = slot and Addon:T("STATS.SLOT", slot, name) or name, shortTitle = short,
+    return { title = slot and Addon:T("STATS.SLOT", slot, name) or name, shortTitle = slot and short or name,
+        templateTitle = short ~= name and short or nil,
         group = Addon:T(slot and "STATS.AUTO" or "STATS.FIXED"), providerTitle = Addon:T("STATS.TITLE") }
 end
 
@@ -80,8 +90,8 @@ local function Search(request)
     local query = string.lower(request.query or "")
     local limit = math.max(1, math.min(50, math.floor(tonumber(request.limit) or 50)))
     local offset = math.max(0, math.floor(tonumber(request.cursor) or 0))
-    local function Offer(scope, field, slot, profile)
-        local label = Label(field, slot, profile)
+    local function Offer(scope, field, slot, profile, resolved)
+        local label = Label(resolved or (accuracy[field] and (accuracy[field] .. "Total")) or field, slot, profile)
         local text = table.concat({ label.title, label.group, label.providerTitle, field }, " ")
         if not string.lower(text):find(query, 1, true) then return end
         count = count + 1
@@ -90,8 +100,15 @@ local function Search(request)
         rows[#rows + 1] = label
     end
     local function List(scope, row)
-        for slot in ipairs(layouts.mixed) do Offer(scope, AutoField(row, slot), slot, row and row.profile) end
-        for _, field in ipairs(fields) do Offer(scope, field) end
+        if not request.profileKey then
+            for slot in ipairs(layouts.mixed) do Offer(scope, AutoField(row, slot), slot, row and row.profile) end
+        end
+        for _, field in ipairs(fields) do
+            if not Monitor.Offers or not row or Monitor:Offers(field, row.key) then
+                local key = accuracy[field]
+                Offer(scope, field, nil, row and row.profile, key and HitField(row, key))
+            end
+        end
     end
     local kinds = request.scopeKinds
     local function Wanted(kind)
@@ -138,12 +155,23 @@ function Monitor:Changed(id, labels)
     end
 end
 
-local function FrameTemplate()
+local function FrameTemplate(request)
     local refs = {}
     for slot in ipairs(layouts.mixed) do
         refs[slot] = { providerID = provider, itemType = "auto", objectID = slot, scope = { kind = "current" } }
     end
-    return { name = Addon:T("STATS.TITLE"), refs = refs }
+    local data = { name = Addon:T("STATS.TITLE"), refs = refs }
+    local key = Monitor.live and Monitor.live.key
+    local list = request and request.profiles and Monitor.defaults and Monitor.defaults[key]
+    if list then
+        data.profileKey = tostring(key)
+        data.profileName = Addon:T("STATS.PROFILE", Monitor.specName)
+        data.legacyRefs, data.refs = refs, {}
+        for i, field in ipairs(list) do
+            data.refs[i] = { providerID = provider, itemType = "stat", objectID = field, scope = { kind = "current" } }
+        end
+    end
+    return data
 end
 
 function Monitor:RegisterProvider()

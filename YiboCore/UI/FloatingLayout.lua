@@ -177,8 +177,7 @@ function Layout:GetFrameRect(frameID)
     local frames = FF()
     local widget = DisplayedWidget(frameID)
     if not widget then return nil end
-    -- Persist and snap the body, not the transient Alt toolbar above it.
-    local width, height = widget:GetWidth() or 0, (widget:GetHeight() or 0) - (widget.toolbarHeight or 0)
+    local width, height = widget:GetWidth() or 0, widget:GetHeight() or 0
     local screenWidth, screenHeight = ScreenSize()
     local layout = frames:GetLayout(frameID)
     local x, y = frames.ClampOffset(layout.anchor, layout.x, layout.y, width, height, screenWidth, screenHeight)
@@ -1286,20 +1285,22 @@ function Layout:Exit(save)
         self._bar:Hide()
         self._closing = nil
     end
+    Readings():RetryTemplates()
     FF():SetEditMode(false)
     ReopenWorkbench(self)
     return true
 end
 
 -- Done: an item frame that had items on Enter and is empty now (its rows
--- were dragged away or merged out) is deleted (design §5 空框).
+-- were dragged away or merged out) is deleted (design §5 空框). A profile
+-- frame can still own other lists even when the active one is empty.
 function Layout:DeleteEmptiedFrames()
     local display = Store()
     local counts = self._snapshot and self._snapshot.itemCounts or {}
     local removed = {}
     for _, id in ipairs(display and Copy(display.frameOrder) or {}) do
         local frame = display.frames[id]
-        if frame and frame.kind ~= "feed" and #(frame.items or {}) == 0 and (counts[id] or 0) > 0 then
+        if frame and frame.kind ~= "feed" and not frame.templateKey and #(frame.items or {}) == 0 and (counts[id] or 0) > 0 then
             Readings():DeleteFrame(id)
             removed[#removed + 1] = id
         end

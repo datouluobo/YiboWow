@@ -73,6 +73,10 @@ local editor, height = Core.FloatingSettings:BuildAppearanceEditor(parent, hubFr
     { sections = { "collapse" }, noHeadings = true, width = 420 })
 ```
 
+新版 Core 以 `FrameTemplate({profiles=true})` 表示能切换清单；未传时来源仍返回兼容清单。响应可附 `profileKey`（稳定 ASCII 字符串）、`profileName`（本地化）和 `legacyRefs`（旧默认序列）。来源在配置变化时通知 `labels=true`；Core 按键切换模板框的有序 `items`，仅缓存手改清单，按引用和顺序识别旧默认。无此扩展仍用原单清单。内容页搜索该来源时透传 `profileKey`，`Describe` 可给 `templateTitle` 作为本来源模板内的短名，不影响普通固定项。当前清单受单框与总数上限约束。重置仅替换当前配置项目，不动框级设置。
+
+Alt 的收缩和关闭按钮覆盖展开框第一行右侧；不插行、不重排、不补偿锚点，松开恢复文字。战斗仅收缩。
+
 ### 1.2 按住 Alt 移动（2026-12-18 增补）
 
 普通状态下按住 Alt（战斗外）拖动框体、行或收缩小图形即可移动整个框，吸附与九宫格锚点保存与编辑摆放相同（`Core.FloatingLayout`：`AltMouseDown`／`AltMouseUp`／`BeginAltDrag`／`OnAltReleased`／`CancelAltDrag`／`CanAltMove`）。业务不需要接入；动态框同样适用。不移动的点击仍交给原有点击（动态框 `Activate`、收缩小图形展开）。见设计方案 §6.6。
