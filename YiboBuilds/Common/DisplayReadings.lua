@@ -104,6 +104,14 @@ function Monitor:Changed(id, labels)
     end
 end
 
+local function FrameTemplate()
+    local refs = {}
+    for slot in ipairs(layouts.mixed) do
+        refs[slot] = { providerID = provider, itemType = "auto", objectID = slot, scope = { kind = "current" } }
+    end
+    return { name = Addon:T("STATS.TITLE"), refs = refs }
+end
+
 function Monitor:RegisterProvider()
     if self.ref then return end
     local core = Addon.Core
@@ -111,7 +119,8 @@ function Monitor:RegisterProvider()
         and core:HasCapability("business-providers", 1) and core.Contracts
         and core.Contracts.Register and core.Contracts.NotifyChanged then
         self.ref = core.Contracts:Register(Addon.NAME, { name = "display.readings", kind = "provider", providerID = provider,
-            version = { major = 1, minor = 0 }, methods = { Search = Search, Describe = Describe, Read = Read } })
+            version = { major = 1, minor = 1 },
+            methods = { Search = Search, Describe = Describe, Read = Read, FrameTemplate = FrameTemplate } })
     end
     if not self.ref then Addon:Print(Addon:T("STATS.UPGRADE")) end
 end

@@ -75,6 +75,40 @@ local function Test(target, locale)
     result.add:Fire("OnClick")
     s.Flush(8)
     assert(r:IsFrameVisible(frame), "added frame must be visible")
+    local original = frame
+    local display = core.Database:GetDB().settings.floatingDisplay
+    assert(r:RenameFrame(original, group.providerTitle))
+    core.FloatingFrames:SetEnabled(false)
+    core.AccountView:RefreshPage(); s.Flush()
+    local key = "floating.template:" .. provider
+    local function Click()
+        Control(key):Fire("OnClick"); s.Flush(8)
+    end
+    for limit, value in pairs({ frames = 1, items = 6, itemsPerFrame = 5 }) do
+        local savedLimit = r.LIMITS[limit]
+        r.LIMITS[limit] = value
+        Click()
+        assert(not display.enabled and #display.frameOrder == 1 and settings.floatingState.selected == original)
+        r.LIMITS[limit] = savedLimit
+    end
+    now = now + 1
+    Click()
+    frame = assert(settings.floatingState.selected)
+    assert(frame ~= original and display.enabled and #display.frameOrder == 2)
+    assert(#display.frames[original].items == 1 and display.frames[original].name == group.providerTitle)
+    assert(r:IsFrameVisible(frame) and core.FloatingFrames:GetWidget(frame):IsShown())
+    assert(core.FloatingFrames:GetLayout(frame).anchor ~= core.FloatingFrames:GetLayout(original).anchor)
+    assert(#display.frames[frame].items == 6 and display.frames[frame].name == group.providerTitle)
+    for i, item in ipairs(display.frames[frame].items) do
+        assert(item.ref.providerID == provider and item.ref.itemType == "auto" and item.ref.objectID == i)
+        assert(item.ref.scope.kind == "current" and r:GetDisplay(frame).items[i].text == preview[i].text)
+    end
+    assert(r:RenameFrame(frame, "Custom"))
+    assert(r:RemoveItem(frame, 6))
+    settings.floatingState.selected = original
+    Click()
+    assert(settings.floatingState.selected == frame and #display.frameOrder == 2)
+    assert(display.frames[frame].name == "Custom" and #display.frames[frame].items == 5)
     local function Item() return r:GetDisplay(frame).items[1] end
     assert(Item().text == "107", Item().state)
     config, branch, spec, now = 202, 2, 103, now + 2
@@ -105,6 +139,18 @@ local function Test(target, locale)
     local spell
     for _, row in ipairs(fixed.rows) do if row.ref.objectID == "spell" then spell = row.ref end end
     assert(spell and r:Preview(provider, { spell })[1].text == "100006")
+    core.FloatingFrames:SetEnabled(false)
+    assert(r:DeleteFrame(frame))
+    s.Flush()
+    local button = Control(key)
+    assert(core.Contracts:Unregister("YiboBuilds", e.YiboBuilds.StatMonitor.ref))
+    button:Fire("OnClick"); s.Flush(8)
+    assert(not display.enabled and #display.frameOrder == 1 and display.frameOrder[1] == original)
+    assert(not pcall(Control, key), "missing provider must hide template")
+    e.YiboBuilds.StatMonitor.ref = nil
+    e.YiboBuilds.StatMonitor:RegisterProvider(); s.Flush(8)
+    Click()
+    assert(display.enabled and #display.frameOrder == 2)
     local saved = Harness.Copy(db)
     local sv = target == "Mists" and "YiboBuildsDB" or "YiboBuildsForeverDB"
     local other = Harness.Boot({ client = target, locale = locale, coreRoot = "YiboCore", coreManifest = "YiboCore_" .. target .. ".toc",

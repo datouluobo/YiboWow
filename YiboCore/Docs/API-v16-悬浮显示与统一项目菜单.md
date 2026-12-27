@@ -6,12 +6,12 @@
 
 ## 1. 悬浮显示 `floating-display:1`
 
-Core 负责悬浮框的保存、排布、外观、格式化、刷新调度和角色解析；业务插件只提供读数。契约摘要如下，字段细节以设计方案为准。
+Core 负责悬浮框的保存、排布、外观、格式化、刷新调度和角色解析；业务插件提供读数和可选的框模板。契约摘要如下，字段细节以设计方案为准。
 
 | 项目 | 摘要 | 详细 |
 | --- | --- | --- |
 | PinRef | `{ providerID, itemType, objectID, variant?, scope }`，scope 为 `character`（Core 稳定角色 ID）、`current`（跟随当前角色）或 `account`。由业务生成，Core 序列化后作为同框去重键。业务永远收不到 `current`，Core 先解析为当前角色 | [§3.2](Core-悬浮显示设计方案.md#32-固定引用-pinref) |
-| `display.readings` v1（Provider） | `Search`／`Describe`／`Read`，可选 `Validate`。Read 批量 ≤ 60，只读业务已有缓存 | [§3.3](Core-悬浮显示设计方案.md#33-provider-契约-displayreadings-v1) |
+| `display.readings` v1（Provider） | `Search`／`Describe`／`Read`，可选 `Validate`。自 v1.1 可选 `FrameTemplate({}) → { name, refs }`，每来源一个本地化名称和有序非空 PinRef 数组，仅限本来源；旧 Core 忽略。内容页只展示已连接且支持的来源，点击重新核验注册、引用、重复和容量后一次写入普通框。以 `templateProvider` 保存来源，复制不继承；重复使用只显示并选中，不重置内容。缺失或失败不建框。Read 批量 ≤ 60，只读业务已有缓存 | [§3.3](Core-悬浮显示设计方案.md#33-provider-契约-displayreadings-v1) |
 | Reading | `status`（ok／unrecorded／stale／notApplicable／error）、`kind`（count／progress／state／text）、值、`readyAt`、`tone`、`observedAt` 等；格式化由 Core 统一负责 | [§3.4](Core-悬浮显示设计方案.md#34-读数结构-reading)、[§3.5](Core-悬浮显示设计方案.md#35-状态的显示规则) |
 | 刷新 | 业务调用 `Contracts:NotifyChanged`，可带 `characterIDs`／`objectIDs`／`labels`；同帧合并，同一来源两次 Read 至少间隔 0.5 秒，隐藏的框不读 | [§3.6](Core-悬浮显示设计方案.md#36-刷新与性能) |
 | 保存与上限 | `settings.floatingDisplay`（账号级）；最多 10 个框，每框 12 项，合计 40 项；只保存 PinRef 和标题快照，不保存数值 | [§3.7](Core-悬浮显示设计方案.md#37-保存结构) |
