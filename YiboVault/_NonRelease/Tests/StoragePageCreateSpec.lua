@@ -366,7 +366,20 @@ local function search(text)
     typeText(text)
     if text:find("%S") then delayedRefresh() else assert(not delayedRefresh) end
 end
+local focus
+function page.search:HasFocus() return focus == self end
+function page.search:SetFocus() focus = self end
+function page.search:ClearFocus() assert(focus == self); focus = nil end
+local readyInfo = GetItemInfo
+GetItemInfo = function() end
 search("  GUILD MATERIALS  ")
+assert(#page.slots == 0)
+GetItemInfo = readyInfo
+delayedRefresh = nil
+page.scripts.OnEvent(page, "GET_ITEM_INFO_RECEIVED", 200, true)
+if delayedRefresh then delayedRefresh() end
+assert(#page.slots == 1, "a cold name match must appear without typing a second query")
+page.search:SetFocus()
 assert(#page.slots == 1 and page.slots[1].itemID == 200 and page.resultHeaders[1].text == "Guild · Realm"
     and page.itemCells[1].itemLabel.text == "Guild Materials" and page.searchClear.shown
     and page.itemCells[1].sourceLabel.text == "公会银行 · Materials" and not page.owners.shown
@@ -374,6 +387,7 @@ assert(#page.slots == 1 and page.slots[1].itemID == 200 and page.resultHeaders[1
 typeText("Guild")
 local pending = assert(delayedRefresh)
 page.searchClear.scripts.OnClick(page.searchClear)
+assert(not focus, "clear click releases the EditBox even with a pending search")
 assert(not page.searchResults and not page.searchClear.shown and not page.resultHeaders[1].shown
     and page.header.shown and page.owners.shown and page.selectedOwner == "two" and page.area == "bank"
     and page.owners.contentHeight == page.ownerRows[1].height * 3 + theme.Space.xxs * 2,
@@ -382,6 +396,8 @@ local restored = page.slots
 pending()
 assert(page.slots == restored, "a stale timer must not refresh after clearing")
 search("200")
+local otherInput = Widget("EditBox")
+focus = otherInput
 page.search.IsInIMECompositionMode = function() return true end
 page.searchClear.scripts.OnClick(page.searchClear)
 assert(page.search.imePending and page.header.shown and not page.searchResults,
@@ -390,9 +406,12 @@ page.search.IsInIMECompositionMode = nil
 restored = page.slots
 page.search.scripts.OnUpdate(page.search)
 assert(not page.search.imePending and page.slots == restored, "composition flush cannot refresh twice")
+assert(focus == otherInput, "clear and deferred IME notification leave other inputs alone")
+page.search:SetFocus()
 search("200")
-assert(page.searchResults and page.resultHeaders[1].shown)
+assert(page.searchResults and page.resultHeaders[1].shown and page.search:HasFocus())
 typeText("")
+assert(not focus, "deleting the last character releases keyboard focus")
 assert(not delayedRefresh and not page.searchResults and page.header.shown and page.owners.shown
     and page.area == "bank" and not page.searchClear.shown, "keyboard deletion exits search synchronously")
 page.areaButtons[1].scripts.OnClick()
@@ -438,8 +457,47 @@ for index, label in ipairs({ "公会银行 · Materials", "背包", "邮件", "�
 end
 assert(page.itemCells[3].item == hits.transitRecords[1] and page.itemCells[3].itemLabel.text == "闪光雕文")
 local widePitch = cells[3].points[1][4] - cells[2].points[1][4]
+local function ore(tab, slot, quantity, suffix)
+    local payload = "item:23427:" .. suffix
+    return { itemID = 23427, source = "guild-bank", guildKey = "guild-1", location = { tabID = tab, slot = slot },
+        sourceID = tostring(slot), itemLink = "|H" .. payload .. "|h[恒金矿石]|h", variantKey = "link:" .. payload, quantity = quantity }
+end
+local small, full = ore(2, 1, 3, 0), ore(2, 3, 20, 0)
+for _, record in ipairs({ small, ore(2, 2, 1, 9), full, ore(4, 1, 7, 0),
+    { itemID = 901, characterID = "one", source = "mail", quantity = 4 },
+    { itemID = 901, characterID = "one", source = "bank", quantity = 5 } }) do
+    table.insert(hits.records, record)
+end
+dataRevision = dataRevision + 1
+search("23427")
+assert(#page.slots == 3 and cells[1].item == small and cells[1].count.text == "23"
+    and cells[2].count.text == "1" and cells[3].count.text == "7", "sum only identical stacks on one guild tab")
+cells[1].scripts.OnEnter(cells[1])
+assert(appendedItemID == 23427)
+search("23427")
+assert(cells[1].count.text == "23" and small.quantity == 3 and full.quantity == 20, "snapshot stays intact")
+search("恒金")
+assert(#page.slots == 0)
+local oldInfo = GetItemInfo
+GetItemInfo = function(id) if id == 23427 then return "恒金矿石" end return oldInfo(id) end
+delayedRefresh = nil
+page.scripts.OnEvent(page, "GET_ITEM_INFO_RECEIVED", 23427, true)
+local lateName = assert(delayedRefresh)
+page.explicitGuildKey = nil
+search("")
+restored = page.slots
+lateName()
+assert(page.slots == restored and not page.searchResults, "late name callback cannot reopen or refresh browsing")
+page.ownerRows[1].scripts.OnClick(page.ownerRows[1])
+assert(page.slots[1] == small and cells[1].count.text == "3" and page.slots[3] == full
+    and cells[3].count.text == "20", "ordinary guild browsing keeps physical stacks")
+page.ownerRows[3].scripts.OnClick(page.ownerRows[3])
+page.areaButtons[1].scripts.OnClick()
+search("901")
+assert(#page.slots == 8 and page.slots[8] == bank, "separate inbox, transit and character banks")
 for i = 1, 100 do
-    table.insert(hits.records, { itemID = 901, characterID = "one", source = "bags", sourceID = tostring(i), quantity = 1 })
+    table.insert(hits.records, { itemID = 901, characterID = "one", source = "bags", sourceID = tostring(i),
+        variantKey = "link:item:901:" .. i, quantity = 1 })
 end
 dataRevision = dataRevision + 1
 YiboVault.StoragePage:Refresh(host, narrowContext)

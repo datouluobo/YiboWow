@@ -244,7 +244,22 @@ function StoragePage:Create(parent)
     page.pendingItemInfo = {}
     page:RegisterEvent("GET_ITEM_INFO_RECEIVED")
     page:SetScript("OnEvent", function(_, event, itemID, succeeded)
-        if event ~= "GET_ITEM_INFO_RECEIVED" or not itemID or not page.pendingItemInfo[itemID] then return end
+        if event ~= "GET_ITEM_INFO_RECEIVED" or not itemID then return end
+        -- A cold name miss has no visible cell. Batch arrivals for this query only.
+        local missing = page.missingSearchNames
+        if missing and missing[itemID] and succeeded ~= false then
+            missing[itemID] = nil
+            local name = Core.ItemResolver:GetInfo(itemID).name
+            if name and name:lower():find(missing.needle, 1, true) and not missing.queued then
+                missing.queued = true
+                C_Timer.After(0.15, function()
+                    if page.ready and page.missingSearchNames == missing then
+                        StoragePage:Refresh(page, page.context)
+                    end
+                end)
+            end
+        end
+        if not page.pendingItemInfo[itemID] then return end
         page.pendingItemInfo[itemID] = nil
         if succeeded == false then return end
         for index = 1, #page.itemCells do
@@ -256,15 +271,16 @@ function StoragePage:Create(parent)
     end)
 
     local function ExitSearch()
+        if page.search:HasFocus() then page.search:ClearFocus() end
         if not page.searchResults and not page.browseScroll then return end
+        page.missingSearchNames = nil
         page.searchRefreshSerial = (page.searchRefreshSerial or 0) + 1
         if page.ready then StoragePage:Refresh(page, page.context) end
     end
     page.search = Theme:CreateInput(page, {
         width = 340, height = 30, placeholder = Addon:T("TEXT.SEARCH_ACCOUNT_ITEMS_BY_NAME_OR_ID_CD46C9"), clearable = true,
-        -- OnClear also runs when SetText's programmatic notification is deferred.
-        clearButtonOptions = { OnClear = ExitSearch },
         OnChanged = function(value)
+            page.missingSearchNames = nil
             local _, searching = page.browse:SetQuery(value)
             if not searching then return ExitSearch() end
             if page.grid then
@@ -282,6 +298,11 @@ function StoragePage:Create(parent)
     })
     page.search:SetPoint("TOPLEFT", page, "TOPLEFT", CONTENT_LEFT, -10)
     page.searchBox, page.searchHint, page.searchClear = page.search, page.search.placeholder, page.search.clearButton
+    -- Core's default click refocuses the input, even if another edit box owns focus.
+    page.searchClear:SetScript("OnClick", function()
+        page.search:SetValue("", true)
+        ExitSearch() -- IME can defer OnChanged.
+    end)
     page.showHidden = Theme:CreateCheckbox(page, Addon:T("TEXT.SHOW_HIDDEN_GUILDS_4B158B"))
     page.showHidden:SetPoint("TOPLEFT", page, "TOPLEFT", Theme.Geometry.mainInset, -Theme.Geometry.mainInset)
     page.showHidden:SetWidth(OWNER_WIDTH)
@@ -534,9 +555,10 @@ function StoragePage:UpdateItemCell(page, cell, record, index)
     local itemLevel
     if item then itemLevel = self:GetItemLevel(item) end
     cell.itemLevel:SetText(itemLevel and tostring(itemLevel) or "")
+    local count = result and result.quantity or item and item.quantity or 1
     local quantity = item and (item.mailStatus == "in-transit"
-        and (Addon:T("MAIL.TRANSIT_SHORT") .. tostring(item.quantity or 1))
-        or not itemLevel and tostring(item.quantity or 1)) or ""
+        and (Addon:T("MAIL.TRANSIT_SHORT") .. tostring(count))
+        or (not itemLevel or result and count > 1) and tostring(count)) or ""
     cell.count:SetFont(STANDARD_TEXT_FONT,
         #quantity > 3 and Theme.Font.assist or Theme.Font.section, "OUTLINE")
     cell.count:SetText(quantity)
@@ -649,13 +671,24 @@ function StoragePage:ShowSearchResults(page, owners, groups)
             local records = group and group.bySource[tab.id]
             if records then
                 local source = owner.guildKey and (Addon:T("TEXT.GUILD_BANK_973C01") .. " · " .. tab.label) or tab.label
-                local result = { source = source,
-                    hiddenGuildKey = owner.hidden and owner.guildKey or nil }
                 labelWidth = math.max(labelWidth, Theme:MeasureText(Theme.Font.assist, source))
                 table.sort(records, CompareSource)
+                -- Keep the first real record for tooltip/actions; only the label sums stacks.
+                local byVariant = {}
                 for _, record in ipairs(records) do
-                    slots[#slots + 1] = record
-                    results[#slots] = result
+                    local link = record.itemLink
+                    local payload = link and (link:match("|H([^|]+)|h") or link)
+                    local key = table.concat({ record.itemID, record.variantKey or "", payload or "",
+                        record.mailStatus or "", record.senderCharacterID or record.senderName or "" }, "\031")
+                    local result = byVariant[key]
+                    if not result then
+                        result = { source = source, quantity = 0,
+                            hiddenGuildKey = owner.hidden and owner.guildKey or nil }
+                        byVariant[key] = result
+                        slots[#slots + 1] = record
+                        results[#slots] = result
+                    end
+                    result.quantity = result.quantity + record.quantity
                 end
             end
         end
@@ -767,7 +800,14 @@ function StoragePage:Refresh(host, context)
     page.ownerWidth = math.max(124, math.min(214, math.floor(width * 0.30), math.ceil(ownerWidth)))
     page.showHidden:SetWidth(page.ownerWidth)
     page.owners:SetWidth(page.ownerWidth)
-    local groups = Browse:GroupRecords(query.records, query.transitRecords, needle, SearchItemName, RecordArea, ownerByKey)
+    local missing = searching and { needle = needle } or nil
+    page.missingSearchNames = missing
+    local function MatchName(record)
+        local name = SearchItemName(record)
+        if not name then missing[record.itemID] = true end
+        return name
+    end
+    local groups = Browse:GroupRecords(query.records, query.transitRecords, needle, MatchName, RecordArea, ownerByKey)
     if searching then return self:ShowSearchResults(page, owners, groups) end
     page.searchResults, page.resultGeometry = nil, nil
     for _, header in ipairs(page.resultHeaders) do header:Hide() end
