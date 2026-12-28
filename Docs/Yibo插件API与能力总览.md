@@ -8,6 +8,7 @@ M = Mists，F = Forever，R = Retail（源码 `_Mainline.toc`）。短名均加 
 
 | 想做什么 | 从哪里开始 | 谁已经在用 |
 |---|---|---|
+| 附件箱显示配方学习状态 | Mail MF → Crafting MF，Core `events:1` 同步 [MAIL_ITEM_CELL_CHANGED_V1](系列物品状态角标规则.md#附件箱配方角标) | Crafting 订阅并通知 Mail 重放当前绑定；释放即失效，缺任一侧仅无此标，不是 Contracts 查询 |
 | 查谁能做装备提升、跳到配方 | `crafting.recipes` | Builds MF |
 | 看材料缺口、物品代币、拍卖到期 | `vault.items` | Crafting、Currency、Mail MF，方法门槛各异 |
 | 区分收件箱、在途物品和金币 | `mail.items` | Vault MF |

@@ -495,6 +495,79 @@ do
     panel.mode = 'items'; native:RefreshInbox()
     Click(panel.attachmentView)
     assert(Addon.db.settings.inbox.attachmentView == 'grouped' and panel.options.sort == 'expiry')
+    -- Real pooled tile, grouping/search, Core bus and recipe renderer, without OnEnter.
+    local target = arg[1] or 'Mists'
+    local id = target == 'Forever' and 16112 or 66117
+    dofile('YiboCore/Runtime/Events.lua')
+    function YiboCore:HasCapability(name, version) return name == 'events' and version == 1 end
+    function methods:GetFont() return 'test-font' end
+    function methods:SetAtlas(atlas) self.atlas = atlas end
+    function hooksecurefunc() end
+    YiboCrafting = { NAME = 'YiboCrafting', Store = { db = { settings = {} } } }
+    dofile('YiboCrafting/' .. target .. '/RecipeCatalog.lua')
+    if target == 'Mists' then dofile('YiboCrafting/Mists/TeachingItems.lua') end
+    dofile('YiboCrafting/Common/MerchantRecipes.lua')
+    dofile('YiboCrafting/Common/MerchantRecipeDisplay.lua')
+    local craft = YiboCrafting
+    craft.MerchantRecipes:Configure(craft.RecipeCatalog.professions or craft.RecipeCatalog, function(row, spell)
+        return row.teachingItemID and { row.teachingItemID } or row.teachingItems
+            or (craft.MistsTeachingItems and craft.MistsTeachingItems[spell])
+    end, function() return 'learned' end)
+    local recipe = assert(craft.MerchantRecipes:Find(id))
+    YiboCore.Characters.GetCurrentID = function() return current.id end
+    YiboCore.DataDomains = { Get = function() return { state = 'known', data = {
+        professions = { { id = recipe.professionID } } } } end }
+    local display = craft.MerchantRecipeDisplay
+    local late = arg[2] == 'late'
+    if not late then display:Install() end
+    local loaded, callbacks = false, {}
+    GetItemInfo = function() if loaded then return 'Recipe', nil, 4 end end
+    C_Item.RequestLoadItemDataByID = function(request) assert(request == id) end
+    C_Timer.After = function(_, callback) callbacks[#callbacks + 1] = callback end
+    old.money, newest.money = 0, 0
+    first.itemID, newest.attachments[2].itemID = id, id
+    panel.options.search = ''
+    native:RefreshInbox()
+    local tile = panel.tiles[1]
+    if late then display:Install() end
+    local mark = assert(tile.children[1], 'missing attachment recipe badge: ' .. target)
+    assert(mark:IsShown() and mark.icon.atlas == 'common-icon-checkmark' and tile.count.text == '6')
+    local settings = Frame()
+    display.CreateSettingsPanel(settings, { createButton = Frame, bindTooltip = function() end })
+    for _, corner in ipairs({'TOPLEFT', 'BOTTOMLEFT', 'BOTTOMRIGHT', 'TOPRIGHT'}) do
+        Click(settings.craftingCorner)
+        assert(mark.points[1][1] == corner and tile.count.points[1][1] ~= corner)
+    end
+    Click(panel.attachmentView)
+    local third = assert(panel.tiles[3].children[1])
+    assert(third:IsShown() and tile.count.text == '2')
+    panel.scroll:SetVerticalScroll(40)
+    panel.options.search = 'old mail'; native:RefreshInbox()
+    assert(mark:IsShown() and not third.shown)
+    for _ = 1, 3 do Click(settings.craftingCorner) end
+    assert(tile.count.points[1][1] == 'BOTTOMLEFT')
+    first.itemID = 6451; native:RefreshInbox()
+    assert(not mark.shown and tile.count.points[1][1] == 'BOTTOMRIGHT')
+    assert(native.pendingItemInfo[id])
+    loaded = true
+    native:OnEvent('GET_ITEM_INFO_RECEIVED', id, true)
+    for _, callback in ipairs(callbacks) do callback() end
+    assert(not mark.shown and tile.mailGroup.item.itemID == 6451)
+    first.itemID = nil; native:RefreshInbox(); assert(not mark.shown)
+    first.itemLink = 'item:' .. id; native:RefreshInbox(); assert(mark:IsShown())
+    first.itemLink, first.currencyID = nil, id; native:RefreshInbox(); assert(not mark.shown)
+    first.currencyID, first.itemID = nil, id; native:RefreshInbox(); assert(mark:IsShown())
+    old.money = 20; native:RefreshInbox(); assert(tile.mailGroup.money and not mark.shown)
+    old.money = 0; native:RefreshInbox(); assert(mark:IsShown())
+    Click(panel.attachmentView)
+    panel.keepTilesDuringQueue = true
+    native:OnCollected('old:1', { characterID = current.id, mailKey = 'old', slot = 1, item = first })
+    assert(tile.count.text == '0' and not mark.shown)
+    panel.keepTilesDuringQueue = nil
+    panel.options.search = ''; native:RefreshInbox(); assert(mark:IsShown())
+    panel.mode = 'mail'; native:RefreshInbox(); assert(not mark.shown)
+    first.itemID = nil
+    print('PASS: attachment recipe badges', target, late and 'late' or 'first paint')
     Addon.db.byCharacter, Addon.db.settings.inbox = savedRecords, savedInbox
     Addon.Items.GetState, Addon.ViewModel.GetMails, Addon.ViewModel.GetGroupsFromEntries = savedState, savedMails, savedGroups
     panel.mode, panel.options = savedMode, savedOptions

@@ -239,14 +239,16 @@ function Display:Install()
     if not self.installed then
         self.installed = true
         if Core.Events and Core.Events.Fire and Core.HasCapability and Core:HasCapability("events", 1) then
-            Core.Events:Register("VAULT_ITEM_CELL_CHANGED_V1", self, function(owner, button, itemID, onCorner)
+            local function BindCell(owner, button, itemID, onCorner)
                 owner:Bind(button, itemID)
                 local mark = marks[button]
                 if mark then
                     mark.onCorner = bound[button] and onCorner or nil
                     if onCorner then onCorner(button, bound[button] and mark.anchor) end
                 end
-            end)
+            end
+            Core.Events:Register("VAULT_ITEM_CELL_CHANGED_V1", self, BindCell)
+            Core.Events:Register("MAIL_ITEM_CELL_CHANGED_V1", self, BindCell)
             Core.Events:Fire("ITEM_CELL_LISTENER_READY_V1")
         end
         InstallTooltip(GameTooltip)

@@ -1,3 +1,5 @@
+2026-12-29 CAP-003：YiboMail Forever 0.8.0-api1／Mists 1.9.0-api1 附件箱复用 `item-resolver:2` 解析仅有链接的格子。Mail 与 YiboCrafting Forever 0.6.0／Mists 1.6.0 经 `events:1` 同步绑定和释放，最低 API15 不变。无新 Core 接口。[双端首绘与回收](../../Docs/系列物品状态角标规则.md#附件箱配方角标)离线通过，实机待验。
+
 2026-12-28 CAP-001／002／003／004／009：Vault Forever 0.11.0-api1 与 Mists 1.7.0-api1 复用角色短名与职业色、输入框、ItemResolver、像素锚点和双语资源。Forever 格子接入既有 `events:1` 的 V1 角标消息，业务判定留在消费插件。最低 API15 不变，无新增 Core 契约。[双端回放](../../YiboVault/Docs/Forever-当前角色物品最小适配.md)通过，实机待验。
 
 2026-12-27 CAP-001／004／009：YiboCrafting Forever 0.6.0、Mists 1.6.0 在账号页复用 `settings-workbench:2` 按钮及悬停并检查能力，制作角色选项显式用短名；YiboTransmog 三端沿用现有工作台。两插件复用 `localization:1`，最低 Core API15 不变。CoreNameIntegration、MerchantRecipes、HintsSpec 离线通过，实机待验。[角标契约](../../Docs/系列物品状态角标规则.md)共用内建图集，暂无通用状态渲染接口。

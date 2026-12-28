@@ -20,7 +20,39 @@ function Native:ReleaseInboxRow(row)
         button:Hide(); button.itemLink = nil; ReleaseWidget(button); button.icon:SetTexture(nil); button.name:SetText(""); button.count:SetText("")
     end
 end
+
+local function PlaceCount(tile, corner)
+    local point = corner == "BOTTOMRIGHT" and "BOTTOMLEFT" or "BOTTOMRIGHT"
+    if tile.countPoint == point then return end
+    tile.countPoint = point
+    tile.count:ClearAllPoints()
+    tile.count:SetPoint(point, point == "BOTTOMLEFT" and 3 or -3, 3)
+end
+
+local cellEvents
+local function ReplayTiles(owner)
+    for _, tile in ipairs(owner.inbox and owner.inbox.tiles or {}) do
+        if tile.publishedItemID then
+            cellEvents:Fire("MAIL_ITEM_CELL_CHANGED_V1", tile, tile.publishedItemID, PlaceCount)
+        end
+    end
+end
+
+local function PublishTile(tile, itemID)
+    if tile.publishedItemID == itemID then return end
+    if not cellEvents then
+        local core = Addon.Core
+        if not (core.Events and core.Events.Register and core.Events.Fire and core.HasCapability
+            and core:HasCapability("events", 1)) then return end
+        cellEvents = core.Events
+        cellEvents:Register("ITEM_CELL_LISTENER_READY_V1", Native, ReplayTiles)
+    end
+    tile.publishedItemID = itemID
+    cellEvents:Fire("MAIL_ITEM_CELL_CHANGED_V1", tile, itemID, PlaceCount)
+end
+
 function Native:ReleaseInboxTile(tile)
+    PublishTile(tile, nil)
     tile:Hide(); ReleaseWidget(tile)
     tile.itemLink = nil
     tile.mailGroup, tile.eligibleCount = nil, nil
@@ -602,7 +634,7 @@ function Native:ItemTile(group, index, columns, size)
         tile = CreateFrame("Button", nil, panel.content, "BackdropTemplate"); PixelBackdrop(tile); tile:SetSize(42, 42)
         tile.icon = tile:CreateTexture(nil, "ARTWORK"); PixelInset(tile.icon, tile)
         tile.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        tile.count = Text(tile, "NumberFontNormal", "RIGHT"); tile.count:SetPoint("BOTTOMRIGHT", -3, 3)
+        tile.count = Text(tile, "NumberFontNormal", "RIGHT"); PlaceCount(tile)
         panel.tiles[index] = tile
     end
     size = size or 42
@@ -744,6 +776,12 @@ function Native:ItemTile(group, index, columns, size)
     end)
     tile:SetScript("OnLeave", function() GameTooltip:Hide() end)
     tile:Show()
+    local itemID = not group.money and not group.item.currencyID and group.item.itemID or nil
+    if not itemID and link and not group.item.currencyID then
+        local items = Addon.Core.ItemResolver:Parse(link, { allowID = false })
+        itemID = items and items[1] and items[1].itemID
+    end
+    PublishTile(tile, itemID)
 end
 function Native:RefreshInboxProgress()
     local panel, queue = self.inbox, Addon.Queue
@@ -1074,7 +1112,8 @@ function Native:OnCollected(id, action)
             if GameTooltip and GameTooltip.GetOwner and GameTooltip:GetOwner() == tile then
                 GameTooltip:Hide()
             end
-            if group.separate then self:ReleaseInboxTile(tile) end
+            if group.separate then self:ReleaseInboxTile(tile)
+            elseif group.quantity == 0 then PublishTile(tile, nil) end
             return
         end
     end
