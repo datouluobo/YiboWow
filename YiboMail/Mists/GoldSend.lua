@@ -12,16 +12,18 @@ local function Identity(rule, byID)
     local a, b = from.character, to.character
     if a.id:match("^Player%-(%d+)%-") ~= b.id:match("^Player%-(%d+)%-") then return false end
     local now = GetServerTime()
-    local function Fresh(c)
-        return c.id:match("^Player%-%d+%-%x%x%x%x%x%x%x%x$") and type(c.lastSeenAt) == "number"
-            and c.lastSeenAt > 0 and c.lastSeenAt <= now and now - c.lastSeenAt <= 86400
-            and not c.name:find("[%s|%c]") and c.realm == GetRealmName()
+    local function ValidCharacter(c)
+        return c.id:match("^Player%-%d+%-%x%x%x%x%x%x%x%x$") and not c.name:find("[%s|%c]") and c.realm == GetRealmName()
     end
-    if not Fresh(a) or not Fresh(b) or a.id ~= UnitGUID("player") or a.name ~= UnitName("player")
+    for _, c in ipairs({ a, b }) do
+        if not (type(c.lastSeenAt) == "number" and c.lastSeenAt > 0 and c.lastSeenAt <= now
+            and now - c.lastSeenAt <= 86400) then return false, "timestamp" end
+    end
+    if not ValidCharacter(a) or not ValidCharacter(b) or a.id ~= UnitGUID("player") or a.name ~= UnitName("player")
         or a.faction ~= UnitFactionGroup("player") or b.faction ~= a.faction
         or not (a.faction == "Alliance" or a.faction == "Horde") then return false end
     local _, _, _, _, _, name, realm = GetPlayerInfoByGUID(b.id)
-    if name ~= b.name or realm and realm ~= "" and R:Key(realm) ~= R:Key(b.realm) then return false end
+    if name ~= b.name or realm and realm ~= "" and R:Key(realm) ~= R:Key(b.realm) then return false, "guid" end
     return true
 end
 
@@ -38,31 +40,39 @@ end
 local function PureDraft(expected)
     -- Some Classic check buttons use nil for unchecked. Require the positive radio too.
     local money = GetSendMailMoney()
-    if not SendMailSendMoneyButton:GetChecked() or SendMailCODButton:GetChecked()
-        or GetSendMailCOD() ~= 0 or (money ~= 0 and (not expected or money ~= expected.amount)) or GetCursorInfo() ~= nil
-        or ATTACHMENTS_MAX_SEND ~= 12 then return false end
+    if not SendMailSendMoneyButton:GetChecked() or SendMailCODButton:GetChecked() or GetSendMailCOD() ~= 0 then return "radio" end
+    if money ~= 0 and (not expected or money ~= expected.amount) then return "nativeMoney" end
+    if GetCursorInfo() ~= nil then return "cursor" end
+    if ATTACHMENTS_MAX_SEND ~= 12 then return "items" end
     for i = 1, ATTACHMENTS_MAX_SEND do
-        if HasSendMailItem(i) or GetSendMailItem(i) or GetSendMailItemLink(i) then return false end
+        if HasSendMailItem(i) or GetSendMailItem(i) or GetSendMailItemLink(i) then return "items" end
     end
     local d = A.Compose:ReadDraftFields()
-    return d.hasRecipient and d.hasSubject and d.hasBody and d.body == "" and MailEditBox:GetInputText() == ""
-        and SendMailNameEditBox:GetText() == d.recipient and SendMailSubjectEditBox:GetText() == d.subject
-        and d.recipient == (expected and expected.recipient or "") and d.subject == (expected and expected.subject or "")
-        and MoneyInputFrame_GetCopper(SendMailMoney) == (expected and expected.amount or 0)
+    if not d.hasBody or d.body ~= "" or MailEditBox:GetInputText() ~= "" then return "body" end
+    if not d.hasRecipient or SendMailNameEditBox:GetText() ~= d.recipient
+        or d.recipient ~= (expected and expected.recipient or "") then return "recipientField" end
+    if not d.hasSubject or SendMailSubjectEditBox:GetText() ~= d.subject
+        or d.subject ~= (expected and expected.subject or "") then return "subjectField" end
+    local amount = expected and expected.amount or 0
+    if d.copper ~= amount or MoneyInputFrame_GetCopper(SendMailMoney) ~= amount then return "moneyField" end
 end
 local function Observe(rule, revision, expected, fresh)
     if not A.initialized or not A.CLIENT_SUPPORTED or A.Target.id ~= "Mists" or not A.Compose.hooked
         or not A.NativeUI.goldClick or not C_Timer.After or not SendMailFrameLockSendMail
         or type(MoneyInputFrame_SetCopper) ~= "function" or type(MoneyInputFrame_ResetMoney) ~= "function"
         or type(SendMailFrame_CanSend) ~= "function" then return nil, "unavailable" end
-    if not A.RuleSendUI.active or not SendMailFrame:IsVisible() or SendMailFrame.sendMode == "reply"
-        or not C:Guard(false, true) or C.owned or C.packet or C.sendTicket
-        or C_Mail.IsCommandPending() ~= false then return nil, "busy" end
+    if not A.RuleSendUI.active or not SendMailFrame:IsVisible() or SendMailFrame.sendMode == "reply" then return nil, "pane" end
+    local idle, reason = C:Guard(false, true)
+    if not idle then return nil, "busy", reason end
+    if C.owned or C.packet or C.sendTicket then return nil, "packet" end
+    if C_Mail.IsCommandPending() ~= false then return nil, "command" end
     local records = fresh and A.Core.Characters:GetAll({ identityOnly = true })
     if fresh and type(records) ~= "table" then return nil, "stale" end
     local _, byID = G:Roster(records)
-    if not Identity(rule, byID) then return nil, "stale" end
-    if not PureDraft(expected) then return nil, "draft" end
+    local verified, why = Identity(rule, byID)
+    if not verified then return nil, "stale", why and T(why) end
+    local field = PureDraft(expected)
+    if field then return nil, "draft", T(field) end
     local facts = { balance = GetMoney(), postage = GetSendMailPrice(), limit = InputLimit() }
     if facts.postage == 0 then return nil, "postage" end
     local q, err = G:Preview(rule, facts, byID)
@@ -74,21 +84,27 @@ local function Observe(rule, revision, expected, fresh)
 end
 function Send:Quote(rule, revision, expected, fresh)
     if A.db.goldAttempt ~= nil then return nil, self.inFlight and "sending" or "unknown" end
-    local ok, q, why = pcall(Observe, rule, revision, expected, fresh)
+    local ok, q, why, detail = pcall(Observe, rule, revision, expected, fresh)
     if not ok then return nil, "unavailable" end
-    return q, why
+    return q, why, detail
 end
+local changes = { balance = "cashChanged", postage = "feeChanged", limit = "limitChanged",
+    senderSeen = "seen", recipientSeen = "seen", subject = "subjectField", revision = "store",
+    mode = "store", copper = "store" }
 local function Current(q, filled)
     local rules, _, revision = G:List()
     for _, rule in ipairs(rules) do
         if rule.id == q.id then
-            local fresh = Send:Quote(rule, revision, filled and q, true)
-            if not fresh then return false end
-            for k, v in pairs(q) do if fresh[k] ~= v then return false end end
+            if revision ~= q.revision then return false, T("store") end
+            local fresh, why, detail = Send:Quote(rule, revision, filled and q, true)
+            if not fresh then return false, detail or T(why) end
+            -- Report the input that changed before comparing derived amounts.
+            for k, key in pairs(changes) do if fresh[k] ~= q[k] then return false, T(key) end end
+            for k, v in pairs(q) do if fresh[k] ~= v then return false, T("stale") end end
             return true
         end
     end
-    return false
+    return false, T("store")
 end
 -- Clear only fields filled by this ticket, never clear attachments, body or manual edits.
 local function ReleaseDraft(ticket)
@@ -121,16 +137,27 @@ local function Stop(ticket)
 end
 local function Submit(ticket)
     local q = ticket.quote
-    if not Current(q) or Send.pending ~= ticket then return end
+    local valid, reason = Current(q)
+    if not valid then return false, reason end
+    if Send.pending ~= ticket then return false, T("expired") end
+    ticket.stage = "writeText"
     ticket.filled = true
     A.Compose:WriteDraftFields({ recipient = q.recipient, subject = q.subject })
-    if Send.pending ~= ticket or MoneyInputFrame_GetCopper(SendMailMoney) ~= 0 then return end
+    if Send.pending ~= ticket then return false, T("expired") end
+    if MoneyInputFrame_GetCopper(SendMailMoney) ~= 0 then return false, T("moneyField") end
+    ticket.stage = "writeMoney"
     ticket.wroteMoney = q.amount
     local written = pcall(MoneyInputFrame_SetCopper, SendMailMoney, q.amount)
     ticket.wroteMoney = MoneyInputFrame_GetCopper(SendMailMoney)
-    if not written or ticket.wroteMoney ~= q.amount then return end
-    -- Native OnTextChanged callbacks own button eligibility; never force-enable it.
-    if not Current(q, true) or Send.pending ~= ticket or not SendMailMailButton:IsEnabled() then return end
+    if not written or ticket.wroteMoney ~= q.amount then return false, T("moneyField") end
+    ticket.stage = "readback"
+    valid, reason = Current(q, true)
+    if not valid then return false, reason end
+    if Send.pending ~= ticket then return false, T("expired") end
+    -- Native OnTextChanged callbacks own eligibility. Never override a disabled button.
+    ticket.stage = "button"
+    if not A.NativeUI.goldButtonCurrent() then return false, T("handler") end
+    if not SendMailMailButton:IsEnabled() then return false, T("disabled") end
     -- Persist before the native call, even if the handler throws or the UI reloads.
     A.db.goldAttempt = A.Copy(q)
     A.db.goldAttempt.attemptedAt = GetServerTime()
@@ -144,16 +171,18 @@ end
 local function Accept(ticket)
     if Send.pending ~= ticket or ticket.used then return end
     ticket.used = true
-    local ok, submitted = pcall(Submit, ticket)
+    ticket.stage = "accept"
+    local ok, submitted, reason = pcall(Submit, ticket)
     if not ok or not submitted then
         Stop(ticket)
-        A:Print(T(A.db.goldAttempt and "unknown" or "changed"))
+        A:Print(A.db.goldAttempt and T("unknown") or T("failed", T(ticket.stage), ok and reason or T("unavailable")))
     end
     Refresh()
 end
 function Send:Begin(q)
     if not q or self.pending or self.inFlight or A.db.goldAttempt ~= nil then return end
-    if not Current(q) then A:Print(T("changed")); Refresh(); return end
+    local valid, reason = Current(q)
+    if not valid then A:Print(T("failed", T("before"), reason)); Refresh(); return end
     local ticket = { quote = q }; self.pending = ticket
     C_Timer.After(30, function() if Send.pending == ticket then Stop(ticket) end end)
     ticket.handle = A.Core.ItemConfirmation:Show({

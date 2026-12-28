@@ -106,7 +106,11 @@ assert(p.lockLabel:GetText() == A:T('GOLD.lock') and not p.statusLabel:GetText()
 Click(p.save); local id = UI.draft.id
 assert(id == 'g1' and #G:List() == 1 and not G:Save(rule, 0))
 Click(p.new); Pick(p.savedRules, id); Pick(p.mode, 'reserve'); p.gold:SetValue('', true); p.silver:SetValue('50', true); Click(p.save)
-A.db = A.Copy(A.db); A.SendRules:Initialize(); Load('Common/GoldRules'); Load('Common/GoldSettings')
+local edited = A.Copy(A.db)
+assert(edited.goldRules.revision == 2 and edited.goldRules.lastNumber == 1)
+p.gold:SetValue('7', true); Click(p.copy)
+assert(UI.draft.id == 'g2' and A.db.goldRules.entries.g1.copper == 5000 and A.db.goldRules.entries.g2.copper == 75000)
+A.db = edited; A.SendRules:Initialize(); Load('Common/GoldRules'); Load('Common/GoldSettings')
 G, UI = A.GoldRules, A.GoldSettings
 parent.goldPanel = nil; host.refreshPanel(); p = parent.goldPanel; Pick(p.savedRules, id)
 assert(p.gold:GetText() == '0' and p.silver:GetText() == '50' and UI.draft.mode == 'reserve' and #G:List() == 1)

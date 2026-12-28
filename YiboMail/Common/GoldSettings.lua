@@ -61,12 +61,12 @@ function UI:MailboxRows(current)
     for _, rule in ipairs(rules) do
         if rule.senderID == current.id then
             byID = byID or select(2, G:Roster())
-            local q, why = nil, "lock"
+            local q, why, detail = nil, "lock"
             if A.GoldSend then
-                if A.GoldSend.pending then why = "busy" else q, why = A.GoldSend:Quote(rule, revision) end
+                if A.GoldSend.pending then why = "waiting" else q, why, detail = A.GoldSend:Quote(rule, revision) end
             end
-            local status = q and T("ready", Money(q.amount), Money(q.postage)) or T(why)
-            local text = T("row", Name(byID, rule.recipientID), T(rule.mode), Money(rule.copper))
+            local status = q and T("ready", Money(q.amount), Money(q.postage)) or detail or T(why)
+            local text = rule.id .. " · " .. T("row", Name(byID, rule.recipientID), T(rule.mode), Money(rule.copper))
             rows[#rows + 1] = { text = text .. "\n" .. status, quote = q, recheck = why == "stale" or why == "draft" }
         end
     end
@@ -101,11 +101,19 @@ local function Create(parent)
     p:SetScript("OnEvent", function() if p:IsVisible() then S:Refresh() end end)
     p.new = t:CreateButton(p, 130, T("new")); p.new:SetScript("OnClick", function() UI:Select() end)
     p.save = t:CreateButton(p, 130, T("save"), "primary")
-    p.save:SetScript("OnClick", function()
-        local id, err = G:Save(UI.draft, UI.revision)
-        if id then UI:Load(id, "saved"); RefreshMailbox() else UI.notice = err end
+    p.copy = t:CreateButton(p, 148, T("copy"))
+    local function Save(copy)
+        local draft = A.Copy(UI.draft)
+        if copy then
+            if not draft.id then return end
+            draft.id = nil
+        end
+        local id, err = G:Save(draft, UI.revision)
+        if id then UI:Load(id, draft.id and "updated" or "saved"); RefreshMailbox() else UI.notice = err end
         S:Refresh()
-    end)
+    end
+    p.save:SetScript("OnClick", function() Save(false) end)
+    p.copy:SetScript("OnClick", function() Save(true) end)
     return p
 end
 function UI:Render(parent, width)
@@ -151,14 +159,22 @@ function UI:Render(parent, width)
     local preview, valid = Review(d, byID)
     local stale = err or self.revision ~= revision
     p.save:SetEnabled(valid and not stale)
-    Place(p.new, 12 + indent, y, 84, 28); Place(p.save, 104 + indent, y, 104, 28)
+    p.save:SetText(T(d.id and "update" or "save"))
+    p.copy:SetShown(d.id ~= nil); p.copy:SetEnabled(d.id ~= nil and valid and not stale)
+    Place(p.new, 12, y, 84, 28); Place(p.save, 104, y, 128, 28)
+    if d.id then
+        if editor < 376 then y = y + 34 end
+        Place(p.copy, editor < 376 and 12 or 240, y, 148, 28)
+    end
     y = y + 38
     local x = wide and editor + 40 or 12
     local right = math.min(460, w - x + 12)
     local top = Line(p.lockLabel, T(A.GoldSend and (A.db.goldAttempt and "unknown" or "guide") or "lock"), wide and 8 or y, right, x)
     top = Line(p.previewLabel, preview, top + 4, right, x)
     local status = stale and "store" or self.notice
-    top = Line(p.statusLabel, status and T(status) or "", top, right, x)
+    local result = status and T(status, d.id) or ""
+    if d.id and not status then result = T("editing", d.id) end
+    top = Line(p.statusLabel, result, top, right, x)
     y = math.max(y, top)
     Place(p, 0, S.contentTop, width, y); p:Show(); return y
 end

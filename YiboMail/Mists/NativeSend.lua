@@ -23,9 +23,12 @@ function Native:InstallMoneySendConfirmation()
     button:SetScript("OnClick", Wrapped)
     -- XML scripts can be wrapped. Keep the same captured handler as manual mail;
     -- never call SendMail or acknowledge a secure transfer popup ourselves.
+    self.goldButtonCurrent = function()
+        return button == SendMailMailButton and button:GetScript("OnClick") == Wrapped
+    end
     self.goldClick = function(ticket)
         if not ticket or Addon.GoldSend.inFlight ~= ticket or not ticket.used or ticket.dispatched
-            or button ~= SendMailMailButton or button:GetScript("OnClick") ~= Wrapped or not button:IsEnabled() then return end
+            or not self.goldButtonCurrent() or not button:IsEnabled() then return end
         ticket.dispatched = true
         return original(button, "LeftButton")
     end

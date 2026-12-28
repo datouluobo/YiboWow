@@ -82,36 +82,46 @@ local function Store()
     local store = A.db.goldRules
     if store == nil then return { version = 1, revision = 0, entries = {} } end
     if type(store) == "table" and store.version == 1 and Copper(store.revision) and store.revision < MAX
-        and type(store.entries) == "table" then return store end
+        and (store.lastNumber == nil or Copper(store.lastNumber)) and type(store.entries) == "table" then return store end
 end
 function G:List()
     local store, list = Store(), {}
     if not store then return list, "store" end
+    local last = store.lastNumber or 0
     for id, rule in pairs(store.entries) do
         if type(id) ~= "string" or not id:match("^g%d+$") or not GoldOnly(rule) or rule.id ~= id
             or type(rule.senderID) ~= "string" or type(rule.recipientID) ~= "string"
             or not ValidAmount(rule.mode, rule.copper) then return {}, "store" end
+        local number = self:Parse(id:sub(2))
+        if not number then return {}, "store" end
+        last = math.max(last, number)
         list[#list + 1] = A.Copy(rule)
     end
-    table.sort(list, function(a, b) return a.id < b.id end)
-    return list, nil, store.revision
+    table.sort(list, function(a, b)
+        local x, y = tonumber(a.id:sub(2)), tonumber(b.id:sub(2))
+        return x < y or x == y and a.id < b.id
+    end)
+    return list, nil, store.revision, last
 end
 function G:Save(rule, revision)
-    local _, err, current = self:List()
+    local _, err, current, last = self:List()
     if err or revision ~= current then return nil, "store" end
     local sender, recipient = Resolve(rule)
     if not sender then return nil, recipient end
     local store = Store()
-    local id = rule.id or ("g" .. (current + 1))
+    if not rule.id and last >= MAX then return nil, "store" end
+    local id = rule.id or ("g" .. (last + 1))
     if (rule.id and not store.entries[id]) or (not rule.id and store.entries[id]) then return nil, "store" end
+    store.lastNumber = rule.id and last or last + 1
     store.entries[id] = { id = id, mode = rule.mode, copper = rule.copper, senderID = sender.id, recipientID = recipient.id }
     store.revision = current + 1; A.db.goldRules = store
     return id
 end
 function G:Delete(id, revision)
-    local _, err, current = self:List()
+    local _, err, current, last = self:List()
     if err or current ~= revision or not Store().entries[id] then return nil, "store" end
-    local store = Store(); store.entries[id] = nil; store.revision = current + 1
+    local store = Store(); store.lastNumber = last
+    store.entries[id] = nil; store.revision = current + 1
     return true
 end
 

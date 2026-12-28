@@ -1,7 +1,8 @@
 -- Isolated manifests and actual Core confirmation. No client functions are used.
 local Boot = dofile('_NonRelease/MailForever/Harness.lua')
-local function Open(saved, mode)
+local function Open(saved, mode, screenshot)
     local p = { fee = 47, balance = 125595892, money = 0, calls = 0, digits = 6 }
+    if screenshot then p.fee, p.balance = 30, 73954561 end
     local e, core, a, fire, flush, box = Boot(saved, function(env)
         local m = getmetatable(env.UIParent).__index
         m.GetRegions = function() end
@@ -28,10 +29,25 @@ local function Open(saved, mode)
         env.SendMailMoneySilver.GetMaxLetters = function() return 2 end
         env.SendMailMoneyCopper.GetMaxLetters = function() return 2 end
         env.COPPER_PER_GOLD, env.COPPER_PER_SILVER, env.ATTACHMENTS_MAX_SEND = 10000, 100, 12
-        env.MoneyInputFrame_GetCopper = function() return p.money end
-        env.MoneyInputFrame_SetCopper = function(_, amount) p.money = amount + (p.drift or 0) end
+        local gold, silver, copper = env.SendMailMoneyGold, env.SendMailMoneySilver, env.SendMailMoneyCopper
+        env.MoneyInputFrame_GetCopper = function(frame)
+            assert(frame == env.SendMailMoney)
+            return (tonumber(gold:GetText()) or 0)*10000 + (tonumber(silver:GetText()) or 0)*100 + (tonumber(copper:GetText()) or 0)
+        end
+        for _, field in ipairs({gold, silver, copper}) do
+            field:SetScript('OnTextChanged', function()
+                p.money = env.MoneyInputFrame_GetCopper(env.SendMailMoney)
+                env.SendMailFrame_CanSend()
+            end)
+        end
+        env.MoneyInputFrame_SetCopper = function(frame, amount)
+            assert(frame == env.SendMailMoney)
+            amount = amount + (p.drift or 0)
+            copper:SetText(amount % 100); silver:SetText(math.floor(amount / 100) % 100); gold:SetText(math.floor(amount / 10000))
+            if p.afterFill then p.afterFill() end
+        end
         env.HasSendMailItem = function(slot) return slot == 12 and p.item or false end
-        env.MoneyInputFrame_ResetMoney = function() p.money = 0 end
+        env.MoneyInputFrame_ResetMoney = function() gold:SetText(''); silver:SetText(''); copper:SetText('') end
         env.GetSendMailItem = function(slot) if slot == 12 and p.item then return nil, 123 end end
         env.GetSendMailItemLink = function() end
         env.CheckInbox = function() end
@@ -40,6 +56,7 @@ local function Open(saved, mode)
         env.SendMailFrame_CanSend = function()
             env.SendMailMailButton:SetEnabled(not p.disabled and env.SendMailNameEditBox:GetText() ~= '' and env.SendMailSubjectEditBox:GetText() ~= '')
         end
+        env.SendMailMailButton:SetEnabled(false)
         env.SendMailNameEditBox:SetScript('OnTextChanged', env.SendMailFrame_CanSend)
         env.SendMailSubjectEditBox:SetScript('OnTextChanged', env.SendMailFrame_CanSend)
         env.hooksecurefunc = function(name, fn) if name == 'SendMail' then p.observe = fn end end
@@ -49,8 +66,14 @@ local function Open(saved, mode)
             if p.throw then error('native blocked') end
             p.observe(to, subject, body)
         end
+        env.SetSendMailMoney = function(value) p.nativeMoney = value end
+        env.SetSendMailCOD = function(value) p.cod = value end
         env.SendMailMailButton_OnClick = function(button)
+            assert(button:IsEnabled() and env.SendMailSendMoneyButton:GetChecked())
             button:SetEnabled(false)
+            local amount = env.MoneyInputFrame_GetCopper(env.SendMailMoney)
+            env.SetSendMailCOD(0); env.SetSendMailMoney(0); env.SetSendMailMoney(amount)
+            p.parts = {gold:GetText(), silver:GetText(), copper:GetText()}
             env.SendMail(env.SendMailNameEditBox:GetText(), env.SendMailSubjectEditBox:GetText(), env.MailEditBox:GetInputText())
         end
         env.SendMailMailButton:SetScript('OnClick', function(...) env.SendMailMailButton_OnClick(...) end)
@@ -69,7 +92,7 @@ local function Open(saved, mode)
     a.db.settings.confirmGoldSend = false
     if not saved then
         assert(a.GoldRules:Save({ senderID = me.id, recipientID = alt.id, mode = mode or 'reserve',
-            copper = mode and 10001 or 100000000 }, 0))
+            copper = mode and 10001 or screenshot and 70000000 or 100000000 }, 0))
     end
     e.MailEditBox = e.CreateFrame('Frame', nil, e.SendMailFrame)
     e.MailEditBox.GetInputText = function() return e.SendMailBodyEditBox:GetText() end
@@ -83,8 +106,10 @@ local function Open(saved, mode)
         assert(button:IsEnabled(), self.row.label:GetText())
         local click = button:GetScript('OnClick'); click(button); click(button)
         assert(self.data and a.GoldSend.pending and self.calls == 0 and self.money == 0)
+        assert(self.row.label:GetText():find(a:T('GOLD.waiting'), 1, true) and not self.row.review:IsEnabled())
+        assert(a.RuleSendController:Guard(false, true))
         assert(not a.RuleSendController:Guard() and self.text:find('Alpha-ProbeRealm',1,true) and self.text:find('Beta-ProbeRealm',1,true))
-        assert(self.text:find(a:T('GOLD.coins','0','0','47'),1,true))
+        assert(self.text:find(a:T('GOLD.coins','0','0',tostring(self.fee)),1,true))
     end
     function p:Accept() self.dialog.OnAccept(nil, self.data); self.dialog.OnAccept(nil, self.data) end
     p.e, p.a, p.fire, p.flush, p.box = e, a, fire, flush, box
@@ -123,4 +148,27 @@ p = Open(); p.name = 'Other'; p.fire('PLAYER_MONEY')
 assert(p.row.review.label:GetText() == p.a:T('GOLD.recheck'))
 p.name = 'Beta'; p.row.review:GetScript('OnClick')()
 assert(p.calls == 0 and not p.data and p.row.review.label:GetText() == p.a:T('GOLD.review'))
+p = Open(nil, nil, true); p:Review(); p:Accept()
+assert(p.calls == 1 and p.nativeMoney == 3954531 and p.lock.remaining == 70000000)
+assert(table.concat(p.parts, '/') == '395/45/31' and p.lock.balance == 73954561 and p.lock.postage == 30)
+for _, case in ipairs({
+    {'accept', 'command', function(t) t.box.pending = true end},
+    {'accept', 'seen', function(t) t.alt.lastSeenAt = 91 end},
+    {'accept', 'timestamp', function(t) t.alt.lastSeenAt = t.e.GetServerTime() + 1 end},
+    {'accept', 'feeChanged', function(t) t.fee = 31 end},
+    {'accept', 'cashChanged', function(t) t.balance = t.balance - 1 end},
+    {'accept', 'guid', function(t) t.name = 'Private' end},
+    {'writeMoney', 'moneyField', function(t) t.drift = -1 end},
+    {'readback', 'subjectField', function(t) t.afterFill = function() t.e.SendMailSubjectEditBox:SetText('Private') end end},
+    {'readback', 'nativeMoney', function(t) t.afterFill = function() t.nativeMoney = 1 end end},
+    {'button', 'disabled', function(t) t.disabled = true end},
+    {'button', 'handler', function(t) t.e.SendMailMailButton:SetScript('OnClick', nil) end},
+    {'writeText', 'unavailable', function(t) t.e.SendMailNameEditBox.SetText = function() error('Private') end end},
+}) do
+    p = Open(nil, nil, true); p:Review(); case[3](p); p:Accept()
+    local messages = p.e.TEST_MESSAGES
+    local expected = p.a:T('APP.PREFIX') .. p.a:T('GOLD.failed', p.a:T('GOLD.' .. case[1]), p.a:T('GOLD.' .. case[2]))
+    assert(messages[#messages] == expected and not expected:find('GOLD.',1,true), tostring(messages[#messages]) .. ' vs ' .. expected)
+    assert(p.calls == 0 and not p.a.db.goldAttempt and not p.a.GoldSend.pending)
+end
 print('PASS GoldSend', arg[1])

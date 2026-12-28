@@ -84,13 +84,14 @@ local function Open(saved)
         Pick(p.savedRules, 'g2'); discard.OnAccept()
         assert(p.gold:GetText() == '9999999999' and p.silver:GetText() == '99' and p.copper:GetText() == '99')
         Click(p.save); assert(mail.GoldRules:List()[1].copper == 99999999999999)
+        assert(p.statusLabel:GetText() == mail:T('GOLD.updated', 'g2'))
         return mail
     end
     Pick(p.senderID, me.id); Pick(p.recipientID, alt.id); Pick(p.mode, 'reserve')
     p.gold:SetValue('10000', true)
     local excess = mail:T('GOLD.coins', '2559', '58', '92')
     assert(p.previewLabel:GetText():find(excess, 1, true), p.previewLabel:GetText())
-    Click(p.save); assert(p.statusLabel:GetText() == mail:T('GOLD.saved'))
+    Click(p.save); assert(p.statusLabel:GetText() == mail:T('GOLD.saved', 'g1'))
     box.open = true; env.MailFrame:Show(); env.SendMailFrame:Show(); fire('MAIL_SHOW'); flush()
     if not u.active then Click(u.tab) end
     assert(u.active)
@@ -133,6 +134,26 @@ local function Open(saved)
     core.ItemConfirmation.Show = function(_, options) confirm = options end
     Click(tabs.buttons.cache); Click(root.mailCacheSettings.goldDelete); confirm.OnAccept()
     assert(not u.root.goldRows[1]:IsShown() and u.root.rows[1]:IsShown())
+    Click(tabs.buttons.rules); Click(p.new)
+    assert(not p.copy:IsShown() and p.save.label:GetText() == mail:T('GOLD.save'))
+    Pick(p.senderID, me.id); Pick(p.recipientID, alt.id); p.gold:SetValue('7', true); Click(p.save)
+    assert(mail.GoldSettings.draft.id == 'g3') -- deleted g2 not reused
+    p.gold:SetValue('8', true); Click(p.save)
+    assert(p.statusLabel:GetText() == mail:T('GOLD.updated', 'g3'))
+    Pick(p.mode, 'reserve'); p.gold:SetValue('7000', true)
+    assert(p.statusLabel:GetText() == mail:T('GOLD.editing', 'g3'))
+    for _, width in ipairs({280, 400, 1000}) do
+        root:SetWidth(width); helpers.refreshPanel()
+        assert(p.copy:IsShown() and p.copy:IsEnabled() and p.copy.label:GetText() == mail:T('GOLD.copy'))
+        assert(p.save.label:GetText() == mail:T('GOLD.update'))
+        local _, x, y = p.copy:GetPoint(1)
+        assert(x + p.copy:GetWidth() <= width and (x >= 232 or y <= p.save.points[1][3] - 28))
+    end
+    Click(p.copy)
+    local entries = mail.db.goldRules.entries
+    assert(entries.g3.copper == 80000 and entries.g3.mode == 'fixed')
+    assert(entries.g4.copper == 70000000 and entries.g4.mode == 'reserve')
+    assert(mail.GoldSettings.draft.id == 'g4' and p.statusLabel:GetText() == mail:T('GOLD.saved', 'g4'))
     return mail
 end
 local mail = Open()
@@ -141,4 +162,14 @@ mail.db.goldRules = { version = 1, revision = 2, entries = { g2 = { id = 'g2', m
 mail = Open(mail.Copy(mail.db))
 assert(mail.GoldRules:List()[1].id == 'g2' and #mail.SendRules:List() == 0)
 assert(not mail.GoldRules:ReadPreview(mail.GoldRules:List()[1]))
+local store = mail.db.goldRules
+store.entries.g1, store.entries.g3 = mail.Copy(store.entries.g2), mail.Copy(store.entries.g2)
+store.entries.g1.id, store.entries.g3.id = 'g1', 'g3'
+store.entries.g2, store.lastNumber, store.revision = nil, nil, 21
+local rule = mail.Copy(store.entries.g1)
+assert(mail.GoldRules:Save(rule, 21) == 'g1')
+rule.id = nil
+for n = 4, 10 do assert(mail.GoldRules:Save(rule, store.revision) == 'g' .. n) end
+local sorted = mail.GoldRules:List()
+assert(sorted[1].id == 'g1' and sorted[2].id == 'g3' and sorted[8].id == 'g9' and sorted[9].id == 'g10')
 print('PASS GoldManifest', target, language)
