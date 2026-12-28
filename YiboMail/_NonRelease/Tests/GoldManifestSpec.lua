@@ -63,7 +63,7 @@ local function Open(saved)
     Click(types.buttons.gold)
     for _, width in ipairs({ 280, 400, 1000 }) do
         root:SetWidth(width); helpers.refreshPanel()
-        assert(root.goldPanel:IsShown() and root.goldPanel.lockLabel:GetText() == mail:T('GOLD.lock'))
+        assert(root.goldPanel:IsShown() and root.goldPanel.lockLabel:GetText() == mail:T(forever and 'GOLD.lock' or 'GOLD.guide'))
         assert(root.goldPanel.lockLabel:GetHeight() >= root.goldPanel.lockLabel:GetStringHeight())
         local p = root.goldPanel
         local _, x, y = p.lockLabel:GetPoint(1)
@@ -95,26 +95,44 @@ local function Open(saved)
     if not u.active then Click(u.tab) end
     assert(u.active)
     local function Row(text)
-        local label = u.root.goldLabels[1]
+        local row = u.root.goldRows[1]
+        local label = row.label
+        assert(row:IsShown() and row.icon:GetTexture() and not row.review:IsEnabled() and not row.review:GetScript('OnClick'))
+        assert(row:GetHeight() >= label:GetStringHeight() + 10 and u.root.content:GetHeight() == row:GetHeight() + 2)
+        assert(not u.action:IsShown() and not u.undo:IsShown() and u.status:GetText() == '')
         assert(label and label:IsShown() and label:GetText():find(text, 1, true), label and label:GetText() or 'no row')
         assert(not u.root.rows[1] or not u.root.rows[1]:IsShown())
     end
-    Row(excess); Row(alt.name); Row(mail:T('GOLD.lock')); Row(mail:T('GOLD.reserve'))
+    Row(alt.name); Row(mail:T(forever and 'GOLD.lock' or 'GOLD.unavailable')); Row(mail:T('GOLD.reserve'))
+    local originalName = alt.name
+    alt.name = forever and 'Longcharacter Longsurname' or 'Longcharacter'
+    local second = mail.Copy(mail.db.goldRules.entries.g1); second.id = nil
+    assert(mail.GoldRules:Save(second, 1) == 'g2')
+    u.root.scroll:SetWidth(240); fire('PLAYER_MONEY')
+    local firstRow, secondRow = unpack(u.root.goldRows)
+    assert(secondRow:IsShown() and firstRow.label:GetText():find(alt.name, 1, true))
+    assert(secondRow.points[1][3] == -firstRow:GetHeight() - 2)
+    local narrow = u.root.content:GetHeight()
+    assert(narrow == firstRow:GetHeight() + secondRow:GetHeight() + 4)
+    u.root.scroll:SetWidth(400); fire('PLAYER_MONEY'); assert(u.root.content:GetHeight() < narrow)
+    assert(mail.GoldRules:Delete('g2', 2)); alt.name = originalName
+    mail.GoldSettings:Load('g1')
     balance = 100000001; fire('PLAYER_MONEY')
+    assert(not secondRow:IsShown() and not secondRow.review:GetScript('OnClick'))
     local penny = mail:T('GOLD.coins', '0', '0', '1')
-    Row(penny); assert(p.previewLabel:GetText():find(penny, 1, true))
+    assert(p.previewLabel:GetText():find(penny, 1, true))
     Pick(p.mode, 'fixed'); p.gold:SetValue('2', true); Click(p.save)
     Row(mail:T('GOLD.fixed')); Row(mail:T('GOLD.coins', '2', '0', '0'))
     assert(not u.action:IsEnabled() and not mail.RuleSendController.owned and #mail.SendRules:List() == 0)
     Pick(p.senderID, alt.id); Pick(p.recipientID, me.id); Click(p.save)
-    assert(not u.root.goldLabels[1]:IsShown() and u.root.rows[1]:IsShown())
+    assert(u.action:IsShown() and not u.root.goldRows[1]:IsShown() and u.root.rows[1]:IsShown())
     Pick(p.senderID, me.id); Pick(p.recipientID, alt.id); Click(p.save)
     Row(alt.name)
     assert((env.SendMailNameEditBox:GetText() or '') == '' and not mail.Compose.pendingSend)
     local confirm
     core.ItemConfirmation.Show = function(_, options) confirm = options end
     Click(tabs.buttons.cache); Click(root.mailCacheSettings.goldDelete); confirm.OnAccept()
-    assert(not u.root.goldLabels[1]:IsShown() and u.root.rows[1]:IsShown())
+    assert(not u.root.goldRows[1]:IsShown() and u.root.rows[1]:IsShown())
     return mail
 end
 local mail = Open()

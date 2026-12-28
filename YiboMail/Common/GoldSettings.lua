@@ -40,34 +40,34 @@ local function Change(key, value)
     S:Refresh()
 end
 local units = { "gold", "silver", "copper" }
-local function Review(d, byID, mailbox)
+local function Review(d, byID)
     local _, why, reason, balance = G:ReadPreview(d, byID)
     local valid = why ~= "identity" and why ~= "amount" and why ~= "store"
-    local lines = {}
-    if mailbox then
-        lines[1] = T("row", Name(byID, d.recipientID), T(d.mode), Money(d.copper))
-    else
-        lines[1] = T("routeLabel", Name(byID, d.senderID), Name(byID, d.recipientID))
-        if valid then lines[#lines + 1] = T(d.mode .. "Plan", Money(d.copper)) end
-    end
+    local lines = { T("routeLabel", Name(byID, d.senderID), Name(byID, d.recipientID)) }
+    if valid then lines[#lines + 1] = T(d.mode .. "Plan", Money(d.copper)) end
     if balance then
         lines[#lines + 1] = T("cash", Money(balance))
         if valid and balance < d.copper then lines[#lines + 1] = T("short")
         elseif valid and d.mode == "reserve" then lines[#lines + 1] = T("beforeFee", Money(balance - d.copper)) end
     end
     if why and why ~= "postage" then lines[#lines + 1] = reason or T(why) end
-    if mailbox then lines[#lines + 1] = T("lock") end
     return table.concat(lines, "\n"), valid
 end
 function UI:MailboxRows(current)
     local rows, byID = {}
     if not current or not A.db.goldRules or current.id ~= A.Core.Characters:GetCurrentID() then return rows end
-    local rules, err = G:List()
-    if err then return { T(err) } end
+    local rules, err, revision = G:List()
+    if err then return { { text = T(err) } } end
     for _, rule in ipairs(rules) do
         if rule.senderID == current.id then
             byID = byID or select(2, G:Roster())
-            rows[#rows + 1] = Review(rule, byID, true)
+            local q, why = nil, "lock"
+            if A.GoldSend then
+                if A.GoldSend.pending then why = "busy" else q, why = A.GoldSend:Quote(rule, revision) end
+            end
+            local status = q and T("ready", Money(q.amount), Money(q.postage)) or T(why)
+            local text = T("row", Name(byID, rule.recipientID), T(rule.mode), Money(rule.copper))
+            rows[#rows + 1] = { text = text .. "\n" .. status, quote = q, recheck = why == "stale" or why == "draft" }
         end
     end
     return rows
@@ -155,7 +155,7 @@ function UI:Render(parent, width)
     y = y + 38
     local x = wide and editor + 40 or 12
     local right = math.min(460, w - x + 12)
-    local top = Line(p.lockLabel, T("lock"), wide and 8 or y, right, x)
+    local top = Line(p.lockLabel, T(A.GoldSend and (A.db.goldAttempt and "unknown" or "guide") or "lock"), wide and 8 or y, right, x)
     top = Line(p.previewLabel, preview, top + 4, right, x)
     local status = stale and "store" or self.notice
     top = Line(p.statusLabel, status and T(status) or "", top, right, x)

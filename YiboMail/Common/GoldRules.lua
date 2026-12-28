@@ -39,10 +39,10 @@ end
 
 -- Count collisions before filtering, including legacy aliases. Never resolve
 -- a missing member by contact, display label or an address typed by the user.
-function G:Roster()
+function G:Roster(records)
     local ids, keys, candidates, list, byID = {}, {}, {}, {}, {}
     local R = A.Recipients
-    for _, c in ipairs(A.Core.Characters:GetAllCached({ identityOnly = true }) or {}) do
+    for _, c in ipairs(records or A.Core.Characters:GetAllCached({ identityOnly = true }) or {}) do
         local id = c.id
         if id then ids[id] = (ids[id] or 0) + 1 end
         local address = R:CharacterAddress(c)
@@ -131,8 +131,7 @@ function G:Preview(rule, facts, byID)
     quote.mode, quote.copper = rule.mode, rule.copper
     return quote
 end
--- No verified pure-money pricing or ceiling on either target. Never borrow
--- a price from the player's unrelated compose pane, or construct a draft.
+-- Settings may be open away from a mailbox. Price only in the target's clean send pane.
 function G:ReadPreview(rule, byID)
     if not GoldOnly(rule) then return nil, "store" end
     if not rule.senderID or rule.senderID ~= A.Core.Characters:GetCurrentID() then

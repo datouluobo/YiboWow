@@ -118,6 +118,7 @@ function Returns:Matches(plan, selection)
     return true
 end
 function Queue:StartReturn(plan)
+    if Addon.GoldSend and (Addon.GoldSend.pending or Addon.GoldSend.inFlight) then return nil, Addon:T("GOLD.busy") end
     if self.state == "running" or self.pending then return nil, Addon:T("UI.TEXT_0552") end
     local current = Addon.Core.Characters:GetCurrent({ identityOnly = true })
     if not current or not plan.actions[1] or current.id ~= plan.actions[1].characterID

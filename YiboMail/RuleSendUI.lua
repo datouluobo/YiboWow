@@ -36,7 +36,7 @@ function U:Install()
     root.manage:SetHeight(theme.Size.compact); root.manage:SetScript("OnClick", function() U:OpenSettings() end)
     root.scroll = theme:CreateScrollFrame(root); root.scroll:SetPoint("TOPLEFT", 6, -6); root.scroll:SetPoint("BOTTOMRIGHT", -6, 6)
     root.content = CreateFrame("Frame", nil, root.scroll); root.content:SetSize(1, 1); root.scroll:SetScrollChild(root.content)
-    root.rows, root.goldLabels = {}, {}
+    root.rows, root.goldRows = {}, {}
     root:RegisterEvent("PLAYER_MONEY")
     root:SetScript("OnEvent", function()
         if U.active and Addon.db.goldRules then U:Refresh() end
@@ -152,6 +152,7 @@ function U:SetActive(active)
     if changed and Addon.RecipientUI.anchor == Addon.NativeUI.send.contacts then Addon.RecipientUI:Hide() end
     Addon.NativeUI.send.modeTabs:SetActive(active and "rules" or "manual")
     self.root:SetShown(active); self.root.manage:SetShown(active); self.undo:SetShown(active); self.recipient:SetShown(active)
+    self.action:Show()
     if self.nativeSend then self.nativeSend:Hide() end
     local controls = {}
     local body = Addon.Compose:GetBodyEditBox()
@@ -184,7 +185,7 @@ end
 function U:ReleaseRows(first)
     local root = self.root; if not root then return end
     if not first then
-        for _, label in ipairs(root.goldLabels) do label:Hide(); label:SetText("") end
+        for _, row in ipairs(root.goldRows) do row:Hide(); row.review:SetScript("OnClick", nil) end
     end
     local function Release(control)
         if not control then return end
@@ -320,19 +321,43 @@ function U:Refresh()
         top = top + row:GetHeight() + 2
     end
     self:ReleaseRows(#entries + 1)
-    -- Separate, non-interactive font strings: never recycle item buttons or their handlers.
+    -- Separate pool: never inherit item selection or skip handlers.
     local theme = Addon.Core.UITheme
-    for i, text in ipairs(gold) do
-        local label = root.goldLabels[i] or theme:CreateText(root.content, theme.Font.body, theme.Colors.text, "LEFT")
-        root.goldLabels[i] = label
-        label:ClearAllPoints(); label:SetPoint("TOPLEFT", 8, -top - 5)
-        label:SetWidth(math.max(1, width - 16)); label:SetWordWrap(true); label:SetHeight(0)
-        label:SetText(text); label:Show(); label:SetHeight(math.max(20, label:GetStringHeight()))
-        top = top + label:GetHeight() + 12
+    for i, entry in ipairs(gold) do
+        local row = root.goldRows[i]
+        if not row then
+            row = theme:CreateButton(root.content, width, "")
+            root.goldRows[i] = row
+            row:EnableMouse(false)
+            row.icon = row:CreateTexture(nil, "ARTWORK")
+            row.icon:SetTexture("Interface\\MoneyFrame\\UI-GoldIcon")
+            row.icon:SetSize(16, 16); row.icon:SetPoint("TOPLEFT", 6, -6)
+            row.label:ClearAllPoints(); row.label:SetPoint("TOPLEFT", 26, -5)
+            row.label:SetJustifyH("LEFT"); row.label:SetWordWrap(true); row.label:SetNonSpaceWrap(true)
+            row.review = theme:CreateButton(row, 76, Addon:T("GOLD.review"))
+            row.review:SetPoint("TOPRIGHT", -6, -4); row.review:SetHeight(24)
+        end
+        row:ClearAllPoints(); row:SetPoint("TOPLEFT", 0, -top); row:SetWidth(width); row:Show()
+        row.label:SetWidth(math.max(1, width - 114)); row.label:SetHeight(0); row:SetText(entry.text)
+        local h = math.max(24, row.label:GetStringHeight())
+        row.label:SetHeight(h); row:SetHeight(h + 10)
+        local quote = entry.quote
+        local recheck = entry.recheck
+        row.review:SetText(Addon:T(recheck and "GOLD.recheck" or "GOLD.review"))
+        row.review:SetEnabled(quote ~= nil or recheck == true)
+        row.review:SetState((quote or recheck) and "default" or "disabled")
+        row.review:SetScript("OnClick", quote and function() Addon.GoldSend:Begin(quote) end
+            or recheck and function() U:Refresh() end or nil)
+        top = top + row:GetHeight() + 2
     end
-    for i = #gold + 1, #root.goldLabels do root.goldLabels[i]:Hide() end
+    for i = #gold + 1, #root.goldRows do
+        root.goldRows[i]:Hide(); root.goldRows[i].review:SetScript("OnClick", nil)
+    end
     root.content:SetHeight(top); root.scroll:SetContentHeight(top)
     local label, enabled = c:ButtonState()
+    local onlyGold = #gold > 0 and #entries == 0 and not c.owned and #Addon.Compose:GetAttachments() == 0
+    if onlyGold or Addon.GoldSend and (Addon.GoldSend.pending or Addon.GoldSend.inFlight) then enabled = false end
+    self.action:SetShown(not onlyGold); self.undo:SetShown(not onlyGold)
     local awaitingFaction
     if forever and label == Addon:T("UI.TEXT_0248") then
         local selected = c.scope and c.scope.address and c.scope.value
@@ -356,9 +381,14 @@ function U:Refresh()
         stacks = stacks + 1
     end
     local summary = Addon:T("RULE.STATUS", #Addon.Compose:GetAttachments(), remaining, packets)
-    self.status:SetText(awaitingFaction and Addon:T("RULE.FACTION_NEXT") or c.notice or summary)
-    Addon.Core.UITheme:BindTooltip(self.recipient, Addon:T("UI.TEXT_0402"), { recipient ~= "" and Addon.ViewModel:Escape(recipient) or Addon:T("UI.TEXT_0292"), c.notice or summary })
-    Addon.Core.UITheme:BindTooltip(self.action, label, { summary, recipient ~= "" and (Addon:T("UI.TEXT_0340") .. recipient) or Addon:T("UI.TEXT_0582") })
+    if onlyGold then
+        self.status:SetText("")
+        Addon.Core.UITheme:ClearTooltip(self.recipient); Addon.Core.UITheme:ClearTooltip(self.action)
+    else
+        self.status:SetText(awaitingFaction and Addon:T("RULE.FACTION_NEXT") or c.notice or summary)
+        Addon.Core.UITheme:BindTooltip(self.recipient, Addon:T("UI.TEXT_0402"), { recipient ~= "" and Addon.ViewModel:Escape(recipient) or Addon:T("UI.TEXT_0292"), c.notice or summary })
+        Addon.Core.UITheme:BindTooltip(self.action, label, { summary, recipient ~= "" and (Addon:T("UI.TEXT_0340") .. recipient) or Addon:T("UI.TEXT_0582") })
+    end
     Addon.NativeUI:RefreshFavoriteButtons()
     self.refreshing = nil
     if math.abs(width - root.scroll:GetWidth()) > 0.1 then self:Refresh() end

@@ -252,6 +252,7 @@ function Queue:RemainingSelection(context)
     return selection
 end
 function Queue:Start(actions)
+    if Addon.GoldSend and (Addon.GoldSend.pending or Addon.GoldSend.inFlight) then return nil, Addon:T("GOLD.busy") end
     if self.state == "running" then return nil, Addon:T("UI.TEXT_0349") end
     if self.pending then return nil, Addon:T("UI.TEXT_0550") end
     if type(actions) ~= "table" or #actions == 0 then return nil, Addon:T("UI.TEXT_0559") end

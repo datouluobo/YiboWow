@@ -155,6 +155,7 @@ Addon.Frame:SetScript("OnEvent", function(_, event, ...)
     if Addon.FEATURES.contacts then Addon.Recipients:OnEvent(event) end
     Addon.Scanner:OnEvent(event,...)
     if Addon.FEATURES.collect then Addon.Queue:OnEvent(event,...) end
+    if Addon.GoldSend then Addon.GoldSend:OnEvent(event) end
     if Addon.FEATURES.send then Addon.Compose:OnEvent(event,...) end
     if Addon.FEATURES.rules then Addon.RuleSendController:OnEvent(event,...) end
     if Addon.FEATURES.collect or Addon.FEATURES.send then Addon.NativeUI:OnEvent(event,...) end

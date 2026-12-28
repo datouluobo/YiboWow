@@ -12,7 +12,10 @@ function C:GetRuleIDs()
     end
     table.sort(ids); return ids
 end
-function C:Guard(allowCursor)
+function C:Guard(allowCursor, checkingGold)
+    if not checkingGold and Addon.GoldSend and (Addon.GoldSend.pending or Addon.GoldSend.inFlight) then
+        return nil, Addon:T("GOLD.busy")
+    end
     if not Addon.Scanner:IsOpen() then return nil, Addon:T("UI.TEXT_0525") end
     if Addon.Compose:IsInCombat() then return nil, Addon:T("UI.TEXT_0307") end
     if Addon.Queue.pending or Addon.Queue.state == "running" then return nil, Addon:T("UI.TEXT_0534") end
