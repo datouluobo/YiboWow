@@ -2,6 +2,21 @@ format: 1
 addon: YiboTaskHub
 
 releases:
+  - date: 2026-12-29
+    versions:
+      Mists: 1.1.2
+      Forever: 1.1.2
+    improved:
+      - zh: 制造悬浮提示分行列出材料和持有角色，角色名按职业着色。
+        en: Crafting tooltips list materials and class-colored holder names on separate lines.
+      - zh: 其他角色摘要不再重复角色名。
+        en: Alt summaries no longer repeat character names.
+    fixed:
+      - zh: 登录、新增或恢复需求、来源数据变化时，需求会自动更新。
+        en: Needs now update automatically on login, when added or resumed, and when source data changes.
+      - zh: 来源暂不可用时保留需求，避免误判完成。
+        en: Needs remain active instead of being marked complete when a source is unavailable.
+
   - date: 2026-12-26
     versions:
       Mists: 1.1.1

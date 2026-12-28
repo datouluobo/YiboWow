@@ -1,3 +1,10 @@
+## YiboTaskHub 1.1.2 — Mists / Forever
+
+- Needs update automatically on login, add, resume and source changes. Only current, confirmed results complete one-time needs.
+- Updated YiboCore and YiboCrafting show materials and class-colored holders on separate tooltip lines. Alt summaries omit repeated names.
+- 登录、新增或恢复需求及来源变化时自动评估，仅凭有效确认完成一次性需求。
+- 配合新版核心和专业制造，材料与职业色持有人分行显示，其他角色摘要去除重复姓名。
+
 ## YiboTaskHub 0.6.0
 
 - Localized the Action Hub overview, goal management and editor, boss catalog, settings, hover summary, HUD, and status text through YiboCore's English and Chinese resources.

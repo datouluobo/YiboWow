@@ -1,6 +1,9 @@
 # YiboTransmog 更新记录
 
-## 未发布
+## Forever 0.4.3 / Mists 0.3.3（2026-12-29）
+
+- Vault V1 cell events now drive account-wide gear badges in browse and search views. Reused or hidden cells release their badges. Existing visibility and corner settings apply.
+- B-014 来源数据准确性、B-015 熊猫人之谜灰白装备的收藏判定仍待核实。Appearance source accuracy and badge eligibility for poor and common gear on Mists remain open.
 
 - 物品总览普通浏览和搜索格接入幻化助手账号收藏角标，复用制造成品的账号判定、开关和位置。换格、隐藏、收藏变化与配方数量避让见[联动验证](Docs/Vault角标.md)。
 

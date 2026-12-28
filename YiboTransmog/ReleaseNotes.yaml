@@ -2,6 +2,17 @@ format: 1
 addon: YiboTransmog
 
 releases:
+  - date: 2026-12-29
+    versions:
+      Forever: 0.4.3
+      Mists: 0.3.3
+    notice:
+      zh: 外观来源数据仍可能不准确，请以游戏内收藏为准。
+      en: Appearance source data may still be inaccurate. Check your in-game collection to confirm.
+    added:
+      - zh: 在新版物品总览浏览或搜索装备时，无需悬停即可看到账号幻化收藏角标。
+        en: See account collection badges without hovering when browsing or searching gear in YiboVault.
+
   - date: 2026-12-27
     versions:
       Forever: 0.4.2

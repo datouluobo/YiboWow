@@ -1,6 +1,6 @@
 # YiboTaskHub — 行动中心
 
-技术名 `YiboTaskHub`，英文名 Action Hub。版本 **1.0.0（未发布，不兼容重做）**。设计见 [行动中心重做方案](../Docs/行动中心-重做方案.md) 与 [文件级实施计划 §3](../Docs/悬浮显示与行动中心重做-文件级实施计划.md#3-p2-行动中心骨架taskhub-10)，变更见 [CHANGELOG](CHANGELOG.md)。
+技术名 `YiboTaskHub`，英文名 Action Hub。版本 **1.1.2（Mists / Forever）**。设计见 [行动中心重做方案](../Docs/行动中心-重做方案.md) 与 [文件级实施计划 §3](../Docs/悬浮显示与行动中心重做-文件级实施计划.md#3-p2-行动中心骨架taskhub-10)，变更见 [CHANGELOG](CHANGELOG.md)。
 
 ## 目标与存档
 
@@ -32,6 +32,12 @@
 
 `/yth` 打开中枢面板（`/yth needs`、`/yth interests`、`/yth now` 选页），`/yth status` 显示状态，`/yth refresh` 重算全部机会。
 
+## 1.1.2 双端验收
+
+- B-009：登录、添加、恢复需求和来源变更合并调度。检查背包达标后无需手动刷新、一次性需求只完成一次、过期证据不完成、停用来源保留需求及恢复后重算。
+- 配合 Core API16 和新版专业制造，检查当前及其他角色的摘要去重、长材料列表、持有人职业色与数量。结构化悬停由 `floating-display:2` 和 `STRUCTURED_TOOLTIP` 启用。
+- 双端按 1.1.1 保留旧文件覆盖，核对原需求、偏好、重载及完整退出恢复。用户已确认双端制造建议刷新、材料显示、覆盖更新与重载、完整退出恢复正常。
+
 ## 离线测试
 
-在仓库根目录运行 `lua YiboTaskHub/_NonRelease/Tests/<Spec>.lua`：HubFreshStartSpec、NeedsSpec、OpportunitiesSpec、SnoozeSpec、BossTargetsSpec、ActionIntegrationSpec、HubFeedSpec、HubPanelSpec、NotifySpec、RoutesSpec、SummarySpec。业务来源集成见 `_NonRelease/TaskGoalIntegration/`。客户端验收待做。
+在仓库根目录运行 `lua YiboTaskHub/_NonRelease/Tests/<Spec>.lua`：HubFreshStartSpec、NeedsScheduleSpec、NeedsSpec、OpportunitiesSpec、SnoozeSpec、BossTargetsSpec、ActionIntegrationSpec、HubFeedSpec、HubPanelSpec、NotifySpec、RoutesSpec、SummarySpec。业务来源集成见 `_NonRelease/TaskGoalIntegration/`。客户端验收待做。

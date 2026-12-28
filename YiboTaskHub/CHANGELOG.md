@@ -1,4 +1,8 @@
-## 未发布
+## 1.1.2 — Mists / Forever（2026-12-29）
+
+- `HubFeed` 透传制造材料和持有人明细，由支持结构化提示的 Core 按职业着色；其他角色摘要去掉重复姓名，提示不再受旧摘要行数限制。保留普通文本详情。
+- Crafting tooltips pass separate material and holder rows to Core for class coloring. Alt summaries omit duplicate names and the structured tooltip avoids the old line limit.
+- B-009: Coalesce need checks on login, add, resume and source changes. Keep needs when a provider disappears; only confirmed, current evidence completes a one-time need.
 
 - 修复行动中心需求必须手动刷新才更新的问题。登录恢复、新增或恢复需求、来源数据变化及来源重新加载时会自动合并评估；来源卸载时保留需求并显示暂不可用。仅在来源确认完成且证据有效、未过期时自动完成一次性需求。
 

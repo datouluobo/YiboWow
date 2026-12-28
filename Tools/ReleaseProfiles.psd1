@@ -501,7 +501,7 @@
                     CurseForgeFlavor = 'mists'
                     CurseForgeVersionNames = @('5.5.4')
                     LuaVersion = '5.1'
-                    ValidationState = 'mists-0.3.0-crafting-offline-20261227'
+                    ValidationState = 'mists-0.3.3-vault-client-tested-20261229'
                 }
                 Forever = @{
                     SourceToc = 'YiboTransmog_Forever.toc'
@@ -510,7 +510,7 @@
                     CurseForgeFlavor = 'forever'
                     CurseForgeVersionNames = @('1.60.1')
                     LuaVersion = '5.1'
-                    ValidationState = 'forever-0.4.0-crafting-tested-20261227'
+                    ValidationState = 'forever-0.4.3-vault-client-tested-20261229'
                 }
             }
         }
@@ -529,7 +529,7 @@
                     CurseForgeFlavor = 'mists'
                     CurseForgeVersionNames = @('5.5.4')
                     LuaVersion = '5.1'
-                    ValidationState = 'mists-1.0.0-rewrite-unreleased-client-pending'
+                    ValidationState = 'mists-1.1.2-needs-feed-client-tested-20261229'
                 }
                 Forever = @{
                     SourceToc = 'YiboTaskHub_Forever.toc'
@@ -538,7 +538,7 @@
                     CurseForgeFlavor = 'forever'
                     CurseForgeVersionNames = @('1.60.1')
                     LuaVersion = '5.1'
-                    ValidationState = 'forever-1.0.0-rewrite-unreleased-client-pending'
+                    ValidationState = 'forever-1.1.2-needs-feed-client-tested-20261229'
                 }
             }
         }
