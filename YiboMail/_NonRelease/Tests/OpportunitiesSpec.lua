@@ -174,7 +174,7 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     local list = core.Contracts:List("action.opportunities", { major = 1 })
     Check(#list == 1 and list[1].providerID == PROVIDER and list[1].owner == "YiboMail", target .. ": Core lists the provider")
     Check(list[1].version.major == 1 and list[1].version.minor == 0, target .. ": contract v1.0")
-    Check(addon.VERSION == (target == "Mists" and "1.9.0-api1" or "0.8.0-api1"), target .. ": minor version bump")
+    Check(addon.VERSION == (target == "Mists" and "1.10.0-api1" or "0.9.0-api1"), target .. ": minor version bump")
 
     -- TaskHub discovers the catalog and the declared triggers.
     hub.run(1)

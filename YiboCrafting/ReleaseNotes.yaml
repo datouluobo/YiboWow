@@ -17,6 +17,9 @@ releases:
         en: Middle-click the recipe title or icon in details to pin its learning status to your screen.
       - zh: 在「专业制造」设置中点击「角标位置」，可将配方角标移到任一角。
         en: Click Badge position in Profession Crafting settings to move recipe badges to any corner.
+    improved:
+      - zh: 行动中心优先推荐当前角色能做的配方，再列出其他角色的制作建议。
+        en: Action Center now suggests crafts for your current character before those for alts.
     fixed:
       - zh: 会做配方的角色变化后，行动中心会在原服务器范围内更新制作建议。
         en: Crafting suggestions now follow who knows the recipe within the selected realms.

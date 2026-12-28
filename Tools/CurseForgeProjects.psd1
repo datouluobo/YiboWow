@@ -1,5 +1,9 @@
 @{
     YiboAltoBoss = @{ ID = 1599528; Slug = 'yiboaltoboss' }
+    YiboBuilds = @{ ID = 1701338; Slug = 'yibobuilds' }
+    YiboCrafting = @{ ID = 1720626; Slug = 'yibocrafting' }
+    YiboVault = @{ ID = 1717331; Slug = 'yibovault' }
+    YiboMail = @{ ID = 1723305; Slug = 'yibomail' }
     YiboLegendary = @{ ID = 1656251; Slug = 'yibolegendary' }
     YiboHunterPets = @{ ID = 1575919; Slug = 'yibobeastpaths' }
     YiboReputation = @{ ID = 1670120; Slug = 'yiboreputation' }

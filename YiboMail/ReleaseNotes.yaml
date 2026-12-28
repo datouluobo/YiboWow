@@ -2,6 +2,18 @@ format: 1
 addon: YiboMail
 
 releases:
+  - date: 2026-12-29
+    versions:
+      Mists: 1.10.0-api1
+      Forever: 0.9.0-api1
+    added:
+      - zh: 在规则管理中保存寄金规则，到邮箱查看余额，逐封核对收件人和金额后确认寄出。
+        en: Save gold rules, then check your balance, recipient and amount before confirming each mail.
+    fixed:
+      - zh: 打开附件箱或切换附件时，配方学习角标会随物品刷新。
+        en: Recipe badges now refresh when you open the attachment grid or switch items.
+
+
   # 基线（2026-12-19 建立）：记录建立时各目标的当前版本，不含说明条目，游戏内不显示。
   # 以后每次升版本号，在最前面加一条新版本记录（规范：Docs/玩家更新说明规范.md §7）。
   - date: 2026-12-19

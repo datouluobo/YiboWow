@@ -7,6 +7,8 @@ releases:
       Mists: 1.7.0
       Forever: 0.5.0
     added:
+      - zh: 更新 YiboCore 后，可在「悬浮框 · 内容」中一键创建角色属性框。
+        en: Update YiboCore to create a character stats display in one click under Content.
       - zh: 可在 YiboCore 悬浮框中添加角色属性，随当前角色和专精切换。
         en: Add character stats to YiboCore displays that follow your character and specialization.
         targets: [Mists]

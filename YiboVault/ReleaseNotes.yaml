@@ -2,6 +2,22 @@ format: 1
 addon: YiboVault
 
 releases:
+  - date: 2026-12-29
+    versions:
+      Mists: 1.8.0-api1
+      Forever: 0.12.0-api1
+    improved:
+      - zh: 物品提示中的库存明细按账号页的角色顺序排列。
+        en: Item tooltips list stock in the same character order as the account page.
+      - zh: 仓储页单独标出采集包，清空搜索后恢复原分组。
+        en: Storage labels gathering bags separately and restores groups when you clear the search.
+        targets: [Forever]
+    fixed:
+      - zh: 在仓储页查看物品提示时，账号库存会列出之前遗漏的离线角色。
+        en: Storage tooltips now include previously missing offline characters in account totals.
+        targets: [Forever]
+
+
   # 基线（2026-12-19 建立）：记录建立时各目标的当前版本，不含说明条目，游戏内不显示。
   # 以后每次升版本号，在最前面加一条新版本记录（规范：Docs/玩家更新说明规范.md §7）。
   - date: 2026-12-19

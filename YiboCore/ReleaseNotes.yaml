@@ -2,6 +2,18 @@ format: 1
 addon: YiboCore
 
 releases:
+  - date: 2026-12-29
+    versions:
+      Mists: 1.29.0
+      Forever: 0.19.0
+    added:
+      - zh: 在「悬浮框 · 内容」中选择模板即可建框，再次选择会保留你的编辑。
+        en: Create a display from a template under Content. Choosing it again keeps your edits.
+    improved:
+      - zh: 新建悬浮框默认居中。按住 Alt 可在首行使用工具栏。
+        en: New displays start in the center. Hold Alt to use the toolbar on the first row.
+
+
   - date: 2026-12-26
     versions:
       Mists: 1.28.1
