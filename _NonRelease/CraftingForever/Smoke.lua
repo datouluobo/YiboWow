@@ -47,6 +47,9 @@ local function Boot(saved,configure,defaultManifest,language)
     if defaultManifest then fire("PLAYER_LOGIN") end
     return e,c,e.YiboCrafting,fire,Flush,d,manifestVersion
 end
+if arg and arg[1]=="--memory" then
+    return dofile("_NonRelease/CraftingForever/Memory.lua")(Boot)
+end
 local e,c,a,fire,flush,d,manifestVersion=Boot()
 Check(a.initialized and a.VERSION==manifestVersion and c:IsInitialized() and c:CheckAPIVersion(14),"Crafting and compatible Core target manifests start")
 Check(e.YiboCraftingDB.sentinel=="mists" and not e.YiboCraftingDB.characters,"Mists store untouched")
@@ -292,6 +295,22 @@ Check(a.Store:Get(e.TEST_GUID).professions[197].recipes[1001].name=="Linen Tunic
 Check(not a.Store:Get("Other"),"current GUID scope only")
 local before=d.reads; for i=1,20 do fire("TRADE_SKILL_LIST_UPDATE") end; flush()
 Check(d.reads-before==2,"recipe event burst coalesced")
+Check(not a.Scanner:ReportText():find("GetRecipeInfo: arg="),"automatic scan skips per-row formatting")
+do
+    local read=e.C_TradeSkillUI.GetRecipeInfo
+    local snapshot=a.Store.db.characters[e.TEST_GUID].professions[197]
+    for _,failure in ipairs({"error","restricted","missing"}) do
+        if failure=="error" then e.C_TradeSkillUI.GetRecipeInfo=function() error("not ready") end
+        elseif failure=="restricted" then e.C_TradeSkillUI.GetRecipeInfo=read; d.secret=true
+        else e.C_TradeSkillUI.GetRecipeInfo=nil end
+        fire("TRADE_SKILL_LIST_UPDATE"); flush()
+        Check(a.Scanner.state==(failure=="restricted" and "error" or "pending")
+            and a.Store.db.characters[e.TEST_GUID].professions[197]==snapshot
+            and not a.Scanner:ReportText():find("Linen Tunic"),"automatic read fails closed: "..failure)
+        d.secret=nil
+    end
+    e.C_TradeSkillUI.GetRecipeInfo=read
+end
 d.info[1002].learned=true; fire("NEW_RECIPE_LEARNED"); flush()
 Check(a.Store:Get(e.TEST_GUID).professions[197].recipes[1002].learned,"learning change committed")
 d.rows={1001}; fire("TRADE_SKILL_LIST_UPDATE"); flush()

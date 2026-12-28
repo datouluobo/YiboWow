@@ -38,6 +38,14 @@ local function Read(callback,...)
     if not ok or not Addon.Store:Plain(value) then return false end
     return true,value
 end
+-- Automatic refreshes need the same protected reads as /ycr report, but
+-- only the explicit diagnostic rescan needs per-row return summaries.
+local function ReadAutomatic(callback,id)
+    if type(callback)~="function" then return false end
+    local ok,value=pcall(callback,id)
+    if not ok or not Addon.Store:Plain(value) then return false end
+    return true,value
+end
 function Scanner:Context()
     self.detail="context"
     if not self.inWorld or not self.open or not ProfessionsFrame or type(ProfessionsFrame.IsShown)~="function" or not ProfessionsFrame:IsShown() then return nil,"closed" end
@@ -54,7 +62,7 @@ function Scanner:Context()
         or not Addon.Store:Integer(info.sourceCounter,0,9007199254740991) or not Addon:OwnsProfession(id) then return nil,"profile" end
     return {id=id,childID=info.professionID,sourceCounter=info.sourceCounter}
 end
-function Scanner:Pass(context,stamp)
+function Scanner:Pass(context,stamp,readRow)
     local api=C_TradeSkillUI
     self.detail="recipe_ids"
     local ok,ids=Read(api.GetAllRecipeIDs)
@@ -67,13 +75,13 @@ function Scanner:Pass(context,stamp)
     if length~=#ids then return nil,"error" end
     for _,id in ipairs(ids) do
         self.detail="recipe_info:"..id
-        local success,info=Read(api.GetRecipeInfo,id)
+        local success,info=readRow(api.GetRecipeInfo,id)
         if not success or type(info)~="table" then return nil,"pending" end
         for _,key in ipairs({"recipeID","name","learned","isDummyRecipe"}) do if not Addon.Store:Plain(info[key]) then return nil,"error" end end
         if info.recipeID~=id or type(info.name)~="string" or info.name=="" or type(info.learned)~="boolean" then self.detail="recipe_fields:"..id; return nil,"error" end
         if info.isDummyRecipe~=nil and type(info.isDummyRecipe)~="boolean" then self.detail="dummy_field:"..id; return nil,"error" end
         self.detail="recipe_profession:"..id.." expected="..context.id
-        local matched,profession=Read(api.GetProfessionInfoByRecipeID,id)
+        local matched,profession=readRow(api.GetProfessionInfoByRecipeID,id)
         if not matched or type(profession)~="table" or not Addon.Store:Plain(profession.parentProfessionID) or not Addon.Store:Plain(profession.professionID)
             or not Addon.Store:Integer(profession.parentProfessionID or profession.professionID,1,2147483647) then return nil,"error" end
         local belongs=(profession.parentProfessionID or profession.professionID)==context.id
@@ -101,14 +109,15 @@ local function Equal(a,b)
     return true
 end
 function Scanner:Fail(state) self.state=state; Addon:NotifyChanged(); return false end
-function Scanner:Scan()
+function Scanner:Scan(automatic)
+    local readRow=automatic and ReadAutomatic or Read
     if not Addon.initialized then return false end
     self.trace={}; self.detail=nil
     local context,state=self:Context(); if not context then return self:Fail(state) end
     local id=Addon.Core.Characters:GetCurrentID(); if not id then return self:Fail("profile") end
     local ok,stamp=Read(GetServerTime); if not ok or not Addon.Store:Integer(stamp,0,9007199254740991) then return self:Fail("error") end
-    local first,reason=self:Pass(context,stamp); if not first then return self:Fail(reason) end
-    local second,otherReason=self:Pass(context,stamp); if not second then return self:Fail(otherReason) end
+    local first,reason=self:Pass(context,stamp,readRow); if not first then return self:Fail(reason) end
+    local second,otherReason=self:Pass(context,stamp,readRow); if not second then return self:Fail(otherReason) end
     local after=self:Context()
     if not after or after.id~=context.id or after.childID~=context.childID or after.sourceCounter~=context.sourceCounter
         or id~=Addon.Core.Characters:GetCurrentID() or not Equal(first,second) then self.detail="source_or_rows_changed"; return self:Fail("error") end
@@ -143,7 +152,7 @@ function Scanner:Cancel() self.generation=self.generation+1; self.queued=false e
 function Scanner:Request()
     if self.queued or not self.inWorld then return end
     self.queued=true; local generation=self.generation
-    local function Run() if generation~=self.generation then return end; self.queued=false; self:Scan() end
+    local function Run() if generation~=self.generation then return end; self.queued=false; self:Scan(true) end
     if C_Timer and type(C_Timer.After)=="function" then C_Timer.After(0.25,Run) else Run() end
 end
 function Scanner:OnEvent(event)
