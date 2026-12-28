@@ -4,9 +4,15 @@ A.GoldPolicy = P
 
 local function NoRealm(realm) return realm == nil or realm == "" end
 P.ValidRealm = NoRealm
-function P.ValidCharacter(c)
-    return c.id:match("^Player%-%d+%-%x%x%x%x%x%x%x%x$") and NoRealm(c.realm)
-        and c.name:match("^[^%s|%c%-]+ [^%s|%c%-]+$") and A.Recipients:CharacterAddress(c) == c.name
+function P.CharacterError(c)
+    if not NoRealm(c.realm) then return "realmMetadata" end
+    if not c.name:match("^[^%s|%c%-]+ [^%s|%c%-]+$") or A.Recipients:CharacterAddress(c) ~= c.name then
+        return "doubleFormat"
+    end
+end
+-- UnitName returns two parts here. Match the same native read as Core/Forever/Client.
+function P.PlayerName()
+    return NameUtil.FormatUnitNameForDisplay("player")
 end
 function P.Body() return SendMailBodyEditBox:GetText() end
 function P.EmptySlot(i)

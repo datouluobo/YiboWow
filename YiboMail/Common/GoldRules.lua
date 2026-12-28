@@ -41,7 +41,7 @@ end
 -- a missing member by contact, display label or an address typed by the user.
 function G:Roster(records)
     local ids, keys, candidates, list, byID = {}, {}, {}, {}, {}
-    local R = A.Recipients
+    local R, excluded = A.Recipients, {}
     for _, c in ipairs(records or A.Core.Characters:GetAllCached({ identityOnly = true }) or {}) do
         local id = c.id
         if id then ids[id] = (ids[id] or 0) + 1 end
@@ -55,14 +55,29 @@ function G:Roster(records)
             local label = A.Core.Characters:FormatName(c, { nameMode = "original", realmMode = "full" })
             if label and label ~= "" then
                 candidates[#candidates + 1] = { id = id, key = key, address = address, label = label, character = c }
+            else
+                excluded[id] = "missingLabel"
             end
+        elseif id then
+            excluded[id] = R.hasRealms and "addressFormat" or "doubleFormat"
         end
     end
     for _, c in ipairs(candidates) do
-        if ids[c.id] == 1 and keys[c.key] == 1 then list[#list + 1] = c; byID[c.id] = c end
+        if ids[c.id] == 1 and keys[c.key] == 1 then
+            list[#list + 1] = c; byID[c.id] = c
+        else
+            excluded[c.id] = "duplicateAddress"
+        end
     end
+    for id, count in pairs(ids) do if count > 1 then excluded[id] = "duplicateID" end end
     table.sort(list, function(a, b) return a.label < b.label end)
-    return list, byID
+    return list, byID, excluded
+end
+function G:ReviewRoster()
+    local ok, records = pcall(A.Core.Characters.GetAll, A.Core.Characters, { identityOnly = true })
+    if not ok or type(records) ~= "table" then return { byID = {}, unavailable = true } end
+    local _, byID, excluded = self:Roster(records)
+    return { byID = byID, excluded = excluded }
 end
 local fields = { id = true, senderID = true, recipientID = true, mode = true, copper = true }
 local function GoldOnly(rule)

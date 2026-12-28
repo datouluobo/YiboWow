@@ -6,22 +6,43 @@ local function Money(n) return T("coins", G:Coins(n)) end
 local function Refresh() A.RuleSendUI:Refresh() end
 
 -- Core owns the account roster. Never fall back to a contact or a learned faction.
-local function Identity(rule, byID)
+local function MemberError(id, entry, excluded, now)
+    if not id:match("^Player%-%d+%-%x%x%x%x%x%x%x%x$") then return "guidFormat" end
+    if not entry then return excluded[id] or "noMember" end
+    local c = entry.character
+    local issue = P.CharacterError(c)
+    if issue then return issue end
+    local seen = c.lastSeenAt
+    if type(seen) ~= "number" or not (seen > 0) then return "noTime" end
+    if seen > now then return "future" end
+    if now - seen > 86400 then return "tooOld" end
+    if c.faction ~= "Alliance" and c.faction ~= "Horde" then return "noFaction" end
+end
+local function IdentityError(rule, byID, excluded)
     local from, to = byID[rule.senderID], byID[rule.recipientID]
-    if not from or not to or from == to then return false end
-    local a, b = from.character, to.character
-    if a.id:match("^Player%-(%d+)%-") ~= b.id:match("^Player%-(%d+)%-") then return false end
-    local now = GetServerTime()
-    for _, c in ipairs({ a, b }) do
-        if not (type(c.lastSeenAt) == "number" and c.lastSeenAt > 0 and c.lastSeenAt <= now
-            and now - c.lastSeenAt <= 86400) then return false, "timestamp" end
+    local ok, now = pcall(GetServerTime)
+    if not ok or type(now) ~= "number" or not (now > 0 and now < math.huge) then return T("clock") end
+    local issues = {}
+    for _, side in ipairs({ "senderID", "recipientID" }) do
+        local id = rule[side]
+        local issue = MemberError(id, byID[id], excluded, now)
+        if issue then issues[#issues + 1] = T("memberIssue", T(side), T(issue)) end
     end
-    if not P.ValidCharacter(a) or not P.ValidCharacter(b) or a.id ~= UnitGUID("player") or a.name ~= UnitName("player")
-        or a.faction ~= UnitFactionGroup("player") or b.faction ~= a.faction
-        or not (a.faction == "Alliance" or a.faction == "Horde") then return false end
-    local _, _, _, _, _, name, realm = GetPlayerInfoByGUID(b.id)
-    if name ~= b.name or not P.ValidRealm(realm, b) then return false, "guid" end
-    return true
+    if #issues > 0 then return table.concat(issues, "\n") end
+    if from == to then return T("sameMember") end
+    local a, b = from.character, to.character
+    if a.id:match("^Player%-(%d+)%-") ~= b.id:match("^Player%-(%d+)%-") then return T("region") end
+    if a.id ~= UnitGUID("player") then return T("playerID") end
+    local read, player = pcall(P.PlayerName)
+    if not read or type(player) ~= "string" or player == "" then return T("noPlayerName") end
+    if a.name ~= player then return T("playerName") end
+    if a.faction ~= UnitFactionGroup("player") then return T("playerFaction") end
+    if b.faction ~= a.faction then return T("differentFaction") end
+    local found, _, _, _, _, _, name, realm = pcall(GetPlayerInfoByGUID, b.id)
+    if not found then return T("lookupFailed") end
+    if not name or name == "" then return T("lookupMiss") end
+    if name ~= b.name then return T("guid") end
+    if not P.ValidRealm(realm, b) then return T("lookupRealm") end
 end
 
 -- The template bounds input, not server acceptance.
@@ -52,7 +73,7 @@ local function PureDraft(expected)
     local amount = expected and expected.amount or 0
     if d.copper ~= amount or MoneyInputFrame_GetCopper(SendMailMoney) ~= amount then return "moneyField" end
 end
-local function Observe(rule, revision, expected, fresh)
+local function Observe(rule, revision, expected, roster)
     if not A.initialized or not A.CLIENT_SUPPORTED or A.Target.id ~= P.target or not A.Compose.hooked
         or not P.Ready() or not C_Timer.After or not SendMailFrameLockSendMail
         or type(MoneyInputFrame_SetCopper) ~= "function" or type(MoneyInputFrame_ResetMoney) ~= "function"
@@ -62,26 +83,26 @@ local function Observe(rule, revision, expected, fresh)
     if not idle then return nil, "busy", reason end
     if C.owned or C.packet or C.sendTicket then return nil, "packet" end
     if C_Mail.IsCommandPending() ~= false then return nil, "command" end
-    local records = fresh and A.Core.Characters:GetAll({ identityOnly = true })
-    if fresh and type(records) ~= "table" then return nil, "stale" end
-    local _, byID = G:Roster(records)
-    local verified, why = Identity(rule, byID)
-    if not verified then return nil, "stale", why and T(why) end
+    roster = roster or G:ReviewRoster()
+    if roster.unavailable then return nil, "stale", T("noRoster") end
+    local byID = roster.byID
+    local issue = IdentityError(rule, byID, roster.excluded)
+    if issue then return nil, "stale", issue end
     local field = PureDraft(expected)
     if field then return nil, "draft", T(field) end
     local facts = { balance = GetMoney(), postage = GetSendMailPrice(), limit = InputLimit() }
     if facts.postage == 0 then return nil, "postage" end
-    local q, err = G:Preview(rule, facts, byID)
-    if not q then return nil, err end
+    local q, err, reason = G:Preview(rule, facts, byID)
+    if not q then return nil, err, reason end
     q.id, q.revision, q.subject = rule.id, revision, A:T("UI.TEXT_0617")
     if not q.subject:match("%S") then return nil, "draft", T("subjectField") end
     q.from, q.to = byID[q.senderID].label, byID[q.recipientID].label
     q.senderSeen, q.recipientSeen = byID[q.senderID].character.lastSeenAt, byID[q.recipientID].character.lastSeenAt
     return q
 end
-function Send:Quote(rule, revision, expected, fresh)
+function Send:Quote(rule, revision, expected, roster)
     if A.db.goldAttempt ~= nil then return nil, self.inFlight and "sending" or "unknown" end
-    local ok, q, why, detail = pcall(Observe, rule, revision, expected, fresh)
+    local ok, q, why, detail = pcall(Observe, rule, revision, expected, roster)
     if not ok then return nil, "unavailable" end
     return q, why, detail
 end
@@ -93,7 +114,7 @@ local function Current(q, filled)
     for _, rule in ipairs(rules) do
         if rule.id == q.id then
             if revision ~= q.revision then return false, T("store") end
-            local fresh, why, detail = Send:Quote(rule, revision, filled and q, true)
+            local fresh, why, detail = Send:Quote(rule, revision, filled and q)
             if not fresh then return false, detail or T(why) end
             -- Report the input that changed before comparing derived amounts.
             for k, key in pairs(changes) do if fresh[k] ~= q[k] then return false, T(key) end end

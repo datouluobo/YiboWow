@@ -54,19 +54,27 @@ local function Review(d, byID)
     return table.concat(lines, "\n"), valid
 end
 function UI:MailboxRows(current)
-    local rows, byID = {}
+    local rows, roster = {}
     if not current or not A.db.goldRules or current.id ~= A.Core.Characters:GetCurrentID() then return rows end
     local rules, err, revision = G:List()
     if err then return { { text = T(err) } } end
     for _, rule in ipairs(rules) do
         if rule.senderID == current.id then
-            byID = byID or select(2, G:Roster())
+            roster = roster or G:ReviewRoster()
             local q, why, detail = nil, "lock"
             if A.GoldSend then
-                if A.GoldSend.pending then why = "waiting" else q, why, detail = A.GoldSend:Quote(rule, revision) end
+                if A.GoldSend.pending then
+                    why = "waiting"
+                else
+                    -- Show the same directory checks as Begin, including after a failed review.
+                    q, why, detail = A.GoldSend:Quote(rule, revision, nil, roster)
+                end
             end
             local status = q and T("ready", Money(q.amount), Money(q.postage)) or detail or T(why)
-            local text = rule.id .. " · " .. T("row", Name(byID, rule.recipientID), T(rule.mode), Money(rule.copper))
+            if why == "draft" and detail then status = detail .. " " .. T("draft") end
+            if why == "route" and detail then status = detail .. " " .. T("route") end
+            local target = roster.byID[rule.recipientID]
+            local text = rule.id .. " · " .. T("row", target and target.label or T("recipientID"), T(rule.mode), Money(rule.copper))
             rows[#rows + 1] = { text = text .. "\n" .. status, quote = q, recheck = why == "stale" or why == "draft" }
         end
     end

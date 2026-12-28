@@ -2,8 +2,10 @@ local A = _G.YiboMail
 local R = A.Recipients
 A.GoldPolicy = {
     target = "Mists", maxDigits = 6, clearTruncated = true,
-    ValidCharacter = function(c)
-        return c.id:match("^Player%-%d+%-%x%x%x%x%x%x%x%x$") and not c.name:find("[%s|%c]") and c.realm == GetRealmName()
+    PlayerName = function() return UnitName("player") end,
+    CharacterError = function(c)
+        if c.name:find("[%s|%c]") then return "addressFormat" end
+        if c.realm ~= GetRealmName() then return "otherRealm" end
     end,
     ValidRealm = function(realm, c) return not realm or realm == "" or R:Key(realm) == R:Key(c.realm) end,
     MoneySelected = function() return SendMailSendMoneyButton:GetChecked() and not SendMailCODButton:GetChecked() end,

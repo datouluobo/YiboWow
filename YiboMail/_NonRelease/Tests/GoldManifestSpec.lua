@@ -31,6 +31,7 @@ local function Open(saved)
     local alt = { id = 'Player-Alt', name = forever and 'Beta Second' or 'Beta', realm = me.realm, faction = me.faction }
     core.Characters.GetCurrent = function() return me end
     core.Characters.GetAllCached = function() return { me, alt } end
+    core.Characters.GetAll = core.Characters.GetAllCached
     assert(mail.initialized and mail.Target.id == target)
     core.Locale.language = language
     local root = env.CreateFrame('Frame', nil, env.UIParent)

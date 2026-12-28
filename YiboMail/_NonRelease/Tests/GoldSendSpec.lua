@@ -15,7 +15,15 @@ local function Open(saved, mode, screenshot)
         m.GetRegions = function() end
         m.SetParent = function(self, parent) self.parent = parent end
         m.IsVisible = m.IsShown
-        env.TEST_GUID = 'Player-123-00000001'
+        env.TEST_GUID = 'Player-6957-28A00001'
+        if forever then
+            env.UnitName = function() return 'Alpha', 'First' end
+            env.NameUtil = { FormatUnitNameForDisplay = function(unit)
+                local first, second = env.UnitName(unit)
+                return first .. ' ' .. second
+            end }
+            env.GetRealmName = function() return '' end
+        end
         env.MailFrame = env.CreateFrame('Frame', nil, env.UIParent); env.MailFrame:Hide(); env.MailFrame:SetSize(340, 460)
         env.InboxFrame = env.CreateFrame('Frame', nil, env.MailFrame)
         env.SendMailFrame = env.CreateFrame('Frame', nil, env.MailFrame); env.SendMailFrame:Hide()
@@ -117,9 +125,14 @@ local function Open(saved, mode, screenshot)
         end
     end, forever)
     fire('PLAYER_ENTERING_WORLD')
-    local me = { id = e.TEST_GUID, name = forever and 'Alpha First' or 'Alpha', realm = realm, faction = 'Alliance', lastSeenAt = 90 }
-    local alt = a.Copy(me); alt.id, alt.name = 'Player-123-00000002', name
-    e.UnitName = function() return me.name end
+    local me = core.Characters:GetCurrent({ identityOnly = true })
+    if forever then
+        assert(me.name == 'Alpha First' and me.realm == '' and me.lastSeenAt == e.GetServerTime(), tostring(me.name))
+    else
+        me = { id = e.TEST_GUID, name = 'Alpha', realm = realm, faction = 'Alliance', lastSeenAt = 90 }
+        e.UnitName = function() return me.name end
+    end
+    local alt = a.Copy(me); alt.id, alt.name = 'Player-6957-28A00002', name
     p.roster = { me, alt }; p.alt = alt
     core.Characters.GetAllCached = function() return p.roster end
     core.Characters.GetAll = function() return p.fresh or p.roster end
@@ -131,7 +144,7 @@ local function Open(saved, mode, screenshot)
     if not saved then
         if screenshot == 'g4' then a.db.goldRules = { version = 1, revision = 0, lastNumber = 3, entries = {} } end
         assert(a.GoldRules:Save({ senderID = me.id, recipientID = alt.id, mode = mode or 'reserve',
-            copper = mode and 10001 or screenshot == 'g4' and 10000000 or screenshot and 70000000 or 100000000 }, 0))
+            copper = screenshot == 'g1' and 100 or mode and 10001 or screenshot == 'g4' and 10000000 or screenshot and 70000000 or 100000000 }, 0))
     end
     e.MailEditBox = e.CreateFrame('Frame', nil, e.SendMailFrame)
     e.MailEditBox.GetInputText = function() return e.SendMailBodyEditBox:GetText() end
@@ -143,7 +156,7 @@ local function Open(saved, mode, screenshot)
     p.row = u.root.goldRows[1]
     function p:Review()
         local button = self.row.review
-        assert(button:IsEnabled(), self.row.label:GetText())
+        assert(button:IsEnabled() and button.label:GetText() == a:T('GOLD.review'), self.row.label:GetText())
         local click = button:GetScript('OnClick'); click(button); click(button)
         assert(self.data and a.GoldSend.pending and self.calls == 0 and self.money == 0)
         assert(self.row.label:GetText():find(a:T('GOLD.waiting'), 1, true) and not self.row.review:IsEnabled())
@@ -156,6 +169,50 @@ local function Open(saved, mode, screenshot)
     return p
 end
 local p = Open(); p:Review(); p.dialog.OnCancel(nil,p.data); p:Accept(); assert(p.calls == 0 and not p.a.db.goldAttempt)
+-- Screenshot g1: one silver, 30 copper postage. Review and cancel only.
+p = Open(nil, 'fixed', 'g1')
+assert(p.row.label:GetText():find(p.a:T('GOLD.ready', p.a:T('GOLD.coins','0','1','0'), p.a:T('GOLD.coins','0','0','30')), 1, true))
+p:Review(); p.dialog.OnCancel(nil,p.data); assert(p.calls == 0 and not p.a.db.goldAttempt)
+-- Exercise the rendered rule, not just Quote's second return or a chat message.
+local function Blocked(key, mutate, side)
+    local t = Open()
+    mutate(t)
+    t.fire('PLAYER_MONEY')
+    local text, expected = t.row.label:GetText(), t.a:T('GOLD.' .. key)
+    if side then expected = t.a:T('GOLD.memberIssue', t.a:T('GOLD.' .. side), expected) end
+    assert(text:find(expected, 1, true) and not text:find('GOLD.', 1, true), text .. ' vs ' .. expected)
+    assert(not text:find('Player-', 1, true) and (key == 'tooOld' or not text:find('24', 1, true)), text)
+    assert(t.row.review.label:GetText() == t.a:T('GOLD.recheck'))
+    t.row.review:GetScript('OnClick')()
+    assert(not t.data and t.calls == 0 and not t.a.db.goldAttempt)
+end
+Blocked('noMember', function(t) t.fresh = { t.roster[1] } end, 'recipientID')
+Blocked('duplicateID', function(t) t.roster[3] = t.a.Copy(t.alt) end, 'recipientID')
+Blocked('duplicateAddress', function(t) t.roster[3] = { id = 'legacy:x', name = name, realm = realm } end, 'recipientID')
+Blocked('noTime', function(t) t.roster[1].lastSeenAt = nil end, 'senderID')
+Blocked('future', function(t) t.alt.lastSeenAt = t.e.GetServerTime() + 10 end, 'recipientID')
+Blocked('tooOld', function(t)
+    t.e.GetServerTime = function() return 86500 end
+    t.roster[1].lastSeenAt, t.alt.lastSeenAt = 100, 99
+end, 'recipientID')
+Blocked('noFaction', function(t) t.alt.faction = nil end, 'recipientID')
+Blocked('differentFaction', function(t) t.alt.faction = 'Horde' end)
+Blocked('lookupMiss', function(t) t.e.GetPlayerInfoByGUID = function() end end)
+Blocked('lookupFailed', function(t) t.e.GetPlayerInfoByGUID = function() error('private') end end)
+Blocked('lookupRealm', function(t) t.e.GetPlayerInfoByGUID = function() return nil,nil,nil,nil,nil,name,'Other' end end)
+Blocked('guid', function(t) t.name = 'BetaOnly' end)
+Blocked('playerName', function(t) t.e.UnitName = function() return 'AlphaChanged', 'First' end end)
+Blocked('region', function(t)
+    t.alt.id = 'Player-6958-28A00002'; t.a.db.goldRules.entries.g1.recipientID = t.alt.id
+end)
+Blocked('guidFormat', function(t)
+    t.alt.id = 'Player-6957-28A0002'; t.a.db.goldRules.entries.g1.recipientID = t.alt.id
+end, 'recipientID')
+if forever then
+    Blocked('noPlayerName', function(t) t.e.NameUtil = nil end)
+    Blocked('doubleFormat', function(t) t.alt.name = 'Beta  Second' end, 'recipientID')
+    Blocked('realmMetadata', function(t) t.roster[1].realm = 'Old' end, 'senderID')
+end
 for _, mutate in ipairs({
     function(t) t.fresh = {} end, function(t) t.e.GetPlayerInfoByGUID = function() end end,
     function(t) t.fee = 48 end, function(t) t.balance = t.balance - 1 end, function(t) t.alt.faction = nil end,
@@ -196,7 +253,7 @@ assert(table.concat(p.parts, '/') == '395/45/31' and p.lock.balance == 73954561 
 for _, case in ipairs({
     {'accept', 'command', function(t) t.box.pending = true end},
     {'accept', 'seen', function(t) t.alt.lastSeenAt = 91 end},
-    {'accept', 'timestamp', function(t) t.alt.lastSeenAt = t.e.GetServerTime() + 1 end},
+    {'accept', 'future', function(t) t.alt.lastSeenAt = t.e.GetServerTime() + 1 end},
     {'accept', 'feeChanged', function(t) t.fee = 31 end},
     {'accept', 'cashChanged', function(t) t.balance = t.balance - 1 end},
     {'accept', 'guid', function(t) t.name = 'Private' end},
@@ -209,7 +266,9 @@ for _, case in ipairs({
 }) do
     p = Open(nil, nil, true); p:Review(); case[3](p); p:Accept()
     local messages = p.e.TEST_MESSAGES
-    local expected = p.a:T('APP.PREFIX') .. p.a:T('GOLD.failed', p.a:T('GOLD.' .. case[1]), p.a:T('GOLD.' .. case[2]))
+    local detail = p.a:T('GOLD.' .. case[2])
+    if case[2] == 'future' then detail = p.a:T('GOLD.memberIssue', p.a:T('GOLD.recipientID'), detail) end
+    local expected = p.a:T('APP.PREFIX') .. p.a:T('GOLD.failed', p.a:T('GOLD.' .. case[1]), detail)
     assert(messages[#messages] == expected and not expected:find('GOLD.',1,true), tostring(messages[#messages]) .. ' vs ' .. expected)
     assert(p.calls == 0 and not p.a.db.goldAttempt and not p.a.GoldSend.pending)
 end
