@@ -16,6 +16,10 @@ on:
           - YiboMounts
           - YiboTransmog
           - YiboCore
+          - YiboBuilds
+          - YiboCrafting
+          - YiboMail
+          - YiboVault
           - YiboTaskHub
           - YiboTodo
           - YiboAutoOpen
