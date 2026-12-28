@@ -41,6 +41,14 @@ local function Boot(target, options)
     return hub
 end
 
+local function FeedClock(hub)
+    local function Timer(delay, callback)
+        hub.timers[#hub.timers + 1] = { at = hub.now + delay, callback = callback }
+    end
+    hub.core.FloatingFeeds:SetClock(function() return hub.now end, function() return hub.server end, Timer)
+    hub.core.FloatingFrames:SetTimer(Timer)
+end
+
 -- Core roster: alts with profession domains (same realm, plus one other realm).
 local function Roster(hub, professions)
     local db = hub.core.Database:GetDB()
@@ -247,7 +255,7 @@ do
     Check(row.detail[#row.detail]:find("7", 1, true) and row.detail[#row.detail]:find("2", 1, true), target .. ": material line with bag count and per-craft amount")
     Check(vault.query >= 1, target .. ": Vault queried through MaterialPlan")
     hub.event("TRADE_SKILL_SHOW"); hub.run(1)
-    Check(Units(hub, CRAFT)[1].scope == "here", target .. ": open profession window -> here")
+    Check(Units(hub, CRAFT)[1].scope == "character", target .. ": profession window is not a location")
     hub.event("TRADE_SKILL_CLOSE"); hub.run(1)
 
     -- Other crafter: 10840 -> 8544; the current character has not learned it, ALT_A has.
@@ -280,6 +288,7 @@ do
     local env, Ctx = hub.env, addon.Context
     local P = a.Opportunities
     Check(a.initialized and P.ref, target .. ": provider registered")
+    FeedClock(hub)
     -- Two blacksmithing recipes whose teaching items the merchant list maps.
     local picks = {}
     local recipes = a.RecipeCatalog.professions[164]
@@ -357,6 +366,26 @@ do
     addon.Opportunities:NeedsChanged(); hub.run(2)
     Check(EndsWith(Units(hub, CRAFT)[1].title, CoverageTail(hub, "CRAFT_SELF", 0)), target .. ": material counts follow Vault: " .. Units(hub, CRAFT)[1].title)
     Check(#craft[1].detail >= 1 + #entry.materials, target .. ": need line plus one line per material")
+    local frames, id = core.FloatingFrames, addon.HubFeed:GetFrameID()
+    frames:Expand(id)
+    local function VisibleSections()
+        hub.flush(); hub.run(2)
+        local sections, section = {}
+        for _, row in ipairs(frames:GetWidget(id).rows) do
+            if row:IsShown() then
+                if row.kind == "section" then section = row.name.text end
+                if row.model and row.name.text:find("Smith", 1, true) then sections.vendor = section end
+                if row.model and row.rowID == addon.HubFeed.RowID("o:", craft[1].id) then sections.craft = section end
+            end
+        end
+        return sections
+    end
+    hub.event("TRADE_SKILL_SHOW")
+    local sections = VisibleSections()
+    Check(sections.vendor == addon:T("HUB.SECTION.here") and sections.craft == addon:T("HUB.SECTION.current"), "vendor here, craft current")
+    mapID = 391; hub.event("ZONE_CHANGED_NEW_AREA")
+    sections = VisibleSections()
+    Check(not sections.vendor and sections.craft == addon:T("HUB.SECTION.current"), "leaving vendor map removes only local row")
 end
 
 -------------------------------------------------------------------------------
@@ -433,16 +462,81 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     Check(not DetailHas(Row(), "Alt"), target .. ": removed Vault clears locations")
 end
 
+-- An earlier alt need must not displace the third current craft.
+for _, target in ipairs({ "Mists", "Forever" }) do
+    local hub = Boot(target)
+    local core, addon = hub.core, hub.addon
+    core.Locale.previewLanguage = "zh"
+    FeedClock(hub)
+    local frames = core.FloatingFrames
+    local mists = target == "Mists"
+    local prof, altProf = mists and 202 or 129, mists and 165 or 129
+    local first, second, alt, third = unpack(mists and { 54353, 139176, 70555, 127121 } or { 7928, 7929, 10840, 10841 })
+    local a, b, other, c = unpack(mists and { 39688, 94113, 49894, 77537 } or { 6450, 6451, 8544, 8545 })
+    Roster(hub, { [CURRENT] = { prof }, [ALT_A] = { altProf } })
+    SetStates(hub, target, CURRENT, prof, { [first] = true, [second] = true, [third] = true })
+    SetStates(hub, target, ALT_A, altProf, { [alt] = true })
+    local names = mists and { [a] = "S型火枪", [b] = "贾德的特制能量源", [other] = "塞纳里奥祝福之靴", [c] = "充能视网膜屏保护器" }
+        or { [a] = "丝质绷带", [b] = "厚丝质绷带", [other] = "魔纹绷带", [c] = "厚魔纹绷带" }
+    local read = core.Client.ReadItemInfo
+    function core.Client:ReadItemInfo(id)
+        if names[id] then return { name = names[id] } end
+        return read(self, id)
+    end
+    local vault = Vault(hub, { [CURRENT] = { [72096] = 110 } })
+    H.Owner(core, "Daily")
+    H.Provider(hub, "Daily", "Daily:opps", { triggers = { "login" },
+        types = { { id = "Daily:farm", title = "Farm", defaultEnabled = true } },
+        produce = function() return { { id = "farm", title = "完成农场操作", scope = "character", who = { CURRENT } } } end }).register()
+    local function Settle()
+        hub.run(2); hub.flush(); hub.run(2)
+    end
+    Settle()
+    local function Add(who, prof, recipe, product)
+        local need = assert(addon.Needs:Add({ providerID = "YiboCrafting:targets", objectID = recipe,
+            scope = { mode = "character", characterID = who },
+            conditions = { professionID = prof, outputItemID = product, quantity = 1, executorMode = "character", mode = "craft-times" } }))
+        Settle()
+        return need.id
+    end
+    local firstID = Add(CURRENT, prof, first, a)
+    Add(CURRENT, prof, second, b)
+    Add(ALT_A, altProf, alt, other)
+    local id = addon.HubFeed:GetFrameID()
+    frames:Expand(id); Settle()
+    local function Display()
+        local widget, labels = assert(frames:GetWidget(id)), {}
+        for _, row in ipairs(widget.rows) do
+            if row:IsShown() then labels[#labels + 1] = row.name.text end
+        end
+        return table.concat(labels, " / ") .. " height=" .. widget:GetHeight()
+    end
+    Check(Display():find("制作" .. names[other], 1, true), "alt craft visible before fourth need: " .. Display())
+    Add(CURRENT, prof, third, c)
+    local baseline = Display()
+    Check(#Units(hub, CRAFT) == 3 and baseline:find("当前角色", 1, true) and baseline:find("完成农场操作", 1, true), baseline)
+    for _, product in ipairs({ a, b, c }) do
+        Check(baseline:find("制作" .. names[product] .. " ×1", 1, true), baseline)
+    end
+    Check(not baseline:find("此处", 1, true) and not baseline:find("制作" .. names[other], 1, true), baseline)
+    for _, event in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE" }) do
+        hub.event(event); Settle()
+        Check(Display() == baseline, event .. ": " .. Display())
+        local before = hub.crafting.Opportunities.stats.evaluations
+        core.Contracts:NotifyChanged("YiboVault", vault.ref, { source = "bags" })
+        Settle()
+        Check(hub.crafting.Opportunities.stats.evaluations > before and Display() == baseline, "inventory: " .. Display())
+    end
+    assert(addon.Needs:Pause(firstID)); Settle()
+    Check(Display():find("制作" .. names[other], 1, true) and not Display():find("制作" .. names[a], 1, true), "alt fills vacancy: " .. Display())
+end
+
 -- Expand the real feed and hover its grouped row, not a hand-built FeedRow.
 do
     local hub = Boot("Mists")
     local core, addon = hub.core, hub.addon
     core.Locale.previewLanguage = "zh"
-    local function Timer(delay, callback)
-        hub.timers[#hub.timers + 1] = { at = hub.now + delay, callback = callback }
-    end
-    core.FloatingFeeds:SetClock(function() return hub.now end, function() return hub.server end, Timer)
-    core.FloatingFrames:SetTimer(Timer)
+    FeedClock(hub)
     Roster(hub, { [CURRENT] = {}, [ALT_A] = { 202 }, [ALT_B] = {} })
     hub.env.RAID_CLASS_COLORS.MAGE = { r = 0.25, g = 0.78, b = 0.92 }
     local holder = core.Database:GetDB().characters.byID[ALT_B]

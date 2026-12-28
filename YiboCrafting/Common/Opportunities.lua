@@ -643,10 +643,12 @@ local function Beneficiary(need, isCraftingNeed)
     if not isCraftingNeed and scope.mode == "character" and type(scope.characterID) == "string" then return scope.characterID end
 end
 
-function O:Craft(context, roster, needs)
-    local result = {}
+-- Needs arrive oldest first, not in opportunity priority order. Reserve the
+-- limited slots for current crafts first; defer material queries until selected.
+local function CraftCandidates(roster, needs, limit)
+    local current, others = {}, {}
     for _, need in ipairs(needs or {}) do
-        if #result >= self.PER_INTEREST then break end
+        if #current >= limit then break end
         local refs, itemID, quantity, isCraftingNeed = NeedRecipes(need)
         local allowed, realmScope = Allowed(need, isCraftingNeed)
         local best
@@ -664,31 +666,46 @@ function O:Craft(context, roster, needs)
             end
         end
         if best then
-            local ref, crafterID = best.ref, best.crafters[1]
-            local beneficiary = Beneficiary(need, isCraftingNeed)
-            local forName = beneficiary and beneficiary ~= crafterID and CharacterName(roster, beneficiary)
-            local product = L("PRODUCT", ProductName(itemID, ref), quantity)
-            local times, detail, feed = self:Coverage(Entry(ref.professionID, ref.recipeID), crafterID, roster)
-            if quantity > 1 then table.insert(detail, 1, L("NEED_LINE", need.title or product, quantity)) end
-            local title
-            if best.selfCraft then
-                if forName then title = L(times and "CRAFT_SELF" or "CRAFT_SELF_UNKNOWN", forName, product, times)
-                else title = L(times and "SELF" or "SELF_UNKNOWN", product, times) end
-            else
-                local crafter = CharacterName(roster, crafterID)
-                if forName then title = L(times and "CRAFT_OTHER" or "CRAFT_OTHER_UNKNOWN", crafter, forName, product, times)
-                else title = L(times and "OTHER" or "OTHER_UNKNOWN", crafter, product, times) end
+            local list = best.selfCraft and current or others
+            if #list < limit then
+                best.need, best.itemID, best.quantity = need, itemID, quantity
+                best.beneficiary = Beneficiary(need, isCraftingNeed)
+                list[#list + 1] = best
             end
-            if #best.crafters > 1 then detail[#detail + 1] = L("CRAFTERS", Names(roster, { unpack(best.crafters, 1, math.min(3, #best.crafters)) })) end
-            local id = self.PROVIDER .. ":craft:" .. need.id .. ":" .. RefKey(ref.professionID, ref.recipeID)
-            result[#result + 1] = { id = id, baseKey = "craft:" .. need.id .. ":" .. RefKey(ref.professionID, ref.recipeID), kind = "craft",
-                feedSummary = L("CRAFT_SUMMARY", product), feedTitle = L(times and "SELF" or "SELF_UNKNOWN", product, times), feedDetail = feed,
-                title = title, who = { unpack(best.crafters, 1, math.min(3, #best.crafters)) }, forWhom = beneficiary and { beneficiary } or {},
-                needID = need.id, interestID = CRAFT, priority = best.selfCraft and 1 or 2,
-                scope = best.selfCraft and (context.tradeSkillOpen and "here" or "character") or "account",
-                step = 3, itemID = itemID, detail = Limit(detail, self.DETAIL_LINES), actions = { "openSource" } }
-            self:Activation(id, ref, crafterID, itemID)
         end
+    end
+    for i = 1, math.min(#others, limit - #current) do current[#current + 1] = others[i] end
+    return current
+end
+
+function O:Craft(context, roster, needs)
+    local result = {}
+    for _, best in ipairs(CraftCandidates(roster, needs, self.PER_INTEREST)) do
+        local need, itemID, quantity = best.need, best.itemID, best.quantity
+        local ref, crafterID = best.ref, best.crafters[1]
+        local beneficiary = best.beneficiary
+        local forName = beneficiary and beneficiary ~= crafterID and CharacterName(roster, beneficiary)
+        local product = L("PRODUCT", ProductName(itemID, ref), quantity)
+        local times, detail, feed = self:Coverage(Entry(ref.professionID, ref.recipeID), crafterID, roster)
+        if quantity > 1 then table.insert(detail, 1, L("NEED_LINE", need.title or product, quantity)) end
+        local title
+        if best.selfCraft then
+            if forName then title = L(times and "CRAFT_SELF" or "CRAFT_SELF_UNKNOWN", forName, product, times)
+            else title = L(times and "SELF" or "SELF_UNKNOWN", product, times) end
+        else
+            local crafter = CharacterName(roster, crafterID)
+            if forName then title = L(times and "CRAFT_OTHER" or "CRAFT_OTHER_UNKNOWN", crafter, forName, product, times)
+            else title = L(times and "OTHER" or "OTHER_UNKNOWN", crafter, product, times) end
+        end
+        if #best.crafters > 1 then detail[#detail + 1] = L("CRAFTERS", Names(roster, { unpack(best.crafters, 1, math.min(3, #best.crafters)) })) end
+        local id = self.PROVIDER .. ":craft:" .. need.id .. ":" .. RefKey(ref.professionID, ref.recipeID)
+        result[#result + 1] = { id = id, baseKey = "craft:" .. need.id .. ":" .. RefKey(ref.professionID, ref.recipeID), kind = "craft",
+            feedSummary = L("CRAFT_SUMMARY", product), feedTitle = L(times and "SELF" or "SELF_UNKNOWN", product, times), feedDetail = feed,
+            title = title, who = { unpack(best.crafters, 1, math.min(3, #best.crafters)) }, forWhom = beneficiary and { beneficiary } or {},
+            needID = need.id, interestID = CRAFT, priority = best.selfCraft and 1 or 2,
+            scope = best.selfCraft and "character" or "account",
+            step = 3, itemID = itemID, detail = Limit(detail, self.DETAIL_LINES), actions = { "openSource" } }
+        self:Activation(id, ref, crafterID, itemID)
     end
     return result
 end
