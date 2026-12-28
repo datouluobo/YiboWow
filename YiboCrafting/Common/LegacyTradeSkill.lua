@@ -46,7 +46,7 @@ Legacy.RecipeID, Legacy.OwnWindowShown, Legacy.CurrentProfession = RecipeID, Own
 local function RecipeAt(index)
     if type(index) ~= "number" or index < 1 or index % 1 ~= 0 then return end
     local name, kind = GetTradeSkillInfo(index)
-    if not name or not kind or kind == "header" or kind == "subheader" then return end
+    if type(name) ~= "string" or name == "" or not kind or kind == "" or kind == "header" or kind == "subheader" then return end
     local id = RecipeID(GetTradeSkillRecipeLink(index))
     local professionID = CurrentProfession(Core.Characters:GetCurrentID())
     if id and professionID then return { id = id, professionID = professionID } end

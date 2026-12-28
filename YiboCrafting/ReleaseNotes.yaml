@@ -11,6 +11,8 @@ releases:
         en: Choose a crafter and count in recipe details to add or view a goal in Action Center.
       - zh: 在专业窗口选择已学配方，可为当前角色添加一次制作需求。
         en: Select a learned recipe in the profession window to add one craft for your current character.
+      - zh: 中键点击专业窗口左侧的已学配方，可加入行动中心或固定学习状态，不切换当前配方。
+        en: Middle-click a learned recipe to add a goal or pin its status without changing your selection.
       - zh: 中键点击配方详情的标题或图标，可将配方学习状态固定到屏幕。
         en: Middle-click the recipe title or icon in details to pin its learning status to your screen.
       - zh: 在「专业制造」设置中点击「角标位置」，可将配方角标移到任一角。

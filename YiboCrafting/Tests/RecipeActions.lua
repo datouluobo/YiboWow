@@ -91,7 +91,7 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     if target == "Forever" then
         env.ProfessionsFrame = window
         local form = env.CreateFrame("Frame")
-        window.CraftingPage = env.CreateFrame("Frame")
+        window.CraftingPage = env.CreateFrame("Frame", nil, window)
         window.CraftingPage.SchematicForm = form
         form.OutputIcon, form.RecipeName = icon, title
         window.SearchBox = toggle
@@ -226,6 +226,104 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     for _, item in ipairs(Needs()) do
         if item.id == current.id then assert(item.intent.scope.characterID == id and item.intent.conditions.quantity == 1) end
     end
+    local function NativeRows(modern)
+        local parent = env.TradeSkillFrame
+        if modern then
+            local page = window.CraftingPage
+            page.RecipeList = env.CreateFrame("Frame", nil, page)
+            parent = env.CreateFrame("Frame", nil, page.RecipeList)
+            page.RecipeList.ScrollBox = parent
+            addon.Store.db.characters[id].professions[129].recipes[3276] = {
+                recipeID = 3276, name = "Heavy Bandage", learned = true, observedAt = 1 }
+        else
+            parent.Frame = nil -- Blizzard alone, no ALA
+        end
+        local slot = env.CreateFrame("Button", nil, parent)
+        local child = env.CreateFrame("Button", nil, slot)
+        slot:SetScript("OnClick", original)
+        local index, data, active = 9, nil, true
+        local function Paint(recipeID)
+            index = recipeID == 3276 and 9 or 2
+            data = { recipeInfo = { recipeID = recipeID, learned = true } }
+        end
+        if modern then
+            parent.ForEachFrame = function(_, callback)
+                if active then callback(slot, { GetData = function() return data end }) end
+            end
+            env.Professions = { GetHighestLearnedRecipe = function(info) return info.rank or info end }
+        else
+            env.TradeSkillSkill1 = slot
+            slot.GetName = function() return "TradeSkillSkill1" end
+            slot.GetID = function() return index end
+            env.GetTradeSkillInfo = function(i)
+                if i == 3 then return "Section", "header" end
+                if i == 4 then return "Subsection", "subheader" end
+                if i == 6 then return "", "optimal" end
+                if i ~= 5 then return "Bandage", "optimal" end
+            end
+            env.GetTradeSkillRecipeLink = function(i) return "|Henchant:" .. (i == 9 and 3276 or 3275) .. "|h" end
+            env.IsTradeSkillLinked = function() return linked end
+        end
+        local menu = core.ItemActionsMenu
+        menu:Hide()
+        Paint(3276)
+        assert(not Release(child, "LeftButton") and not Release(slot, "RightButton"))
+        assert(Release(child).control == driver)
+        local bound = core.BusinessItemActions.bindings[driver]
+        local intent, ref = bound.GetIntent(), bound.payloads.pin()
+        assert(intent.objectID == 3276 and intent.scope.characterID == id and intent.conditions.quantity == 1)
+        assert(ref.objectID == "129:3276" and ref.scope.characterID == id)
+        assert(native.readIntent().objectID == 3275 and slot:GetScript("OnClick") == original)
+        local function PinButton()
+            menu:FindRow(core:Text("ITEM_ACTIONS.PIN"), 1):Fire("OnEnter")
+            return assert(menu:FindRow("Craft", 2))
+        end
+        local pinned = core.FloatingReadings:FindRef(ref)[1]
+        local stale = PinButton()
+        Paint(3275) -- recycle before the next poll, while the submenu is open
+        assert(not bound.GetIntent() and not bound.payloads.pin())
+        stale:Fire("OnClick")
+        assert(core.FloatingReadings:FindRef(ref)[1] == pinned and not menu:GetContext())
+        assert(Release(slot) and core.BusinessItemActions.bindings[driver].GetIntent().objectID == 3275)
+        Paint(3276); Poll(); assert(not menu:GetContext())
+        assert(Release(child))
+        if not hub.addon.Needs:Lookup(intent) then
+            Paint(3275)
+            menu:FindRow(core:Text("ITEM_ACTIONS.ADD_TO_ACTION_CENTER"), 1):Fire("OnClick")
+            assert(#Needs() == 2 and not hub.addon.Needs:Lookup(intent))
+            Paint(3276); assert(Release(child))
+            menu:FindRow(core:Text("ITEM_ACTIONS.ADD_TO_ACTION_CENTER"), 1):Fire("OnClick")
+            assert(#Needs() == 3 and hub.addon.Needs:Lookup(intent))
+        end
+        assert(Release(slot))
+        located = nil
+        Paint(3275)
+        menu:FindRow(core:Text("ITEM_ACTIONS.VIEW_IN_ACTION_CENTER"), 1):Fire("OnClick")
+        assert(not located)
+        Paint(3276); assert(Release(slot))
+        if pinned then PinButton():Fire("OnClick") end
+        PinButton():Fire("OnClick")
+        assert(core.FloatingReadings:FindRef(ref)[1] == frameID and native.readIntent().objectID == 3275)
+        slot:Hide(); Poll(); assert(not menu:GetContext() and not Release(child)); slot:Show()
+        linked = true; assert(not Release(child)); linked = false
+        combat = true; Event("PLAYER_REGEN_DISABLED"); assert(not Release(slot))
+        combat = false; Event("PLAYER_REGEN_ENABLED")
+        if modern then
+            active = false; assert(not Release(slot)); active = true
+            for _, invalid in ipairs({ {}, { categoryInfo = {}, recipeInfo = data.recipeInfo }, { isDivider = true },
+                { recipeInfo = { recipeID = 3276, learned = false } },
+                { recipeInfo = { recipeID = 3276, learned = true, isDummyRecipe = true } } }) do
+                data = invalid; assert(not Release(child))
+            end
+            Paint(3275); data.recipeInfo.rank = { recipeID = 3276, learned = true }
+            assert(Release(slot) and core.BusinessItemActions.bindings[driver].GetIntent().objectID == 3276)
+        else
+            for _, invalid in ipairs({ 0, 3, 4, 5, 6 }) do index = invalid; assert(not Release(child)) end
+            index = 9; env.TradeSkillSkill1 = nil; assert(not Release(slot))
+        end
+        menu:Hide()
+    end
+    NativeRows(target == "Forever")
     Event("TRADE_SKILL_CLOSE")
     assert(not native:IsShown() and not driver:IsShown() and not actions.anchor and not actions.key)
     if target == "Forever" then
@@ -238,6 +336,7 @@ for _, target in ipairs({ "Mists", "Forever" }) do
         env.GetTradeSkillRecipeLink = function() return "|Hspell:3275|h" end
         Event("TRADE_SKILL_SHOW")
         assert(actions.anchor == env.TradeSkillFrame and native:IsEnabled())
+        NativeRows(false)
         env.GetTradeSkillInfo = function() return "Category", "header" end
         Poll(); assert(not native:IsEnabled())
         env.GetTradeSkillInfo = function() error("unavailable") end

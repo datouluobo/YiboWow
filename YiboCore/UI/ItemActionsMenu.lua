@@ -475,7 +475,10 @@ Menu:Register({
                 onClick = function()
                     local ref = Core.Contracts:Resolve("action.demands", { major = 1 })
                     if not ref then Core:Print(Core:Text("CORE.ACTION_CENTER_IS_NOT_READY_ENABLE_A")); return end
-                    Core.Contracts:Call(binding.owner, ref, "Locate", { id = id })
+                    local current = CallPayload(binding, "actionCenter")
+                    if not current then return end
+                    local existing = Core.Contracts:Call(binding.owner, ref, "Lookup", { intent = current })
+                    if existing and existing.id == id then Core.Contracts:Call(binding.owner, ref, "Locate", { id = id }) end
                 end })
         else
             menu:Item({ id = "actionCenter.add", text = Core:Text("ITEM_ACTIONS.ADD_TO_ACTION_CENTER"),
@@ -646,6 +649,11 @@ Menu:Register({
     end,
     BuildMenu = function(ref, binding, menu, state)
         local context = menu.context
+        -- A virtual row can change between rendering the submenu and clicking it.
+        local function Current()
+            local current = CallPayload(binding, "pin")
+            return current and Readings().RefKey(current) == Readings().RefKey(ref)
+        end
         menu:Submenu({ id = "pin", text = Core:Text("ITEM_ACTIONS.PIN") }, function(sub)
             if state.chooseScope then
                 local current = context.state.pinScope == "current"
@@ -660,11 +668,11 @@ Menu:Register({
             for _, frame in ipairs(state.frames) do
                 local frameID = frame.id
                 sub:Item({ id = "pin.frame." .. frameID, text = frame.name, checked = frame.pinned, keepOpen = true,
-                    onClick = function() TogglePin(ref, frameID, context) end })
+                    onClick = function() if Current() then TogglePin(ref, frameID, context) end end })
             end
             sub:Separator()
             sub:Item({ id = "pin.new", text = Core:Text("ITEM_ACTIONS.NEW_FRAME"),
-                onClick = function() NewFrame(ref, context) end })
+                onClick = function() if Current() then NewFrame(ref, context) end end })
         end)
     end,
 })

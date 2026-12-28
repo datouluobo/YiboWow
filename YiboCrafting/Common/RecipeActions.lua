@@ -123,29 +123,30 @@ local function Visible(frame)
         and frame:IsShown() and (not frame.IsVisible or frame:IsVisible())
 end
 
+local function LegacyRow(row)
+    local name = row.GetName and row:GetName()
+    if not name or not name:match("^TradeSkillSkill[1-9]%d*$") or _G[name] ~= row then return false end
+    for _ = 1, 20 do
+        row = row:GetParent()
+        if not Visible(row) then return false end
+        if row == TradeSkillFrame then return true end
+    end
+    return false
+end
+
 -- Selection changes do not consistently fire TRADE_SKILL_UPDATE. Poll only
 -- while open; read again on click, never cache a skill index.
-local function Selection()
-    local modern = Visible(ProfessionsFrame) and ProfessionsFrame.CraftingPage
-    if modern and C_TradeSkillUI then
-        local form = modern.SchematicForm
-        local api = C_TradeSkillUI
-        if not Visible(modern) or not Visible(form) or api.IsTradeSkillReady() ~= true then return end
-        if api.IsTradeSkillLinked() ~= false then return end
-        for _, key in ipairs({ "IsTradeSkillGuild", "IsTradeSkillGuildMember", "IsNPCCrafting" }) do
-            if api[key] and api[key]() ~= false then return end
-        end
-        local info = form:GetRecipeInfo()
-        if not info or info.learned ~= true or info.isDummyRecipe then return end
-        if Addon.Store.Integer and not Addon.Store:Integer(info.recipeID, 1, 2147483647) then return end
-        local base = api.GetBaseProfessionInfo()
-        local profession = api.GetProfessionInfoByRecipeID(info.recipeID)
-        local id = base.parentProfessionID or base.professionID
-        if Addon.Store.Integer and not Addon.Store:Integer(id, 1, 2147483647) then return end
-        if id ~= (profession.parentProfessionID or profession.professionID) then return end
-        return { professionID = id, id = info.recipeID }
+local function Selection(row)
+    if Visible(ProfessionsFrame) and Addon.RecipeDetails and Addon.RecipeDetails.NativeRecipe then
+        return Addon.RecipeDetails:NativeRecipe(ProfessionsFrame.CraftingPage, row, Visible)
     end
     if Visible(TradeSkillFrame) then
+        if row then
+            if not Visible(row) then return end
+            if LegacyRow(row) then return Addon.LegacyTradeSkill:RecipeAt(row:GetID()) end
+            if Addon.ReadRecipeRow then return Addon.ReadRecipeRow(row, Visible) end
+            return
+        end
         local entry = Addon.LegacyTradeSkill:SelectedRecipe()
         local ala = TradeSkillFrame.Frame
         if entry and ala and ala.HookedFrame == TradeSkillFrame and Visible(ala.ScrollFrame) then
@@ -157,7 +158,7 @@ end
 
 local function NativeIntent(row)
     if not Actions.open or Combat() then return nil, "NATIVE_SELECTION" end
-    local ok, entry = pcall(row and Addon.ReadRecipeRow or Selection, row, Visible)
+    local ok, entry = pcall(Selection, row)
     return Intent(ok and entry or nil, Core.Characters:GetCurrentID(), 1)
 end
 
@@ -232,11 +233,20 @@ local function OverRecipe(window)
     local form = window.CraftingPage and window.CraftingPage.SchematicForm
     local icon, title = TradeSkillSkillIcon, TradeSkillSkillName
     if form then icon, title = form.OutputIcon, form.RecipeName or form.Name end
+    local ancestors = {}
     for _ = 1, 20 do
         if not Visible(focus) then return false end
-        if window == TradeSkillFrame and Addon.ReadRecipeRow and focus.Frame == window.Frame
-            and type(focus.GetDataIndex) == "function" then return true, focus end
+        if window == TradeSkillFrame then
+            if LegacyRow(focus) then return true, focus end
+            if Addon.ReadRecipeRow and window.Frame and focus.Frame == window.Frame
+                and type(focus.GetDataIndex) == "function" then return true, focus end
+        end
+        ancestors[focus] = true
         if focus == window then
+            if window.CraftingPage and Addon.RecipeDetails.FindNativeRow then
+                local row = Addon.RecipeDetails:FindNativeRow(window.CraftingPage, ancestors, Visible)
+                if row then return true, row end
+            end
             return OverRegion(icon) or OverRegion(title)
         end
         focus = focus:GetParent()
@@ -251,7 +261,8 @@ local function NativeMenu()
     local intent = NativeIntent(row)
     if not intent then return end
     local function Current()
-        return Actions.menuIntent == intent and SameSelection(intent, NativeIntent(row))
+        return Actions.menuIntent == intent and Actions.anchor == window and Visible(window)
+            and SameSelection(intent, NativeIntent(row))
     end
     Actions.menuIntent, Actions.menuRow = intent, row
     local entry = { id = intent.objectID, professionID = intent.conditions.professionID }

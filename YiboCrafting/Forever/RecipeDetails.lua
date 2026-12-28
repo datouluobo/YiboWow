@@ -2,6 +2,49 @@ local Addon, Core = _G.YiboCrafting, _G.YiboCore or {}
 local Details = {}
 Addon.RecipeDetails = Details
 
+-- Read only active ScrollBox frames. A recycled button (or its child icon)
+-- cannot identify a recipe without the current tree node.
+function Details:FindNativeRow(page, ancestors, visible)
+    local list = page.RecipeList
+    local box = list and list.ScrollBox
+    if not visible(page) or not visible(list) or not visible(box) then return end
+    local row, node
+    box:ForEachFrame(function(button, element)
+        if ancestors[button] and visible(button) then row, node = button, element end
+    end)
+    return row, node
+end
+
+function Details:NativeRecipe(page, row, visible)
+    local api = C_TradeSkillUI
+    if not visible(page) or api.IsTradeSkillReady() ~= true or api.IsTradeSkillLinked() ~= false then return end
+    for _, key in ipairs({ "IsTradeSkillGuild", "IsTradeSkillGuildMember", "IsNPCCrafting" }) do
+        if api[key] and api[key]() ~= false then return end
+    end
+    local info
+    if row then
+        local _, node = self:FindNativeRow(page, { [row] = true }, visible)
+        local data = node and node:GetData()
+        if not data or data.categoryInfo or data.isDivider or not data.recipeInfo then return end
+        info = data.recipeInfo
+        if info.isDummyRecipe then return end
+        if Professions and Professions.GetHighestLearnedRecipe then
+            info = Professions.GetHighestLearnedRecipe(info) or info
+        end
+    else
+        if not visible(page.SchematicForm) then return end
+        info = page.SchematicForm:GetRecipeInfo()
+    end
+    if not info or info.learned ~= true or info.isDummyRecipe then return end
+    if not Addon.Store:Integer(info.recipeID, 1, 2147483647) then return end
+    local base = api.GetBaseProfessionInfo()
+    local profession = api.GetProfessionInfoByRecipeID(info.recipeID)
+    local id = base.parentProfessionID or base.professionID
+    if not Addon.Store:Integer(id, 1, 2147483647) then return end
+    if id ~= (profession.parentProfessionID or profession.professionID) then return end
+    return { professionID = id, id = info.recipeID }
+end
+
 local function LocalizedName(labels, zh, en)
     if not labels then return end
     if Core.Locale:GetLanguage() == "en" then zh, en = en, zh end
