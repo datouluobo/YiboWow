@@ -3,9 +3,21 @@ local P = { target = "Forever", maxDigits = 7 }
 A.GoldPolicy = P
 
 local function NoRealm(realm) return realm == nil or realm == "" end
-P.ValidRealm = NoRealm
+-- Core keeps the last observed realm when GetRealmName returns "". It is
+-- corroborating metadata only, never part of a Forever mail address.
+local function Metadata(value)
+    return type(value) == "string" and value:match("%S") and not value:find("[|%c]") and value ~= "Unknown"
+end
+function P.ValidRealm(realm, c)
+    return NoRealm(realm) or Metadata(realm) and realm == c.realm
+end
+function P.RealmConflict(a, b)
+    local live = GetRealmName()
+    if live ~= "" and (not Metadata(live) or a.realm ~= live) then return "senderID" end
+    if not NoRealm(a.realm) and not NoRealm(b.realm) and a.realm ~= b.realm then return "recipientID" end
+end
 function P.CharacterError(c)
-    if not NoRealm(c.realm) then return "realmMetadata" end
+    if not NoRealm(c.realm) and not Metadata(c.realm) then return "realmMetadata" end
     if not c.name:match("^[^%s|%c%-]+ [^%s|%c%-]+$") or A.Recipients:CharacterAddress(c) ~= c.name then
         return "doubleFormat"
     end

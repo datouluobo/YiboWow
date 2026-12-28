@@ -134,9 +134,24 @@ local function Open(saved, mode, screenshot)
     end
     local alt = a.Copy(me); alt.id, alt.name = 'Player-6957-28A00002', name
     p.roster = { me, alt }; p.alt = alt
-    core.Characters.GetAllCached = function() return p.roster end
-    core.Characters.GetAll = function() return p.fresh or p.roster end
-    core.Characters.GetCurrent = function() return me end
+    if forever and screenshot == 'metadata' then
+        -- Use Core's actual directory writes and reads for both characters.
+        local unitName = e.UnitName
+        e.GetRealmName = function() return 'Probe Realm' end
+        e.TEST_GUID, e.UnitName = alt.id, function() return 'Beta', 'Second' end
+        fire('PLAYER_ENTERING_WORLD')
+        e.TEST_GUID, e.UnitName = me.id, unitName
+        fire('PLAYER_ENTERING_WORLD')
+        e.GetRealmName = function() return '' end
+        fire('PLAYER_ENTERING_WORLD')
+        assert(core.Characters:GetCurrent().realm == 'Probe Realm')
+        assert(core.Characters:Get(alt.id).realm == 'Probe Realm')
+    else
+        core.Characters.GetAllCached = function() return p.roster end
+        core.Characters.GetAll = function() return p.fresh or p.roster end
+        core.Characters.GetCurrent = function() return me end
+    end
+    function p:LastMessage() return e.TEST_MESSAGES[#e.TEST_MESSAGES] end
     core.Locale.language = arg[1] or 'zh'
     core.Client.ShowPopup = function(_, key, text, _, data) p.dialog, p.text, p.data = e.StaticPopupDialogs[key], text, data; return {} end
     core.Client.HidePopup = function() end
@@ -144,7 +159,7 @@ local function Open(saved, mode, screenshot)
     if not saved then
         if screenshot == 'g4' then a.db.goldRules = { version = 1, revision = 0, lastNumber = 3, entries = {} } end
         assert(a.GoldRules:Save({ senderID = me.id, recipientID = alt.id, mode = mode or 'reserve',
-            copper = screenshot == 'g1' and 100 or mode and 10001 or screenshot == 'g4' and 10000000 or screenshot and 70000000 or 100000000 }, 0))
+            copper = (screenshot == 'g1' or screenshot == 'metadata') and 100 or mode and 10001 or screenshot == 'g4' and 10000000 or screenshot and 70000000 or 100000000 }, 0))
     end
     e.MailEditBox = e.CreateFrame('Frame', nil, e.SendMailFrame)
     e.MailEditBox.GetInputText = function() return e.SendMailBodyEditBox:GetText() end
@@ -173,6 +188,18 @@ local p = Open(); p:Review(); p.dialog.OnCancel(nil,p.data); p:Accept(); assert(
 p = Open(nil, 'fixed', 'g1')
 assert(p.row.label:GetText():find(p.a:T('GOLD.ready', p.a:T('GOLD.coins','0','1','0'), p.a:T('GOLD.coins','0','0','30')), 1, true))
 p:Review(); p.dialog.OnCancel(nil,p.data); assert(p.calls == 0 and not p.a.db.goldAttempt)
+if forever then
+    p = Open(nil, 'fixed', 'metadata')
+    assert(p.row.review.label:GetText() == p.a:T('GOLD.review'), p.row.label:GetText())
+    p.e.GetPlayerInfoByGUID = function() return nil,nil,nil,nil,nil,name,'Other' end
+    p.fire('PLAYER_MONEY')
+    assert(p.row.label:GetText():find(p.a:T('GOLD.lookupRealm'), 1, true))
+    p.e.GetPlayerInfoByGUID = function() return nil,nil,nil,nil,nil,name,'Probe Realm' end
+    p.row.review:GetScript('OnClick')()
+    assert(p:LastMessage():find(p.a:T('GOLD.checked', 'g1'), 1, true) and not p.data and p.calls == 0)
+    assert(p.e.SendMailNameEditBox:GetText() == '' and p.money == 0 and not p.a.db.goldAttempt)
+    p:Review(); assert(not p.text:find('Probe Realm', 1, true)); p.dialog.OnCancel(nil,p.data)
+end
 -- Exercise the rendered rule, not just Quote's second return or a chat message.
 local function Blocked(key, mutate, side)
     local t = Open()
@@ -184,6 +211,7 @@ local function Blocked(key, mutate, side)
     assert(not text:find('Player-', 1, true) and (key == 'tooOld' or not text:find('24', 1, true)), text)
     assert(t.row.review.label:GetText() == t.a:T('GOLD.recheck'))
     t.row.review:GetScript('OnClick')()
+    assert(t:LastMessage():find(t.a:T('GOLD.recheckFailed', 'g1', expected), 1, true), t:LastMessage())
     assert(not t.data and t.calls == 0 and not t.a.db.goldAttempt)
 end
 Blocked('noMember', function(t) t.fresh = { t.roster[1] } end, 'recipientID')
@@ -211,7 +239,15 @@ end, 'recipientID')
 if forever then
     Blocked('noPlayerName', function(t) t.e.NameUtil = nil end)
     Blocked('doubleFormat', function(t) t.alt.name = 'Beta  Second' end, 'recipientID')
-    Blocked('realmMetadata', function(t) t.roster[1].realm = 'Old' end, 'senderID')
+    Blocked('realmMetadata', function(t) t.roster[1].realm = 'Old'; t.e.GetRealmName = function() return 'Live' end end, 'senderID')
+    Blocked('realmMetadata', function(t) t.roster[1].realm, t.alt.realm = 'One', 'Two' end, 'recipientID')
+    Blocked('realmMetadata', function(t) t.alt.realm = '  ' end, 'recipientID')
+    for _, index in ipairs({1, 2}) do
+        local t = Open()
+        t.roster[index].realm = 'Retained'
+        t.fire('PLAYER_MONEY')
+        t:Review(); t.dialog.OnCancel(nil,t.data)
+    end
 end
 for _, mutate in ipairs({
     function(t) t.fresh = {} end, function(t) t.e.GetPlayerInfoByGUID = function() end end,
@@ -245,7 +281,15 @@ if not forever then p.e.SendMailCODButton.checked = nil end
 p:Review(); p:Accept(); assert(p.calls == 1)
 p = Open(); p.name = 'Other'; p.fire('PLAYER_MONEY')
 assert(p.row.review.label:GetText() == p.a:T('GOLD.recheck'))
-p.name = name; p.row.review:GetScript('OnClick')()
+local recheck = p.row.review:GetScript('OnClick')
+p.name = name; recheck()
+assert(p:LastMessage():find(p.a:T('GOLD.checked', 'g1'), 1, true))
+-- The original button can now be reused for a different, ready rule.
+local store = p.a.db.goldRules
+store.entries.g2, store.entries.g1 = store.entries.g1, nil
+store.entries.g2.id, store.lastNumber, store.revision = 'g2', 2, store.revision + 1
+recheck()
+assert(p:LastMessage():find(p.a:T('GOLD.recheckFailed', 'g1', p.a:T('GOLD.store')), 1, true))
 assert(p.calls == 0 and not p.data and p.row.review.label:GetText() == p.a:T('GOLD.review'))
 p = Open(nil, nil, true); p:Review(); p:Accept()
 assert(p.calls == 1 and p.nativeMoney == 3954531 and p.lock.remaining == 70000000)

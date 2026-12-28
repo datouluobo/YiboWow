@@ -33,6 +33,8 @@ local function IdentityError(rule, byID, excluded)
     local a, b = from.character, to.character
     if a.id:match("^Player%-(%d+)%-") ~= b.id:match("^Player%-(%d+)%-") then return T("region") end
     if a.id ~= UnitGUID("player") then return T("playerID") end
+    local conflict = P.RealmConflict and P.RealmConflict(a, b)
+    if conflict then return T("memberIssue", T(conflict), T("realmMetadata")) end
     local read, player = pcall(P.PlayerName)
     if not read or type(player) ~= "string" or player == "" then return T("noPlayerName") end
     if a.name ~= player then return T("playerName") end
@@ -97,6 +99,9 @@ local function Observe(rule, revision, expected, roster)
     q.id, q.revision, q.subject = rule.id, revision, A:T("UI.TEXT_0617")
     if not q.subject:match("%S") then return nil, "draft", T("subjectField") end
     q.from, q.to = byID[q.senderID].label, byID[q.recipientID].label
+    -- Pin even optional directory metadata across review and submission.
+    q.senderRealm = byID[q.senderID].character.realm or ""
+    q.recipientRealm = byID[q.recipientID].character.realm or ""
     q.senderSeen, q.recipientSeen = byID[q.senderID].character.lastSeenAt, byID[q.recipientID].character.lastSeenAt
     return q
 end
@@ -189,7 +194,9 @@ local function Submit(ticket)
     if not P.ButtonCurrent() then return false, T("handler") end
     if not SendMailMailButton:IsEnabled() then return false, T("disabled") end
     -- Persist before the native call, even if the handler throws or the UI reloads.
-    A.db.goldAttempt = A.Copy(q)
+    local attempt = A.Copy(q)
+    attempt.senderRealm, attempt.recipientRealm = nil, nil
+    A.db.goldAttempt = attempt
     A.db.goldAttempt.attemptedAt = GetServerTime()
     ticket.lock = A.db.goldAttempt
     Send.pending, Send.inFlight = nil, ticket

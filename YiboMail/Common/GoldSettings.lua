@@ -75,7 +75,8 @@ function UI:MailboxRows(current)
             if why == "route" and detail then status = detail .. " " .. T("route") end
             local target = roster.byID[rule.recipientID]
             local text = rule.id .. " · " .. T("row", target and target.label or T("recipientID"), T(rule.mode), Money(rule.copper))
-            rows[#rows + 1] = { text = text .. "\n" .. status, quote = q, recheck = why == "stale" or why == "draft" }
+            rows[#rows + 1] = { id = rule.id, text = text .. "\n" .. status, status = status,
+                quote = q, recheck = why == "stale" or why == "draft" }
         end
     end
     return rows

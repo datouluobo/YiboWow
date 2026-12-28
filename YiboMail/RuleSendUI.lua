@@ -203,6 +203,16 @@ function U:ReleaseRows(first)
         end
     end
 end
+local function RecheckGold(id)
+    -- Use the exact live quotes rendered by this refresh, never the recycled row.
+    for _, entry in ipairs(U:Refresh() or {}) do
+        if entry.id == id then
+            Addon:Print(entry.quote and Addon:T("GOLD.checked", id) or Addon:T("GOLD.recheckFailed", id, entry.status))
+            return
+        end
+    end
+    Addon:Print(Addon:T("GOLD.recheckFailed", id, Addon:T("GOLD.store")))
+end
 function U:Refresh()
     local c, root = Addon.RuleSendController, self.root
     if not root or not self.active or self.refreshing then return end
@@ -347,7 +357,7 @@ function U:Refresh()
         row.review:SetEnabled(quote ~= nil or recheck == true)
         row.review:SetState((quote or recheck) and "default" or "disabled")
         row.review:SetScript("OnClick", quote and function() Addon.GoldSend:Begin(quote) end
-            or recheck and function() U:Refresh() end or nil)
+            or recheck and function() RecheckGold(entry.id) end or nil)
         top = top + row:GetHeight() + 2
     end
     for i = #gold + 1, #root.goldRows do
@@ -391,7 +401,8 @@ function U:Refresh()
     end
     Addon.NativeUI:RefreshFavoriteButtons()
     self.refreshing = nil
-    if math.abs(width - root.scroll:GetWidth()) > 0.1 then self:Refresh() end
+    if math.abs(width - root.scroll:GetWidth()) > 0.1 then return self:Refresh() end
+    return gold
 end
 function U:DropRule(contact)
     local kind, itemID = GetCursorInfo()
