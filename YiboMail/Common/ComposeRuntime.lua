@@ -169,6 +169,11 @@ function Compose:Install()
             cod = SendMailCODButton and SendMailCODButton:GetChecked() or false,
             source = Compose.nextSource or (Addon.RuleSendUI and Addon.RuleSendUI.active and "rule-send" or "native-send"),
             ruleIDs = Addon.RuleSendController and Addon.RuleSendController.state == "sending" and Addon.RuleSendController:GetRuleIDs() or nil } end
+        local ticket = Addon.GoldSend and Addon.GoldSend.inFlight
+        if ticket and ticket.dispatched then
+            if ticket.mail then ticket.ambiguous = true end
+            ticket.mail = Compose.pendingSend
+        end
     end)
     self.hooked = true
 end

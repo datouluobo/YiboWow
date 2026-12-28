@@ -1,7 +1,11 @@
 -- Isolated manifests and actual Core confirmation. No client functions are used.
 local Boot = dofile('_NonRelease/MailForever/Harness.lua')
+local forever = arg[2] == 'Forever'
+local recipient = forever and 'Beta Second' or 'Beta-ProbeRealm'
+local name = forever and 'Beta Second' or 'Beta'
+local realm = forever and '' or 'ProbeRealm'
 local function Open(saved, mode, screenshot)
-    local p = { fee = 47, balance = 125595892, money = 0, calls = 0, digits = 6 }
+    local p = { fee = 47, balance = 125595892, money = 0, calls = 0, digits = forever and 7 or 6 }
     if screenshot then p.fee, p.balance = 30, 73954561 end
     if screenshot == 'g4' then
         p.balance, p.deferred = 135205941, true
@@ -23,7 +27,7 @@ local function Open(saved, mode, screenshot)
         env.SendMailFrameLockSendMail:Hide()
         env.SendMailSendMoneyButton:SetChecked(true); env.SendMailCODButton:SetChecked(false)
         env.GetMoney = function() return p.balance end
-        env.GetPlayerInfoByGUID = function() return nil,nil,nil,nil,nil,p.name or 'Beta','ProbeRealm' end
+        env.GetPlayerInfoByGUID = function() return nil,nil,nil,nil,nil,p.name or name,realm end
         env.GetCursorInfo = function() end
         env.GetSendMailPrice = function() return p.fee end
         env.GetSendMailCOD = function() return p.cod or 0 end
@@ -51,7 +55,7 @@ local function Open(saved, mode, screenshot)
         end
         env.HasSendMailItem = function(slot) return slot == 12 and p.item or false end
         env.MoneyInputFrame_ResetMoney = function() gold:SetText(''); silver:SetText(''); copper:SetText('') end
-        env.GetSendMailItem = function(slot) if slot == 12 and p.item then return nil, 123 end end
+        env.GetSendMailItem = function(slot) if slot == 12 and p.item then return nil, 123 end; if slot == 11 and p.currency then return nil,nil,nil,nil,nil,nil,true end end
         env.GetSendMailItemLink = function() end
         env.CheckInbox = function() end
         env.MailFrameTab_OnClick = function() env.SendMailFrame:Show() end
@@ -79,7 +83,7 @@ local function Open(saved, mode, screenshot)
         end
         env.SendMail = function(to, subject, body)
             p.calls = p.calls + 1
-            p.to, p.subject, p.body, p.sent, p.lock = to, subject, body, p.money, env.YiboMailDB.goldAttempt
+            p.to, p.subject, p.body, p.sent, p.lock = to, subject, body, p.money, env.YiboMail.db.goldAttempt
             if p.throw then error('native blocked') end
             p.observe(to, subject, body)
         end
@@ -94,10 +98,27 @@ local function Open(saved, mode, screenshot)
             env.SendMail(env.SendMailNameEditBox:GetText(), env.SendMailSubjectEditBox:GetText(), env.MailEditBox:GetInputText())
         end
         env.SendMailMailButton:SetScript('OnClick', function(...) env.SendMailMailButton_OnClick(...) end)
-    end, false)
+        if forever then
+            env.SendMailFrame.SendButton = button
+            env.SendMailFrame_SendMail = function()
+                env.SendMail(env.SendMailNameEditBox:GetText(), env.SendMailSubjectEditBox:GetText(), env.SendMailBodyEditBox:GetText())
+            end
+            env.SendMailButtonMixin = { OnClick = function(self)
+                assert(self:IsEnabled() and env.SendMailSendMoneyButton:GetChecked())
+                self:SetEnabled(false)
+                env.SetSendMailCOD(0); env.SetSendMailMoney(0)
+                env.SetSendMailMoney(env.MoneyInputFrame_GetCopper(env.SendMailMoney))
+                p.parts = {gold:GetText(), silver:GetText(), copper:GetText()}
+                env.SendMailFrame_SendMail()
+            end }
+            button.OnClick = env.SendMailButtonMixin.OnClick
+            button:SetScript('OnClick', function(self) self:OnClick() end)
+            button.Click = function(self) self:GetScript('OnClick')(self) end
+        end
+    end, forever)
     fire('PLAYER_ENTERING_WORLD')
-    local me = { id = e.TEST_GUID, name = 'Alpha', realm = 'ProbeRealm', faction = 'Alliance', lastSeenAt = 90 }
-    local alt = a.Copy(me); alt.id, alt.name = 'Player-123-00000002', 'Beta'
+    local me = { id = e.TEST_GUID, name = forever and 'Alpha First' or 'Alpha', realm = realm, faction = 'Alliance', lastSeenAt = 90 }
+    local alt = a.Copy(me); alt.id, alt.name = 'Player-123-00000002', name
     e.UnitName = function() return me.name end
     p.roster = { me, alt }; p.alt = alt
     core.Characters.GetAllCached = function() return p.roster end
@@ -115,6 +136,7 @@ local function Open(saved, mode, screenshot)
     e.MailEditBox = e.CreateFrame('Frame', nil, e.SendMailFrame)
     e.MailEditBox.GetInputText = function() return e.SendMailBodyEditBox:GetText() end
     e.MailEditBox.GetEditBox = function() return e.SendMailBodyEditBox end
+    if forever then e.MailEditBox = nil end
     box.open = true; e.MailFrame:Show(); e.SendMailFrame:Show(); fire('MAIL_SHOW'); flush()
     local u = a.RuleSendUI
     if not u.active then u.tab:GetScript('OnClick')(u.tab) end
@@ -126,7 +148,7 @@ local function Open(saved, mode, screenshot)
         assert(self.data and a.GoldSend.pending and self.calls == 0 and self.money == 0)
         assert(self.row.label:GetText():find(a:T('GOLD.waiting'), 1, true) and not self.row.review:IsEnabled())
         assert(a.RuleSendController:Guard(false, true))
-        assert(not a.RuleSendController:Guard() and self.text:find('Alpha-ProbeRealm',1,true) and self.text:find('Beta-ProbeRealm',1,true))
+        assert(not a.RuleSendController:Guard() and self.text:find(forever and 'Alpha First' or 'Alpha-ProbeRealm',1,true) and self.text:find(recipient,1,true))
         assert(self.text:find(a:T('GOLD.coins','0','0',tostring(self.fee)),1,true))
     end
     function p:Accept() self.dialog.OnAccept(nil, self.data); self.dialog.OnAccept(nil, self.data) end
@@ -143,13 +165,13 @@ for _, mutate in ipairs({
     function(t) t.e.SendMailCODButton:SetChecked(true) end, function(t) t.cod = 1 end, function(t) t.item = true end,
     function(t) t.a.RuleSendController.owned = {} end, function(t) t.box.pending = true end,
     function(t) t.digits = 0 end, function(t) t.nativeMoney = 1 end, function(t) t.disabled = true end,
-    function(t) t.drift = -1 end, function(t) t.flush() end, function(t) t.fire('MAIL_CLOSED') end,
+    function(t) t.drift = -1; t.truncated = forever end, function(t) t.flush() end, function(t) t.fire('MAIL_CLOSED') end,
 }) do
-    p = Open(); p:Review(); mutate(p); p:Accept(); assert(p.calls == 0 and p.money == 0 and not p.a.db.goldAttempt)
+    p = Open(); p:Review(); mutate(p); p:Accept(); assert(p.calls == 0 and p.money == (p.truncated and 25595844 or 0) and not p.a.db.goldAttempt)
 end
 for _, result in ipairs({ 'MAIL_SEND_SUCCESS', 'MAIL_FAILED', 'SECURE_TRANSFER_CANCEL', 'PLAYER_LEAVING_WORLD', 'MAIL_CLOSED', 'timeout', 'throw', 'unrelated', 'UI_ERROR_MESSAGE' }) do
     p = Open(nil, result == 'MAIL_SEND_SUCCESS' and 'fixed' or nil); p:Review(); p.throw = result == 'throw'; p:Accept()
-    assert(p.calls == 1 and p.lock and p.to == 'Beta-ProbeRealm' and p.body == '' and p.subject == p.a:T('UI.TEXT_0617'))
+    assert(p.calls == 1 and p.lock and p.to == recipient and p.body == '' and p.subject == p.a:T('UI.TEXT_0617'))
     assert(p.sent == (result == 'MAIL_SEND_SUCCESS' and 10001 or 25595845))
     if result == 'MAIL_SEND_SUCCESS' then p.balance = p.balance - p.sent - p.fee end
     if result == 'unrelated' then p.fire('MAIL_SEND_SUCCESS')
@@ -161,10 +183,12 @@ for _, result in ipairs({ 'MAIL_SEND_SUCCESS', 'MAIL_FAILED', 'SECURE_TRANSFER_C
         local nextSession = Open(p.a.Copy(p.a.db)); assert(not nextSession.row.review:IsEnabled() and nextSession.calls == 0)
     end
 end
-p = Open(); p.mirror = true; p.e.SendMailCODButton.checked = nil; p:Review(); p:Accept(); assert(p.calls == 1)
+p = Open(); p.mirror = true
+if not forever then p.e.SendMailCODButton.checked = nil end
+p:Review(); p:Accept(); assert(p.calls == 1)
 p = Open(); p.name = 'Other'; p.fire('PLAYER_MONEY')
 assert(p.row.review.label:GetText() == p.a:T('GOLD.recheck'))
-p.name = 'Beta'; p.row.review:GetScript('OnClick')()
+p.name = name; p.row.review:GetScript('OnClick')()
 assert(p.calls == 0 and not p.data and p.row.review.label:GetText() == p.a:T('GOLD.review'))
 p = Open(nil, nil, true); p:Review(); p:Accept()
 assert(p.calls == 1 and p.nativeMoney == 3954531 and p.lock.remaining == 70000000)
@@ -217,8 +241,45 @@ end
 p = Open(); p.a.RuleSendUI:SetActive(false)
 local action = p.a.RuleSendUI.action
 assert(not action:IsEnabled())
-p.e.SendMailNameEditBox:SetText('Beta-ProbeRealm'); p.e.SendMailSubjectEditBox:SetText('Manual')
+p.e.SendMailNameEditBox:SetText(recipient); p.e.SendMailSubjectEditBox:SetText('Manual')
 assert(action:IsEnabled() and not p.e.SendMailMailButton:IsShown())
 action:GetScript('OnClick')(action)
 assert(p.calls == 1 and p.subject == 'Manual' and p.sent == 0 and not p.lock and not action:IsEnabled())
-print('PASS GoldSend', arg[1])
+if forever then
+    for _, change in ipairs({
+        function(t) t.currency = true end,
+        function(t) t.e.HasSendMailItem = function() end end,
+        function(t) t.e.GetSendMailItem = function() return nil, 123 end end,
+        function(t) t.e.SendMailMailButton.OnClick = function() error('changed') end end,
+        function(t) t.e.SendMailBodyEditBox:SetText('Manual') end,
+        function(t) t.e.SendMailFrame.sendMode = 'reply' end,
+        function(t) t.e.SendMailCODButton:SetChecked(true) end,
+        function(t) t.e.GetPlayerInfoByGUID = function() return nil,nil,nil,nil,nil,name,'Realm' end end,
+        function(t) t.alt.name = 'Beta  Second'; t.name = t.alt.name end,
+        function(t) t.roster[3] = { id = 'legacy:alias', name = 'Beta Second' } end,
+        function(t) t.alt.id = 'temporary'; t.a.db.goldRules.entries.g1.recipientID = 'temporary' end,
+        function(t) t.a.Compose.transferEvents = false end,
+        function(t) t.fee = 31 end,
+    }) do
+        p = Open(); p:Review(); p.onUpdate = function() change(p) end; p:Accept()
+        assert(p.calls == 0 and not p.a.db.goldAttempt and p.money == 0)
+    end
+    p = Open(); p:Review(); p.afterFill = function() p.e.SendMailMoneyCopper:SetText('7') end
+    p:Accept(); p.a.NativeUI:SendCurrentDraft(false)
+    assert(p.a.GoldSend.residual and p.calls == 0 and p.e.SendMailMoneyCopper:GetText() == '7')
+    p = Open(); p:Review(); p:Accept(); p.observe(p.to, p.subject)
+    p.balance = p.lock.remaining; p.fire('MAIL_SEND_SUCCESS'); assert(p.a.db.goldAttempt and not p.a.Compose.pendingSend)
+    p = Open(); p.fee, p.balance = 30, 1172
+    local rule = p.a.db.goldRules.entries.g1
+    rule.mode, rule.copper = 'fixed', 100
+    p.fire('PLAYER_MONEY'); p:Review()
+    p.onUpdate = function()
+        assert(p.money == 100 and p.e.GetSendMailMoney() == 0 and p.e.SendMailMailButton:IsEnabled())
+        p:Accept(); p.a.NativeUI:SendCurrentDraft(false)
+    end
+    p:Accept(); p.fire('SECURE_TRANSFER_CONFIRM_SEND_MAIL'); p:Accept()
+    assert(p.calls == 1 and p.a.GoldSend.inFlight and p.lock.remaining == 1042 and p.sent == 100)
+    p.fire('SECURE_TRANSFER_CANCEL'); p.flush()
+    assert(p.a.db.goldAttempt and not p.a.GoldSend.inFlight and p.calls == 1)
+end
+print('PASS GoldSend', arg[1], arg[2] or 'Mists')

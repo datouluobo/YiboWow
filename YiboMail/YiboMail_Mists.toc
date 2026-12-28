@@ -57,6 +57,7 @@ NativeUI.lua
 Common/MoneySendConfirmation.lua
 Mists/NativeSend.lua
 Mists/GoldSend.lua
+Common/GoldSend.lua
 Common/InboxUI.lua
 Common/ReturnUI.lua
 Common/Lifecycle.lua

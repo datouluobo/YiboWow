@@ -63,7 +63,7 @@ local function Open(saved)
     Click(types.buttons.gold)
     for _, width in ipairs({ 280, 400, 1000 }) do
         root:SetWidth(width); helpers.refreshPanel()
-        assert(root.goldPanel:IsShown() and root.goldPanel.lockLabel:GetText() == mail:T(forever and 'GOLD.lock' or 'GOLD.guide'))
+        assert(root.goldPanel:IsShown() and root.goldPanel.lockLabel:GetText() == mail:T(forever and 'GOLD.doubleGuide' or 'GOLD.guide'))
         assert(root.goldPanel.lockLabel:GetHeight() >= root.goldPanel.lockLabel:GetStringHeight())
         local p = root.goldPanel
         local _, x, y = p.lockLabel:GetPoint(1)
@@ -104,7 +104,7 @@ local function Open(saved)
         assert(label and label:IsShown() and label:GetText():find(text, 1, true), label and label:GetText() or 'no row')
         assert(not u.root.rows[1] or not u.root.rows[1]:IsShown())
     end
-    Row(alt.name); Row(mail:T(forever and 'GOLD.lock' or 'GOLD.unavailable')); Row(mail:T('GOLD.reserve'))
+    Row(alt.name); Row(mail:T('GOLD.unavailable')); Row(mail:T('GOLD.reserve'))
     local originalName = alt.name
     alt.name = forever and 'Longcharacter Longsurname' or 'Longcharacter'
     local second = mail.Copy(mail.db.goldRules.entries.g1); second.id = nil

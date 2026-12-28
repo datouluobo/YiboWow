@@ -144,6 +144,14 @@ function Native:SetMailRecipient(address)
     return SendMailNameEditBox:GetText() == address
 end
 function Native:SendCurrentDraft(requireEnabled)
+    local gold = Addon.GoldSend
+    if gold and (gold.pending or gold.inFlight) then return end
+    if gold and gold.residual then
+        if not MoneyInputFrame_GetCopper or MoneyInputFrame_GetCopper(SendMailMoney) ~= 0 then
+            Addon:Print(Addon:T("GOLD.draft")); return
+        end
+        gold.residual = nil
+    end
     if Addon.Compose.EnsureSubject then Addon.Compose:EnsureSubject() end
     local button = _G.SendMailMailButton or _G.SendMailSendButton
     if not button then Addon:Print(Addon:T("UI.TEXT_0174")); return end

@@ -24,9 +24,12 @@ end
 function Addon.Compose:InstallRuleSendConfirmation()
     -- The secure dialog enables the native send button again when it closes.
     local frame = Addon.Frame
+    self.transferEvents = true
     for _, event in ipairs({ "SECURE_TRANSFER_CONFIRM_SEND_MAIL", "SECURE_TRANSFER_CANCEL" }) do
-        pcall(frame.RegisterEvent, frame, event)
+        local ok, result = pcall(frame.RegisterEvent, frame, event)
+        if not ok or result == false then self.transferEvents = false end
     end
+    if Addon.GoldPolicy then Addon.GoldPolicy.Capture() end
     if hooksecurefunc and SendMailFrame_EnableSendMailButton then
         hooksecurefunc("SendMailFrame_EnableSendMailButton", function()
             Addon.RuleSendController:NativeConfirmationClosed()

@@ -169,7 +169,8 @@ function UI:Render(parent, width)
     y = y + 38
     local x = wide and editor + 40 or 12
     local right = math.min(460, w - x + 12)
-    local top = Line(p.lockLabel, T(A.GoldSend and (A.db.goldAttempt and "unknown" or "guide") or "lock"), wide and 8 or y, right, x)
+    local guide = A.Recipients.hasRealms and "guide" or "doubleGuide"
+    local top = Line(p.lockLabel, T(A.GoldSend and (A.db.goldAttempt and "unknown" or guide) or "lock"), wide and 8 or y, right, x)
     top = Line(p.previewLabel, preview, top + 4, right, x)
     local status = stale and "store" or self.notice
     local result = status and T(status, d.id) or ""
