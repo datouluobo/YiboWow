@@ -60,7 +60,7 @@ local function Observe(rule, revision, expected, fresh)
     if not A.initialized or not A.CLIENT_SUPPORTED or A.Target.id ~= "Mists" or not A.Compose.hooked
         or not A.NativeUI.goldClick or not C_Timer.After or not SendMailFrameLockSendMail
         or type(MoneyInputFrame_SetCopper) ~= "function" or type(MoneyInputFrame_ResetMoney) ~= "function"
-        or type(SendMailFrame_CanSend) ~= "function" then return nil, "unavailable" end
+        or type(SendMailFrame_Update) ~= "function" or type(SendMailFrame_CanSend) ~= "function" then return nil, "unavailable" end
     if not A.RuleSendUI.active or not SendMailFrame:IsVisible() or SendMailFrame.sendMode == "reply" then return nil, "pane" end
     local idle, reason = C:Guard(false, true)
     if not idle then return nil, "busy", reason end
@@ -154,8 +154,15 @@ local function Submit(ticket)
     valid, reason = Current(q, true)
     if not valid then return false, reason end
     if Send.pending ~= ticket then return false, T("expired") end
-    -- Native OnTextChanged callbacks own eligibility. Never override a disabled button.
     ticket.stage = "button"
+    if not A.NativeUI.goldButtonCurrent() then return false, T("handler") end
+    -- Like PrepareSendAction, refresh synchronously inside the player's acceptance.
+    -- 5.5.4 Update ends in CanSend, but can also edit the draft and run hooks.
+    SendMailFrame_Update()
+    if Send.pending ~= ticket then return false, T("expired") end
+    valid, reason = Current(q, true)
+    if not valid then return false, reason end
+    if Send.pending ~= ticket then return false, T("expired") end
     if not A.NativeUI.goldButtonCurrent() then return false, T("handler") end
     if not SendMailMailButton:IsEnabled() then return false, T("disabled") end
     -- Persist before the native call, even if the handler throws or the UI reloads.

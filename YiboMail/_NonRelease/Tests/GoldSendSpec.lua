@@ -3,6 +3,9 @@ local Boot = dofile('_NonRelease/MailForever/Harness.lua')
 local function Open(saved, mode, screenshot)
     local p = { fee = 47, balance = 125595892, money = 0, calls = 0, digits = 6 }
     if screenshot then p.fee, p.balance = 30, 73954561 end
+    if screenshot == 'g4' then
+        p.balance, p.deferred = 135205941, true
+    end
     local e, core, a, fire, flush, box = Boot(saved, function(env)
         local m = getmetatable(env.UIParent).__index
         m.GetRegions = function() end
@@ -37,7 +40,7 @@ local function Open(saved, mode, screenshot)
         for _, field in ipairs({gold, silver, copper}) do
             field:SetScript('OnTextChanged', function()
                 p.money = env.MoneyInputFrame_GetCopper(env.SendMailMoney)
-                env.SendMailFrame_CanSend()
+                if not p.deferred then env.SendMailFrame_CanSend() end
             end)
         end
         env.MoneyInputFrame_SetCopper = function(frame, amount)
@@ -52,14 +55,28 @@ local function Open(saved, mode, screenshot)
         env.GetSendMailItemLink = function() end
         env.CheckInbox = function() end
         env.MailFrameTab_OnClick = function() env.SendMailFrame:Show() end
-        env.SendMailFrame_Update = function() end
-        env.SendMailFrame_CanSend = function()
-            env.SendMailMailButton:SetEnabled(not p.disabled and env.SendMailNameEditBox:GetText() ~= '' and env.SendMailSubjectEditBox:GetText() ~= '')
+        local button = env.SendMailMailButton
+        function button:SetEnabled(value)
+            if self.enabled == value then return end
+            self.enabled = value
+            self:Fire(value and 'OnEnable' or 'OnDisable')
         end
-        env.SendMailMailButton:SetEnabled(false)
-        env.SendMailNameEditBox:SetScript('OnTextChanged', env.SendMailFrame_CanSend)
-        env.SendMailSubjectEditBox:SetScript('OnTextChanged', env.SendMailFrame_CanSend)
-        env.hooksecurefunc = function(name, fn) if name == 'SendMail' then p.observe = fn end end
+        button:SetEnabled(false)
+        env.SendMailFrame_CanSend = function()
+            button:SetEnabled(not p.disabled and env.SendMailNameEditBox:GetText() ~= '' and env.SendMailSubjectEditBox:GetText() ~= '')
+        end
+        env.SendMailFrame_Update = function()
+            env.SendMailFrame_CanSend()
+            if p.layout then p.layout() end
+            if p.onUpdate then p.onUpdate() end
+        end
+        local function Changed() if not p.deferred then env.SendMailFrame_CanSend() end end
+        env.SendMailNameEditBox:SetScript('OnTextChanged', Changed)
+        env.SendMailSubjectEditBox:SetScript('OnTextChanged', Changed)
+        env.hooksecurefunc = function(name, fn)
+            if name == 'SendMail' then p.observe = fn end
+            if name == 'SendMailFrame_Update' then p.layout = fn end
+        end
         env.SendMail = function(to, subject, body)
             p.calls = p.calls + 1
             p.to, p.subject, p.body, p.sent, p.lock = to, subject, body, p.money, env.YiboMailDB.goldAttempt
@@ -91,8 +108,9 @@ local function Open(saved, mode, screenshot)
     core.Client.HidePopup = function() end
     a.db.settings.confirmGoldSend = false
     if not saved then
+        if screenshot == 'g4' then a.db.goldRules = { version = 1, revision = 0, lastNumber = 3, entries = {} } end
         assert(a.GoldRules:Save({ senderID = me.id, recipientID = alt.id, mode = mode or 'reserve',
-            copper = mode and 10001 or screenshot and 70000000 or 100000000 }, 0))
+            copper = mode and 10001 or screenshot == 'g4' and 10000000 or screenshot and 70000000 or 100000000 }, 0))
     end
     e.MailEditBox = e.CreateFrame('Frame', nil, e.SendMailFrame)
     e.MailEditBox.GetInputText = function() return e.SendMailBodyEditBox:GetText() end
@@ -171,4 +189,36 @@ for _, case in ipairs({
     assert(messages[#messages] == expected and not expected:find('GOLD.',1,true), tostring(messages[#messages]) .. ' vs ' .. expected)
     assert(p.calls == 0 and not p.a.db.goldAttempt and not p.a.GoldSend.pending)
 end
+-- Hidden fields already read back correctly, but text notifications have not refreshed eligibility.
+p = Open(nil, nil, 'g4'); p:Review()
+local native = p.e.SendMailMailButton
+assert(p.layout and p.a.RuleSendUI.active and not native:IsShown() and not native:IsEnabled())
+p.onUpdate = function()
+    assert(native:IsEnabled() and p.money == 125205911 and not p.a.db.goldAttempt)
+    p.updated = true
+end
+p:Accept()
+assert(p.calls == 1 and p.updated, tostring(p.e.TEST_MESSAGES[#p.e.TEST_MESSAGES]))
+assert(p.lock.id == 'g4' and p.lock.remaining == 10000000 and p.lock.postage == 30)
+assert(p.sent == 125205911 and table.concat(p.parts, '/') == '12520/59/11')
+p.flush(); assert(p.calls == 1)
+for _, block in ipairs({
+    function(t) t.e.SendMailMailButton:SetEnabled(false) end,
+    function(t) t.balance = t.balance - 1 end,
+    function(t) t.fire('MAIL_CLOSED') end,
+    function() error('refresh failed') end,
+}) do
+    p = Open(nil, nil, 'g4'); p:Review()
+    p.onUpdate = function() block(p) end
+    p:Accept(); p.flush()
+    assert(p.calls == 0 and not p.a.db.goldAttempt and not p.a.GoldSend.pending and p.money == 0)
+end
+-- The hidden native button still drives the separate manual action through its hooks.
+p = Open(); p.a.RuleSendUI:SetActive(false)
+local action = p.a.RuleSendUI.action
+assert(not action:IsEnabled())
+p.e.SendMailNameEditBox:SetText('Beta-ProbeRealm'); p.e.SendMailSubjectEditBox:SetText('Manual')
+assert(action:IsEnabled() and not p.e.SendMailMailButton:IsShown())
+action:GetScript('OnClick')(action)
+assert(p.calls == 1 and p.subject == 'Manual' and p.sent == 0 and not p.lock and not action:IsEnabled())
 print('PASS GoldSend', arg[1])
