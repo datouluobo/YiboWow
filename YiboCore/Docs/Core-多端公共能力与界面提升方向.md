@@ -8,7 +8,7 @@
 
 ### 1. 长列表的可见行与控件复用
 
-- **现有能力**。Core 已提供滚动框、窗口尺寸预算和矩阵列分页。Crafting 和 Reputation 在各自的 Forever 页面计算可见行，Crafting 的 MoP 页面及 BeastPaths 的 MoP／Retail 兽栏也有对应实现。 [Core 滚动框](../UI/Theme.lua) · [Crafting MoP 列表](../../YiboCrafting/AccountPage.lua) · [Crafting Forever 列表](../../YiboCrafting/Forever/AccountPage.lua) · [Reputation Forever 列表](../../YiboReputation/Forever/AccountPage.lua) · [BeastPaths 兽栏渲染](../../YiboBeastPaths/Common/OfflinePetRenderer.lua)
+- **现有能力**。Core 已提供滚动框、窗口尺寸预算和矩阵列分页。Crafting 和 Reputation 在各自的 Forever 页面计算可见行，Crafting 的 MoP 页面及 BeastPaths 的 MoP／Retail 兽栏也有对应实现。 [Core 滚动框](../UI/Theme.lua) · [Crafting MoP 列表](../../YiboCrafting/AccountPage.lua) · [Crafting Forever 列表](../../YiboCrafting/Forever/AccountPage.lua) · [Reputation Forever 列表](../../YiboReputation/Forever/AccountPage.lua) · [BeastPaths 兽栏渲染](../../_NonRelease/_Archive/YiboBeastPaths/Common/OfflinePetRenderer.lua)
 - **要补的缺口**。让 Core 管理定高列表的可见范围、行控件复用和内容变更后的滚动范围。首批可用 Crafting 与 Reputation 对照行为，BeastPaths 提供 Retail 实际消费场景。列定义、排序、筛选、选择后的业务操作和不规则布局留在各页面。Legacy 的挑战矩阵和 Transmog 的收藏清单是后续消费者。
 - **验收重点**。三端使用各自已有页面核对从空列表到长列表、筛选后越界滚动、换页重开和行控件换绑。矩阵的表头、数据和分页使用同一角色切片。滚动经过复用行时，悬停、选中和点击都指向当前数据。对比改动前后的创建行数和实际滚动表现。
 

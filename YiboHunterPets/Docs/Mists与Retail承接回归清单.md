@@ -1,6 +1,10 @@
 # Mists 与 Retail 承接回归清单
 
-更新于 2026-12-15。猎宠图志 Mists／Retail 2.0.1 承接隐兽寻踪（`YiboBeastPaths`）1.11.0。[实施方案](../../Docs/猎人宠物助手-产品与多端实施方案.md#32-mistsretail-首版) · [隐兽寻踪说明](../../YiboBeastPaths/README.md) · [隐兽寻踪更新日志](../../YiboBeastPaths/CHANGELOG.md)
+更新于 2026-12-15。猎宠图志 Mists／Retail 2.0.1 承接隐兽寻踪（`YiboBeastPaths`）1.11.0。[实施方案](../../Docs/猎人宠物助手-产品与多端实施方案.md#32-mistsretail-首版) · [隐兽寻踪说明](../../_NonRelease/_Archive/YiboBeastPaths/README.md) · [隐兽寻踪更新日志](../../_NonRelease/_Archive/YiboBeastPaths/CHANGELOG.md)
+
+## 过渡期维护
+
+旧版完整源码已冻结，仅用于历史对照。Mists／Retail 双根包的 `YiboBeastPaths` 来自本插件 `Transition/`，只交接旧存档，不加载归档实现。保留 `/ybp`、C7 的 Core 身份和 F1 的一次性导入；Forever 仍为单根。2027-03-15 起再评估移除条件，届时须另行确认。
 
 ## 使用规则
 

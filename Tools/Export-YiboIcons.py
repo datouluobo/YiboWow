@@ -28,7 +28,7 @@ REGISTRY = {
     'YiboBuilds': {'revision': 2}, 'YiboAutoOpen': {'revision': 3}, 'YiboCurrency': {'revision': 2},
     'YiboCrafting': {'revision': 3}, 'YiboTodo': {'revision': 7}, 'YiboReputation': {'revision': 2},
     'YiboAltoBoss': {'revision': 1}, 'YiboLegendary': {'revision': 2}, 'YiboMounts': {'revision': 2},
-    'YiboBeastPaths': {'revision': 1}, 'YiboQuestBlocker': {'revision': 1}, 'YiboTaskHub': {'revision': 2},
+    'YiboQuestBlocker': {'revision': 1}, 'YiboTaskHub': {'revision': 2},
     # Registered 2026-12-10; assets come from their own design exporters.
     'YiboNPCInteract': {'revision': 3, 'pipeline': 'external', 'design': 'Docs/Design/YiboNPCInteract-Logo',
         'exporter': 'Docs/Design/YiboNPCInteract-Logo/export-final.cjs', 'designed': '2026-12-02'},

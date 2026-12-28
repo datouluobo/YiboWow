@@ -104,6 +104,16 @@ if __name__ == '__main__':
                  fixture+'CustomBossGoalsSpec.lua', '_NonRelease/MatrixBudget/Spec.lua',
                  'YiboCore/_NonRelease/Tests/ContractsSpec.lua','YiboTaskHub/_NonRelease/Tests/OpportunitiesSpec.lua',
                  'YiboVault/_NonRelease/Tests/MailProviderSpec.lua','YiboCurrency/_NonRelease/Tests/VaultIntegrationSpec.lua',
-                 'YiboHunterPets/_NonRelease/Tests/Core13IntegrationSpec.lua','YiboBeastPaths/_NonRelease/Tests/Core13IntegrationSpec.lua']:
+                 'YiboHunterPets/_NonRelease/Tests/Core13IntegrationSpec.lua']:
         output = execute(path)
         print(path, *(output if path.endswith('HoldingSpec.lua') else output[-1:]), sep='\n')
+
+    # The frozen spec also loads live YiboCore files. Redirect only its legacy addon paths.
+    path = '_NonRelease/_Archive/YiboBeastPaths/_NonRelease/Tests/Core13IntegrationSpec.lua'
+    redirect = '''
+        local original = loadfile
+        function loadfile(file)
+            return original((file:gsub('^YiboBeastPaths/', '_NonRelease/_Archive/YiboBeastPaths/')))
+        end
+    '''
+    print(path, *execute('-e', redirect, path)[-1:], sep='\n')

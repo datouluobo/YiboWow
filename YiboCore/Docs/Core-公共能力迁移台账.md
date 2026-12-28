@@ -110,7 +110,7 @@
 
 2026-11-18 YiboMail Forever收件表面：CAP-003复用Core.ItemConfirmation:Show完成批量退信/空信删除确认，API13与既有能力保持，初始化对collect增加Show方法检查，缺失在业务写库前停止；CAP-004/007/009沿用托管账号页、GUID与owner语言。真实目标清单UI安装/缺依赖/队列和退信离线通过，客户端确认与操作待验，记部分接入。见[Mail整体记录](../../YiboMail/Docs/Forever-整体适配方案-2026-11-17.md)。
 
-2026-11-13 YiboBeastPaths 1.9.0：离线兽栏 CAP-001／002／004／007／009／010 按 API13 和所需能力接入角色格式、Core 输入下拉、托管页面／预览／入口、身份、owner 双语及清理 owner；角色选择检查 `basic-input:1` 和公开下拉方法。仍为**部分接入**：两端正向观察及退出重登恢复已实机验证，完整性仍未确认；真实旧档升级、部分客户端路径和双语验收待做。两目标真实 Core 合成数据页面及幂等／错目标离线检查通过；见[采集判据审查](../../YiboBeastPaths/Docs/1.9-采集判据审查-20261113.md)。下列旧版“待接入”行按历史范围理解。
+2026-11-13 YiboBeastPaths 1.9.0：离线兽栏 CAP-001／002／004／007／009／010 按 API13 和所需能力接入角色格式、Core 输入下拉、托管页面／预览／入口、身份、owner 双语及清理 owner；角色选择检查 `basic-input:1` 和公开下拉方法。仍为**部分接入**：两端正向观察及退出重登恢复已实机验证，完整性仍未确认；真实旧档升级、部分客户端路径和双语验收待做。两目标真实 Core 合成数据页面及幂等／错目标离线检查通过；见[采集判据审查](../../_NonRelease/_Archive/YiboBeastPaths/Docs/1.9-采集判据审查-20261113.md)。下列旧版“待接入”行按历史范围理解。
 
 2026-11-11 CAP-004 新增 `account-surface-realm-scope:1`。Forever Builds、Crafting、Currency、Mail、Reputation 声明范围只作用于入口悬停，Vault 声明只作用于仓储主窗。六个消费者在写库前检查能力，Core API13 保持。共享 Core 界面适用于 Mists、Forever、Retail。各目标既有清单及默认包清单、写库保护、Core 就绪、一次初始化、SavedVariables 身份、引用和旧文件覆盖路径保持。Forever 更新版本，其他目标通过回归和构建预检。292 项合批模拟及单角色真实存档回放通过，覆盖实机与切角色待验。见[范围契约](API-v5-业务插件接入指南.md)。
 
@@ -134,7 +134,7 @@
 
 2026-11-10 Builds Forever 0.1.18 移除装备对照调用及其专用 `item-picker:1` 要求。CAP-003 继续用于物品解析，CAP-002／004／009／010 继续用于树内输入、托管窗口和入口、双语资源及缓存清理。Reputation Forever 0.1.7 通过既有 CAP-004 预览投影显示关注项，无新 Core 契约。API13 不变，双端离线通过，新客户端交互待验。
 
-2026-10-28 YBP1.8.3：CAP-002／004／009既有共享输入、设置／维护页与owner语言调用开放Retail；最低API13及能力版本不变，Core无运行代码变化。两目标真实Flavor入口988项、中英文四页签91动作模拟及26文件语法通过，Retail新增交互与Mists简短回归待验，记为部分接入；离线兽栏仍待接入。见[本轮记录](../../YiboBeastPaths/Docs/Retail-Core维护接入-1.8.3.md)。
+2026-10-28 YBP1.8.3：CAP-002／004／009既有共享输入、设置／维护页与owner语言调用开放Retail；最低API13及能力版本不变，Core无运行代码变化。两目标真实Flavor入口988项、中英文四页签91动作模拟及26文件语法通过，Retail新增交互与Mists简短回归待验，记为部分接入；离线兽栏仍待接入。见[本轮记录](../../_NonRelease/_Archive/YiboBeastPaths/Docs/Retail-Core维护接入-1.8.3.md)。
 
 2026-10-27 Core R5：文档与台账收尾完成，见[R5验收](R5-文档与台账收尾验收.md)。CAP-001／004／007／009／010公开实现及最低API13／能力版本不变；R4仅新增Retail／Mists指定包的基本页面、声明覆盖、reload／完整退出恢复和原环境恢复证据，不把全部能力路径、英文／手动语言、宿主／战斗／IME等未验范围记为通过。Forever实机保留待测，整体未判定可发布；YBP离线兽栏仍待接入。按追加授权恢复误删源文件后15插件语法及适用回归通过，原5组失败和1条诊断保留，未发布。
 
@@ -435,7 +435,7 @@ ameMode=original/short` 与 `realmMode=omit/sameRealm/full` 独立选择；同�
 | --- | --- | --- | --- |
 | YiboAltoBoss | 部分接入（适用代码完成，客户端验收完成） | API13 / basic-input:1 / level-filter:1；NPC与小时上限使用 CreateInput，等级表达式委托Core，旧重复过滤面板及解析已清理 | 中文输入法、失焦／提交及英文布局验收完成 / 2026-10-14；客户端验收完成：用户确认 2026-10-16 |
 | YiboAutoOpen | 当前功能已实机收口 | 历史实现观察保留：[Settings.lua](../../YiboAutoOpen/Settings.lua) 中空位、物品、确认来源和别名输入均本地创建 | 用户2026-10-16确认；独立运行与OptionalDeps边界继续有效，后续变更按实际Core能力复核 |
-| YiboBeastPaths | 部分接入（适用调用代码完成／客户端验收完成） | 1.7.0 Core 维护页多行导出迁移 CreateInput，最低 API13 / basic-input:1；不限长度、换行、IME／焦点生命周期；旧独立 DebugCalibrator 布局不由 Core 页面构建 | Core13IntegrationSpec 与双语 CoreDebugViewSmoke 通过，长文本复制与 IME 客户端验收完成，见 [接入说明](../../YiboBeastPaths/Docs/Core-API13-接入说明.md) / 2026-10-13；客户端验收完成：用户确认 2026-10-16 |
+| YiboBeastPaths | 部分接入（适用调用代码完成／客户端验收完成） | 1.7.0 Core 维护页多行导出迁移 CreateInput，最低 API13 / basic-input:1；不限长度、换行、IME／焦点生命周期；旧独立 DebugCalibrator 布局不由 Core 页面构建 | Core13IntegrationSpec 与双语 CoreDebugViewSmoke 通过，长文本复制与 IME 客户端验收完成，见 [接入说明](../../_NonRelease/_Archive/YiboBeastPaths/Docs/Core-API13-接入说明.md) / 2026-10-13；客户端验收完成：用户确认 2026-10-16 |
 | YiboBuilds | 不适用 | 当前账号页面与设置接入代码未发现本地 EditBox | 新增输入时使用公共控件；无接入版本；客户端验收完成：用户确认 2026-10-16 |
 | YiboCrafting | 部分接入（代码完成／客户端验收完成） | 1.2.0 搜索使用 CreateInput 的 OnChanged／OnSubmit／OnFocus 与共享清空，保留 Core IME／隐藏生命周期；API13 / basic-input:1 | 真实 Input 模块与 IME 合成回归通过，AUD-012 代码关闭；实际输入客户端验收完成 / 2026-10-12；客户端验收完成：用户确认 2026-10-16 |
 | YiboCurrency | 已接入（所列范围） | 0.9.1工作树 / API13；自定义选择器复用公共输入，检查basic-input:1及实际方法 | 中文／英文CoreItemControlsSpec通过；游戏内输入与布局验收完成 / 2026-10-15；客户端验收完成：用户确认 2026-10-16 |
@@ -1104,7 +1104,7 @@ Core CalendarDaySpec16项通过；三插件TOC语法107文件及Mists构建Valid
 
 2026-11-10 Reputation Forever 0.1.6 复用 CAP-004 托管页面及 Core 滚动控件，业务只按视口投影声望行。API13 和能力门槛沿用。134 项模拟覆盖行控件重用、提示及尺寸变化，实际界面待验。见[声望验收](../../YiboReputation/Docs/Forever-当前角色声望最小适配与验收.md)。
 
-2026-11-14 YiboBeastPaths 1.9.0（Retail／Mists）维护面板迁入 CAP-004 统一设置宿主：沿用唯一业务页面 `settings.CreateSettingsPanel`，使用 `createSection`／`refreshPanel` 回报动态高度，移除主页面维护子视图及整页内层滚动；复用 CAP-002 输入／按钮与 CAP-009 owner 中英文资源。Core API13、所需能力版本不变，关联入口增加 `AccountView:ShowSettings` 方法检查；不新增业务窗口壳或语言回退。两端真实 Core 离线注册／设置高度／控件复用及中英文视图检查通过，Retail 70783 与 Mists 70631 自动登录实机验证四页签、滚动和迁移入口；Mists 补重载。CAP-001／007／010 原有身份、快照与清理调用保持，整插件未验范围与部分接入状态不扩大。详见[维护设置迁移](../../YiboBeastPaths/Docs/1.9-维护面板迁入设置页-20261114.md)。
+2026-11-14 YiboBeastPaths 1.9.0（Retail／Mists）维护面板迁入 CAP-004 统一设置宿主：沿用唯一业务页面 `settings.CreateSettingsPanel`，使用 `createSection`／`refreshPanel` 回报动态高度，移除主页面维护子视图及整页内层滚动；复用 CAP-002 输入／按钮与 CAP-009 owner 中英文资源。Core API13、所需能力版本不变，关联入口增加 `AccountView:ShowSettings` 方法检查；不新增业务窗口壳或语言回退。两端真实 Core 离线注册／设置高度／控件复用及中英文视图检查通过，Retail 70783 与 Mists 70631 自动登录实机验证四页签、滚动和迁移入口；Mists 补重载。CAP-001／007／010 原有身份、快照与清理调用保持，整插件未验范围与部分接入状态不扩大。详见[维护设置迁移](../../_NonRelease/_Archive/YiboBeastPaths/Docs/1.9-维护面板迁入设置页-20261114.md)。
 
 2026-11-17 AutoOpen Forever 0.1.0 CAP-002/003/009复核：新增目标要求Core API13/localization:1就绪后才写库，RequiredDeps与构建最低Core元数据已登记。Mists保留既有可选Core边界。共享输入和物品解析仍为历史实现，语言资源仍只有局部覆盖，接入状态为部分接入；不能以本次目标/队列离线测试替代完整能力迁移或中英文实机验收。范围和证据见[YAO记录](../../YiboAutoOpen/Docs/Forever-容器取证与适配准备.md)。
 

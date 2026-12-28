@@ -125,15 +125,6 @@
         "v1"
       ]
     },
-    "YiboBeastPaths": {
-      "directory": "YiboBeastPaths/Media",
-      "stem": "YiboBeastPathsIcon",
-      "source_visual_revision": 1,
-      "pipeline": "master",
-      "archives": [
-        "v1"
-      ]
-    },
     "YiboQuestBlocker": {
       "directory": "YiboQuestBlocker/Media",
       "stem": "YiboQuestBlockerIcon",

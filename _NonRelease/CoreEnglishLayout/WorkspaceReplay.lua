@@ -61,10 +61,13 @@ local function Run(target, language)
     })
     local core, env = session.Core, session.env
     if target ~= "Forever" then
-        local namespace = { YBP_TARGET_OK = true }
+        local archive = "_NonRelease/_Archive/YiboBeastPaths/"
+        local namespace = {}
+        setfenv(assert(loadfile(archive .. target .. "/Target.lua")), env)("YiboBeastPaths", namespace)
+        assert(namespace.YBP_TARGET_OK, target)
         -- Load the offline page directly. The universal bundle also has a game-only tracker.
         for _, name in ipairs({ "OfflinePetSnapshot", "OfflinePetCoreGate", "OfflinePetPage", "OfflinePetRenderer" }) do
-            local chunk = assert(loadfile("YiboBeastPaths/Common/" .. name .. ".lua"))
+            local chunk = assert(loadfile(archive .. "Common/" .. name .. ".lua"))
             setfenv(chunk, env)
             chunk("YiboBeastPaths", namespace)
         end

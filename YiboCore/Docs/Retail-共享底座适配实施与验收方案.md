@@ -8,7 +8,7 @@ R0 产出：[全量审查与具体改造清单](Retail-R0-共享模块审查与�
 
 最新R1-03／04已完成角色身份内部Client边界、数据域／字段目标迁移及失败读取保留，见[角色身份与数据域实施验收](R1-03-04-角色身份与数据域实施验收.md)；最新载荷为Mists59／Forever56个运行Lua，前阶段摘要保留历史时点。
 
-本轮交付 YiboCore 的共享底座统一梳理、适配及 Retail 目标支持，为后续 YiboBeastPaths（YBP）离线兽栏提供公共能力。YBP 业务开发另行实施，任务见[后续开发任务清单](../../Docs/后续开发任务清单.md)及[YBP 后续版本任务](../../YiboBeastPaths/Docs/离线兽栏与拥有状态-版本任务清单.md)。
+本轮交付 YiboCore 的共享底座统一梳理、适配及 Retail 目标支持，为后续 YiboBeastPaths（YBP）离线兽栏提供公共能力。YBP 业务开发另行实施，任务见[后续开发任务清单](../../Docs/后续开发任务清单.md)及[YBP 后续版本任务](../../_NonRelease/_Archive/YiboBeastPaths/Docs/离线兽栏与拥有状态-版本任务清单.md)。
 
 当前R2进度与实机／构建边界见[Retail目标与构建验收](R2-01-02-Retail目标与构建实施验收.md)；R0及前阶段机器摘要保持冻结。
 

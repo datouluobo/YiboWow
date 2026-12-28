@@ -2,7 +2,7 @@
 
 2026-10-28 用户重新确认本轮目标：发布可与现有 YiboBeastPaths v1.8.2 共用的 Retail Core。以实际当前版本调用为准，完成该目标的必要修复、验证和发行检查。
 
-后续同日用户明确批准：配套YBP1.8.3小修订，将既有Core维护设置与页面接入Retail。该修订解决1.8.2适配器只允许Mists注册的问题；Core无需新增接口。新版当前只完成离线验证，实际Retail维护交互待验，详见[YBP修订](../../YiboBeastPaths/Docs/Retail-Core维护接入-1.8.3.md)。本页后续“v1.8.2同启”描述保留最初范围，最终配套发行目标更新为Core0.1.0＋YBP1.8.3。
+后续同日用户明确批准：配套YBP1.8.3小修订，将既有Core维护设置与页面接入Retail。该修订解决1.8.2适配器只允许Mists注册的问题；Core无需新增接口。新版当前只完成离线验证，实际Retail维护交互待验，详见[YBP修订](../../_NonRelease/_Archive/YiboBeastPaths/Docs/Retail-Core维护接入-1.8.3.md)。本页后续“v1.8.2同启”描述保留最初范围，最终配套发行目标更新为Core0.1.0＋YBP1.8.3。
 
 同日TOC收尾：依据原始Loading-Evidence.json，正式服仅识别Mainline后缀。用户确认删除YiboCore_Retail.toc，保留YiboCore_Mainline.toc为唯一源码及构建清单；取消DevelopmentToc。统一规范、AGENTS及构建器同步禁止新建重复Retail清单。R2～R5及旧ZIP中的双清单描述属于历史快照，当前源码规则以本页及统一规范为准。默认玩家TOC和运行Lua字节不变，复用原后缀及加载证据。Retail115项、三目标消费者2463项及单清单／拒绝重复2项验证通过；Retail统一构建校验通过。此前候选包在本次清单收敛后重新构建，旧包保留。
 

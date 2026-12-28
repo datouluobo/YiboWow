@@ -10,7 +10,7 @@
 | --- | --- | --- | --- | --- | --- |
 | [`YiboAltoBoss`](../YiboAltoBoss/README.md) | AltoBoss | MoP 首领追踪；无限服自定义 NPC 目标与副本进度 | Mists、Forever | 必需 | `/yab` |
 | [`YiboAutoOpen`](../YiboAutoOpen/README.md) | AutoOpen | 自动开包 | Mists、Forever | Mists 可选，Forever 必需 | `/yao` |
-| [`YiboBeastPaths`](../YiboBeastPaths/README.md) | BeastPaths | 隐兽寻踪旧版；猎宠图志 2.1.0 候选附同名存档交接目录 | Mists、Retail | 旧版可选 | 过渡别名 `/ybp` |
+| [`YiboBeastPaths`](../_NonRelease/_Archive/YiboBeastPaths/README.md) | BeastPaths | 隐兽寻踪源码已归档；猎宠图志附同名存档迁移桥 | Mists、Retail | 旧版可选 | 过渡别名 `/ybp` |
 | [`YiboBuilds`](../YiboBuilds/README.md) | Builds | 角色构筑，查看装备与天赋快照 | Mists、Forever | 必需 | `/ybb` |
 | [多角色总管（`YiboCore`）](../YiboCore/README.md) | Core | 角色目录、账号视图、统一设置、入口与公共能力 | Mists、Forever、Retail | 核心框架 | `/yco` |
 | [`YiboCrafting`](../YiboCrafting/README.md) | Crafting | 专业制造，查阅角色专业和配方 | Mists、Forever | 必需 | `/ycr`（Forever） |

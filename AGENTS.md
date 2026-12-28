@@ -6,6 +6,11 @@
 
 按插件和客户端分别登记，沿用 [发布包约定](发布包约定.md) 和插件验收记录。单品加严要求继续执行。按总则第 8 节登记产品和例外；交付记录写明采用提交、影响范围、第 7 节逐项结论与证据、待验项及例外复查时间。
 
+## 隐兽寻踪归档与猎宠图志过渡期
+
+- [YiboBeastPaths 完整源码](_NonRelease/_Archive/YiboBeastPaths/)冻结于归档前提交 `071e42a`，仅供历史查证与离线回放。旧目录内的维护规则、跨目录链接和历史脚本按原提交理解，不参与日常同步、构建或发布。后续开发维护 [YiboHunterPets](YiboHunterPets/README.md)。
+- Mists／Retail 玩家包仍为双根：同名 `YiboBeastPaths` 目录由 YiboHunterPets 的 Transition 提供，仅负责旧存档交接。保留迁移桥、旧命令 `/ybp` 和原 Core owner、页面及入口 ID；Forever 保持单根。2027-03-15 起再评估，未经确认不移除。见[承接回归清单](YiboHunterPets/Docs/Mists与Retail承接回归清单.md)。
+
 ## 删除策略
 
 - 常规删除以及用户明确要求的删除操作可直接执行，无需逐项确认。
