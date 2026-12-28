@@ -90,3 +90,48 @@ function Browse:GroupRecords(records, transit, query, getName, sourceKey, allowe
     AddRecords(transit)
     return byKey, ordered
 end
+
+function Browse.CompareSource(left, right)
+    return tostring(left.sourceID) < tostring(right.sourceID)
+end
+
+function Browse:SearchResults(owners, groups, size, inset, rowHeight)
+    local Theme = _G.YiboCore.UITheme
+    local slots, results, sections, labelWidth = {}, {}, {}, 150
+    for _, owner in ipairs(owners) do
+        local first = #slots + 1
+        local group = groups[owner.key]
+        -- Tabs supply display order and localized names, never search eligibility.
+        for _, tab in ipairs(owner.tabs) do
+            local records = group and group.bySource[tab.id]
+            if records then
+                local source = owner.guildKey and (Addon:T("TEXT.GUILD_BANK_973C01") .. " · " .. tab.label) or tab.label
+                labelWidth = math.max(labelWidth, Theme:MeasureText(Theme.Font.assist, source))
+                table.sort(records, self.CompareSource)
+                -- Keep the first real record for tooltip/actions; only the label sums stacks.
+                local byVariant = {}
+                for _, record in ipairs(records) do
+                    local link = record.itemLink
+                    local payload = link and (link:match("|H([^|]+)|h") or link)
+                    local key = table.concat({ record.itemID, record.variantKey or "", payload or "",
+                        record.mailStatus or "", record.senderCharacterID or record.senderName or "" }, "\031")
+                    local result = byVariant[key]
+                    if not result then
+                        result = { source = source, quantity = 0,
+                            hiddenGuildKey = owner.hidden and owner.guildKey or nil }
+                        byVariant[key] = result
+                        slots[#slots + 1] = record
+                        results[#slots] = result
+                    end
+                    result.quantity = result.quantity + record.quantity
+                end
+            end
+        end
+        if #slots >= first then
+            sections[#sections + 1] = { first = first, count = #slots - first + 1, label = owner.label,
+                class = owner.character and owner.character.class }
+        end
+    end
+    return slots, results, { sections = sections, preferredWidth = size + Theme.Space.xs + math.ceil(labelWidth) + 4,
+        gap = Theme.Space.sm, inset = inset, rowHeight = rowHeight }
+end

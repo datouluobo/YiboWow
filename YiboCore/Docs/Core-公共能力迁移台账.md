@@ -1,3 +1,5 @@
+2026-12-28 CAP-001／002／003／004／009：Vault Forever 0.11.0-api1 与 Mists 1.7.0-api1 复用角色短名与职业色、输入框、ItemResolver、像素锚点和双语资源。Forever 格子接入既有 `events:1` 的 V1 角标消息，业务判定留在消费插件。最低 API15 不变，无新增 Core 契约。[双端回放](../../YiboVault/Docs/Forever-当前角色物品最小适配.md)通过，实机待验。
+
 2026-12-27 CAP-001／004／009：YiboCrafting Forever 0.6.0、Mists 1.6.0 在账号页复用 `settings-workbench:2` 按钮及悬停并检查能力，制作角色选项显式用短名；YiboTransmog 三端沿用现有工作台。两插件复用 `localization:1`，最低 Core API15 不变。CoreNameIntegration、MerchantRecipes、HintsSpec 离线通过，实机待验。[角标契约](../../Docs/系列物品状态角标规则.md)共用内建图集，暂无通用状态渲染接口。
 
 2026-12-27 YiboTodo Forever 0.1.0 工作树接入现有 API16，不升 Core API。CAP-001/004/005/007/009/010/011：短名、主题输入与下拉（计划编辑复用 CreateInput、CreateDropdown 及专业档案，模拟组词和账号页刷新）、页面/预览/工作台和独立入口、action.opportunities v1、GUID、双语资源、角色清理和专业档案。Core 仅扩展 Forever 目录与说明。真实清单模拟通过，客户端待验；[验收记录](../../YiboTodo/Docs/Forever-调查与交互.md)。

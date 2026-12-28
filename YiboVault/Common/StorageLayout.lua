@@ -162,3 +162,133 @@ function Layout:PlaceTabs(buttons, tabs, selected, anchor, buttonWidth, columns,
     end
     self:HideTabs(buttons, #tabs + 1)
 end
+
+function Layout:RenderSearch(grid, content, cells, headers, geometry, detailWidth, create, update)
+    local Core = _G.YiboCore
+    local Theme, rowHeight = Core.UITheme, geometry.rowHeight
+    local inset, gap, size = geometry.inset, geometry.gap, geometry.size
+    local headerHeight = Theme.Size.standard
+    local function Measure(width)
+        local columns = Layout:GridColumns(width, size, gap, inset)
+        local height = inset
+        for _, section in ipairs(geometry.sections) do
+            section.top = height
+            section.rows = math.ceil(section.count / columns)
+            height = height + headerHeight + section.rows * rowHeight
+        end
+        return columns, height + inset
+    end
+    local columns, height = Measure(detailWidth)
+    local width = Core.AccountView:GetScrollSurfaceWidth(
+        { surfaceAvailableWidth = detailWidth }, grid, height, 0)
+    if width < detailWidth then columns, height = Measure(width) end
+
+    -- Keep slot indices dense: headings and incomplete rows never bind item buttons.
+    local viewport = grid:GetHeight() or 0
+    local top = math.max(0, math.min(grid:GetVerticalScroll() or 0, height - viewport))
+    local used = 0
+    for index, section in ipairs(geometry.sections) do
+        local header = headers[index] or Theme:CreateText(content, Theme.Font.section, Theme.Colors.text, "LEFT")
+        headers[index] = header
+        header:ClearAllPoints()
+        header:SetPoint("TOPLEFT", content, "TOPLEFT", inset, -section.top)
+        header:SetSize(width - 2 * inset, headerHeight)
+        header:SetTextColor(Theme:GetCharacterNameColor(section.class))
+        header:SetText(section.label)
+        header:Show()
+        local start = section.top + headerHeight
+        local first = math.max(0, math.floor((top - start) / rowHeight) - 2)
+        local last = math.min(section.rows, math.ceil((top + viewport - start) / rowHeight) + 2)
+        for offset = first * columns, math.min(last * columns, section.count) - 1 do
+            local slot = section.first + offset
+            used = used + 1
+            local cell = cells[used] or create(content)
+            cells[used], cell.slotIndex = cell, slot
+            update(cell, slot)
+            cell:ClearAllPoints()
+            cell:SetPoint("TOPLEFT", content, "TOPLEFT",
+                Layout:GridOffset(width, columns, offset % columns + 1, size, gap, inset, true),
+                -start - math.floor(offset / columns) * rowHeight)
+            cell:Show()
+        end
+    end
+    for index = #geometry.sections + 1, #headers do headers[index]:Hide() end
+    Layout:HideGridCells(cells, used + 1)
+    content:SetSize(width, height)
+    grid:SetContentHeight(height)
+end
+
+function Layout.PlaceCount(cell, corner)
+    local point = corner == "TOPLEFT" and "TOPRIGHT" or "TOPLEFT"
+    if cell.countPoint == point then return end
+    cell.countPoint = point
+    cell.count:ClearAllPoints()
+    cell.count:SetPoint(point, point == "TOPLEFT" and 3 or -3, -2)
+end
+
+-- V1: live button, item ID (nil releases it), optional corner callback.
+-- Keep frame references on the synchronous bus, never pass inventory records.
+function Layout:PublishCell(cell, item)
+    if not Layout.cellEvents then return end
+    local id = item and item.itemID or nil
+    if cell.publishedItemID == id then return end
+    cell.publishedItemID = id
+    Layout.cellEvents:Fire("VAULT_ITEM_CELL_CHANGED_V1", cell, id, Layout.PlaceCount)
+end
+
+local function ReplayCells(cells, itemID)
+    local visible = false
+    for _, cell in ipairs(cells) do
+        if cell.publishedItemID and (not itemID or itemID == cell.publishedItemID) then
+            visible = true
+            Layout.cellEvents:Fire("VAULT_ITEM_CELL_CHANGED_V1", cell, cell.publishedItemID, Layout.PlaceCount)
+        end
+    end
+    return visible
+end
+
+function Layout:WatchCells(cells)
+    local Core = _G.YiboCore
+    if Core.Events and Core.Events.Fire and Core.HasCapability and Core:HasCapability("events", 1) then
+        self.cellEvents = Core.Events
+        self.cellEvents:Register("ITEM_CELL_LISTENER_READY_V1", cells, function(owner) ReplayCells(owner) end)
+    end
+end
+
+function Layout:ItemReady(cells, itemID)
+    if not self.cellEvents then return true end -- metadata still needs a page refresh
+    return ReplayCells(cells, itemID)
+end
+
+function Layout:InsetIcon(cell)
+    local Theme = _G.YiboCore.UITheme
+    -- The icon sits just inside the tile's one-pixel border; Core re-applies
+    -- the inset whenever the pixel size changes.
+    Theme:SetPixelAnchor(cell.icon, function()
+        local px = Theme:GetPixelSize(cell, 1)
+        cell.icon:ClearAllPoints(); cell.icon:SetPoint("TOPLEFT", px, -px); cell.icon:SetPoint("BOTTOMRIGHT", -px, px)
+    end)
+    cell.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+end
+
+function Layout:ResultLabels(cell, result, geometry, size, name)
+    local Theme = _G.YiboCore.UITheme
+    if result then
+        if not cell.itemLabel then
+            cell.itemLabel = Theme:CreateText(cell, Theme.Font.body, Theme.Colors.text, "LEFT")
+            cell.itemLabel:SetPoint("TOPLEFT", cell, "TOPRIGHT", Theme.Space.xs, 0)
+            cell.sourceLabel = Theme:CreateText(cell, Theme.Font.assist, Theme.Colors.muted, "LEFT")
+            cell.sourceLabel:SetPoint("BOTTOMLEFT", cell, "BOTTOMRIGHT", Theme.Space.xs, 0)
+        end
+        local width = geometry.size - size - Theme.Space.xs
+        cell.itemLabel:SetSize(width, size / 2)
+        cell.sourceLabel:SetSize(width, size / 2)
+        cell.itemLabel:SetText(name)
+        cell.sourceLabel:SetText(result.source)
+        cell.itemLabel:Show()
+        cell.sourceLabel:Show()
+    elseif cell.itemLabel then
+        cell.itemLabel:Hide()
+        cell.sourceLabel:Hide()
+    end
+end

@@ -54,26 +54,45 @@ function Page:Status(source, characterID)
 end
 local function ItemInfo(record)
     local info = Core.ItemResolver:GetInfo(record.itemID)
-    if info and info.state == "unloaded" and not Page.pendingItems[record.itemID] then
+    if info and (info.state == "unloaded" or info.state == "loading") and not Page.pendingItems[record.itemID] then
         Page.pendingItems[record.itemID] = true
         Core.ItemResolver:Request(record.itemID, function(result)
             Page.pendingItems[record.itemID] = nil
-            if result and result.state == "ready" then Core.AccountView:NotifyPageChanged(PAGE_ID) end
+            if result and result.state == "ready" then
+                local host = Page.host
+                if host then
+                    local visible = Layout:ItemReady(host.grid, record.itemID)
+                    if visible or host.searching then Core.AccountView:NotifyPageChanged(PAGE_ID) end
+                end
+            end
         end)
     end
     return info or {}
 end
 function Page:Create(parent)
     parent.browse = Browse:New(Addon.db.settings.foreverSource)
+    local function SearchChanged(value)
+        local _, searching = parent.browse:SetQuery(value)
+        if not searching then
+            if parent.search:HasFocus() then parent.search:ClearFocus() end
+            if not parent.searching and not parent.browseScroll then return end
+            if parent.context then Page:Refresh(parent, parent.context) end
+            return
+        end
+        parent.browseScroll = parent.browseScroll or parent.scroll:GetVerticalScroll() or 0
+        parent.scroll:SetVerticalScroll(0)
+        -- Refresh reads the current EditBox, never a queued copy of the query.
+        Core.AccountView:NotifyPageChanged(PAGE_ID)
+    end
     parent.search = Theme:CreateInput(parent, {
         width = 320, height = 28, maxLetters = 100, clearable = true,
         placeholder = Addon:T("FOREVER.SEARCH_ITEMS"),
-        OnChanged = function()
-            parent.rosterScroll:SetVerticalScroll(0)
-            parent.scroll:SetVerticalScroll(0)
-            Core.AccountView:NotifyPageChanged(PAGE_ID)
-        end,
+        OnChanged = SearchChanged,
     })
+    parent.search.clearButton:SetScript("OnClick", function()
+        parent.search:SetValue("")
+        SearchChanged("")
+    end)
     parent.search:SetPoint("TOPRIGHT", -Theme.Geometry.mainInset, -Theme.Geometry.mainInset)
     parent.tabs = {}
     for index, source in ipairs(sources) do
@@ -122,6 +141,8 @@ function Page:Create(parent)
     parent.rosterContent:SetWidth(sidebarWidth-16)
     parent.rosterScroll:SetScrollChild(parent.rosterContent)
     parent.rosterButtons, parent.grid = {}, {}
+    parent.resultHeaders = {}
+    Layout:WatchCells(parent.grid)
     parent.guildTabAnchor = CreateFrame("Frame", nil, parent)
     parent.guildTabAnchor:SetSize(1, 1)
     parent.guildTabs = {}
@@ -209,23 +230,34 @@ local function PaintRoster(parent, owners, selected)
     parent.rosterScroll:SetContentHeight(height)
 end
 
-local function LabelSearchOwners(byID, groups, characters)
+local function SearchArea(record)
+    if record.guildKey then return record.location.tabID end
+    return record.source
+end
+
+local function SearchOwners(groups, matches, characters)
     local ordered = {}
-    for _, owner in ipairs(groups) do
-        if owner.guildKey then
-            owner.label = owner.guildName or Addon:T("TEXT.GUILD_AE2266")
-            if Addon:IsGuildHidden(owner.id) then
-                owner.label = owner.label .. Addon:T("TEXT.HIDDEN_EXCLUDED_FROM_TOTAL_EA8796")
+    for _, group in ipairs(matches) do
+        if group.guildKey then
+            local owner = { key = group.id, guildKey = group.guildKey, tabs = {},
+                label = group.guildName or Addon:T("TEXT.GUILD_AE2266"), hidden = Addon:IsGuildHidden(group.id) }
+            if owner.hidden then owner.label = owner.label .. Addon:T("TEXT.HIDDEN_EXCLUDED_FROM_TOTAL_EA8796") end
+            for tab, records in pairs(group.bySource) do
+                owner.tabs[#owner.tabs + 1] = { id = tab,
+                    label = records[1].location.tabName or Addon:T("FOREVER.TAB_NUMBER", tab) }
             end
+            table.sort(owner.tabs, function(a, b) return a.id < b.id end)
             ordered[#ordered + 1] = owner
         end
     end
+    local tabs = {}
+    for _, source in ipairs(cachedSources) do
+        tabs[#tabs + 1] = { id = source, label = Page:SourceLabel(source) }
+    end
     for _, character in ipairs(characters) do
-        local owner = byID[character.id]
-        if owner then
-            owner.label = CharacterLabel(character)
-            owner.class = character.class
-            ordered[#ordered + 1] = owner
+        if groups[character.id] then
+            ordered[#ordered + 1] = { key = character.id, character = character, tabs = tabs,
+                label = Core.Characters:FormatName(character, { nameMode = "short", realmMode = "omit" }) or character.id }
         end
     end
     return ordered
@@ -311,7 +343,11 @@ local function SelectContainer(parent, records, source, searching, characterID, 
         Layout:HideTabs(parent.guildTabs)
         local options = { { value = "all", label = Addon:T("FOREVER.ALL_CONTAINERS") } }
         for _, id in ipairs(ids) do
-            options[#options + 1] = { value = id, label = Addon:T("FOREVER.CONTAINER_NUMBER", id) }
+            local label = Addon:T("FOREVER.CONTAINER_NUMBER", id)
+            if source == "bags" and id == Addon:GetGatheringBagID() then
+                label = Addon:T("CAPACITY.GATHERING_BAG", label)
+            end
+            options[#options + 1] = { value = id, label = label }
         end
         selected = seen[parent.container.value] and parent.container.value or "all"
         parent.container:SetOptions(options)
@@ -334,10 +370,10 @@ local function CreateGridTile(parent)
     -- Tiles keep a gap between them; each owns a one-pixel, border-only frame.
     Theme:ApplyPixelBackdrop(tile, { background = false })
     tile.icon = tile:CreateTexture(nil,"ARTWORK")
-    tile.icon:SetPoint("TOPLEFT",2,-2)
-    tile.icon:SetPoint("BOTTOMRIGHT",-2,2)
-    tile.quantity = Theme:CreateText(tile,Theme.Font.assist,Theme.Colors.text,"RIGHT")
-    tile.quantity:SetPoint("BOTTOMRIGHT",-2,2)
+    Layout:InsetIcon(tile)
+    tile.count = Theme:CreateText(tile, Theme.Font.assist, Theme.Colors.text, "RIGHT")
+    tile.count:SetFont(STANDARD_TEXT_FONT, Theme.Font.assist, "OUTLINE")
+    Layout.PlaceCount(tile)
     tile.emptyLabel = Theme:CreateText(tile, Theme.Font.assist, Theme.Colors.muted, "CENTER")
     tile.emptyLabel:SetAllPoints(tile)
     tile:EnableMouse(true)
@@ -361,11 +397,15 @@ local function CreateGridTile(parent)
     end)
     local function hideTooltip(control) Layout:HideCellTooltip(control) end
     tile:SetScript("OnLeave", hideTooltip)
-    tile:SetScript("OnHide", hideTooltip)
+    tile:SetScript("OnShow", function(control) Layout:PublishCell(control, control.record) end)
+    tile:SetScript("OnHide", function(control)
+        Layout:PublishCell(control, nil)
+        hideTooltip(control)
+    end)
     return tile
 end
 
-local function PaintItemTile(parent, tile, record)
+local function PaintItemTile(parent, tile, record, result)
     tile.locationText = record.state == "stale" and Addon:T("FOREVER.SEARCH_STALE_LOCATION",LocationLabel(record))
         or LocationLabel(record)
     local owner = parent.searchOwners and parent.searchOwners[record.characterID]
@@ -376,8 +416,8 @@ local function PaintItemTile(parent, tile, record)
     local info = ItemInfo(record)
     tile.itemName = info.name or Addon:T("FOREVER.ITEM_ID",record.itemID)
     tile.icon:SetTexture(info.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
-    local quantity = tostring(record.quantity)
-    tile.quantity:SetText(record.mailStatus == "in-transit" and (Addon:T("MAIL.TRANSIT_SHORT") .. quantity) or quantity)
+    local quantity = tostring(result and result.quantity or record.quantity)
+    tile.count:SetText(record.mailStatus == "in-transit" and (Addon:T("MAIL.TRANSIT_SHORT") .. quantity) or quantity)
     local quality = info.quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[info.quality]
     if quality then
         tile:SetBackdropBorderColor(quality.r, quality.g, quality.b)
@@ -388,25 +428,40 @@ end
 
 function Page:PaintGrid(parent)
     local records, groups = parent.gridRecords, parent.freeGroups
+    local geometry = parent.resultGeometry
+    local function Update(tile, slot)
+        local record, group = records[slot], groups[slot - #records]
+        Layout:ClearReusedCellTooltip(tile, tile.record, record)
+        tile.record = record
+        Addon.GoalTargets:Bind(tile, record)
+        tile.icon:SetShown(record ~= nil)
+        tile.count:SetShown(record ~= nil)
+        tile.emptyLabel:SetShown(group ~= nil)
+        local result = parent.searchResults and parent.searchResults[slot]
+        if record then
+            PaintItemTile(parent, tile, record, result)
+        else
+            tile.emptyLabel:SetText(Addon:T(group.emptyLabelKey) .. "\n" .. group.emptySlots)
+            tile:SetBackdropBorderColor(0, 0, 0, 0)
+        end
+        Layout:ResultLabels(tile, result, geometry, slotSize, tile.itemName)
+        Layout:PublishCell(tile, record)
+    end
+    if geometry then
+        geometry.size = math.max(slotSize, math.min(geometry.preferredWidth,
+            parent.gridWidth - Theme.Geometry.scrollbarGutter - 2 * geometry.inset))
+        return Layout:RenderSearch(parent.scroll, parent.content, parent.grid, parent.resultHeaders,
+            geometry, parent.gridWidth, CreateGridTile, Update)
+    end
     Layout:RenderGrid(parent.scroll, parent.content, parent.grid, #records + #groups, gridGeometry,
-        CreateGridTile, function(tile, slot)
-            local record, group = records[slot], groups[slot - #records]
-            Layout:ClearReusedCellTooltip(tile, tile.record, record)
-            tile.record = record
-            Addon.GoalTargets:Bind(tile, record)
-            tile.icon:SetShown(record ~= nil)
-            tile.quantity:SetShown(record ~= nil)
-            tile.emptyLabel:SetShown(group ~= nil)
-            if record then
-                PaintItemTile(parent, tile, record)
-            else
-                tile.emptyLabel:SetText(Addon:T(group.emptyLabelKey) .. "\n" .. group.emptySlots)
-                tile:SetBackdropBorderColor(0, 0, 0, 0)
-            end
-        end, parent.gridWidth)
+        CreateGridTile, Update, parent.gridWidth)
 end
 
 function Page:Refresh(parent, context)
+    parent.context = context
+    local browse = parent.browse
+    local query, searching = browse:SetQuery(parent.search:GetText())
+    parent.searching = searching
     local characters = context.characters or {}
     local ids, owners = {}, {}
     for _, candidate in ipairs(characters) do
@@ -414,7 +469,6 @@ function Page:Refresh(parent, context)
         owners[candidate.id] = candidate
     end
     local current = Core.Characters:GetCurrentID()
-    local browse = parent.browse
     local character = Browse:ResolveOwner(browse.normal, characters, owners, current)
     local id = character and character.id
     local offline = id and id ~= current
@@ -431,10 +485,10 @@ function Page:Refresh(parent, context)
     local compact = Layout:GridColumns(gridWidthWithRoster, slotSize, gridGeometry.gap, gridGeometry.inset) < rosterMinimumGridColumns
         and Core.AccountView:GetWindowSizeSettings().width < Theme.Geometry.accountMinimumWidth
     parent.compactRoster = compact
-    local left = compact and inset or rosterDetailLeft
-    local headerTop = compact and (inset + Theme.Size.standard + rowGap) or inset
+    local left = (searching or compact) and inset or rosterDetailLeft
+    local headerTop = (searching or compact) and (inset + Theme.Size.standard + rowGap) or inset
     parent.rosterScroll:SetWidth(rosterWidth)
-    parent.rosterScroll:SetShown(not compact)
+    parent.rosterScroll:SetShown(not compact and not searching)
     parent.showHidden:SetWidth(rosterWidth)
     parent.showHidden:ClearAllPoints()
     -- Roster ↔ character dropdown is the Core character choice
@@ -447,7 +501,10 @@ function Page:Refresh(parent, context)
     end
     picker:ClearAllPoints(); picker:SetPoint("TOPLEFT", inset, -inset)
     picker:Layout(math.min(240, math.max(1, width - inset * 2 - rosterWidth - Theme.Space.sm)), { compact = compact })
-    if compact then
+    picker:SetShown(compact and not searching)
+    if searching then
+        parent.showHidden:SetPoint("TOPLEFT", inset, -inset)
+    elseif compact then
         parent.showHidden:SetPoint("LEFT", picker, "RIGHT", Theme.Space.sm, 0)
     else
         parent.showHidden:SetPoint("TOPLEFT", inset, -inset)
@@ -456,8 +513,6 @@ function Page:Refresh(parent, context)
     parent.search:ClearAllPoints(); parent.search:SetPoint("TOPLEFT", left, -headerTop)
     parent.search:SetWidth(usable)
     browse.normal.source = Addon.db.settings.foreverSource
-    local query, searching = browse:SetQuery(parent.search:GetText())
-    parent.searching = searching
     if not searching then
         PaintRoster(parent, characters, character)
     end
@@ -505,13 +560,12 @@ function Page:Refresh(parent, context)
     local result = Addon.Items:Query(options)
     local records
     if searching then
-        local byID, groups = Browse:GroupRecords(result.records, result.transitRecords, query, SearchItemName)
-        local ordered = LabelSearchOwners(byID, groups, characters)
-        local selected = Browse:ResolveOwner(browse:Selection(), ordered, byID, id)
-        browse:SelectOwner(selected and selected.id)
-        PaintRoster(parent, ordered, selected)
-        records = selected and selected.records or {}
+        local groups, matches = Browse:GroupRecords(result.records, result.transitRecords, query, SearchItemName, SearchArea)
+        records, parent.searchResults, parent.resultGeometry = Browse:SearchResults(
+            SearchOwners(groups, matches, characters), groups, slotSize, gridGeometry.inset, slotStep)
     else
+        parent.searchResults, parent.resultGeometry = nil, nil
+        for _, header in ipairs(parent.resultHeaders) do header:Hide() end
         records = result.records
         for _, record in ipairs(result.transitRecords) do records[#records + 1] = record end
     end
@@ -566,6 +620,10 @@ function Page:Refresh(parent, context)
     parent.scroll:SetPoint("TOPLEFT", left, -gridTop)
     parent.scroll:SetPoint("BOTTOMRIGHT", -inset, inset)
     self:PaintGrid(parent)
+    if not searching and parent.browseScroll then
+        parent.scroll:SetVerticalScroll(parent.browseScroll)
+        parent.browseScroll = nil
+    end
     parent.renderedRecords,parent.renderedStatus = parent.gridRecords,status
 end
 function Page:Register()

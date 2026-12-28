@@ -168,7 +168,8 @@ do
 end
 
 page.container.menu.buttons[1]:Fire("OnClick"); flush()
-local rosterAlt = {id="VaultRosterAlt",name="Alt",realm="Realm"}
+local rosterAlt = {id="VaultRosterAlt",name="Alt",realm="Realm",class="MAGE"}
+env.RAID_CLASS_COLORS = { MAGE = { r = 0.2, g = 0.7, b = 1 } }
 vault.db.byCharacter[rosterAlt.id] = core.Defaults:Copy(vault.db.byCharacter[env.TEST_GUID])
 for _, locations in pairs(vault.db.byCharacter[rosterAlt.id].bags) do
     for _, record in ipairs(locations) do record.characterID = rosterAlt.id end
@@ -233,25 +234,30 @@ page.search:SetValue("7099")
 vault.AccountPage:Refresh(page, rosterContext)
 Check(#page.renderedRecords == 1 and page.renderedRecords[1].characterID == rosterAlt.id
     and page.renderedRecords[1].state == "stale", "account search finds an offline auction from the current character view")
-Check(page.rosterButtons[1].ownerID == rosterAlt.id and not page.rosterButtons[2]:IsShown(),
-    "search roster shows only matching holders")
-Check(page.rosterButtons[1].label:GetText() == "Alias", "matching holder label uses the short name")
+Check(not page.rosterScroll:IsShown() and #page.resultGeometry.sections == 1,
+    "search shows only matching sections instead of the browse roster")
+Check(page.resultHeaders[1]:GetText() == "Alias" and page.resultHeaders[1].textColor[1] == 0.2
+    and page.grid[1].itemLabel:GetText() == "NativeItem7099"
+    and page.grid[1].sourceLabel:GetText() == vault:T("FOREVER.auction"), "short name, item and location are visible")
 Check(page.grid[1].locationText:find(rosterAlt.name .. " · ", 1, true) == 1,
     "item hover keeps the original identity without an empty realm suffix")
 core.Database:GetDB().characterDisplay[rosterAlt.id] = nil
 page.search:SetValue("42")
 vault.AccountPage:Refresh(page, rosterContext)
-Check(page.rosterButtons[1].ownerID == currentCharacter.id and page.rosterButtons[2].ownerID == rosterAlt.id,
-    "shared item ID groups matches by holder in account order")
-page.rosterButtons[1]:Fire("OnClick"); flush()
-Check(#page.renderedRecords > 0, "selected holder has search results")
-for _, row in ipairs(page.renderedRecords) do
-    Check(row.characterID == currentCharacter.id, "the grid contains only the selected holder's records")
-end
-page.rosterButtons[2]:Fire("OnClick"); flush()
-Check(#page.renderedRecords == 2 and page.renderedRecords[1].characterID == rosterAlt.id
-    and page.renderedRecords[2].characterID == rosterAlt.id, "offline holder keeps its separate bag and mail results")
+Check(#page.resultGeometry.sections == 2 and page.renderedRecords[1].characterID == currentCharacter.id
+    and page.resultGeometry.sections[2].class == rosterAlt.class, "matches grouped in account order with class")
+local altStart = page.resultGeometry.sections[2].first
+Check(page.resultGeometry.sections[2].count == 2 and page.renderedRecords[altStart].characterID == rosterAlt.id
+    and page.renderedRecords[altStart + 1].characterID == rosterAlt.id, "offline bag and mail stay separate")
+page.search:SetFocus()
+page.search.composing = true
+page.search:InputText("7099")
 page.search.clearButton:Fire("OnClick"); flush()
+Check(not page.search:HasFocus() and not page.search.imePending and not page.resultGeometry
+    and page.rosterScroll:IsShown() and not page.resultHeaders[1]:IsShown(), "clear exits IME search and releases focus")
+page.search:SetFocus(); page.search:InputText("42"); flush()
+page.search:InputText("")
+Check(not page.search:HasFocus() and not page.searchResults and page.tabs.mail:IsShown(), "delete last character restores browse")
 Check(page.rosterButtons[1].state == "selected" and page.rosterButtons[1].ownerID == currentCharacter.id
     and page.tabs.mail.state == "selected",
     "clear restores the original current holder and mail source")
@@ -825,9 +831,9 @@ do
         "guild button displays the selected cached tab")
     Check(bank.queries == beforeQueries, "changing the Vault tab does not request a native tab")
     panel.search:SetValue("4002", true); drain()
-    Check(panel.rosterButtons[1].ownerID == key and not (panel.rosterButtons[2] and panel.rosterButtons[2]:IsShown())
-        and panel.renderedRecords[1].guildKey == key, "authorized guild results are grouped independently of the character")
-    panel.rosterButtons[1]:Fire("OnClick"); drain()
+    Check(#panel.resultGeometry.sections == 1 and panel.renderedRecords[1].guildKey == key
+        and panel.grid[1].sourceLabel:GetText() == v:T("TEXT.GUILD_BANK_973C01") .. " · Third",
+        "authorized guild results have a separate heading and tab location")
     panel.search.clearButton:Fire("OnClick"); drain()
     Check(panel.selectedGuildTab == 3 and panel.guildTabs[3].state == "selected" and #panel.renderedRecords == 1,
         "clear restores the original guild source and cached tab")
@@ -915,6 +921,8 @@ do
         family = bag[1]
         fire("BAG_UPDATE_DELAYED"); settle()
         local special = panel.occupancyCells[3]
+        Check(special:GetText():find("INV_Pick_02", 1, true)
+            and not panel.occupancyCells[1]:GetText():find("INV_Pick_02", 1, true), "persistent dedicated bag glyph")
         Check(special:GetText():match("|t (.+)$") == v:T(bag[2], "0/4")
             and special.textColor[1] == c.UITheme.Colors.accent[1]
             and panel.occupancyCells[4]:GetText() == v:T("CAPACITY.OCCUPIED_TOTAL", "3/8"),
@@ -927,5 +935,6 @@ do
         and not panel.occupancyCells[4]:IsShown(),
         "removing the bag drops the row entry and resets the reused total color")
 end
+dofile("_NonRelease/VaultForever/StorageCells.lua")(Boot, Check)
 print("VaultForever Smoke passed: " .. checks .. " checks (actual Core/Vault manifests, simulated client)")
 return Boot

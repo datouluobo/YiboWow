@@ -62,12 +62,15 @@ function Capacity:OccupancyLabels(area, source, gatheringBagID)
                 or (cap.bagType == 32 and "Interface/Icons/INV_Misc_Bag_CenarionHerbBag")
                 or (source == "bank" and "Interface/Icons/INV_Misc_Bag_10" or "Interface/Icons/INV_Misc_Bag_09")
             local ratio = Addon:T("CAPACITY.OCCUPIED", used or "?", cap.totalSlots)
+            local icons = ("|T%s:18:18|t"):format(icon)
             if gatheringBagID and id == gatheringBagID then
+                -- Keep the equipped bag art; a separate tool marks the dedicated slot.
+                icons = "|TInterface/Icons/INV_Pick_02:18:18|t" .. icons
                 gatheringIndex = #labels + 1
                 local key = gatheringLabels[families[cap.bagType]] or "CAPACITY.GATHERING_BAG"
                 ratio = Addon:T(key, ratio)
             end
-            labels[#labels + 1] = ("|T%s:18:18|t %s"):format(icon, ratio)
+            labels[#labels + 1] = icons .. " " .. ratio
         end
     end
     local key = area.capacityLocations == #area.locations and "CAPACITY.OCCUPIED_TOTAL"
