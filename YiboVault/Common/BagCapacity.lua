@@ -38,13 +38,7 @@ function Capacity:Format(area)
     return Addon:T("TEXT.S_TOTAL_SLOTS_D_E4410B", prefix, area.totalSlots)
 end
 
-local gatheringLabels = {
-    HERBS = "CAPACITY.GATHERING_HERBS",
-    MINING = "CAPACITY.GATHERING_MINING",
-    LEATHER = "CAPACITY.GATHERING_LEATHER",
-}
-
-function Capacity:OccupancyLabels(area, source, gatheringBagID)
+function Capacity:OccupancyLabels(area, source)
     local labels = {}
     if not area or not area.totalSlots then return labels end
     local usedSlots, allKnown, gatheringIndex = 0, true
@@ -63,12 +57,11 @@ function Capacity:OccupancyLabels(area, source, gatheringBagID)
                 or (source == "bank" and "Interface/Icons/INV_Misc_Bag_10" or "Interface/Icons/INV_Misc_Bag_09")
             local ratio = Addon:T("CAPACITY.OCCUPIED", used or "?", cap.totalSlots)
             local icons = ("|T%s:18:18|t"):format(icon)
-            if gatheringBagID and id == gatheringBagID then
-                -- Keep the equipped bag art; a separate tool marks the dedicated slot.
-                icons = "|TInterface/Icons/INV_Pick_02:18:18|t" .. icons
+            local kind = source == "bags" and Addon.GatheringType and Addon:GatheringType(id, location)
+            if kind then
+                icons = "|TInterface/Icons/" .. kind.icon .. ":20:20|t"
                 gatheringIndex = #labels + 1
-                local key = gatheringLabels[families[cap.bagType]] or "CAPACITY.GATHERING_BAG"
-                ratio = Addon:T(key, ratio)
+                ratio = Addon:T(kind.key, ratio)
             end
             labels[#labels + 1] = icons .. " " .. ratio
         end

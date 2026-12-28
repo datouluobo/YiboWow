@@ -19,6 +19,27 @@ function Addon:GetGatheringBagID()
     if reagent == 5 then return reagent end
 end
 
+-- Saved Forever bag coverage is keyed by container, not by inventory slot.
+-- Never widen live scans based on old coverage or infer a bag from its contents.
+local gatheringTypes = {
+    [32] = { key = "CAPACITY.GATHERING_HERBS", icon = "INV_Misc_Herb_07" },
+    [1024] = { key = "CAPACITY.GATHERING_MINING", icon = "INV_Pick_02" },
+    [8] = { key = "CAPACITY.GATHERING_LEATHER", icon = "INV_Misc_Pelt_Wolf_01" },
+    [33554432] = { key = "CAPACITY.GATHERING_SKINNING", icon = "INV_Misc_Pelt_Wolf_01" },
+}
+local gatheringSlot = { key = "CAPACITY.GATHERING_BAG", icon = "INV_Misc_Bag_CenarionHerbBag" }
+
+function Addon:GatheringType(id, state)
+    if id ~= 5 then return end
+    local savedID = state and state.location and state.location.bagID
+    if savedID and savedID ~= id then return end
+    local cap = state and state.capacity
+    if cap and cap.totalSlots == 0 then return end
+    local kind = cap and gatheringTypes[cap.bagType]
+    if self:GetGatheringBagID() == id then return kind or gatheringSlot end
+    if state and state.completedScan and savedID == id then return kind end
+end
+
 function Addon:GetBagIDs()
     local ids = { 0, 1, 2, 3, 4 }
     local reagent = self:GetGatheringBagID()

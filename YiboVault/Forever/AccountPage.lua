@@ -230,9 +230,8 @@ local function PaintRoster(parent, owners, selected)
     parent.rosterScroll:SetContentHeight(height)
 end
 
-local function SearchArea(record)
-    if record.guildKey then return record.location.tabID end
-    return record.source
+local function BagLabel(kind, suffix)
+    return "|TInterface/Icons/" .. kind.icon .. ":16:16|t " .. Addon:T(kind.key, suffix):gsub("%s+$", "")
 end
 
 local function SearchOwners(groups, matches, characters)
@@ -250,12 +249,16 @@ local function SearchOwners(groups, matches, characters)
             ordered[#ordered + 1] = owner
         end
     end
-    local tabs = {}
-    for _, source in ipairs(cachedSources) do
-        tabs[#tabs + 1] = { id = source, label = Page:SourceLabel(source) }
-    end
     for _, character in ipairs(characters) do
-        if groups[character.id] then
+        local group = groups[character.id]
+        if group then
+            local tabs = {}
+            for _, source in ipairs(cachedSources) do
+                tabs[#tabs + 1] = { id = source, label = Page:SourceLabel(source) }
+                if source == "bags" and group.gathering then
+                    tabs[#tabs + 1] = { id = "gathering", label = BagLabel(group.gathering, "") }
+                end
+            end
             ordered[#ordered + 1] = { key = character.id, character = character, tabs = tabs,
                 label = Core.Characters:FormatName(character, { nameMode = "short", realmMode = "omit" }) or character.id }
         end
@@ -274,9 +277,10 @@ local function SelectContainer(parent, records, source, searching, characterID, 
     end
 
     local key = byTab and "tabID" or "container"
-    local ids, seen = {}, {}
+    local ids, seen, coverage = {}, {}, {}
     if byContainer and characterID then
-        for locationKey, state in pairs(Addon:GetCachedCharacterCoverage(characterID, source)) do
+        coverage = Addon:GetCachedCharacterCoverage(characterID, source)
+        for locationKey, state in pairs(coverage) do
             local id = tonumber(locationKey)
             if id and state.completedScan and state.capacity and (state.capacity.totalSlots or 0) > 0 then
                 ids[#ids + 1], seen[id] = id, true
@@ -344,9 +348,8 @@ local function SelectContainer(parent, records, source, searching, characterID, 
         local options = { { value = "all", label = Addon:T("FOREVER.ALL_CONTAINERS") } }
         for _, id in ipairs(ids) do
             local label = Addon:T("FOREVER.CONTAINER_NUMBER", id)
-            if source == "bags" and id == Addon:GetGatheringBagID() then
-                label = Addon:T("CAPACITY.GATHERING_BAG", label)
-            end
+            local kind = source == "bags" and Addon:GatheringType(id, coverage[tostring(id)])
+            if kind then label = BagLabel(kind, tostring(id)) end
             options[#options + 1] = { value = id, label = label }
         end
         selected = seen[parent.container.value] and parent.container.value or "all"
@@ -377,24 +380,7 @@ local function CreateGridTile(parent)
     tile.emptyLabel = Theme:CreateText(tile, Theme.Font.assist, Theme.Colors.muted, "CENTER")
     tile.emptyLabel:SetAllPoints(tile)
     tile:EnableMouse(true)
-    tile:SetScript("OnEnter",function(self)
-        local record = self.record
-        if not record then return end
-        GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
-        local link = record.itemLink
-        if not link or not (link:match("^item:") or link:find("|Hitem:",1,true)) then link = "item:" .. record.itemID end
-        GameTooltip._yiboVaultGuildKey = record.guildKey
-        GameTooltip:SetHyperlink(link)
-        GameTooltip:AddLine(self.locationText)
-        if record.mailStatus == "in-transit" then
-            GameTooltip:AddLine(Addon:T("MAIL.IN_TRANSIT_FROM", record.senderName or ""))
-        end
-        if Addon.GoalTargets.ref then
-            GameTooltip:AddLine(Core.BusinessItemActions:GestureLabel() .. Addon:T("TEXT.ADD_TO_ACTION_HUB_OPEN_THE_ADD_MENU_1EB204"))
-        end
-        Addon.Tooltip:Append(GameTooltip, record.itemID)
-        GameTooltip:Show()
-    end)
+    tile:SetScript("OnEnter", function(self) Addon:ShowStorageTooltip(self) end)
     local function hideTooltip(control) Layout:HideCellTooltip(control) end
     tile:SetScript("OnLeave", hideTooltip)
     tile:SetScript("OnShow", function(control) Layout:PublishCell(control, control.record) end)
@@ -560,7 +546,22 @@ function Page:Refresh(parent, context)
     local result = Addon.Items:Query(options)
     local records
     if searching then
+        local gathering = {}
+        local function SearchArea(record)
+            if record.guildKey then return record.location.tabID end
+            if record.source == "bags" then
+                local bags = result.coverage.bags[record.characterID]
+                local container = record.location.container
+                local kind = Addon:GatheringType(container, bags and bags.locations[tostring(container)])
+                if kind then
+                    gathering[record.characterID] = kind
+                    return "gathering"
+                end
+            end
+            return record.source
+        end
         local groups, matches = Browse:GroupRecords(result.records, result.transitRecords, query, SearchItemName, SearchArea)
+        for id, kind in pairs(gathering) do groups[id].gathering = kind end
         records, parent.searchResults, parent.resultGeometry = Browse:SearchResults(
             SearchOwners(groups, matches, characters), groups, slotSize, gridGeometry.inset, slotStep)
     else
@@ -575,8 +576,7 @@ function Page:Refresh(parent, context)
     local containerSource = not searching and (source == "bags" or source == "bank")
     local containerArea = containerSource and Addon.Items:GetSourceCapacity(source, id)
     local actionWidth = usable - parent.refresh:GetWidth() - Theme.Space.sm
-    local gatheringBagID = source == "bags" and Addon:GetGatheringBagID()
-    local labels, gatheringIndex = Addon.BagCapacity:OccupancyLabels(containerArea, source, gatheringBagID)
+    local labels, gatheringIndex = Addon.BagCapacity:OccupancyLabels(containerArea, source)
     local occupancyHeight = Layout:PlaceOccupancy(parent, labels, left, actionTop, actionWidth, gatheringIndex)
     parent.status:SetShown(occupancyHeight == 0)
     if searching and #records > 0 then

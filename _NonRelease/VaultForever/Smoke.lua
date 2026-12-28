@@ -915,14 +915,16 @@ do
     e.SlashCmdList.YIBOVAULT("open"); settle()
     local panel = c.AccountView.frame.instances["vault-items"]
     for _, bag in ipairs({
-        { 32, "CAPACITY.GATHERING_HERBS" }, { 1024, "CAPACITY.GATHERING_MINING" },
-        { 8, "CAPACITY.GATHERING_LEATHER" }, { 33554432, "CAPACITY.GATHERING_BAG" },
+        { 32, "CAPACITY.GATHERING_HERBS", "INV_Misc_Herb_07" }, { 1024, "CAPACITY.GATHERING_MINING", "INV_Pick_02" },
+        { 8, "CAPACITY.GATHERING_LEATHER", "INV_Misc_Pelt_Wolf_01" },
+        { 33554432, "CAPACITY.GATHERING_SKINNING", "INV_Misc_Pelt_Wolf_01" },
+        { 999, "CAPACITY.GATHERING_BAG", "INV_Misc_Bag_CenarionHerbBag" },
     }) do
         family = bag[1]
         fire("BAG_UPDATE_DELAYED"); settle()
         local special = panel.occupancyCells[3]
-        Check(special:GetText():find("INV_Pick_02", 1, true)
-            and not panel.occupancyCells[1]:GetText():find("INV_Pick_02", 1, true), "persistent dedicated bag glyph")
+        Check(special:GetText():find(bag[3], 1, true)
+            and not panel.occupancyCells[1]:GetText():find(bag[3], 1, true), "persistent dedicated bag glyph")
         Check(special:GetText():match("|t (.+)$") == v:T(bag[2], "0/4")
             and special.textColor[1] == c.UITheme.Colors.accent[1]
             and panel.occupancyCells[4]:GetText() == v:T("CAPACITY.OCCUPIED_TOTAL", "3/8"),
@@ -936,5 +938,6 @@ do
         "removing the bag drops the row entry and resets the reused total color")
 end
 dofile("_NonRelease/VaultForever/StorageCells.lua")(Boot, Check)
+dofile("_NonRelease/VaultForever/BagHover.lua")(Boot, Check)
 print("VaultForever Smoke passed: " .. checks .. " checks (actual Core/Vault manifests, simulated client)")
 return Boot
