@@ -84,4 +84,4 @@
 | Core AccountView（`BuildContext`、标题栏、设置工作台） | `Apply`／`Resolve`／`SetSystem`／`SetPage`／`FollowSystem`／`ResetAllPages`／`ListOverrides` | — |
 | Core 角色档案 | 直接使用 `context.characters` 的顺序，不再二次排序 | — |
 | YiboMail 1.5.3-api1 / 0.4.14-api1 收件人角色列表 | `ApplySystem`；订阅 `CHARACTER_ORDER_CHANGED("*")` | `character-order:1`，缺失时提示升级 Core 并停止初始化 |
-| YiboVault 提示范围 | 仍用兼容接口 `GetEffectiveCharacterSort("vault-items")` + `CharacterSort:Sort`，结果与解析器一致 | 无变化；下次修改该文件时迁移到 `Apply` |
+| YiboVault 提示范围 | `Apply(visible, "vault-items")` | `character-order:1`，缺失时提示升级 Core 并停止初始化 |

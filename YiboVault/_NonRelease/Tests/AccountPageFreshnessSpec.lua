@@ -31,14 +31,19 @@ YiboCore.AccountView = {
     GetVisibleCharacters = function() return {
         { id = "A-Realm", realm = "Realm" }, { id = "B-Other", realm = "Other" },
     } end,
-    GetEffectiveCharacterSort = function() return {} end,
-    GetCustomCharacterOrder = function() return {} end,
 }
 YiboCore.Characters = {
     GetCurrent = function() return { id = "A-Realm", realm = "Realm" } end,
     GetCurrentID = function() return "A-Realm" end,
 }
-YiboCore.CharacterSort = { Sort = function(_, characters) return characters end }
+YiboCore.CharacterOrder = { Apply = function(_, characters, pageID)
+    assert(pageID == "vault-items")
+    return characters
+end }
+YiboCore.Target = { GetFeatureState = function(_, key)
+    assert(key == "realm-name")
+    return "present"
+end }
 YiboVault.db = { settings = { tooltipRealmScope = "current" } }
 local scope, characters = Page:GetScope()
 assert(#scope.characterIDs == 1 and scope.characterIDs[1] == "A-Realm"

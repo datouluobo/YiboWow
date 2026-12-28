@@ -1,5 +1,17 @@
 # Vault 无限服当前角色最小适配
 
+## 2026-12-29 物品提示的跨角色范围（未发布）
+
+`9ec9db6` 后七图均为 2770：搜索有离线实物，格子保留位置或在途提示；原生拍卖与 Auctionator 未见库存，背包和附件出现库存后仍只有当前角色。以下只核对持有人及已知库存，不以市场数量或不同时间截图相减。
+
+- 隔离加载本机 Core、Vault 和可选 Mail 存档到内存，实际目标清单和设置，模拟登录、进世界、背包事件、搜索格 OnEnter 与 GameTooltip OnTooltipSetItem。Core 可见 10 人，物品未屏蔽，提示未关闭，范围 `current`；当前角色保存非空 realm，另九人为空。Core 读到实时空服务器时允许无 realm，更新身份会保留已有值；模拟空返回重新登录仍复现。旧公共范围按字符串相等只传 1 个 ID，离线背包记录的 GUID 均与目录相符。同阵营亦漏；非时间窗口或缓存丢弃，Query 默认保留历史快照。
+- 只切换旧／新范围函数：不加载可选 Mail、当前背包无此物时，无库存行 → 两个离线持有人；模拟入包后，只列当前 → 三人。加载 Mail 后，当前背包清空仍有收件箱实物，不能作为当前无货样本；保留背包及收件箱时，普通、专包、附件及在途搜索格从仅当前变为三人，标题等于三人实物之和，在途另列。此为落盘时点回放，非原生窗口验收。没有导出个人数据。
+- `Common/TooltipScope.lua` 仅对 Core 明确声明 `realm-name=absent` 的目标跳过服务器比较。沿用 Core 可见名单、`CharacterOrder:Apply` 页面排序及 GUID；保留玩家的角色隐藏、物品隐藏、提示开关和范围偏好。Mists 仍区分本服与全部。查询缓存仍按有序 ID 和库存修订号失效，不清库、不改覆盖状态。中文专包为矿石包、草药包、皮革包、剥皮包，图标不变。
+- `lua _NonRelease/VaultForever/Smoke.lua`（含 TooltipRoster）3647 项：合成多角色连续登录、跨阵营、当前无货时 7+12、入包后 7+12+2、隐藏／恢复、未访银行、双端能力不足及 Mists 范围。Core API15，双端写库前增加 `target-features:1` 和 `character-order:1` 检查，不满足提示升级并停止。沿用目标 TOC、存档身份、客户端校验与单次初始化，未增加文件加载或业务契约。
+- 实机：重载后对同一物品比对搜索格、背包／附件和拍卖提示，账号行应含可见离线持有人，位置与在途独立。若缺失，执行 `/run local v=YiboVault local s=v.AccountPage:GetTooltipScope() local q=v.Items:Query({scope=s,itemID=2770}) print(#YiboCore.AccountView:GetVisibleCharacters(),#s.characterIDs,#q.records,q.totals.totalQuantity)`。依次为可见、入选、实物记录、已知件数；前两数应相等。查询已有实物但仅个别入口缺行，再查该入口的挂钩与刷新。
+
+Foundation `86a4258b66f7c937a2cacb40cc99e6942f1f607a`：P1 通过（上述范围对照）；B1 不适用（未新增品牌或素材）；U1 未验证（宿主显示待验）；U2 通过（离线隐藏恢复、缺能力停止）；D1 通过（只读、无存档变更）；R1 未验证（Vault 17、VaultSplit 5、MailForever、CharacterOrderSpec、目标特性、DEV039 及双端 Both ValidateOnly 通过；实机覆盖、性能待验）；S1 不适用（未发行）。无新增例外。
+
 ## 2026-12-29 采集包和格子库存复核（未发布）
 
 `6177332` 用户实测通过：分组搜索、清空恢复、单边框、不悬停显示配方和装备角标。搜「矿」截图只有位置「背包」，没有悬停画面。原 SearchArea 将所有背包归入同一来源，且搜索隐藏容量栏和选择器。只读抽查 Forever 快照：记录用 `location.container`，对应角色 `coverage.bags["5"].location.bagID=5`，`capacity.bagType` 32、1024、33554432 分别见草药、矿石、剥皮样本（图标 133637、133635、133634；后者含 2318 和 7005）。实扫仍须 ReagentBag=5；显示可用同角色已完成的 5 号槽和已知家族，不从物品名或图标推断。槽位已知但家族未知仅称采集包。容量、菜单和搜索使用对应工具或材料图标及文字，搜索单列专包。匿名单角色隔离回放实存 2770：原共 55，现背包 15、采集包·矿石 40，悬停总数和角色行均 55。

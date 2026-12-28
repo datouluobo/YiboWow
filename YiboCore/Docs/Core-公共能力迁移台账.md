@@ -1289,6 +1289,7 @@ Core 在 API14 下提供 `account-compact-layout:2`，包含试点的 v1 测宽�
 | YiboCrafting | 待评估 | Forever 专业判断仍由业务插件自己负责；下次修改专业展示时评估是否改用 `Core.Target` | 2026-12-04 |
 | YiboRoster | 部分接入 | Forever 0.1.1 用 `Target:GetProfessionSlots().primary` 决定主专业格数（传给引擎 `professionSlots`）；启动检查 `target-features:1`。实机待验 | 2026-12-09 |
 | YiboTransmog | 部分接入 | Forever、Mists 与 Retail 共用启动契约。均在写库前检查 Core 就绪、API15、`target-features:1` 和 `Target:Has("transmog")`；0.3.0／0.2.0／0.2.0 起另查 `settings-workbench:2`。注册入口复用账号页面、角色、清理和语言能力。三端启动测试离线通过；Mists 源码联接首版获用户实机确认；Forever 0.2.1／Mists 0.1.1 职业统计 2026-12-25 用户确认实机通过（含旧包覆盖与完整退出恢复）；物品提示工作树待实机 | 2026-12-25 |
+| YiboVault | 部分接入 | 双端物品提示检查 `target-features:1` 并用 `GetFeatureState("realm-name")` 区分无服务器与有服务器目标；TooltipRoster 登录、过滤及缺能力停止离线通过，实机待验 | 2026-12-29 |
 | 其余插件 | 待评估 | 目前没有真实需求 | 2026-12-04 |
 
 ## CAP-020 业务插件可用性门控 `addon-availability:1`
@@ -1315,7 +1316,7 @@ Core 在 API14 下提供 `account-compact-layout:2`，包含试点的 v1 测宽�
 |---|---|---|---|
 | YiboCore | 已接入 | `BuildContext`、标题栏、设置工作台、角色档案（不再二次排序）；`CharacterOrderSpec` 2154 项、`SortSettingsSpec` 87 项。实机待验 | 2026-12-04 |
 | YiboMail | 已接入 | 收件人角色列表用 `ApplySystem`（用户决定：使用系统排序），只在 `"*"` 通知时失效候选缓存；`Lifecycle` 检查 `character-order:1`。`InboxReleaseSpec`、`WorkspaceSpec`、`RecipientsSpec` 通过，`CharacterOrderSpec` 覆盖收件人顺序。实机待验 | 2026-12-04 |
-| YiboVault | 部分接入 | `Common/TooltipScope.lua` 仍用兼容接口 `GetEffectiveCharacterSort("vault-items")` + `CharacterSort:Sort`，结果与解析器一致（`CharacterOrderSpec` 覆盖）；提示查询缓存键含有序角色 ID，顺序变化即失效。下次修改该文件时改用 `Apply` | 2026-12-04 |
+| YiboVault | 已接入 | 双端 `Common/TooltipScope.lua` 用 `CharacterOrder:Apply(visible, "vault-items")`，启动检查 `character-order:1`，有序角色 ID 参与缓存键。CharacterOrderSpec 2157 项及 TooltipRoster 离线通过，实机待验 | 2026-12-29 |
 | 其余插件 | 不适用（目前） | 只按 `context.characters` 的顺序渲染，不自行读取排序 | 2026-12-04 |
 
 ## CAP-023 悬浮显示 `floating-display:1`

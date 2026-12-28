@@ -12,8 +12,11 @@ function Addon:CheckCoreRequirements()
         and type(core.AccountView.GetRegisteredPages) == "function"
         and type(core.AccountView.BuildContext) == "function"
         and type(core.AccountView.GetScrollSurfaceWidth) == "function"
-        and type(core.AccountView.GetEffectiveCharacterSort) == "function"
-        and type(core.AccountView.GetCustomCharacterOrder) == "function"
+        and type(core.AccountView.GetVisibleCharacters) == "function"
+        and core:HasCapability("target-features", 1)
+        and core.Target and type(core.Target.GetFeatureState) == "function"
+        and core:HasCapability("character-order", 1)
+        and core.CharacterOrder and type(core.CharacterOrder.Apply) == "function"
         and type(core.AccountView.NotifyPageChanged) == "function"
         and type(core.AccountView.ShowPage) == "function" and type(core.AccountView.Toggle) == "function"
         and core.Entry and type(core.Entry.RegisterBusinessEntry) == "function"
@@ -33,7 +36,6 @@ function Addon:CheckCoreRequirements()
         and type(core.Characters.GetAllCached) == "function"
         and type(core.Characters.GetAll) == "function" and type(core.Characters.Get) == "function"
         and type(core.Characters.FormatName) == "function"
-        and core.CharacterSort and type(core.CharacterSort.Sort) == "function"
         and core.UITheme and type(core.UITheme.CreateInput) == "function"
         and type(core.UITheme.CreateDropdown) == "function"
         and core.UITheme.Geometry and type(core.UITheme.Geometry.characterRosterMinWidth) == "number"
@@ -46,7 +48,7 @@ function Addon:CheckCoreRequirements()
         if core and core.Locale and type(core.Locale.Get) == "function" then
             Addon:PrintBootstrap(Addon:T("BOOT.CORE_REQUIRED"))
         else
-            Addon:PrintBootstrap("Requires a matching YiboCore build with API 14 and localization:1. Please upgrade Core.")
+            Addon:PrintBootstrap("Requires a matching YiboCore build with API 15 and localization:1. Please upgrade Core.")
         end
         return nil
     end

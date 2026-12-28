@@ -10,10 +10,10 @@ local function LoadManifest(load, addon, toc)
     end
     return manifestVersion
 end
-local function Boot(saved, coreSaved, configure, forever)
+local function Boot(saved, coreSaved, configure, forever, beforeLogin)
     if forever == nil then forever = true end
-    local env, core, event, _, load = BootCore(forever, coreSaved)
-    env.TEST_GUID = "Player-Test-1"
+    local env, core, event, _, load = BootCore(forever, coreSaved, nil, beforeLogin)
+    env.TEST_GUID = env.TEST_GUID or "Player-Test-1"
     local clock = 100
     env.GetTime = function() return clock end
     event("ADDON_LOADED"); event("PLAYER_LOGIN")
@@ -177,23 +177,10 @@ end
 local currentCharacter = core.Characters:GetCurrent({ identityOnly = true })
 core.Database:GetDB().characters.byID[rosterAlt.id] = rosterAlt
 core.Characters:InvalidateAllCache()
-local getVisible = core.AccountView.GetVisibleCharacters
-local sortCharacters = core.CharacterSort.Sort
-core.AccountView.GetVisibleCharacters = function() return { currentCharacter, rosterAlt, { id = "Elsewhere", name = "Elsewhere", realm = "Other" } } end
-core.CharacterSort.Sort = function(_, characters) return characters end
 rosterAlt.realm = currentCharacter.realm
-local scoped, visible = vault.AccountPage:GetTooltipScope()
-Check(#scoped.characterIDs == 2 and #visible == 2, "tooltip defaults to current realm")
-vault.db.settings.tooltipRealmScope = "all"
-scoped = vault.AccountPage:GetTooltipScope()
-Check(#scoped.characterIDs == 3, "tooltip all-realms scope includes other realms")
-vault.db.settings.tooltipRealmScope = nil
-core.AccountView.GetVisibleCharacters, core.CharacterSort.Sort = getVisible, sortCharacters
 local tooltipScope = { mode = "characters", characterIDs = { currentCharacter.id, rosterAlt.id } }
 local tooltipResult = vault.Items:Query({ scope = tooltipScope, itemID = 42 })
 Check(#tooltipResult.records == 2 and tooltipResult.coverage.bags[rosterAlt.id], "tooltip reads current and offline snapshots")
-local oldScope = vault.AccountPage.GetTooltipScope
-vault.AccountPage.GetTooltipScope = function() return tooltipScope, { currentCharacter, rosterAlt }, false end
 local itemTooltip = { lines = {} }
 function itemTooltip:AddLine(value) self.lines[#self.lines + 1] = value end
 function itemTooltip:AddDoubleLine(left, right) self.lines[#self.lines + 1] = left .. " " .. right end
@@ -208,7 +195,6 @@ local hooks = #env.GameTooltip.hooks.OnShow
 vault:Initialize()
 Check(#env.GameTooltip.hooks.OnShow == hooks, "repeated initialization does not install tooltip hooks twice")
 Check(vault:TooltipSourceSnapshotAvailable("bank", { ["7"] = { completedScan = true } }, function(state) return state.completedScan end), "Forever bank uses observed tab coverage")
-vault.AccountPage.GetTooltipScope = oldScope
 local rosterContext = {characters={core.Characters:GetCurrent(),rosterAlt},surfaceAvailableWidth=920}
 local altMail = { sourceID = "alt-inbox", source = "mail", characterID = rosterAlt.id,
     itemID = 42, quantity = 2, location = { container = "inbox", slot = 1, attachmentIndex = 1 } }
@@ -939,5 +925,6 @@ do
 end
 dofile("_NonRelease/VaultForever/StorageCells.lua")(Boot, Check)
 dofile("_NonRelease/VaultForever/BagHover.lua")(Boot, Check)
+dofile("_NonRelease/VaultForever/TooltipRoster.lua")(Boot, Check)
 print("VaultForever Smoke passed: " .. checks .. " checks (actual Core/Vault manifests, simulated client)")
 return Boot
