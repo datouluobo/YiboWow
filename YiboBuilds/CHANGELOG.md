@@ -1,11 +1,21 @@
-## 开发中 — 双端未发版
+## Mists 1.7.0 / Forever 0.5.0 — 2026-12-29 本地候选 / Local candidates
+
+- Forever：同一会话、角色和天赋方向下，进战受限字段沿用最近有效值，脱战重采。用户确认进战显示修复有效，范围仅限该反馈。
+- Mists：模板按专精保存属性清单，防护战士切换后显示格挡、躲闪和招架等防御属性。
+- 双端最低 YiboCore API15；手动添加属性需 API16，一键建框需配套模板版 Core。
 
 - 修复 MoP 法术暴击，施法与治疗自动槽展示精通效果，自动命中区分总值、等级折算和原始等级。旧模板沿用短标签和新读数。
 
-- 在 Core「悬浮框 · 内容」一键创建角色属性框，自动 1–6 跟随当前角色与专精／天赋。
+- 配套 Core「悬浮框 · 内容」可一键创建角色属性框，Forever 自动 1–6 跟随当前角色与天赋。
 
 - DEV-011／015 第一轮：按专精或天赋配置保存当前属性和时间，支持 Core 悬浮框的自动与固定读数。见[实施与待验](Docs/角色属性与悬浮监控.md)。
 - B-005：角色下拉、预览及制造角色使用短名，角色身份提示用原名。
+
+### English
+
+- Both clients save timestamped stat readings per specialization or talent setup. Character lists, previews and crafter details use custom short names. Manual display items require YiboCore API16; the addon minimum remains API15. One-click setup requires a Core build with frame templates.
+- Mists saves template lists by specialization, shows defensive stats for Protection warriors and distinguishes spell critical chance, mastery effects and hit rating conversions.
+- Forever retains valid readings for the same character and talent setup when combat restricts sampling, then samples again after combat. The user confirmed the combat-entry fix only.
 
 ## Forever 0.4.0 — 已发布（用户确认，日期未提供）
 

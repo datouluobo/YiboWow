@@ -2,6 +2,25 @@ format: 1
 addon: YiboBuilds
 
 releases:
+  - date: 2026-12-29
+    versions:
+      Mists: 1.7.0
+      Forever: 0.5.0
+    added:
+      - zh: 可在 YiboCore 悬浮框中添加角色属性，随当前角色和专精切换。
+        en: Add character stats to YiboCore displays that follow your character and specialization.
+        targets: [Mists]
+      - zh: 可在 YiboCore 悬浮框中添加角色属性，随当前角色和天赋切换。
+        en: Add character stats to YiboCore displays that follow your character and talents.
+        targets: [Forever]
+    improved:
+      - zh: 角色下拉列表、预览和制造者信息会显示你设置的角色短名。
+        en: Character lists, previews and crafter details now use your custom short names.
+    fixed:
+      - zh: 进战时暂时读不到的属性会保留最近一次读数，脱战后重新刷新。
+        en: Stats unavailable in combat keep their last reading and refresh when combat ends.
+        targets: [Forever]
+
   # 基线（2026-12-19 建立）：记录建立时各目标的当前版本，不含说明条目，游戏内不显示。
   # 以后每次升版本号，在最前面加一条新版本记录（规范：Docs/玩家更新说明规范.md §7）。
   - date: 2026-12-19
