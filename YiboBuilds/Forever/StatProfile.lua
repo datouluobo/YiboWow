@@ -1,6 +1,32 @@
 local Addon = _G.YiboBuilds
 local Monitor = Addon.StatMonitor
-Monitor.profileEvents = { "TRAIT_CONFIG_UPDATED" }
+Monitor.profileEvents = { "TRAIT_CONFIG_UPDATED", "PLAYER_REGEN_DISABLED" }
+
+-- A combat sample is for display only. Never seed it from SavedVariables.
+function Monitor:PrepareDisplay(row, previous)
+    if not self.inCombat and not (InCombatLockdown and InCombatLockdown()) then
+        for field in pairs(row.values) do if field ~= "level" then return true end end
+        return false
+    end
+    if previous and previous.key == row.key and previous.profile == row.profile then
+        local stale, skip = {}, {}
+        -- Live rating or conversion takes precedence over old percentages.
+        -- A pinned raw rating is independent of the automatic percentage.
+        for _, key in ipairs({ "hit", "spellHit", "rangedHit" }) do
+            if row.values[key] or row.values[key .. "Bonus"] then
+                skip[key .. "Bonus"], skip[key .. "Total"] = true, true
+            end
+        end
+        for field, value in pairs(previous.values) do
+            if row.values[field] == nil and not skip[field] then
+                row.values[field] = value
+                stale[field] = previous.stale and previous.stale[field] or previous.observedAt
+            end
+        end
+        if next(stale) then row.stale = stale end
+    end
+    return false
+end
 local fixed = { MAGE = "caster", WARLOCK = "caster", HUNTER = "ranged", ROGUE = "melee", WARRIOR = "melee" }
 local branches = {
     DRUID = { "caster", "melee", "healer" }, SHAMAN = { "caster", "melee", "healer" },

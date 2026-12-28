@@ -153,6 +153,82 @@ local function Test(target, locale)
     local preset = display.frames[frame]
     preset.layout = { anchor = "LEFT", x = 42, y = 31 }
     local oldCore = Harness.Copy(core.Database:GetDB())
+    if not mop then
+        local fixed = Harness.Copy(refs[1])
+        fixed.itemType, fixed.objectID = "stat", "spellHit"
+        now = now + 2
+        local index = assert(r:AddItem(original, fixed))
+        s.Flush(8)
+        local pinned = ff:GetWidget(original).rows[index]
+        local saved, snapshot = {}, Harness.Copy(history)
+        local function Restricted() return 99999 end
+        for _, api in ipairs({ "GetSpellBonusDamage", "GetSpellBonusHealing", "UnitAttackPower", "UnitSpellHaste",
+            "GetSpellCritChance", "GetMasteryEffect", "GetCritChance", "GetCombatRating", "GetCombatRatingBonus", "GetManaRegen" }) do
+            saved[api], e[api] = e[api], Restricted
+        end
+        e.GetMasteryEffect = function() error("restricted") end
+        e.GetSpellCritChance = nil
+        local function Fire(event)
+            now = now + 2
+            s.Event(event, "player"); s.Flush(8)
+        end
+        Fire("PLAYER_REGEN_DISABLED")
+        for i = 1, 6 do
+            local row = widget.rows[i]
+            assert(row.value.text == preview[i].text and row.model.state == (i == 6 and "ok" or "stale"), i .. ": " .. row.value.text .. " " .. row.model.state .. " " .. tostring(e.YiboBuilds.StatMonitor.inCombat))
+            if i ~= 6 then
+                assert(row.model.muted and not row.model.strike and row.model.observedAt == snapshot.entries[first].observedAt)
+            end
+        end
+        assert(pinned.value.text == "4732" and pinned.model.state == "stale")
+        e.UnitSpellHaste = function() return 0 end
+        e.GetCombatRatingBonus = function() return 4 end
+        local modifier = e.GetSpellHitModifier
+        e.GetSpellHitModifier = Restricted
+        Fire("UNIT_STATS")
+        local partialAt = now
+        assert(widget.rows[2].value.text == "0.00%" and widget.rows[2].model.state == "ok")
+        assert(widget.rows[4].value.text == "4.00%" and widget.rows[4].name.text == (zh and "命中折算" or "Rating hit"))
+        assert(pinned.value.text == "4732" and pinned.model.state == "stale")
+        e.UnitSpellHaste, e.GetCombatRatingBonus = Restricted, Restricted
+        e.GetCombatRating = function() return 0 end
+        Fire("COMBAT_RATING_UPDATE")
+        assert(widget.rows[2].model.observedAt == partialAt and widget.rows[2].model.state == "stale")
+        assert(widget.rows[1].model.observedAt == snapshot.entries[first].observedAt)
+        assert(widget.rows[4].value.text == "0" and pinned.value.text == "0" and pinned.model.state == "ok")
+        assert(Same(snapshot, history))
+        local monitor = e.YiboBuilds.StatMonitor
+        local direction = monitor.branch
+        monitor.branch = 2
+        Fire("UNIT_STATS")
+        assert(monitor.live.profile == "melee" and not monitor.live.values.attack)
+        monitor.branch = direction
+        e.GetSpellBonusDamage = saved.GetSpellBonusDamage
+        Fire("UNIT_STATS")
+        assert(widget.rows[1].value.text == "27592")
+        e.GetSpellBonusDamage = Restricted
+        config = 202
+        Fire("UNIT_STATS")
+        assert(widget.rows[1].value.text == core.FloatingFormat.EMPTY and Same(snapshot, history))
+        config, e.GetSpellHitModifier = first, modifier
+        for api, fn in pairs(saved) do e[api] = fn end
+        Fire("PLAYER_REGEN_ENABLED")
+        assert(widget.rows[1].value.text == "27592" and widget.rows[1].model.state == "ok")
+        assert(history.entries[first].observedAt == now and not history.entries[first].stale)
+        assert(r:RemoveItem(original, index)); s.Flush(8)
+        local reload = Harness.Boot({ client = target, locale = locale, coreRoot = "YiboCore", coreManifest = "YiboCore_Forever.toc",
+            addons = {{ name = "YiboBuilds", root = "YiboBuilds", manifest = "YiboBuilds_Forever.toc",
+                saved = { YiboBuildsForeverDB = Harness.Copy(db) } }},
+            configure = function(env)
+                env.InCombatLockdown = function() return true end
+                env.C_ClassTalents = e.C_ClassTalents
+                env.C_Traits = e.C_Traits
+                env.GetServerTime = function() return now + 1 end
+            end })
+        local cold = reload.env.YiboBuilds.StatMonitor
+        assert(cold.currentID == id and cold.live.key == first and not cold.live.values.spell)
+        assert(cold:History(id).entries[first].observedAt == now)
+    end
     s.Event("PLAYER_REGEN_DISABLED"); s.Flush(8)
     assert(widget.actualAlpha == 1 and not ff:IsFrameMouseEnabled(frame))
     assert(ff:GetWidget(original).actualAlpha == 0.3)

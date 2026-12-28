@@ -16,7 +16,7 @@ Monitor.Read = Read
 
 local function Attack(fn)
     local base, bonus, penalty = Read(fn, "player")
-    if base and bonus and penalty then return base + bonus + penalty end
+    if base and bonus and penalty then return Number(base + bonus + penalty) end
 end
 -- Mists PaperDollFrame_SetSpellCritChance: minimum across non-physical schools.
 local function SpellCrit()
@@ -62,7 +62,7 @@ local function Sample(character)
     Hit(v, "rangedHit", CR_HIT_RANGED, GetHitModifier)
     v.expertise = Read(GetExpertisePercent)
     local _, casting = Read(GetManaRegen)
-    if casting then v.mp5 = casting * 5 end
+    if casting then v.mp5 = Number(casting * 5) end
     local domains = Addon.Core.DataDomains
     local equipment = domains and domains.Get and Addon.Core:HasCapability("data-domains", 1)
         and domains:Get(character.id, "equipment")
@@ -99,7 +99,9 @@ end
 
 local function Different(a, b)
     if not a or a.key ~= b.key or a.profile ~= b.profile then return true end
-    for k, value in pairs(a.values) do if b.values[k] ~= value then return true end end
+    for k, value in pairs(a.values) do
+        if b.values[k] ~= value or (a.stale and a.stale[k]) ~= (b.stale and b.stale[k]) then return true end
+    end
     for k in pairs(b.values) do if a.values[k] == nil then return true end end
 end
 
@@ -116,8 +118,9 @@ function Monitor:Capture()
     local row = { key = key, profile = profile, observedAt = now, values = Sample(character) }
     if self.SampleProfile then self:SampleProfile(row.values, key) end
     local previous = self.currentID == id and self.live
+    local persist = not self.PrepareDisplay or self:PrepareDisplay(row, previous)
     self.live, self.currentID = row, id
-    if next(row.values) and (self.db.stats == nil or type(self.db.stats) == "table") then
+    if persist and next(row.values) and (self.db.stats == nil or type(self.db.stats) == "table") then
         local stats = self.db.stats or {}
         self.db.stats = stats
         local history = self:History(id) or { entries = {} }
@@ -143,12 +146,19 @@ end
 local function OnEvent(_, event, unit)
     if event == "PLAYER_LOGOUT" or event == "PLAYER_LEAVING_WORLD" then
         Monitor.inWorld, Monitor.pending, Monitor.live = nil, nil, nil
+        Monitor.inCombat = nil
         Monitor.generation = Monitor.generation + 1
         return
     end
     if event == "PLAYER_ENTERING_WORLD" then
         Monitor.inWorld = true
-        Monitor.currentID = Addon.Core.Characters:GetCurrentID()
+        local id = Addon.Core.Characters:GetCurrentID()
+        if Monitor.currentID ~= id then Monitor.live = nil end
+        Monitor.currentID = id
+    elseif event == "PLAYER_REGEN_DISABLED" then
+        Monitor.inCombat = true
+    elseif event == "PLAYER_REGEN_ENABLED" then
+        Monitor.inCombat = nil
     end
     if event:sub(1, 5) == "UNIT_" and ((issecretvalue and issecretvalue(unit)) or unit ~= "player") then return end
     Monitor:Request()

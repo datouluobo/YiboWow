@@ -143,7 +143,9 @@ local function Read(request)
         local value = field and row and row.values[field]
         if type(value) == "number" then
             local format = percent[field] and "%.2f%%" or (field == "level" and "%.1f" or "%.0f")
-            readings[i] = { status = status, kind = "text", text = string.format(format, value), observedAt = row.observedAt }
+            local retained = row.stale and row.stale[field]
+            readings[i] = { status = retained and "stale" or status, kind = "text",
+                text = string.format(format, value), observedAt = retained or row.observedAt }
         else readings[i] = { status = field and "unrecorded" or "notApplicable" } end
     end
     return { readings = readings }
