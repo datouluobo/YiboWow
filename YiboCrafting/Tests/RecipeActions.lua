@@ -135,6 +135,57 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     assert(not Release(icon, "LeftButton") and not Release(title, "RightButton"))
     assert(not Release(title, nil, panel) and not Release(toggle))
     if window.Frame then
+        local ala = window.Frame
+        window.Frame = nil; Poll()
+        local scrollChild = env.CreateFrame("Frame", nil, ala.ScrollFrame)
+        local listRow = env.CreateFrame("Button", nil, scrollChild)
+        local child = env.CreateFrame("Button", nil, listRow)
+        local offset = 0
+        listRow.Frame, listRow.Parent = ala, ala
+        listRow.GetDataIndex = function() return 1 + offset end
+        listRow:SetScript("OnClick", original)
+        ala.list, ala.hash[3276], listRow.prev_sid = { 3276, 3275 }, 9, 3276
+        assert(not Release(child))
+        window.Frame = ala -- late installation; no new show event
+        env.GetTradeSkillRecipeLink = function(index)
+            return "|Henchant:" .. (index == 9 and 3276 or selected) .. "|h"
+        end
+        assert(not Release(child)) -- not learned in the snapshot yet
+        assert(addon.Store:ApplyRecipeSpellSnapshot(id, 129, { [3275] = true, [3276] = true }, addon.RecipeCatalog.catalogVersion, 2))
+        assert(not Release(child, "LeftButton") and not Release(listRow, "RightButton"))
+        local opens, open = 0, core.BusinessItemActions.OpenMenu
+        core.BusinessItemActions.OpenMenu = function(self, control)
+            opens = opens + 1
+            return open(self, control)
+        end
+        actions:Initialize(); Poll(); Poll()
+        assert(Release(child) and opens == 1, "late ALA row must open exactly once")
+        core.BusinessItemActions.OpenMenu = open
+        Poll()
+        local bound = assert(core.BusinessItemActions.bindings[driver])
+        assert(bound.GetIntent().objectID == 3276 and bound.payloads.pin().objectID == "129:3276")
+        assert(native.readIntent().objectID == 3275 and ala.selected_sid == 3275 and listRow:GetScript("OnClick") == original)
+        local rowPin = bound.payloads.pin()
+        core.ItemActionsMenu:FindRow(core:Text("ITEM_ACTIONS.PIN"), 1):Fire("OnEnter")
+        core.ItemActionsMenu:FindRow("Craft", 2):Fire("OnClick")
+        assert(core.FloatingReadings:FindRef(rowPin)[1] == frameID and rowPin.scope.characterID == id)
+        offset = 1
+        assert(not bound.GetIntent() and not bound.payloads.pin())
+        Poll(); assert(not Release(listRow)) -- scroll moved before repaint
+        listRow.prev_sid = 3275
+        assert(Release(listRow) and core.BusinessItemActions.bindings[driver].GetIntent().objectID == 3275)
+        ala.list = { 3275, 3276 } -- search reuses the same slot
+        Poll(); assert(not core.ItemActionsMenu:GetContext())
+        listRow.prev_sid, ala.hash[3276] = 3276, 2
+        assert(not Release(listRow)) -- stale Blizzard index
+        ala.hash[3276] = 9
+        linked = true; assert(not Release(child)); linked = false
+        assert(Release(listRow) and core.BusinessItemActions.bindings[driver].GetIntent().objectID == 3276)
+        combat = true; Event("PLAYER_REGEN_DISABLED")
+        assert(not Release(listRow))
+        combat = false; Event("PLAYER_REGEN_ENABLED")
+        assert(Release(listRow))
+        listRow:Hide(); Poll(); assert(not core.ItemActionsMenu:GetContext())
         window.Frame.selected_sid = 3276
         assert(not Release(icon))
         window.Frame.selected_sid = 3275

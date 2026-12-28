@@ -19,6 +19,7 @@ Locales/Targets.lua
 Locales/Opportunities.lua
 Store.lua
 Common/LegacyTradeSkill.lua
+Mists/AlaRecipeRow.lua
 Collector.lua
 CategoryCatalog.lua
 Mists/RecipeCatalog.lua

@@ -124,7 +124,7 @@ local function Visible(frame)
 end
 
 -- Selection changes do not consistently fire TRADE_SKILL_UPDATE. Poll only
--- while open; read again on click, never retain a row or a row index.
+-- while open; read again on click, never cache a skill index.
 local function Selection()
     local modern = Visible(ProfessionsFrame) and ProfessionsFrame.CraftingPage
     if modern and C_TradeSkillUI then
@@ -155,9 +155,9 @@ local function Selection()
     end
 end
 
-local function NativeIntent()
+local function NativeIntent(row)
     if not Actions.open or Combat() then return nil, "NATIVE_SELECTION" end
-    local ok, entry = pcall(Selection)
+    local ok, entry = pcall(row and Addon.ReadRecipeRow or Selection, row, Visible)
     return Intent(ok and entry or nil, Core.Characters:GetCurrentID(), 1)
 end
 
@@ -234,6 +234,8 @@ local function OverRecipe(window)
     if form then icon, title = form.OutputIcon, form.RecipeName or form.Name end
     for _ = 1, 20 do
         if not Visible(focus) then return false end
+        if window == TradeSkillFrame and Addon.ReadRecipeRow and focus.Frame == window.Frame
+            and type(focus.GetDataIndex) == "function" then return true, focus end
         if focus == window then
             return OverRegion(icon) or OverRegion(title)
         end
@@ -244,19 +246,22 @@ end
 local function NativeMenu()
     local window, source = Actions.anchor, Actions.driver
     if not window or not source:IsShown() or not Supported() or Combat() then return end
-    local ok, over = pcall(OverRecipe, window)
+    local ok, over, row = pcall(OverRecipe, window)
     if not ok or not over then return end
-    local intent = NativeIntent()
+    local intent = NativeIntent(row)
     if not intent then return end
+    local function Current()
+        return Actions.menuIntent == intent and SameSelection(intent, NativeIntent(row))
+    end
+    Actions.menuIntent, Actions.menuRow = intent, row
     local entry = { id = intent.objectID, professionID = intent.conditions.professionID }
     local actions = Core.BusinessItemActions
     actions:Bind(source, { owner = Addon.NAME, menu = false,
         label = Addon.GoalTargets.SpellName(entry.id) or L("RECIPE_ID", entry.id),
-        GetIntent = function() if SameSelection(intent, NativeIntent()) then return intent end end,
+        GetIntent = function() if Current() then return intent end end,
         payloads = { pin = function()
-            if SameSelection(intent, NativeIntent()) then return Addon.RecipePins:Ref(entry, intent.scope.characterID) end
+            if Current() then return Addon.RecipePins:Ref(entry, intent.scope.characterID) end
         end } })
-    Actions.menuIntent = intent
     actions:OpenMenu(source)
 end
 
@@ -268,9 +273,11 @@ function Actions:UpdateNative(force)
     -- A crowded title strip must not disable middle-click on the recipe.
     local intent, reason = NativeIntent()
     local key = intent and (intent.scope.characterID .. ":" .. intent.conditions.professionID .. ":" .. intent.objectID) or reason
-    if self.menuIntent and (anchor ~= self.anchor or not SameSelection(self.menuIntent, intent)) then
+    local current = intent
+    if self.menuRow then current = NativeIntent(self.menuRow) end
+    if self.menuIntent and (anchor ~= self.anchor or not SameSelection(self.menuIntent, current)) then
         Core.BusinessItemActions:Unbind(self.driver)
-        self.menuIntent = nil
+        self.menuIntent, self.menuRow = nil, nil
     end
     self.anchor = anchor or nil
     if not ok or not placed then button:Hide(); self.key = nil; return end
@@ -298,7 +305,7 @@ function Actions:Initialize()
         theme:ShowTooltip(self, self.fullLabel, { L("RECIPE_MENU_HINT") })
     end)
     button:HookScript("OnLeave", function() GameTooltip:Hide() end)
-    driver:HookScript("OnHide", function() Actions.menuIntent = nil end)
+    driver:HookScript("OnHide", function() Actions.menuIntent, Actions.menuRow = nil, nil end)
     self.native:SetFrameStrata("DIALOG")
     self.native:Hide()
     driver:Hide()
