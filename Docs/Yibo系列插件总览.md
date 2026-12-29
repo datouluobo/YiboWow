@@ -1,41 +1,41 @@
 # Yibo 系列插件总览
 
-核对日期为 2026-12-03。按技术名查找插件用途、源码目标、Core 依赖、Slash 命令与详细说明。表中简称沿用技术名中的业务部分，实际插件列表标题及本地化以各目标 TOC 为准。
+现役 **19 款**（含 Core）。2026-12-29 按[发行配置](../Tools/ReleaseProfiles.psd1)的 Addons 条目、目标 TOC 和 Lua 注册核对。按插件计一次，按目标分别计：无限服 Forever 18、MoP Mists 16、正式服 Retail 3。Retail 源码清单后缀为 `_Mainline.toc`，单目标 Legendary 使用默认 TOC。
 
-目标名称沿用仓库约定。MoP 为 `Mists`，无限服为 `Forever`，正式服为 `Retail`。下表的源码目标来自现有 TOC 和目标配置，功能范围与开发阶段可在各插件说明中查阅。版本、实机验收及已发布范围见[仓库当前状态总览](仓库当前状态总览.md)和[无限服适配与发布验收台账](无限服适配与发布验收台账.md)。
+目标列表示有源码和发行配置。版本、实机与渠道证据查[仓库当前状态总览](仓库当前状态总览.md)，投入顺序查[产品战略与发展路线](YiboWow产品战略与发展路线.md)，模块分工查[系列总纲](Yibo系列总纲.md)。
 
 ## 已有实现
 
 | 技术名 | 简称 | 中文名称／用途 | 源码目标 | Core 依赖 | 主 Slash |
 | --- | --- | --- | --- | --- | --- |
-| [`YiboAltoBoss`](../YiboAltoBoss/README.md) | AltoBoss | MoP 首领追踪；无限服自定义 NPC 目标与副本进度 | Mists、Forever | 必需 | `/yab` |
-| [`YiboAutoOpen`](../YiboAutoOpen/README.md) | AutoOpen | 自动开包 | Mists、Forever | Mists 可选，Forever 必需 | `/yao` |
-| [`YiboBeastPaths`](../_NonRelease/_Archive/YiboBeastPaths/README.md) | BeastPaths | 隐兽寻踪源码已归档；猎宠图志附同名存档迁移桥 | Mists、Retail | 旧版可选 | 过渡别名 `/ybp` |
-| [`YiboBuilds`](../YiboBuilds/README.md) | Builds | 角色构筑，查看装备与天赋快照 | Mists、Forever | 必需 | `/ybb` |
-| [多角色总管（`YiboCore`）](../YiboCore/README.md) | Core | 角色目录、账号视图、统一设置、入口与公共能力 | Mists、Forever、Retail | 核心框架 | `/yco` |
-| [`YiboCrafting`](../YiboCrafting/README.md) | Crafting | 专业制造，查阅角色专业和配方 | Mists、Forever | 必需 | `/ycr`（Forever） |
-| [`YiboCurrency`](../YiboCurrency/README.md) | Currency | 货币管家，查看账号货币或金币快照 | Mists、Forever | 必需 | `/ycu` |
-| [`YiboHunterPets`](../YiboHunterPets/README.md) | HunterPets | 猎宠图志／Hunter Pet Almanac；双端路线功能为隐兽寻踪／Hunter Pet Routes | Forever 1.1.0、Mists／Retail 2.1.0 候选 | Forever 必需，Mists／Retail 可选 | `/ypt` |
+| [`YiboAltoBoss`](../YiboAltoBoss/README.md) | AltoBoss | MoP 首领追踪；无限服自定义 NPC 目标与副本进度 | Forever、Mists | 必需 | `/yab` |
+| [`YiboAutoOpen`](../YiboAutoOpen/README.md) | AutoOpen | 自动开包 | Forever、Mists | Mists 可选，Forever 必需 | `/yao` |
+| [`YiboBuilds`](../YiboBuilds/README.md) | Builds | 角色构筑，查看装备与天赋快照 | Forever、Mists | 必需 | `/ybb` |
+| [`YiboCore`](../YiboCore/README.md) | Core | 角色中枢，提供角色目录、账号视图、设置和入口 | Forever、Mists、Retail | 核心框架 | `/yco` |
+| [`YiboCrafting`](../YiboCrafting/README.md) | Crafting | 专业制造，查阅角色专业和配方 | Forever、Mists | 必需 | `/ycr`（Forever） |
+| [`YiboCurrency`](../YiboCurrency/README.md) | Currency | 货币总览，查看账号货币或金币快照 | Forever、Mists | 必需 | `/ycu` |
+| [`YiboHunterPets`](../YiboHunterPets/README.md) | HunterPets | 猎宠图志，查阅猎宠资料；Mists／Retail 含隐兽寻踪路线 | Forever、Mists、Retail | Forever 必需，Mists／Retail 可选 | `/ypt` |
 | [`YiboLegacy`](../YiboLegacy/产品讨论与开发方向.md) | Legacy | 传承助手，比较角色配点并查看账号挑战进度 | Forever | 必需 | `/ylc` |
 | [`YiboLegendary`](../YiboLegendary/README.md) | Legendary | 传说之路，追踪 MoP 传说任务线 | Mists | 必需 | `/yle` |
-| [`YiboMail`](../YiboMail/README.md) | Mail | 邮件助手，查看角色邮件并辅助收寄 | Mists、Forever | 必需 | `/yma` |
-| [`YiboMounts`](../YiboMounts/README.md) | Mounts | 坐骑图鉴，查看来源与收藏信息 | Mists | 可选 | `/ymt` |
-| [`YiboNPCInteract`](../YiboNPCInteract/README.md) | NPCInteract | NPC 交互与任务规则，承接 YiboQuestBlocker | Mists、Forever | 必需 | `/yni` |
-| [`YiboQuestBlocker`](../YiboQuestBlocker/README.md) | QuestBlocker | 任务屏蔽，NPCInteract 改名前的插件 | Mists、Forever | 必需 | `/yqb` |
-| [`YiboReputation`](../YiboReputation/README.md) | Reputation | 声望之路，跟踪角色声望 | Mists、Forever | 必需 | `/yrp` |
-| [`YiboRoster`](../YiboRoster/产品讨论与开发方向.md) | Roster | 阵容规划，按条件生成多角色的职业、天赋方向与专业方案（Forever 0.1.0 代码完成，待实机，未发布） | Forever | 必需 | `/yrs` |
-| [`YiboTaskHub`](../YiboTaskHub/README.md) | TaskHub | 行动中心，汇总业务插件提供的待办 | Mists | 必需 | `/yth` |
-| [`YiboTodo`](../YiboTodo/README.md) | Todo | 账号待办，管理自定义和周期任务 | Mists、Forever（待验） | 必需 | `/ytd` |
-| [`YiboVault`](../YiboVault/README.md) | Vault | 物品总览，查询角色库存与来源 | Mists、Forever | 必需 | `/yva` |
+| [`YiboMail`](../YiboMail/README.md) | Mail | 邮件助手，查看角色邮件并辅助收寄 | Forever、Mists | 必需 | `/yma` |
+| [`YiboMounts`](../YiboMounts/README.md) | Mounts | 坐骑图鉴，查看来源与收藏信息 | Forever、Mists | 必需 | `/ymt` |
+| [`YiboNPCInteract`](../YiboNPCInteract/README.md) | NPCInteract | NPC交互，管理交互与任务规则 | Forever、Mists | 必需 | `/yni` |
+| [`YiboReputation`](../YiboReputation/README.md) | Reputation | 声望之路，跟踪角色声望 | Forever、Mists | 必需 | `/yrp` |
+| [`YiboRoster`](../YiboRoster/产品讨论与开发方向.md) | Roster | 阵容规划，生成多角色职业、天赋与专业方案 | Forever | 必需 | `/yrs` |
+| [`YiboTaskHub`](../YiboTaskHub/README.md) | TaskHub | 行动中心，汇总业务插件提供的待办 | Forever、Mists | 必需 | `/yth` |
+| [`YiboTodo`](../YiboTodo/README.md) | Todo | 账号待办，管理自定义和周期任务 | Forever、Mists | 必需 | `/ytd` |
+| [`YiboTransmog`](../YiboTransmog/产品讨论与开发方向.md) | Transmog | 幻化助手，浏览外观与追踪目标 | Forever、Mists、Retail | 必需 | `/ytm` |
+| [`YiboUI`](../YiboUI/README.md) | UI | 统一界面配色、材质、边框和字体 | Forever | 必需 | 不注册 |
+| [`YiboVault`](../YiboVault/README.md) | Vault | 物品总览，查询角色库存与来源 | Forever、Mists | 必需 | `/yva` |
 
-`YiboNPCInteract` 处于改名过渡期，并在过渡版本中兼容 `/yqb`。迁移范围和别名移除安排见[产品规划](YiboNPCInteract-产品规划.md)。
+## 历史名与迁移桥
+
+- [YiboQuestBlocker](../YiboQuestBlocker/README.md)（任务屏蔽）由 YiboNPCInteract 承接。Forever／Mists 的旧名根来自 [Transition](../YiboNPCInteract/Transition/)，用于旧档迁移；过渡别名 /yqb 和退出条件见[产品规划](YiboNPCInteract-产品规划.md)。
+- [YiboBeastPaths](../_NonRelease/_Archive/YiboBeastPaths/README.md)（隐兽寻踪）完整源码已冻结，由 YiboHunterPets 承接。Mists／Retail 包由 [Transition](../YiboHunterPets/Transition/) 附旧名根交接存档，保留 /ybp 和原 Core owner、页面及入口 ID；Forever 单根。2027-03-15 起再评估，见[过渡期规则](../AGENTS.md#隐兽寻踪归档与猎宠图志过渡期)。
 
 ## 规划中的插件
 
-| 技术名 | 简称 | 显示名与职责 | 计划目标 | 当前状态 | 预留 Slash |
-| --- | --- | --- | --- | --- | --- |
-| [`YiboAch`](后续开发任务清单.md#yiboach-成就助手) | Ach | [Yibo] 成就助手，追踪原生成就与跨角色进度 | Mists、Retail | **待开发** | `/yac` |
-| [`YiboTransmog`](../YiboTransmog/产品讨论与开发方向.md) | Transmog | [Yibo] 幻化助手，浏览已收集外观及追踪目标 | Forever、Mists、Retail | Forever 0.2.0 已发布。Mists 0.1.0 源码联接通过首发实机验证。Retail 0.1.0 四页源码版经用户实测，已进入打包。见[正式服四页适配](../YiboTransmog/多版本幻化规则与分层设计.md#正式服四页适配) | `/ytm`（三目标共用） |
+[YiboAch 成就助手](后续开发任务清单.md#yiboach-成就助手) 预留 /yac，候选目标和需求归开发清单。幻化助手已转入[已有实现](#已有实现)。
 
 ## 整合包与发布资料
 
@@ -43,7 +43,7 @@
 
 ## 独立探针命令
 
-下列是已登记的历史命令。新分配或改名使用四个小写英文字母，首字母不限；与正式插件发生冲突时，探针先迁移。用途、目标、部署情况和样本见[非发布探针索引](非发布探针索引.md#现有可加载探针)。
+命令分配前查[现有探针](非发布探针索引.md#现有可加载探针)及该页归档记录。下表登记避让用的命令（含历史夹具），不代表仍在部署。新增或改名按[探针规范](非发布探针命名与组织规范.md)使用四个小写字母，冲突时探针先迁移。
 
 | 探针或夹具技术名 | Slash 命令 |
 | --- | --- |
@@ -68,6 +68,7 @@
 | `YiboLocaleProbe` | `/ylp` |
 | `YiboMailForeverFriendsProbe` | `/yff` |
 | `YiboMailForeverProbe` | `/ymf` |
+| `YiboMailStage0Probe` | `/ymz` |
 | `YiboMountsProbe` | `/ymp` |
 | `YiboPerformanceProbe` | `/ypf` |
 | `YiboProgressForeverProbe` | `/ypg` |
