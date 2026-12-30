@@ -153,8 +153,8 @@ function Hooks.ShowMark(mark, symbol)
     mark.icon:SetShown(not partial)
     mark:Show()
 end
-local function BadgeIcon(item, account, reward)
-    if not item or not Addon.Hints:IsActive("merchantBadge") then return end
+local function StatusIcon(item, account, reward)
+    if not item then return end
     local ok, description = pcall(Addon.Hints.Describe, Addon.Hints, item)
     if not ok or not description then return end
     local state, partial = Addon.Hints:BadgeState(description, account)
@@ -171,7 +171,83 @@ local function BadgeIcon(item, account, reward)
     return symbol
 end
 
+local function BadgeIcon(item, account, reward)
+    if item and Addon.Hints:IsActive("merchantBadge") then return StatusIcon(item, account, reward) end
+end
 Hooks.BadgeIcon = BadgeIcon
+
+-- A teaching item and its output have independent lifetimes. Generic quality,
+-- hover and Vault handlers must never overwrite this second mark.
+local products, productMarks, productTips = {}, {}, setmetatable({}, { __mode = "k" })
+local opposite = { TOPLEFT = "BOTTOMRIGHT", TOPRIGHT = "BOTTOMLEFT",
+    BOTTOMLEFT = "TOPRIGHT", BOTTOMRIGHT = "TOPLEFT" }
+local function PaintProduct(button, binding)
+    local mark = productMarks[button]
+    local symbol = binding and BadgeIcon(binding.id, true)
+    if not symbol then
+        if mark then mark:Hide() end
+        return
+    end
+    local host = binding.host or button
+    if not mark or mark.host ~= host then
+        if mark then mark:Hide() end
+        mark = Hooks.CreateMark(host)
+        mark.host = host
+        productMarks[button] = mark
+    end
+    mark:SetFrameLevel(host:GetFrameLevel() + 5)
+    mark:ClearAllPoints()
+    local point = Addon.Settings:BadgeCorner()
+    if binding.corner == "RIGHT" then
+        mark:SetPoint("RIGHT", host, "LEFT", -18, 0)
+    else
+        -- Mail puts quantity at bottom right unless learning already occupies it.
+        local count = binding.mail and (binding.corner == "BOTTOMRIGHT" and "BOTTOMLEFT" or "BOTTOMRIGHT")
+        if point == binding.corner then point = opposite[point] end
+        if point == count then point = binding.corner == "TOPLEFT" and "TOPRIGHT" or "TOPLEFT" end
+        mark:SetPoint(point, host, point, 0, 0)
+    end
+    local width = host.GetWidth and host:GetWidth()
+    local size = not Secret(width) and type(width) == "number" and width > 0 and math.min(16, math.floor(width * 0.45)) or 16
+    mark:SetSize(size, size)
+    Hooks.ShowMark(mark, symbol)
+end
+
+local function BindProduct(_, button, id, corner, host, mail)
+    if type(button) ~= "table" or Secret(button) then return end
+    local binding = type(id) == "number" and id > 0 and { id = id, corner = corner, host = host, mail = mail } or nil
+    products[button] = binding
+    if binding and button.IsForbidden and button:IsForbidden() then products[button] = nil; return end
+    PaintProduct(button, binding)
+end
+
+local function ProductLine(tip, binding)
+    if binding.added or not Addon.Hints:IsActive("tooltip") then return end
+    local symbol = StatusIcon(binding.id, true)
+    local key = symbol == Hooks.BADGE_ICON and "HINT.NEW"
+        or symbol == Hooks.OTHER_SOURCE_ICON and "HINT.SAME_APPEARANCE"
+        or (symbol == Hooks.OWNED_ICON or symbol == Hooks.PARTIAL_OWNED_ICON) and "HINT.OWNED"
+    if not key then return end
+    local icon = symbol == Hooks.BADGE_ICON or symbol == Hooks.OWNED_ICON
+    local prefix = icon and ("|A:" .. symbol .. ":14:14|a") or symbol
+    binding.added = true
+    tip:AddLine(prefix .. " " .. Addon:T("HINT.PRODUCT", Addon:T(key)), 1, 1, 1)
+    if tip.IsShown and tip:IsShown() then tip:Show() end
+end
+
+local function BindProductTip(_, tip, id)
+    if not Usable(tip) or type(id) ~= "number" or id <= 0 then return end
+    if not productTips[tip] then
+        local function Clear(owner) productTips[owner] = nil end
+        if not Hooks.productWatched[tip] then
+            Hooks.productWatched[tip] = HookScript(tip, "OnTooltipCleared", Clear)
+            HookScript(tip, "OnHide", Clear)
+        end
+        productTips[tip] = { id = id }
+    end
+    ProductLine(tip, productTips[tip])
+end
+Hooks.productWatched = setmetatable({}, { __mode = "k" })
 local crafting = setmetatable({}, { __mode = "k" })
 Hooks.crafting = crafting
 
@@ -681,6 +757,10 @@ local function RewardEvent(event)
 end
 
 function Hooks:RefreshIcons()
+    for button, binding in pairs(products) do PaintProduct(button, binding) end
+    for tip, binding in pairs(productTips) do
+        if Usable(tip) and tip:IsShown() then ProductLine(tip, binding) end
+    end
     if Addon.Target.id == "Mists" then RefreshRewards() end
     for button, binding in pairs(vault) do PaintVault(button, binding) end
     for button, item in pairs(tracked) do
@@ -1026,6 +1106,11 @@ function Hooks:Install()
     local events = Addon.Core and Addon.Core.Events
     if not self.installed.vault and events and type(events.Fire) == "function" then
         self.installed.vault = true
+        if Addon.Target.id == "Mists" or Addon.Target.id == "Forever" then
+            events:Register("RECIPE_PRODUCT_CELL_CHANGED_V1", self, BindProduct)
+            events:Register("RECIPE_PRODUCT_TOOLTIP_V1", self, BindProductTip)
+            events:Fire("RECIPE_PRODUCT_LISTENER_READY_V1")
+        end
         events:Register("VAULT_ITEM_CELL_CHANGED_V1", self, BindVault)
         events:Fire("ITEM_CELL_LISTENER_READY_V1")
     end

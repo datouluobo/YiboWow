@@ -21,7 +21,8 @@ local function Refresh()
         local itemID
         if button:IsVisible() and not button:IsForbidden() then
             local parent = button:GetParent()
-            local bagID, slotID = parent and parent:GetID(), button:GetID()
+            local bagID = button.bagId or (parent and parent:GetID())
+            local slotID = button.slotId or button:GetID()
             if type(bagID) == "number" and type(slotID) == "number" and slotID > 0 then
                 itemID = C_Container.GetContainerItemID(bagID, slotID)
             end

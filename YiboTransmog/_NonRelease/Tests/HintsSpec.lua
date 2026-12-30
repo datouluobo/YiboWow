@@ -937,4 +937,5 @@ end
 
 dofile("YiboTransmog/_NonRelease/Tests/VaultCases.lua")(M, Boot)
 dofile("YiboTransmog/_NonRelease/Tests/CraftingCases.lua")(M, Boot, Count)
+dofile("YiboTransmog/_NonRelease/Tests/RecipeProductCases.lua")(M, Boot, Count)
 M.finish("HintsSpec")

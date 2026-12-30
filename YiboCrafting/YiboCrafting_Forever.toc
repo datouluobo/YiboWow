@@ -32,5 +32,6 @@ Common/RecipePins.lua
 Common/RecipeActions.lua
 Common/Opportunities.lua
 Common/AuctionRecipeDisplay.lua
+Forever/BagRecipeDisplay.lua
 Forever/AccountPage.lua
 Forever/Bootstrap.lua

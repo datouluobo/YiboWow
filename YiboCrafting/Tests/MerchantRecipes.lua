@@ -81,6 +81,8 @@ if target == "Mists" then
     dofile("YiboCrafting/Mists/AuctionRecipeDisplay.lua")
     dofile("YiboCrafting/Mists/LootRecipeDisplay.lua")
     dofile("YiboCrafting/Mists/BagRecipeDisplay.lua")
+else
+    dofile("YiboCrafting/Forever/BagRecipeDisplay.lua")
 end
 local recipes, display = YiboCrafting.MerchantRecipes, YiboCrafting.MerchantRecipeDisplay
 local states = { current = "unlearned", alt = "learned", unrelated = "learned", unscanned = "learned" }
@@ -386,6 +388,47 @@ if target == "Mists" then
     display.bagEvents:OnEvent("BAG_UPDATE_DELAYED")
     table.remove(pending, 1)()
     assert(not NDui_BackpackSlot1.badge:IsShown(), "reused slot clears the previous recipe marker")
+    NDui_BackpackSlot1.bagId, NDui_BackpackSlot1.slotId = 2, 4
+    display.bagEvents:OnEvent("BAG_UPDATE_DELAYED")
+    table.remove(pending, 1)()
+    assert(NDui_BackpackSlot1.badge:IsShown(), "reparented category reads the real NDui slot")
+end
+
+if target == "Forever" then
+    local pending, reads, contents = {}, 0, { 2408, 263513 }
+    C_Timer = { After = function(_, fn) pending[#pending + 1] = fn end }
+    C_Container = { GetContainerItemID = function(bag, slot)
+        assert(bag == 0); reads = reads + 1; return contents[slot]
+    end, GetContainerItemInfo = function(_, slot) if slot == 1 then return {} end end }
+    local a, b = Region(), Region()
+    ContainerFrameCombinedBags = Region()
+    function ContainerFrameCombinedBags:GetChildren() return a, b end
+    for i, button in ipairs({ a, b }) do
+        button:Show()
+        button.GetBagID = function() return 0 end
+        button.GetSlotID = function() return i end
+    end
+    display:Install()
+    for i = 1, 50 do display.bagEvents:OnEvent("BAG_UPDATE_DELAYED") end
+    assert(#pending == 0 and reads == 0, "closed bags do no slot work")
+    ContainerFrameCombinedBags:Show()
+    ContainerFrameCombinedBags:OnShow()
+    for i = 1, 50 do display.bagEvents:OnEvent("BAG_UPDATE_DELAYED") end
+    assert(#pending == 1)
+    table.remove(pending, 1)()
+    assert(reads == 2 and a.badge:IsShown() and b.badge:IsShown(), "both recipes visible before hover")
+    for i = 1, 50 do display.bagEvents:OnEvent("ITEM_DATA_LOAD_RESULT") end
+    assert(#pending == 0 and reads == 2, "unrelated item events cost no scans")
+    contents[1], contents[2] = nil, 2312
+    display.bagEvents:OnEvent("BAG_UPDATE_DELAYED")
+    table.remove(pending, 1)()
+    assert(not a.badge:IsShown() and not b.badge:IsShown())
+    contents[1] = 263513
+    display.bagEvents:OnEvent("ITEM_DATA_LOAD_RESULT")
+    table.remove(pending, 1)()
+    assert(a.badge:IsShown() and not b.badge:IsShown(), "current slot only after data arrival")
+    SetItemButtonQuality(a, 1, nil)
+    assert(a.badge:IsShown(), "missing quality link resolves by slot")
 end
 
 -- The auction UI loads after login and recycles its visible frames.

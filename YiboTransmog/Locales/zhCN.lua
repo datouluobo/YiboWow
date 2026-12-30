@@ -23,6 +23,7 @@ Core.Locale:Register("YiboTransmog", "zh", {
     ["STATE.NOT_COLLECTABLE"] = "不可收集",
     ["HINT.NEW"] = "未收集",
     ["HINT.OWNED"] = "已收集",
+    ["HINT.PRODUCT"] = "制成品账号外观：%s",
     ["HINT.LINE"] = "幻化：%s",
     ["HINT.SOURCES"] = "来源 %d/%d",
     ["HINT.INCOMPLETE"] = "来源 %d/%d（%d 个未知）",

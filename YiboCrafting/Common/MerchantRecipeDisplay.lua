@@ -43,6 +43,21 @@ local function BadgeCorner()
     return corners[1], 1
 end
 
+-- Only publish a unique output for an actual teaching item, never a spell row.
+local products, tips = {}, setmetatable({}, { __mode = "k" })
+local events
+local function Publish(button, product, replay)
+    if not products[button] and not product then return end
+    local mark = marks[button]
+    if not replay and products[button] == product and mark.sentAnchor == mark.anchor and mark.sentMail == mark.mail then return end
+    mark.sentAnchor, mark.sentMail = mark.anchor, mark.mail
+    products[button] = product
+    if events then
+        events:Fire("RECIPE_PRODUCT_CELL_CHANGED_V1", button, product, product and mark.anchor,
+            product and mark.host, product and mark.mail)
+    end
+end
+
 local rewards = setmetatable({}, { __mode = "k" })
 local function Position(mark, button, row)
     local point = row and "RIGHT" or BadgeCorner()
@@ -54,7 +69,7 @@ local function Position(mark, button, row)
     else
         local x = point:find("LEFT") and 1 or -1
         local y = point:find("TOP") and -1 or 1
-        local icon = rewards[button] and (button.Icon or button.icon) or button
+        local icon = rewards[button] and (button.Icon or button.icon) or mark.host or button
         if rewards[button] == "choice" and point == "TOPLEFT" then x = 13 end
         mark:SetPoint(point, icon, point, x, y)
     end
@@ -78,6 +93,7 @@ function Display.CreateSettingsPanel(parent, context)
             for owner, mark in pairs(marks) do
                 if mark.anchor ~= "RIGHT" then Position(mark, owner, false) end
                 if mark.onCorner then mark.onCorner(owner, mark.anchor) end
+                if products[owner] then Publish(owner, products[owner]) end
             end
         end)
         context.bindTooltip(button, L("LEARNING_STATE"), { L("BADGE_LEGEND") })
@@ -87,16 +103,18 @@ function Display.CreateSettingsPanel(parent, context)
     return 56
 end
 
-local function Mark(button, state, row)
+local function Mark(button, state, row, host)
     local mark = marks[button]
     if not state then
         if mark then mark:Hide() end
         return
     end
+    if mark and host and host ~= mark.host then mark:Hide(); mark = nil end
     if not mark then
-        mark = CreateFrame("Frame", nil, button)
+        mark = CreateFrame("Frame", nil, host or button)
+        mark.host = host
         mark:SetSize(19, 19)
-        mark:SetFrameLevel(button:GetFrameLevel() + 5)
+        mark:SetFrameLevel((host or button):GetFrameLevel() + 5)
         mark:EnableMouse(false)
         mark.icon = mark:CreateTexture(nil, "OVERLAY")
         mark.icon:SetSize(17, 17)
@@ -123,11 +141,19 @@ local function Roster()
     return Core.Characters:GetCurrentID(), Core.Characters:GetAllCached({ identityOnly = true })
 end
 
-function Display:Bind(button, item, row)
+function Display:Bind(button, item, row, host, surface)
     if not button then return end
     local recipe = Recipes:Find(item)
     bound[button] = recipe or nil
-    Mark(button, recipe and Recipes:Summarize(recipe, Roster()), row)
+    Mark(button, recipe and Recipes:Summarize(recipe, Roster()), row, host)
+    local product
+    if recipe then
+        marks[button].mail = surface == "mail"
+        if surface ~= "vault" and not rewards[button] and (type(item) == "number" or item:find("item:%d+")) then
+            product = recipe.productID
+        end
+    end
+    Publish(button, product)
 end
 
 local function RefreshMerchant()
@@ -287,6 +313,10 @@ function Display:AddTooltip(tooltip, item)
         tooltip:AddDoubleLine(markers[row.state] .. " " .. name,
             SkillText(row.skillLevel, row.maxSkillLevel), r, g, b, 1, 1, 1)
     end
+    if events and recipe.productID and (type(item) == "number" or item:find("item:%d+")) then
+        tips[tooltip] = recipe.productID
+        events:Fire("RECIPE_PRODUCT_TOOLTIP_V1", tooltip, recipe.productID)
+    end
     return true
 end
 
@@ -298,7 +328,7 @@ local watched = setmetatable({}, { __mode = "k" })
 local function WatchTooltip(tooltip)
     if watched[tooltip] then return end
     watched[tooltip] = true
-    tooltip:HookScript("OnTooltipCleared", function(tip) applied[tip] = nil end)
+    tooltip:HookScript("OnTooltipCleared", function(tip) applied[tip], tips[tip] = nil, nil end)
 end
 
 local function InstallTooltip(tooltip)
@@ -352,8 +382,15 @@ function Display:Install()
         end
         self.rewardEvents:SetScript("OnEvent", function(_, event) RewardEvent(event) end)
         if Core.Events and Core.Events.Fire and Core.HasCapability and Core:HasCapability("events", 1) then
-            local function BindCell(owner, button, itemID, onCorner)
-                owner:Bind(button, itemID)
+            events = Core.Events
+            events:Register("RECIPE_PRODUCT_LISTENER_READY_V1", self, function()
+                for button, product in pairs(products) do Publish(button, product, true) end
+                for tip, product in pairs(tips) do
+                    if tip:IsShown() then events:Fire("RECIPE_PRODUCT_TOOLTIP_V1", tip, product) end
+                end
+            end)
+            local function BindCell(owner, button, itemID, onCorner, mail)
+                owner:Bind(button, itemID, false, nil, mail and "mail" or "vault")
                 local mark = marks[button]
                 if mark then
                     mark.onCorner = bound[button] and onCorner or nil
@@ -361,7 +398,9 @@ function Display:Install()
                 end
             end
             Core.Events:Register("VAULT_ITEM_CELL_CHANGED_V1", self, BindCell)
-            Core.Events:Register("MAIL_ITEM_CELL_CHANGED_V1", self, BindCell)
+            Core.Events:Register("MAIL_ITEM_CELL_CHANGED_V1", self, function(owner, button, id, callback)
+                BindCell(owner, button, id, callback, true)
+            end)
             Core.Events:Fire("ITEM_CELL_LISTENER_READY_V1")
         end
         InstallTooltip(GameTooltip)
@@ -388,7 +427,7 @@ function Display:Install()
     if not self.qualityInstalled and type(SetItemButtonQuality) == "function" then
         self.qualityInstalled = true
         hooksecurefunc("SetItemButtonQuality", function(button, _, item)
-            if not button or button:IsForbidden() or merchantButtons[button] then return end
+            if not button or button:IsForbidden() or merchantButtons[button] or (self.overlaySlots and self.overlaySlots[button]) then return end
             if NativeReward(button) then
                 ClearReward(button)
                 QueueRewards()

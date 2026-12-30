@@ -8,6 +8,10 @@ function Recipes:Configure(catalog, teachingItems, readState)
         for recipeID, entry in pairs(entries) do
             local items = teachingItems(entry, recipeID)
             local recipe = { professionID = professionID, recipeID = recipeID }
+            local outputs = entry.products or entry.outputItemIDs
+            if items and outputs and #outputs == 1 and type(outputs[1]) == "number" and outputs[1] > 0 then
+                recipe.productID = outputs[1]
+            end
             if bySpell[recipeID] == nil then bySpell[recipeID] = recipe
             else bySpell[recipeID] = false end
             if items then

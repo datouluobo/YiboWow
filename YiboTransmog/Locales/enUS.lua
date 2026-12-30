@@ -23,6 +23,7 @@ Core.Locale:Register("YiboTransmog", "en", {
     ["STATE.NOT_COLLECTABLE"] = "Not collectable",
     ["HINT.NEW"] = "Uncollected",
     ["HINT.OWNED"] = "Collected",
+    ["HINT.PRODUCT"] = "Crafted appearance (account): %s",
     ["HINT.LINE"] = "Transmog: %s",
     ["HINT.SOURCES"] = "Sources %d/%d",
     ["HINT.INCOMPLETE"] = "Sources %d/%d (%d unknown)",

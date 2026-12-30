@@ -9,6 +9,7 @@ M = Mists，F = Forever，R = Retail（源码 `_Mainline.toc`）。短名均加 
 | 想做什么 | 从哪里开始 | 谁已经在用 |
 |---|---|---|
 | 附件箱显示配方学习状态 | Mail MF → Crafting MF，Core `events:1` 同步 [MAIL_ITEM_CELL_CHANGED_V1](系列物品状态角标规则.md#附件箱配方角标) | Crafting 订阅并通知 Mail 重放当前绑定；释放即失效，缺任一侧仅无此标，不是 Contracts 查询 |
+| 配方物品同时看学习与制成品外观 | Crafting MF → Transmog MF，API15 `events:1` [RECIPE_PRODUCT_*_V1](DEV-040-配方物品双状态.md) | Transmog 订阅当前格子和悬停，晚注册请求重放；释放即失效，缺插件、未知或版本不匹配不补收藏 |
 | 查谁能做装备提升、跳到配方 | `crafting.recipes` | Builds MF |
 | 看材料缺口、物品代币、拍卖到期 | `vault.items` | Crafting、Currency、Mail MF，方法门槛各异 |
 | 区分收件箱、在途物品和金币 | `mail.items` | Vault MF |
@@ -113,7 +114,7 @@ ID 均为技术名加 `:targets`。各插件 `GoalTargets` 定义，表中注明
 | YiboRoster | F | API15 `Forever/Bootstrap`、PlanPage；方案与交接待办未开放 |
 | YiboTaskHub | MF | API16 `Namespace`、`Common/Lifecycle:54–69`，services/providers 1、floating-display 1、A5，M 另有 BossTargets |
 | YiboTodo | MF | M API14 `Namespace` → `CoreIntegration:108–113`；F API16 `Forever/Bootstrap:97` 仅机会 |
-| YiboTransmog | MFR | API15 `Common/Namespace`、Common/Bootstrap 和目标 Bootstrap；外观索引、收藏状态未开放，展示钩子不是服务 |
+| YiboTransmog | MFR | API15 `Common/Namespace`、Common/Bootstrap 和目标 Bootstrap；MF 消费 Crafting 的 `RECIPE_PRODUCT_*_V1` 展示事件；外观索引、收藏状态未开放，展示钩子不是服务 |
 | YiboUI | F | API16 `Bootstrap`、`Common/Lifecycle`；设置与外观适配未开放，Core 入口支持另看目录 |
 | YiboVault | MF | API15 `Namespace`、`Common/CoreIntegration:71–75`，目标、库存、机会独立，邮件按目标适配 |
 | YiboCore | MFR | `Bootstrap` API16；公共连接与角色事实，业务契约自身只提供上述 NPC 服务；不计业务插件 |
