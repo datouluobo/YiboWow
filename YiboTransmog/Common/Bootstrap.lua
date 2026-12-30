@@ -177,6 +177,8 @@ function Addon:BindEntry()
             else for _, line in ipairs(Addon:StatusLines()) do Addon:Print(line) end end
         elseif command == "status" then
             for _, line in ipairs(Addon:StatusLines()) do Addon:Print(line) end
+            local rewards = Addon.ItemHooks:RewardStatus()
+            if rewards then Addon:Print(rewards) end
         elseif command == "" then
             Addon.Pages:Toggle()
         else

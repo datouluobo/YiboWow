@@ -238,6 +238,11 @@ do
     DUIQuestFrame:FormatRewards()
     flush()
     assert(not x.badge:IsShown() and not y.badge:IsShown())
+    GetQuestItemInfo = function() return "Recipe", 1, 1, 2, false, itemID end
+    display.rewardEvents:OnEvent("QUEST_ITEM_UPDATE")
+    flush()
+    assert(y.badge:IsShown() and not x.badge:IsShown(), "current reward ID before link, currency excluded")
+    GetQuestItemInfo = nil
     link = "item:" .. itemID
     display.rewardEvents:OnEvent("QUEST_ITEM_UPDATE")
     flush()

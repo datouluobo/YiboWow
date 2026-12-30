@@ -117,6 +117,7 @@ Core.Locale:Register("YiboTransmog", "en", {
     ["REASON.LEVEL"] = "Level",
     ["REASON.OTHER"] = "Other restriction",
 
+    ["STATUS.REWARDS"] = "Rewards %d enabled%d closed%d (slot=item:state/visible) %s",
     ["STATUS.HEADER"] = "Transmog Collection %s · YiboCore API%s",
     ["STATUS.INDEX_READY"] = "Account index ready: %d appearances in %s ms (%s).",
     ["STATUS.MODE_SYNC"] = "single pass",

@@ -669,7 +669,36 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
         M.check(badges[fixed] and badges[fixed].shown and badges[choice] and badges[choice].shown, label .. "native fixed and choice without hover")
         M.equal(Symbol(badges[choice]), addon.ItemHooks.OWNED_ICON, label .. "uses final ID")
         M.equal(badges[fixed].points[1][2], fixed.Icon, label .. "anchor on native icon")
-        M.equal(not not (badges[plate] and badges[plate].shown), targetName == "Forever", label .. "target cross armor")
+        M.check(badges[plate] and badges[plate].shown and Symbol(badges[plate]) == addon.ItemHooks.BADGE_ICON, label .. "account missing even for restricted plate")
+        M.equal(addon.ItemHooks.BadgeIcon(505) == nil, targetName == "Mists", label .. "ordinary armor eligibility unchanged")
+        local previous = QUEST.choice
+        QUEST.choice = { M.ItemLink(505), M.ItemLink(509), M.ItemLink(510) }
+        local second, third = Reward("choice", 2), Reward("choice", 3)
+        second.GetID, third.GetID = plate.GetID, plate.GetID
+        native.RewardButtons = { plate, second, third }
+        local current = core.Characters.GetCurrent
+        core.Characters.GetCurrent = function() return { class = "PRIEST", level = 90 } end
+        addon.Hints:Invalidate()
+        QuestInfo_Display()
+        M.RunTimers()
+        for _, slot in ipairs(native.RewardButtons) do
+            M.check(badges[slot] and badges[slot].shown and Symbol(badges[slot]) == addon.ItemHooks.BADGE_ICON, label .. "three restricted choices, no hover")
+        end
+        QUEST.choice[1] = M.ItemLink(501)
+        local sources = C_TransmogCollection.GetAllAppearanceSources
+        C_TransmogCollection.GetAllAppearanceSources = function(visual)
+            if visual ~= 700 then return sources(visual) end
+        end
+        addon.Hints:Invalidate()
+        QuestInfo_Display()
+        M.RunTimers()
+        M.equal(Symbol(badges[plate]), targetName == "Mists" and addon.ItemHooks.RESTRICTED_ICON or addon.ItemHooks.OWNED_ICON, label .. "owned restriction retained")
+        M.check(not badges[second].shown, label .. "unknown source list is not a negative")
+        C_TransmogCollection.GetAllAppearanceSources = sources
+        core.Characters.GetCurrent = current
+        addon.Hints:Invalidate()
+        QUEST.choice = previous
+        native.RewardButtons = { choice, plate, fixed }
         M.equal(QuestInfoFrame.itemChoice, 4, label .. "manual selection untouched")
         native:Hide()
         local dui = M.NewRegion("Frame")
@@ -696,6 +725,25 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
         dui:FormatRewards()
         M.RunTimers()
         M.check(not badges[a].shown and not badges[b].shown, label .. "recycle and missing link")
+        local output, messages = addon.Target.Output, {}
+        addon.Target.Output = function(_, text) messages[#messages + 1] = text end
+        SlashCmdList.YIBOTRANSMOG("status")
+        addon.Target.Output = output
+        M.check(messages[#messages]:find("D1/reward/item=?:pending/0", 1, true), label .. "status reports pending without repaint")
+        _G.GetQuestItemInfo = function() return "Armor", 1, 1, 2, false, 504 end
+        M.FireEvent("QUEST_ITEM_UPDATE")
+        M.RunTimers()
+        M.check(badges[b].shown and addon.ItemHooks:RewardStatus():find("504:uncollected/1", 1, true), label .. "DUI slot ID before link")
+        _G.GetQuestItemInfo = nil
+        b.itemID, QUEST.reward[1] = 505, M.ItemLink(505)
+        dui:FormatRewards()
+        M.RunTimers()
+        M.check(badges[b].shown and Symbol(badges[b]) == addon.ItemHooks.BADGE_ICON, label .. "DUI cross armor missing")
+        b.itemID, QUEST.reward[1] = 507, M.ItemLink(507)
+        dui:FormatRewards()
+        M.RunTimers()
+        M.check(not badges[b].shown, label .. "no appearance stays blank")
+        b.itemID = 504
         QUEST.reward[1] = M.ItemLink(504)
         M.FireEvent("QUEST_ITEM_UPDATE")
         M.RunTimers()

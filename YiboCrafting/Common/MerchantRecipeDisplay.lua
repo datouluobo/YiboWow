@@ -174,7 +174,7 @@ end
 
 local function RefreshRewards()
     ClearRewards()
-    if rewardClosed or not GetQuestItemLink then return end
+    if rewardClosed or not (GetQuestItemLink or GetQuestItemInfo) then return end
     local native, frame = QuestInfoRewardsFrame, DUIQuestFrame
     local showNative = native and native.RewardButtons and native:IsVisible() and not (QuestInfoFrame and QuestInfoFrame.questLog)
     local pool = frame and frame.itemButtonPool
@@ -184,19 +184,28 @@ local function RefreshRewards()
     local function Bind(button, dialogue)
         if not button or not button.IsVisible or not button:IsVisible() or (button.IsForbidden and button:IsForbidden()) then return end
         local kind = button.type
-        if button.objectType ~= "item" or (kind ~= "reward" and kind ~= "choice") then return end
+        if kind ~= "reward" and kind ~= "choice" then return end
+        if button.objectType and button.objectType ~= "item" then return end
         if not dialogue and button.questID and id and button.questID ~= id then return end
         local index = button.index
         if not dialogue then index = button:GetID() end
         if type(index) ~= "number" or index < 1 then return end
+        if not button.objectType and (dialogue or kind ~= "choice" or not GetQuestItemInfoLootType
+            or GetQuestItemInfoLootType(kind, index) ~= 0) then return end
         if not rewardHooks[button] and button.HookScript then
             button:HookScript("OnHide", ClearReward)
             rewardHooks[button] = true
         end
         rewards[button] = dialogue and kind or "native"
+        -- Keep the exact variant; only use the current slot's numeric ID
+        -- when the client has not supplied a link yet. Pool IDs can be stale.
         local ok, item = pcall(GetQuestItemLink, kind, index)
-        if not ok or not IsReadable(item) or type(item) ~= "string" then item = nil end
-        if dialogue and button.itemID and item and tonumber(item:match("item:(%d+)")) ~= button.itemID then item = nil end
+        if not ok or not IsReadable(item) or type(item) ~= "string" or not item:find("item:%d+") then
+            local loaded, _, _, _, _, _, slotID = pcall(GetQuestItemInfo, kind, index)
+            item = loaded and IsReadable(slotID) and type(slotID) == "number" and slotID > 0 and slotID or nil
+        end
+        local itemID = type(item) == "string" and tonumber(item:match("item:(%d+)")) or item
+        if dialogue and button.itemID and button.itemID ~= itemID then item = nil end
         Display:Bind(button, item)
     end
     if showNative then
@@ -225,6 +234,7 @@ local function InstallRewards()
     local frame = DUIQuestFrame
     if frame and not rewardHooks[frame] and type(frame.FormatRewards) == "function" then
         rewardHooks[frame] = pcall(hooksecurefunc, frame, "FormatRewards", QueueRewards)
+        if rewardHooks[frame] and frame.HookScript then frame:HookScript("OnShow", QueueRewards) end
         if frame.IsVisible and frame:IsVisible() then QueueRewards() end
     end
 end

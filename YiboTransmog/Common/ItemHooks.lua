@@ -153,19 +153,22 @@ function Hooks.ShowMark(mark, symbol)
     mark.icon:SetShown(not partial)
     mark:Show()
 end
-local function BadgeIcon(item, account)
+local function BadgeIcon(item, account, reward)
     if not item or not Addon.Hints:IsActive("merchantBadge") then return end
     local ok, description = pcall(Addon.Hints.Describe, Addon.Hints, item)
     if not ok or not description then return end
     local state, partial = Addon.Hints:BadgeState(description, account)
     local S = Addon.Model.STATE
-    if state == S.UNCOLLECTED then return Hooks.BADGE_ICON end
-    if state == S.SAME_APPEARANCE then return Hooks.OTHER_SOURCE_ICON end
-    if state == S.SOURCE_OWNED then
-        if not account and description.restricted then return Hooks.RESTRICTED_ICON end
-        if partial then return Hooks.PARTIAL_OWNED_ICON end
-        return Hooks.OWNED_ICON
+    local symbol
+    if state == S.UNCOLLECTED then symbol = Hooks.BADGE_ICON
+    elseif state == S.SAME_APPEARANCE then symbol = Hooks.OTHER_SOURCE_ICON
+    elseif state == S.SOURCE_OWNED then
+        if (reward or not account) and description.restricted then symbol = Hooks.RESTRICTED_ICON
+        elseif partial then symbol = Hooks.PARTIAL_OWNED_ICON
+        else symbol = Hooks.OWNED_ICON end
     end
+    if reward then return symbol, state .. (description.restricted and "!" or "") end
+    return symbol
 end
 
 Hooks.BadgeIcon = BadgeIcon
@@ -199,6 +202,7 @@ local function Badge(button, shown)
                 size = math.floor(math.min(w, h) * 0.55 + 0.5)
             end
         end
+        if rewards[button] then badge:SetFrameLevel(button:GetFrameLevel() + 5) end
         badge:SetSize(size, size)
         local point = Addon.Settings:BadgeCorner()
         badge:ClearAllPoints()
@@ -547,7 +551,9 @@ local function NativeReward(button)
     return false
 end
 
+local rewardStates = setmetatable({}, { __mode = "k" })
 local function ClearReward(button)
+    rewardStates[button] = nil
     Badge(button, nil)
     rewards[button] = nil
 end
@@ -558,7 +564,7 @@ end
 
 local function RefreshRewards()
     ClearRewards()
-    if rewardClosed or not GetQuestItemLink or not Addon.Hints:IsActive("merchantBadge") then return end
+    if rewardClosed or not (GetQuestItemLink or GetQuestItemInfo) or not Addon.Hints:IsActive("merchantBadge") then return end
     local native, frame = QuestInfoRewardsFrame, DUIQuestFrame
     local showNative = native and native.RewardButtons and native:IsVisible() and not (QuestInfoFrame and QuestInfoFrame.questLog)
     local pool = frame and frame.itemButtonPool
@@ -568,21 +574,32 @@ local function RefreshRewards()
     local function Bind(button, dialogue)
         if not button or not button.IsVisible or not button:IsVisible() or (button.IsForbidden and button:IsForbidden()) then return end
         local kind = button.type
-        if button.objectType ~= "item" or (kind ~= "reward" and kind ~= "choice") then return end
+        if kind ~= "reward" and kind ~= "choice" then return end
+        if button.objectType and button.objectType ~= "item" then return end
         if not dialogue and button.questID and id and button.questID ~= id then return end
         local index = button.index
         if not dialogue then index = button:GetID() end
         if type(index) ~= "number" or index < 1 then return end
+        if not button.objectType and (dialogue or kind ~= "choice" or not GetQuestItemInfoLootType
+            or GetQuestItemInfoLootType(kind, index) ~= 0) then return end
         if not rewardHooks[button] and button.HookScript then
             button:HookScript("OnHide", ClearReward)
             rewardHooks[button] = true
         end
         rewards[button] = dialogue and kind or "native"
         tracked[button], temporary[button] = nil, nil
+        -- Keep the exact variant; only use the current slot's numeric ID
+        -- when the client has not supplied a link yet. Pool IDs can be stale.
         local ok, item = pcall(GetQuestItemLink, kind, index)
-        if not ok or Secret(item) or type(item) ~= "string" then item = nil end
-        if dialogue and button.itemID and item and tonumber(item:match("item:(%d+)")) ~= button.itemID then item = nil end
-        Badge(button, BadgeIcon(item))
+        if not ok or Secret(item) or type(item) ~= "string" or not item:find("item:%d+") then
+            local loaded, _, _, _, _, _, slotID = pcall(GetQuestItemInfo, kind, index)
+            item = loaded and not Secret(slotID) and type(slotID) == "number" and slotID > 0 and slotID or nil
+        end
+        local itemID = type(item) == "string" and tonumber(item:match("item:(%d+)")) or item
+        if dialogue and button.itemID and button.itemID ~= itemID then item = nil end
+        local symbol, state = BadgeIcon(item, true, true)
+        rewardStates[button] = tostring(itemID or "?") .. ":" .. (state or (item and "error" or "pending"))
+        Badge(button, symbol)
     end
     if showNative then
         for _, button in ipairs(native.RewardButtons) do Bind(button, false) end
@@ -590,6 +607,32 @@ local function RefreshRewards()
     if showDialogue and (not id or not frame.questID or frame.questID == id) then
         pcall(pool.ProcessActiveObjects, pool, function(button) Bind(button, true) end)
     end
+end
+
+-- /ytm status inspects the last render without retrying or changing it.
+function Hooks:RewardStatus()
+    if Addon.Target.id == "Retail" then return end
+    local native, frame = QuestInfoRewardsFrame, DUIQuestFrame
+    local list = {}
+    local function Inspect(button, host)
+        if not Read(button.IsVisible, button) then return end
+        local mark = Hooks.badges[button]
+        local index = host == "D" and button.index or Read(button.GetID, button)
+        list[#list + 1] = host .. tostring(index or "?") .. "/" .. tostring(button.type or "-") .. "/"
+            .. tostring(button.objectType or "-") .. "=" .. (rewardStates[button] or "-") .. "/"
+            .. (mark and Read(mark.IsVisible, mark) and "1" or "0")
+    end
+    if native and Read(native.IsVisible, native) then
+        for _, button in ipairs(native.RewardButtons or {}) do Inspect(button, "N") end
+    end
+    if frame and Read(frame.IsVisible, frame) and frame.itemButtonPool then
+        local pool = frame.itemButtonPool
+        pcall(pool.ProcessActiveObjects, pool, function(button) Inspect(button, "D") end)
+    end
+    local id = Read(GetQuestID)
+    if #list == 0 and not (id and id > 0) then return end
+    return Addon:T("STATUS.REWARDS", id or 0, Addon.Hints:IsActive("merchantBadge") and 1 or 0,
+        rewardClosed and 1 or 0, #list > 0 and table.concat(list, " ") or "-")
 end
 
 local function QueueRewards()
@@ -610,6 +653,7 @@ local function InstallRewards()
     local frame = DUIQuestFrame
     if frame and not rewardHooks[frame] and type(frame.FormatRewards) == "function" then
         rewardHooks[frame] = pcall(hooksecurefunc, frame, "FormatRewards", QueueRewards)
+        if rewardHooks[frame] and frame.HookScript then frame:HookScript("OnShow", QueueRewards) end
         if frame.IsVisible and frame:IsVisible() then QueueRewards() end
     end
 end

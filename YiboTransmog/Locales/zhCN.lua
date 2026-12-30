@@ -117,6 +117,7 @@ Core.Locale:Register("YiboTransmog", "zh", {
     ["REASON.LEVEL"] = "等级",
     ["REASON.OTHER"] = "其他限制",
 
+    ["STATUS.REWARDS"] = "奖励 %d 开关%d 关闭%d（槽位=物品:判定/可见）%s",
     ["STATUS.HEADER"] = "幻化助手 %s · YiboCore API%s",
     ["STATUS.INDEX_READY"] = "账号索引就绪：%d 个外观，用时 %s 毫秒（%s）。",
     ["STATUS.MODE_SYNC"] = "一次完成",
