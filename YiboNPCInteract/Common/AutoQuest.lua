@@ -11,7 +11,7 @@ local Core = _G.YiboCore
 -- in this interaction) is handled the same way.  Mixed menus (quests with
 -- gossip options or services) are left alone in this step.
 --
--- Reward choices, money costs and QUEST_ACCEPT_CONFIRM always stop at the
+-- Unresolved choices, money costs and confirmations always stop at the
 -- native UI.  Holding Shift when the interaction starts makes it manual.  A
 -- loaded automatic accept/turn-in addon makes YNI yield.  Blocking always
 -- wins: blocked quests are never selected, accepted or turned in here, and
@@ -416,6 +416,7 @@ local function Select(current, kind, step, quest)
         return
     end
     Trace(step == "turnIn" and "SELECT_TURN_IN" or "SELECT_ACCEPT", quest.id)
+    return true
 end
 
 -- ---------------------------------------------------------------------------
@@ -488,11 +489,14 @@ function NoticeDialogueYield(reason, detail)
 end
 
 local function ChooseOption(current, option, traceKey, rank)
+    local key = YQB.NPCCatalog.KeyForGUID(current.guid)
+    if not rank and YQB.NPCChoices.AutomaticDisabled(key, option.type) then return end
     current.actions, current.choiceDone = current.actions + 1, true
     if not YQB.NPCChoices.SelectOption(option) then
         Trace("OPTION_FAILED", tostring(option.id or option.index or "-"))
         return
     end
+    if not rank then YQB.NPCChoices.AutomaticHit(key, option) end
     NoticeChoice(option, traceKey, rank)
     local typeText = { TRACE_TYPES[option.type] or "TYPE_OTHER" }
     if rank then
@@ -500,6 +504,7 @@ local function ChooseOption(current, option, traceKey, rank)
     else
         Trace(traceKey, tostring(option.id or option.index or "-"), typeText)
     end
+    return true
 end
 
 -- The next quest of a step this interaction may still handle: a completable,
@@ -537,7 +542,7 @@ local function PriorityRunner(current, kind, rank, entry, available, active, opt
         if #matches > 1 then return Trace("PRIORITY_AMBIGUOUS", rank, #matches) end
         local reason, detail = DialogueBlocked(current, false)
         if reason then return Trace("PRIORITY_SKIP", rank, { reason, detail }) end
-        return function() ChooseOption(current, matches[1], "PRIORITY_OPTION", rank) end
+        return function() return ChooseOption(current, matches[1], "PRIORITY_OPTION", rank) end
     end
     -- 交付任务 / 接取任务 for this NPC (2026-12-05): every quest of that step,
     -- one at a time.  Unlike a single-quest entry it is not the one automatic
@@ -553,7 +558,7 @@ local function PriorityRunner(current, kind, rank, entry, available, active, opt
         if not quest then return Trace("PRIORITY_MISSING", rank) end
         return function()
             Trace("PRIORITY_MATCH", rank)
-            Select(current, kind, step, quest)
+            return Select(current, kind, step, quest)
         end
     end
     local id = tonumber(entry.questID)
@@ -570,18 +575,22 @@ local function PriorityRunner(current, kind, rank, entry, available, active, opt
     return function()
         Trace("PRIORITY_MATCH", rank)
         current.choiceDone = true
-        Select(current, kind, step, quest)
+        return Select(current, kind, step, quest)
     end
 end
 
 -- Takes the first entry, in rank order, that can run; true when one ran.
 local function HandlePriority(current, kind, list, available, active, options)
     for rank, entry in ipairs(list) do
-        local run = PriorityRunner(current, kind, rank, entry, available, active, options)
+        local run = not entry.disabled and PriorityRunner(current, kind, rank, entry, available, active, options)
         if run then
-            run()
+            if run() then YQB.NPCChoices.Hit(YQB.NPCCatalog.KeyForGUID(current.guid), entry) end
             return true
         end
+    end
+    -- Do not re-open a disabled action via single-option or global defaults.
+    for _, entry in ipairs(list) do
+        if entry.disabled then return true end
     end
     Trace("PRIORITY_NONE", #list)
     return false
@@ -611,9 +620,97 @@ local function TraceOptions(kind)
     end
 end
 
+-- Capture one complete, quest-free menu at a time, never a bare index.
+-- Reject legacy, partial and ambiguous menus even during recording.
+local function ConfirmationVisible()
+    if QuestFrame and QuestFrame.dialog then return true end
+    local visible = Global("StaticPopup_Visible")
+    if visible then
+        for _, name in ipairs({ "CONFIRM_COMPLETE_EXPENSIVE_QUEST", "CONFIRM_ACCEPT_PVP_QUEST", "GOSSIP_CONFIRM" }) do
+            local ok, shown = pcall(visible, name)
+            if not ok or shown then return true end
+        end
+    end
+    return false
+end
+
+local function PathMenu()
+    if ConfirmationVisible() then return end
+    local available, active = Read(Native("GetAvailableQuests")), Read(Native("GetActiveQuests"))
+    if type(available) ~= "table" or next(available) or type(active) ~= "table" or next(active) then return end
+    local options = YQB.NPCChoices.ReadOptions()
+    if not options or #options == 0 or #options > 32 then return end
+    local seen = {}
+    for _, option in ipairs(options) do
+        if not option.id or seen[option.id] or not option.autoDialogue or option.text == ""
+            or option.raw.flags ~= 0 or option.raw.status ~= 0 or option.unsafe then return end
+        seen[option.id] = true
+    end
+    return options
+end
+
+local function SameMenu(options, step)
+    if type(step) ~= "table" or type(step.menu) ~= "table" or #options ~= #step.menu then return false end
+    for i, option in ipairs(options) do
+        local saved = step.menu[i]
+        if type(saved) ~= "table" or saved.id ~= option.id or saved.text ~= option.text
+            or saved.icon ~= option.raw.icon or saved.type ~= option.raw.type or saved.override ~= option.raw.overrideIconID then return false end
+    end
+    return true
+end
+
+function Auto.RecordStep(command, index)
+    local current = session
+    if not current or current.ended or current.halted or not current.manual or NPCGuid() ~= current.guid then return "CMD.INVALID" end
+    if command == "cancel" then current.draft = nil; return "CMD.CANCEL" end
+    local key = YQB.NPCCatalog.KeyForGUID(current.guid)
+    local options = PathMenu()
+    local draft = current.draft or {}
+    if not key or not options or not current.gossip or not YQB.NPCInteraction.DialogShown() then return "CMD.INVALID" end
+    if command == "save" then
+        if #draft < 2 or not SameMenu(options, draft[#draft]) then return "CMD.INVALID" end
+        YQB.NPCChoices.SavePath(key, draft)
+        current.draft = nil
+        return "CMD.SAVED"
+    end
+    if not options[index] or #draft >= 5 then return "CMD.INVALID" end
+    for _, previous in ipairs(draft) do if SameMenu(options, previous) then return "CMD.INVALID" end end
+    local step = { menu = {}, target = options[index].id }
+    for i, option in ipairs(options) do
+        step.menu[i] = { id = option.id, text = option.text, icon = option.raw.icon,
+            type = option.raw.type, override = option.raw.overrideIconID }
+    end
+    draft[#draft + 1] = step
+    current.draft = draft
+    return "CMD.ADDED"
+end
+
+local function FollowPath(current, key, path)
+    local options = PathMenu()
+    local index = current.pathIndex or 1
+    local steps = type(path) == "table" and path.steps
+    current.choiceDone, current.halted = true, true
+    if not options or not current.gossip or ShiftDown() or DialogueBlocked(current, false)
+        or type(steps) ~= "table" or #steps < 2 or #steps > 5 or path.disabled
+        or (current.path and current.path ~= path) or not SameMenu(options, steps[index]) then return end
+    for _, option in ipairs(options) do
+        if option.id == steps[index].target then
+            current.path, current.pathIndex = path, index + 1
+            current.actions = current.actions + 1
+            if YQB.NPCChoices.SelectOption(option) then
+                current.halted = index == #steps
+                YQB.NPCChoices.Hit(key, path)
+                YQB.ReportAutomation(YQB.T("NOTICE.PATH", index, #steps, option.text))
+            end
+            return
+        end
+    end
+end
+
 local function HandleList(kind)
     local current = Interacting()
     if not current then return end
+    current.gossip = kind == "gossip"
     TraceOptions(kind)
     current.listSeen, current.resumedDirect = true, nil
     if current.rewardPending then
@@ -635,6 +732,12 @@ local function HandleList(kind)
     if current.manual or current.halted then
         Trace("LIST_SKIP", { current.manual and "SKIP_MANUAL" or "SKIP_HALTED" })
         return
+    end
+    local key = YQB.NPCCatalog.KeyForGUID(current.guid)
+    local path = YQB.NPCChoices.Path(key)
+    if current.path or (path and not current.choiceDone) then
+        if type(path) ~= "table" or (current.path and path.disabled) then current.halted = true; return end
+        if not path.disabled then return FollowPath(current, key, path) end
     end
     -- Plan §4 rule 5: after the one automatic choice of this interaction
     -- (a gossip option, a service or the saved quest action) the next layer
@@ -664,9 +767,9 @@ local function HandleList(kind)
         { questOnly and "QUEST_ONLY" or "MIXED" })
     -- Rule 2: the NPC's priority list; the first entry that can run decides
     -- alone.  When none can, continue with the account order and menu defaults.
-    local key = YQB.NPCCatalog.KeyForGUID(current.guid)
     local list = key and YQB.NPCChoices.GetList(key) or {}
     if #list > 0 and HandlePriority(current, kind, list, available, active, options) then return end
+    if path and path.disabled then return end
     -- Rule 3 (2026-12-05, unified automation priority): walk the account
     -- list (交付任务, 接取任务 and the ranked services, 1 = highest) and run
     -- the first item that can act on this menu.  The default list
@@ -785,6 +888,8 @@ local function PageGate(step, event)
         Trace("PAGE_NO_NPC", event)
         return
     end
+    current.gossip = false
+    if current.path then current.halted = true end
     current.rewardList = nil
     if current.rewardPending then return end
     if current.manual or current.halted then
@@ -827,6 +932,10 @@ end
 local function Progress()
     local current, id = PageGate("turnIn", "QUEST_PROGRESS")
     if not current or current.done["complete:" .. id] then return end
+    if ShiftDown() or ConfirmationVisible() or Read(Global("GetQuestMoneyToGet")) ~= 0 then
+        current.halted = true
+        return
+    end
     if not Read(Global("IsQuestCompletable")) then
         current.halted = true
         Trace("HALT_INCOMPLETE", id)
@@ -839,15 +948,159 @@ local function Progress()
     Invoke(Global("CompleteQuest"))
 end
 
+-- Only the native reward link retains the specific item variant. Core's
+-- item-resolver:2 accepts IDs and does not expose vendor prices.
+local function HighestValue(count)
+    if not YQB.GetRuntimeSettings().highestValue or count > 32 then return end
+    local info = Global("GetItemInfo") or C_Item and C_Item.GetItemInfo
+    local best, highest, tied
+    for index = 1, count do
+        local link = Read(Global("GetQuestItemLink"), "choice", index)
+        if type(link) ~= "string" or not link:match("item:%d+") then return end
+        local ok, name, _, quantity = pcall(GetQuestItemInfo, "choice", index)
+        if not ok or not name or type(quantity) ~= "number" or quantity < 1 or quantity % 1 ~= 0 then return end
+        local loaded, item, _, _, _, _, _, _, _, _, _, price = pcall(info, link)
+        if not loaded or not item or type(price) ~= "number" or price < 0 or price % 1 ~= 0 then return end
+        local total = price * quantity
+        if not highest or total > highest then
+            best, highest, tied = index, total, false
+        elseif total == highest then
+            tied = true
+        end
+    end
+    if not tied then return best end
+end
+
+-- Both native QuestInfo variants use this handler for selection/highlight only.
+-- Never simulate a button click or retry after the player takes control.
+local function PreselectReward(id, count)
+    local index = HighestValue(count)
+    local info, rewards, highlight = QuestInfoFrame, QuestInfoRewardsFrame, QuestInfoItemHighlight
+    if not index or not QuestFrameRewardPanel or not QuestFrameRewardPanel:IsVisible()
+        or not info or info.questLog or not rewards or info.rewardsFrame ~= rewards
+        or not rewards:IsVisible() or not rewards.RewardButtons or not highlight
+        or highlight:IsShown() or info.itemChoice ~= 0 or CurrentQuestID() ~= id then return end
+    for i = 1, count do
+        local button = rewards.RewardButtons[i]
+        if not button or not button:IsVisible() or button.type ~= "choice" or button.objectType ~= "item"
+            or button:GetID() ~= i or (button.questID and button.questID ~= id) then return end
+    end
+    local selectItem = Global("QuestInfoItem_OnClick")
+    if selectItem then selectItem(rewards.RewardButtons[index]) end
+end
+
+-- DialogueUI 1.0.7 e: a second gamepad selection of the same index can
+-- click Complete. Never dispatch a click, retry a selection or touch both UIs.
+local observedDialogue
+local function ObserveDialogue(frame)
+    local metadata = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
+    if not IsLoaded("DialogueUI") or metadata("DialogueUI", "Version") ~= "1.0.7 e"
+        or type(frame.SelectRewardChoice) ~= "function" then return end
+    if observedDialogue == frame then return true end
+    -- A hand selection can be cleared by a rebuild between timer callbacks.
+    -- Observe once per host, without retaining a visit or replacing its scripts.
+    local function Cancel()
+        if session and session.selection and session.selection.frame == frame then
+            session.selection = nil
+        end
+    end
+    frame:HookScript("OnHide", Cancel)
+    hooksecurefunc(frame, "SelectRewardChoice", Cancel)
+    observedDialogue = frame
+    return true
+end
+
+local function DialogueReady(frame, id, count)
+    if frame.handler ~= "HandleQuestComplete" or frame.questID ~= id or frame.chooseItems ~= true
+        or frame.deferredEvent or frame.isGameLoading or frame.settingsDirty or not frame.itemButtonPool
+        or frame.rewardChoiceID ~= nil or frame.requireGossipConfirm then return end
+    -- QUEST_ITEM_UPDATE queues a full rebuild after >0.5s. The updater can
+    -- remain shown after completion, or retain a stale t while hidden.
+    local updater = frame.rewardUpdator
+    if updater and updater.t ~= nil and updater:IsShown() then return end
+    local buttons = frame.itemButtonPool:GetObjectsByPredicate(function(button)
+        return button.type == "choice" and button:IsShown()
+    end)
+    if #buttons ~= count then return end
+    local seen = {}
+    for _, button in ipairs(buttons) do
+        local i = button.index
+        if type(i) ~= "number" or i < 1 or i > count or i % 1 ~= 0 or seen[i]
+            or button.objectType ~= "item" or not button:IsVisible() then return end
+        local link = GetQuestItemLink("choice", i)
+        local _, _, quantity = GetQuestItemInfo("choice", i)
+        if type(link) ~= "string" or not button.itemID or button.itemID ~= tonumber(link:match("item:(%d+)"))
+            or button.rewardAmount ~= quantity then return end
+        seen[i] = true
+    end
+    return HighestValue(count)
+end
+
+local function ScheduleReward(current, id, count)
+    if not YQB.GetRuntimeSettings().highestValue then return end
+    if not DUIQuestFrame and not IsLoaded("DialogueUI") then return PreselectReward(id, count) end
+    -- A previously visible replacement must not turn into a native fallback
+    -- when the player closes it during the wait.
+    local host = DUIQuestFrame and DUIQuestFrame:IsVisible() and DUIQuestFrame
+    if host and host.rewardChoiceID ~= nil then return end
+    local ticket = { frame = DUIQuestFrame, stable = 0 }
+    if ticket.frame then ObserveDialogue(ticket.frame) end
+    current.selection = ticket
+    local function Attempt(round)
+        if session ~= current or current.selection ~= ticket or current.ended or current.rewardPending ~= id
+            or NPCGuid() ~= current.guid or CurrentQuestID() ~= id or Blocked(current, "turnIn")
+            or ShiftDown() or ConfirmationVisible() or YQB.IsQuestBlocked(id)
+            or GetQuestMoneyToGet() ~= 0 or GetNumQuestChoices() ~= count then return end
+        local frame = DUIQuestFrame
+        local native = QuestFrameRewardPanel and QuestFrameRewardPanel:IsVisible()
+        if native and ((QuestInfoFrame and QuestInfoFrame.itemChoice ~= 0)
+            or (QuestInfoItemHighlight and QuestInfoItemHighlight:IsShown())) then return end
+        if host and (frame ~= host or not host:IsVisible()) then return end
+        if frame and frame:IsVisible() then host = frame end
+        if host then
+            if host.rewardChoiceID ~= nil or (host.questID and host.questID ~= id)
+                or host.requireGossipConfirm or not ObserveDialogue(host) then return end
+            ticket.frame = host
+            local index = DialogueReady(host, id, count)
+            -- Require a quiet 0.6s with the same winner. Never repair a later
+            -- reset: it cannot reliably be distinguished from player input.
+            ticket.stable = index and index == ticket.index and ticket.stable + 1 or 0
+            ticket.index = index
+            if ticket.stable >= 6 then
+                if current.selection ~= ticket or not host:IsVisible() or host.questID ~= id
+                    or CurrentQuestID() ~= id or host.rewardChoiceID ~= nil then return end
+                current.selection = nil
+                host:SelectRewardChoice(index, false)
+                Trace("DUI_CHOICE", id, tostring(host.rewardChoiceID or "-"), round)
+                return
+            end
+        elseif round >= 5 and native and (not frame or (not frame.deferredEvent and not frame.isGameLoading)) then
+            current.selection = nil
+            return PreselectReward(id, count)
+        end
+        if round >= 30 then
+            current.selection = nil
+            Trace("DUI_CHOICE", id, "-", round)
+            return
+        end
+        C_Timer.After(round < 5 and not host and 0.05 or 0.1, function() Invoke(Attempt, round + 1) end)
+    end
+    -- Let the replacement's QUEST_COMPLETE handler finish before choosing a host.
+    C_Timer.After(0, function() Invoke(Attempt, 1) end)
+end
+
 local function Reward()
     local current, id = PageGate("turnIn", "QUEST_COMPLETE")
     if not current or current.done["reward:" .. id] then return end
-    local choices = tonumber(Read(Global("GetNumQuestChoices")))
-    local money = Global("GetQuestMoneyToGet") and tonumber(Read(Global("GetQuestMoneyToGet"))) or 0
-    -- Reward choice, money cost or an unreadable page: the player decides.
-    if not choices or choices > 1 or not money or money > 0 or not Global("GetQuestReward") then
+    local choices = Read(Global("GetNumQuestChoices"))
+    local money = Read(Global("GetQuestMoneyToGet"))
+    local safe = type(choices) == "number" and choices >= 0 and choices % 1 == 0 and money == 0
+        and not ShiftDown() and not ConfirmationVisible()
+    if not safe or choices > 1 or not Global("GetQuestReward") then
+        -- Set pending first: even a reentrant QUEST_COMPLETE must leave the choice alone.
         current.rewardPending, current.expected, current.awaiting = id, nil, nil
         current.questHandled = true
+        if safe and choices > 1 then Invoke(ScheduleReward, current, id, choices) end
         Trace("HALT_REWARD", id, tostring(choices or "?"), tostring(money or "?"))
         return
     end
@@ -883,6 +1136,13 @@ local function ResumeAfterReward(current, id)
 end
 
 function Auto.OnEvent(event, id)
+    if session and session.selection then
+        if event == "QUEST_COMPLETE" and CurrentQuestID() == session.rewardPending then
+            session.selection.stable = 0
+        else
+            session.selection = nil
+        end
+    end
     if event == "GOSSIP_SHOW" then
         HandleList("gossip")
     elseif event == "QUEST_GREETING" then
@@ -908,6 +1168,8 @@ function Auto.OnEvent(event, id)
             session.questChanged = true
             session.continueUntil = Now() + CONTINUE_WINDOW
         end
+    elseif event == "QUEST_ACCEPT_CONFIRM" or event == "GOSSIP_CONFIRM" then
+        if session then session.halted = true end
     elseif event == "PLAYER_ENTERING_WORLD" then
         Auto.Clear()
     end
@@ -920,6 +1182,9 @@ function Auto.Start()
     for _, event in ipairs({ "GOSSIP_SHOW", "QUEST_GREETING", "QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_COMPLETE",
         "GOSSIP_CLOSED", "QUEST_FINISHED", "QUEST_ACCEPTED", "QUEST_TURNED_IN", "PLAYER_ENTERING_WORLD" }) do
         frame:RegisterEvent(event)
+    end
+    for _, event in ipairs({ "QUEST_ACCEPT_CONFIRM", "GOSSIP_CONFIRM" }) do
+        YQB.NPCInteraction.RegisterOptional(frame, event)
     end
     for event in pairs(SERVICE_CLOSE) do YQB.NPCInteraction.RegisterOptional(frame, event) end
     frame:SetScript("OnEvent", function(_, event, ...) Auto.OnEvent(event, ...) end)

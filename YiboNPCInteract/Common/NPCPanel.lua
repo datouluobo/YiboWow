@@ -22,9 +22,11 @@ local STATUS = {
     active = { key = "NPC.STATUS_ACTIVE", color = "muted" },
     complete = { key = "NPC.STATUS_COMPLETE", color = "success" },
     otherDone = { key = "NPC.STATUS_OTHER_DONE", color = "muted" },
+    cycle = { key = "NPC.STATUS_CYCLE", color = "success" },
+    external = { key = "NPC.STATUS_EXTERNAL", color = "muted" },
     done = { key = "NPC.STATUS_DONE", color = "success" },
 }
-local STATUS_ORDER = { "complete", "notTaken", "active", "otherDone", "done" }
+local STATUS_ORDER = { "complete", "notTaken", "active", "otherDone", "cycle", "external", "done" }
 local OPTION_TYPES = { "gossip", "vendor", "banker", "auction", "trainer", "taxi", "binder", "other" }
 local OPTION_TYPE_KEYS = YQB.NPCChoices.TYPE_LABEL_KEYS
 -- Priority cell: a compact Core secondary button carrying the rank.
@@ -32,8 +34,26 @@ local RANK_WIDTH, RANK_HEIGHT = 24, 20
 
 local handle
 local header
+local externalHeader, collapsedNPC
 local dialogueHeader
-local stateLine
+local stateLine, hideCompleted
+local completedFilters = setmetatable({}, { __mode = "k" })
+
+local function ToggleCompletedFilter(self)
+    -- Replacing the Core button's OnClick also replaces its default toggle.
+    local checked = not self:GetChecked()
+    YQB.GetPanelSettings().hideCompleted = checked
+    YQB.PersistDB()
+    for control in pairs(completedFilters) do control:SetChecked(checked) end
+    Panel.Refresh()
+end
+
+function Panel.CreateCompletedFilter(parent)
+    local control = Theme:CreateCheckbox(parent, YQB.T("NPC.HIDE_COMPLETED"))
+    control:SetScript("OnClick", ToggleCompletedFilter)
+    completedFilters[control] = true
+    return control
+end
 local rows = {}
 local optionRows = {}
 
@@ -188,7 +208,8 @@ end
 -- state with the rank as the label.
 local function SetPriorityState(cell, enabled, rank)
     cell.rank, cell.autoEnabled = rank, enabled
-    cell:SetText(rank and tostring(rank) or "")
+    local entry = rank and YQB.NPCChoices.GetList(NPCKey())[rank]
+    cell:SetText(rank and ((entry and entry.disabled and "–" or "") .. rank) or "")
     cell:SetState(not enabled and "disabled" or (rank and "selected" or "default"))
 end
 
@@ -445,6 +466,15 @@ local function Render(_, content, width)
     -- section instead.
     local service = YQB.NPCInteraction.GetService and YQB.NPCInteraction.GetService()
     local missing = MissingItems(list, items, stepsShown)
+    local hasQuests = #items > 0
+    local settings = YQB.GetPanelSettings()
+    if settings.hideCompleted then
+        local visible = {}
+        for _, item in ipairs(items) do
+            if item.status ~= "done" then visible[#visible + 1] = item end
+        end
+        items = visible
+    end
     local questMissing = {}
     for _, item in ipairs(missing) do
         if service then
@@ -454,12 +484,14 @@ local function Render(_, content, width)
         elseif #items > 0 then questMissing[#questMissing + 1] = item end
     end
     if header then header:Hide() end
+    if externalHeader then externalHeader:Hide() end
     if dialogueHeader then dialogueHeader:Hide() end
     if stateLine then stateLine:Hide() end
     for _, row in ipairs(rows) do row:Hide() end
     for _, row in ipairs(optionRows) do row:Hide() end
     -- No quests and no options: Core shows the empty text.
-    if #items == 0 and #optionItems == 0 then return 0 end
+    if hideCompleted then hideCompleted:Hide() end
+    if not hasQuests and #optionItems == 0 then return 0 end
     local top = 0
     if YQB.AutoQuest then
         stateLine = stateLine or Theme:CreateText(content, Theme.Font.assist, Theme.Colors.muted, "LEFT")
@@ -470,6 +502,16 @@ local function Render(_, content, width)
         stateLine:SetText(YQB.AutoQuest.GetStateText())
         stateLine:Show()
         top = math.ceil(stateLine:GetStringHeight() or Theme.Size.standard) + Theme.Space.xs
+    end
+    if hasQuests then
+        if not hideCompleted then hideCompleted = Panel.CreateCompletedFilter(content) end
+        hideCompleted.label:SetText(YQB.T("NPC.HIDE_COMPLETED"))
+        hideCompleted:SetChecked(settings.hideCompleted)
+        hideCompleted:ClearAllPoints()
+        hideCompleted:SetPoint("TOPLEFT", content, "TOPLEFT", Theme.Table.cellPadding, -top)
+        hideCompleted:SetWidth(width - Theme.Table.cellPadding * 2)
+        hideCompleted:Show()
+        top = top + hideCompleted:GetHeight() + Theme.Space.xs
     end
     local statusWidth, checkWidth, autoWidth = Columns()
     local offset = math.floor((checkWidth - CHECK_HIT) / 2)
@@ -500,8 +542,22 @@ local function Render(_, content, width)
             global = { x = layout.nameWidth + statusWidth + checkWidth, width = checkWidth, key = "NPC.COLUMN_GLOBAL" },
             auto = { x = autoX, width = autoWidth, key = "NPC.COLUMN_PRIORITY" },
         }
-        top = top + LayoutHeader(header, top, width, YQB.T("NPC.SECTION_QUESTS"), questColumns)
+        if items[1].status ~= "external" then
+            top = top + LayoutHeader(header, top, width, YQB.T("NPC.SECTION_QUESTS"), questColumns)
+        end
         for index, item in ipairs(items) do
+            if item.status == "external" and (index == 1 or items[index - 1].status ~= "external") then
+                externalHeader = externalHeader or CreateHeader(content)
+                local prefix = collapsedNPC == key and "+ " or "− "
+                top = top + LayoutHeader(externalHeader, top, width, prefix .. YQB.T("NPC.STATUS_EXTERNAL")
+                    .. " (" .. (#items - index + 1) .. ")", questColumns)
+                externalHeader:EnableMouse(true)
+                externalHeader:SetScript("OnMouseUp", function()
+                    if collapsedNPC == key then collapsedNPC = nil else collapsedNPC = key end
+                    Panel.Refresh()
+                end)
+                if collapsedNPC == key then break end
+            end
             rows[index] = rows[index] or CreateRow(content)
             top = top + LayoutRow(rows[index], index, item, top, width, layout)
         end

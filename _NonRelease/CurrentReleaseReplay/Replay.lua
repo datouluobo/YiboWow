@@ -36,6 +36,7 @@ local function Boot(root, opts)
         client = opts.client or target, coreRoot = coreRoot, locale = opts.locale,
         addon = not isCore and addon or nil, addonRoot = root, addonManifest = manifest,
         saved = opts.saved, coreSaved = opts.coreSaved,
+        registrationOwner = Fixture.registrationOwner,
         configure = Fixture.Setup and function(env) Fixture.Setup(env, root) end,
         afterFile = Fixture.AfterFile,
     })
@@ -71,7 +72,7 @@ for _, root in ipairs(roots) do
                 -- first session registers and that repeats/reloads add nothing (checked below).
                 local firstCount = r.counts.RegisterAddon
                 Check(firstCount >= 1, tag .. "registers with Core (" .. firstCount .. " call(s))")
-                local registered = Core.Registry and Core.Registry:Get(addon)
+                local registered = Core.Registry and Core.Registry:Get(Fixture.registrationOwner or addon)
                 local registeredVersion = type(registered) == "table" and registered.version
                 Check(registeredVersion and (registeredVersion == version or version:find(registeredVersion, 1, true) == 1),
                     tag .. "registered version follows the TOC " .. tostring(registeredVersion) .. " / " .. version)

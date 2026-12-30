@@ -197,6 +197,7 @@ YQB.FooterLayout = MainControls
 
 local function ClearRows(instance)
     for _, row in ipairs(instance.rows) do row:Hide() end
+    instance.ruleCount = 0
     instance.rowCount = 0
     instance.dataRowCount = 0
 end
@@ -219,7 +220,7 @@ local function Row(instance)
         instance.rows[index] = row
     end
     row.rowIndex = index
-    row:ClearAllPoints(); row:SetPoint("TOPLEFT", instance.content, "TOPLEFT", 0, -((index - 1) * ROW_H))
+    row:ClearAllPoints(); row:SetPoint("TOPLEFT", instance.content, "TOPLEFT", 0, -((index - 1 + instance.ruleCount) * ROW_H))
     row:SetPoint("RIGHT", instance.content, "RIGHT", 0, 0)
     row:Show()
     return row
@@ -385,6 +386,93 @@ local function RenderGroup(instance, title, characters, showGlobal, showCharacte
         SetGroupExpanded(instance, groupKey, not IsGroupExpanded(groupKey))
     end)
     return expanded
+end
+
+-- Separate row pool: rule actions must never leak into recycled quest cells
+-- or the read-only matrix preview. Bound the number of live controls.
+local RULE_PAGE = 8
+local function RenderRules(instance, width)
+    local choices = YQB.NPCChoices
+    local items = choices.Overview()
+    local pages = math.max(1, math.ceil(#items / RULE_PAGE))
+    local page = math.min(instance.rulePage or 1, pages)
+    instance.rulePage = page
+    instance.ruleRows = instance.ruleRows or {}
+    local function Line(index, label, actions, muted)
+        local row = instance.ruleRows[index]
+        if not row then
+            row = CreateFrame("Frame", nil, instance.content, "BackdropTemplate")
+            row:SetHeight(ROW_H)
+            row:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
+            row.label = Text(row, nil, COLORS.text, Theme.Font.body)
+            row.label:SetPoint("LEFT", 8, 0)
+            row.label:SetWordWrap(false)
+            row.buttons = {}
+            row:EnableMouse(true)
+            row:SetScript("OnEnter", function(self) Theme:ShowTooltip(self, self.label:GetText(), { YQB.T("RULE.HELP") }) end)
+            row:SetScript("OnLeave", HideTooltip)
+            instance.ruleRows[index] = row
+        end
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", instance.content, "TOPLEFT", 0, -instance.ruleCount * ROW_H)
+        row:SetWidth(width)
+        row:SetBackdropColor(unpack(index == 1 and COLORS.toolbar or COLORS.background or COLORS.toolbar))
+        row.label:SetText(label)
+        local color = muted and COLORS.muted or index == 1 and COLORS.accent or COLORS.text
+        row.label:SetTextColor(color[1], color[2], color[3])
+        for _, button in ipairs(row.buttons) do button:Hide() end
+        local right = 4
+        for i, action in ipairs(actions) do
+            local text = YQB.T(action[1])
+            local size = math.ceil(Theme:MeasureText(Theme.Font.body, text)) + 22
+            local button = row.buttons[i] or Button(row, text, size)
+            row.buttons[i] = button
+            button:ClearAllPoints()
+            button:SetPoint("RIGHT", row, "RIGHT", -right, 0)
+            button:SetSize(size, ROW_H - 2)
+            button:SetText(text)
+            button:SetScript("OnClick", action[2])
+            button:Show()
+            right = right + size + 4
+        end
+        row.label:SetWidth(math.max(1, width - right - 12))
+        row:Show()
+        instance.ruleCount = instance.ruleCount + 1
+    end
+    local navigation = {}
+    local function Jump(to)
+        instance.rulePage = to
+        instance.context:Refresh()
+    end
+    if page < pages then navigation[#navigation + 1] = { "RULE.NEXT", function() Jump(page + 1) end } end
+    if page > 1 then navigation[#navigation + 1] = { "RULE.PREV", function() Jump(page - 1) end } end
+    Line(1, YQB.T("RULE.TITLE", #items, page, pages), navigation)
+    if #items == 0 then Line(2, YQB.T("RULE.HELP"), {}) end
+    for i = 1, RULE_PAGE do
+        local item = items[(page - 1) * RULE_PAGE + i]
+        if not item then break end
+        local entry, rank, key = item.entry, item.rank, item.key
+        local title = item.name and (item.name .. " (" .. key .. ")") or key
+        if item.recent then title = YQB.T("RULE.RECENT", title) end
+        local label = YQB.T("RULE.PATH")
+        if entry.kind == "automatic" then
+            label = YQB.T(entry.optionType == "gossip" and "SETTINGS.AUTO_SINGLE_DIALOGUE" or "SETTINGS.SERVICE_SHORTCUT")
+                .. ": " .. YQB.T(choices.TYPE_LABEL_KEYS[entry.optionType] or "NPC.OPTION_TYPE_OTHER")
+        elseif rank then
+            local action = entry.optionText or (entry.kind == "option" and tostring(entry.optionID))
+                or YQB.T((entry.kind == "turnIn" or entry.kind == "turnInAll") and "SETTINGS.ORDER_TURN_IN" or "SETTINGS.ORDER_ACCEPT")
+            label = rank .. ". " .. action .. (entry.questID and (" #" .. entry.questID) or "")
+        end
+        local actions = { { entry.disabled and "RULE.ENABLE" or "RULE.DISABLE", function()
+            choices.SetDisabled(key, entry, not entry.disabled)
+        end } }
+        local function Move(delta)
+            if choices.GetList(key)[rank] == entry then choices.Move(key, rank, delta) end
+        end
+        if rank and rank < item.count then actions[#actions + 1] = { "RULE.DOWN", function() Move(1) end } end
+        if rank and rank > 1 then actions[#actions + 1] = { "RULE.UP", function() Move(-1) end } end
+        Line(i + 1, title .. "   " .. label, actions, entry.disabled)
+    end
 end
 
 function Page.Create(instance)
@@ -588,6 +676,8 @@ function Page.Refresh(instance, context)
     end
     Header(instance, characters, showGlobal, showCharacters, context)
     ClearRows(instance)
+    for _, row in ipairs(instance.ruleRows or {}) do row:Hide() end
+    if not preview then RenderRules(instance, math.max(480, availableWidth)) end
     local blocked = YQB.GetBlockedQuestList()
     local blockedGroupKey = (YQB.Target and YQB.Target.blockedGroup) or "PAGE.BLOCKED_GROUP"
     local blockedExpanded = RenderGroup(instance, YQB.T(blockedGroupKey, #blocked), characters, showGlobal, showCharacters, "blocked")
@@ -625,7 +715,7 @@ function Page.Refresh(instance, context)
     else
         contentWidth = math.max(480, width, instance.scroll:GetWidth() or 0)
     end
-    instance.content:SetWidth(contentWidth); instance.content:SetHeight(math.max(44, instance.rowCount * ROW_H))
+    instance.content:SetWidth(contentWidth); instance.content:SetHeight(math.max(44, (instance.ruleCount + instance.rowCount) * ROW_H))
     instance.scroll:SetContentHeight(instance.content:GetHeight())
     Theme:UpdateCurrentCharacterColumnOutline(instance, instance.header, instance.scroll, instance.currentCharacterX, instance.currentCharacterWidth, showCharacters and instance.currentCharacterX ~= nil)
     if preview then instance.scroll:SetVerticalScroll(0) end
@@ -656,6 +746,7 @@ function Page.GetSurfaceMetrics(context)
         end
     end
     local rows = (IsGroupExpanded("blocked") and (blocked + 1) or 1)
+    if not context.preview then rows = rows + 1 + math.max(1, math.min(RULE_PAGE, #YQB.NPCChoices.Overview())) end
     if currentVisible then
         rows = rows + (IsGroupExpanded("current") and (current + 1) or 1)
         local offers = YQB.GetQuestOffers and not YQB.IsProcessingPaused() and YQB.GetQuestOffers()

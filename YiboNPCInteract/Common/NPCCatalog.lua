@@ -10,7 +10,7 @@ local Core = _G.YiboCore
 -- Quests are only added or refreshed, never removed because the current menu
 -- does not list them; the size caps drop the least recently seen entries.
 -- Completion of repeatable quests is never stored: their status comes from
--- the live client only (plan §6 item 5 keeps cycle tracking for later).
+-- the live client and the separate session-only daily index.
 -- Catalog rows are display data for the NPC panel; automation reads the live
 -- menus only (Common/AutoQuest.lua).
 local Catalog = {}
@@ -197,6 +197,7 @@ end
 function Catalog.Clear()
     local db = YQB.GetDatabase()
     db.npcCatalog = {}
+    YQB.NPCInteraction.ClearDaily()
     for _, data in pairs(db.characterData) do
         if type(data) == "table" then data.completed = nil end
     end

@@ -2,6 +2,18 @@ format: 1
 addon: YiboNPCInteract
 
 releases:
+  - date: 2026-12-30
+    versions:
+      Forever: 1.1.0
+      Mists: 4.1.0
+    added:
+      - zh: 可预选卖店总价唯一最高的任务奖励，仍由你改选和确认领取。
+        en: Optionally preselect the unique top vendor payout. You can change and confirm your choice.
+      - zh: 管理 NPC 优先级、固定路径和最近命中，可按 NPC 或服务停用直达。
+        en: Manage NPC priorities, paths and recent matches. Disable shortcuts by NPC or service.
+      - zh: NPC 面板可隐藏已完成任务，并可选用 QuestieDB 补充任务线索。
+        en: Hide completed quests in the NPC panel and optionally show extra quest leads from QuestieDB.
+
   - date: 2026-12-20
     versions:
       Forever: 1.0.6

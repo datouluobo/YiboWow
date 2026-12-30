@@ -26,10 +26,23 @@ end
 
 function YQB.HandleSlash(message)
     local command = type(message) == "string" and message:lower():match("^%s*(%S*)") or ""
-    if command == "debug" then
+    if command == "pause" or command == "resume" then
+        YQB.SetProcessingOption("paused", command == "pause")
+        return Core:Print(YQB.AutoQuest.GetStateText())
+    elseif command == "status" then
+        return Core:Print(YQB.AutoQuest.GetStateText())
+    elseif command == "step" or command == "save" or command == "cancel" then
+        local index = tonumber(message:match("^%s*%S+%s+(%d+)%s*$"))
+        return Core:Print(YQB.T(YQB.AutoQuest.RecordStep(command, index)))
+    elseif command == "debug" then
         local on = YQB.AutoQuest.SetTrace(not YQB.AutoQuest.IsTracing())
         Core:Print(YQB.T(on and "DEBUG.ON" or "DEBUG.OFF"))
         return
+    end
+    if command ~= "" then
+        Core:Print(YQB.T("CMD.HELP"))
+        Core:Print(YQB.T("CMD.PATH"))
+        return Core:Print(YQB.T("CMD.EXAMPLE"))
     end
     YQB.OpenAccountPage()
 end
@@ -84,8 +97,6 @@ function YQB.Initialize()
     YQB.NPCPanel.Initialize()
     YQB.StartQuestRuntime()
     -- /yqb is a user-approved rename alias; remove it when the transition ends.
-    -- "/yni debug" toggles the session-only automation trace; anything else
-    -- opens the account page.
     SLASH_YNI1, SLASH_YNI2 = "/yni", "/yqb"
     SlashCmdList["YNI"] = YQB.HandleSlash
     YQB.initialized = true

@@ -182,7 +182,7 @@ local function Run(client)
         -- Step 5: 服务直达 on by default, empty per-NPC choices.
         and runtime.serviceShortcut == true and runtime.autoSingleDialogue == true
         -- 2026-12-20: chat notice for automatic choices, on by default.
-        and runtime.reportAutomation == true
+        and runtime.reportAutomation == true and runtime.highestValue == false and runtime.externalQuests == false
         -- 2026-12-05: unified automation priority, default quests first.
         and runtime.serviceOrder == nil and type(runtime.automationOrder) == "table"
         and table.concat(runtime.automationOrder, ",") == "turnIn,accept"
@@ -190,6 +190,7 @@ local function Run(client)
     runtime.autoAccept, runtime.autoTurnIn, imported.settings.panel, imported.npcCatalog = nil, nil, nil, nil
     runtime.serviceShortcut, runtime.automationOrder, imported.npcChoices = nil, nil, nil
     runtime.autoSingleDialogue, runtime.reportAutomation = nil, nil
+    runtime.highestValue, runtime.externalQuests = nil, nil
     check.Check(defaultsAdded and Harness.Serialize(imported) == before, "exact deep copy of rules, settings, filters and preview columns")
     check.Check(db.globalBlocked[901] == "Test" and db.characterData[yni.curCharacterID].blocked[902] == "Character Test"
         and db.settings.runtime.paused and db.settings.runtime.autoReject == false and db.settings.runtime.autoAbandon

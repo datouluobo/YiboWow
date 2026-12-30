@@ -25,6 +25,8 @@ YQB.AutomationOptions = {
     { key = "serviceShortcut", label = "SETTINGS.SERVICE_SHORTCUT", tooltip = "SETTINGS.SERVICE_SHORTCUT_HELP" },
     { key = "autoSingleDialogue", label = "SETTINGS.AUTO_SINGLE_DIALOGUE", tooltip = "SETTINGS.AUTO_SINGLE_DIALOGUE_HELP" },
     { key = "reportAutomation", label = "SETTINGS.REPORT_AUTOMATION", tooltip = "SETTINGS.REPORT_AUTOMATION_TOOLTIP" },
+    { key = "highestValue", label = "SETTINGS.PRICE", tooltip = "SETTINGS.PRICE_HELP" },
+    { key = "externalQuests", label = "SETTINGS.EXTERNAL", tooltip = "SETTINGS.EXTERNAL_HELP" },
 }
 
 YQB.PanelDefaultOptions = {
@@ -245,6 +247,40 @@ local function LayoutAutomationOrder(section, panel, context, width, top)
     local slotWidth = columns == 2 and columnWidth or innerWidth
     local rowHeight = Theme.Size.standard + Theme.Space.xxs
 
+    for _, key in ipairs({ "highestValue", "externalQuests" }) do
+        local toggle = toggles[key]
+        toggle.label:SetText(YQB.T(OptionFor(key).label))
+        toggle:SetChecked(OptionChecked(OptionFor(key)))
+        toggle:ClearAllPoints()
+        toggle:SetPoint("TOPLEFT", section, "TOPLEFT", SECTION_INSET, -top)
+        toggle:SetWidth(innerWidth)
+        toggle:Show()
+        top = top + rowHeight
+    end
+
+    local function UpdateConnection()
+        local key, library = YQB.NPCInteraction.ExternalStatus()
+        if library then return YQB.T(key, library.contractVersion) end
+        return YQB.T(key)
+    end
+    top = LayoutNote(section, context, "connection", UpdateConnection(), nil, top)
+    local external = toggles.externalQuests
+    if not external.connectionWatch then
+        external.connectionWatch = true
+        local elapsed = 0
+        external:HookScript("OnUpdate", function(_, delta)
+            elapsed = elapsed + delta
+            if elapsed < 2 then return end
+            elapsed = 0
+            local text = UpdateConnection()
+            if text ~= section.connection:GetText() then
+                section.connection:SetText(text)
+                if panel.refreshProcessing then panel.refreshProcessing() end
+                YQB.NPCPanel.Refresh()
+            end
+        end)
+    end
+
     local dialogue = toggles.autoSingleDialogue
     dialogue.label:SetText(YQB.T(OptionFor("autoSingleDialogue").label))
     dialogue:SetChecked(OptionChecked(OptionFor("autoSingleDialogue")))
@@ -427,7 +463,17 @@ function YQB.LayoutPanelSection(panel, context, width, y)
         top = SECTION_TOP + Theme.Size.standard
     end
     label:Show(); dropdown:Show()
-    return FinishSection(section, top)
+
+    local filter = section.hideCompleted or YQB.NPCPanel.CreateCompletedFilter(section)
+    section.hideCompleted = filter
+    filter.label:SetText(YQB.T("NPC.HIDE_COMPLETED"))
+    filter:SetChecked(YQB.GetPanelSettings().hideCompleted)
+    top = top + Theme.Space.xs
+    filter:ClearAllPoints()
+    filter:SetPoint("TOPLEFT", section, "TOPLEFT", SECTION_INSET, -top)
+    filter:SetWidth(innerWidth)
+    filter:Show()
+    return FinishSection(section, top + filter:GetHeight())
 end
 
 -- Compatibility status: MoP only (the target that knows third-party

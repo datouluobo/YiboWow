@@ -1,3 +1,34 @@
+# YiboNPCInteract 验收记录 · 2026-12-30
+
+**上一版收尾。** 12-20 已发 MoP 4.0.8／无限 1.0.6；用户说使用多天没发现问题，按其决定整体验收完成。未注明端，不补写逐项通过。下方旧清单仅作历史用例。
+
+## DEV-014 工作树（双端未发布）
+
+- 基线 YiboFoundation 第一版 b140e23737214e70f089b5b5e5f9be0760b385bb（2026-12-29）。双端共享 Common 交互、规则、账号页、设置与语言资源；原生菜单与日常标志复用目标 QuestLog 适配。Core API15 及原能力门槛、账号页、语言、主题、附着面板和刷新沿用；item-resolver:2 无精确奖励链接的卖店价，仅从客户端按链接读价格。未改 Core 契约，不新增业务提供者。QuestieDB 为第三方可选只读来源。
+- 清单 YiboNPCInteract_Forever.toc / YiboNPCInteract_Mists.toc，安装加载名 YiboNPCInteract.toc；旧名桥与 /yqb 保留。无新增文件引用、初始化入口或目标变化。YiboNPCInteractForeverDB / YiboNPCInteractDB 原地补默认关闭的预选、外部目录和独立面板过滤开关；旧规则保留。误端、Core 门槛、单次初始化与旧档迁移沿用源码回放；新包覆盖、退出恢复和新增界面表现未验。
+- 仓库根 Lua 5.1 运行插件 _NonRelease/Tests 下五个 Spec：Automation 203/203、Dialogue 216/216、NPCPanel 154/157（含无 NPC 设置、两处即时同步、过滤与重载）、Transition 源码 28/28（Mists/Forever），ForeverSpec 233（含两端中英最低宽度）。DEV039 Replay、插件本地化扫描（硬编码候选 0）、统一构建器 CurseForge 双端 -ValidateOnly 通过。版本为上版元数据，不是新包。
+- §7：P1 通过（下述玩家路径）；B1 不适用（沿用品牌及素材）；U1 未验证（有双语模拟，无客户端视觉与键盘证据）；U2 离线通过（手动接管、异常价格、陌生菜单、停用恢复）；D1 通过（规则本地、交付仅会话、外部不入库，数据与缓存可清除）；R1 未验证（缺实机覆盖与重载）；S1 不适用（未发行）。无例外申请，发布前复核未验项。
+
+### 多选奖励契约（2026-12-30）
+
+- 核对 Gethe/wow-ui-source 的 Blizzard_UIPanels_Game：[Forever 1.60.1](https://github.com/Gethe/wow-ui-source/blob/1.60.1/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestInfo.lua#L13-L19)、[Mists 5.5.4](https://github.com/Gethe/wow-ui-source/blob/5.5.4/Interface/AddOns/Blizzard_UIPanels_Game/Wrath/QuestInfo.lua#L38-L44)。两端 `QuestInfoItem_OnClick` 只定位和显示 `QuestInfoItemHighlight` 并设置 `QuestInfoFrame.itemChoice`；最终领取在 QuestFrame 的确认逻辑。
+- AutomationSpec 模拟上述原生契约：20×1、11×2、10×1 预选第 2 项，手选第 1 项后重复事件不改选，多选 `GetQuestReward` 累计调用 0 次。用户另反馈原生预选正常、MoP 公会／幻化／理发正常；不扩为各端逐项通过。
+- B-018：本机 `DialogueUI.lua:2628–2664` 的 `QUEST_ITEM_UPDATE` 会重置计时，超过 0.5 秒重跑 handler；1865 清空选择。模拟刷新重启、重复完成、价格和按钮晚到等，旧版首批新增断言每端 15 失败，修后含追加关闭／切任务用例每端 203 通过。检查刷新结束后最终选中第 2 项、可改选第 1 项、领取 0 次。模拟按计时回调代次推进，不代替实机计时。双端待测：冷缓存连续开任务，等列表重绘后观察；打开 `/yni debug` 记录任务、即时选项和检查次数（30 次仍为 `-` 时手选），若随后高亮消失请记录相隔时间。选后更晚的重建不补选。
+- 本机 MoP DialogueUI 1.0.7 e：`Code/Dialogue/DialogueUI.lua` 1861、2156–2207、2390–2434，`UITemplates.lua` 740、1671–1681。Lua 5.1 隔离执行本机原选择函数，模拟手柄、节流放行与按钮：首次选择触发 Complete 0 次，刻意重复同项的阳性对照 1 次。YNI 仅在已核版本与当前可见奖励页、无选择且物品索引、ID、数量一致时调用一次。双端模拟覆盖延迟、关闭、换任务、共存、手选、重复事件、接管与异常，多选领取 0 次。无限端本机未安装 DialogueUI。
+- 本机 QuestieDB：MoP 1.1.17 契约 7、Forever 1.1.19 契约 8。核对 TOC `X-Contract-Version`、`src/api.lua`、`src/read/shared.lua` 和 `Types/{Npc,Quest}.t.lua`；两端 baked 样本 NPC 197 字段 10 含任务 54，名称 Report to Goldshire。只按声明请求对应契约；启用后核对库版本、公开索引、NPC 存在性、起始 ID 数组或空值和可读任务名。设置可见时每 2 秒复查；回放契约拒绝次数 0、缺数据及恢复。未运行游戏内完整第三方环境。
+- `settings.panel.hideCompleted` 只在渲染时过滤 done，主窗 `filters.hideComplete` 不变。回放混合状态、隐藏最后一行后恢复、重载与控件复用。
+
+### 待实机（两端各自记录）
+
+1. 中英文、手动切换及最小窗口：/yni 调序、停用、翻页，重载后复核，Shift、暂停与第三方接管均不抢操作。
+2. 自动交付与预选最贵分别关闭、同时开启；核对原生窗口停留、唯一最高总价项高亮，改选后重复事件保持手选，玩家确认后核对实际奖励和续接。并列、未缓存、付费、弹窗、窗口未就绪时手选。
+3. Shift 录制两层对话，重访；换 NPC、改变菜单、确认框和中途按 Shift 应停止。缺目标或冒出陌生选项时不得点下一项。
+4. 日常交付后同 NPC 再访、跨重置、切角色；QuestieDB 缺失、启用与拒绝契约、外部组折叠及去重。设置中检查中英文连接状态、契约号及加载后恢复，MoP 不应出现请求契约 8 的警告。
+5. DialogueUI 键鼠／手柄：只预选一次，不按确认应一直停留；改选另一项、切任务、快速关闭、暂停与 Shift。避免用手柄重复选中同项测试，第三方自身会把它当作领取。
+6. NPC 附加面板勾选隐藏，核对只减少本人已完成历史，分区、主窗与其他状态不变，剩零行可取消；重载后复核。
+
+---
+
 # YiboNPCInteract 实测收尾清单（2026-12-20）
 
 用途：把规划和台账里所有「实机待验」项目收成一张单，一次跑完。每项写明客户端，没写的两端都要测。测试时先输入 `/yni debug` 打开追踪；遇到不符合预期的情况，把聊天栏的 `[YNI 调试]` 输出截图发回来。

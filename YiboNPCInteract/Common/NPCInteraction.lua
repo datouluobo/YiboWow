@@ -310,6 +310,34 @@ end
 -- A quest detail, progress or reward page.  Opened directly (no menu in
 -- this interaction) the live context holds only that quest; the panel lists
 -- the NPC's catalog behind it with that quest first.
+-- Daily completions are session facts, not permanent completion flags.
+local daily = {}
+function Interaction.ClearDaily()
+    daily = {}
+    if context then context.dailyPage = nil end
+end
+
+local function Positive(fn)
+    if type(fn) ~= "function" then return end
+    local ok, value = pcall(fn)
+    if ok and type(value) == "number" and value > 0 and value % 1 == 0 then return value end
+end
+
+local function Cycle()
+    local now = Positive(GetServerTime)
+    local remaining = Positive(C_DateAndTime and C_DateAndTime.GetSecondsUntilDailyReset) or Positive(GetQuestResetTime)
+    if now and remaining and remaining <= 90000 then return now + remaining end
+end
+
+local function RecordDaily(id)
+    local page = context and context.dailyPage
+    if not page or page.id ~= id then return end
+    context.dailyPage = nil
+    local reset = Cycle()
+    if not reset or math.abs(reset - page.reset) > 2 or page.character ~= YQB.GetCurrentCharacterID() then return end
+    daily[id] = page
+end
+
 local function CollectSingle(event)
     local npc = ReadNPC()
     if not npc then return end
@@ -319,7 +347,14 @@ local function CollectSingle(event)
     if target.single then target.current = id end
     if id then
         AddRow(target, id, title, event == "QUEST_DETAIL" and "available" or "active")
-        local repeatable = Call("QuestIsDaily") or Call("QuestIsWeekly")
+        local isDaily, weekly = Call("QuestIsDaily"), Call("QuestIsWeekly")
+        target.dailyPage = nil
+        local repeatable = isDaily == true or isDaily == 1 or weekly
+        if event == "QUEST_COMPLETE" and target.key and target.npcID and (isDaily == true or isDaily == 1)
+            and weekly ~= true and weekly ~= 1 then
+            local reset, character = Cycle(), YQB.GetCurrentCharacterID()
+            if reset and character then target.dailyPage = { id = id, key = target.key, character = character, reset = reset } end
+        end
         -- The log frequency is only readable while the quest is in the log;
         -- remember it for the turn-in that removes it.
         repeatable = repeatable == true or repeatable == 1 or LiveRecurring(id)
@@ -349,6 +384,7 @@ end
 
 local function QuestTurnedIn(id)
     id = ValidID(id)
+    if id then RecordDaily(id) end
     local recorded = RecordTurnIn(id)
     local row = context and id and context.byID[id]
     if not row then return recorded and context ~= nil end
@@ -430,7 +466,10 @@ function Interaction.Start()
     for event in pairs(SERVICE_OPEN) do Interaction.RegisterOptional(frame, event) end
     for event in pairs(SERVICE_CLOSE) do Interaction.RegisterOptional(frame, event) end
     frame:SetScript("OnEvent", function(_, event, ...) Interaction.OnEvent(event, ...) end)
-    Core.Events:Register("CHARACTER_ID_CHANGED", Interaction, Interaction.Clear)
+    Core.Events:Register("CHARACTER_ID_CHANGED", Interaction, function()
+        Interaction.ClearDaily()
+        Interaction.Clear()
+    end)
 end
 
 function Interaction.AddListener(callback)
@@ -494,10 +533,64 @@ function Interaction.GetQuestStatus(row)
     return "notTaken"
 end
 
-local GROUP = { complete = 1, notTaken = 2, active = 3, otherDone = 4, done = 5 }
+local GROUP = { complete = 1, notTaken = 2, active = 3, otherDone = 4, cycle = 5, done = 6, external = 7 }
 
 local function Title(id, title)
     return title or YQB.ReadQuestTitle(id) or YQB.GetQuestName(id)
+end
+
+-- Asking contract 7 for 8 schedules a player warning even inside pcall.
+-- Negotiate from the TOC, never from the deprecated global or addon version.
+local function Connect()
+    if not YQB.AutoQuest.IsAddOnLoaded("QuestieDB") then return "SETTINGS.DB_ABSENT" end
+    local metadata = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
+    local version = tonumber(metadata("QuestieDB", "X-Contract-Version"))
+    if version ~= 7 and version ~= 8 then return "SETTINGS.DB_INCOMPATIBLE" end
+    if not YQB.GetRuntimeSettings().externalQuests then return "SETTINGS.DB_OFF" end
+    if type(GetLibQuestieDB) ~= "function" then return "SETTINGS.DB_WAIT" end
+    local lib = GetLibQuestieDB(version, "YiboNPCInteract")
+    if not lib then return "SETTINGS.DB_WAIT" end
+    local npc, quest = lib.Npc, lib.Quest
+    if lib.contractVersion ~= version or not npc or not quest or type(npc.Exists) ~= "function"
+        or type(npc.questStarts) ~= "function" or type(quest.name) ~= "function"
+        or type(npc.GetAllIds) ~= "function" or type(quest.GetAllIds) ~= "function" then
+        return "SETTINGS.DB_INCOMPATIBLE"
+    end
+    -- These are shared read-only indexes. Probe one row, not the entire catalog.
+    local n, q = npc.GetAllIds()[1], quest.GetAllIds()[1]
+    if not ValidID(n) or not ValidID(q) or npc.Exists(n) ~= true then return "SETTINGS.DB_WAIT" end
+    if context and context.npcID and npc.Exists(context.npcID) then n = context.npcID end
+    local starts = npc.questStarts(n)
+    if starts ~= nil and (type(starts) ~= "table" or (next(starts) and not ValidID(starts[1]))) then
+        return "SETTINGS.DB_WAIT"
+    end
+    local name = quest.name(q)
+    if type(name) ~= "string" or name == "" then
+        return "SETTINGS.DB_WAIT"
+    end
+    return "SETTINGS.DB_CONNECTED", lib
+end
+
+function Interaction.ExternalStatus()
+    local ok, key, lib = pcall(Connect)
+    if not ok then return "SETTINGS.DB_WAIT" end
+    return key, lib
+end
+
+local function ExternalQuests(npcID, listed)
+    local _, library = Interaction.ExternalStatus()
+    if not library or not library.Npc.Exists(npcID) then return end
+    local ids = library.Npc.questStarts(npcID)
+    if type(ids) ~= "table" then return end
+    local rows = {}
+    for index, id in ipairs(ids) do
+        if index > 200 then break end
+        if type(id) == "number" and id > 0 and id % 1 == 0 and not listed[id] then
+            local name = library.Quest.name(id)
+            if type(name) == "string" and name ~= "" then rows[id] = name end
+        end
+    end
+    return rows
 end
 
 -- Rows = live menu merged with the NPC's catalog.  Order: 可交, 未接 (offered
@@ -513,10 +606,16 @@ function Interaction.GetRows()
         local record = entry and entry.quests[id]
         return recurring[id] == true or (type(record) == "table" and record.repeatable == true)
     end
+    local reset = next(daily) and Cycle()
+    for id, page in pairs(daily) do
+        if not reset or math.abs(page.reset - reset) > 2 or page.character ~= YQB.GetCurrentCharacterID() then daily[id] = nil end
+    end
     local function Add(row, title)
         local repeatable = Repeatable(row.id)
         local status = Interaction.GetQuestStatus({ id = row.id, source = row.source, activeComplete = row.activeComplete,
             repeatable = repeatable })
+        if row.source == "available" then daily[row.id] = nil end
+        if not row.source and daily[row.id] and daily[row.id].key == context.key then status = "cycle" end
         local _, others = YQB.NPCCatalog.GetCompletion(row.id, repeatable)
         result[#result + 1] = { id = row.id, title = Title(row.id, title), status = status, others = others,
             offered = row.source == "available" and (status == "otherDone" or status == "notTaken") or false,
@@ -527,6 +626,16 @@ function Interaction.GetRows()
     if entry then
         for id, record in pairs(entry.quests) do
             if not listed[id] and type(record) == "table" then Add({ id = id }, record.title) end
+        end
+    end
+    if YQB.GetRuntimeSettings().externalQuests and context.npcID and type(GetLibQuestieDB) == "function" then
+        local ok, leads = pcall(ExternalQuests, context.npcID, listed)
+        if ok and leads then
+            for id, name in pairs(leads) do
+                if not YQB.GetQuestLogState(id) and not YQB.NPCCatalog.IsFlaggedCompleted(id) then
+                    result[#result + 1] = { id = id, title = name, status = "external", others = {} }
+                end
+            end
         end
     end
     table.sort(result, function(a, b)
