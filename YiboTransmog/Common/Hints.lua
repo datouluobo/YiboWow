@@ -78,6 +78,15 @@ local function Resolve(item)
     if state == Model.STATE.NO_APPEARANCE then return result end
     local sale = Collection:GetItemSaleFacts(item)
     result.quality, result.bindType, result.sellPrice = sale.quality, sale.bindType, sale.sellPrice
+    if Rules.SupportsQuality then
+        local eligible = Rules:SupportsQuality(sale.quality)
+        if eligible ~= true then
+            if eligible == nil and details.itemID then Collection:GetItemDisplay(details.itemID) end
+            result.state = eligible == false and Model.STATE.NO_APPEARANCE or Model.STATE.UNKNOWN
+            result.accountState, result.skipSources = result.state, true
+            return result
+        end
+    end
     if (state == Model.STATE.UNCOLLECTED or state == Model.STATE.SOURCE_OWNED)
         and CollectRule(details) == false then
         result.restricted = true
@@ -134,14 +143,15 @@ local function Color(token)
     return color[1], color[2], color[3]
 end
 
--- Tooltip-only snapshot. Collection notifications can precede the index refresh;
+-- Collection notifications can precede the index refresh;
 -- use the same native flags for the headline and progress, never the row limit.
-local function SourceSummary(result)
+local function SourceSummary(result, badge)
+    if result.skipSources then return end
     local details = result.details
     if not details or not details.visualID or not details.sourceID then return end
     local now, revision, limit = Collection:Now(), Revision(), Settings:SourceLimit()
     local cached = result.sources
-    if cached and now and cached.at == now and cached.revision == revision and cached.limit == limit then
+    if cached and now and (badge or cached.at == now) and cached.revision == revision and cached.limit == limit then
         return cached
     end
     result.sources = nil
@@ -151,31 +161,49 @@ local function SourceSummary(result)
     local visual, found = Model.VISUAL.NONE, false
     local currentOwned = Collection:HasSource(current)
     local source = Collection:ClassifySource(current, currentOwned)
-    if limit > 0 then summary.rows[1] = { id = current, owned = currentOwned } end
-    for _, id in ipairs(ids or {}) do
+    local function Row(id, state)
         local owned
+        if state == Model.SOURCE.PERMANENT then owned = true
+        elseif state == Model.SOURCE.NONE then owned = false end
+        return { id = id, owned = owned, temporary = state == Model.SOURCE.CONDITIONAL }
+    end
+    if limit > 0 then summary.rows[1] = Row(current, source) end
+    for _, id in ipairs(ids or {}) do
+        local state = source
         if id == current then
-            found, owned = true, currentOwned
+            found = true
         else
-            owned = Collection:HasSource(id)
-            if #summary.rows < limit then summary.rows[#summary.rows + 1] = { id = id, owned = owned } end
-            if visual ~= Model.VISUAL.OWNED then
-                local state = Collection:ClassifySource(id, owned)
-                if state == Model.SOURCE.PERMANENT then visual = Model.VISUAL.OWNED
-                elseif not state then visual = Model.VISUAL.UNKNOWN end
-            end
+            state = Collection:ClassifySource(id, Collection:HasSource(id))
+            if #summary.rows < limit then summary.rows[#summary.rows + 1] = Row(id, state) end
+            if state == Model.SOURCE.PERMANENT then visual = Model.VISUAL.OWNED
+            elseif not state and visual ~= Model.VISUAL.OWNED then visual = Model.VISUAL.UNKNOWN end
         end
-        if owned then summary.owned = summary.owned + 1
-        elseif owned == nil then summary.unknown = summary.unknown + 1 end
+        if state == Model.SOURCE.PERMANENT then summary.owned = summary.owned + 1
+        elseif not state then summary.unknown = summary.unknown + 1 end
     end
     if not found then visual = Model.VISUAL.UNKNOWN end
     summary.total = found and #ids or 0
     summary.state = Model:Resolve({ hasAppearance = true, source = source, visual = visual })
+    summary.accountState = summary.state
     if summary.state == Model.STATE.UNCOLLECTED and result.bindType == 1 and CollectRule(details) == false then
         summary.state = Model.STATE.NOT_COLLECTABLE
     end
     if found and summary.unknown == 0 and summary.state ~= Model.STATE.UNKNOWN then result.sources = summary end
     return summary
+end
+
+-- Keep partial and complete apart even when the tooltip shows zero rows.
+function Hints:BadgeState(result, account)
+    local state = account and result.accountState or result.state
+    if state == Model.STATE.UNKNOWN or state == Model.STATE.NO_APPEARANCE then return state end
+    local summary = SourceSummary(result, true)
+    if not summary or summary.total == 0 then return Model.STATE.UNKNOWN end
+    state = account and summary.accountState or summary.state
+    if state == Model.STATE.SOURCE_OWNED then
+        if summary.unknown > 0 then return Model.STATE.UNKNOWN end
+        return state, summary.owned < summary.total
+    end
+    return state
 end
 
 local function LocalName(name)
@@ -228,7 +256,7 @@ local function AppendSources(lines, result, summary)
         if counts[name] > 1 then name = name .. " · #" .. row.id end
         if index == 1 then name = Addon:T("HINT.CURRENT", name) end
         local icon = row.owned and Addon.ItemHooks.OWNED_ICON or Addon.ItemHooks.BADGE_ICON
-        local right = row.owned == nil and Addon:T("STATE.UNKNOWN") or ("|A:" .. icon .. ":14:14|a")
+        local right = row.temporary and Addon:T("STATE.TEMPORARY") or row.owned == nil and Addon:T("STATE.UNKNOWN") or ("|A:" .. icon .. ":14:14|a")
         local r, g, b = Collection:GetQualityColor(row.quality)
         if not r then r, g, b = Color("text") end
         lines[#lines + 1] = { text = name, right = right, r = r, g = g, b = b, wrap = true,

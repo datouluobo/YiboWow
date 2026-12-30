@@ -1,5 +1,12 @@
 # YiboTransmog 更新记录
 
+## 2026-12-30 · 未发布源码（Forever 0.4.3、Mists 0.3.3、Retail 0.3.2 基线）
+
+- B-014：同物品优先保留变体链接；原生来源去重，明细和统计统一按永久入藏，临时及不可读分开。冷索引缺当前来源不判未收。截图中的 55576 与 10223 仅作模拟输入，实机偏差待查，见[数据层](Docs/数据层接口.md)。
+- B-015：Mists 品质 0、1 在提示和账号角标统一排除。O-005：[角标](../Docs/系列物品状态角标规则.md)区分当前未收、当前已收但未齐、全齐和角色受限。DEV-010：收藏变化同时刷新制造列表与角标，见[专项](Docs/DEV-010-制造外观.md)。
+- Lua 5.1 三端 13 组 1940 项通过，含 SourceAccuracySpec、HintsSpec 和 MistsAlaSpec；双端 MerchantRecipes、DEV039、三端 Both ValidateOnly 通过。本地化扫描本插件 0 硬编码候选。Vault 分段核验：StoragePageCreateSpec 页面扩展回放切换不同绑定后，浏览及搜索均发出对应 V1 ID；VaultCases 走 Core 事件验证灰白格清标。V1 只有 ID，不能证明变体身份。
+- Foundation `b140e23737214e70f089b5b5e5f9be0760b385bb` §7：P1 通过（上述回放）；B1 通过（复用字体和内建图集）；U1 未验证（皮肤、缩放、双语和手动语言）；U2 通过（离线未知重试、格子复用与过滤恢复）；D1 通过（本地会话复用，无新存储或外发）；R1 未验证（实机帧耗、覆盖、重载及完整退出恢复）；S1 不适用（未发行）。无新增例外。共享提示、制造及目标 Mists 品质规则分层，Core API15、语言和事件契约、入口、存档与加载链不变。
+
 ## Forever 0.4.3 / Mists 0.3.3（2026-12-29）
 
 - Vault V1 cell events now drive account-wide gear badges in browse and search views. Reused or hidden cells release their badges. Existing visibility and corner settings apply.

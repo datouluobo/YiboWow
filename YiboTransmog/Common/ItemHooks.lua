@@ -124,6 +124,8 @@ Hooks.badges = setmetatable({}, { __mode = "k" })
 local external = setmetatable({}, { __mode = "k" })
 Hooks.OWNED_ICON = "common-icon-checkmark"
 Hooks.OTHER_SOURCE_ICON = "|cffffd34e○|r"
+Hooks.PARTIAL_OWNED_ICON = "|cff20e070●|r"
+Hooks.RESTRICTED_ICON = "|cffffd34e!|r"
 
 -- Item corners and independent crafting rows share the same visual contract.
 function Hooks.CreateMark(host)
@@ -139,7 +141,8 @@ function Hooks.CreateMark(host)
 end
 
 function Hooks.ShowMark(mark, symbol)
-    local partial = symbol == Hooks.OTHER_SOURCE_ICON
+    local partial = symbol == Hooks.OTHER_SOURCE_ICON or symbol == Hooks.PARTIAL_OWNED_ICON
+        or symbol == Hooks.RESTRICTED_ICON
     if partial then
         mark.text:SetFont(mark.fontFace, math.floor(mark:GetHeight() * 22 / 17 + 0.5), "THICKOUTLINE")
         mark.text:SetText(symbol)
@@ -150,14 +153,18 @@ function Hooks.ShowMark(mark, symbol)
     mark.icon:SetShown(not partial)
     mark:Show()
 end
-local function BadgeIcon(item)
+local function BadgeIcon(item, account)
     if not item or not Addon.Hints:IsActive("merchantBadge") then return end
     local ok, description = pcall(Addon.Hints.Describe, Addon.Hints, item)
     if not ok or not description then return end
-    if Addon.Hints:IsNewAppearance(description) then return Hooks.BADGE_ICON end
-    if description.state == Addon.Model.STATE.SAME_APPEARANCE then return Hooks.OTHER_SOURCE_ICON end
-    if description.state == Addon.Model.STATE.SOURCE_OWNED then
-        return description.restricted and Hooks.OTHER_SOURCE_ICON or Hooks.OWNED_ICON
+    local state, partial = Addon.Hints:BadgeState(description, account)
+    local S = Addon.Model.STATE
+    if state == S.UNCOLLECTED then return Hooks.BADGE_ICON end
+    if state == S.SAME_APPEARANCE then return Hooks.OTHER_SOURCE_ICON end
+    if state == S.SOURCE_OWNED then
+        if not account and description.restricted then return Hooks.RESTRICTED_ICON end
+        if partial then return Hooks.PARTIAL_OWNED_ICON end
+        return Hooks.OWNED_ICON
     end
 end
 
@@ -774,7 +781,8 @@ end
 function Hooks:OnEvent(event)
     if collectionEvents[event] then
         Addon.Hints:Invalidate()
-        if next(vault) then QueueIcons() end
+        if Addon.Crafting then Addon.Crafting:Queue(true) end
+        QueueIcons()
         return
     end
     if event == "ACTIONBAR_SLOT_CHANGED" or event == "ACTIONBAR_PAGE_CHANGED" then

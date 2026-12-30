@@ -18,11 +18,7 @@ function Craft:Missing(item)
 end
 
 function Craft:Icon(item)
-    if not item or not Addon.Hints:IsActive("merchantBadge") then return end
-    local state = AccountState(item)
-    if state == Addon.Model.STATE.UNCOLLECTED then return Hooks.BADGE_ICON end
-    if state == Addon.Model.STATE.SAME_APPEARANCE then return Hooks.OTHER_SOURCE_ICON end
-    if state == Addon.Model.STATE.SOURCE_OWNED then return Hooks.OWNED_ICON end
+    return Hooks.BadgeIcon(item, true)
 end
 
 -- Coalesce late skin layout, scroll callbacks and collection invalidation.

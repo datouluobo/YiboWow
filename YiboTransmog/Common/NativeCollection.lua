@@ -220,9 +220,11 @@ end
 function Collection:ClassifySource(sourceID, has)
     if has == nil then return nil end
     if not has then return Addon.Model.SOURCE.NONE end
-    local conditional = self:IsSourceConditional(sourceID)
+    local conditional, reason = self:IsSourceConditional(sourceID)
     if conditional == true then return Addon.Model.SOURCE.CONDITIONAL end
-    if conditional == nil and Addon.Target.explicitSourceState then return nil, "invalid" end
+    if conditional == nil and (Addon.Target.explicitSourceState or reason ~= "missing") then
+        return nil, reason or "invalid"
+    end
     return Addon.Model.SOURCE.PERMANENT
 end
 
@@ -231,9 +233,9 @@ end
 -- Callers check ownership separately (HasSource).
 function Collection:IsSourceConditional(sourceID)
     local fn = C_TransmogCollection and C_TransmogCollection.GetAppearanceInfoBySource
-    if type(fn) ~= "function" then return nil end
+    if type(fn) ~= "function" then return nil, "missing" end
     local ok, info = pcall(fn, sourceID)
-    if not ok or Secret(info) or type(info) ~= "table" then return nil end
+    if not ok or Secret(info) or type(info) ~= "table" then return nil, "invalid" end
     local permanent, conditional = Flag(info.sourceIsCollectedPermanent), Flag(info.sourceIsCollectedConditional)
     if permanent == true then return false end
     if Addon.Target.explicitSourceState and conditional ~= true then return nil end
@@ -446,25 +448,33 @@ function Collection:CanCollectSource(sourceID)
     return Flag(canCollect)
 end
 
+-- A bare ID loses modifiers. Only upgrade it with a link for the same item.
+local function MatchesItem(link, itemID)
+    if Secret(link) or type(link) ~= "string" then return false end
+    local id = tonumber(link:match("item:(%d+)"))
+    return Positive(id) and (not itemID or itemID == id)
+end
+
 -- Item link (or ID) shown by a tooltip, or nil. data is the tooltip data of
 -- a TooltipDataProcessor post-call when there is one.
 function Collection:ReadTooltipItem(tooltip, data)
     if type(tooltip) ~= "table" then return nil end
     local utility = type(TooltipUtil) == "table" and TooltipUtil.GetDisplayedItem or nil
-    local ok, _, link, id
-    if type(utility) == "function" then ok, _, link, id = pcall(utility, tooltip) end
-    if not ok and type(tooltip.GetItem) == "function" then ok, _, link, id = pcall(tooltip.GetItem, tooltip) end
-    if ok and not Secret(link) and type(link) == "string" and link:find("item:", 1, true) then return link end
-    if ok and Positive(id) then return id end
+    local ok, _, link, id = Call(utility, tooltip)
+    local itemID = ok and Positive(id) and id or nil
+    if ok and MatchesItem(link, itemID) then return link end
+    ok, _, link, id = Call(tooltip.GetItem, tooltip)
+    if not itemID and ok and Positive(id) then itemID = id end
+    if ok and MatchesItem(link, itemID) then return link end
     if type(data) == "table" and not Secret(data) then
-        local readable, dataLink = pcall(function() return data.hyperlink end)
-        if readable and not Secret(dataLink) and type(dataLink) == "string" and dataLink:find("item:", 1, true) then
-            return dataLink
+        if not itemID then
+            local readable, dataID = pcall(function() return data.id end)
+            if readable and Positive(dataID) then itemID = dataID end
         end
-        local readableID, dataID = pcall(function() return data.id end)
-        if readableID and Positive(dataID) then return dataID end
+        local readable, dataLink = pcall(function() return data.hyperlink end)
+        if readable and MatchesItem(dataLink, itemID) then return dataLink end
     end
-    return nil
+    return itemID
 end
 
 -- Merchant item link of a merchant index (sale tab) or a buyback slot.
@@ -530,19 +540,17 @@ end
 function Collection:IsVisualOwnedExcept(visualID, excludingSourceID)
     local ids, reason = self:GetAppearanceSourceIDs(visualID)
     if not ids then return nil, reason end
-    local unknown = false
+    local found, owned, unknown = excludingSourceID == nil, false, false
     for _, id in ipairs(ids) do
-        if id ~= excludingSourceID then
-            if Addon.Target.explicitSourceState then
-                local state = self:GetSourceState(id)
-                if state == Addon.Model.SOURCE.PERMANENT then return true end
-                if state == nil then unknown = true end
-            else
-                local has = self:HasSource(id)
-                if has == true then return true elseif has == nil then unknown = true end
-            end
+        if id == excludingSourceID then
+            found = true
+        elseif not owned then
+            local state = self:GetSourceState(id)
+            if state == Addon.Model.SOURCE.PERMANENT then owned = true
+            elseif state == nil then unknown = true end
         end
+        if found and owned then return true end
     end
-    if unknown then return nil, "partial" end
+    if not found or unknown then return nil, "partial" end
     return false
 end

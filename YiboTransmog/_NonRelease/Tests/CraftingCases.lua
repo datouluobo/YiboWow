@@ -22,6 +22,9 @@ return function(M, Boot, Count)
         local addon, _, world = Boot(target)
         -- A leather wearer crafting plate, including an already owned source.
         world.items[501].subclassID = 4
+        world.items[502].subclassID, world.items[503].subclassID = 4, 4
+        M.FireEvent("PLAYER_ENTERING_WORLD")
+        M.RunTimers()
         addon.Hints:OnSettingsChanged()
         local craft, hooks = addon.Crafting, addon.ItemHooks
         local page, output, row = M.NewRegion("Frame"), M.NewRegion("Button"), M.NewRegion("Button")
@@ -43,10 +46,11 @@ return function(M, Boot, Count)
             M.check(not menu, "installed once")
             menu = callback
         end }
-        local items = { 501, 503, 505, 507, 508, 9999 }
+        -- #502 is already owned, although the other source #503 is missing.
+        local items = { 501, 503, 505, 507, 508, 9999, 502 }
         if target == "Mists" then
             M.equal(hooks.BadgeIcon(505), nil, "non-crafting restricted BoP unchanged")
-            M.equal(hooks.BadgeIcon(501), hooks.OTHER_SOURCE_ICON, "non-crafting restricted owned unchanged")
+            M.equal(hooks.BadgeIcon(501), hooks.RESTRICTED_ICON, "non-crafting restricted owned distinct")
         end
         local source, box, list, init, enter = Node(), {}, {}, nil, nil
         EventRegistry = { RegisterCallback = function(_, event, fn, owner)
@@ -194,15 +198,55 @@ return function(M, Boot, Count)
             box:SetDataProvider(source); M.RunTimers()
             M.check(not box.provider:IsEmpty(), "search reset while filtered")
         end
-        items[3] = 501
-        hooks:RefreshOpen(); M.RunTimers()
-        M.check(init and box.provider:IsEmpty() or box.size == 0, "collection invalidation empties filter")
+        -- Keep the recipe and link stable; drive the actual account invalidation path.
+        world.owned[4001] = true
+        M.FireEvent("TRANSMOG_COLLECTION_UPDATED")
+        M.RunTimers()
+        M.equal(craft:Icon(505), hooks.OWNED_ICON, target .. " plate learned on account")
+        Verify(1, "")
+        M.check(not hooks.badges[output]:IsShown(), target .. " empty filter clears output")
+        if not init then
+            M.check(not TradeSkillDetailScrollFrame:IsShown() and TradeSkillCreateButton.disabled
+                and TradeSkillCreateAllButton.disabled, "empty native selection blocks crafting")
+        end
         filters[2].click(); Verify(2, "2")
+        M.check(state.mark:IsShown() and state.mark.text:IsShown(), "remaining row uses other-source mark")
+        M.check(hooks.badges[output]:IsShown() and hooks.badges[output].text:IsShown(), "remaining selection matches row")
+        if not init then M.check(TradeSkillDetailScrollFrame:IsShown(), "Mists restores detail on switch") end
+        world.owned[2002] = true
+        M.FireEvent("TRANSMOG_COLLECTION_UPDATED")
+        Verify(2, "")
+        world.owned[2002] = nil
+        M.FireEvent("TRANSMOG_COLLECTION_UPDATED")
+        Verify(2, "2")
         filters[1].click(); Verify(1, "")
         filters[1].click(); Verify(nil)
         filters[2].click(); Verify(2, "2")
         page.scripts.OnHide()
         M.check(not state.mark:IsShown() and not hooks.badges[output]:IsShown(), "hide clears both surfaces")
         page.scripts.OnShow(); Verify(nil)
+        if target == "Mists" then
+            -- Exercise late ALA attachment with the same real Hints/Index as native skills.
+            local scroll = M.NewRegion("ScrollFrame", page)
+            local frame = { HookedFrame = page, ScrollFrame = scroll, list = { 30566 },
+                hash = { [30566] = 3 }, selected_sid = 30566 }
+            page.Frame, page.selectedSkill = frame, 2
+            row.Frame, row.Title, row.Num, row.Note = frame, row.Label, row.Count, pct
+            row.prev_sid = 30566
+            function row:GetDataIndex() return 1 end
+            function scroll:HandleLineByRawIndex(i, fn) if i == 1 then return fn(row) end end
+            function scroll:UpdateLines() end
+            TradeSkillFrame_Update(); M.RunTimers()
+            local detail = hooks.badges[output]
+            M.equal(state.icon, hooks.OWNED_ICON, "ALA plate row reads account ownership")
+            M.equal(detail.icon.atlas, hooks.OWNED_ICON, "ALA detail ignores stale native selection")
+            world.owned[4001] = nil
+            M.FireEvent("TRANSMOG_COLLECTION_UPDATED"); M.RunTimers()
+            M.equal(addon.Hints:Describe(505).state, addon.Model.STATE.NOT_COLLECTABLE, "BoP wearer restriction preserved")
+            for _, badge in ipairs({ state.mark, detail }) do
+                M.check(badge:IsShown() and badge.icon:IsShown() and badge.icon.atlas == hooks.BADGE_ICON,
+                    "ALA account missing despite wearer restriction")
+            end
+        end
     end
 end

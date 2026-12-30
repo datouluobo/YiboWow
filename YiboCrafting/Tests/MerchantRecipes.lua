@@ -189,9 +189,9 @@ display:Bind(row)
 local check, cross, circle, question = "|A:common-icon-checkmark:14:14|a", "|A:common-icon-redx:14:14|a",
     "|cffffd34e○|r", "|cffb1b6bd?|r"
 -- Offline only: compare the actual recipe render to the other addon's resolver.
-local transmog = { Target = {}, Collection = { EVENTS = {} }, Model = { STATE = { SAME_APPEARANCE = "same", SOURCE_OWNED = "owned" } },
+local transmog = { Target = {}, Collection = { EVENTS = {} }, Model = { STATE = { SAME_APPEARANCE = "same", SOURCE_OWNED = "owned", UNCOLLECTED = "new" } },
     Hints = { IsActive = function() return true end, Describe = function(_, item) return item end,
-        IsNewAppearance = function(_, item) return item.state == "new" end } }
+        BadgeState = function(_, item) return item.state, item.partial end } }
 assert(loadfile("YiboTransmog/Common/ItemHooks.lua"))("YiboTransmog", transmog)
 local resolve = transmog.ItemHooks.BadgeIcon
 for _, state in ipairs({ "unknown", "temporary", "not_collectable", "no_appearance" }) do
@@ -212,7 +212,8 @@ display:Refresh()
 assert(mark.text:IsShown() and mark.text.value == circle and not mark.icon:IsShown())
 assert(mark.text.fontSize == 22 and mark.text.fontFlags == "THICKOUTLINE")
 assert(mark.text.value == resolve({ state = "same" }))
-assert(mark.text.value == resolve({ state = "owned", restricted = true }))
+assert(resolve({ state = "owned", restricted = true }) == "|cffffd34e!|r")
+assert(resolve({ state = "owned", partial = true }) == "|cff20e070●|r")
 for _, viewer in ipairs(roster) do
     currentID = viewer.id
     display:Refresh()

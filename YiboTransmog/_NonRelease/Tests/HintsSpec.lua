@@ -312,6 +312,24 @@ do
     M.equal(Count(tip, "Plate_"), 0, "no internal asset code")
 end
 
+do
+    local addon, _, world = Boot("Mists")
+    local tip = GameTooltip
+    for _, q in ipairs({ 0, 1 }) do
+        world.items[506].quality = q
+        addon.Hints:Invalidate()
+        BAG_ITEMS[0][3] = M.ItemLink(506)
+        tip:SetBagItem(0, 3)
+        M.equal(Count(tip, "幻化"), 0, "no bag claim for excluded quality")
+        M.equal(addon.ItemHooks.BadgeIcon(506), nil, "excluded bag badge")
+        M.equal(addon.Crafting:Missing(506), false, "excluded from account filter")
+    end
+    world.items[509].cached = false
+    M.equal(addon.ItemHooks.BadgeIcon(509), nil, "quality pending")
+    world.items[509].cached = true
+    M.equal(addon.ItemHooks.BadgeIcon(509), addon.ItemHooks.BADGE_ICON, "quality retry")
+end
+
 -- 1. Tooltip states on every target ------------------------------------------------
 for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     local addon, core, world = Boot(targetName)
@@ -421,7 +439,7 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
         world.items[501].subclassID = 4
         addon.Hints:OnSettingsChanged()
         addon.ItemHooks:RefreshIcons()
-        M.equal(Symbol(marks[row]), addon.ItemHooks.OTHER_SOURCE_ICON, "hunter viewing owned plate gets gold")
+        M.equal(Symbol(marks[row]), addon.ItemHooks.RESTRICTED_ICON, "hunter viewing owned plate gets restriction")
         M.equal(Hover(tip, 501), "幻化：已收集", "account still owns source")
         world.items[501].subclassID = 2
         core.Characters.GetCurrent = current
@@ -615,7 +633,7 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     _G.MerchantFrame.selectedTab = 2
     _G.MerchantFrame_UpdateBuybackInfo()
     M.check(badges[button1].shown and badges[button2].shown, label .. "buyback tab badges")
-    M.equal(Symbol(badges[button2]), addon.ItemHooks.OWNED_ICON, label .. "buyback restores green check")
+    M.equal(Symbol(badges[button2]), addon.ItemHooks.PARTIAL_OWNED_ICON, label .. "buyback shows owned but incomplete")
     addon.Settings:Set("merchantBadge", false)
     M.FireEvent("MERCHANT_UPDATE")
     M.check(not badges[button1].shown, label .. "badge switch off hides badges")

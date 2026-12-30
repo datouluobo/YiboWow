@@ -25,6 +25,15 @@ return function(M, Boot)
     local badge = assert(hooks.badges[cell])
     M.check(badge.shown and badge.icon.atlas == hooks.BADGE_ICON, "account missing across armor types")
     M.check(badge.points[1][2] == cell.icon and badge.points[1][5] > 0, "icon anchor clears item level")
+    for _, quality in ipairs({ 0, 1 }) do
+        world.items[506].quality = quality
+        addon.Hints:Invalidate()
+        Publish(505)
+        Publish(506)
+        M.check(not badge.shown, "Vault recycled browse/search cell excludes quality " .. quality)
+    end
+    Publish(502)
+    M.check(badge.text.shown and badge.text:GetText() == hooks.PARTIAL_OWNED_ICON, "owned but incomplete")
     Publish(503)
     M.check(badge.text.shown and badge.text:GetText() == hooks.OTHER_SOURCE_ICON, "other account source")
     world.owned[2002] = true

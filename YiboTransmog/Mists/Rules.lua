@@ -39,6 +39,12 @@ end
 -- armorSubclass, class, level }. Returns false when the rule rejects the
 -- item, true when it allows it, nil when it cannot judge (weapons, cloaks,
 -- unknown class or subclass).
+-- Mists wardrobe eligibility applies to the item, not the viewing character.
+function Rules:SupportsQuality(quality)
+    if type(quality) ~= "number" or quality < 0 then return nil end
+    return quality > 1
+end
+
 Rules.checkCharacterArmor = true
 function Rules:CanCollect(facts)
     if type(facts) ~= "table" or facts.kind ~= "armorTyped" then return nil end

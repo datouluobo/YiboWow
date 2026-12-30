@@ -1,7 +1,7 @@
 -- Exercise the actual Mists adapter and shared layout, with a deferred row pool.
 local M = dofile("YiboTransmog/_NonRelease/Tests/Mocks.lua")
 M.InstallWoW(M.NewWorld())
-local addon = { initialized = true, Target = {}, Collection = {}, Settings = {} }
+local addon = { initialized = true, Target = {}, Collection = { EVENTS = { "TRANSMOG_COLLECTION_UPDATED" } }, Settings = {} }
 function addon.Collection:After(_, fn) table.insert(M.timers, fn) end
 function addon.Settings:BadgeCorner() return "TOPRIGHT" end
 for _, path in ipairs({ "Common/ItemHooks", "Common/Crafting", "Mists/TradeSkill" }) do
@@ -10,6 +10,8 @@ end
 local hooks, craft = addon.ItemHooks, addon.Crafting
 addon.Hints = {}
 function addon.Hints:IsActive() return true end
+function addon.Hints:Invalidate() end
+function addon.Hints:BadgeState(result, account) return account and result.accountState or result.state end
 local S = { SOURCE_OWNED = "owned", SAME_APPEARANCE = "other", UNCOLLECTED = "missing" }
 addon.Model = { STATE = S }
 function addon.Hints:Describe(item)
@@ -99,6 +101,28 @@ function row.Note:GetLeft() return 210 end
 scroll:UpdateLines(); M.RunTimers()
 VerifyProduct(hooks.BADGE_ICON)
 M.equal(TradeSkillFrame.selectedSkill, 2, "native selectedSkill stayed stale")
+-- During a delayed rebind, never paint the new item against the old title.
+frame.list, frame.hash[104], frame.selected_sid = { 104 }, 2, 104
+TradeSkillFrame_Update()
+M.check(not mark:IsShown() and not state.item, "pending title loses stale row binding")
+M.check(detail:IsShown() and detail.text:IsShown(), "selected output independent of pending title")
+scroll:UpdateLines(); M.RunTimers()
+for _, badge in ipairs({ mark, detail }) do
+    M.check(badge:IsShown() and badge.text:IsShown() and not badge.icon:IsShown(), "other source replaces cross")
+    M.equal(badge.text:GetText(), hooks.OTHER_SOURCE_ICON, "other source symbol")
+end
+-- The same SID may map to a different native index after a profession refresh.
+frame.hash[104] = 7
+hooks:OnEvent("TRANSMOG_COLLECTION_UPDATED"); hooks:OnEvent("TRANSMOG_COLLECTION_UPDATED")
+M.equal(#M.timers, 2, "one craft refresh and one icon refresh")
+M.RunTimers()
+VerifyProduct(hooks.OWNED_ICON)
+frame.list, frame.selected_sid = { 30566 }, 30566
+scroll:UpdateLines()
+frame.list, frame.selected_sid = { 138883 }, 138883
+scroll:UpdateLines(); M.RunTimers()
+VerifyProduct(hooks.OWNED_ICON)
+M.equal(state.item, "item:94582", "last deferred batch wins")
 frame.selected_sid = 103
 __ala_meta__ = { prof = { DT = { DataAgent = { get_cid_by_sid = function(sid) if sid == 103 then return 91 end end } } } }
 frame.list, offset = { 103 }, 0
