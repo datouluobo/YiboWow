@@ -2,6 +2,16 @@ format: 1
 addon: YiboRoster
 
 releases:
+  - date: 2026-12-30
+    versions:
+      Forever: 0.3.0
+    added:
+      - zh: 可组合、撤销和微调全专业覆盖、供料闭环与护甲组附魔偏好预设。
+        en: Combine, undo and edit presets for profession coverage, supply chains and armor enchants.
+    improved:
+      - zh: 新建、更新当前方案和另存为各有独立操作，切换前会提醒保存更改。
+        en: Create, update and save as have separate controls. Switching plans warns of unsaved edits.
+
   - date: 2026-12-20
     versions:
       Forever: 0.2.1

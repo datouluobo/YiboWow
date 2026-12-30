@@ -188,7 +188,9 @@ local function Run(client)
                 else ShowPage(call.value, "QUEST_PROGRESS") end
             elseif call.name == "CompleteQuest" then
                 ShowPage(call.value, "QUEST_COMPLETE")
-            elseif call.name == "GetQuestReward" and call.value == env.TEST_DETAIL.id .. "/" .. env.GetNumQuestChoices() then
+            elseif call.name == "GetQuestReward" then
+                local chosen = tonumber(call.value:match("/(%d+)$"))
+                assert(chosen and chosen <= env.GetNumQuestChoices() and (chosen > 0 or env.GetNumQuestChoices() == 0))
                 local id = env.TEST_DETAIL.id
                 local _, index = env.TEST_FIND(id)
                 if index then table.remove(env.TEST_LOG, index) end
@@ -444,6 +446,195 @@ local function Run(client)
         and quest:IsShown(), "multiple reward choices stop at the native reward page")
     check(not Has(env.TEST_CALLS, "SelectAvailable:102"), "stopped interaction does not continue with other quests")
     Close()
+
+    do
+        local prices, qty = { 20, 11, 10 }, { 1, 2, 1 }
+        env.GetQuestItemInfo = function(_, i) return "Reward", 10, qty[i] end
+        env.GetQuestItemLink = function(_, i) return "item:" .. i end
+        env.GetItemInfo = function(link)
+            return "Reward", link, 1, 1, 1, "", "", 1, "", 10, prices[tonumber(link:match("%d+"))]
+        end
+        local selected, highlighted, selections, claims = 0, nil, 0, 0
+        local claim = env.GetQuestReward
+        env.GetQuestReward = function(...) claims = claims + 1; return claim(...) end
+        local function Visible() return quest:IsShown() end
+        local buttons = {}
+        for i = 1, 3 do
+            buttons[i] = { type = "choice", objectType = "item", IsVisible = Visible,
+                questID = client == "Forever" and 104 or nil, GetID = function() return i end }
+        end
+        local rewards = { RewardButtons = buttons, IsVisible = Visible }
+        env.QuestInfoRewardsFrame = rewards
+        env.QuestInfoItemHighlight = { IsShown = function() return highlighted ~= nil end }
+        local function Choose(button)
+            selections = selections + 1
+            highlighted = button
+            env.QuestInfoFrame.itemChoice = button:GetID()
+        end
+        local function Replay(label, expected, prepare)
+            local ready = { id = 104, title = "Ready Choice", complete = true }
+            Setup({ ready }, {}, { ready })
+            selected, highlighted, selections = 0, nil, 0
+            env.QuestFrameRewardPanel = { IsVisible = Visible }
+            env.QuestInfoFrame = { rewardsFrame = rewards, itemChoice = 0 }
+            env.QuestInfoItem_OnClick = Choose
+            if prepare then prepare() end
+            OpenGossip()
+            check(selections == (expected and 1 or 0) and env.QuestInfoFrame.itemChoice == (expected or selected)
+                and highlighted == buttons[expected or selected], label .. ": " .. Calls())
+            if expected then
+                check(quest:IsShown(), "preselection leaves reward window open")
+                result.Event("QUEST_COMPLETE")
+                check(selections == 1, "duplicate completion does not reselect")
+                Choose(buttons[1])
+                result.Event("QUEST_COMPLETE"); result.Flush()
+                check(selections == 2 and env.QuestInfoFrame.itemChoice == 1 and highlighted == buttons[1],
+                    "manual change survives another completion event")
+            end
+            Close()
+            check(claims == 0, label .. ": zero GetQuestReward calls")
+        end
+        Replay("explicit opt-in required")
+        Set("highestValue", true)
+        Replay("stack value beats unit value", 2)
+        Replay("existing choice preserved", nil, function()
+            selected, highlighted, env.QuestInfoFrame.itemChoice = 3, buttons[3], 3
+        end)
+        Replay("reward panel not ready", nil, function() env.QuestFrameRewardPanel = nil end)
+        Replay("missing selection handler", nil, function() env.QuestInfoItem_OnClick = nil end)
+        Replay("quest log is not the native offer", nil, function() env.QuestInfoFrame.questLog = true end)
+        buttons[2].objectType = "currency"; Replay("non-item choice"); buttons[2].objectType = "item"
+        buttons[2].GetID = function() return 3 end; Replay("wrong button index"); buttons[2].GetID = function() return 2 end
+        local cost = env.GetQuestMoneyToGet
+        env.GetQuestMoneyToGet = function() error("unavailable") end
+        Replay("unreadable money cannot authorize reward")
+        env.GetQuestMoneyToGet = cost
+        Talk(NPC_A, "Quartermaster"); Reset()
+        quest.dialog = {}; ShowPage(104, "QUEST_COMPLETE")
+        check(Calls() == "", "native confirmation blocks direct reward page")
+        quest.dialog = nil; Close()
+        prices[1] = 22; Replay("tied maximum")
+        prices[1] = 20; prices[3] = nil; Replay("uncached candidate")
+        prices[3] = 10; qty[1] = nil; Replay("missing quantity")
+        qty[1] = 1; env.TEST_SHIFT = true; Replay("manual interaction"); env.TEST_SHIFT = false
+        env.TEST_LOADED["NDui"] = true; Replay("third-party ownership"); env.TEST_LOADED["NDui"] = nil
+        env.StaticPopup_Visible = function() return true end; Replay("pending confirmation"); env.StaticPopup_Visible = nil
+        Define(104, "Ready Choice", { choices = 3, money = 500 }); Replay("paid choices")
+        Define(104, "Ready Choice", { choices = 3 })
+        -- Mirror DialogueUI 1.0.7 e's dangerous same-index gamepad branch.
+        local function Dialogue(label, expected, change, manualClicks)
+            local clicks, visible, pool = 0, false, {}
+            local function Shown() return visible end
+            for i = 1, 3 do
+                pool[i] = { type = "choice", objectType = "item", index = i, itemID = i,
+                    rewardAmount = qty[i], IsVisible = Shown, IsShown = Shown }
+            end
+            local frame = { handler = "HandleQuestComplete", questID = 104, chooseItems = true,
+                IsVisible = Shown, IsShown = Shown, itemButtonPool = {} }
+            function frame.itemButtonPool:GetObjectsByPredicate(predicate)
+                local found = {}
+                for _, button in ipairs(pool) do if predicate(button) then found[#found + 1] = button end end
+                return found
+            end
+            function frame:HookScript(name, fn) self[name] = fn end
+            function frame:SelectRewardChoice(i)
+                clicks = clicks + 1
+                if self.rewardChoiceID == i then env.GetQuestReward(i) end
+                self.rewardChoiceID = i
+            end
+            env.TEST_LOADED.DialogueUI = true
+            env.TEST_META.DialogueUI = { Version = "1.0.7 e" }
+            env.DUIQuestFrame = frame
+            env.QuestFrameRewardPanel = { IsVisible = Visible }
+            env.QuestInfoFrame = { rewardsFrame = rewards, itemChoice = 0 }
+            highlighted, selections = nil, 0
+            Talk(NPC_A, "Quartermaster"); Reset(); ShowPage(104, "QUEST_COMPLETE")
+            result.Flush(1)
+            visible = true
+            if change then change(frame, pool) end
+            result.Flush(35)
+            check(clicks == (expected and 1 or manualClicks or 0) and selections == 0 and (not expected or frame.rewardChoiceID == 2),
+                "DialogueUI: " .. label)
+            if expected then
+                result.Event("QUEST_COMPLETE"); result.Flush(6)
+                check(clicks == 1 and frame.rewardChoiceID == 2, "no second gamepad selection")
+                frame:SelectRewardChoice(1); result.Event("QUEST_COMPLETE"); result.Flush(6)
+                check(clicks == 2 and frame.rewardChoiceID == 1, "DialogueUI manual change retained")
+            end
+            visible = false; env.DUIQuestFrame = nil; env.TEST_SHIFT = false
+            Close()
+            check(claims == 0, "DialogueUI zero claims: " .. label)
+        end
+        Dialogue("delayed replacement wins over native", true)
+        Dialogue("replacement alone", true, function() env.QuestFrameRewardPanel = nil end)
+        -- One Flush round advances one timer generation, not wall-clock time.
+        Dialogue("QUEST_ITEM_UPDATE rebuild clears early selection", true, function(frame)
+            result.Flush(2)
+            frame.rewardUpdator = { t = 0, IsShown = function() return true end }
+            result.Flush(5)
+            frame.rewardUpdator.t = 0 -- second update restarts DialogueUI's delay
+            result.Flush(6)
+            frame.rewardUpdator.t, frame.rewardChoiceID = nil, nil
+        end)
+        Dialogue("late vendor price", true, function()
+            prices[2] = nil; result.Flush(10); prices[2] = 11
+        end)
+        Dialogue("late buttons", true, function(_, pool)
+            pool[2].itemID = nil; result.Flush(10); pool[2].itemID = 2
+        end)
+        Dialogue("repeat completion rebuild", true, function(frame)
+            result.Flush(3); result.Event("QUEST_COMPLETE"); frame.rewardChoiceID = nil
+        end)
+        Dialogue("loading beyond original wait", true, function(frame)
+            frame.isGameLoading = true; result.Flush(8); frame.isGameLoading = nil
+        end)
+        Dialogue("pending update times out", false, function(frame)
+            frame.rewardUpdator = { t = 0, IsShown = function() return true end }
+        end)
+        Dialogue("manual choice erased between samples stays manual", false, function(frame)
+            result.Flush(2); frame:SelectRewardChoice(1); frame.rewardChoiceID = nil
+        end, 1)
+        Dialogue("hide and reopen between samples", false, function(frame)
+            result.Flush(3); frame:OnHide()
+        end)
+        Dialogue("late close", false, function() result.Flush(4); result.Event("QUEST_FINISHED") end)
+        Dialogue("late switch", false, function() result.Flush(4); env.TEST_DETAIL.id = 105 end)
+        Dialogue("same choice already selected", false, function(frame) frame.rewardChoiceID = 2 end)
+        Dialogue("other choice already selected", false, function(frame) frame.rewardChoiceID = 1 end)
+        Dialogue("native hand selection", false, function() env.QuestInfoFrame.itemChoice = 1 end)
+        Dialogue("closed", false, function() result.Event("QUEST_FINISHED") end)
+        Dialogue("quest changed", false, function() env.TEST_DETAIL.id = 105 end)
+        Dialogue("stale page", false, function(frame) frame.questID = 105 end)
+        Dialogue("wrong handler", false, function(frame) frame.handler = "HandleQuestDetail" end)
+        Dialogue("wrong item", false, function(_, pool) pool[2].itemID = 33 end)
+        Dialogue("duplicate index", false, function(_, pool) pool[2].index = 1 end)
+        Dialogue("missing button", false, function(_, pool) pool[3] = nil end)
+        Dialogue("shift during delay", false, function() env.TEST_SHIFT = true end)
+        Dialogue("fee during delay", false, function() env.TEST_DETAIL.money = 1 end)
+        Dialogue("unverified handler version", false, function() env.TEST_META.DialogueUI.Version = "new" end)
+        Dialogue("hidden while waiting", false, function(frame)
+            frame.deferredEvent = "QUEST_COMPLETE"; result.Flush(1)
+            frame.deferredEvent = nil; frame.IsVisible = function() return false end
+        end)
+        Dialogue("paused during delay", false, function() Set("paused", true) end)
+        Set("paused", false)
+        Dialogue("takeover during delay", false, function() env.TEST_LOADED.NDui = true end)
+        env.TEST_LOADED.NDui = nil
+        Dialogue("confirmation during delay", false, function() env.StaticPopup_Visible = function() return true end end)
+        env.StaticPopup_Visible = nil
+        -- Installed but not replacing the UI (e.g. disabled in instances).
+        env.QuestInfoFrame = { rewardsFrame = rewards, itemChoice = 0 }
+        selections, highlighted = 0, nil
+        Talk(NPC_A, "Quartermaster"); Reset(); ShowPage(104, "QUEST_COMPLETE")
+        result.Flush(6)
+        check(selections == 1 and highlighted == buttons[2] and claims == 0, "inactive replacement leaves native preselection")
+        Close()
+        env.TEST_LOADED.DialogueUI, env.TEST_META.DialogueUI = nil, nil
+        env.GetQuestReward = claim
+        env.QuestInfoFrame, env.QuestInfoRewardsFrame, env.QuestInfoItemHighlight = nil, nil, nil
+        env.QuestFrameRewardPanel, env.QuestInfoItem_OnClick = nil, nil
+        Set("highestValue", false)
+    end
 
     -- A reward chosen by the player can unlock two quests that weren't in the original list.
     for _, listFirst in ipairs({ false, true }) do
@@ -709,7 +900,7 @@ local function Run(client)
         if row.yqbSettings and row.yqbSettings:IsShown() then settings = row.yqbSettings end
     end
     -- 2026-12-20 (intentional): a fifth switch, 在聊天栏说明自动操作.
-    check(settings and settings.automationSection and #settings.automationSection.checks == 5
+    check(settings and settings.automationSection and #settings.automationSection.checks == 7
         and settings.panelSection and settings.panelSection.dropdown, "settings render automation and panel sections")
     if settings then
         local checks = settings.automationSection.checks

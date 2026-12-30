@@ -56,6 +56,8 @@ function YQB.InitializeStore()
     -- NPC automation (plan §3, C8/C12): two account-wide switches, off by
     -- default.  Only missing values are filled; saved choices are kept.
     if type(runtime.autoAccept) ~= "boolean" then runtime.autoAccept = false end
+    runtime.highestValue = runtime.highestValue == true
+    runtime.externalQuests = runtime.externalQuests == true
     if type(runtime.autoTurnIn) ~= "boolean" then runtime.autoTurnIn = false end
     -- 服务直达 (plan §3, C4/C12): its own switch, on by default; only a
     -- missing value becomes true.
@@ -70,6 +72,7 @@ function YQB.InitializeStore()
     if panel.defaultState ~= "open" and panel.defaultState ~= "closed" and panel.defaultState ~= "last" then
         panel.defaultState = "last"
     end
+    panel.hideCompleted = panel.hideCompleted == true
     if type(panel.lastExpanded) ~= "boolean" then panel.lastExpanded = true end
     db.settings.panel = panel
     db.filters = db.filters or { showDaily = true, showNormal = true, hideComplete = true }
@@ -255,7 +258,7 @@ function YQB.IsAutoTurnInEnabled() return not YQB.IsProcessingPaused() and db.se
 
 function YQB.IsServiceShortcutEnabled() return not YQB.IsProcessingPaused() and db.settings.runtime.serviceShortcut == true end
 
-local PROCESSING_KEYS = { autoReject = true, autoAbandon = true, paused = true, autoAccept = true, autoTurnIn = true,
+local PROCESSING_KEYS = { highestValue = true, externalQuests = true, autoReject = true, autoAbandon = true, paused = true, autoAccept = true, autoTurnIn = true,
     serviceShortcut = true, autoSingleDialogue = true, reportAutomation = true }
 
 function YQB.IsAutomationReportEnabled() return db.settings.runtime.reportAutomation == true end

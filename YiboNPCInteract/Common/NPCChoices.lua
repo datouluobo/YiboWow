@@ -137,6 +137,9 @@ function Choices.ReadOptions()
         local ok, list = pcall(getOptions)
         if not ok or type(list) ~= "table" then return nil end
         local result = {}
+        for k, value in pairs(list) do
+            if type(k) ~= "number" or k < 1 or k > #list or k % 1 ~= 0 or type(value) ~= "table" then return nil end
+        end
         for position, option in ipairs(list) do
             if type(option) == "table" then
                 local id = tonumber(option.gossipOptionID)
@@ -145,6 +148,8 @@ function Choices.ReadOptions()
                     id = id and id > 0 and id or nil,
                     text = type(option.name) == "string" and option.name or "",
                     type = kind,
+                    unsafe = (option.cost or 0) ~= 0 or (option.money or 0) ~= 0 or option.confirmation
+                        or option.requiresConfirmation or option.confirmationText or option.isCoded or option.isDisabled,
                     autoDialogue = kind == "gossip" and Plain(option),
                     index = tonumber(option.orderIndex) or position,
                     -- Client values as reported, for the /yni debug trace.
@@ -153,6 +158,7 @@ function Choices.ReadOptions()
                 }
             end
         end
+        if #result ~= #list then return nil end
         return result
     end
     local legacy = Native("LegacyGetGossipOptions")
@@ -186,7 +192,8 @@ function Choices.SelectOption(option)
         fn, argument = Native("SelectGossipOption"), option.id
     end
     if not (fn and argument) then return false end
-    return pcall(fn, argument) == true
+    local ok, result = pcall(fn, argument)
+    return ok and result ~= false
 end
 
 -- ---------------------------------------------------------------------------
@@ -257,7 +264,109 @@ end
 
 local function Changed()
     YQB.PersistDB()
-    if YQB.NPCPanel and YQB.NPCPanel.Refresh then pcall(YQB.NPCPanel.Refresh) end
+    YQB.NotifyCorePageChanged()
+end
+
+function Choices.Path(key)
+    local record = key and Record(key, false)
+    return record and record.path
+end
+
+function Choices.SavePath(key, steps)
+    if not key or #steps < 2 or #steps > 5 then return false end
+    local record = Record(key, true)
+    record.path = { steps = steps }
+    Changed()
+    return true
+end
+
+local latest, automatic
+function Choices.SetDisabled(key, entry, disabled)
+    if entry and entry.kind == "automatic" and entry.key == key then
+        local record = Record(key, true)
+        record.muted = record.muted or {}
+        if disabled then
+            record.muted[entry.optionType] = entry
+            entry.disabled = true
+        else
+            record.muted[entry.optionType] = nil
+            entry.disabled = false
+            if not next(record.muted) then
+                record.muted = nil
+                if not record.path and #record.list == 0 then Store()[key] = nil end
+            end
+        end
+        Changed()
+        return true
+    end
+    local found = Choices.Path(key) == entry
+    for _, item in ipairs(Choices.GetList(key)) do
+        if item == entry then found = true end
+    end
+    if not entry or not found then return false end
+    entry.disabled = disabled == true
+    Changed()
+    return true
+end
+
+function Choices.Move(key, rank, delta)
+    local list = Choices.GetList(key)
+    if (delta ~= 1 and delta ~= -1) or not list[rank] or not list[rank + delta] then return false end
+    list[rank], list[rank + delta] = list[rank + delta], list[rank]
+    Record(key, false).list = list
+    Changed()
+    return true
+end
+
+-- The latest successful selection is session-only. Keep the entry identity
+-- rather than a rank that could point to a different action after a move.
+function Choices.AutomaticHit(key, option)
+    if not key then return end
+    automatic = { key = key, kind = "automatic", optionText = option.text, optionType = option.type }
+    Choices.Hit(key, automatic)
+end
+
+function Choices.AutomaticDisabled(key, kind)
+    local record = key and Record(key, false)
+    return record and record.muted and record.muted[kind] ~= nil
+end
+
+function Choices.Hit(key, entry)
+    latest = entry
+    if entry ~= automatic then automatic = nil end
+    local npc = YQB.NPCInteraction.GetNPC()
+    local record = Record(key, false)
+    if npc and npc.key == key then
+        if record then record.name = npc.name end
+        if automatic then automatic.name = npc.name end
+    end
+    YQB.NotifyCorePageChanged(true)
+end
+
+function Choices.Overview()
+    local keys, rows = {}, {}
+    for key in pairs(Store()) do
+        if type(key) == "string" then keys[#keys + 1] = key end
+    end
+    table.sort(keys)
+    for _, key in ipairs(keys) do
+        local record, list = Record(key, false), Choices.GetList(key)
+        local catalog = YQB.NPCCatalog.Get(key)
+        local name = record and record.name or catalog and catalog.name
+        local function Add(entry, rank)
+            local row = { key = key, name = name, rank = rank, entry = entry, count = #list, recent = latest == entry }
+            if row.recent then table.insert(rows, 1, row) else rows[#rows + 1] = row end
+        end
+        if record and type(record.path) == "table" then Add(record.path) end
+        for rank, entry in ipairs(list) do Add(entry, rank) end
+        if record and type(record.muted) == "table" then
+            for _, entry in pairs(record.muted) do if entry ~= automatic then Add(entry) end end
+        end
+    end
+    if automatic then
+        table.insert(rows, 1, { key = automatic.key, name = automatic.name, entry = automatic, recent = true })
+    end
+    return rows
 end
 
 -- Whether two saved entries name the same action.
@@ -306,7 +415,9 @@ function Choices.Add(key, choice)
     if #list >= Choices.MAX_PRIORITY then return false, "full" end
     entry.savedAt = type(time) == "function" and time() or 0
     list[#list + 1] = entry
-    Record(key, true).list = list
+    local record, npc = Record(key, true), YQB.NPCInteraction.GetNPC()
+    record.list = list
+    if npc and npc.key == key then record.name = npc.name end
     Changed()
     return true
 end
@@ -318,7 +429,7 @@ function Choices.RemoveAt(key, rank)
     rank = tonumber(rank)
     if not (rank and list[rank]) then return false end
     table.remove(list, rank)
-    if #list == 0 then Store()[key] = nil else Record(key, true).list = list end
+    if #list == 0 and not Choices.Path(key) and not Record(key, false).muted then Store()[key] = nil else Record(key, true).list = list end
     Changed()
     return true
 end
@@ -330,11 +441,13 @@ end
 function Choices.Clear(key)
     if type(key) ~= "string" or Store()[key] == nil then return false end
     Store()[key] = nil
+    if automatic and automatic.key == key then latest, automatic = nil, nil end
     Changed()
     return true
 end
 
 function Choices.ClearAll()
+    latest, automatic = nil, nil
     YQB.GetDatabase().npcChoices = {}
     Changed()
 end
@@ -343,7 +456,8 @@ end
 function Choices.Count()
     local count = 0
     for key in pairs(Store()) do
-        if #Choices.GetList(key) > 0 then count = count + 1 end
+        local record = Record(key, false)
+        if record and (record.path or record.muted or #Choices.GetList(key) > 0) then count = count + 1 end
     end
     return count
 end

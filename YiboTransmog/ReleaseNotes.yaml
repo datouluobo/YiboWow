@@ -2,6 +2,23 @@ format: 1
 addon: YiboTransmog
 
 releases:
+  - date: 2026-12-30
+    versions:
+      Forever: 0.4.4
+      Mists: 0.3.4
+      Retail: 0.3.3
+    notice:
+      zh: 部分外观来源仍需核实，请以游戏内收藏为准。
+      en: Some sources still need verification. Check your in-game collection to confirm.
+    fixed:
+      - zh: 来源统计按永久收藏去重，保留物品变体；收藏变化后制造列表与角标同步刷新。
+        en: Count distinct permanent sources by variant. Crafting lists and badges refresh together.
+    improved:
+      - zh: 角标区分当前物品未收与已收但同外观未齐。
+        en: Badges distinguish a missing item from a collected item with other sources missing.
+      - zh: 熊猫人之谜排除灰白装备；无限服任务奖励改为只汇总外观。
+        en: Mists excludes poor and common gear. Forever summarizes quest appearances without per-item badges.
+
   - date: 2026-12-29
     versions:
       Forever: 0.4.3

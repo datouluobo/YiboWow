@@ -288,6 +288,68 @@ local function Run(client)
         "服务直达 defaults on, quest switches off")
     check(type(db.npcChoices) == "table" and next(db.npcChoices) == nil, "npcChoices starts empty")
 
+    do
+        local t = Session(Boot(client))
+        local rules, slash = t.yni.NPCChoices, t.env.SlashCmdList.YNI
+        local first = { Opt(31, "Go", GOSSIP), Opt(32, "Stay", GOSSIP) }
+        local second = { Opt(33, "Talk", GOSSIP) }
+        slash("pause"); slash("pause")
+        check(t.yni.IsProcessingPaused(), "pause is idempotent")
+        slash("resume"); slash("status"); slash("help")
+        t.Menu(first); t.Open(NPC_A, true); slash("step 1"); slash("save")
+        check(not rules.Path("npc:1001"), "single step cannot become a path")
+        t.env.TEST_OPTIONS = second; t.result.Event("GOSSIP_SHOW"); slash("step 1"); slash("save")
+        check(rules.Path("npc:1001") and t.Calls() == "", "manual visit records without selecting")
+        t.Close()
+        local function Path(layer, expected, label)
+            t.Menu(first); t.env.TEST_NEXT_LAYER = layer; t.Open(NPC_A)
+            check(t.Calls() == expected, label .. ": " .. t.Calls())
+            t.Close()
+        end
+        Path(second, "SelectOption:31,SelectOption:33", "exact path")
+        Path({ Opt(33, "Changed", GOSSIP) }, "SelectOption:31", "same ID but text changed")
+        Path({ second[1], Opt(34, "New", GOSSIP) }, "SelectOption:31", "unfamiliar option")
+        Path({ Opt(33, "Talk", GOSSIP, { flags = 1 }) }, "SelectOption:31", "flagged step")
+        Path({ Opt(34, "Talk", GOSSIP) }, "SelectOption:31", "missing ID")
+        t.Menu(second); t.Open(NPC_A)
+        check(t.Calls() == "", "no single dialogue fallback on mismatched path")
+        t.Close()
+        rules.Clear("npc:1001")
+        for _, id in ipairs({ 32, 31 }) do
+            t.Add("npc:1001", { kind = "option", option = { id = id, text = first[id - 30].name, type = "gossip" } })
+        end
+        t.Menu(first); t.Open(NPC_A); t.Close()
+        local view = t.Core.AccountView
+        slash(""); t.result.Flush()
+        check(view.frame:IsShown(), "slash opens visible account page")
+        local panel = view.frame.instances["quest-blocker"]
+        local row = panel.ruleRows[2]
+        check(row.label:GetText():find("Stay", 1, true) and rules.Overview()[1].recent, "latest rule in main page")
+        local function ClickRule(index)
+            local button = row.buttons[index]
+            button:GetScript("OnClick")(button); t.result.Flush()
+        end
+        ClickRule(2)
+        check(t.List("npc:1001")[2].optionID == 32 and rules.Overview()[1].rank == 2, "move down preserves hit identity")
+        ClickRule(2); ClickRule(1)
+        check(t.List("npc:1001")[1].disabled, "move up and disable in main window")
+        t.Menu(first); t.Open(NPC_A)
+        check(t.Calls() == "SelectOption:31", "disabled item skips to next priority")
+        t.Close()
+        t.Menu({ Opt(39, "Shop", VENDOR) }); t.Open(NPC_B); t.Close()
+        local hit = rules.Overview()[1]
+        check(hit.recent and hit.entry.optionType == "vendor" and hit.key == "npc:2002", "default shop hit is actionable")
+        rules.SetDisabled(hit.key, hit.entry, true)
+        t.Menu({ Opt(39, "Shop", VENDOR) }); t.Open(NPC_B)
+        check(t.Calls() == "", "muted default shop stays manual")
+        t.Close()
+        rules.SetDisabled(hit.key, hit.entry, false)
+        t.Menu({ Opt(39, "Shop", VENDOR) }); t.Open(NPC_B)
+        check(t.Calls() == "SelectOption:39", "re-enabled default shop")
+        t.Close()
+        check(#t.env.TEST_ERRORS == 0, "no rule management errors")
+    end
+
     -- Classification evidence: icon file IDs, texture paths, type strings.
     local Classify = Choices.Classify
     check(Classify({ icon = VENDOR }) == "vendor" and Classify({ icon = BANKER }) == "banker"

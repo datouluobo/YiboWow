@@ -215,6 +215,125 @@ local function RunCatalog(client, check)
     local BOARD = "GameObject-0-4800-0-12-7007-0000FFFF01"
     local storeName, coreName = StoreNames(client)
 
+    do
+        local s = Session(Boot(client))
+        local now, reads = 1000, 0
+        s.env.GetServerTime = function() return now end
+        s.env.C_DateAndTime = { GetSecondsUntilDailyReset = function() return now < 1100 and 1100 - now or 86400 end }
+        s.yni.NativeQuestAPI.QuestIsDaily = function() return true end
+        local status = s.yni.NPCInteraction.ExternalStatus
+        check(status() == "SETTINGS.DB_ABSENT", "QuestieDB absent")
+        s.env.TEST_LOADED.QuestieDB = true
+        local metadata = { ["X-Contract-Version"] = "7" }
+        s.env.TEST_META.QuestieDB = metadata
+        local refused, ready = 0, false
+        local lib = {
+            contractVersion = 7,
+            Npc = { GetAllIds = function() return { 5005 } end, Exists = function(id) return id == 5005 end,
+                questStarts = function() return { 911, 912, 912 } end },
+            Quest = { GetAllIds = function() return ready and { 912 } or {} end, name = function() return "External" end },
+        }
+        s.env.GetLibQuestieDB = function(version, owner)
+            reads = reads + 1
+            if version ~= lib.contractVersion or owner ~= "YiboNPCInteract" then refused = refused + 1; return end
+            return lib
+        end
+        check(status() == "SETTINGS.DB_OFF", "QuestieDB disabled is not connected")
+        s.Menu({}, { { id = 911, title = "Daily" } }); s.Open(NPC_Q, "Keeper")
+        check(reads == 0 and not s.Status(912), "external disabled by default")
+        s.yni.SetProcessingOption("externalQuests", true)
+        check(status() == "SETTINGS.DB_WAIT" and not s.Status(912), "empty data not connected")
+        ready = true
+        s.result.Event("GOSSIP_SHOW")
+        check(status() == "SETTINGS.DB_CONNECTED" and s.Status(912) and refused == 0, "contract 7 without probing 8")
+        metadata["X-Contract-Version"] = "6"
+        check(status() == "SETTINGS.DB_INCOMPATIBLE" and refused == 0, "unsupported version not requested")
+        metadata["X-Contract-Version"], lib.contractVersion = "8", 8
+        local name = lib.Quest.name
+        lib.Quest.name = nil
+        check(status() == "SETTINGS.DB_INCOMPATIBLE", "API shape checked")
+        lib.Quest.name = function() error("not ready") end
+        check(status() == "SETTINGS.DB_WAIT", "unreadable data not connected")
+        lib.Quest.name = name
+        s.result.Event("GOSSIP_SHOW")
+        check(status() == "SETTINGS.DB_CONNECTED" and refused == 0, "contract 8 recovered on same getter")
+        local view = s.Core.AccountView
+        view:ShowSettings("quest-blocker"); s.result.Flush()
+        local section, toggle
+        for _, row in ipairs(view.frame.instances.settings.rows) do
+            if row.yqbSettings and row.yqbSettings:IsShown() then section = row.yqbSettings.automationSection end
+        end
+        for index, option in ipairs(s.yni.AutomationOptions) do
+            if option.key == "externalQuests" then toggle = section.checks[index] end
+        end
+        check(section.connection:GetText() == s.T("SETTINGS.DB_CONNECTED", 8), "settings show active contract")
+        ready = false
+        toggle.hooks.OnUpdate[1](toggle, 2)
+        check(section.connection:GetText() == s.T("SETTINGS.DB_WAIT") and not s.Status(912), "settings detect lost data")
+        ready = true
+        toggle.hooks.OnUpdate[1](toggle, 2)
+        check(section.connection:GetText() == s.T("SETTINGS.DB_CONNECTED", 8) and #toggle.hooks.OnUpdate == 1,
+            "visible settings recover without duplicate watchers")
+        check(s.Status(912) == s.T("NPC.STATUS_EXTERNAL") and #Rows(s.handle) == 2
+            and not s.yni.NPCCatalog.Get("npc:5005").quests[912], "external leads deduplicated, not persisted")
+        local fold
+        for _, child in ipairs(s.handle:GetContent().children) do
+            if child.label and child.label:GetText():find(s.T("NPC.STATUS_EXTERNAL"), 1, true) then fold = child end
+        end
+        fold:GetScript("OnMouseUp")(fold)
+        check(not s.Status(912) and s.Status(911), "fold only external leads")
+        fold:GetScript("OnMouseUp")(fold)
+        check(s.Status(912) == s.T("NPC.STATUS_EXTERNAL"), "expand external leads")
+        s.env.GetLibQuestieDB = function() error("not ready") end
+        s.result.Event("GOSSIP_SHOW")
+        check(not s.Status(912) and s.Status(911), "provider unavailable: native rows only")
+        s.env.TEST_DETAIL = { id = 911, title = "Daily" }
+        s.env.QuestFrame:Show(); s.result.Event("QUEST_COMPLETE")
+        check(s.Status(911) ~= s.T("NPC.STATUS_CYCLE"), "page alone is not confirmation")
+        s.TurnIn(911)
+        check(s.Status(911) == s.T("NPC.STATUS_CYCLE"), "confirmed daily shown for current cycle")
+        now = 1101; s.Menu(); s.result.Event("GOSSIP_SHOW")
+        check(s.Status(911) ~= s.T("NPC.STATUS_CYCLE"), "actual reset expires daily")
+        s.Close()
+    end
+
+    do
+        local function SettingsFilter(session)
+            local view = session.Core.AccountView
+            view:ShowSettings("quest-blocker"); session.result.Flush()
+            for _, row in ipairs(view.frame.instances.settings.rows) do
+                if row.yqbSettings and row.yqbSettings:IsShown() then
+                    return row.yqbSettings.panelSection.hideCompleted
+                end
+            end
+        end
+        local s = Session(Boot(client))
+        local setting = SettingsFilter(s)
+        check(setting:IsShown() and not setting:GetChecked() and setting.label:GetText() == s.T("NPC.HIDE_COMPLETED"),
+            "localized settings filter defaults off without an NPC")
+        Click(setting)
+        check(setting:GetChecked() and s.env[storeName].settings.panel.hideCompleted, "settings persists without NPC")
+        s.Menu({}, { { id = 915, title = "Only", complete = true } })
+        s.Open(NPC_Q, "Keeper")
+        s.TurnIn(915)
+        local toggle
+        for _, child in ipairs(s.handle:GetContent().children) do
+            if child.label and child.label:GetText() == s.T("NPC.HIDE_COMPLETED") then toggle = child end
+        end
+        check(toggle:GetChecked() and #Rows(s.handle) == 0, "first NPC inherits settings filter")
+        Click(toggle)
+        check(not setting:GetChecked() and #Rows(s.handle) == 1, "panel immediately clears settings and restores history")
+        Click(setting)
+        check(toggle:GetChecked() and #Rows(s.handle) == 0 and toggle:IsShown(), "settings immediately hides last history row and checks panel")
+        local saved = Harness.Copy(s.env[storeName])
+        Click(toggle)
+        check(s.Status(915) == s.T("NPC.STATUS_DONE"), "last history row can be restored")
+        s.Close()
+        local restored = Session(Boot(client, nil, nil, { saved = saved }))
+        check(restored.yni.GetPanelSettings().hideCompleted == true, "independent panel preference survives reload")
+        check(SettingsFilter(restored):GetChecked(), "settings reflects saved filter after reload")
+    end
+
     -- Session 1, first character.
     local a = Session(Boot(client))
     local T = a.T
@@ -330,6 +449,17 @@ local function RunCatalog(client, check)
         { { id = 906, title = "Foxtrot", complete = true }, { id = 907, title = "Golf" } })
     c.Open(NPC_Q, "Keeper")
     check(c.Order() == "906,908,903,904,907,901,902", "catalog: group order and title order (" .. c.Order() .. ")")
+    local filter, mainFilter = nil, cdb.filters.hideComplete
+    for _, child in ipairs(c.handle:GetContent().children) do
+        if child.label and child.label:GetText() == T("NPC.HIDE_COMPLETED") then filter = child end
+    end
+    check(filter and not filter:GetChecked() and not cdb.settings.panel.hideCompleted, "panel filter off by default")
+    Click(filter)
+    check(c.Order() == "906,908,903,904,907,901" and filter:GetChecked() and cdb.filters.hideComplete == mainFilter,
+        "only current character history hidden, live and alt rows retained")
+    check(#c.yni.NPCInteraction.GetRows() == 7, "panel filtering does not mutate catalog or live rows")
+    Click(filter)
+    check(c.Order() == "906,908,903,904,907,901,902", "unhide restores completed row")
     local echo = RowFor(c.handle, 908)
     echo:GetScript("OnEnter")(echo)
     local echoTip = TooltipText(c.env)
@@ -665,9 +795,9 @@ local function Run(client)
     check(RowFor(handle, 102).global:GetChecked(), "rule added elsewhere refreshes the open panel")
     yni.RemoveBlock(102, "global")
     check(not RowFor(handle, 102).global:GetChecked(), "rule removed elsewhere refreshes the open panel")
-    local before = #Rows(handle)
+    local before, childCount = #Rows(handle), #handle:GetContent().children
     for _ = 1, 3 do result.Event("GOSSIP_SHOW") end
-    check(#Rows(handle) == before and #handle:GetContent().children <= before + 3, "repeated renders reuse rows")
+    check(#Rows(handle) == before and #handle:GetContent().children == childCount, "repeated renders reuse rows")
 
     if client == "Forever" then
         env.TEST_AVAILABLE[#env.TEST_AVAILABLE + 1] = { id = 6502, title = "Drakefire Amulet" }
