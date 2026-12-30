@@ -43,9 +43,10 @@ local function BadgeCorner()
     return corners[1], 1
 end
 
+local rewards = setmetatable({}, { __mode = "k" })
 local function Position(mark, button, row)
     local point = row and "RIGHT" or BadgeCorner()
-    if mark.anchor == point then return end
+    if mark.anchor == point and not rewards[button] then return end
     mark.anchor = point
     mark:ClearAllPoints()
     if row then
@@ -53,7 +54,9 @@ local function Position(mark, button, row)
     else
         local x = point:find("LEFT") and 1 or -1
         local y = point:find("TOP") and -1 or 1
-        mark:SetPoint(point, button, point, x, y)
+        local icon = rewards[button] and (button.Icon or button.icon) or button
+        if rewards[button] == "choice" and point == "TOPLEFT" then x = 13 end
+        mark:SetPoint(point, icon, point, x, y)
     end
 end
 
@@ -147,6 +150,99 @@ local function RefreshMerchant()
     end
 end
 
+-- QuestInfo sets the ID after quality; DialogueUI uses a separate pool and
+-- index. Read only completed bindings, never a captured item from a timer.
+local rewardHooks = setmetatable({}, { __mode = "k" })
+local rewardPending, rewardClosed, nativeHook
+local function NativeReward(button)
+    local native = QuestInfoRewardsFrame
+    if not native or not native.RewardButtons or (QuestInfoFrame and QuestInfoFrame.questLog) then return false end
+    for _, slot in ipairs(native.RewardButtons) do
+        if slot == button then return true end
+    end
+    return false
+end
+
+local function ClearReward(button)
+    Display:Bind(button)
+    rewards[button] = nil
+end
+
+local function ClearRewards()
+    for button in pairs(rewards) do ClearReward(button) end
+end
+
+local function RefreshRewards()
+    ClearRewards()
+    if rewardClosed or not GetQuestItemLink then return end
+    local native, frame = QuestInfoRewardsFrame, DUIQuestFrame
+    local showNative = native and native.RewardButtons and native:IsVisible() and not (QuestInfoFrame and QuestInfoFrame.questLog)
+    local pool = frame and frame.itemButtonPool
+    local showDialogue = pool and pool.ProcessActiveObjects and frame.IsVisible and frame:IsVisible()
+    if not showNative and not showDialogue then return end
+    local id = GetQuestID and GetQuestID()
+    local function Bind(button, dialogue)
+        if not button or not button.IsVisible or not button:IsVisible() or (button.IsForbidden and button:IsForbidden()) then return end
+        local kind = button.type
+        if button.objectType ~= "item" or (kind ~= "reward" and kind ~= "choice") then return end
+        if not dialogue and button.questID and id and button.questID ~= id then return end
+        local index = button.index
+        if not dialogue then index = button:GetID() end
+        if type(index) ~= "number" or index < 1 then return end
+        if not rewardHooks[button] and button.HookScript then
+            button:HookScript("OnHide", ClearReward)
+            rewardHooks[button] = true
+        end
+        rewards[button] = dialogue and kind or "native"
+        local ok, item = pcall(GetQuestItemLink, kind, index)
+        if not ok or not IsReadable(item) or type(item) ~= "string" then item = nil end
+        if dialogue and button.itemID and item and tonumber(item:match("item:(%d+)")) ~= button.itemID then item = nil end
+        Display:Bind(button, item)
+    end
+    if showNative then
+        for _, button in ipairs(native.RewardButtons) do Bind(button, false) end
+    end
+    if showDialogue and (not id or not frame.questID or frame.questID == id) then
+        pcall(pool.ProcessActiveObjects, pool, function(button) Bind(button, true) end)
+    end
+end
+
+local function QueueRewards()
+    if rewardPending or rewardClosed or not C_Timer or not C_Timer.After then return end
+    rewardPending = true
+    C_Timer.After(0, function()
+        rewardPending = nil
+        RefreshRewards()
+    end)
+end
+
+local function InstallRewards()
+    if not hooksecurefunc then return end
+    if not nativeHook and type(QuestInfo_Display) == "function" then
+        nativeHook = pcall(hooksecurefunc, "QuestInfo_Display", QueueRewards)
+        if QuestInfoRewardsFrame and QuestInfoRewardsFrame:IsVisible() then QueueRewards() end
+    end
+    local frame = DUIQuestFrame
+    if frame and not rewardHooks[frame] and type(frame.FormatRewards) == "function" then
+        rewardHooks[frame] = pcall(hooksecurefunc, frame, "FormatRewards", QueueRewards)
+        if frame.IsVisible and frame:IsVisible() then QueueRewards() end
+    end
+end
+
+local function RewardEvent(event)
+    if event == "QUEST_FINISHED" or event == "QUEST_PROGRESS" then
+        rewardClosed = true
+        ClearRewards()
+    elseif event == "QUEST_DETAIL" or event == "QUEST_COMPLETE" then
+        rewardClosed = false
+        ClearRewards()
+        InstallRewards()
+        QueueRewards()
+    elseif event == "QUEST_ITEM_UPDATE" or next(rewards) then
+        QueueRewards()
+    end
+end
+
 function Display:Refresh()
     if not self.installed then return end
     local currentID, characters = Roster()
@@ -236,8 +332,15 @@ end
 
 function Display:Install()
     if not (GameTooltip and hooksecurefunc) then return end
+    InstallRewards()
     if not self.installed then
         self.installed = true
+        self.rewardEvents = CreateFrame("Frame")
+        for _, event in ipairs({ "QUEST_DETAIL", "QUEST_COMPLETE", "QUEST_FINISHED", "QUEST_PROGRESS",
+            "QUEST_ITEM_UPDATE", "GET_ITEM_INFO_RECEIVED", "ITEM_DATA_LOAD_RESULT" }) do
+            pcall(self.rewardEvents.RegisterEvent, self.rewardEvents, event)
+        end
+        self.rewardEvents:SetScript("OnEvent", function(_, event) RewardEvent(event) end)
         if Core.Events and Core.Events.Fire and Core.HasCapability and Core:HasCapability("events", 1) then
             local function BindCell(owner, button, itemID, onCorner)
                 owner:Bind(button, itemID)
@@ -276,6 +379,11 @@ function Display:Install()
         self.qualityInstalled = true
         hooksecurefunc("SetItemButtonQuality", function(button, _, item)
             if not button or button:IsForbidden() or merchantButtons[button] then return end
+            if NativeReward(button) then
+                ClearReward(button)
+                QueueRewards()
+                return
+            end
             if IsReadable(item) and item == nil and self.BagItemID then item = self:BagItemID(button) end
             self:Bind(button, item)
         end)

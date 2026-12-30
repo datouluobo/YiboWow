@@ -643,6 +643,87 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     M.check(not badges[button1].shown, label .. "merchant close clears badges")
     _G.MerchantFrame.selectedTab = 1
 
+    if targetName ~= "Retail" then
+        local function Reward(kind, index)
+            local b = M.NewRegion("Button")
+            b.Icon = M.NewRegion("Texture")
+            b.Icon.GetPoint = function() end
+            b.type, b.objectType, b.index = kind, "item", index
+            b.GetID = function() return 0 end
+            return b
+        end
+        local fixed, choice, plate = Reward("reward", 1), Reward("choice", 4), Reward("choice", 1)
+        local native = M.NewRegion("Frame", QuestFrame)
+        native.RewardButtons = { choice, plate, fixed }
+        _G.GetQuestID = function() return 77 end
+        _G.QuestInfoRewardsFrame = native
+        _G.QuestInfoFrame = { rewardsFrame = native, itemChoice = 4 }
+        _G.QuestInfo_Display = function()
+            for _, b in ipairs(native.RewardButtons) do b.GetID = function(self) return self.index end end
+        end
+        M.FireEvent("ADDON_LOADED", "Blizzard_UIPanels_Game")
+        QuestFrame:Show()
+        M.FireEvent("QUEST_COMPLETE")
+        QuestInfo_Display()
+        M.RunTimers()
+        M.check(badges[fixed] and badges[fixed].shown and badges[choice] and badges[choice].shown, label .. "native fixed and choice without hover")
+        M.equal(Symbol(badges[choice]), addon.ItemHooks.OWNED_ICON, label .. "uses final ID")
+        M.equal(badges[fixed].points[1][2], fixed.Icon, label .. "anchor on native icon")
+        M.equal(not not (badges[plate] and badges[plate].shown), targetName == "Forever", label .. "target cross armor")
+        M.equal(QuestInfoFrame.itemChoice, 4, label .. "manual selection untouched")
+        native:Hide()
+        local dui = M.NewRegion("Frame")
+        _G.DUIQuestFrame = dui
+        dui.questID, dui.rewardChoiceID = 77, 4
+        local a, b = Reward("choice", 4), Reward("reward", 1)
+        a.itemID, b.itemID = 501, 504
+        dui.itemButtonPool = { ProcessActiveObjects = function(_, visit) visit(a); visit(b) end }
+        dui.FormatRewards = function() end
+        M.FireEvent("ADDON_LOADED", "DialogueUI")
+        dui:FormatRewards()
+        M.RunTimers()
+        M.check(not badges[fixed].shown and badges[a].shown and badges[b].shown, label .. "DUI active pool replaces native")
+        local saved = addon.Store.db.settings.badgeCorner
+        addon.Store.db.settings.badgeCorner = "TOPLEFT"
+        addon.Settings:Set("merchantBadge", false)
+        M.RunTimers()
+        M.check(not badges[a].shown and not badges[b].shown, label .. "disable quest badges")
+        addon.Settings:Set("merchantBadge", true)
+        M.RunTimers()
+        M.equal(badges[a].points[1][4], 13, label .. "reserve DUI coin")
+        addon.Store.db.settings.badgeCorner = saved
+        a.objectType, QUEST.reward[1] = "currency", nil
+        dui:FormatRewards()
+        M.RunTimers()
+        M.check(not badges[a].shown and not badges[b].shown, label .. "recycle and missing link")
+        QUEST.reward[1] = M.ItemLink(504)
+        M.FireEvent("QUEST_ITEM_UPDATE")
+        M.RunTimers()
+        M.check(badges[b].shown, label .. "late reward link")
+        if targetName == "Mists" then
+            QUEST.reward[1], b.itemID = M.ItemLink(506), 506
+            dui:FormatRewards()
+            M.RunTimers()
+            M.check(not badges[b].shown, label .. "excluded quality")
+            QUEST.reward[1], b.itemID = M.ItemLink(504), 504
+        end
+        dui.questID = 78
+        M.FireEvent("QUEST_DETAIL")
+        M.RunTimers()
+        M.check(not badges[b].shown, label .. "previous quest rejected")
+        dui.questID = 77
+        dui:FormatRewards()
+        M.FireEvent("QUEST_FINISHED")
+        M.RunTimers()
+        M.check(not badges[b].shown and dui.rewardChoiceID == 4, label .. "closed before callback")
+        M.FireEvent("QUEST_COMPLETE")
+        M.RunTimers()
+        M.check(badges[b].shown, label .. "reopen")
+        b.scripts.OnHide(b)
+        M.check(not badges[b].shown, label .. "pool release")
+        _G.GetQuestID, _G.QuestInfoRewardsFrame, _G.QuestInfoFrame, _G.QuestInfo_Display, _G.DUIQuestFrame = nil, nil, nil, nil, nil
+    end
+
     -- 4. Quest reward summary.
     _G.QuestFrame:Show()
     M.FireEvent("QUEST_DETAIL")

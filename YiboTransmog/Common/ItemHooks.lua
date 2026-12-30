@@ -173,13 +173,14 @@ local crafting = setmetatable({}, { __mode = "k" })
 Hooks.crafting = crafting
 
 local vault = setmetatable({}, { __mode = "k" })
+local rewards = setmetatable({}, { __mode = "k" })
 local function Badge(button, shown)
     local badge = Hooks.badges[button]
     if not shown then
         if badge then badge:Hide() end
         return
     end
-    if crafting[button] == "output" or not badge or Hooks.cornerByButton[button] ~= Addon.Settings:BadgeCorner() then
+    if rewards[button] or crafting[button] == "output" or not badge or Hooks.cornerByButton[button] ~= Addon.Settings:BadgeCorner() then
         local host = external[button] or button
         badge = badge or Hooks.CreateMark(host)
         local icon = external[button] or button.Icon or button.icon or button.IconTexture or button.iconTexture
@@ -203,7 +204,9 @@ local function Badge(button, shown)
         badge:ClearAllPoints()
         -- Vault reserves the bottom-right line for item level (outside V1 count placement).
         local inset = vault[button] and point == "BOTTOMRIGHT" and 16 or 0
-        badge:SetPoint(point, icon, point, 0, inset)
+        -- DialogueUI pins a 15px coin at Icon's top left on choices.
+        local dx = rewards[button] == "choice" and point == "TOPLEFT" and 13 or 0
+        badge:SetPoint(point, icon, point, dx, inset)
         Hooks.cornerByButton[button] = point
         Hooks.badges[button] = badge
     end
@@ -269,7 +272,7 @@ local function BindVault(_, button, itemID, onCorner)
 end
 
 local function Paint(button, item, fromHover)
-    if vault[button] then return end
+    if vault[button] or rewards[button] then return end
     if type(button) ~= "table" or Secret(button) or not button.CreateTexture or Read(button.IsForbidden, button) then return end
     if crafting[button] == "row" then return end
     item = Item(item)
@@ -383,7 +386,9 @@ end
 local dynamicControls = setmetatable({}, { __mode = "k" })
 local function Visit(frame, bags, dynamic)
     if Secret(frame) or not frame or Read(frame.IsForbidden, frame) or not Read(frame.IsVisible, frame) then return end
-    if crafting[frame] or external[frame] or frame.yiboTransmogMark then return end
+    -- The NPC reward list owns its bindings even during close/quest switches.
+    if Addon.Target.id ~= "Retail" and frame == QuestInfoRewardsFrame and not (QuestInfoFrame and QuestInfoFrame.questLog) then return end
+    if rewards[frame] or crafting[frame] or external[frame] or frame.yiboTransmogMark then return end
     if dynamic and not dynamicControls[frame] then
         dynamicControls[frame] = true
         local refresh = QueueIcons
@@ -528,7 +533,103 @@ local function RefreshSlots()
     end
 end
 
+-- QuestInfo sets the ID after quality; DialogueUI uses a separate pool and
+-- index. Read only completed bindings, never a captured item from a timer.
+local rewardHooks = setmetatable({}, { __mode = "k" })
+local rewardPending, rewardClosed, nativeHook
+local function NativeReward(button)
+    if Addon.Target.id == "Retail" then return false end
+    local native = QuestInfoRewardsFrame
+    if not native or not native.RewardButtons or (QuestInfoFrame and QuestInfoFrame.questLog) then return false end
+    for _, slot in ipairs(native.RewardButtons) do
+        if slot == button then return true end
+    end
+    return false
+end
+
+local function ClearReward(button)
+    Badge(button, nil)
+    rewards[button] = nil
+end
+
+local function ClearRewards()
+    for button in pairs(rewards) do ClearReward(button) end
+end
+
+local function RefreshRewards()
+    ClearRewards()
+    if rewardClosed or not GetQuestItemLink or not Addon.Hints:IsActive("merchantBadge") then return end
+    local native, frame = QuestInfoRewardsFrame, DUIQuestFrame
+    local showNative = native and native.RewardButtons and native:IsVisible() and not (QuestInfoFrame and QuestInfoFrame.questLog)
+    local pool = frame and frame.itemButtonPool
+    local showDialogue = pool and pool.ProcessActiveObjects and frame.IsVisible and frame:IsVisible()
+    if not showNative and not showDialogue then return end
+    local id = GetQuestID and GetQuestID()
+    local function Bind(button, dialogue)
+        if not button or not button.IsVisible or not button:IsVisible() or (button.IsForbidden and button:IsForbidden()) then return end
+        local kind = button.type
+        if button.objectType ~= "item" or (kind ~= "reward" and kind ~= "choice") then return end
+        if not dialogue and button.questID and id and button.questID ~= id then return end
+        local index = button.index
+        if not dialogue then index = button:GetID() end
+        if type(index) ~= "number" or index < 1 then return end
+        if not rewardHooks[button] and button.HookScript then
+            button:HookScript("OnHide", ClearReward)
+            rewardHooks[button] = true
+        end
+        rewards[button] = dialogue and kind or "native"
+        tracked[button], temporary[button] = nil, nil
+        local ok, item = pcall(GetQuestItemLink, kind, index)
+        if not ok or Secret(item) or type(item) ~= "string" then item = nil end
+        if dialogue and button.itemID and item and tonumber(item:match("item:(%d+)")) ~= button.itemID then item = nil end
+        Badge(button, BadgeIcon(item))
+    end
+    if showNative then
+        for _, button in ipairs(native.RewardButtons) do Bind(button, false) end
+    end
+    if showDialogue and (not id or not frame.questID or frame.questID == id) then
+        pcall(pool.ProcessActiveObjects, pool, function(button) Bind(button, true) end)
+    end
+end
+
+local function QueueRewards()
+    if rewardPending or rewardClosed or not C_Timer or not C_Timer.After then return end
+    rewardPending = true
+    C_Timer.After(0, function()
+        rewardPending = nil
+        RefreshRewards()
+    end)
+end
+
+local function InstallRewards()
+    if not hooksecurefunc then return end
+    if not nativeHook and type(QuestInfo_Display) == "function" then
+        nativeHook = pcall(hooksecurefunc, "QuestInfo_Display", QueueRewards)
+        if QuestInfoRewardsFrame and QuestInfoRewardsFrame:IsVisible() then QueueRewards() end
+    end
+    local frame = DUIQuestFrame
+    if frame and not rewardHooks[frame] and type(frame.FormatRewards) == "function" then
+        rewardHooks[frame] = pcall(hooksecurefunc, frame, "FormatRewards", QueueRewards)
+        if frame.IsVisible and frame:IsVisible() then QueueRewards() end
+    end
+end
+
+local function RewardEvent(event)
+    if event == "QUEST_FINISHED" or event == "QUEST_PROGRESS" then
+        rewardClosed = true
+        ClearRewards()
+    elseif event == "QUEST_DETAIL" or event == "QUEST_COMPLETE" then
+        rewardClosed = false
+        ClearRewards()
+        InstallRewards()
+        QueueRewards()
+    elseif event == "QUEST_ITEM_UPDATE" or next(rewards) then
+        QueueRewards()
+    end
+end
+
 function Hooks:RefreshIcons()
+    if Addon.Target.id ~= "Retail" then RefreshRewards() end
     for button, binding in pairs(vault) do PaintVault(button, binding) end
     for button, item in pairs(tracked) do
         if Read(button.IsVisible, button) == false then
@@ -574,6 +675,7 @@ local function Overlay(button, data)
 end
 
 function Hooks:InstallIcons()
+    if Addon.Target.id ~= "Retail" then InstallRewards() end
     local bags = _G.EUI_Bags or _G.EUI_MainBagFrame
     if bags and bags.RegisterItemOverlayIcon and self.installed.overlay ~= bags then
         if pcall(bags.RegisterItemOverlayIcon, "YiboTransmog", Overlay) then self.installed.overlay = bags end
@@ -614,6 +716,12 @@ function Hooks:InstallIcons()
     if not self.installed.quality and type(SetItemButtonQuality) == "function" then
         hooksecurefunc("SetItemButtonQuality", function(button, _, item)
             if not button or crafting[button] or external[button] or merchant[button] then return end
+            if NativeReward(button) then
+                tracked[button], temporary[button] = nil, nil
+                ClearReward(button)
+                QueueRewards()
+                return
+            end
             if Secret(item) then Paint(button, nil); return end
             if button.objectType == "item" and button.type then
                 item = QuestItem(button) or (type(item) == "string" and item)
@@ -767,6 +875,11 @@ for _, event in ipairs(Addon.Collection.EVENTS or {}) do
     end
 end
 
+if Addon.Target.id ~= "Retail" then
+    for _, event in ipairs({ "QUEST_ITEM_UPDATE", "GET_ITEM_INFO_RECEIVED", "ITEM_DATA_LOAD_RESULT" }) do
+        Hooks.EVENTS[#Hooks.EVENTS + 1] = event
+    end
+end
 local iconEvents = { "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "PLAYERBANKSLOTS_CHANGED",
     "GUILDBANKBAGSLOTS_CHANGED", "MAIL_INBOX_UPDATE", "MAIL_SHOW", "MAIL_SEND_INFO_UPDATE",
     "TRADE_PLAYER_ITEM_CHANGED", "TRADE_TARGET_ITEM_CHANGED", "LOOT_OPENED", "LOOT_SLOT_CLEARED",
@@ -779,6 +892,13 @@ for _, event in ipairs(iconEvents) do
 end
 
 function Hooks:OnEvent(event)
+    if Addon.Target.id ~= "Retail" then
+        if event == "QUEST_ITEM_UPDATE" or event == "GET_ITEM_INFO_RECEIVED" or event == "ITEM_DATA_LOAD_RESULT" then
+            RewardEvent(event)
+            return
+        end
+        if event:match("^QUEST_") then RewardEvent(event) end
+    end
     if collectionEvents[event] then
         Addon.Hints:Invalidate()
         if Addon.Crafting then Addon.Crafting:Queue(true) end

@@ -186,6 +186,79 @@ for _, point in ipairs({ "TOPLEFT", "BOTTOMLEFT", "BOTTOMRIGHT", "TOPRIGHT" }) d
     assert(row.badge.point == fixed)
 end
 display:Bind(row)
+do
+    local timers, link = {}, "item:" .. itemID
+    C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
+    local function flush()
+        while #timers > 0 do table.remove(timers, 1)() end
+    end
+    GetQuestID = function() return 77 end
+    GetQuestItemLink = function(kind, index)
+        if kind == "choice" and index == 2 or kind == "reward" and index == 1 then return link end
+    end
+    local function reward(kind, index)
+        local b = Region()
+        b:Show()
+        b.type, b.index, b.objectType, b.Icon = kind, index, "item", Region()
+        b.GetID = function(self) return self.id or 0 end
+        return b
+    end
+    local a, b = reward("reward", 1), reward("choice", 2)
+    QuestInfoRewardsFrame = Region()
+    QuestInfoRewardsFrame:Show()
+    QuestInfoRewardsFrame.RewardButtons = { b, a }
+    QuestInfo_Display = function()
+        SetItemButtonQuality(b, 2, nil)
+        a.id, b.id = 1, 2
+    end
+    display:Install()
+    display.rewardEvents:OnEvent("QUEST_DETAIL")
+    QuestInfo_Display()
+    flush()
+    assert(a.badge:IsShown() and b.badge:IsShown() and a.badge.point[2] == a.Icon)
+    QuestInfoRewardsFrame:Hide()
+    DUIQuestFrame = Region()
+    DUIQuestFrame:Show()
+    local x, y = reward("choice", 2), reward("reward", 1)
+    DUIQuestFrame.questID, DUIQuestFrame.rewardChoiceID = 77, 2
+    DUIQuestFrame.itemButtonPool = { ProcessActiveObjects = function(_, visit) visit(x); visit(y) end }
+    DUIQuestFrame.FormatRewards = Noop
+    display:Install()
+    display.rewardEvents:OnEvent("QUEST_COMPLETE")
+    DUIQuestFrame:FormatRewards()
+    flush()
+    assert(not a.badge:IsShown() and x.badge:IsShown() and y.badge:IsShown())
+    assert(x.badge.icon.atlas == mark.icon.atlas and x.badge.point[2] == x.Icon)
+    for _, point in ipairs({ "TOPLEFT", "BOTTOMLEFT", "BOTTOMRIGHT", "TOPRIGHT" }) do
+        control:OnClick()
+        assert(x.badge.point[1] == point and y.badge.point[1] == point)
+        if point == "TOPLEFT" then assert(x.badge.point[4] == 13 and y.badge.point[4] == 1) end
+    end
+    x.objectType, link = "currency", nil
+    DUIQuestFrame:FormatRewards()
+    flush()
+    assert(not x.badge:IsShown() and not y.badge:IsShown())
+    link = "item:" .. itemID
+    display.rewardEvents:OnEvent("QUEST_ITEM_UPDATE")
+    flush()
+    assert(y.badge:IsShown())
+    y:OnHide()
+    assert(not y.badge:IsShown())
+    link = "item:" .. productID
+    DUIQuestFrame:FormatRewards()
+    flush()
+    assert(not y.badge:IsShown())
+    link = "item:" .. itemID
+    DUIQuestFrame:FormatRewards()
+    display.rewardEvents:OnEvent("QUEST_FINISHED")
+    flush()
+    assert(not y.badge:IsShown() and DUIQuestFrame.rewardChoiceID == 2)
+    display.rewardEvents:OnEvent("QUEST_COMPLETE")
+    flush()
+    assert(y.badge:IsShown())
+    display.rewardEvents:OnEvent("QUEST_FINISHED")
+    QuestInfoRewardsFrame, QuestInfo_Display, DUIQuestFrame, GetQuestItemLink, GetQuestID, C_Timer = nil, nil, nil, nil, nil, nil
+end
 local check, cross, circle, question = "|A:common-icon-checkmark:14:14|a", "|A:common-icon-redx:14:14|a",
     "|cffffd34e○|r", "|cffb1b6bd?|r"
 -- Offline only: compare the actual recipe render to the other addon's resolver.
