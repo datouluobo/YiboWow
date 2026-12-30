@@ -1,6 +1,6 @@
-## Interface: 16001, 50504
-## Title: |cff20e070[Yibo]|r Development Release Notes
-## Title-zhCN: |cff20e070[Yibo]|r 开发更新说明
-## Title-zhTW: |cff20e070[Yibo]|r 開發更新說明
+## Interface: 50504, 16001
+## Title: |cff20e070[Yibo]|r YiboReleaseNotesProbe - Development Release Notes
+## Title-zhCN: |cff20e070[Yibo]|r YiboReleaseNotesProbe - 开发更新说明
+## Title-zhTW: |cff20e070[Yibo]|r YiboReleaseNotesProbe - 開發更新說明
 ## X-Yibo-Target: Hint
 Common\TocHint.lua

@@ -1,8 +1,16 @@
 ## Interface: 50504
-## Title: |cff20e070[Yibo]|r Development Release Notes
-## Title-zhCN: |cff20e070[Yibo]|r 开发更新说明
-## Title-zhTW: |cff20e070[Yibo]|r 開發更新說明
-## X-Yibo-Target: Mists
+## Title: |cff20e070[Yibo]|r YiboReleaseNotesProbe - Development Release Notes
+## Title-zhCN: |cff20e070[Yibo]|r YiboReleaseNotesProbe - 开发更新说明
+## Title-zhTW: |cff20e070[Yibo]|r YiboReleaseNotesProbe - 開發更新說明
+## Notes: Supplies release notes for source-linked addons. Requires YiboCore.
+## Notes-zhCN: 为联接到源码目录的插件提供更新说明。需要 YiboCore。
+## Author: YiboSoft
+## Version: 0.1.0
 ## RequiredDeps: YiboCore
+## Group: YiboCore
+## IconTexture: Interface\AddOns\YiboCore\Media\YiboCoreIcon-128
+## LoadOnDemand: 0
+## X-Yibo-Target: Mists
+
 Generated\Mists.lua
 Common\Publish.lua

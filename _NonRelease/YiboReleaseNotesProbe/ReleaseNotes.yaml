@@ -1,0 +1,8 @@
+format: 1
+addon: YiboReleaseNotesProbe
+
+releases:
+  - date: 2026-12-30
+    versions:
+      Mists: 0.1.0
+      Forever: 0.1.0
