@@ -2,6 +2,16 @@ format: 1
 addon: YiboCore
 
 releases:
+  - date: 2026-12-30
+    versions:
+      Forever: 0.20.0
+    added:
+      - zh: 角色档案新增「在线时间」列。若尚无记录，输入 /played 即可更新。
+        en: The character archive now shows time played. Type /played to update a missing entry.
+    improved:
+      - zh: 在「状态」列可同时查看休息、帐篷减益、龙头、阵营祝福和睡袋增益。
+        en: Status shows rested XP and tent, Dragonslayer, faction and sleeping bag effects side by side.
+
   - date: 2026-12-29
     versions:
       Mists: 1.29.0
