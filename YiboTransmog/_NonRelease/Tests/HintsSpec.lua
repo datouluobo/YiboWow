@@ -596,11 +596,11 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
     end
     addon.ItemHooks:RefreshIcons()
     for name, button in pairs({ action = action, quest = quest, auction = auction, mail = mail, trade = trade, loot = loot, guild = guild }) do
-        M.check(marks[button] and marks[button].shown, label .. name .. " badge")
+        M.equal(not not (marks[button] and marks[button].shown), name ~= "quest" or targetName ~= "Forever", label .. name .. " badge")
     end
     addon.Settings:Set("merchantBadge", false)
     addon.ItemHooks:RefreshIcons()
-    M.check(not marks[quest].shown and not marks[auction].shown, label .. "switch clears visible badges")
+    M.check(not (marks[quest] and marks[quest].shown) and not marks[auction].shown, label .. "switch clears visible badges")
     addon.Settings:Set("merchantBadge", true)
     _G.GetActionInfo = function() return "spell", 504 end
     addon.ItemHooks:RefreshIcons()
@@ -666,109 +666,128 @@ for _, targetName in ipairs({ "Forever", "Mists", "Retail" }) do
         M.FireEvent("QUEST_COMPLETE")
         QuestInfo_Display()
         M.RunTimers()
-        M.check(badges[fixed] and badges[fixed].shown and badges[choice] and badges[choice].shown, label .. "native fixed and choice without hover")
-        M.equal(Symbol(badges[choice]), addon.ItemHooks.OWNED_ICON, label .. "uses final ID")
-        M.equal(badges[fixed].points[1][2], fixed.Icon, label .. "anchor on native icon")
-        M.check(badges[plate] and badges[plate].shown and Symbol(badges[plate]) == addon.ItemHooks.BADGE_ICON, label .. "account missing even for restricted plate")
-        M.equal(addon.ItemHooks.BadgeIcon(505) == nil, targetName == "Mists", label .. "ordinary armor eligibility unchanged")
-        local previous = QUEST.choice
-        QUEST.choice = { M.ItemLink(505), M.ItemLink(509), M.ItemLink(510) }
-        local second, third = Reward("choice", 2), Reward("choice", 3)
-        second.GetID, third.GetID = plate.GetID, plate.GetID
-        native.RewardButtons = { plate, second, third }
-        local current = core.Characters.GetCurrent
-        core.Characters.GetCurrent = function() return { class = "PRIEST", level = 90 } end
-        addon.Hints:Invalidate()
-        QuestInfo_Display()
-        M.RunTimers()
-        for _, slot in ipairs(native.RewardButtons) do
-            M.check(badges[slot] and badges[slot].shown and Symbol(badges[slot]) == addon.ItemHooks.BADGE_ICON, label .. "three restricted choices, no hover")
-        end
-        QUEST.choice[1] = M.ItemLink(501)
-        local sources = C_TransmogCollection.GetAllAppearanceSources
-        C_TransmogCollection.GetAllAppearanceSources = function(visual)
-            if visual ~= 700 then return sources(visual) end
-        end
-        addon.Hints:Invalidate()
-        QuestInfo_Display()
-        M.RunTimers()
-        M.equal(Symbol(badges[plate]), targetName == "Mists" and addon.ItemHooks.RESTRICTED_ICON or addon.ItemHooks.OWNED_ICON, label .. "owned restriction retained")
-        M.check(not badges[second].shown, label .. "unknown source list is not a negative")
-        C_TransmogCollection.GetAllAppearanceSources = sources
-        core.Characters.GetCurrent = current
-        addon.Hints:Invalidate()
-        QUEST.choice = previous
-        native.RewardButtons = { choice, plate, fixed }
-        M.equal(QuestInfoFrame.itemChoice, 4, label .. "manual selection untouched")
-        native:Hide()
-        local dui = M.NewRegion("Frame")
-        _G.DUIQuestFrame = dui
-        dui.questID, dui.rewardChoiceID = 77, 4
-        local a, b = Reward("choice", 4), Reward("reward", 1)
-        a.itemID, b.itemID = 501, 504
-        dui.itemButtonPool = { ProcessActiveObjects = function(_, visit) visit(a); visit(b) end }
-        dui.FormatRewards = function() end
-        M.FireEvent("ADDON_LOADED", "DialogueUI")
-        dui:FormatRewards()
-        M.RunTimers()
-        M.check(not badges[fixed].shown and badges[a].shown and badges[b].shown, label .. "DUI active pool replaces native")
-        local saved = addon.Store.db.settings.badgeCorner
-        addon.Store.db.settings.badgeCorner = "TOPLEFT"
-        addon.Settings:Set("merchantBadge", false)
-        M.RunTimers()
-        M.check(not badges[a].shown and not badges[b].shown, label .. "disable quest badges")
-        addon.Settings:Set("merchantBadge", true)
-        M.RunTimers()
-        M.equal(badges[a].points[1][4], 13, label .. "reserve DUI coin")
-        addon.Store.db.settings.badgeCorner = saved
-        a.objectType, QUEST.reward[1] = "currency", nil
-        dui:FormatRewards()
-        M.RunTimers()
-        M.check(not badges[a].shown and not badges[b].shown, label .. "recycle and missing link")
-        local output, messages = addon.Target.Output, {}
-        addon.Target.Output = function(_, text) messages[#messages + 1] = text end
-        SlashCmdList.YIBOTRANSMOG("status")
-        addon.Target.Output = output
-        M.check(messages[#messages]:find("D1/reward/item=?:pending/0", 1, true), label .. "status reports pending without repaint")
-        _G.GetQuestItemInfo = function() return "Armor", 1, 1, 2, false, 504 end
-        M.FireEvent("QUEST_ITEM_UPDATE")
-        M.RunTimers()
-        M.check(badges[b].shown and addon.ItemHooks:RewardStatus():find("504:uncollected/1", 1, true), label .. "DUI slot ID before link")
-        _G.GetQuestItemInfo = nil
-        b.itemID, QUEST.reward[1] = 505, M.ItemLink(505)
-        dui:FormatRewards()
-        M.RunTimers()
-        M.check(badges[b].shown and Symbol(badges[b]) == addon.ItemHooks.BADGE_ICON, label .. "DUI cross armor missing")
-        b.itemID, QUEST.reward[1] = 507, M.ItemLink(507)
-        dui:FormatRewards()
-        M.RunTimers()
-        M.check(not badges[b].shown, label .. "no appearance stays blank")
-        b.itemID = 504
-        QUEST.reward[1] = M.ItemLink(504)
-        M.FireEvent("QUEST_ITEM_UPDATE")
-        M.RunTimers()
-        M.check(badges[b].shown, label .. "late reward link")
-        if targetName == "Mists" then
-            QUEST.reward[1], b.itemID = M.ItemLink(506), 506
+        if targetName == "Forever" then
+            local function Blank(slot) M.check(not badges[slot] or not badges[slot].shown, label .. "no quest equipment badge") end
+            Blank(fixed); Blank(choice); Blank(plate)
+            HoverAndLeave(fixed, 504, function() Blank(fixed) end)
+            Blank(fixed)
+            local dui = M.NewRegion("Frame")
+            _G.DUIQuestFrame = dui
+            local a, b = Reward("choice", 4), Reward("reward", 1)
+            dui.itemButtonPool = { ProcessActiveObjects = function(_, visit) visit(a); visit(b) end }
+            dui.FormatRewards = function() end
+            M.FireEvent("ADDON_LOADED", "DialogueUI")
+            dui:FormatRewards()
+            M.FireEvent("QUEST_ITEM_UPDATE")
+            M.RunTimers()
+            HoverAndLeave(a, 501, function() Blank(a) end)
+            Blank(a); Blank(b)
+            M.check(not addon.ItemHooks:RewardStatus(), label .. "no redundant diagnostic")
+        else
+            M.check(badges[fixed] and badges[fixed].shown and badges[choice] and badges[choice].shown, label .. "native fixed and choice without hover")
+            M.equal(Symbol(badges[choice]), addon.ItemHooks.OWNED_ICON, label .. "uses final ID")
+            M.equal(badges[fixed].points[1][2], fixed.Icon, label .. "anchor on native icon")
+            M.check(badges[plate] and badges[plate].shown and Symbol(badges[plate]) == addon.ItemHooks.BADGE_ICON, label .. "account missing even for restricted plate")
+            M.equal(addon.ItemHooks.BadgeIcon(505) == nil, targetName == "Mists", label .. "ordinary armor eligibility unchanged")
+            local previous = QUEST.choice
+            QUEST.choice = { M.ItemLink(505), M.ItemLink(509), M.ItemLink(510) }
+            local second, third = Reward("choice", 2), Reward("choice", 3)
+            second.GetID, third.GetID = plate.GetID, plate.GetID
+            native.RewardButtons = { plate, second, third }
+            local current = core.Characters.GetCurrent
+            core.Characters.GetCurrent = function() return { class = "PRIEST", level = 90 } end
+            addon.Hints:Invalidate()
+            QuestInfo_Display()
+            M.RunTimers()
+            for _, slot in ipairs(native.RewardButtons) do
+                M.check(badges[slot] and badges[slot].shown and Symbol(badges[slot]) == addon.ItemHooks.BADGE_ICON, label .. "three restricted choices, no hover")
+            end
+            QUEST.choice[1] = M.ItemLink(501)
+            local sources = C_TransmogCollection.GetAllAppearanceSources
+            C_TransmogCollection.GetAllAppearanceSources = function(visual)
+                if visual ~= 700 then return sources(visual) end
+            end
+            addon.Hints:Invalidate()
+            QuestInfo_Display()
+            M.RunTimers()
+            M.equal(Symbol(badges[plate]), targetName == "Mists" and addon.ItemHooks.RESTRICTED_ICON or addon.ItemHooks.OWNED_ICON, label .. "owned restriction retained")
+            M.check(not badges[second].shown, label .. "unknown source list is not a negative")
+            C_TransmogCollection.GetAllAppearanceSources = sources
+            core.Characters.GetCurrent = current
+            addon.Hints:Invalidate()
+            QUEST.choice = previous
+            native.RewardButtons = { choice, plate, fixed }
+            M.equal(QuestInfoFrame.itemChoice, 4, label .. "manual selection untouched")
+            native:Hide()
+            local dui = M.NewRegion("Frame")
+            _G.DUIQuestFrame = dui
+            dui.questID, dui.rewardChoiceID = 77, 4
+            local a, b = Reward("choice", 4), Reward("reward", 1)
+            a.itemID, b.itemID = 501, 504
+            dui.itemButtonPool = { ProcessActiveObjects = function(_, visit) visit(a); visit(b) end }
+            dui.FormatRewards = function() end
+            M.FireEvent("ADDON_LOADED", "DialogueUI")
             dui:FormatRewards()
             M.RunTimers()
-            M.check(not badges[b].shown, label .. "excluded quality")
-            QUEST.reward[1], b.itemID = M.ItemLink(504), 504
+            M.check(not badges[fixed].shown and badges[a].shown and badges[b].shown, label .. "DUI active pool replaces native")
+            local saved = addon.Store.db.settings.badgeCorner
+            addon.Store.db.settings.badgeCorner = "TOPLEFT"
+            addon.Settings:Set("merchantBadge", false)
+            M.RunTimers()
+            M.check(not badges[a].shown and not badges[b].shown, label .. "disable quest badges")
+            addon.Settings:Set("merchantBadge", true)
+            M.RunTimers()
+            M.equal(badges[a].points[1][4], 13, label .. "reserve DUI coin")
+            addon.Store.db.settings.badgeCorner = saved
+            a.objectType, QUEST.reward[1] = "currency", nil
+            dui:FormatRewards()
+            M.RunTimers()
+            M.check(not badges[a].shown and not badges[b].shown, label .. "recycle and missing link")
+            local output, messages = addon.Target.Output, {}
+            addon.Target.Output = function(_, text) messages[#messages + 1] = text end
+            SlashCmdList.YIBOTRANSMOG("status")
+            addon.Target.Output = output
+            M.check(messages[#messages]:find("D1/reward/item=?:pending/0", 1, true), label .. "status reports pending without repaint")
+            _G.GetQuestItemInfo = function() return "Armor", 1, 1, 2, false, 504 end
+            M.FireEvent("QUEST_ITEM_UPDATE")
+            M.RunTimers()
+            M.check(badges[b].shown and addon.ItemHooks:RewardStatus():find("504:uncollected/1", 1, true), label .. "DUI slot ID before link")
+            _G.GetQuestItemInfo = nil
+            b.itemID, QUEST.reward[1] = 505, M.ItemLink(505)
+            dui:FormatRewards()
+            M.RunTimers()
+            M.check(badges[b].shown and Symbol(badges[b]) == addon.ItemHooks.BADGE_ICON, label .. "DUI cross armor missing")
+            b.itemID, QUEST.reward[1] = 507, M.ItemLink(507)
+            dui:FormatRewards()
+            M.RunTimers()
+            M.check(not badges[b].shown, label .. "no appearance stays blank")
+            b.itemID = 504
+            QUEST.reward[1] = M.ItemLink(504)
+            M.FireEvent("QUEST_ITEM_UPDATE")
+            M.RunTimers()
+            M.check(badges[b].shown, label .. "late reward link")
+            if targetName == "Mists" then
+                QUEST.reward[1], b.itemID = M.ItemLink(506), 506
+                dui:FormatRewards()
+                M.RunTimers()
+                M.check(not badges[b].shown, label .. "excluded quality")
+                QUEST.reward[1], b.itemID = M.ItemLink(504), 504
+            end
+            dui.questID = 78
+            M.FireEvent("QUEST_DETAIL")
+            M.RunTimers()
+            M.check(not badges[b].shown, label .. "previous quest rejected")
+            dui.questID = 77
+            dui:FormatRewards()
+            M.FireEvent("QUEST_FINISHED")
+            M.RunTimers()
+            M.check(not badges[b].shown and dui.rewardChoiceID == 4, label .. "closed before callback")
+            M.FireEvent("QUEST_COMPLETE")
+            M.RunTimers()
+            M.check(badges[b].shown, label .. "reopen")
+            b.scripts.OnHide(b)
+            M.check(not badges[b].shown, label .. "pool release")
         end
-        dui.questID = 78
-        M.FireEvent("QUEST_DETAIL")
-        M.RunTimers()
-        M.check(not badges[b].shown, label .. "previous quest rejected")
-        dui.questID = 77
-        dui:FormatRewards()
-        M.FireEvent("QUEST_FINISHED")
-        M.RunTimers()
-        M.check(not badges[b].shown and dui.rewardChoiceID == 4, label .. "closed before callback")
-        M.FireEvent("QUEST_COMPLETE")
-        M.RunTimers()
-        M.check(badges[b].shown, label .. "reopen")
-        b.scripts.OnHide(b)
-        M.check(not badges[b].shown, label .. "pool release")
         _G.GetQuestID, _G.QuestInfoRewardsFrame, _G.QuestInfoFrame, _G.QuestInfo_Display, _G.DUIQuestFrame = nil, nil, nil, nil, nil
     end
 

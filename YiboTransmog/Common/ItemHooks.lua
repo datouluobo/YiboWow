@@ -275,11 +275,18 @@ local function BindVault(_, button, itemID, onCorner)
     end
 end
 
+-- Every quest appearance unlocks together on Forever. Generic quality and
+-- tooltip hooks must not add back a per-reward choice indicator.
+local function SkipReward(button)
+    return Addon.Target.id == "Forever" and (button.type == "choice" or button.type == "reward")
+        and Addon.Rules:QuestChoicesAllUnlock()
+end
+
 local function Paint(button, item, fromHover)
     if vault[button] or rewards[button] then return end
     if type(button) ~= "table" or Secret(button) or not button.CreateTexture or Read(button.IsForbidden, button) then return end
     if crafting[button] == "row" then return end
-    item = Item(item)
+    item = not SkipReward(button) and Item(item) or nil
     temporary[button] = fromHover and item or nil
     tracked[button] = item
     if crafting[button] == "output" then
@@ -345,6 +352,7 @@ end
 Hooks.hoverOwners = setmetatable({}, { __mode = "k" })
 function Hooks:MarkHovered(button, item)
     if type(button) ~= "table" or Read(button.IsForbidden, button) or not IsItemButton(button) or not button.CreateTexture then return end
+    if SkipReward(button) then return end
     -- Tooltip ownership does not imply slot ownership. Only fill gaps.
     if crafting[button] or pageRows[button] or merchant[button] or external[button] or (tracked[button] and not temporary[button]) then return end
     Paint(button, item, true)
@@ -611,7 +619,7 @@ end
 
 -- /ytm status inspects the last render without retrying or changing it.
 function Hooks:RewardStatus()
-    if Addon.Target.id == "Retail" then return end
+    if Addon.Target.id ~= "Mists" then return end
     local native, frame = QuestInfoRewardsFrame, DUIQuestFrame
     local list = {}
     local function Inspect(button, host)
@@ -673,7 +681,7 @@ local function RewardEvent(event)
 end
 
 function Hooks:RefreshIcons()
-    if Addon.Target.id ~= "Retail" then RefreshRewards() end
+    if Addon.Target.id == "Mists" then RefreshRewards() end
     for button, binding in pairs(vault) do PaintVault(button, binding) end
     for button, item in pairs(tracked) do
         if Read(button.IsVisible, button) == false then
@@ -719,7 +727,7 @@ local function Overlay(button, data)
 end
 
 function Hooks:InstallIcons()
-    if Addon.Target.id ~= "Retail" then InstallRewards() end
+    if Addon.Target.id == "Mists" then InstallRewards() end
     local bags = _G.EUI_Bags or _G.EUI_MainBagFrame
     if bags and bags.RegisterItemOverlayIcon and self.installed.overlay ~= bags then
         if pcall(bags.RegisterItemOverlayIcon, "YiboTransmog", Overlay) then self.installed.overlay = bags end
@@ -763,7 +771,7 @@ function Hooks:InstallIcons()
             if NativeReward(button) then
                 tracked[button], temporary[button] = nil, nil
                 ClearReward(button)
-                QueueRewards()
+                if Addon.Target.id == "Mists" then QueueRewards() end
                 return
             end
             if Secret(item) then Paint(button, nil); return end
@@ -919,7 +927,7 @@ for _, event in ipairs(Addon.Collection.EVENTS or {}) do
     end
 end
 
-if Addon.Target.id ~= "Retail" then
+if Addon.Target.id == "Mists" then
     for _, event in ipairs({ "QUEST_ITEM_UPDATE", "GET_ITEM_INFO_RECEIVED", "ITEM_DATA_LOAD_RESULT" }) do
         Hooks.EVENTS[#Hooks.EVENTS + 1] = event
     end
@@ -936,7 +944,7 @@ for _, event in ipairs(iconEvents) do
 end
 
 function Hooks:OnEvent(event)
-    if Addon.Target.id ~= "Retail" then
+    if Addon.Target.id == "Mists" then
         if event == "QUEST_ITEM_UPDATE" or event == "GET_ITEM_INFO_RECEIVED" or event == "ITEM_DATA_LOAD_RESULT" then
             RewardEvent(event)
             return
