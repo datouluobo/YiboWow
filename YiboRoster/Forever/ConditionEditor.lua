@@ -169,6 +169,8 @@ local function Section(parent)
     return text
 end
 
+local PRESETS = { "professions", "feeds", "armor" }
+
 local function Create(parent)
     local theme = Theme()
     local frame = W.Overlay(parent)
@@ -224,6 +226,14 @@ local function Create(parent)
     frame.policy = W.Pool(content, function(owner) return theme:CreateCheckbox(owner, "") end)
     frame.budgets = { Stepper(content), Stepper(content) }
     frame.newRule = W.Button(content, T("conditionNew"))
+    frame.presets = {}
+    for _, key in ipairs(PRESETS) do
+        local button = W.Button(content, T("preset_" .. key))
+        button:SetScript("OnClick", function() Addon.Session.ApplyPreset(key) end)
+        frame.presets[key] = button
+    end
+    frame.undoPreset = W.Button(content, T("presetUndo", 0))
+    frame.undoPreset:SetScript("OnClick", Addon.Session.UndoPreset)
     return frame
 end
 
@@ -277,6 +287,27 @@ function Editor.Render(page, x, y, width, height)
         if color then label:SetTextColor(W.Color(color)) end
         return y + label:GetHeight()
     end
+    cy = ResultNote(T("presetHint"), cy)
+    local px = 0
+    local function PlacePreset(button, text, enabled)
+        local w = W.FitButton(button, text)
+        if px > 0 and px + w > inner then px, cy = 0, cy + theme.Size.standard + 4 end
+        button:ClearAllPoints()
+        button:SetPoint("TOPLEFT", content, "TOPLEFT", px, -cy)
+        W.SetEnabled(button, enabled and not busy)
+        px = px + w + 6
+    end
+    for _, key in ipairs(PRESETS) do
+        local changes, reason = S.PresetChanges(key)
+        local name = T("preset_" .. key)
+        local caption = reason and T("presetFull") or (#changes == 0 and T("presetDone", name)
+            or T("presetCount", name, #changes))
+        PlacePreset(frame.presets[key], caption, #changes > 0)
+    end
+    local undo = S.state.presetUndo
+    frame.undoPreset:SetShown(undo ~= nil)
+    if undo then PlacePreset(frame.undoPreset, T("presetUndo", undo.count), true) end
+    cy = cy + theme.Size.standard + 12
     local labelWidth = 120
 
     -- Scope ------------------------------------------------------------------

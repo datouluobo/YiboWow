@@ -76,6 +76,28 @@ local function Dot(parent)
     return dot
 end
 
+function Page.SwitchPlan(id)
+    local S = Addon.Session
+    if S.IsSolving() then return end
+    local source = S.GetPlan()
+    local function Switch()
+        if S.GetPlan() ~= source or S.IsSolving() then return end
+        if id == NEW_PLAN then
+            S.NewDraft()
+            Addon.Notify()
+        elseif S.Load(id) then
+            Page.SelectTab("plan")
+        end
+    end
+    if S.state.dirty then
+        -- Restore the actual selection even if the player cancels the popup.
+        Addon.Notify()
+        W.Confirm("YIBO_ROSTER_SWITCH_PLAN", T("discardPlan", S.state.planName or T("planDraft")), Switch)
+    else
+        Switch()
+    end
+end
+
 local function CreatePage(page)
     local theme = Theme()
     page.main = CreateFrame("Frame", nil, page)
@@ -88,7 +110,9 @@ local function CreatePage(page)
     page.planPicker = theme:CreateDropdown(main, 200, {})
     page.planPicker:SetMenuPageSize(10)
     page.save = W.Button(main, T("savePlan"), "primary")
-    page.save:SetScript("OnClick", function() Addon.Session.Save() end)
+    page.copy = W.Button(main, T("saveCopy"))
+    page.newPlan = W.Button(main, T("startPlan"))
+    page.newPlan:SetScript("OnClick", function() Page.SwitchPlan(NEW_PLAN) end)
 
     -- Conditions
     page.cond = CreatePane(main)
@@ -178,11 +202,30 @@ local function LayoutHeader(page, x, y, width)
     page.tabs:SetSize(tabsWidth, theme.Size.action)
     page.tabs:SetActive(Page.tab)
     local planTab = Page.tab == "plan"
-    -- Right: plan dropdown and save.
-    local saveWidth = W.FitButton(page.save, T("savePlan"))
-    page.save:ClearAllPoints(); page.save:SetPoint("TOPRIGHT", page.main, "TOPLEFT", x + width, -(y + 2))
-    page.save:SetShown(planTab)
-    W.SetEnabled(page.save, planTab and not S.IsSolving())
+    -- Bind the action to the target shown, not a later selection awaiting repaint.
+    local target, source = S.state.planID, S.GetPlan()
+    local existing = target ~= nil
+    local function Save(copy)
+        if target ~= S.state.planID or source ~= S.GetPlan() then Addon.Notify(); return end
+        if copy or not existing or S.state.dirty then S.Save(copy) end
+    end
+    page.save:SetScript("OnClick", function() Save(false) end)
+    page.copy:SetScript("OnClick", function() Save(true) end)
+    local saved = existing and not S.state.dirty
+    local gap, actions = theme.Space.xs, 0
+    local function Action(button, key, visible, enabled)
+        button:SetShown(planTab and visible)
+        if not planTab or not visible then return end
+        button:ClearAllPoints()
+        button:SetPoint("TOPRIGHT", page.main, "TOPLEFT", x + width - actions, -(y + 2))
+        W.SetEnabled(button, enabled and not S.IsSolving())
+        actions = actions + W.FitButton(button, T(key)) + gap
+    end
+    Action(page.save, saved and "savedPlan" or existing and "updatePlan" or "savePlan", true, not saved)
+    Action(page.copy, "saveCopy", existing, true)
+    local available = width - tabsWidth - theme.Space.sm * 2
+    -- The picker also contains New on the smallest surfaces.
+    Action(page.newPlan, "startPlan", available - actions >= page.newPlan:GetWidth() + gap + 120, true)
     local options = PlanOptions()
     page.planPicker:SetOptions(options)
     local current = S.state.planID or "__draft"
@@ -191,16 +234,15 @@ local function LayoutHeader(page, x, y, width)
     if S.state.dirty and S.state.planID then label = T("planDraftDirty", label) end
     page.planPicker:SetText(label)
     page.planPicker:SetOnValueChanged(function(value)
-        if value == NEW_PLAN then S.NewDraft(); Addon.Notify()
-        elseif value ~= "__draft" and value ~= S.state.planID then S.Load(value) end
+        if value ~= "__draft" and value ~= S.state.planID then Page.SwitchPlan(value) end
     end)
-    local pickerWidth = math.min(240, math.max(140, W.Measure(theme.Font.body, label) + 40))
+    local pickerWidth = math.min(240, math.max(60, available - actions), math.max(140, W.Measure(theme.Font.body, label) + 40))
     page.planPicker:SetSize(pickerWidth, theme.Size.standard)
     page.planPicker:ClearAllPoints()
-    page.planPicker:SetPoint("TOPRIGHT", page.main, "TOPLEFT", x + width - (planTab and (saveWidth + theme.Space.xs) or 0), -(y + 2))
+    page.planPicker:SetPoint("TOPRIGHT", page.main, "TOPLEFT", x + width - actions, -(y + 2))
     page.planPicker:SetShown(planTab)
     W.SetEnabled(page.planPicker, not S.IsSolving())
-    local rightWidth = planTab and (saveWidth + pickerWidth + theme.Space.xs) or 0
+    local rightWidth = planTab and (actions + pickerWidth) or 0
     local room = width - tabsWidth - rightWidth - theme.Space.sm * 2
     local text = SummaryText(false)
     if W.Measure(theme.Font.assist, text) > room then text = SummaryText(true) end

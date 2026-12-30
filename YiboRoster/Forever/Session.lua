@@ -47,7 +47,7 @@ function Session.RefreshRoster(characters)
     if not S.plan then
         Session.NewDraft()
     elseif Data.SyncPlan(S.plan, byID) then
-        S.dirty = true
+        S.dirty, S.presetUndo = true, nil
     end
     if S.plan then Data.SortCharacters(S.plan, byID) end
 end
@@ -56,6 +56,7 @@ function Session.NewDraft()
     S.plan = Data.NewPlan(S.roster or {}, Data.DefaultFaction(S.roster or {}))
     Data.SortCharacters(S.plan, S.rosterByID)
     S.planID, S.planName, S.dirty, S.round = nil, nil, false, 0
+    S.presetUndo, S.selected = nil, nil
     Session.ClearResult()
 end
 
@@ -69,6 +70,7 @@ function Session.GetPlan() return S.plan end
 
 -- Marks the plan edited: the shown result no longer matches the conditions.
 local function Changed(keepResult)
+    S.presetUndo = nil
     S.dirty = true
     if S.result and not keepResult then S.stale = true end
     Addon.Notify()
@@ -85,6 +87,8 @@ end
 function Session.SetView(view)
     local result = S.result
     if not (result and result.status == "ok" and result.plans[view]) then return end
+    S.presetUndo = nil
+    if S.view ~= view then S.dirty = true end
     S.view = view
     Model.AdoptResult(S.plan, result.plans[view])
     Addon.Notify()
@@ -157,6 +161,7 @@ function Session.IsSolving() return S.job ~= nil end
 function Session.Generate()
     if S.job or not S.plan then return false end
     local catalog = Catalog()
+    S.presetUndo = nil
     S.job = Engine.NewJob(SolveCopy(), catalog, { professionSlots = Addon.professionSlots })
     S.progress, S.message = 0, nil
     if not driver then driver = CreateFrame("Frame") end
@@ -436,6 +441,66 @@ function Session.SetCountRule(c, soft, source)
     return true
 end
 
+-- Presets append ordinary rules. Never replace scoped rules, change priority,
+-- or turn a paused rule back on. The editor can undo the last batch.
+function Session.PresetChanges(key)
+    local plan, additions, used = S.plan, {}, {}
+    if key == "armor" then
+        for _, pref in ipairs(plan.preferences) do
+            if pref == "enchantByArmor" then return additions end
+        end
+        if #plan.preferences >= Model.MAX_PREFERENCES then return additions, "prefCapacity" end
+        additions[1] = "enchantByArmor"
+    elseif key == "professions" then
+        for _, rule in ipairs(plan.constraints) do
+            local c = Model.AsCount(rule)
+            if c and not c.disabled and not c.filter and (not c.scope or c.scope == "all")
+                and c.match.kind == "profession" and Model.CountBounds(c) >= 1 then
+                used[Model.GetRoot(Index(), c.match.value)] = true
+            end
+        end
+        for _, root in ipairs(Catalog().professions) do
+            if not used[root.id] then
+                additions[#additions + 1] = { kind = "count", match = { kind = "profession", value = root.id },
+                    op = "atLeast", amount = 1 }
+            end
+        end
+    elseif key == "feeds" then
+        for _, rule in ipairs(plan.constraints) do
+            if rule.kind == "feed" and not rule.disabled then used[rule.from] = true end
+        end
+        for _, feed in ipairs(Catalog().feeds) do
+            if not used[feed.from] then
+                additions[#additions + 1] = { kind = "feed", from = feed.from }
+                used[feed.from] = true
+            end
+        end
+    end
+    return additions
+end
+
+function Session.ApplyPreset(key)
+    if S.job or not S.plan then return false end
+    local additions = Session.PresetChanges(key)
+    if #additions == 0 then return false end
+    local list = key == "armor" and S.plan.preferences or S.plan.constraints
+    S.presetUndo = { list = list, count = #additions, dirty = S.dirty, stale = S.stale,
+        previous = S.presetUndo, lastAccept = S.lastAccept }
+    for _, rule in ipairs(additions) do list[#list + 1] = rule end
+    S.lastAccept, S.dirty = nil, true
+    if S.result then S.stale = true end
+    Addon.Notify()
+    return true
+end
+
+function Session.UndoPreset()
+    local undo = S.presetUndo
+    if S.job or not undo then return end
+    for i = 1, undo.count do table.remove(undo.list) end
+    S.presetUndo, S.dirty, S.stale, S.lastAccept = undo.previous, undo.dirty, undo.stale, undo.lastAccept
+    Addon.Notify()
+end
+
 function Session.AddConstraint(c)
     if type(c) ~= "table" or not Model.CONSTRAINT_KINDS[c.kind] then return false end
     table.insert(S.plan.constraints, c)
@@ -622,9 +687,10 @@ end
 -- A plan with an ID that is still saved is updated in place; anything else
 -- (a new draft, or a plan whose saved entry was deleted meanwhile) always
 -- becomes a new saved plan with a fresh number and name (B-004).
-function Session.Save()
+function Session.Save(asCopy)
+    if S.job or not S.plan then return end
     local store = Addon.db
-    local id = S.planID
+    local id = not asCopy and S.planID
     if not (id and store.plans[id]) then
         local function NameFor(n) return Addon:T("defaultPlanName", n) end
         local number
@@ -633,6 +699,7 @@ function Session.Save()
     end
     store.plans[id] = { name = S.planName, updatedAt = Now(), plan = Model.Copy(S.plan), result = StoredResult() }
     store.current = id
+    S.presetUndo = nil
     S.planID, S.dirty = id, false
     Addon.Notify()
     return id
@@ -651,6 +718,7 @@ function Session.Load(id)
         return false
     end
     Session.Cancel(true)
+    S.presetUndo = nil
     S.plan, S.planID, S.planName = plan, id, entry.name
     Data.SyncPlan(S.plan, S.rosterByID or {})
     Data.SortCharacters(S.plan, S.rosterByID)
@@ -684,6 +752,7 @@ end
 function Session.Delete(id)
     local store = Addon.db
     if not store.plans[id] then return end
+    S.presetUndo = nil
     store.plans[id] = nil
     if store.current == id then store.current = nil end
     if S.planID == id then S.planID, S.planName, S.dirty = nil, nil, true end
@@ -693,6 +762,7 @@ end
 function Session.ClearAll()
     local store = Addon.db
     for id in pairs(store.plans) do store.plans[id] = nil end
+    S.presetUndo = nil
     store.current, store.lastPlanNumber = nil, nil
     store.settings.currentBuilds = {}
     store.settings.currentBranches = {}
@@ -701,6 +771,7 @@ function Session.ClearAll()
 end
 
 function Session.OnCharacterDeleted(character)
+    S.presetUndo = nil
     if S.plan and Data.MarkMissing(S.plan, character) then S.dirty = true end
     if S.rosterByID then S.rosterByID[character.id] = nil end
 end

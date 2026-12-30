@@ -20,6 +20,8 @@ Load("Common/Model.lua")
 Load("Common/Engine.lua")
 Load("Forever/Catalog.lua")
 Load("Mists/Catalog.lua")
+Load("Forever/Data.lua")
+Load("Forever/Session.lua")
 
 local T = { passed = 0, failed = 0, failures = {}, Addon = Addon, current = "" }
 

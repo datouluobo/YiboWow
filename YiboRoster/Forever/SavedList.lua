@@ -108,7 +108,7 @@ function Saved.Render(view, width, height)
             PlaceButton(row.load, T("load"))
             W.SetEnabled(row.load, not busy)
             row.load:SetScript("OnClick", function()
-                if S.Load(id) and Addon.Page then Addon.Page.SelectTab("plan") end
+                Addon.Page.SwitchPlan(id)
             end)
         end
         local plan = entry.plan

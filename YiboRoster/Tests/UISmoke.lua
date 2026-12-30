@@ -884,7 +884,10 @@ do
         host:SetSize(1240, 820)
         local ctx = { characters = context.characters, surfaceAvailableWidth = 1240, surfaceAvailableHeight = 820, preview = false }
         pageDef.Create(host, ctx)
-        local function R() pageDef.Refresh(host, ctx) end
+        local function R(width)
+            ctx.surfaceAvailableWidth = width or ctx.surfaceAvailableWidth
+            pageDef.Refresh(host, ctx)
+        end
         R()
         return A, A.Page.instance, R
     end
@@ -946,6 +949,62 @@ do
     PickPlan(P, "__new"); R()
     GenerateAndSave(A, P, R)
     Check(PlanCount(store) == 3 and Dump(store.plans["plan:1"]) == first, "B-004: load → new → save keeps plan 1")
+
+    for _, lang in ipairs({ "zh", "en" }) do
+        language = lang
+        A, P, R = Boot(nil)
+        local session = A.Session
+        GenerateAndSave(A, P, R)
+        local original = Dump(A.db.plans["plan:1"])
+        Check(P.save.label:GetText() == A:T("savedPlan") and P.save.enabled == false, lang .. " saved feedback")
+        P.newPlan:Fire("OnClick")
+        P.save:Fire("OnClick")
+        Check(not session.state.planID and PlanCount(A.db) == 1, lang .. " stale save click ignored before redraw")
+        R()
+        Check(not session.state.planID and P.save.label:GetText() == A:T("savePlan") and not P.copy:IsShown(),
+            lang .. " new button detaches saved plan")
+        GenerateAndSave(A, P, R)
+        local second = Dump(A.db.plans["plan:2"])
+        local before = Dump(session.GetPlan())
+        A.ConditionEditor.Open(); R(540)
+        local frame = A.ConditionEditor.frame
+        frame.presets.professions:Fire("OnClick"); R()
+        Check(#session.GetPlan().constraints == 9 and session.state.stale and frame.undoPreset:IsShown(), lang .. " nine roots")
+        for _, button in ipairs({ frame.presets.professions, frame.presets.feeds, frame.presets.armor, frame.undoPreset }) do
+            local _, _, _, x = button:GetPoint(1)
+            Check(x >= 0 and x + button:GetWidth() <= frame.content:GetWidth(), lang .. " narrow preset fits")
+        end
+        frame.undoPreset:Fire("OnClick"); R()
+        Check(Dump(session.GetPlan()) == before and not session.state.dirty and not session.state.stale, lang .. " undo restores result")
+        frame.presets.feeds:Fire("OnClick"); R()
+        frame.presets.armor:Fire("OnClick"); R()
+        Check(#session.GetPlan().constraints == 3 and session.GetPlan().preferences[3] == "enchantByArmor", lang .. " combine presets")
+        frame.undoPreset:Fire("OnClick"); R()
+        frame.undoPreset:Fire("OnClick"); R()
+        Check(Dump(session.GetPlan()) == before and not session.state.presetUndo, lang .. " cancel combined presets")
+        frame.presets.feeds:Fire("OnClick"); R()
+        frame.presets.armor:Fire("OnClick"); R()
+        frame.done:Fire("OnClick"); R()
+        local _, _, _, pickerRight = P.planPicker:GetPoint(1)
+        Check(pickerRight - P.planPicker:GetWidth() >= 144 + core.UITheme.Geometry.mainInset, lang .. " narrow header clears tabs")
+        Check(P.save.label:GetText() == A:T("updatePlan") and P.copy:IsShown(), lang .. " explicit update vs copy")
+        local show, prompts = StaticPopup_Show, 0
+        StaticPopup_Show = function() prompts = prompts + 1 end
+        PickPlan(P, "plan:1"); R()
+        StaticPopup_Show = show
+        Check(prompts == 1 and session.state.planID == "plan:2" and session.state.dirty, lang .. " cancel dirty switch")
+        P.copy:Fire("OnClick"); R()
+        Check(session.state.planID == "plan:3" and not A.db.plans["plan:3"].result and Dump(A.db.plans["plan:2"]) == second,
+            lang .. " copy preserves original, drops stale result")
+        session.RemoveConstraint(1); R()
+        P.save:Fire("OnClick"); R()
+        Check(PlanCount(A.db) == 3 and #A.db.plans["plan:3"].plan.constraints == 2, lang .. " update only current")
+        A, P, R = Boot(Copy(YiboRosterForeverDB))
+        Check(not A.Session.state.planID and A.db.current == "plan:3" and Dump(A.db.plans["plan:1"]) == original
+            and Dump(A.db.plans["plan:2"]) == second, lang .. " reload starts detached with old plans intact")
+        Check(PickPlan(P, "plan:3") and #A.Session.GetPlan().constraints == 2, lang .. " reload edited copy")
+    end
+    language = "zh"
 
     -- Hardening: a deleted number is not handed out again, and a new plan
     -- never takes a name another saved plan already shows.

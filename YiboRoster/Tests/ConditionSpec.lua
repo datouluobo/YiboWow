@@ -10,6 +10,49 @@ local function Count(kind, value, op, amount, scope, char, filter)
         op = op, amount = amount, scope = scope, char = char, filter = filter }
 end
 
+T.Case("Forever presets merge without replacing scoped rules or preferences", function()
+    local S = T.Addon.Session
+    local plan = Plan()
+    S.state.plan = plan
+    local scoped = Count("profession", "mining", "atLeast", 1, "existing")
+    local paused = Count("profession", "alchemy", "atLeast", 1)
+    paused.disabled = true
+    plan.constraints = { scoped, paused, { kind = "profession", node = "engineering.goblin", min = 2 },
+        Count("profession", "tailoring", "exactly", 1), { kind = "feed", from = "mining" } }
+    plan.preferences = { "coverage", "fewerChanges" }
+    T.Check(S.ApplyPreset("professions"), "add missing profession roots")
+    T.Equal(#plan.constraints, 12, "seven new roots, scoped and paused do not satisfy coverage")
+    T.Check(not S.ApplyPreset("professions"), "repeated preset is a no-op")
+    S.UndoPreset()
+    T.Check(#plan.constraints == 5 and plan.constraints[1] == scoped and paused.disabled, "undo preserves originals")
+    T.Check(S.ApplyPreset("feeds") and #plan.constraints == 7 and not S.ApplyPreset("feeds"), "three distinct suppliers")
+    T.Check(S.ApplyPreset("armor") and plan.preferences[3] == "enchantByArmor", "append soft goal last")
+    S.UndoPreset()
+    S.AddPreference("selfSufficient"); S.AddPreference("fewerBranches"); S.AddPreference("fewerBuilds")
+    T.Check(not S.ApplyPreset("armor") and #plan.preferences == 5, "full priorities untouched")
+    S.state.plan = nil
+end)
+
+T.Case("Forever preset constraints solve together", function()
+    local S, plan = T.Addon.Session, Plan()
+    S.state.plan = plan
+    for i = 1, 5 do M.AddNew(plan) end
+    S.ApplyPreset("professions"); S.ApplyPreset("feeds"); S.ApplyPreset("armor")
+    T.Check(M.Validate(plan, catalog, { professionSlots = 2 }), "valid preset rules")
+    local result = E.Solve(plan, catalog, { professionSlots = 2 })
+    T.Equal(result.status, "ok", "all professions fit in ten slots")
+    if result.status == "ok" then
+        local seen, index = {}, M.IndexCatalog(catalog)
+        for _, row in pairs(result.plans.primary.characters) do
+            for _, slot in ipairs({ "prof1", "prof2" }) do
+                if row[slot] then seen[M.GetRoot(index, row[slot])] = true end
+            end
+        end
+        for _, root in ipairs(catalog.professions) do T.Check(seen[root.id], root.id) end
+    end
+    S.state.plan, S.state.presetUndo = nil, nil
+end)
+
 local function Mage(plan, key, build, prof1, prof2)
     return M.AddExisting(plan, { key = key, race = "HUMAN", class = "MAGE",
         build = build, prof1 = prof1, prof2 = prof2 })
