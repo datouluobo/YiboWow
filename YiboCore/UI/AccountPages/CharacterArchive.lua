@@ -435,14 +435,12 @@ local function ArchiveCellColor(field, value, character, itemLevelMean, maxLevel
 end
 
 local function UpdateTrailingIcons(row, cell, field, value, layout)
-    local first, second
-    if layout then first, second = field.GetTrailingIcons(value) end
-    if not (first or second or cell.trailingIcons) then return end
+    if not layout and not cell.trailingIcons then return end
+    local icons = layout and { field.GetTrailingIcons(value) } or {}
     local textures = cell.trailingIcons or {}
     cell.trailingIcons = textures
-    for index = 1, 2 do
-        local icon
-        if index == 1 then icon = first else icon = second end
+    for index = 1, 5 do
+        local icon = icons[index]
         local texture = textures[index]
         if icon then
             if not texture then
@@ -451,11 +449,13 @@ local function UpdateTrailingIcons(row, cell, field, value, layout)
                 textures[index] = texture
             end
             local leading = layout.textWidth + Theme.Table.iconTextGap
-            if layout.textWidth == 0 then
+            if layout.textWidth == 0 or field.id == "character.resting" then
                 leading = (cell:GetWidth() - layout.iconWidth) / 2
             end
+            local scale = math.min(1, cell:GetWidth() / layout.iconWidth)
+            texture:SetSize(STATUS_ICON_SIZE * scale, STATUS_ICON_SIZE * scale)
             texture:ClearAllPoints()
-            texture:SetPoint("LEFT", cell, "LEFT", leading + (index - 1) * STATUS_ICON_STEP, 0)
+            texture:SetPoint("LEFT", cell, "LEFT", math.max(0, leading) + (index - 1) * STATUS_ICON_STEP * scale, 0)
             if type(icon) == "table" then
                 local coords = icon.coords
                 texture:SetTexture(icon.file)
@@ -551,14 +551,13 @@ local function GetArchiveColumnWidths(fields, characters, snapshot)
                     itemLevelSum, itemLevelCount = itemLevelSum + value, itemLevelCount + 1
                 end
                 if field.GetTrailingIcons then
-                    local first, second = field.GetTrailingIcons(value)
-                    if second then
-                        iconWidth = STATUS_ICON_SIZE + STATUS_ICON_STEP
-                    elseif first then
-                        iconWidth = math.max(iconWidth, STATUS_ICON_SIZE)
+                    for index, icon in pairs({ field.GetTrailingIcons(value) }) do
+                        if icon then iconWidth = math.max(iconWidth, STATUS_ICON_SIZE + (index - 1) * STATUS_ICON_STEP) end
                     end
                 end
             end
+            -- Empty-state markers replace icons rather than preceding them.
+            if field.id == "character.resting" and iconWidth > 0 then values = {} end
             widths[field] = Theme:GetCompactColumnWidth(ArchiveHeaderText(field), values, iconWidth, ArchiveBodyFont(field))
             if iconWidth > 0 then
                 local textWidth = 0
@@ -725,7 +724,8 @@ local function RefreshCharacters(parent, context)
             local color = ArchiveCellColor(field, value, character, itemLevelMean, maxLevel)
             cell:SetTextColor(unpack(color or COLORS.muted))
             local showTooltip = not preview or field.id == "character.riding"
-                or (field.id == "character.resting" and value and value.data.tentDebuffIcon)
+                or (field.id == "character.resting" and value and (value.buffs or value.data.tentDebuffIcon))
+                or field.id == "character.time-played"
             UpdateCellTooltip(row, fieldIndex, field, character, showTooltip and field.id ~= FLIGHT_PERMITS_FIELD and value or nil, x, width, rowHeight)
             cell:Show(); x = x + width
         end
@@ -799,7 +799,8 @@ AccountView._pages.characters = Core.Locale:Bind(function() return {
 
 -- Refresh an open archive after its live facts change.
 Core.Events:Register("DATA_DOMAIN_UPDATED", AccountView._pages, function(_, payload)
-    if payload and (payload.domainID == "rested" or payload.domainID == "location" or payload.domainID == "riding"
+    if payload and (payload.domainID == "rested" or payload.domainID == "archive-buffs" or payload.domainID == "time-played"
+        or payload.domainID == "location" or payload.domainID == "riding"
         or payload.domainID == "pvp-rank" or payload.domainID == "pvp-rating"
         or payload.domainID == "equipment" or payload.domainID == "specialization" or payload.domainID == "professions"
         or payload.domainID == "identity" or payload.domainID == "mythic-plus" or payload.domainID == "challenge-mode") then

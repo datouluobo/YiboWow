@@ -267,18 +267,22 @@ Register({ id = "character.rested-xp", consumer = "character-archive", domain = 
         end
         return lines
     end })
-Register({ id = "character.resting", consumer = "character-archive", domain = "rested", requires = "rested-xp", titleKey = "CORE.CHARACTER_RESTING", order = 46, width = 48, gapAfter = 12,
-    defaultVisible = true, defaultPreviewVisible = false,
-    Read = ReadRestedStatus, Format = function() return "" end,
-    GetTrailingIcons = function(value)
-        if not value then return end
-        local data = value.data
-        local expired = value.state == "last" and data.tentDebuffExpiresAt
-            and data.tentDebuffExpiresAt <= ((GetServerTime and GetServerTime()) or time())
-        return value.resting and Core.Rested.REST_ICON or nil, not expired and data.tentDebuffIcon or nil
-    end,
-    IsApplicable = function(character) return Core.Rested:IsApplicable(RestedDescribe(character)) end,
-    GetTooltip = GetArchiveTentTooltip })
+if Core._private.RegisterArchiveStatus then
+    Core._private.RegisterArchiveStatus(Register, ReadRestedStatus, GetArchiveTentTooltip)
+else
+    Register({ id = "character.resting", consumer = "character-archive", domain = "rested", requires = "rested-xp", titleKey = "CORE.CHARACTER_RESTING", order = 46, width = 48, gapAfter = 12,
+        defaultVisible = true, defaultPreviewVisible = false,
+        Read = ReadRestedStatus, Format = function() return "" end,
+        GetTrailingIcons = function(value)
+            if not value then return end
+            local data = value.data
+            local expired = value.state == "last" and data.tentDebuffExpiresAt
+                and data.tentDebuffExpiresAt <= ((GetServerTime and GetServerTime()) or time())
+            return value.resting and Core.Rested.REST_ICON or nil, not expired and data.tentDebuffIcon or nil
+        end,
+        IsApplicable = function(character) return Core.Rested:IsApplicable(RestedDescribe(character)) end,
+        GetTooltip = GetArchiveTentTooltip })
+end
 Register({ id = "character.profession-primary", consumer = "character-archive", domain = "professions", titleKey = "CORE.PRIMARY_PROFESSION", order = 50, width = 92, defaultVisible = true, defaultPreviewVisible = true, Read = ProfessionValue(1), Format = ProfessionFormat, GetIcon = ProfessionIcon, GetTooltip = ProfessionTooltip })
 Register({ id = "character.profession-secondary", consumer = "character-archive", domain = "professions", titleKey = "CORE.SECOND_PROFESSION", order = 60, width = 92, gapAfter = 4, defaultVisible = true, defaultPreviewVisible = true, Read = ProfessionValue(2), Format = ProfessionFormat, GetIcon = ProfessionIcon, GetTooltip = ProfessionTooltip })
 

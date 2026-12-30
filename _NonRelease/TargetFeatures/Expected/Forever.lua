@@ -3,11 +3,11 @@
 return {
     archiveFields = {
         "character.identity", "character.appearance", "character.level", "character.riding", "character.item-level", "character.pvp-rank",
-        "character.zone", "character.rested-xp", "character.resting",
+        "character.zone", "character.rested-xp", "character.resting", "character.time-played",
         "character.profession-primary", "character.profession-secondary",
         "character.fishing", "character.cooking", "character.first-aid",
     },
-    domains = { "equipment", "identity", "location", "professions", "pvp-rank", "rested", "riding" },
+    domains = { "archive-buffs", "equipment", "identity", "location", "professions", "pvp-rank", "rested", "riding", "time-played" },
     professionSlots = { primary = 2, secondary = 5 },
     absentFields = { "character.archaeology" },
     -- Secondary profession columns from captured data (extra native slots).

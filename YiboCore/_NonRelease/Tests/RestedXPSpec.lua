@@ -243,7 +243,7 @@ env.NOW = loopNow
 Check(tipText:find("记录时在休息", 1, true) and not tipText:find("最后一次快照", 1, true), "tooltip: clean logout has no estimate note")
 local offline = byID["offline"]
 local tentLines = restField.GetTooltip(core.Fields:GetValue(offline, restField), offline)
-Check(tentLines[1] == "记录时有帐篷减益" and #tentLines == 1, "icon tooltip labels a recorded aura without an expiration")
+Check(tentLines[1] == "记录时有帐篷减益" and tentLines[3]:find("未知", 1, true), "icon tooltip labels a recorded aura without an expiration")
 tipText = table.concat(field.GetTooltip(core.Fields:GetValue(byID["crashed"], field), byID["crashed"]), "\n")
 Check(tipText:find("未记录到正常下线", 1, true), "tooltip: estimated logout flagged")
 tipText = table.concat(field.GetTooltip(core.Fields:GetValue(current, field), current), "\n")
@@ -270,7 +270,7 @@ local instance = core.AccountView.frame.instances.characters
 local header, xpIndex, restIndex = instance.listHeader.dynamicCells
 for index, cell in ipairs(header) do
     if cell.shown and cell:GetText() == "双倍经验" then xpIndex = index end
-    if cell.shown and cell:GetText() == "休息" then restIndex = index end
+    if cell.shown and cell:GetText() == "状态" then restIndex = index end
 end
 Check(xpIndex and restIndex == xpIndex + 1, "archive shows separate, adjacent experience and rest columns")
 local xpHeader, restHeader = header[xpIndex], header[restIndex]
@@ -547,7 +547,7 @@ do
         local archive = c.AccountView.frame.instances.characters
         local row = archive.rows[1]
         for index, header in ipairs(archive.listHeader.dynamicCells) do
-            if header:IsShown() and header:GetText() == "休息" then
+            if header:IsShown() and header:GetText() == "状态" then
                 return row.dynamicCells[index], row.tipFrames and row.tipFrames[index]
             end
         end
@@ -576,7 +576,7 @@ do
     Check(e.GameTooltip.lines[2].text == "剩余时间 29:59", "the preview countdown ticks in place")
     live.tent = false
     dispatch("UNIT_AURA", "player"); runTimers()
-    Check(not previewTip:IsShown() and not e.GameTooltip:IsShown(), "the preview drops its hover target when the tent mark disappears")
+    Check(previewTip:IsShown() and not previewTip:GetScript("OnUpdate") and e.GameTooltip.lines[1].text == "帐篷减益：无", "preview replaces expired countdown with current status")
     e.NOW, live.tent = BASE, true
     view:HidePreview()
     view:Toggle("characters"); runTimers()
@@ -597,19 +597,19 @@ do
     Check(tip.points[1][4] + cellInset == cell.points[1][2] and tip:GetFrameLevel() > tip.parent:GetFrameLevel(),
         "rest hover target lines up with the cell and sits above the row")
     tip:Fire("OnEnter")
-    Check(e.GameTooltip:IsOwned(tip) and e.GameTooltip.lines[#e.GameTooltip.lines].text == "剩余时间 30:00",
+    Check(e.GameTooltip:IsOwned(tip) and e.GameTooltip.lines[2].text == "剩余时间 30:00",
         "hovering the rest cell shows the native countdown")
     e.NOW = BASE + 1
     tip:Fire("OnUpdate", 1)
-    Check(e.GameTooltip.lines[#e.GameTooltip.lines].text == "剩余时间 29:59", "the hovered countdown ticks without re-entering")
+    Check(e.GameTooltip.lines[2].text == "剩余时间 29:59", "the hovered countdown ticks without re-entering")
     e.NOW = BASE + 1740
     e.TENT_NOW = BASE + 1742.25
     tip:Fire("OnUpdate", 0.1)
-    Check(e.GameTooltip.lines[#e.GameTooltip.lines].text == "剩余时间 0:57",
+    Check(e.GameTooltip.lines[2].text == "剩余时间 0:57",
         "online tooltip floors native aura seconds even when the server-clock projection reads 1:00")
     e.TENT_NOW = BASE + 1743.01
     tip:Fire("OnUpdate", 0.76)
-    Check(e.GameTooltip.lines[#e.GameTooltip.lines].text == "剩余时间 0:56",
+    Check(e.GameTooltip.lines[2].text == "剩余时间 0:56",
         "an open tooltip refreshes at the native second boundary while the server time stays unchanged")
     e.NOW, e.TENT_NOW = BASE + 1, nil
     tip:Fire("OnLeave")
@@ -617,10 +617,10 @@ do
     tip:Fire("OnEnter")
     live.tent = false
     dispatch("UNIT_AURA", "player"); runTimers()
-    Check(tip:IsShown() and not tip:GetScript("OnUpdate") and not e.GameTooltip:IsShown(),
-        "losing the aura closes the tooltip while keeping the full cell hover target")
+    Check(tip:IsShown() and not tip:GetScript("OnUpdate") and e.GameTooltip.lines[1].text == "帐篷减益：无",
+        "losing the aura removes the countdown from the full cell hover target")
     tip:Fire("OnEnter")
-    Check(not e.GameTooltip:IsShown(), "no tooltip on a rest cell without the debuff")
+    Check(e.GameTooltip.lines[2].text == "屠龙者的咆哮：无", "status tooltip distinguishes observed absence")
     live.tent = true
     dispatch("UNIT_AURA", "player"); runTimers()
     e.NOW = BASE + 65
@@ -740,6 +740,100 @@ do
     local itemCell = preview.rows[1].dynamicCells[3]
     Check(itemCell:GetText() == "150.0" and itemCell.textColor[2] == e.QuestDifficultyColors.difficult.g,
         "the sole visible item level is neutral yellow against its own mean")
+end
+
+-- DEV-020: exercise the actual Forever manifest, event path and pooled cells.
+do
+    local facts = { now = BASE, level = 20, xp = 20, xpMax = 1000, resting = true, tentAPI = true }
+    local faction, requests = "Alliance", 0
+    local active = { [22888] = 11, [460939] = 12, [16609] = 13, [429959] = 14 }
+    local function Setup(e)
+        Configure(facts)(e)
+        e.UnitFactionGroup = function() return faction end
+        e.RequestTimePlayed = function() requests = requests + 1 end
+        e.C_UnitAuras.GetUnitAuraBySpellID = function(unit, id)
+            if unit == "player" and active[id] then
+                return { icon = active[id], expirationTime = 8400, applications = id == 429959 and 3 or 0 }
+            end
+        end
+        e.C_UnitAuras.GetAuraDataByIndex = function(unit, index, filter)
+            if filter == "HARMFUL" and unit == "player" and facts.resting then
+                if index == 1 then return { spellId = 99, icon = 999 } end
+                if index == 2 then return { spellId = 1229451, icon = TENT_ICON, expirationTime = 3000 } end
+            end
+        end
+    end
+    local e, c, dispatch, timers = Boot("Forever", nil, nil, Setup)
+    dispatch("ADDON_LOADED"); dispatch("PLAYER_LOGIN"); dispatch("PLAYER_ENTERING_WORLD", true, false)
+    local status, played = c.Fields._definitions["character.resting"], c.Fields._definitions["character.time-played"]
+    local function Value() return c.Fields:GetValue(c.Characters:GetCurrent(), status) end
+    Check(c._private.eventRegistration.TIME_PLAYED_MSG == true and played and played.Format(nil) == "—", "passive time listener; no fabricated total")
+    dispatch("TIME_PLAYED_MSG", 1047600, 5400)
+    local recorded = c.Fields:GetValue(c.Characters:GetCurrent(), played)
+    Check(recorded and recorded.at == BASE and played.Format(recorded) == "12天3小时", "total and sample time")
+    Check(played.GetTooltip(recorded)[1]:find("1时30分", 1, true), "this level in tooltip")
+    dispatch("TIME_PLAYED_MSG", 1047610, 5410)
+    Check(requests == 0 and c.Fields:GetValue(c.Characters:GetCurrent(), played).level == 5410, "manual played updates without a request")
+    local marks = { status.GetTrailingIcons(Value()) }
+    Check(marks[1] == c.Rested.REST_ICON and marks[2] == TENT_ICON and marks[3] == 11 and marks[4] == 12 and marks[5] == 14,
+        "rest, harmful-only tent, dragon, Alliance and sleeping bag coexist")
+    Check(table.concat(status.GetTooltip(Value()), "\n"):find("3 层", 1, true), "observed stack count")
+    e.UIParent:Show(); c.AccountView:Toggle("characters"); timers()
+    local archive = c.AccountView.frame.instances.characters
+    local cell
+    for i, header in ipairs(archive.listHeader.dynamicCells) do
+        if header:IsShown() and header:GetText() == "状态" then cell = archive.rows[1].dynamicCells[i] end
+    end
+    local textures = cell.trailingIcons
+    for i = 1, 5 do
+        local icon = textures[i]
+        Check(icon.shown and icon.points[1][4] >= 0 and icon.points[1][4] + icon:GetWidth() <= cell:GetWidth(), "icon fits: " .. i)
+    end
+    faction = "Horde"
+    dispatch("UNIT_AURA", "target")
+    Check(Value().buffs.faction.icon == 12, "target aura ignored")
+    dispatch("UNIT_AURA", "player"); timers()
+    Check(Value().buffs.faction.icon == 13, "Horde replaces Alliance")
+    local capped = c.Characters:GetCurrent()
+    capped.domains.rested.data.maxLevel = capped.level
+    local cappedIcons = { status.GetTrailingIcons(c.Fields:GetValue(capped, status)) }
+    Check(cappedIcons[2] == TENT_ICON and cappedIcons[5] == 14, "XP eligibility does not suppress tent or buffs")
+    local previous = active
+    active, facts.resting = {}, false
+    dispatch("PLAYER_UPDATE_RESTING"); dispatch("UNIT_AURA", "player"); timers()
+    for i = 1, 5 do Check(not textures[i].shown, "reused cell cleared: " .. i) end
+    Check(cell:GetText() == "—", "all observations negative")
+    local api = e.C_UnitAuras
+    e.C_UnitAuras = nil
+    dispatch("UNIT_AURA", "player"); timers()
+    Check(cell:GetText() == "?", "unreadable is distinct from absent")
+    e.C_UnitAuras, active = api, previous
+    dispatch("UNIT_AURA", "player")
+    e.NOW = BASE + 60
+    dispatch("PLAYER_LEAVING_WORLD")
+    e.NOW = BASE + 65
+    active = {}
+    dispatch("UNIT_AURA", "player"); dispatch("PLAYER_LOGOUT")
+    local db = Saved(c)
+    local offline = db.characters.byID[GUID]
+    local frozen = offline.domains["archive-buffs"].data
+    Check(frozen.dragon.remaining == 7140 and frozen.faction.remaining == 7140 and frozen.bag.remaining == 7140, "freeze once at teardown")
+    facts.now = BASE + 86400
+    -- Read the saved row in a different character's session.
+    local _, bCore, bEvent = Boot("Forever", db, nil, function(env2) Setup(env2); env2.TEST_GUID = "Player-6957-0OTHER" end)
+    bEvent("ADDON_LOADED"); bEvent("PLAYER_LOGIN"); bEvent("PLAYER_ENTERING_WORLD", true, false)
+    local bField = bCore.Fields._definitions["character.resting"]
+    local old = bCore.Characters:Get(GUID)
+    local value = bCore.Fields:GetValue(old, bField)
+    Check(value.state == "last" and table.concat(bField.GetTooltip(value), "\n"):find("119:00", 1, true), "offline day does not consume a second")
+    Check(bCore.Fields:GetValue(old, bCore.Fields._definitions["character.time-played"]).total == 1047610, "offline played retained")
+    local _, again = Login("Forever", db, facts)
+    Check(again.DomainStore:Get(GUID, "archive-buffs").data.dragon == false, "relogin replaces frozen buffs")
+    for _, target in ipairs({ "Mists", "Retail" }) do
+        local _, otherCore = Login(target, nil, facts)
+        Check(not otherCore._private.eventRegistration.TIME_PLAYED_MSG and not otherCore.Fields._definitions["character.time-played"]
+            and otherCore.Fields._definitions["character.resting"].title == "休息", target .. " unchanged")
+    end
 end
 
 print("PASS Rested XP: " .. checks .. " checks")
