@@ -3,6 +3,7 @@
  "_evidence": {
   "wdb": "Forever client Cache/WDB/zhCN/creaturecache.wdb (2026-12-25)",
   "wowhead": "nether.wowhead.com/classic/cn/tooltip (2026-12-25)",
+  "wdb71619": "Forever zhCN creaturecache.wdb build 71619, keyed by NPC ID",
   "standard": "zhCN client standard dungeon name"
  },
  "npc": {
@@ -25,10 +26,10 @@
   "13216": { "zhCN": "盖尔丁", "evidence": "wowhead" },
   "13218": { "zhCN": "格伦达·狼心", "evidence": "wowhead" },
   "265756": { "zhCN": "吉恩·晴风", "evidence": "wdb" },
-  "256400": { "pending": true, "enUS": "Okamache", "note": "Forever-only NPC; not on Wowhead, wago 1.60.1.71346/71619 or local WDB" },
-  "256736": { "pending": true, "enUS": "Huey Sunnydale", "note": "Forever-only NPC; not on Wowhead, wago or local WDB" },
+  "256400": { "zhCN": "奥卡玛什", "evidence": "wdb71619" },
+  "256736": { "zhCN": "休伊·阳光谷", "evidence": "wdb71619" },
   "266861": { "pending": true, "enUS": "Nelanna Keeneye", "note": "Forever-only NPC; not on Wowhead, wago or local WDB" },
-  "269152": { "pending": true, "enUS": "Tylana Clawhoof", "note": "Forever-only NPC; not on Wowhead, wago or local WDB" }
+  "269152": { "zhCN": "泰拉娜·爪蹄", "evidence": "wdb71619" }
  },
  "quest": {
   "1661": { "zhCN": "高贵之书", "evidence": "wowhead" },

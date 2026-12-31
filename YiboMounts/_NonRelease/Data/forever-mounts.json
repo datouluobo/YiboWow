@@ -8355,7 +8355,7 @@
        "refID": 256736,
        "labels": {
         "enUS": "Huey Sunnydale",
-        "zhCN": "Huey Sunnydale"
+        "zhCN": "休伊·阳光谷"
        }
       }
      ],
@@ -8379,9 +8379,8 @@
      "npc": {
       "id": 256736,
       "nameEn": "Huey Sunnydale",
-      "nameZh": null,
+      "nameZh": "休伊·阳光谷",
       "titleEn": "Mule Handler",
-      "nameZhGap": true,
       "locations": [],
       "faction": "alliance",
       "reputationFactionID": 2586
@@ -8407,7 +8406,7 @@
        "refID": 256400,
        "labels": {
         "enUS": "Okamache",
-        "zhCN": "Okamache"
+        "zhCN": "奥卡玛什"
        }
       }
      ],
@@ -8431,9 +8430,8 @@
      "npc": {
       "id": 256400,
       "nameEn": "Okamache",
-      "nameZh": null,
+      "nameZh": "奥卡玛什",
       "titleEn": "Kodo Handler",
-      "nameZhGap": true,
       "locations": [],
       "faction": "horde",
       "reputationFactionID": 2587
@@ -8539,7 +8537,7 @@
        "refID": 269152,
        "labels": {
         "enUS": "Tylana Clawhoof",
-        "zhCN": "Tylana Clawhoof"
+        "zhCN": "泰拉娜·爪蹄"
        }
       }
      ],
@@ -8547,9 +8545,8 @@
      "npc": {
       "id": 269152,
       "nameEn": "Tylana Clawhoof",
-      "nameZh": null,
+      "nameZh": "泰拉娜·爪蹄",
       "titleEn": "Kodo Mounts",
-      "nameZhGap": true,
       "locations": [
        1414,
        1442

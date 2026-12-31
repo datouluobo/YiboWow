@@ -7180,7 +7180,7 @@ NS.Data = {
               refID = 256736,
               labels = {
                 enUS = "Huey Sunnydale",
-                zhCN = "Huey Sunnydale",
+                zhCN = "休伊·阳光谷",
               },
             },
           },
@@ -7204,9 +7204,8 @@ NS.Data = {
           npc = {
             id = 256736,
             nameEn = "Huey Sunnydale",
-            nameZh = nil,
+            nameZh = "休伊·阳光谷",
             titleEn = "Mule Handler",
-            nameZhGap = true,
             locations = {},
             faction = "alliance",
             reputationFactionID = 2586,
@@ -7232,7 +7231,7 @@ NS.Data = {
               refID = 256400,
               labels = {
                 enUS = "Okamache",
-                zhCN = "Okamache",
+                zhCN = "奥卡玛什",
               },
             },
           },
@@ -7256,9 +7255,8 @@ NS.Data = {
           npc = {
             id = 256400,
             nameEn = "Okamache",
-            nameZh = nil,
+            nameZh = "奥卡玛什",
             titleEn = "Kodo Handler",
-            nameZhGap = true,
             locations = {},
             faction = "horde",
             reputationFactionID = 2587,
@@ -7354,7 +7352,7 @@ NS.Data = {
               refID = 269152,
               labels = {
                 enUS = "Tylana Clawhoof",
-                zhCN = "Tylana Clawhoof",
+                zhCN = "泰拉娜·爪蹄",
               },
             },
           },
@@ -7362,9 +7360,8 @@ NS.Data = {
           npc = {
             id = 269152,
             nameEn = "Tylana Clawhoof",
-            nameZh = nil,
+            nameZh = "泰拉娜·爪蹄",
             titleEn = "Kodo Mounts",
-            nameZhGap = true,
             locations = {
               1414,
               1442,

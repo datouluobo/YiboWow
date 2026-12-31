@@ -800,8 +800,8 @@ end
 
 -- B-006. Compact sources on the real generated catalog (zhCN) ----------------
 do
-    local function Render(faction, spellID, settings)
-        local e = NewEnv({ generatedCatalog = true, language = "zh", locale = "zhCN" })
+    local function Render(faction, spellID, settings, language)
+        local e = NewEnv({ generatedCatalog = true, language = language or "zh", locale = language == "en" and "enUS" or "zhCN" })
         e.UnitFactionGroup = function() return faction end
         e:Login()
         for key, value in pairs(settings or {}) do e.ns:GetSettings().collectionStatus[key] = value end
@@ -823,10 +823,19 @@ do
     -- condition and cost share one line.
     lines = Render("Horde", 1301636)
     Equal(#lines, 2, "kodo (horde): one route + detail line")
-    Check(lines[1]:find("Okamache", 1, true) ~= nil, "horde sees the horde vendor")
+    Check(lines[1]:find("奥卡玛什", 1, true) ~= nil, "horde sees the horde vendor")
     Check(lines[2]:find("崇拜", 1, true) and lines[2]:find("费用：", 1, true), "condition and cost on one line")
     lines = Render("Alliance", 1301636)
-    Check(lines[1]:find("Huey Sunnydale", 1, true) ~= nil, "alliance sees the alliance vendor")
+    Check(lines[1]:find("休伊·阳光谷", 1, true) ~= nil, "alliance sees the alliance vendor")
+    lines = Render("Horde", 1303075)
+    Check(lines[1]:find("泰拉娜·爪蹄", 1, true) ~= nil, "Lavender Kodo vendor in Chinese")
+
+    lines = Render("Horde", 1301636, nil, "en")
+    Check(lines[1]:find("Okamache", 1, true) ~= nil, "English Pack Kodo horde vendor")
+    lines = Render("Alliance", 1301636, nil, "en")
+    Check(lines[1]:find("Huey Sunnydale", 1, true) ~= nil, "English Pack Kodo alliance vendor")
+    lines = Render("Horde", 1303075, nil, "en")
+    Check(lines[1]:find("Tylana Clawhoof", 1, true) ~= nil, "English Lavender Kodo vendor")
 
     -- Distinct routes are not folded: class + quest stay two lines.
     lines = Render("Alliance", 5784) -- Felsteed
