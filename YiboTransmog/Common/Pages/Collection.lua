@@ -67,6 +67,11 @@ function Collection.Create(view)
         row.background:SetAllPoints()
         row.cells = {}
         for index = 1, 4 do row.cells[index] = theme:CreateText(row, theme.Font.body, theme.Colors.text) end
+        if Addon.Target.id == "Forever" then
+            local hover = row:CreateTexture(nil, "HIGHLIGHT")
+            hover:SetAllPoints()
+            hover:SetColorTexture(1, 1, 1, 0.055)
+        end
         row:SetScript("OnEnter", function(control)
             if control.itemID then Addon.Collection:ShowItemTooltip(control, control.itemID) end
         end)
@@ -118,7 +123,11 @@ local function LayoutTree(view, tree, y)
             button.count:SetText(Pages:Count(item.count))
             local selected = (item.id == "all" and not state.categoryID) or (item.categoryID and item.categoryID == state.categoryID)
             button:SetState(selected and "selected" or "default")
-            button.label:SetTextColor(Pages.RGB(theme.Colors.text))
+            local active = Addon.Target.id == "Forever" and selected
+            button.label:SetTextColor(Pages.RGB(active and theme.Colors.accent or theme.Colors.text))
+            if Addon.Target.id == "Forever" then
+                button.count:SetTextColor(Pages.RGB(active and theme.Colors.text or theme.Colors.muted))
+            end
             button.item = item
             button:SetScript("OnClick", function(control)
                 state.categoryID = control.item.categoryID

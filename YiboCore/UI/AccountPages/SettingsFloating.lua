@@ -38,10 +38,7 @@ Kit:RegisterKind("floating-frame-row", function(content)
     row.name:SetWordWrap(false)
     row.meta = Theme:CreateText(row, Theme.Font.assist, COLORS.muted, "RIGHT")
     row.meta:SetWordWrap(false)
-    local hover = row:CreateTexture(nil, "HIGHLIGHT")
-    hover:SetAllPoints()
-    hover:SetColorTexture(1, 1, 1, 0.055)
-    row:SetHighlightTexture(hover)
+    Kit:BindListHover(row)
     return row
 end)
 
@@ -607,8 +604,7 @@ local function ListRow(form, parent, state, display, frameID, width)
     row.name:ClearAllPoints(); row.name:SetPoint("LEFT", 8 + BOX + Kit.GAP, 0); row.name:SetPoint("RIGHT", row.meta, "LEFT", -Kit.GAP, 0)
     row.name:SetText(FrameTitle(frame, frameID))
     row.name:SetTextColor(unpack(selected and COLORS.accent or (frame.visible == false and COLORS.muted or COLORS.text)))
-    row.marker:SetShown(selected)
-    row:SetBackdropColor(unpack(selected and COLORS.selected or { 0, 0, 0, 0 }))
+    Kit:SetListSelection(row, selected)
     row.frameID = frameID
     row.settingKey = "floating.frame:" .. frameID
     Theme:BindTooltip(row, FrameTitle(frame, frameID), { meta, Core:Text("SETTINGS.FLOATING_LIST_HINT") })
@@ -970,7 +966,7 @@ local function AddItems(form, state, frameID, frame)
     end
     for _, name in ipairs(groups) do
         if name ~= "" then
-            form:Note(name, COLORS.accent).settingKey = "floating.group:" .. tab.providerID .. ":" .. name
+            form:Note(name, Kit.headingColor).settingKey = "floating.group:" .. tab.providerID .. ":" .. name
         end
         for _, entry in ipairs(byGroup[name]) do ResultRow(form, state, frameID, frame, tab, entry.item, entry.index) end
     end

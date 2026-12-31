@@ -320,12 +320,13 @@ local function RenderQuest(instance, item, characters, showGlobal, showCharacter
     end
     row.task:SetText(taskText)
     if protection then
-        row.task:SetTextColor(1, 0.82, 0.25)
+        local warning = COLORS.warning
+        row.task:SetTextColor(warning[1], warning[2], warning[3])
         row:EnableMouse(true)
         row:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
             GameTooltip:SetText(taskText)
-            GameTooltip:AddLine(protection, 1, 0.82, 0.25, true)
+            GameTooltip:AddLine(protection, warning[1], warning[2], warning[3], true)
             GameTooltip:Show()
         end)
         row:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -416,7 +417,11 @@ local function RenderRules(instance, width)
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", instance.content, "TOPLEFT", 0, -instance.ruleCount * ROW_H)
         row:SetWidth(width)
-        row:SetBackdropColor(unpack(index == 1 and COLORS.toolbar or COLORS.background or COLORS.toolbar))
+        local tone = COLORS.toolbar
+        if index > 1 then
+            tone = YQB.Target.id == "Forever" and Theme:GetDataRowColor(index - 1) or COLORS.background or COLORS.toolbar
+        end
+        row:SetBackdropColor(unpack(tone))
         row.label:SetText(label)
         local color = muted and COLORS.muted or index == 1 and COLORS.accent or COLORS.text
         row.label:SetTextColor(color[1], color[2], color[3])

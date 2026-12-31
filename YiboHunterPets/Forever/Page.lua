@@ -753,7 +753,9 @@ end
 local function FillRank(page, row, entry, columns, index)
     local theme, record, id = Theme(), page.record, entry.id
     local rank = Addon.Rank(id)
-    Background(row, theme:GetDataRowColor(index))
+    local expanded = Addon.expandedRank == id and rank.source == "wild" and #rank.teachers > 0
+    Background(row, expanded and theme.Colors.selected or theme:GetDataRowColor(index))
+    ApplyColor(row.cells.rank, expanded and theme.Colors.accent or theme.Colors.text)
     for key, text in pairs(row.cells) do Place(text, row, columns[key], ROW.rank) end
     row.cells.rank:SetText(Addon.RankLabel(id))
     local level, points = Addon.Requirement(record, id)
@@ -900,6 +902,9 @@ end
 local function FillZone(row, group)
     local theme = Theme()
     row.group = group
+    local expanded = Addon.expandedZones[group.key]
+    Background(row, expanded and theme.Colors.selected or theme.Colors.toolbar, expanded and 1 or 0.7)
+    ApplyColor(row.ranks, theme.Colors.muted)
     row.title:SetText(ZoneTitle(group) .. (Addon.expandedZones[group.key] and "  -" or "  +"))
     ApplyColor(row.title, group.here and theme.Colors.accent or theme.Colors.text)
     row.ranks:SetText(ZoneRanksText(group.ranks))

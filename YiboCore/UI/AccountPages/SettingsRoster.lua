@@ -76,8 +76,7 @@ local function ListRow(form, character, orderIndex, selected, hidden, current, w
     local r, g, b = Theme:GetCharacterNameColor(character.class)
     if hidden then r, g, b = COLORS.muted[1], COLORS.muted[2], COLORS.muted[3] end
     row.name:SetTextColor(r, g, b)
-    row.marker:SetShown(selected)
-    row:SetBackdropColor(unpack(selected and COLORS.selected or { 0, 0, 0, 0 }))
+    Kit:SetListSelection(row, selected)
     row:SetAlpha(1)
     row.characterID = character.id
     row.settingKey = "roster:" .. character.id

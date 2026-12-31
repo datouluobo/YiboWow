@@ -351,8 +351,7 @@ local function FieldRow(form, item, columns, model, x, y)
         -- Disabled while the main column is off; the stored choice is kept
         -- and shows again (checked) when the field returns to the table.
         row.hover:SetChecked(item.GetHover())
-        row.hover:SetEnabled(mainOn)
-        row.hover:SetAlpha(mainOn and 1 or 0.4)
+        Kit:SetCheckEnabled(row.hover, mainOn, 0.4)
         row.hover:SetScript("OnClick", function(control)
             if not control:IsEnabled() then return end
             item.SetHover(not control:GetChecked())
@@ -370,7 +369,7 @@ end
 Kit:RegisterKind("field-group", function(content)
     local row = CreateFrame("Frame", nil, content)
     row:SetHeight(20)
-    row.label = Theme:CreateText(row, Theme.Font.assist, COLORS.accent, "LEFT")
+    row.label = Theme:CreateText(row, Theme.Font.assist, Kit.headingColor, "LEFT")
     row.label:SetPoint("LEFT", 0, 0)
     row.label:SetWordWrap(false)
     return row
@@ -604,8 +603,7 @@ local function ListRow(form, model, selected, width)
     row.name:ClearAllPoints(); row.name:SetPoint("LEFT", 8, 0); row.name:SetPoint("RIGHT", row.meta, "LEFT", -Kit.GAP, 0)
     row.name:SetText(model.title)
     row.name:SetTextColor(unpack(selected and COLORS.accent or COLORS.text))
-    row.marker:SetShown(selected)
-    row:SetBackdropColor(unpack(selected and COLORS.selected or { 0, 0, 0, 0 }))
+    Kit:SetListSelection(row, selected)
     row:SetAlpha(1)
     row.pageID = model.id
     row.settingKey = "fields.page:" .. model.id

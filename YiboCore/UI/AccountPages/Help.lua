@@ -60,7 +60,7 @@ local function CreateHelp(parent)
         card.description:SetText(operation[2])
         parent.cards[index] = card
     end
-    local notesHeading = AddText(parent.content, "GameFontNormal", Theme.Font.section, COLORS.accent)
+    local notesHeading = AddText(parent.content, "GameFontNormal", Theme.Font.section, COLORS.controlEdge and COLORS.text or COLORS.accent)
     notesHeading:SetText(Core:Text("CORE.INTERFACE_GUIDE"))
     parent.notesHeading = notesHeading
     parent.notes = {}

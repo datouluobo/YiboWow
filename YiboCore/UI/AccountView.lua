@@ -702,7 +702,7 @@ local function SetHeaderIdentity(frame, page, subtitle)
     end
     -- Tint only the identity prefix after measuring the original plain text.
     local title = selected.text
-    if FOREVER_SHELL and not frame.preview and #title > #pageTitle then
+    if FOREVER_SHELL and #title > #pageTitle then
         local muted = COLORS.muted
         local prefix = title:sub(1, #title - #pageTitle)
         title = string.format("|cff%02x%02x%02x%s|r%s", math.floor(muted[1] * 255 + 0.5),

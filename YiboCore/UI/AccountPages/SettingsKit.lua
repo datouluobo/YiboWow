@@ -18,6 +18,33 @@ Kit.LABEL_GAP = Theme.Space.sm
 Kit.ROW = Theme.Size.standard
 Kit.LIST_ROW = Theme.Size.compact
 Kit.factories = {}
+Kit.headingColor = COLORS.controlEdge and COLORS.text or COLORS.accent
+
+-- Keep the stored check visible without fading the disabled label twice.
+function Kit:SetCheckEnabled(check, enabled, disabledAlpha)
+    check:SetEnabled(enabled)
+    if COLORS.controlEdge then
+        check.disableHoverAccent = not enabled
+        check.box:SetAlpha(enabled and 1 or disabledAlpha)
+        check.label:SetTextColor(unpack(enabled and COLORS.text or COLORS.muted))
+    else
+        check:SetAlpha(enabled and 1 or disabledAlpha)
+    end
+end
+
+function Kit:BindListHover(row)
+    local hover = row:CreateTexture(nil, "HIGHLIGHT")
+    hover:SetAllPoints()
+    hover:SetColorTexture(1, 1, 1, 0.055)
+    row:SetHighlightTexture(hover)
+    row.listHover = hover
+end
+
+function Kit:SetListSelection(row, selected, dimmed)
+    row.marker:SetShown(selected)
+    row:SetBackdropColor(unpack(selected and COLORS.selected or { 0, 0, 0, 0 }))
+    if COLORS.controlEdge then row.listHover:SetAlpha((selected or dimmed) and 0 or 1) end
+end
 
 function Kit:Measure(text, size)
     return Theme:MeasureText(size or Theme.Font.body, text or "")
@@ -60,7 +87,8 @@ end
 -- through onError instead of silently reverting.
 function Kit:BindCommit(input, getSaved, commit, validate, form, onError)
     local function ShowError(message)
-        input:SetBackdropBorderColor(unpack(message and COLORS.danger or COLORS.lineSoft))
+        local edge = COLORS.controlEdge and (input:HasFocus() and COLORS.accent or COLORS.controlEdge)
+        input:SetBackdropBorderColor(unpack(message and COLORS.danger or edge or COLORS.lineSoft))
         if onError then onError(message) end
     end
     ShowError(nil)
@@ -165,10 +193,7 @@ Kit:RegisterKind("list-row", function(content)
     row.number = Theme:CreateText(row, Theme.Font.assist, COLORS.muted, "RIGHT")
     row.name = Theme:CreateText(row, Theme.Font.body, COLORS.text, "LEFT")
     row.meta = Theme:CreateText(row, Theme.Font.assist, COLORS.muted, "RIGHT")
-    local hover = row:CreateTexture(nil, "HIGHLIGHT")
-    hover:SetAllPoints()
-    hover:SetColorTexture(1, 1, 1, 0.055)
-    row:SetHighlightTexture(hover)
+    Kit:BindListHover(row)
     return row
 end)
 
@@ -277,7 +302,7 @@ function Form:Heading(text, key, color)
     Theme:ApplyTextStyle(row, Theme.Font.body)
     row:SetWordWrap(true)
     row:SetText(text or "")
-    row:SetTextColor(unpack(color or COLORS.accent))
+    row:SetTextColor(unpack(color or Kit.headingColor))
     self:At(row, 0, self.y, self.width)
     local height = math.max(Theme.Size.compact, row:GetStringHeight() or 0)
     row:SetHeight(height)
@@ -309,8 +334,7 @@ function Form:Check(label, checked, onChange, options)
     options = options or {}
     local row = self:Take(options.kind or "check")
     local enabled = options.disabled ~= true
-    row:SetEnabled(enabled)
-    row:SetAlpha(enabled and 1 or 0.55)
+    Kit:SetCheckEnabled(row, enabled, 0.55)
     row.label:SetWordWrap(true)
     row.label:SetWidth(math.max(40, self.width - 24))
     row.label:SetText(label or "")
@@ -337,7 +361,7 @@ function Form:Checks(items)
         local width = math.min(self.width, Kit:Measure(item.label) + 28 + Theme.Space.md)
         if x > 0 and x + width > self.width then self:Advance(Kit.ROW); x = 0 end
         local enabled = item.disabled ~= true
-        row:SetEnabled(enabled); row:SetAlpha(enabled and 1 or 0.55)
+        Kit:SetCheckEnabled(row, enabled, 0.55)
         row.label:SetWordWrap(false); row.label:SetWidth(math.max(1, width - 24)); row.label:SetText(item.label)
         row:SetChecked(item.checked == true)
         row.settingKey = item.key
@@ -396,7 +420,7 @@ function Form:Dropdown(label, value, options, onChange, settings)
         onChange(nextValue, option)
         AccountView:RefreshPage()
     end)
-    row:SetAlpha(enabled and 1 or 0.65)
+    row:SetAlpha((enabled or COLORS.controlEdge) and 1 or 0.65)
     row.settingKey = settings.key
     self:At(row, 0, self.y, self.width, height)
     self:Advance(height)

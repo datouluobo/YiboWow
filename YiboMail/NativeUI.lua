@@ -1,5 +1,6 @@
 local Addon = _G.YiboMail
 local Native = {}; Addon.NativeUI = Native
+local forever = Addon.Target and Addon.Target.id == "Forever"
 local View = Addon.ViewModel
 -- Core pixel-line:1 owns the 1px border thickness; colors stay with the caller.
 local function PixelBackdrop(frame) return Addon.Core.UITheme:ApplyPixelBackdrop(frame) end
@@ -42,7 +43,13 @@ local function InboxButton(parent, width, label, callback)
 end
 local function Surface(parent)
     local frame = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    PixelBackdrop(frame); frame:SetBackdropColor(0.025, 0.055, 0.055, 1); frame:SetBackdropBorderColor(0.18, 0.29, 0.27, 1)
+    PixelBackdrop(frame)
+    if forever then
+        local colors = Addon.Core.UITheme.Colors
+        frame:SetBackdropColor(unpack(colors.bg)); frame:SetBackdropBorderColor(unpack(colors.lineSoft))
+    else
+        frame:SetBackdropColor(0.025, 0.055, 0.055, 1); frame:SetBackdropBorderColor(0.18, 0.29, 0.27, 1)
+    end
     frame:EnableMouse(true); return frame
 end
 local function Tooltip(control, title, detail, link)
@@ -58,8 +65,7 @@ Native.inboxWidgets = { Text, InboxButton, Surface, Tooltip, PixelBackdrop, Pixe
 function Native:MailboxTabs()
     return { { "mail", Addon:T("UI.TEXT_0344") }, { "items", Addon:T("UI.TEXT_0635") }, { "send", Addon:T("MAILBOX.SEND") } }
 end
-function Native:InstallMailboxTabs()
-    if self.mailboxTabs or not MailFrameTab1 or not MailFrameTab2 then return end
+local function InstallLegacyTabs(self)
     self.mailboxTabs = {}
     -- Own the navigation controls; leave Blizzard's two-page registry untouched.
     for _, entry in ipairs(self:MailboxTabs()) do
@@ -81,6 +87,21 @@ function Native:InstallMailboxTabs()
         tab:SetFrameLevel(MailFrame:GetFrameLevel() + 20)
         tab:SetScript("OnClick", function() Native:SelectMailboxTab(key) end)
         self.mailboxTabs[key] = tab
+    end
+end
+function Native:InstallMailboxTabs()
+    if self.mailboxTabs or not MailFrameTab1 or not MailFrameTab2 then return end
+    if forever then
+        local definitions = {}
+        for index, entry in ipairs(self:MailboxTabs()) do
+            definitions[index] = { id = entry[1], title = entry[2] }
+        end
+        local strip = Addon.Core.UITheme:CreateBusinessTabs(MailFrame, definitions, function(key) Native:SelectMailboxTab(key) end)
+        strip:ClearAllPoints(); strip:SetAllPoints(MailFrame)
+        strip:SetFrameLevel(MailFrame:GetFrameLevel() + 19)
+        self.mailboxStrip, self.mailboxTabs = strip, strip.buttons
+    else
+        InstallLegacyTabs(self)
     end
     MailFrameTab1:Hide(); MailFrameTab2:Hide()
     MailFrame:HookScript("OnSizeChanged", function() Native:LayoutMailboxTabs() end)
@@ -104,6 +125,7 @@ function Native:RefreshMailboxTabs()
     if not self.mailboxTabs then return end
     self:LayoutMailboxTabs()
     local key = self.activePage == 2 and "send" or (self.inbox and self.inbox.mode == "items" and "items" or "mail")
+    if self.mailboxStrip then self.mailboxStrip:SetActive(key); return end
     for name, tab in pairs(self.mailboxTabs) do tab:SetState(name == key and "selected" or "default") end
 end
 function Native:SelectMailboxTab(key)
@@ -259,6 +281,7 @@ function Native:CreateBasicSend()
     PixelBackdrop(panel.shell); panel.shell:SetBackdropColor(unpack(theme.Colors.bg)); panel.shell:SetBackdropBorderColor(unpack(theme.Colors.lineSoft))
     local function CreateSendField(label)
         local field = Surface(panel)
+        if forever then field:SetBackdropBorderColor(unpack(theme.Colors.controlEdge or theme.Colors.line)) end
         field.label = theme:CreateText(field, theme.Font.body, theme.Colors.muted, "LEFT")
         field.label:SetPoint("LEFT", 8, 0); field.label:SetWidth(58); field.label:SetHeight(theme.Size.standard)
         field.label:SetText(label)
@@ -551,7 +574,8 @@ function Native:PromptAddFavorite(prefill, slot)
         editor.address:SetAutoFocus(false); editor.address:SetMaxLetters(160)
         editor.address:SetFont(STANDARD_TEXT_FONT, theme.Font.body, "OUTLINE"); editor.address:SetTextColor(unpack(theme.Colors.text))
         editor.address:SetTextInsets(8, 8, 0, 0); PixelBackdrop(editor.address)
-        editor.address:SetBackdropColor(unpack(theme.Colors.panel)); editor.address:SetBackdropBorderColor(unpack(theme.Colors.lineSoft))
+        editor.address:SetBackdropColor(unpack(forever and theme.Colors.bg or theme.Colors.panel))
+        editor.address:SetBackdropBorderColor(unpack(forever and theme.Colors.controlEdge or theme.Colors.lineSoft))
         editor.status = theme:CreateText(editor, theme.Font.assist, theme.Colors.muted, "LEFT")
         editor.status:SetPoint("TOPLEFT", editor.address, "BOTTOMLEFT", 0, -5); editor.status:SetPoint("RIGHT", editor, "RIGHT", -14, 0); editor.status:SetHeight(20)
         editor.cancel = InboxButton(editor, 76, Addon:T("UI.TEXT_0192"), function() editor:Hide() end)
@@ -895,7 +919,8 @@ function Native:LayoutSendMoney()
                 if not input.yiboMailInput then
                     local surface = CreateFrame("Frame", nil, input:GetParent(), "BackdropTemplate")
                     surface:SetAllPoints(input); surface:SetFrameLevel(math.max(0, input:GetFrameLevel() - 1)); surface:EnableMouse(false)
-                    PixelBackdrop(surface); surface:SetBackdropColor(unpack(theme.Colors.panel)); surface:SetBackdropBorderColor(unpack(theme.Colors.lineSoft))
+                    PixelBackdrop(surface); surface:SetBackdropColor(unpack(forever and theme.Colors.bg or theme.Colors.panel))
+                    surface:SetBackdropBorderColor(unpack(forever and theme.Colors.controlEdge or theme.Colors.lineSoft))
                     input.yiboMailInput = surface
                 end
             end
@@ -970,6 +995,7 @@ local function StyleNativeActionButton(button, primary, labelKey)
         local enabled = button:IsEnabled()
         local fill = enabled and (primary and theme.Colors.chrome or theme.Colors.panel) or theme.Colors.bg
         local border = enabled and (hovered and theme.Colors.accent or (primary and theme.Colors.line or theme.Colors.lineSoft)) or theme.Colors.lineSoft
+        if forever and enabled and not hovered then border = theme.Colors.controlEdge or border end
         skin:SetBackdropColor(unpack(fill))
         skin:SetBackdropBorderColor(unpack(border))
         skin.label:SetText(Addon:T(labelKey))

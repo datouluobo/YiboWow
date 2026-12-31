@@ -13,6 +13,36 @@ local PageEnabled = Helpers.PageEnabled
 -- The shared catalog is already filtered to the active client target.
 local ABOUT_ADDONS = Core.AddonCatalog or {}
 
+local headingColor = COLORS.controlEdge and COLORS.text or COLORS.accent
+local hintColor = COLORS.controlEdge and COLORS.muted or COLORS.accent
+
+local function SetPanelEdge(frame, alpha)
+    if COLORS.controlEdge then frame:SetBackdropBorderColor(unpack(COLORS.lineSoft))
+    else frame:SetBackdropBorderColor(COLORS.line[1], COLORS.line[2], COLORS.line[3], alpha) end
+end
+
+local function StyleDivider(line)
+    if COLORS.controlEdge then
+        Theme:ApplyPixelRule(line, "horizontal", { color = COLORS.lineSoft })
+    else
+        Theme:ApplyPixelRule(line, "horizontal")
+        line:SetColorTexture(unpack(COLORS.lineSoft))
+    end
+end
+
+local function BindLinkFocus(box)
+    if COLORS.controlEdge then
+        box:SetBackdropBorderColor(unpack(COLORS.controlEdge))
+        box:SetScript("OnEditFocusLost", function(self) self:SetBackdropBorderColor(unpack(COLORS.controlEdge)) end)
+    else
+        box:SetBackdropBorderColor(COLORS.accent[1], COLORS.accent[2], COLORS.accent[3], 0.82)
+    end
+    box:SetScript("OnEditFocusGained", function(self)
+        if COLORS.controlEdge then self:SetBackdropBorderColor(unpack(COLORS.accent)) end
+        self:HighlightText()
+    end)
+end
+
 local function SetAboutLinkOpen(parent, target)
     for _, row in ipairs(parent.addonRows) do
         if row.linkButton then
@@ -69,14 +99,14 @@ local function CreateAboutAddonRow(parent, addon)
     row:SetHeight(70)
     Theme:ApplyPixelBackdrop(row)
     row:SetBackdropColor(COLORS.panel[1], COLORS.panel[2], COLORS.panel[3], 0.72)
-    row:SetBackdropBorderColor(COLORS.line[1], COLORS.line[2], COLORS.line[3], 0.58)
+    SetPanelEdge(row, 0.58)
     row.addon = addon
 
     row.iconFrame = CreateFrame("Frame", nil, row, "BackdropTemplate")
     row.iconFrame:SetSize(38, 38); row.iconFrame:SetPoint("TOPLEFT", 8, -8)
     Theme:ApplyPixelBackdrop(row.iconFrame)
     row.iconFrame:SetBackdropColor(COLORS.bg[1], COLORS.bg[2], COLORS.bg[3], 1)
-    row.iconFrame:SetBackdropBorderColor(COLORS.line[1], COLORS.line[2], COLORS.line[3], 0.72)
+    SetPanelEdge(row.iconFrame, 0.72)
     row.icon = row.iconFrame:CreateTexture(nil, "ARTWORK")
     row.icon:SetPoint("TOPLEFT", 3, -3); row.icon:SetPoint("BOTTOMRIGHT", -3, 3); row.icon:SetTexture(addon.icon)
 
@@ -111,21 +141,20 @@ local function CreateAboutAddonRow(parent, addon)
         row.linkBox:SetHeight(24); row.linkBox:SetPoint("BOTTOMLEFT", 54, 9); row.linkBox:SetPoint("BOTTOMRIGHT", -128, 9)
         Theme:ApplyPixelBackdrop(row.linkBox)
         row.linkBox:SetBackdropColor(COLORS.bg[1], COLORS.bg[2], COLORS.bg[3], 1)
-        row.linkBox:SetBackdropBorderColor(COLORS.accent[1], COLORS.accent[2], COLORS.accent[3], 0.82)
+        BindLinkFocus(row.linkBox)
         -- EditBox:SetFont requires the flags argument on the client used by
         -- this UI.  FontStrings accept two arguments, EditBoxes do not.
         row.linkBox:SetFont(STANDARD_TEXT_FONT, Theme.Font.assist, "")
         row.linkBox:SetTextColor(COLORS.text[1], COLORS.text[2], COLORS.text[3])
         row.linkBox:SetTextInsets(7, 7, 0, 0); row.linkBox:SetAutoFocus(false); row.linkBox:SetMaxLetters(240)
         row.linkBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-        row.linkBox:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
         row.linkBox:SetScript("OnMouseUp", function(self) self:HighlightText() end)
         row.linkBox:SetScript("OnTextChanged", function(self, userInput)
             if userInput and self:GetText() ~= addon.url then
                 self:SetText(addon.url); self:HighlightText()
             end
         end)
-        row.copyHint = AddText(row, "GameFontNormalSmall", Theme.Font.meta, COLORS.accent)
+        row.copyHint = AddText(row, "GameFontNormalSmall", Theme.Font.meta, hintColor)
         row.copyHint:SetJustifyH("RIGHT")
         row.copyHint:SetPoint("LEFT", row.linkBox, "RIGHT", 8, 0); row.copyHint:SetPoint("RIGHT", -12, 0); row.copyHint:SetText(Core:Text("CORE.PRESS_CTRL_C_TO_COPY"))
         row.linkBox:Hide(); row.copyHint:Hide()
@@ -160,12 +189,12 @@ local function CreateAbout(parent)
     parent.hero:SetPoint("TOPLEFT", 0, 0); parent.hero:SetPoint("TOPRIGHT", 0, 0); parent.hero:SetHeight(112)
     Theme:ApplyPixelBackdrop(parent.hero)
     parent.hero:SetBackdropColor(COLORS.panel[1], COLORS.panel[2], COLORS.panel[3], 0.70)
-    parent.hero:SetBackdropBorderColor(COLORS.line[1], COLORS.line[2], COLORS.line[3], 0.72)
+    SetPanelEdge(parent.hero, 0.72)
     parent.hero.iconFrame = CreateFrame("Frame", nil, parent.hero, "BackdropTemplate")
     parent.hero.iconFrame:SetSize(72, 72); parent.hero.iconFrame:SetPoint("LEFT", 16, 0)
     Theme:ApplyPixelBackdrop(parent.hero.iconFrame)
     parent.hero.iconFrame:SetBackdropColor(COLORS.bg[1], COLORS.bg[2], COLORS.bg[3], 1)
-    parent.hero.iconFrame:SetBackdropBorderColor(COLORS.line[1], COLORS.line[2], COLORS.line[3], 0.72)
+    SetPanelEdge(parent.hero.iconFrame, 0.72)
     parent.hero.icon = parent.hero.iconFrame:CreateTexture(nil, "ARTWORK")
     parent.hero.icon:SetPoint("TOPLEFT", 3, -3); parent.hero.icon:SetPoint("BOTTOMRIGHT", -3, 3)
     parent.hero.icon:SetTexture("Interface\\AddOns\\YiboCore\\Media\\YiboCoreLogo")
@@ -188,36 +217,33 @@ local function CreateAbout(parent)
     parent.hero.linkBox:SetHeight(24); parent.hero.linkBox:SetPoint("BOTTOMLEFT", 110, 10); parent.hero.linkBox:SetPoint("BOTTOMRIGHT", -128, 10)
     Theme:ApplyPixelBackdrop(parent.hero.linkBox)
     parent.hero.linkBox:SetBackdropColor(COLORS.bg[1], COLORS.bg[2], COLORS.bg[3], 1)
-    parent.hero.linkBox:SetBackdropBorderColor(COLORS.accent[1], COLORS.accent[2], COLORS.accent[3], 0.82)
+    BindLinkFocus(parent.hero.linkBox)
     parent.hero.linkBox:SetFont(STANDARD_TEXT_FONT, Theme.Font.assist, "")
     parent.hero.linkBox:SetTextColor(COLORS.text[1], COLORS.text[2], COLORS.text[3])
     parent.hero.linkBox:SetTextInsets(7, 7, 0, 0); parent.hero.linkBox:SetAutoFocus(false); parent.hero.linkBox:SetMaxLetters(240)
     parent.hero.linkBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-    parent.hero.linkBox:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
     parent.hero.linkBox:SetScript("OnMouseUp", function(self) self:HighlightText() end)
     parent.hero.linkBox:SetScript("OnTextChanged", function(self, userInput)
         if userInput and self:GetText() ~= CORE_PROJECT_URL then
             self:SetText(CORE_PROJECT_URL); self:HighlightText()
         end
     end)
-    parent.hero.copyHint = AddText(parent.hero, "GameFontNormalSmall", Theme.Font.meta, COLORS.accent)
+    parent.hero.copyHint = AddText(parent.hero, "GameFontNormalSmall", Theme.Font.meta, hintColor)
     parent.hero.copyHint:SetJustifyH("RIGHT")
     parent.hero.copyHint:SetPoint("LEFT", parent.hero.linkBox, "RIGHT", 8, 0); parent.hero.copyHint:SetPoint("RIGHT", -18, 0); parent.hero.copyHint:SetText(Core:Text("CORE.PRESS_CTRL_C_TO_COPY"))
     parent.hero.linkBox:Hide(); parent.hero.copyHint:Hide()
     parent.hero.linkButton:SetScript("OnClick", function() SetAboutCoreLinkOpen(parent) end)
 
-    parent.childHeading = AddText(parent.content, "GameFontNormal", Theme.Font.section, COLORS.accent)
+    parent.childHeading = AddText(parent.content, "GameFontNormal", Theme.Font.section, headingColor)
     parent.childHeading:SetText(Core:Text("CORE.CORE_DEPENDENT_ADDONS"))
-    parent.optionalHeading = AddText(parent.content, "GameFontNormal", Theme.Font.section, COLORS.accent)
+    parent.optionalHeading = AddText(parent.content, "GameFontNormal", Theme.Font.section, headingColor)
     parent.optionalHeading:SetText(Core:Text("CORE.OPTIONAL_INTEGRATIONS"))
     parent.optionalLine = parent.content:CreateTexture(nil, "ARTWORK")
-    Theme:ApplyPixelRule(parent.optionalLine, "horizontal")
-    parent.optionalLine:SetColorTexture(COLORS.lineSoft[1], COLORS.lineSoft[2], COLORS.lineSoft[3], COLORS.lineSoft[4])
-    parent.otherHeading = AddText(parent.content, "GameFontNormal", Theme.Font.section, COLORS.accent)
+    StyleDivider(parent.optionalLine)
+    parent.otherHeading = AddText(parent.content, "GameFontNormal", Theme.Font.section, headingColor)
     parent.otherHeading:SetText(Core:Text("CORE.EXPLORE_OTHER_YIBO_ADDONS"))
     parent.otherLine = parent.content:CreateTexture(nil, "ARTWORK")
-    Theme:ApplyPixelRule(parent.otherLine, "horizontal")
-    parent.otherLine:SetColorTexture(COLORS.lineSoft[1], COLORS.lineSoft[2], COLORS.lineSoft[3], COLORS.lineSoft[4])
+    StyleDivider(parent.otherLine)
     for _, addon in ipairs(ABOUT_ADDONS) do CreateAboutAddonRow(parent, addon) end
     parent.footer = AddText(parent, "GameFontNormalSmall", Theme.Font.meta, COLORS.muted, "RIGHT")
     parent.footer:SetPoint("BOTTOMRIGHT", -Theme.Geometry.mainInset, Theme.Geometry.mainInset); parent.footer:SetText(Core:Text("CORE.AUTHOR_YIBOSOFT_CURSEFORGE"))

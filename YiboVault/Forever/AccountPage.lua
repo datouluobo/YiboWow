@@ -94,9 +94,16 @@ function Page:Create(parent)
         SearchChanged("")
     end)
     parent.search:SetPoint("TOPRIGHT", -Theme.Geometry.mainInset, -Theme.Geometry.mainInset)
-    parent.tabs = {}
+    local definitions = {}
     for index, source in ipairs(sources) do
-        local button = Theme:CreateButton(parent, 110, Page:SourceLabel(source), "view")
+        definitions[index] = { id = source, title = Page:SourceLabel(source) }
+    end
+    parent.sourceStrip = Theme:CreateBusinessTabs(parent, definitions)
+    parent.sourceStrip:ClearAllPoints(); parent.sourceStrip:SetAllPoints(parent)
+    parent.tabs = parent.sourceStrip.buttons
+    for index, source in ipairs(sources) do
+        local button = parent.tabs[source]
+        button:ClearAllPoints(); button:SetWidth(110)
         button:SetHeight(28)
         button:SetPoint("TOPLEFT", 12 + (index - 1) * 120, -45)
         button:SetScript("OnClick", function()
@@ -109,7 +116,6 @@ function Page:Create(parent)
             parent.scroll:SetVerticalScroll(0)
             Core.AccountView:NotifyPageChanged(PAGE_ID)
         end)
-        parent.tabs[source] = button
     end
     parent.refresh = Theme:CreateButton(parent, 100, Addon:T("FOREVER.REFRESH"), "secondary")
     parent.refresh:SetHeight(28)
@@ -518,8 +524,8 @@ function Page:Refresh(parent, context)
         button:ClearAllPoints()
         button:SetPoint("TOPLEFT", left + ((index - 1) % columns) * tabWidth, -firstTab - math.floor((index - 1) / columns) * tabPitch)
         button:SetWidth(tabWidth)
-        button:SetState(tab.id == source and "selected" or "default")
     end
+    parent.sourceStrip:SetActive(not searching and source or nil)
     local tabRows = math.ceil(#visibleTabs / columns)
     local actionTop = firstTab + (tabRows > 0 and (tabRows * tabPitch - gap + rowGap) or 0)
     parent.status:ClearAllPoints()

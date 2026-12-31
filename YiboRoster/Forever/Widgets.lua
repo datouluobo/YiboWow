@@ -165,7 +165,7 @@ function Widgets.Chip(parent)
         end
         self.label:SetWidth(textWidth)
         self:SetWidth(width)
-        local border = opts.highlight and C.accent or opts.border or C.soft
+        local border = opts.highlight and C.accent or opts.border or (opts.onClick and theme.Colors.controlEdge) or C.soft
         self:SetBackdropColor(Color(opts.dashed and C.bg or C.row))
         self:SetBackdropBorderColor(Color(border))
         self:EnableMouse(opts.onClick ~= nil or opts.tooltip ~= nil)

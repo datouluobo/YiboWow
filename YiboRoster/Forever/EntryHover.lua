@@ -275,12 +275,8 @@ local function FillRow(row, columns, values, color, index)
             x = x + column.width
         end
     end
-    if index then
-        local bg = theme:GetDataRowColor(index)
-        row.bg:SetColorTexture(bg[1], bg[2], bg[3], bg[4] or 1)
-    else
-        row.bg:SetColorTexture(0, 0, 0, 0)
-    end
+    local bg = index and theme:GetDataRowColor(index) or theme.Colors.toolbar
+    row.bg:SetColorTexture(bg[1], bg[2], bg[3], bg[4] or 1)
 end
 
 local STATUS_COLOR = { pending = "goalAdded", done = "success", notScanned = "muted", notCreated = "muted", missing = "muted" }

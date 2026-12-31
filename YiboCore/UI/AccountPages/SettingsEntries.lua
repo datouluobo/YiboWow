@@ -125,8 +125,7 @@ end
 
 local function SetBox(box, checked, enabled, onClick)
     box:SetChecked(checked == true)
-    box:SetEnabled(enabled)
-    box:SetAlpha(enabled and 1 or 0.45)
+    Kit:SetCheckEnabled(box, enabled, 0.45)
     box:SetScript("OnClick", function(control)
         if not control:IsEnabled() then return end
         onClick(not control:GetChecked())

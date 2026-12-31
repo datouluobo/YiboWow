@@ -99,6 +99,11 @@ do
     local instance = Page(hub)
     local stockade, deadmines = CellFor(instance, 1, "34:1"), CellFor(instance, 1, "36:1")
     Check(stockade and deadmines, "both observed dungeons render as columns")
+    local expected = stockade.text.textColor
+    stockade.text:SetTextColor(0, 0, 0)
+    hub.core.AccountView:RefreshPage()
+    Check(stockade.text.textColor[1] == expected[1] and stockade.text.textColor[2] == expected[2]
+        and stockade.text.textColor[3] == expected[3], "reused status label restores the current tone")
     Check(Actions.bindings[stockade] and Actions.bindings[stockade].GetIntent, "verified Stockade cell carries an intent")
     Check(not Actions.bindings[deadmines], "unverified Deadmines cell is not bound")
     local intent = Actions.bindings[stockade].GetIntent()

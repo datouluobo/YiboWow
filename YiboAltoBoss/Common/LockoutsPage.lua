@@ -3,6 +3,7 @@ local Core = _G.YiboCore
 local YAB = _G.YAB
 local Theme = Core.UITheme
 local C = Theme.Colors
+local forever = Core.Target and Core.Target.GetID and Core.Target:GetID() == "Forever"
 
 local TAB_H = Theme.Geometry.mainInset + Theme.Size.action + Theme.Space.xs
 local CELL_W = 88
@@ -77,6 +78,7 @@ local function StatusCell(parent, index, x, column, charKey, definition, view, w
     local color = status == "clear" and C.success or (status == "locked" or status == "progress") and C.accent or C.muted
     cell:SetBackdropColor(color[1] * 0.18, color[2] * 0.18, color[3] * 0.18, 0.95)
     cell.text = cell.text or Text(cell, Theme.Font.body, color, "CENTER")
+    if forever then cell.text:SetTextColor(color[1], color[2], color[3]) end
     cell.text:SetAllPoints()
     cell.text:SetText(label)
     cell.progressView, cell.progressCharacter, cell.progressColumn = view, charKey, column

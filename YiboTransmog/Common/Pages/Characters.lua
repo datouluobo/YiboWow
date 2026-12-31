@@ -140,7 +140,8 @@ function Characters.Refresh(view, _, width)
         local frame = Pages:Acquire(view.rowPool)
         frame:ClearAllPoints(); frame:SetPoint("TOPLEFT", view.frame, "TOPLEFT", 0, -y)
         frame:SetSize(width, ROW)
-        frame.background:SetColorTexture(Pages.RGB(theme:GetDataRowColor(index)))
+        local selected = Addon.Target.id == "Forever" and row.usage and view.expanded[row.class]
+        frame.background:SetColorTexture(Pages.RGB(selected and theme.Colors.selected or theme:GetDataRowColor(index)))
         frame.class = row.usage and row.class or nil
         local cells = Characters.RowCells(row)
         x = theme.Space.xs

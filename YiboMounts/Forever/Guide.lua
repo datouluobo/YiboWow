@@ -184,6 +184,8 @@ function Guide:DrawStats(width)
             if section then self.collapsed[item.group] = not self.collapsed[item.group]; self:Draw()
             elseif item.counts then drill(item, "total") end
         end)
+        local colors = theme.Colors
+        line.title.label:SetTextColor(unpack(section and colors.accent or item.header and colors.muted or colors.text))
         line.title:Show()
         if not section then
             line.item = item
@@ -191,12 +193,14 @@ function Guide:DrawStats(width)
                 local button = line.cells[i]
                 place(button, self.body, left + (i - 1) * cell, y, cell - 3, 29)
                 button:SetText(item.header and self:Label("states", key) or tostring(item.counts[key]))
+                button.label:SetTextColor(unpack((item.header or item.counts[key] == 0) and colors.muted or self:StateColor(key)))
                 button:SetScript("OnClick", function() if item.counts then drill(item, key) end end)
                 button:Show()
             end
             place(line.ratio, self.body, left + cell * 4, y, cell, 29)
             line.ratio:SetText(item.header and NS:L("GUIDE_RATIO") or (item.counts.total == 0 and "—" or
                 string.format("%.1f%%", 100 * item.counts.collected / item.counts.total)))
+            line.ratio:SetTextColor(unpack((item.header or item.counts.total == 0) and colors.muted or colors.text))
             line.ratio:Show()
         end
     end
@@ -243,6 +247,9 @@ function Guide:Draw()
         place(self.description, self.body, 0, 0, bodyWidth, height)
     end
     if totals.total == 0 then self.summary:SetText(NS:L("GUIDE_MISSING")) end
+    local summaryColor = mode == "detail" and snapshot.byID[self.detail] and theme.Colors.accent
+        or mode == "book" and totals.total > 0 and theme.Colors.text or theme.Colors.muted
+    self.summary:SetTextColor(unpack(summaryColor))
     place(self.summary, self.parent, inset, top, width, 28)
     top = top + 30
     self.scroll:Show()

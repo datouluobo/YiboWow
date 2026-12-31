@@ -1,7 +1,12 @@
 local _, NS = ...
 local Guide = NS.Guide
 local STEP = 156
-local colors = { collected = "61e6b1", uncollected = "ffc474", unknown = "c4cbd5" }
+function Guide:StateColor(state)
+    local colors = YiboCore.UITheme.Colors
+    if state == "collected" then return colors.accent end
+    if state == "uncollected" then return colors.warning end
+    return state == "unknown" and colors.muted or colors.text
+end
 
 -- Journal IDs, not display IDs. Tune the full-body camera inside the existing viewport.
 local distances = {
@@ -125,6 +130,10 @@ end
 local function createSlot(body)
     local theme = YiboCore.UITheme
     local slot = theme:CreateButton(body, 1, "", "secondary")
+    slot.caption = slot:CreateTexture(nil, "BORDER")
+    slot.caption:SetPoint("BOTTOMLEFT", 1, 1)
+    slot.caption:SetPoint("BOTTOMRIGHT", -1, 1)
+    slot.caption:SetHeight(41)
     slot.label:ClearAllPoints()
     slot.label:SetPoint("BOTTOMLEFT", 4, 22)
     slot.label:SetPoint("BOTTOMRIGHT", -4, 22)
@@ -177,11 +186,15 @@ function Guide:BindGrid()
                     release(slot)
                     slot.row, slot.models = row, models
                     slot:SetText(row.name)
-                    slot.badge:SetText("|cff" .. colors[row.state] .. Guide:Label("states", row.state) .. "|r")
+                    slot.badge:SetText(Guide:Label("states", row.state))
+                    slot.badge:SetTextColor(unpack(self:StateColor(row.state)))
                     slot:Show()
                     bindArt(slot)
                 end
-                slot:SetState(row.id == self.focus and "selected" or "default")
+                local selected, colors = row.id == self.focus, YiboCore.UITheme.Colors
+                slot:SetState(selected and "selected" or "default")
+                slot.caption:SetColorTexture(unpack(selected and colors.selected or colors.chrome))
+                slot.label:SetTextColor(unpack(selected and colors.accent or colors.text))
             end
         end
     end

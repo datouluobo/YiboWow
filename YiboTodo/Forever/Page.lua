@@ -48,10 +48,12 @@ local function Acquire(page, kind)
     end
     return control
 end
-local function Label(page, x, y, w, text)
+local function Label(page, x, y, w, text, color)
     local label = Acquire(page, "labels")
     Position(label, x, y, w)
+    label:SetTextColor(unpack(color or A.core.UITheme.Colors.text))
     label:SetText(text)
+    return label
 end
 local function Button(page, x, y, w, text, click, tip)
     local b = Acquire(page, "buttons")
@@ -379,9 +381,19 @@ local function Matrix(page, roster)
     Label(page, 0, 32, 90, T(page.samples and "observe" or "plans"))
     Label(page, 320, 32, 104, T("chars"))
     Label(page, 0, 64, 570, T(page.samples and "sample" or #rows == 0 and "empty" or "edit"))
+    local first, last
     for j = 1, cols do
         local c = roster[col + j]
-        if c then Label(page, 214 + (j - 1) * 110, 90, 106, Short(c)) end
+        if c then
+            last = Label(page, 214 + (j - 1) * 110, 90, 106, Short(c), A.core.UITheme.Colors.muted)
+            first = first or last
+        end
+    end
+    if first then
+        page.headerBg:ClearAllPoints()
+        page.headerBg:SetPoint("TOPLEFT", first)
+        page.headerBg:SetPoint("BOTTOMRIGHT", last)
+        page.headerBg:Show()
     end
     for i = 1, math.min(lines, #rows - row) do
         local index, y = row + i, 116 + (i - 1) * 30
@@ -422,6 +434,7 @@ function A.Refresh(page, context)
     for _, box in pairs(page.inputs) do box.active = false end
     local pools = { page.buttons, page.labels, page.menus }
     for _, pool in ipairs(pools) do pool.used = 0 end
+    page.headerBg:Hide()
     if context.preview then Preview(page, context.characters)
     elseif page.draft then Editor(page, context.characters)
     else Matrix(page, context.characters) end
@@ -432,6 +445,8 @@ function A.Refresh(page, context)
 end
 function A.Create(page)
     page.buttons, page.labels, page.inputs, page.menus = {}, {}, {}, {}
+    page.headerBg = page:CreateTexture(nil, "BACKGROUND")
+    page.headerBg:SetColorTexture(unpack(A.core.UITheme.Colors.toolbar))
     -- Only the visible experimental matrix needs a live countdown.
     page:SetScript("OnUpdate", function(self, elapsed)
         if not self.samples or self.draft or not self.context or self.context.preview then return end

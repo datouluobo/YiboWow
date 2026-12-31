@@ -8,6 +8,7 @@ YQB.AccountPage = Page
 
 local ROW_H, GROUP_H, CHARACTER_COL_W, COMPACT_CHARACTER_COL_W, GLOBAL_W, STATUS_HIT = Theme.Table.rowHeight, Theme.Table.groupHeight, Theme:GetCharacterMatrixColumnWidth(), Theme:GetCharacterMatrixColumnWidth(), 36, 20
 local COLORS = Theme.Colors
+local forever = Core.Target and Core.Target.GetID and Core.Target:GetID() == "Forever"
 
 local function Text(parent, template, color, size)
     local font = parent:CreateFontString(nil, "OVERLAY", template or "GameFontNormalSmall")
@@ -199,7 +200,8 @@ local function SetStatusCheckbox(button, blocked, currentCharacter)
             control.box:SetBackdropBorderColor(COLORS.danger[1], COLORS.danger[2], COLORS.danger[3], 0.92)
         else
             control.box:SetBackdropColor(COLORS.chrome[1], COLORS.chrome[2], COLORS.chrome[3], 0.96)
-            control.box:SetBackdropBorderColor(COLORS.line[1], COLORS.line[2], COLORS.line[3], 0.72)
+            local edge = forever and COLORS.controlEdge or COLORS.line
+            control.box:SetBackdropBorderColor(edge[1], edge[2], edge[3], forever and edge[4] or 0.72)
         end
     end
     button:SetChecked(blocked)
@@ -359,7 +361,9 @@ function Page.Create(instance)
     instance.level:SetPoint("RIGHT", -7, 0)
     instance.levelLabel = Text(instance.toolbar, "GameFontNormalSmall", COLORS.muted); instance.levelLabel:SetPoint("RIGHT", instance.level, "LEFT", -6, 0); instance.levelLabel:SetText(YQB.T("PAGE.LEVEL"))
     instance.header = CreateFrame("Frame", nil, instance); instance.header:SetPoint("TOPLEFT", instance.toolbar, "BOTTOMLEFT", 0, -Theme.Space.xs); instance.header:SetPoint("TOPRIGHT", instance.toolbar, "BOTTOMRIGHT", 0, -Theme.Space.xs); instance.header:SetHeight(GROUP_H)
-    instance.header.bg = instance.header:CreateTexture(nil, "BACKGROUND"); instance.header.bg:SetAllPoints(); instance.header.bg:SetColorTexture(COLORS.chrome[1], COLORS.chrome[2], COLORS.chrome[3], 0.98)
+    local fill = forever and COLORS.toolbar or COLORS.chrome
+    instance.header.bg = instance.header:CreateTexture(nil, "BACKGROUND"); instance.header.bg:SetAllPoints()
+    instance.header.bg:SetColorTexture(fill[1], fill[2], fill[3], forever and fill[4] or 0.98)
     instance.headerTask = Text(instance.header, "GameFontNormalSmall", COLORS.muted); instance.headerTask:SetPoint("LEFT", 8, 0); instance.headerTask:SetText(YQB.T("PAGE.QUEST"))
     instance.headerGlobal = Text(instance.header, "GameFontNormalSmall", COLORS.muted); instance.headerGlobal:SetWidth(GLOBAL_W); instance.headerGlobal:SetJustifyH("CENTER"); instance.headerGlobal:SetText(YQB.T("PAGE.GLOBAL"))
     instance.scroll = Theme:CreateScrollFrame(instance); instance.scroll:BindScrollbarGutter(instance.header); instance.scroll:SetPoint("TOPLEFT", instance.header, "BOTTOMLEFT", 0, 0)

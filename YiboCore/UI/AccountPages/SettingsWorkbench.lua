@@ -32,14 +32,18 @@ local function CreateHostedSettingsSection(parent, title, width, height)
     section:SetSize(width, height)
     Theme:ApplyPixelBackdrop(section)
     section:SetBackdropColor(COLORS.panel[1], COLORS.panel[2], COLORS.panel[3], 0.92)
-    section:SetBackdropBorderColor(COLORS.lineSoft[1], COLORS.lineSoft[2], COLORS.lineSoft[3], 1)
+    section:SetBackdropBorderColor(COLORS.lineSoft[1], COLORS.lineSoft[2], COLORS.lineSoft[3], COLORS.controlEdge and COLORS.lineSoft[4] or 1)
     section.title = Theme:CreateText(section, Theme.Font.body, COLORS.text, "LEFT")
     section.title:SetPoint("TOPLEFT", 12, -10)
     section.title:SetPoint("TOPRIGHT", -12, -10)
     section.title:SetText(title or "")
     section.rule = section:CreateTexture(nil, "ARTWORK")
-    section.rule:SetColorTexture(COLORS.lineSoft[1], COLORS.lineSoft[2], COLORS.lineSoft[3], 0.8)
-    Theme:ApplyPixelRule(section.rule, "horizontal")
+    if COLORS.controlEdge then
+        Theme:ApplyPixelRule(section.rule, "horizontal", { color = COLORS.lineSoft })
+    else
+        section.rule:SetColorTexture(COLORS.lineSoft[1], COLORS.lineSoft[2], COLORS.lineSoft[3], 0.8)
+        Theme:ApplyPixelRule(section.rule, "horizontal")
+    end
     section.rule:SetPoint("TOPLEFT", 12, -30)
     section.rule:SetPoint("TOPRIGHT", -12, -30)
     return section

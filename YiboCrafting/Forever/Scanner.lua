@@ -139,11 +139,11 @@ function Scanner:Report()
     -- Explicit slash-only diagnostic, separate from the account view and settings.
     if not self.reportWindow then
         local f=CreateFrame("Frame",nil,UIParent); f:SetSize(720,500); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG"); f:EnableMouse(true)
-        local bg=f:CreateTexture(nil,"BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0.04,0.04,0.04,0.98)
-        local title=f:CreateFontString(nil,"OVERLAY","GameFontNormal"); title:SetPoint("TOP",0,-14); title:SetText(Addon:T("FOREVER.REPORT_TITLE"))
+        local bg=f:CreateTexture(nil,"BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(unpack(Addon.Core.UITheme.Colors.bg))
+        local title=f:CreateFontString(nil,"OVERLAY","GameFontNormal"); title:SetPoint("TOP",0,-14); title:SetText(Addon:T("FOREVER.REPORT_TITLE")); title:SetTextColor(unpack(Addon.Core.UITheme.Colors.text))
         local close=Addon.Core.UITheme:CreateButton(f,90,Addon:T("FOREVER.REPORT_CLOSE")); close:SetPoint("BOTTOM",0,10); close:SetScript("OnClick",function() f:Hide() end)
         local scroll=CreateFrame("ScrollFrame",nil,f,"UIPanelScrollFrameTemplate"); scroll:SetPoint("TOPLEFT",16,-40); scroll:SetPoint("BOTTOMRIGHT",-34,44)
-        local edit=CreateFrame("EditBox",nil,scroll); edit:SetMultiLine(true); edit:SetAutoFocus(false); edit:SetFontObject(ChatFontNormal); edit:SetWidth(650); edit:SetMaxLetters(0)
+        local edit=CreateFrame("EditBox",nil,scroll); edit:SetMultiLine(true); edit:SetAutoFocus(false); edit:SetFontObject(ChatFontNormal); edit:SetTextColor(unpack(Addon.Core.UITheme.Colors.text)); edit:SetWidth(650); edit:SetMaxLetters(0)
         edit:SetScript("OnEscapePressed",function() f:Hide() end); scroll:SetScrollChild(edit); f.edit=edit; self.reportWindow=f
     end
     self.reportWindow:Show(); local edit=self.reportWindow.edit; edit:SetText(self:ReportText()); edit:SetFocus(); edit:HighlightText()

@@ -1,5 +1,6 @@
 local Addon = _G.YiboMail
 local Native, View = Addon.NativeUI, Addon.ViewModel
+local forever = Addon.Target and Addon.Target.id == "Forever"
 local Text, InboxButton, Surface, Tooltip, PixelBackdrop, PixelInset = unpack(Native.inboxWidgets)
 
 -- WoW frames are pooled for the session. Release their business references
@@ -174,7 +175,7 @@ function Native:CreateInbox()
     panel.close:SetSize(height, height); panel.close:SetPoint("TOPRIGHT", -8, -6)
     panel.mode, panel.selection, panel.expanded, panel.rows, panel.options = "mail", {}, {}, {}, { search = "", kind = "all", sort = "expiry" }
     panel.search = CreateFrame("EditBox", nil, panel, "BackdropTemplate"); panel.search:SetAutoFocus(false); panel.search:SetMaxLetters(100); panel.search:SetHeight(height)
-    PixelBackdrop(panel.search); panel.search:SetBackdropColor(unpack(theme.Colors.panel)); panel.search:SetBackdropBorderColor(unpack(theme.Colors.lineSoft))
+    PixelBackdrop(panel.search); panel.search:SetBackdropColor(unpack(forever and theme.Colors.bg or theme.Colors.panel)); panel.search:SetBackdropBorderColor(unpack(theme.Colors.lineSoft))
     panel.search:SetFont(STANDARD_TEXT_FONT, theme.Font.body, ""); panel.search:SetTextColor(unpack(theme.Colors.text)); panel.search:SetTextInsets(8, 8, 0, 0)
     panel.search:SetPoint("TOPLEFT", 8, -6)
     panel.search:SetScript("OnEditFocusGained", function(control) control:SetBackdropBorderColor(unpack(theme.Colors.accent)) end)
@@ -323,7 +324,10 @@ function Native:Row(data)
     row.check:SetEnabled(eligible > 0 and Addon.Queue.state ~= "running" and not Addon.Queue.pending)
     row.check:SetAlpha(row.check:IsEnabled() and 1 or 0.45)
     Tooltip(row.check, Addon:T("UI.TEXT_0166"), Addon.Queue.pending and Addon:T("UI.TEXT_0265") or (Addon.Queue.state == "running" and Addon:T("UI.TEXT_0350") or (eligible == 0 and (data.tooltip or data.detail or Addon:T("UI.TEXT_0285")) or Addon:T("UI.TEXT_0447"))))
-    if selected > 0 then row:SetBackdropColor(0.02, 0.17, 0.14, 1) end
+    if selected > 0 then
+        if forever then row:SetBackdropColor(unpack(Addon.Core.UITheme.Colors.selected))
+        else row:SetBackdropColor(0.02, 0.17, 0.14, 1) end
+    end
     row.check:SetScript("OnClick", function()
         if eligible == 0 or Addon.Queue.state == "running" or Addon.Queue.pending then return end
         if Addon.Queue.state == "paused" then Addon.Queue:Discard() end
@@ -910,13 +914,19 @@ function Native:RefreshCollectedMailRow(action)
         mainRow.check:SetShown(#actions > 0)
         mainRow.check:SetCheckState(selected == 0 and "unchecked" or (selected >= eligible and "checked" or "partial"))
         mainRow.check:SetEnabled(false)
-        mainRow:SetBackdropColor(selected > 0 and 0.02 or 0, selected > 0 and 0.17 or 0, selected > 0 and 0.14 or 0, 1)
+        if forever then
+            local colors = Addon.Core.UITheme.Colors
+            mainRow:SetBackdropColor(unpack(selected > 0 and colors.selected or colors.bg))
+        else
+            mainRow:SetBackdropColor(selected > 0 and 0.02 or 0, selected > 0 and 0.17 or 0, selected > 0 and 0.14 or 0, 1)
+        end
     elseif mainRow then
         mainRow.detail:SetText(Addon:T("UI.TEXT_0403"))
         mainRow.summary:SetText(Addon:T("UI.TEXT_0251"))
         mainRow.count:SetText("")
         mainRow.check:SetShown(false)
-        mainRow:SetBackdropColor(0.025, 0.055, 0.055, 1)
+        if forever then mainRow:SetBackdropColor(unpack(Addon.Core.UITheme.Colors.bg))
+        else mainRow:SetBackdropColor(0.025, 0.055, 0.055, 1) end
     end
 end
 function Native:RefreshInbox(observation)

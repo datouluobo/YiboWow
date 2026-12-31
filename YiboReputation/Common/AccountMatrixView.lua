@@ -479,7 +479,8 @@ function Addon:PaintMatrixRows(parent)
         local grouped = #node.children > 0 and not context.preview and not entry.flat
         local shade = node.kind == "expansion" and Theme.Colors.selected
             or (node.kind == "category" and Theme.Colors.toolbar or Theme:GetDataRowColor(rowIndex))
-        row:SetBackdropColor(unpack(shade))
+        local hover = Addon.TARGET == "Forever" and faction and Theme.Colors.toolbar
+        row:SetBackdropColor(unpack(hover and row.tooltipTracking and hover or shade))
         Theme:ApplyDataColumnTints(row, columns, rowHeight)
         row.columnRules = row.columnRules or {}
         row.cells, row.progressBars = row.cells or {}, row.progressBars or {}
@@ -626,6 +627,7 @@ function Addon:PaintMatrixRows(parent)
             for _, hit in ipairs(row.goalHits) do hit:Hide() end
         end
         row:SetScript("OnEnter",function(control)
+            if hover then control:SetBackdropColor(unpack(hover)) end
             control.tooltipTracking=true
             control.tooltipColumn=nil
             control:SetScript("OnUpdate", UpdateMatrixTooltip)
@@ -636,12 +638,14 @@ function Addon:PaintMatrixRows(parent)
         -- of retaining the value from the column first entered.
         row:SetScript("OnUpdate", row.tooltipTracking and UpdateMatrixTooltip or nil)
         row:SetScript("OnLeave",function(control)
+            if hover then control:SetBackdropColor(unpack(shade)) end
             control.tooltipTracking=false
             control:SetScript("OnUpdate", nil)
             control.tooltipColumn=nil
             HideMatrixTooltip()
         end)
         row:SetScript("OnHide", function(control)
+            if hover then control:SetBackdropColor(unpack(shade)) end
             control.tooltipTracking, control.tooltipColumn = false, nil
             control:SetScript("OnUpdate", nil)
             if GameTooltip and GameTooltip.YiboReputationMatrixRow == control then HideMatrixTooltip() end

@@ -49,6 +49,7 @@ local ctx = core.AccountView:BuildContext(core.AccountView._pages.todo)
 local c, alt = unpack(ctx.characters)
 check(c and alt, "multiple characters")
 A.Create(page); A.Refresh(page, ctx)
+check(page.headerBg:IsShown() and page.labels[page.labels.used].textColor[1] == core.UITheme.Colors.muted[1], "character header uses muted text")
 local function Click(text)
     for i = 1, page.buttons.used do
         local b = page.buttons[i]
@@ -75,6 +76,7 @@ end
 local T = A.Text
 Click(T("observe"))
 check(Visible(T("noSamples")) and not Visible("17187") and not Visible(T("unknown")), "quiet empty cooldowns")
+check(not page.headerBg:IsShown(), "empty sample view clears the character header")
 Click(T("add"))
 local name = page.inputs.name
 check(name:HasFocus(), "new plan autofocus")

@@ -83,7 +83,8 @@ core = {
         return nil
     end },
     CharacterCleanup = { RegisterOwner = function(_, _, definition) cleanupOwner = definition; return true end },
-    Target = { GetProfessionSlots = function() return { primary = 2, secondary = 5 } end },
+    Target = { GetID = function() return "Forever" end,
+        GetProfessionSlots = function() return { primary = 2, secondary = 5 } end },
     AccountView = {
         RegisterPage = function(_, _, definition) pageDef = definition; return definition end,
         NotifyPageChanged = function() notified = notified + 1 end,
@@ -236,6 +237,7 @@ Check(S.state.round == 1, "round counted")
 
 -- Cell editor: open on a cell, mark "must change", pick a value.
 local grid = pageRef.result.grid
+Check(grid.header.bg.allPoints == grid.header, "result header fill follows the existing header bounds")
 local row = grid.rows.items[1]
 local profCell
 for _, cell in ipairs(row.cells) do if cell.field == "prof1" then profCell = cell end end

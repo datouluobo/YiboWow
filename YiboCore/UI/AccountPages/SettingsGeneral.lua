@@ -154,11 +154,21 @@ Kit.pages.window = {
             local input = row.input
             input:ClearAllPoints(); input:SetPoint("LEFT", labelWidth, 0)
             input:SetEnabled(not combat); input:SetAlpha(combat and 0.55 or 1)
+            local function PaintDimension(control)
+                if COLORS.controlEdge then
+                    local edge = combat and COLORS.lineSoft or (control:HasFocus() and COLORS.accent or COLORS.controlEdge)
+                    control:SetBackdropBorderColor(unpack(edge))
+                end
+            end
+            PaintDimension(input)
             if not input:HasFocus() then input:SetValue(size[axis]) end
             row.unit:ClearAllPoints(); row.unit:SetPoint("LEFT", input, "RIGHT", Kit.GAP, 0)
             row.unit:SetText(Core:Text("SETTINGS.PIXELS"))
             row.settingKey = "window." .. axis
-            input:SetScript("OnEditFocusLost", function(control) control:SetValue(size[axis]) end)
+            input:SetScript("OnEditFocusLost", function(control)
+                control:SetValue(size[axis])
+                PaintDimension(control)
+            end)
             input:SetScript("OnEscapePressed", function(control) control:ClearFocus() end)
             input:SetScript("OnEnterPressed", function(control)
                 local draft = control:GetText()
@@ -290,8 +300,7 @@ Kit.pages.bar = {
             row.name:SetText(entry.text or entry.id)
             row.name:SetTextColor(unpack(selected and COLORS.accent or COLORS.text))
             row.meta:SetText("")
-            row.marker:SetShown(selected)
-            row:SetBackdropColor(unpack(selected and COLORS.selected or { 0, 0, 0, 0 }))
+            Kit:SetListSelection(row, selected, off)
             row:SetAlpha(off and 0.6 or 1)
             row.entryID = entry.id
             row.settingKey = "bar.order:" .. entry.id

@@ -1,5 +1,6 @@
 local Core = _G.YiboCore
 local Theme = Core.UITheme
+local forever = Core.Target and Core.Target.GetID and Core.Target:GetID() == "Forever"
 
 -- Chart widgets (`charts:1`, UI guideline 16).  Every widget owns region
 -- pools: SetData acquires what it needs and hides the rest, so repeated
@@ -583,7 +584,9 @@ function Heatmap:Render(data)
                 local level = Theme:GetChartHeatLevel(value, thresholds)
                 local textColor = colors.muted
                 if level > 0 then
-                    self:Rect(x + inset, y + inset, cellWidth - inset * 2, rowHeight - inset * 2, chart["ramp" .. level])
+                    -- Keep light digits legible over the middle ramp on a panel.
+                    local alpha = forever and level == 3 and 0.45 or nil
+                    self:Rect(x + inset, y + inset, cellWidth - inset * 2, rowHeight - inset * 2, chart["ramp" .. level], alpha)
                     textColor = level >= 4 and colors.bg or colors.text
                 end
                 local text = self:Text(FormatNumber(value), Theme.Font.assist, textColor, "CENTER")
@@ -591,7 +594,7 @@ function Heatmap:Render(data)
                 text:SetSize(cellWidth, rowHeight)
                 local delta = tonumber(deltas[index])
                 if delta and delta > 0 then
-                    local mark = self:Text("+" .. FormatNumber(delta), Theme.Font.meta - 2, chart.up, "RIGHT")
+                    local mark = self:Text("+" .. FormatNumber(delta), Theme.Font.meta - 2, forever and level > 0 and textColor or chart.up, "RIGHT")
                     mark:SetPoint("TOPRIGHT", self.frame, "TOPLEFT", x + cellWidth - 2, -y - 1)
                 end
             end

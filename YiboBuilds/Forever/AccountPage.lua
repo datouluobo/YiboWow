@@ -285,18 +285,19 @@ function Page:Create(parent)
         parent.scroll:SetVerticalScroll(0)
         Page:Refresh(parent, parent.context)
     end)
-    parent.talentsTab=Theme:CreateButton(parent,76,Addon:T("FOREVER.TALENTS"),"view")
-    parent.talentsTab:SetPoint("TOPRIGHT",-12,-48)
-    parent.equipmentTab=Theme:CreateButton(parent,76,Addon:T("FOREVER.EQUIPMENT"),"view")
-    parent.equipmentTab:SetPoint("RIGHT",parent.talentsTab,"LEFT",0,0)
-    parent.tabs={equipment=parent.equipmentTab, talents=parent.talentsTab}
-    for tab, button in pairs(parent.tabs) do
-        button:SetScript("OnClick",function()
-            parent.selectedTab=tab
-            parent.detailSlot = nil
-            Page:Refresh(parent,parent.context)
-        end)
-    end
+    parent.buildTabs = Theme:CreateBusinessTabs(parent, {
+        { id = "equipment", title = Addon:T("FOREVER.EQUIPMENT") },
+        { id = "talents", title = Addon:T("FOREVER.TALENTS") },
+    }, function(tab)
+        parent.selectedTab = tab
+        parent.detailSlot = nil
+        Page:Refresh(parent, parent.context)
+    end)
+    -- The toolbar owns wrapping and positions both buttons from the right.
+    parent.buildTabs:ClearAllPoints(); parent.buildTabs:SetAllPoints(parent)
+    parent.tabs = parent.buildTabs.buttons
+    parent.equipmentTab, parent.talentsTab = parent.tabs.equipment, parent.tabs.talents
+    for _, button in pairs(parent.tabs) do button:SetSize(76, Theme.Size.standard) end
     parent.status=Theme:CreateText(parent,Theme.Font.assist,Theme.Colors.muted)
     parent.status:SetPoint("TOPLEFT",12,-48); parent.status:SetPoint("RIGHT",-12,0); parent.status:SetHeight(42)
     parent.talentSearch=Theme:CreateInput(parent,{
@@ -518,6 +519,7 @@ function Page:RefreshEquipmentPreview(parent, context)
     parent.talentSearch:Hide()
     parent.talentNext:Hide()
     parent.talentSearchCount:Hide()
+    parent.buildTabs:Hide()
     for _, button in pairs(parent.tabs) do button:Hide() end
     for _, row in ipairs(parent.rows) do row:Hide() end
     parent.showTalents = false
@@ -862,10 +864,9 @@ function Page:Refresh(parent,context)
     if character and not showTalents then snapshot,state=Addon.Store:Get(id, mode) end
     local equipment={}
     for slot=1,19 do if snapshot then equipment[#equipment+1]={slot=slot,item=snapshot.slots[slot]} end end
-    for tab, button in pairs(parent.tabs) do
-        button:SetShown(not context.preview)
-        button:SetState(activeTab==tab and "selected" or "default")
-    end
+    parent.buildTabs:SetShown(not context.preview)
+    for _, button in pairs(parent.tabs) do button:SetShown(not context.preview) end
+    parent.buildTabs:SetActive(activeTab)
     local rows,status,talentSnapshot=equipment,id and self:Status(id, mode) or Addon:T("FOREVER.UNKNOWN")
     local saveLabels={saved="FOREVER.EQUIPMENT_SAVED",pending="FOREVER.EQUIPMENT_PENDING",
         changed="FOREVER.EQUIPMENT_CHANGED",incomplete="FOREVER.EQUIPMENT_SAVE_INCOMPLETE"}

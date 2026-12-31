@@ -48,6 +48,11 @@ function Journal.Create(view)
         local row = CreateFrame("Button", nil, frame)
         row.cells = {}
         for index in ipairs(COLUMNS) do row.cells[index] = theme:CreateText(row, theme.Font.body, theme.Colors.text) end
+        if Addon.Target.id == "Forever" then
+            local hover = row:CreateTexture(nil, "HIGHLIGHT")
+            hover:SetAllPoints()
+            hover:SetColorTexture(1, 1, 1, 0.055)
+        end
         row:SetScript("OnEnter", function(control)
             if control.itemID then Addon.Collection:ShowItemTooltip(control, control.itemID, control.note) end
         end)

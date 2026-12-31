@@ -1657,8 +1657,12 @@ local function NewQuickButton(widget, close, onClick, title, hint)
     if button.SetIgnoreParentAlpha then button:SetIgnoreParentAlpha(true) end
     local fill = button:CreateTexture(nil, "BACKGROUND")
     fill:SetAllPoints(button)
+    local forever = Core.Target and Core.Target:GetID() == "Forever"
     local function Paint(hover)
-        if hover and close then fill:SetColorTexture(0.68, 0.14, 0.16, 1)
+        if forever then
+            local r, g, b = Color(hover and "toolbar" or "panel")
+            fill:SetColorTexture(r, g, b, hover and 1 or 0.96)
+        elseif hover and close then fill:SetColorTexture(0.68, 0.14, 0.16, 1)
         elseif hover then fill:SetColorTexture(0.08, 0.42, 0.39, 1)
         else fill:SetColorTexture(0.06, 0.08, 0.10, 0.96) end
     end
