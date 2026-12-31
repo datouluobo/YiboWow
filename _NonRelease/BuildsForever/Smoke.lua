@@ -303,6 +303,22 @@ tp.scroll:SetWidth(920)
 ta.AccountPage:Refresh(tp,{characters={tc.Characters:GetCurrent()},fields=ta.AccountPage:Fields(),surfaceAvailableWidth=1100})
 Check(tp.showCombined and tp.doll:IsShown() and tp.talentHeading:IsShown() and tp.roster:IsShown(),
     "wide workbench displays cached character navigation and equipment beside talents")
+do
+    local roster = tp.roster
+    local current = tc.Characters:GetCurrent()
+    local alt = {id="Other", name="LongCharacterName", class="MAGE", level=100}
+    for _, width in ipairs({1100, 420, 760}) do
+        ta.AccountPage:Refresh(tp,{characters={current,alt},fields=ta.AccountPage:Fields(),surfaceAvailableWidth=width})
+        if width ~= 420 then
+            local first, second = roster.rows[1], roster.rows[2]
+            Check(first.characterMarker:IsShown() and not second.characterMarker:IsShown(), "Core roster selection survives resize")
+            Check(first.level:GetWidth() == second.level:GetWidth() and second.level:GetWidth() >= tc.UITheme:MeasureText(tc.UITheme.Font.assist, "100"), "levels share measured width")
+            Check(select(2, first.classIcon:GetPoint(1)) == 8 and select(2, first.label:GetPoint(2)) == first.level
+                and select(4, first.label:GetPoint(2)) == -4 and first:GetHeight() == 54, "identity ends before level without changing density")
+        end
+    end
+    ta.AccountPage:Refresh(tp,{characters={current},fields=ta.AccountPage:Fields(),surfaceAvailableWidth=1100})
+end
 tp.collapseTalents:Fire("OnClick")
 Check(not tp.showCombined and tp.doll:IsShown() and not tp.talentHeading:IsShown(),"collapse leaves the full equipment workbench")
 tp.collapseTalents:Fire("OnClick")

@@ -49,7 +49,14 @@ local ctx = core.AccountView:BuildContext(core.AccountView._pages.todo)
 local c, alt = unpack(ctx.characters)
 check(c and alt, "multiple characters")
 A.Create(page); A.Refresh(page, ctx)
-check(page.headerBg:IsShown() and page.labels[page.labels.used].textColor[1] == core.UITheme.Colors.muted[1], "character header uses muted text")
+for _, width in ipairs({ 582, 800 }) do
+    page:SetWidth(width); A.Refresh(page, ctx)
+    local hint = page.labels[1]
+    check(not page.headerBg:IsShown() and hint:GetText() == A.Text("empty") and hint:GetHeight() >= hint:GetStringHeight()
+        and hint.points[1][3] == page.buttons[1].points[1][3] - page.buttons[1]:GetHeight() - 4, "instructions immediately under actions")
+    check(page.buttons.used == 7 and page.labels.used == 7 and page.labels[6]:GetText() == core.Characters:FormatName(c, { nameMode = "short" }),
+        "empty retains both pagers and roster")
+end
 local function Click(text)
     for i = 1, page.buttons.used do
         local b = page.buttons[i]
@@ -91,7 +98,9 @@ Click(T("save")); check(Visible(T("composing")) and #A.db.plans == 0, "do not sa
 name:InputText("邮箱"); name.composing = false
 Click(T("save"))
 check(not page.samples and Visible("邮箱") and A.db.plans[1].name == "邮箱", "commit before deferred callback, visible from cooldowns")
+check(page.headerBg:IsShown() and page.labels[6].textColor[1] == core.UITheme.Colors.muted[1], "character header uses muted text")
 Click("邮箱"); Click(T("delete")); Click(T("delete"))
+check(not page.headerBg:IsShown() and Visible(T("empty")), "last deletion restores instructions")
 check(core.Characters:GetCurrentID() == c.id, "fixture current first")
 e.TEST_GUID = nil
 Click(T("preset")); Click(T("save"))

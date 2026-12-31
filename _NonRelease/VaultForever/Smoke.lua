@@ -209,6 +209,20 @@ local readsBeforeAlt = data.reads
 page.browse:SelectOwner(rosterAlt.id)
 vault.AccountPage:Refresh(page,rosterContext)
 Check(page.rosterButtons[2].label:GetText() == "Alias", "normal roster uses the Core short name")
+do
+    local row = page.rosterButtons[2]
+    Check(select(2,row.label:GetPoint(1)) == 8 and select(2,row.label:GetPoint(2)) == -8
+        and page.rosterContent:GetHeight() == 68, "single-line identities retain two complete rows")
+    local settings = core.AccountView.GetWindowSizeSettings
+    core.AccountView.GetWindowSizeSettings = function() return {width=420} end
+    vault.AccountPage:Refresh(page,{characters=rosterContext.characters,surfaceAvailableWidth=360})
+    Check(page.ownerPicker:IsShown() and page.ownerPicker.value == rosterAlt.id and not page.rosterScroll:IsShown()
+        and page.ownerPicker:GetWidth()+8+page.showHidden:GetWidth() <= 360-2*core.UITheme.Geometry.mainInset,
+        "compact owner and guild controls fit together")
+    core.AccountView.GetWindowSizeSettings = settings
+    vault.AccountPage:Refresh(page,rosterContext)
+    Check(row.characterMarker:IsShown() and not page.ownerPicker:IsShown(), "wide selection restored after compact view")
+end
 Check(page.rosterButtons[2].state=="selected" and page.renderedStatus=="stale" and page.refresh.state=="disabled"
     and not page.tabs["guild-bank"]:IsShown() and data.reads==readsBeforeAlt, "other character uses historical physical cache without a native read")
 page.tabs.mail:Fire("OnClick")

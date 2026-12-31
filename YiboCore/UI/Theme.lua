@@ -865,6 +865,21 @@ local function PaintAction(button)
     local colors = Theme.Colors
     local disabled = button.state == "disabled" or button:IsEnabled() == false
     local active = button.state == "selected" or (button.filterMenu and button.filterMenu:IsShown())
+    if button.inlineDropdown then
+        local highlighted = not disabled and (active or button.actionHovered)
+        if highlighted then
+            button:SetBackdropColor(Color(active and colors.selected or colors.toolbar))
+            button:SetBackdropBorderColor(Color(active and colors.accent or colors.controlEdge))
+        else
+            button:SetBackdropColor(0, 0, 0, 0)
+            button:SetBackdropBorderColor(0, 0, 0, 0)
+        end
+        button.label:SetTextColor(Color(disabled and colors.muted or colors.text))
+        button.arrow:SetTextColor(Color(highlighted and colors.accent or colors.muted))
+        button.arrow:SetText(active and not disabled and "^" or "v")
+        button.arrow:SetAlpha(disabled and 0.5 or 1)
+        return
+    end
     local fill = button.filterMenu and colors.nav or (button.kind == "secondary" and colors.panel or colors.chrome)
     local edge = colors.controlEdge
     if disabled then
@@ -1211,7 +1226,8 @@ function Theme:CreateDropdown(parent, width, options, kind)
     -- ASCII is guaranteed by every supported WoW font; several CJK client
     -- fonts render the otherwise preferred triangle as an empty square.
     dropdown.arrow:SetPoint("RIGHT", -8, 0); dropdown.arrow:SetText("v")
-    if characterPicker then dropdown.label:ClearAllPoints() end
+    dropdown.inlineDropdown = forever and kind == "inline"
+    if characterPicker or dropdown.inlineDropdown then dropdown.label:ClearAllPoints() end
     dropdown.label:SetPoint("LEFT", characterPicker and Theme.Space.sm or 10, 0)
     dropdown.label:SetPoint("RIGHT", dropdown.arrow, "LEFT", -6, 0)
     dropdown.options = {}

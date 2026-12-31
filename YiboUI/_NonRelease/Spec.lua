@@ -24,6 +24,9 @@ end
 
 local function NewFrame()
     local frame = { events = {}, scripts = {}, shown = true }
+    function frame:GetWidth() return self.width or 600 end
+    function frame:SetWidth(width) self.width = width end
+    function frame:SetPoint(_, x, y) self.x, self.y = x, y end
     function frame:RegisterEvent(event) self.events[event] = true end
     function frame:UnregisterEvent(event) self.events[event] = nil end
     function frame:SetScript(name, fn) self.scripts[name] = fn end
@@ -33,7 +36,8 @@ local function NewFrame()
     function frame:Hide() self.shown = false end
     function frame:IsShown() return self.shown end
     function frame:CreateFontString()
-        return NoOpObject({ GetStringHeight = function() return 14 end, SetText = function(s, t) s.text = t end })
+        return NoOpObject({ GetStringHeight = function() return 14 end, SetText = function(s, t) s.text = t end,
+            SetPoint = frame.SetPoint, SetWidth = frame.SetWidth })
     end
     function frame:CreateTexture() return NoOpObject() end
     world.frames[#world.frames + 1] = frame
@@ -73,7 +77,8 @@ local function NewCore(api, capabilities)
             resources[owner][lang] = target
         end,
         Get = function(_, owner, key, ...)
-            local value = resources[owner] and resources[owner].zh and resources[owner].zh[key]
+            local strings = resources[owner] and resources[owner][world.language or "zh"]
+            local value = strings and strings[key]
             if not value then world.missingText[#world.missingText + 1] = key; return "[" .. key .. "]" end
             if select("#", ...) > 0 then return string.format(value, ...) end
             return value
@@ -82,6 +87,7 @@ local function NewCore(api, capabilities)
     local colors = { text = { 1, 1, 1 }, muted = { 0.6, 0.6, 0.6 }, accent = { 0, 1, 0.6 }, warning = { 1, 0.7, 0.2 } }
     core.UITheme = {
         Colors = colors, Font = { section = 16, body = 16, meta = 12 },
+        MeasureText = function(_, size, text) return #text * size / 2 end,
         CreateText = function(_, parent) return parent:CreateFontString() end,
         CreateButton = function() return NewFrame() end,
         BindTooltip = function(_, control, title) control.tooltipTitle = title end,
@@ -1380,6 +1386,26 @@ do -- EUI 10.2.5: resident modules only, no LoadOnDemand options
     local height = addon.Settings:CreatePanel(parent, host)
     local rows = parent.yiboUIPanel.rows
     check(#rows == 9 and height > 650, "workbench returns height for nine rows")
+    for _, lang in ipairs({ "en", "zh" }) do
+        world.language = lang
+        local owner = NewFrame()
+        for _, width in ipairs({ 600, 320, 600 }) do
+            owner:SetWidth(width)
+            local before = addon.Settings:CreatePanel(owner, host)
+            local panel = owner.yiboUIPanel
+            for _, row in ipairs(panel.rows) do
+                check(row.name.x == panel.columns.addon.x and row.status.x == panel.columns.status.x
+                    and row.method.x == panel.columns.method.x and row.button.x == panel.columns.action.x
+                    and row.button.x + row.button.width <= width - 12, lang .. " aligned adapter columns")
+            end
+            local last = panel.presetButtons[#panel.presetButtons]
+            check(panel.panelNote.y == last.y - 34 and last.x + last.width <= width - 12, lang .. " note follows buttons")
+            panel.panelNote.GetStringHeight = function() return 58 end
+            check(addon.Settings:CreatePanel(owner, host) == before + 40, lang .. " wrapped note reserves height")
+            panel.panelNote.GetStringHeight = function() return 14 end
+        end
+    end
+    world.language = nil
     for _, row in ipairs(rows) do
         if row.adapter.id == win then row.touches.GetStringHeight = function() return 52 end end
     end

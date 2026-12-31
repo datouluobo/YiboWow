@@ -294,21 +294,35 @@ end
 local function FlowToolbar(page, width)
     local theme = Theme()
     local inset, gap, rowHeight = theme.Geometry.mainInset, theme.Space.xxs, theme.Size.standard
-    local step = rowHeight + gap
+    local step = rowHeight + theme.Space.xs
     local skills, zones = page.viewButtons.skills, page.viewButtons.zones
     skills:ClearAllPoints()
     skills:SetPoint("TOPLEFT", page, "TOPLEFT", inset, -inset)
     zones:ClearAllPoints()
     zones:SetPoint("LEFT", skills, "RIGHT", 0, 0)
 
-    local x, y = skills:GetWidth() + zones:GetWidth() + theme.Space.md, 0
-    for _, control in ipairs(page.tools) do
+    local x, y = skills:GetWidth() + zones:GetWidth(), 0
+    local function StartsGroup(control)
+        return control == page.characterSelect or control == page.search
+            or control == page.trackedOnly or control == page.clear
+    end
+    for index, control in ipairs(page.tools) do
         if not control.notInView then
             local w = control:GetWidth()
-            if x > 0 and x + w > width then x, y = 0, y + step end
+            local newGroup, needed = StartsGroup(control), w
+            if newGroup then
+                for i = index + 1, #page.tools do
+                    local nextControl = page.tools[i]
+                    if StartsGroup(nextControl) then break end
+                    if not nextControl.notInView then needed = needed + gap + nextControl:GetWidth() end
+                end
+                if needed > width then needed = w end
+            end
+            x = x + (newGroup and theme.Space.sm or gap)
+            if x + needed > width then x, y = 0, y + step end
             control:ClearAllPoints()
             control:SetPoint("TOPLEFT", page, "TOPLEFT", inset + x, -(inset + y))
-            x = x + w + gap
+            x = x + w
         end
     end
 
@@ -672,7 +686,7 @@ local function NewRow(page, kind)
         end)
         KeepRowHover(row, row.where)
         row.whereText = theme:CreateText(row, theme.Font.body, theme.Colors.muted, "LEFT")
-        row.track = theme:CreateDropdown(row, 120, {})
+        row.track = theme:CreateDropdown(row, 120, {}, "inline")
         row.track:SetHeight(ROW.rank - 2)
         row.track:SetOnValueChanged(function(value)
             local goal = value

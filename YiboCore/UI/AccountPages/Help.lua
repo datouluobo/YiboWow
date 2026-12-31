@@ -3,6 +3,7 @@ local Core = _G.YiboCore
 local AccountView = Core.AccountView
 local Theme = Core.UITheme
 local COLORS = Theme.Colors
+local FOREVER = Core.Target and Core.Target:GetID() == "Forever"
 local AddText = AccountView._internal.AddText
 
 local function HelpRows(kind, coreTitle, coreBody)
@@ -67,7 +68,9 @@ local function CreateHelp(parent)
     for index, note in ipairs(USAGE_NOTES) do
         local line = AddText(parent.content, "GameFontNormalSmall", Theme.Font.assist, COLORS.muted)
         line:SetWordWrap(true)
-        line:SetText(note[1] .. Core:Text("FORMAT.COLON") .. note[2])
+        local title = note[1] .. Core:Text("FORMAT.COLON")
+        if FOREVER then title = AccountView._settingsKit:Colorize(title, COLORS.text) end
+        line:SetText(title .. note[2])
         line.addonName = note.addonName
         parent.notes[index] = line
     end
@@ -76,6 +79,13 @@ local function CreateHelp(parent)
         local width = math.max(1, scroll:GetWidth() or 1)
         parent.content:SetWidth(width)
         local inset, gap = Theme.Geometry.mainInset, Theme.Space.xs
+        local paragraphGap = FOREVER and gap or Theme.Space.xxs
+        if FOREVER then
+            parent.title:SetWordWrap(true)
+            parent.notesHeading:SetWordWrap(true)
+            parent.title:SetWidth(math.max(1, width - 2 * inset))
+            parent.notesHeading:SetWidth(math.max(1, width - 2 * inset))
+        end
         local columns = width >= 600 and 2 or 1
         local cardWidth = math.max(1, math.floor((width - 2 * inset - (columns - 1) * gap) / columns))
         local contentHeight = inset + parent.title:GetStringHeight() + gap
@@ -111,10 +121,10 @@ local function CreateHelp(parent)
             line:SetShown(shown)
             if shown then
                 line:ClearAllPoints()
-                line:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -Theme.Space.xxs)
+                line:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -paragraphGap)
                 line:SetWidth(math.max(1, width - 2 * inset))
                 previous = line
-                contentHeight = contentHeight + math.max(18, line:GetStringHeight()) + Theme.Space.xxs
+                contentHeight = contentHeight + math.max(18, line:GetStringHeight()) + paragraphGap
             end
         end
         parent.content:SetHeight(contentHeight)

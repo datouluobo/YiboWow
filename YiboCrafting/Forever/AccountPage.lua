@@ -161,7 +161,7 @@ function Page:Create(parent)
     local function SearchChanged(text)
         if ui.search:IsShown() and ui.search:GetText() == text then Changed() end
     end
-    ui.search = Theme:CreateInput(ui.toolbar, {maxLetters=512, height=28, placeholder=Addon:T("FOREVER.SEARCH"),
+    ui.search = Theme:CreateInput(ui.toolbar, {maxLetters=512, height=Theme.Size.standard, placeholder=Addon:T("FOREVER.SEARCH"),
         OnSubmit=SearchChanged,
         OnChanged=function(text)
             if C_Timer and C_Timer.After then C_Timer.After(0.15, function() SearchChanged(text) end)
@@ -190,9 +190,9 @@ local function Layout(parent, ui, context, summary)
     ui.heading:SetShown(not context.preview and summary ~= "")
     if not context.preview then
         ui.refresh:SetPoint("TOPRIGHT", -inset, -top)
-        ui.observedOnly:SetPoint("TOPRIGHT", ui.refresh, "TOPLEFT", -gap, 0)
+        ui.observedOnly:SetPoint("TOPRIGHT", ui.refresh, "TOPLEFT", -Theme.Space.sm, 0)
         ui.heading:SetPoint("TOPLEFT", inset, -top)
-        ui.heading:SetPoint("RIGHT", ui.observedOnly, "LEFT", -gap, 0)
+        ui.heading:SetPoint("RIGHT", ui.observedOnly, "LEFT", -Theme.Space.sm, 0)
         ui.heading:SetText(summary)
         ui.heading:SetWordWrap(true)
         local height = math.max(Theme.Size.standard, ui.heading:GetStringHeight())
@@ -201,15 +201,19 @@ local function Layout(parent, ui, context, summary)
     end
     ui.toolbar:SetPoint("TOPLEFT", inset, -top)
     ui.toolbar:SetPoint("TOPRIGHT", -inset, -top)
-    local dropdownWidth = math.min(160, math.floor((width - 124 - gap * 3) / 3))
+    local searchGap = context.preview and gap or Theme.Space.sm
+    local filterGap = context.preview and gap or Theme.Space.xxs
+    local usable = width - searchGap - filterGap * 2
+    local dropdownWidth = math.min(160, math.floor((usable - 124) / 3))
     local statusWidth = Theme:GetIconTextColumnWidth(16, Theme.Font.body, Addon:T("UI.ACCOUNT_UNLEARNED"), 1)
-    local filterWidth = math.max(72, math.min(dropdownWidth, math.floor((width - 124 - gap * 3 - statusWidth) / 2)))
-    ui.search:SetWidth(width - filterWidth * 2 - statusWidth - gap * 3)
+    local filterWidth = math.max(72, math.min(dropdownWidth, math.floor((usable - 124 - statusWidth) / 2)))
+    ui.search:SetHeight(context.preview and 28 or Theme.Size.standard)
+    ui.search:SetWidth(usable - filterWidth * 2 - statusWidth)
     ui.search:SetPoint("LEFT")
     local last = ui.search
     for _, dropdown in ipairs({ui.character, ui.profession, ui.learning}) do
         dropdown:SetWidth(dropdown == ui.learning and statusWidth or filterWidth)
-        dropdown:SetPoint("LEFT", last, "RIGHT", gap, 0)
+        dropdown:SetPoint("LEFT", last, "RIGHT", last == ui.search and searchGap or filterGap, 0)
         last = dropdown
     end
     ui.toolbar:SetHeight(Theme.Size.standard)

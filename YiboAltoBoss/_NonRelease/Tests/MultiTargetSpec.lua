@@ -68,6 +68,14 @@ Check(view._pages["alto-custom"].title == addon.Text("FOREVER.TITLE")
     and panel.businessTabs.buttons.custom.label:GetText() == addon.Text("UI.CUSTOM_TARGETS"),
     "module title and inner tab use their distinct localized labels")
 Check(panel.businessTabs.activeID == "custom" and panel.businessTabs.activeGap:IsShown(), "custom has the shared active marker")
+for _, width in ipairs({ 360, 820 }) do
+    local page = view._pages["alto-custom"]
+    local context = view:BuildContext(page)
+    context.surfaceAvailableWidth = width
+    page.Refresh(panel, context)
+    Check(panel.scroll.points[1][3] == "TOPLEFT" and panel.empty:IsShown() and panel.empty:GetWidth() <= width
+        and panel.body:GetHeight() >= panel.empty:GetStringHeight() + 4, "empty guidance fits directly below tabs")
+end
 panel.businessTabs.buttons.lockouts:Fire("OnClick")
 flush()
 local tabs = view.frame.instances["alto-lockouts"].businessTabs
@@ -93,6 +101,7 @@ end
 Check(addon.Store.db.customTargets["123"].key == "custom:123", "editing stores a stable target key")
 view:ShowPage("alto-custom")
 flush()
+Check(panel.scroll.points[1][3] == "BOTTOMLEFT" and panel.headers[1]:IsShown() and not panel.empty:IsShown(), "matrix header restored after adding target")
 local cell = panel.rows[1].cells[1]
 Check(cell.text:GetText() == addon.Text("FOREVER.NOT_MARKED"), "never observed is shown as unmarked")
 cell.scripts.OnClick(cell)

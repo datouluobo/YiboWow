@@ -81,7 +81,7 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     --         ALT4 = hidden, never listed.
     local produce = function()
         return {
-            Opp("a3:high", { who = { ALT3 }, priority = 1 }),
+            Opp("a3:high", { who = { ALT3 }, priority = 1, title = "Collect · " .. string.rep("材料", 16) }),
             Opp("a3:exp", { who = { ALT3 }, priority = 2, expiresAt = now + 3600 }),
             Opp("a2:h1", { who = { ALT }, priority = 1, expiresAt = now + 86400 * 5 }),
             Opp("a2:h2", { who = { ALT }, priority = 1, expiresAt = now + 86400 * 2 }),
@@ -125,6 +125,31 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     Check(curRow.model.opportunities == 2 and curRow.model.needs.active == 1, target .. ": opportunities without doers count for the logged-in character")
     Check(Order(rows):find(GUID, 1, true) and #instance.pool >= 3 and instance.pool[1].shown, target .. ": rows rendered in the Core page")
 
+    if target == "Forever" then
+        for _, width in ipairs({ 920, 240, 920 }) do
+            instance.scroll:SetWidth(width)
+            View._pages.taskhub.Refresh(instance, View:BuildContext(View._pages.taskhub))
+            local firstWidget = instance.pool[1]
+            for i, row in ipairs(Summary.lastRows) do
+                local w = instance.pool[i]
+                Check(w.identity:GetText() == row.text and table.concat({ w.progress:GetText(), w.counts:GetText(), w.action:GetText() }, " · ") == row.sub,
+                    "all summary fields preserved")
+                Check(w.progress.points[1][4] == firstWidget.progress.points[1][4] and w.action.points[1][4] == firstWidget.action.points[1][4], "shared column stops")
+                Check(width == 920 and w.action.points[1][5] == w.identity.points[1][5]
+                    or width == 240 and w.action.points[1][5] < w.counts.points[1][5], "action reflows with width")
+                for _, label in ipairs({ w.identity, w.progress, w.counts, w.action }) do
+                    Check(label.points[1][4] + label:GetWidth() <= width and -label.points[1][5] + label:GetStringHeight() <= w:GetHeight(), "text fits row")
+                end
+                if row.model.characterID == ALT3 then
+                    print("TaskHub", width, w.progress.points[1][4], w.action.points[1][4], w:GetHeight())
+                    Check(width ~= 240 or w.action:GetStringHeight() > core.UITheme.Font.body, "long action wraps")
+                end
+            end
+        end
+    else
+        Check(not instance.pool[1].identity and instance.pool[1].sub:GetText() == rows[1].sub, "Mists retains original summary")
+    end
+
     -- Row click -> hub panel 现在 filtered to that character.
     Check(Summary:Open("character:" .. ALT3) == true and Panel:IsShown() and Panel.tab == "now" and Panel.characterFilter == ALT3,
         target .. ": character row opens the hub panel at that character")
@@ -154,6 +179,9 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     instance.tabs.buttons.notes.scripts.OnClick(instance.tabs.buttons.notes)
     hub.flush()
     Check(Summary.view == "notes" and instance.tabs.activeID == "notes", target .. ": view switch to 全部备忘")
+    if target == "Forever" then
+        Check(instance.pool[1].text:IsShown() and not instance.pool[1].action:IsShown(), "notes reuse rows without stale actions")
+    end
     rows = Summary.lastRows
     local sections = {}
     for _, row in ipairs(rows) do if row.kind == "section" then sections[#sections + 1] = row.id end end

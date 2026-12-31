@@ -84,6 +84,18 @@ fire("PLAYER_ENTERING_WORLD"); flush()
 local snapshot,state=a.Store:Get(e.TEST_GUID)
 Check(state=="partial" and snapshot.factions[72].value==4500 and snapshot.factions[9999].value==-100,"raw numeric observations including negative standings")
 Check(#Rows(panel)==2 and ID(panel,1)==72,"current factions displayed")
+do
+    local height, layout=a:GetMatrixToolbarLayout(panel.matrixView.context,1800)
+    Check(height==30 and layout.filterGroup.x==layout.search.width+12
+        and layout.sort.x==layout.rank.x+layout.rank.width+4,"main toolbar spacing")
+    local _, narrow=a:GetMatrixToolbarLayout(panel.matrixView.context,layout.sort.x+12)
+    Check(narrow.rank.y==38 and narrow.sort.y==38,"rank and sort wrap together")
+    local bar=panel.matrixRows[1].progressBars[2]
+    function bar.track:SetAlpha(value) self.opacity=value end
+    function bar.base:SetAlpha(value) self.opacity=value end
+    a:RefreshMatrixView(panel,panel.matrixView.context)
+    Check(bar.track.opacity==0.55 and bar.base.opacity==0.72,"main progress tint reduced")
+end
 Check(table.concat(Cell(panel,2).details,"|"):find(a:T("MATRIX.SCOPE_ACCOUNT_FLAG"),1,true),"native account flag preserved in detail")
 Check(Cell(panel,1).details[1]==a:T("STANDING.5") and Cell(panel,1).text=="1500" and not Cell(panel,1).delta
     and table.concat(Cell(panel,1).details,"|"):find(a:T("MATRIX.SESSION_DETAIL","0"),1,true),

@@ -51,6 +51,7 @@ end
 local function Label(page, x, y, w, text, color)
     local label = Acquire(page, "labels")
     Position(label, x, y, w)
+    label:SetWordWrap(false)
     label:SetTextColor(unpack(color or A.core.UITheme.Colors.text))
     label:SetText(text)
     return label
@@ -374,13 +375,32 @@ local function Matrix(page, roster)
                 end
             end
         end
-        if #rows == 0 then Label(page, 0, 44, 556, T("noSamples")); return end
+    end
+    if #rows == 0 then
+        -- Keep the original roster and both pagers, but attach the instructions
+        -- to the actions and present the characters as a list, not an empty grid.
+        local width = page:GetWidth() - 16
+        local hint = Label(page, 0, 30, width, T(page.samples and "noSamples" or "empty"))
+        hint:SetWordWrap(true)
+        local y = 30 + math.max(26, math.ceil(hint:GetStringHeight()))
+        hint:SetHeight(y - 30)
+        if page.samples then return end
+        y = y + 12
+        Label(page, 0, y, 90, T("plans"))
+        Pager(page, "rows", 92, y, 0, lines)
+        Label(page, 230, y, 104, T("chars"))
+        local col = Pager(page, "cols", 338, y, #roster, cols)
+        for j = 1, cols do
+            local c = roster[col + j]
+            if c then Label(page, (j - 1) * 110, y + 30, 106, Short(c), A.core.UITheme.Colors.muted) end
+        end
+        return
     end
     local row = Pager(page, "rows", 92, 32, #rows, lines)
     local col = Pager(page, "cols", 430, 32, #roster, cols)
     Label(page, 0, 32, 90, T(page.samples and "observe" or "plans"))
     Label(page, 320, 32, 104, T("chars"))
-    Label(page, 0, 64, 570, T(page.samples and "sample" or #rows == 0 and "empty" or "edit"))
+    Label(page, 0, 64, 570, T(page.samples and "sample" or "edit"))
     local first, last
     for j = 1, cols do
         local c = roster[col + j]

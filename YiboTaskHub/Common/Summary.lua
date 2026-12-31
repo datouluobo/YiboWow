@@ -125,7 +125,7 @@ local function CharacterSub(row)
     if row.expiring > 0 then parts[#parts + 1] = T("SUMMARY.EXPIRING", row.expiring) end
     if row.notes > 0 then parts[#parts + 1] = T("SUMMARY.NOTES", row.notes) end
     parts[#parts + 1] = row.top and T("SUMMARY.TOP", row.top) or T("SUMMARY.NOTHING")
-    return table.concat(parts, " · ")
+    return table.concat(parts, " · "), parts[1], table.concat(parts, " · ", 2, #parts - 1), parts[#parts]
 end
 
 -- BuildRows(view, characters) -> display rows:
@@ -148,8 +148,10 @@ function Summary:BuildRows(view, characters)
     local list = self:CharacterRows(characters)
     if #list == 0 then rows[1] = { kind = "text", text = T("SUMMARY.CHARACTERS_EMPTY") } end
     for _, row in ipairs(list) do
+        local sub, progress, counts, action = CharacterSub(row)
         rows[#rows + 1] = { kind = "item", id = "character:" .. row.characterID, text = row.name, class = row.class,
-            sub = CharacterSub(row), tone = row.score == 0 and "muted" or nil, score = row.score, model = row,
+            sub = sub, progress = progress, counts = counts, action = action,
+            tone = row.score == 0 and "muted" or nil, score = row.score, model = row,
             open = function() return Addon.HubPanel:LocateCharacter(row.characterID) end }
     end
     return rows
@@ -182,6 +184,10 @@ function Summary:Create(parent)
     for _, id in ipairs(self.VIEWS) do definitions[#definitions + 1] = { id = id, title = T("SUMMARY.VIEW." .. id) } end
     parent.tabs = Th:CreateBusinessTabs(parent, definitions, function(id) Summary:SelectView(id) end)
     parent.hint = Th:CreateText(parent, Th.Font.assist, Th.Colors.muted, "LEFT")
+    if Addon.target == "Forever" then
+        parent.hint:SetWordWrap(true)
+        parent.hint:SetNonSpaceWrap(true)
+    end
     parent.hint:SetPoint("TOPLEFT", parent.tabs, "BOTTOMLEFT", 0, -Th.Space.xs)
     parent.hint:SetPoint("RIGHT", parent, "RIGHT", -Th.Geometry.mainInset, 0)
     local scroll = Th:CreateScrollFrame(parent)
@@ -206,9 +212,66 @@ local function Widget(parent, index)
     return widget
 end
 
+-- Share column stops across the entire roster, including rows below the fold.
+local function CharacterLayout(Th, rows, width)
+    if Addon.target ~= "Forever" or not rows[1] or not rows[1].model then return end
+    local name, progress, action = 0, 0, 0
+    for _, row in ipairs(rows) do
+        name = math.max(name, Th:MeasureText(Th.Font.body, row.text))
+        progress = math.max(progress, Th:MeasureText(Th.Font.body, row.progress))
+        action = math.max(action, Th:MeasureText(Th.Font.body, row.action))
+    end
+    local gap, pad = Th.Space.sm, Th.Space.xs
+    local right = width - pad
+    local middle = pad + name + gap
+    local last = middle + progress + gap
+    if middle + progress > right then middle = pad end
+    if last + math.min(action, Th.Font.body * 10) > right then last = nil end
+    return { left = pad, middle = middle, last = last, right = right, gap = gap }
+end
+
+local function CharacterLine(widget, key, value, size, color, x, y, right)
+    local label = widget[key]
+    if not label then
+        label = Core().UITheme:CreateText(widget, size, color, "LEFT")
+        label:SetWordWrap(true)
+        label:SetNonSpaceWrap(true)
+        widget[key] = label
+    end
+    label:ClearAllPoints()
+    label:SetPoint("TOPLEFT", widget, "TOPLEFT", x, -y)
+    label:SetWidth(math.max(1, right - x))
+    label:SetTextColor(unpack(color))
+    label:SetText(value)
+    label:Show()
+    return y + math.ceil(label:GetStringHeight())
+end
+
+local function RenderCharacter(Th, widget, row, layout)
+    local pad, gap = Th.Space.xxs, Th.Space.xxs
+    local left, middle, last, right = layout.left, layout.middle, layout.last, layout.right
+    local color = row.tone and Th.Colors[row.tone] or Th.Colors.text
+    local nameEnd = CharacterLine(widget, "identity", row.text, Th.Font.body, color, left, pad,
+        middle == left and right or middle - layout.gap)
+    local progressEnd = CharacterLine(widget, "progress", row.progress, Th.Font.body, color, middle,
+        middle == left and nameEnd + gap or pad, last and last - layout.gap or right)
+    local bottom = math.max(nameEnd, progressEnd)
+    local actionColor = row.model.top and Th.Colors.text or Th.Colors.muted
+    if last then
+        bottom = math.max(bottom, CharacterLine(widget, "action", row.action, Th.Font.body, actionColor, last, pad, right))
+    end
+    bottom = CharacterLine(widget, "counts", row.counts, Th.Font.assist, Th.Colors.muted, left, bottom + gap, right)
+    if not last then
+        bottom = CharacterLine(widget, "action", row.action, Th.Font.body, actionColor, left, bottom + gap, right)
+    end
+    widget:EnableMouse(true)
+    return math.max(Th.Size.double, bottom + pad)
+end
+
 function Summary:Render(parent, rows)
     local Th = Core().UITheme
     local width = math.max(1, (parent.scroll:GetWidth() or 0) - Th.Space.xs)
+    local layout = CharacterLayout(Th, rows, width)
     parent.content:SetWidth(width)
     for _, widget in ipairs(parent.pool) do widget:Hide() end
     local y = 0
@@ -218,7 +281,13 @@ function Summary:Render(parent, rows)
         widget.text:ClearAllPoints(); widget.sub:ClearAllPoints()
         widget.sub:SetText(""); widget.sub:Hide()
         local height = Th.Size.standard
-        if row.kind == "section" then
+        widget.text:SetShown(not layout)
+        if not layout and widget.identity then
+            widget.identity:Hide(); widget.progress:Hide(); widget.counts:Hide(); widget.action:Hide()
+        end
+        if layout then
+            height = RenderCharacter(Th, widget, row, layout)
+        elseif row.kind == "section" then
             widget.text:SetFont(STANDARD_TEXT_FONT, Th.Font.section)
             widget.text:SetTextColor(unpack(Th.Colors.muted))
             widget.text:SetPoint("LEFT", widget, "LEFT", 0, 0)
@@ -243,6 +312,16 @@ function Summary:Render(parent, rows)
             widget:EnableMouse(true)
         end
         widget.text:SetText(row.text)
+        if Addon.target == "Forever" and not layout then
+            local inset = row.kind == "item" and Th.Space.sm or 0
+            for _, label in ipairs({ widget.text, widget.sub }) do
+                label:SetWordWrap(true)
+                label:SetNonSpaceWrap(true)
+                label:SetWidth(math.max(1, width - inset * 2))
+            end
+            local lines = widget.text:GetStringHeight() + (row.sub and widget.sub:GetStringHeight() + 2 or 0)
+            height = math.max(height, math.ceil(lines) + Th.Space.xxs)
+        end
         widget:ClearAllPoints()
         widget:SetPoint("TOPLEFT", parent.content, "TOPLEFT", 0, -y)
         widget:SetPoint("RIGHT", parent.content, "RIGHT", 0, 0)

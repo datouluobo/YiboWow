@@ -732,6 +732,26 @@ local function RenderEnchantCandidates(detail, slot, item, current, context, cha
     return height
 end
 
+-- Keep the shared selector's sizing and interaction; reserve one level column
+-- for the entire roster, including three-digit levels.
+local function AlignRoster(roster, characters)
+    if not roster:IsShown() then return end
+    local pad = Theme.Space.xs
+    local levelWidth = 0
+    for _, character in ipairs(characters) do
+        levelWidth = math.max(levelWidth, Theme:MeasureText(Theme.Font.assist, tostring(character.level or "")))
+    end
+    for index = 1, #characters do
+        local row = roster.rows[index]
+        row.classIcon:ClearAllPoints()
+        row.classIcon:SetPoint("LEFT", pad, 0)
+        row.level:SetWidth(math.max(1, math.ceil(levelWidth)))
+        row.label:ClearAllPoints()
+        row.label:SetPoint("LEFT", row.classIcon, "RIGHT", pad, 0)
+        row.label:SetPoint("RIGHT", row.level, "LEFT", -Theme.Space.xxs, 0)
+    end
+end
+
 local function LayoutMainControls(parent, layout, showFilter, showHeader, detailReserve)
     local left, right = layout.left, -layout.inset.right
     local gap, step = Theme.Space.xxs, Theme.Size.standard + Theme.Space.xs
@@ -748,7 +768,7 @@ local function LayoutMainControls(parent, layout, showFilter, showHeader, detail
             if button:IsShown() then width, count = width + button:GetWidth(), count + 1 end
         end
         group.width = width + (group[1] ~= parent.talentsTab and math.max(0, count - 1) * gap or 0)
-        if count > 0 then buttonWidth = buttonWidth + group.width + Theme.Space.sm end
+        if count > 0 then buttonWidth = buttonWidth + group.width + Theme.Space.xs end
     end
     local joined = leadingWidth + buttonWidth <= layout.width
 
@@ -774,11 +794,14 @@ local function LayoutMainControls(parent, layout, showFilter, showHeader, detail
                     inside = inside - button:GetWidth() - spacing
                 end
             end
-            x = x - group.width - Theme.Space.sm
+            x = x - group.width - Theme.Space.xs
         end
     end
     top = top + step
     if showFilter then
+        local nextWidth = parent.talentNext:IsShown() and parent.talentNext:GetWidth() + gap or 0
+        local countWidth = Theme:MeasureText(Theme.Font.assist, parent.talentSearchCount:GetText() or "")
+        parent.talentSearch:SetWidth(math.max(1, math.min(180, layout.width - nextWidth - gap - countWidth)))
         parent.talentSearch:ClearAllPoints()
         parent.talentSearch:SetPoint("TOPLEFT", parent, "TOPLEFT", left, -top)
         parent.talentNext:ClearAllPoints()
@@ -893,6 +916,7 @@ function Page:Refresh(parent,context)
     local minSideWidth = minEquipmentWidth + minDetailWidth + Theme.Space.sm + scrollInset * 2
     local layout = EquipmentView.GetMainLayout(surfaceWidth, showDetail and minSideWidth or minEquipmentWidth + scrollInset)
     EquipmentView.RenderCharacterSelector(parent.roster, parent, layout, characters, character, context)
+    AlignRoster(parent.roster, characters)
     local width,columns,x,total=math.max(1,layout.width-scrollInset),{},0,0
     local canCombine = activeTab == "equipment" and character and width >= 810 and #fields == 2
     local combined = canCombine and not parent.talentsCollapsed and not showDetail

@@ -1,5 +1,6 @@
 local Addon = _G.YiboMail
 local UI = {}; Addon.CacheUI = UI
+local forever = Addon.Target and Addon.Target.id == "Forever"
 local Core, Theme, View, Model = _G.YiboCore, _G.YiboCore.UITheme, Addon.ViewModel, Addon.CacheModel
 local function Text(parent, size, color)
     local control = Theme:CreateText(parent, size or Theme.Font.body, color or Theme.Colors.text, "LEFT")
@@ -193,14 +194,27 @@ local function Flow(controls, x, y, width)
     local left = 0
     local height = Theme.Size.standard
     local pitch = height + Theme.Space.xs
-    for _, entry in ipairs(controls) do
+    for index, entry in ipairs(controls) do
         local control, minimum, companion, companionMinimum = unpack(entry)
         local wanted = FlowWidth(control, minimum)
+        if forever and entry.stableWidth then
+            -- Reserve the longest sort label only from spare room on this row.
+            local longest = wanted
+            for _, option in ipairs(control.options) do
+                longest = math.max(longest, Theme:MeasureText(Theme.Font.body, option.label) + 38)
+            end
+            local free = width - (left > 0 and left + Theme.Space.xs or 0)
+            if wanted > free then free = width end
+            local views = controls[index + 1]
+            local pair = Theme.Space.xs + FlowWidth(views[1], views[2]) + FlowWidth(views[3], views[4])
+            if wanted + pair <= free then free = free - pair end
+            wanted = math.max(wanted, math.min(longest, free - Theme.Space.xxs))
+        end
         local companionWidth = companion and FlowWidth(companion, companionMinimum) or 0
         local gap = companion and not entry.segmented and math.min(Theme.Space.xxs, width / 3) or 0
         local actual = math.min(width, wanted + gap + companionWidth)
         if left > 0 then
-            local spacing = entry.newGroup and Theme.Space.sm or Theme.Space.xxs
+            local spacing = entry.newGroup and (forever and Theme.Space.xs or Theme.Space.sm) or Theme.Space.xxs
             if left + spacing + actual > width then left, y = 0, y + pitch
             else left = left + spacing end
         end
@@ -414,16 +428,18 @@ function UI:Owners(root, characters, entries, state, x, top, width, height)
         if root.renderedTab ~= "history" or Addon.HistoryModel:HasHistory(character) then list[#list + 1] = character end
     end
     local current = Core.Characters:GetCurrent({ identityOnly = true })
+    local pad = forever and Theme.Space.xs or 6
+    local textLeft = 24 + pad * 2
     local contentHeight = #list * 40 + math.max(0, #list - 1) * Theme.Space.xxs
     local rowWidth = Core.AccountView:GetScrollSurfaceWidth({ surfaceAvailableWidth = width }, root.owners, contentHeight, 0)
     for index, character in ipairs(list) do
         local row = root.ownerRows[index]
         if not row then
             row = Theme:CreateButton(root.ownersContent, 1, "", "character")
-            row.icon = row:CreateTexture(nil, "ARTWORK"); row.icon:SetSize(24, 24); row.icon:SetPoint("LEFT", 6, 0)
+            row.icon = row:CreateTexture(nil, "ARTWORK"); row.icon:SetSize(24, 24); row.icon:SetPoint("LEFT", pad, 0)
             row.name = row.label; row.meta = Text(row, Theme.Font.meta, Theme.Colors.muted)
             row.risk = Text(row, Theme.Font.meta, Theme.Colors.warning)
-            row.current = Text(row, Theme.Font.meta, Theme.Colors.accent); row.current:SetText("●"); row.current:SetPoint("RIGHT", -5, 0)
+            row.current = Text(row, Theme.Font.meta, Theme.Colors.accent); row.current:SetText("●"); row.current:SetPoint("RIGHT", forever and -pad or -5, forever and 9 or 0)
             root.ownerRows[index] = row
         end
         Place(row, 0, (index - 1) * (40 + Theme.Space.xxs), rowWidth, 40)
@@ -434,16 +450,24 @@ function UI:Owners(root, characters, entries, state, x, top, width, height)
         local coords = character.class and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[character.class]
         row.icon:SetTexture(coords and "Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES" or "Interface\\Icons\\INV_Letter_15")
         if coords then row.icon:SetTexCoord(unpack(coords)) else row.icon:SetTexCoord(0, 1, 0, 1) end
-        Place(row.name, 36, 1, rowWidth - 54, 20)
+        Place(row.name, textLeft, 1, rowWidth - textLeft - (forever and pad + Theme.Font.meta + Theme.Space.xxs or 18), 20)
         local summary = character.id and root.renderedTab ~= "history" and Addon.AccountPage:GetSummary(character)
         row.name:SetText(character.id and Identity(character) or Addon:T("UI.TEXT_0136"))
         row.current:SetShown(character.id and current and current.id == character.id or false)
         local rowCount = root.renderedTab == "history" and (character.id and (matches[character.id] or 0) or #entries) or nil
         row.meta:SetText(rowCount and (rowCount .. Addon:T("UI.TEXT_0239")) or (searching and tostring(matches[character.id] or (#entries * (not character.id and 1 or 0))) .. Addon:T("UI.TEXT_0239")
             or (character.id and summary.count .. Addon:T("UI.TEXT_0239") or #entries .. Addon:T("UI.TEXT_0239"))))
-        local metaWidth = math.min(rowWidth - 42, Theme:MeasureText(Theme.Font.meta, row.meta:GetText()) + 2)
-        Place(row.meta, 36, 22, metaWidth, 14)
-        Place(row.risk, 42 + metaWidth, 22, rowWidth - 48 - metaWidth, 14)
+        local available = rowWidth - textLeft - pad
+        local metaWidth = math.min(available, Theme:MeasureText(Theme.Font.meta, row.meta:GetText()) + 2)
+        if forever then
+            metaWidth = math.min(metaWidth, available - Theme.Space.xxs - 1)
+            row.meta:SetJustifyH("RIGHT")
+            Place(row.meta, rowWidth - pad - metaWidth, 22, metaWidth, 14)
+            Place(row.risk, textLeft, 22, available - metaWidth - Theme.Space.xxs, 14)
+        else
+            Place(row.meta, 36, 22, metaWidth, 14)
+            Place(row.risk, 42 + metaWidth, 22, rowWidth - 48 - metaWidth, 14)
+        end
         local counts = summary and summary._counts
         row.risk:SetText(counts and (counts.expired > 0 and Addon:T("UI.TEXT_0418") or (counts.urgent > 0 and Addon:T("UI.TEXT_0301") or (counts.soon > 0 and Addon:T("UI.TEXT_0096") or ""))) or "")
         row.risk:SetTextColor(unpack(counts and (counts.expired + counts.urgent) > 0 and Theme.Colors.limitReached or Theme.Colors.warning))
@@ -709,7 +733,7 @@ function UI:Refresh(parent, context)
         root.kind:SetOptions(kindOptions); root.kind:SetValue(state.kind)
         top = Flow({
             { root.source, 132 }, { root.kind, 128 }, { root.risk, 130 },
-            { root.sort, 114, newGroup = true }, { root.mail, 78, root.items, 96, newGroup = true, segmented = true },
+            { root.sort, 114, newGroup = true, stableWidth = true }, { root.mail, 78, root.items, 96, newGroup = true, segmented = true },
         }, left, top, contentWidth)
         root.mail:SetState(state.mode == "mail" and "selected" or "default"); root.items:SetState(state.mode == "items" and "selected" or "default")
         local totals = Model:Totals(entries)

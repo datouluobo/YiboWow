@@ -210,7 +210,7 @@ local function PaintRoster(parent, owners, selected)
         picker:Layout(nil, { compact = true })
         return
     end
-    local height = #owners * 36
+    local height = math.max(0, #owners * 36 - Theme.Space.xxs)
     local width = Core.AccountView:GetScrollSurfaceWidth(
         { surfaceAvailableWidth = parent.rosterScroll:GetWidth() }, parent.rosterScroll, height, 0)
     for index, owner in ipairs(owners) do
@@ -219,6 +219,9 @@ local function PaintRoster(parent, owners, selected)
             button = Theme:CreateButton(parent.rosterContent, sidebarWidth-16, "", "character")
             button:SetPoint("TOPLEFT", 0, -(index-1)*36)
             button:SetHeight(32)
+            button.label:ClearAllPoints()
+            button.label:SetPoint("LEFT", Theme.Space.xs, 0)
+            button.label:SetPoint("RIGHT", -Theme.Space.xs, 0)
             button:SetScript("OnClick", function(self)
                 SelectOwner(parent, self.ownerID)
             end)
@@ -492,12 +495,13 @@ function Page:Refresh(parent, context)
         parent.ownerPicker = picker
     end
     picker:ClearAllPoints(); picker:SetPoint("TOPLEFT", inset, -inset)
-    picker:Layout(math.min(240, math.max(1, width - inset * 2 - rosterWidth - Theme.Space.sm)), { compact = compact })
+    local groupGap = Theme.Space.xs
+    picker:Layout(math.min(240, math.max(1, width - inset * 2 - rosterWidth - groupGap)), { compact = compact })
     picker:SetShown(compact and not searching)
     if searching then
         parent.showHidden:SetPoint("TOPLEFT", inset, -inset)
     elseif compact then
-        parent.showHidden:SetPoint("LEFT", picker, "RIGHT", Theme.Space.sm, 0)
+        parent.showHidden:SetPoint("LEFT", picker, "RIGHT", groupGap, 0)
     else
         parent.showHidden:SetPoint("TOPLEFT", inset, -inset)
     end
@@ -530,7 +534,8 @@ function Page:Refresh(parent, context)
     local actionTop = firstTab + (tabRows > 0 and (tabRows * tabPitch - gap + rowGap) or 0)
     parent.status:ClearAllPoints()
     parent.status:SetPoint("TOPLEFT", left, -actionTop)
-    parent.status:SetPoint("TOPRIGHT", searching and -inset or -(inset + parent.refresh:GetWidth() + Theme.Space.sm), -actionTop)
+    local actionReserve = searching and 0 or parent.refresh:GetWidth() + groupGap
+    parent.status:SetPoint("TOPRIGHT", -(inset + actionReserve), -actionTop)
     parent.refresh:ClearAllPoints()
     parent.refresh:SetPoint("TOPRIGHT", -inset, -actionTop)
     local options = { sources = not searching and { source } or nil }
@@ -581,7 +586,7 @@ function Page:Refresh(parent, context)
     else status = self:Status(source, id or current) end
     local containerSource = not searching and (source == "bags" or source == "bank")
     local containerArea = containerSource and Addon.Items:GetSourceCapacity(source, id)
-    local actionWidth = usable - parent.refresh:GetWidth() - Theme.Space.sm
+    local actionWidth = usable - actionReserve
     local labels, gatheringIndex = Addon.BagCapacity:OccupancyLabels(containerArea, source)
     local occupancyHeight = Layout:PlaceOccupancy(parent, labels, left, actionTop, actionWidth, gatheringIndex)
     parent.status:SetShown(occupancyHeight == 0)

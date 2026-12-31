@@ -7,6 +7,7 @@ local Core = _G.YiboCore
 local AccountView = Core.AccountView
 local Theme = Core.UITheme
 local COLORS = Theme.Colors
+local FOREVER = Core.Target and Core.Target:GetID() == "Forever"
 local Helpers = AccountView._internal
 local AddText = Helpers.AddText
 local CreateChromeButton = Helpers.CreateChromeButton
@@ -227,6 +228,7 @@ end
 
 function Form:Advance(height, gap)
     self.y = self.y + (height or 0) + (gap or Kit.GAP)
+    self.controlEnd = gap == nil and self.y or nil
 end
 
 function Form:Space(height)
@@ -296,7 +298,7 @@ function Form:RefreshIfCurrent()
 end
 
 function Form:Heading(text, key, color)
-    if self.y > 0 then self.y = self.y + Theme.Space.xs end
+    if self.y > 0 then self.y = self.y + (FOREVER and Theme.Space.xxs or Theme.Space.xs) end
     self:Anchor(key)
     local row = self:Take("heading")
     Theme:ApplyTextStyle(row, Theme.Font.body)
@@ -311,6 +313,9 @@ function Form:Heading(text, key, color)
 end
 
 function Form:Note(text, color)
+    if FOREVER and self.controlEnd == self.y then
+        self.y = self.y - Kit.GAP + Theme.Space.xxs
+    end
     local row = self:Take("heading")
     Theme:ApplyTextStyle(row, Theme.Font.assist)
     row:SetWordWrap(true)

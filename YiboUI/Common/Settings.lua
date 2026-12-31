@@ -5,7 +5,7 @@ local Settings = {}
 Addon.Settings = Settings
 
 local CLEAR_POPUP = "YIBOUI_CLEAR_DATA"
-local COLUMNS = { addon = 12, status = 250, method = 370, action = 460 }
+local INSET, GAP = 12, 4
 local ROW_HEIGHT, TOUCH_HEIGHT = 30, 18
 
 local function Name(adapter) return Addon:T(adapter.nameKey) end
@@ -164,18 +164,13 @@ local function BuildRow(panel, host, adapter)
     local row = CreateFrame("Frame", nil, panel)
     row:SetHeight(ROW_HEIGHT)
     row.name = Text(row, theme.Font.body, colors.text)
-    row.name:SetPoint("LEFT", COLUMNS.addon, 0)
     row.status = Text(row, theme.Font.body, colors.muted)
-    row.status:SetPoint("LEFT", COLUMNS.status, 0)
-    row.status:SetWidth(COLUMNS.method - COLUMNS.status - 6)
     row.status:SetWordWrap(true)
     row.method = Text(row, theme.Font.body, colors.muted)
-    row.method:SetPoint("LEFT", COLUMNS.method, 0)
     row.button = host.createButton(row, 80, "", "secondary")
-    row.button:SetPoint("LEFT", COLUMNS.action, 0)
     row.touches = Text(panel, theme.Font.meta, colors.muted)
     row.touches:SetWordWrap(true)
-    row.touches:SetPoint("TOPLEFT", row, "BOTTOMLEFT", COLUMNS.addon + 8, 0)
+    row.touches:SetPoint("TOPLEFT", row, "BOTTOMLEFT", INSET + 8, 0)
     row.touches:SetPoint("RIGHT", panel, "RIGHT", -12, 0)
     row.adapter = adapter
     return row
@@ -215,7 +210,7 @@ local function PaintRow(row, host)
     local showTouches = status ~= "absent"
     row.touches:SetShown(showTouches)
     row.touches:SetText(showTouches and Addon:T("SETTINGS.TOUCHES", table.concat(touches, Addon:T("SETTINGS.LIST_SEPARATOR"))) or "")
-    local height = math.max(ROW_HEIGHT, (row.status:GetStringHeight() or 0) + 4)
+    local height = math.max(ROW_HEIGHT, math.max(row.name:GetStringHeight(), row.status:GetStringHeight(), row.method:GetStringHeight()) + GAP)
     row:SetHeight(height)
     return height + (showTouches and math.max(TOUCH_HEIGHT, row.touches:GetStringHeight() or 0) or 0)
 end
@@ -230,7 +225,7 @@ function Settings:CreatePanel(parent, host)
         parent.yiboUIPanel = panel
         panel:SetPoint("TOPLEFT"); panel:SetPoint("TOPRIGHT")
         panel.header = Text(panel, theme.Font.section, colors.text)
-        panel.header:SetPoint("TOPLEFT", 12, -6)
+        panel.header:SetWordWrap(true)
         panel.applyAll = host.createButton(panel, 110, Addon:T("SETTINGS.APPLY_ALL"), "primary")
         panel.applyAll:SetScript("OnClick", function() Settings:Run(Settings:Select("ready"), "apply") end)
         panel.revertAll = host.createButton(panel, 110, Addon:T("SETTINGS.REVERT_ALL"), "secondary")
@@ -286,65 +281,96 @@ function Settings:CreatePanel(parent, host)
     self.panel = panel
     panel:Show()
 
+    local width = math.max(1, parent:GetWidth() - INSET * 2)
     local y = -6
+    local function Place(control, x, top, w)
+        control:ClearAllPoints()
+        control:SetPoint("TOPLEFT", INSET + x, top)
+        control:SetWidth(w)
+    end
+    local function Measure(text)
+        return math.ceil(theme:MeasureText(theme.Font.body, text))
+    end
     panel.header:SetText(Addon:T("SETTINGS.HEADER"))
-    y = y - 30
-    panel.applyAll:ClearAllPoints(); panel.applyAll:SetPoint("TOPLEFT", 12, y)
-    panel.revertAll:ClearAllPoints(); panel.revertAll:SetPoint("LEFT", panel.applyAll, "RIGHT", 8, 0)
+    Place(panel.header, 0, y, width)
+    y = y - math.max(22, panel.header:GetStringHeight()) - 8
+    local bulkWidth = math.min(width, math.max(110, Measure(Addon:T("SETTINGS.APPLY_ALL")) + 20,
+        Measure(Addon:T("SETTINGS.REVERT_ALL")) + 20))
+    Place(panel.applyAll, 0, y, bulkWidth)
+    local inline = bulkWidth * 2 + GAP <= width
+    if not inline then y = y - ROW_HEIGHT - GAP end
+    Place(panel.revertAll, inline and bulkWidth + GAP or 0, y, bulkWidth)
     panel.applyAll:SetState(#self:Select("ready") > 0 and "default" or "disabled")
     panel.revertAll:SetState((#self:Select("applied") + #self:Select("inactive") + #self:Select("elsewhere") + #self:Select("updated")) > 0
         and "default" or "disabled")
-    y = y - 44
-    panel.panelLabel:ClearAllPoints(); panel.panelLabel:SetPoint("TOPLEFT", 12, y - 6)
-    panel.panelLabel:SetText(Addon:T("SETTINGS.PANEL"))
-    local previous
-    for _, button in ipairs(panel.presetButtons) do
-        button:ClearAllPoints()
-        if previous then button:SetPoint("LEFT", previous, "RIGHT", 6, 0) else button:SetPoint("TOPLEFT", 110, y) end
-        local current = button.presetId == Addon.Style.panelPreset
-        button:SetText((current and "● " or "") .. Addon:T("PANEL." .. button.presetId))
-        previous = button
+    y = y - ROW_HEIGHT - INSET
+
+    local labelWidth = math.max(Measure(Addon:T("SETTINGS.PANEL")), Measure(Addon:T("SETTINGS.JADE")),
+        Measure(Addon:T("SETTINGS.BARCOLOR")))
+    local function Choices(key, label, buttons, field, selected, note)
+        label:SetWordWrap(true)
+        label:SetText(Addon:T("SETTINGS." .. key))
+        local buttonWidth = 80
+        for _, button in ipairs(buttons) do
+            local text = Addon:T(key .. "." .. button[field])
+            buttonWidth = math.max(buttonWidth, Measure("● " .. text) + 20)
+            button:SetText((button[field] == selected and "● " or "") .. text)
+        end
+        buttonWidth = math.min(width, buttonWidth)
+        local start = labelWidth + 8
+        if start + #buttons * (buttonWidth + GAP) - GAP > width then
+            Place(label, 0, y, width)
+            y = y - label:GetStringHeight() - GAP
+            start = 0
+        else
+            Place(label, 0, y - 6, labelWidth)
+        end
+        local x = start
+        for _, button in ipairs(buttons) do
+            if x + buttonWidth > width then x = start; y = y - ROW_HEIGHT - GAP end
+            Place(button, x, y, buttonWidth)
+            x = x + buttonWidth + GAP
+        end
+        y = y - ROW_HEIGHT - GAP
+        note:SetWordWrap(true)
+        Place(note, start, y, width - start)
+        note:SetText(Addon:T("SETTINGS." .. key .. "_NOTE"))
+        y = y - math.max(18, note:GetStringHeight()) - 8
     end
-    y = y - 30
-    panel.panelNote:ClearAllPoints(); panel.panelNote:SetPoint("TOPLEFT", 110, y)
-    panel.panelNote:SetText(Addon:T("SETTINGS.PANEL_NOTE"))
-    y = y - 30
-    panel.jadeLabel:ClearAllPoints(); panel.jadeLabel:SetPoint("TOPLEFT", 12, y - 6)
-    panel.jadeLabel:SetText(Addon:T("SETTINGS.JADE"))
-    previous = nil
-    for _, button in ipairs(panel.jadeButtons) do
-        button:ClearAllPoints()
-        if previous then button:SetPoint("LEFT", previous, "RIGHT", 6, 0) else button:SetPoint("TOPLEFT", 164, y) end
-        local current = button.level == Addon.Style.jadeLevel
-        button:SetText((current and "● " or "") .. Addon:T("JADE." .. button.level))
-        previous = button
+    Choices("PANEL", panel.panelLabel, panel.presetButtons, "presetId", Addon.Style.panelPreset, panel.panelNote)
+    Choices("JADE", panel.jadeLabel, panel.jadeButtons, "level", Addon.Style.jadeLevel, panel.jadeNote)
+    Choices("BARCOLOR", panel.barColorLabel, panel.barColorButtons, "mode", Addon.Style.barColorMode, panel.barColorNote)
+    y = y - GAP
+
+    -- Keep action and method columns stable when an adapter changes status.
+    local action = 80
+    for _, key in ipairs({ "APPLY", "REVERT", "REAPPLY", "RELOAD" }) do
+        action = math.max(action, Measure(Addon:T("ACTION." .. key)) + 20)
     end
-    y = y - 30
-    panel.jadeNote:ClearAllPoints(); panel.jadeNote:SetPoint("TOPLEFT", 12, y)
-    panel.jadeNote:SetPoint("RIGHT", panel, "RIGHT", -12, 0)
-    panel.jadeNote:SetWordWrap(true)
-    panel.jadeNote:SetText(Addon:T("SETTINGS.JADE_NOTE"))
-    y = y - math.max(18, panel.jadeNote:GetStringHeight() or 0) - 12
-    panel.barColorLabel:ClearAllPoints(); panel.barColorLabel:SetPoint("TOPLEFT", 12, y - 6)
-    panel.barColorLabel:SetText(Addon:T("SETTINGS.BARCOLOR"))
-    previous = nil
-    for _, button in ipairs(panel.barColorButtons) do
-        button:ClearAllPoints()
-        if previous then button:SetPoint("LEFT", previous, "RIGHT", 6, 0) else button:SetPoint("TOPLEFT", 164, y) end
-        local current = button.mode == Addon.Style.barColorMode
-        button:SetText((current and "● " or "") .. Addon:T("BARCOLOR." .. button.mode))
-        previous = button
+    local method = Measure(Addon:T("SETTINGS.COL_METHOD"))
+    for _, row in ipairs(panel.rows) do
+        method = math.max(method, Measure(Addon:T("METHOD." .. row.adapter.method)))
     end
-    y = y - 30
-    panel.barColorNote:ClearAllPoints(); panel.barColorNote:SetPoint("TOPLEFT", 12, y)
-    panel.barColorNote:SetPoint("RIGHT", panel, "RIGHT", -12, 0)
-    panel.barColorNote:SetWordWrap(true)
-    panel.barColorNote:SetText(Addon:T("SETTINGS.BARCOLOR_NOTE"))
-    y = y - math.max(18, panel.barColorNote:GetStringHeight() or 0) - 12
-    for key, label in pairs(panel.columns) do
-        label:ClearAllPoints(); label:SetPoint("TOPLEFT", COLUMNS[key], y)
+    local room = math.max(3, width - action - 24)
+    method = math.min(method, math.floor(room / 3))
+    local name = math.floor((room - method) * 0.55)
+    local widths = { addon = name, status = room - method - name, method = method, action = action }
+    local x, headerHeight = 0, 16
+    for _, key in ipairs({ "addon", "status", "method", "action" }) do
+        local label = panel.columns[key]
+        label:SetWordWrap(true)
+        Place(label, x, y, widths[key])
+        headerHeight = math.max(headerHeight, label:GetStringHeight())
+        for _, row in ipairs(panel.rows) do
+            local cell = key == "addon" and row.name or key == "action" and row.button or row[key]
+            cell:ClearAllPoints()
+            cell:SetPoint("LEFT", INSET + x, 0)
+            cell:SetWidth(widths[key])
+            if cell ~= row.button then cell:SetWordWrap(true) end
+        end
+        x = x + widths[key] + 8
     end
-    y = y - 20
+    y = y - headerHeight - GAP
     for _, row in ipairs(panel.rows) do
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", 0, y); row:SetPoint("RIGHT", panel, "RIGHT", 0, 0)

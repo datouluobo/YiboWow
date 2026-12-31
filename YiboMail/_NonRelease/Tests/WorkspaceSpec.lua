@@ -106,6 +106,7 @@ RAID_CLASS_COLORS = { MAGE = { r = 0.25, g = 0.78, b = 0.92 }, DRUID = { r = 1, 
 dofile("YiboMail/Namespace.lua")
 dofile("YiboMail/Locales/zh.lua"); dofile("YiboMail/Locales/en.lua")
 local Addon = YiboMail; Addon.Core = YiboCore
+if ... == "Forever" then Addon.Target = { id = "Forever" } end
 local a = { id = "A", name = "Alpha", realm = "One", class = "MAGE" }
 local b = { id = "B", name = "Beta", realm = "Two", class = "DRUID" }
 local c = { id = "C", name = "SendOnly", realm = "One" }
@@ -200,6 +201,15 @@ inbox.search, inbox.scroll, inbox.anchor = "", 0, nil
 local host = Frame(UIParent); host:SetSize(1000, 620)
 Addon.AccountPage:Create(host); Addon.AccountPage:Refresh(host, context)
 local root = host.mailWorkspace
+if ... == "Forever" then
+    for _, row in ipairs(root.ownerRows) do
+        assert(row.icon.points[1][2] == 8 and row.name.points[1][2] == row.risk.points[1][2])
+        assert(row.meta.points[1][2] + row.meta:GetWidth() == row:GetWidth() - 8)
+        assert(row.risk.points[1][2] + row.risk:GetWidth() + 4 <= row.meta.points[1][2])
+    end
+    assert(root.ownerRows[2].characterMarker:IsShown() and not root.ownerRows[1].characterMarker:IsShown())
+    assert(root.sort.points[1][2] == root.risk.points[1][2] + root.risk:GetWidth() + 8)
+end
 local function Click(control) assert(control:IsShown() and control:IsEnabled()); control:Fire("OnClick") end
 assert(root.search.placeholder and root.search.SetValue, "Search must use Core's input control")
 assert(not root.clear:IsEnabled() and root.clear.state == "disabled", "Default inbox has no conditions to clear")
@@ -642,8 +652,13 @@ Addon.WorkspaceState:Get().tab = 'inbox'
 Addon.AccountPage:Create(englishHost); Addon.AccountPage:Refresh(englishHost, context)
 local englishRoot, theme = englishHost.mailWorkspace, YiboCore.UITheme
 assert(englishRoot.tabs.buttons.overview.label:GetText() == 'Overview')
-for _, viewportWidth in ipairs({ 640, 1000, 1050 }) do
+local widths = ... == "Forever" and { 640, 908, 1000, 1050, 1140, 1200 } or { 640, 1000, 1050 }
+for _, viewportWidth in ipairs(widths) do
     englishHost:SetWidth(viewportWidth); Addon.AccountPage:Refresh(englishHost, context)
+    if ... == "Forever" then
+        assert(englishRoot.capacity >= (viewportWidth >= 1140 and 8 or viewportWidth >= 908 and 7 or 6),
+            'Sort width must not cost a visible mail row')
+    end
     local previousControl
     for _, control in ipairs({ englishRoot.source, englishRoot.kind, englishRoot.risk, englishRoot.sort, englishRoot.mail, englishRoot.items }) do
         local point = control.points[1]
@@ -661,7 +676,7 @@ for _, viewportWidth in ipairs({ 640, 1000, 1050 }) do
         'Display controls remain adjacent')
     local sortPoint = englishRoot.sort.points[1]
     if mailPoint[3] == sortPoint[3] then
-        assert(math.abs(mailPoint[2] - sortPoint[2] - englishRoot.sort:GetWidth() - theme.Space.sm) < 0.01,
+        assert(math.abs(mailPoint[2] - sortPoint[2] - englishRoot.sort:GetWidth() - (... == "Forever" and 8 or theme.Space.sm)) < 0.01,
             'Filters and the display group have extra separation')
     end
     assert(englishRoot.clear.points[1][3] == englishRoot.search.points[1][3], 'Search and clear stay together')

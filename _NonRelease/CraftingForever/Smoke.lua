@@ -106,6 +106,8 @@ profile.data.professions[1].skillLevel=999
 Check(c.DataDomains:Get(e.TEST_GUID,"professions").data.professions[1].skillLevel==30,"Core profile value copy")
 e.SlashCmdList.YIBOCRAFTING(""); flush(); local panel=c.AccountView.frame.instances.crafting
 local ui=panel.crafting
+Check(ui.search:GetHeight()==30 and ui.character:GetHeight()==30 and ui.character.points[1][4]==12
+    and ui.profession.points[1][4]==4 and ui.learning.points[1][4]==4,"main toolbar aligns search and filter group")
 local matrix=ui.panel
 local function Count() return #matrix.visibleItems end
 local function Entry(index) return matrix.visibleItems[index].entry end

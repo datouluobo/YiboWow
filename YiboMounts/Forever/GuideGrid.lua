@@ -138,6 +138,26 @@ local function bindArt(slot, retry)
     end
 end
 
+local function softenEdge(slot)
+    if slot.state == "default" and not slot.actionHovered then
+        slot:SetBackdropBorderColor(unpack(YiboCore.UITheme.Colors.lineSoft))
+    end
+end
+
+local function layoutCaption(slot, width)
+    local theme = YiboCore.UITheme
+    local inner = width - 12
+    local badge = theme:MeasureText(theme.Font.assist, slot.badge:GetText())
+    local available = inner - badge - 4
+    local inline = theme:MeasureText(theme.Font.body, slot.row.name) <= available
+    slot.label:ClearAllPoints()
+    slot.label:SetPoint("BOTTOMLEFT", slot, "BOTTOMLEFT", 6, inline and 11 or 22)
+    slot.label:SetSize(inline and available or inner, 20)
+    slot.badge:ClearAllPoints()
+    slot.badge:SetPoint("BOTTOMRIGHT", slot, "BOTTOMRIGHT", -6, inline and 11 or 2)
+    slot.badge:SetSize(math.min(inner, badge), 20)
+end
+
 local function createSlot(body)
     local theme = YiboCore.UITheme
     local slot = theme:CreateButton(body, 1, "", "secondary")
@@ -145,13 +165,11 @@ local function createSlot(body)
     slot.caption:SetPoint("BOTTOMLEFT", 1, 1)
     slot.caption:SetPoint("BOTTOMRIGHT", -1, 1)
     slot.caption:SetHeight(41)
-    slot.label:ClearAllPoints()
-    slot.label:SetPoint("BOTTOMLEFT", 4, 22)
-    slot.label:SetPoint("BOTTOMRIGHT", -4, 22)
-    slot.label:SetHeight(20)
+    slot.label:SetJustifyH("LEFT")
     slot.label:SetWordWrap(false)
-    slot.badge = theme:CreateText(slot, theme.Font.assist, theme.Colors.text, "CENTER")
-    slot.badge:SetPoint("BOTTOM", 0, 5)
+    slot.badge = theme:CreateText(slot, theme.Font.assist, theme.Colors.text, "RIGHT")
+    slot.badge:SetWordWrap(false)
+    slot:HookScript("OnLeave", softenEdge)
     slot.icon = slot:CreateTexture(nil, "ARTWORK")
     -- A texture request can succeed yet resolve to no pixels. Keep a known asset underneath.
     slot.placeholder = slot:CreateTexture(nil, "BORDER")
@@ -193,7 +211,8 @@ function Guide:BindGrid()
                 slot:ClearAllPoints()
                 slot:SetPoint("TOPLEFT", self.body, "TOPLEFT", col * self.cell, -line * STEP)
                 slot:SetSize(self.cell - 6, STEP - 6)
-                if slot.row ~= row or slot.models ~= models then
+                local rebound = slot.row ~= row or slot.models ~= models
+                if rebound then
                     release(slot)
                     slot.row, slot.models = row, models
                     slot:SetText(row.name)
@@ -202,8 +221,13 @@ function Guide:BindGrid()
                     slot:Show()
                     bindArt(slot)
                 end
+                if rebound or slot.captionCell ~= self.cell then
+                    layoutCaption(slot, self.cell - 6)
+                    slot.captionCell = self.cell
+                end
                 local selected, colors = row.id == self.focus, YiboCore.UITheme.Colors
                 slot:SetState(selected and "selected" or "default")
+                softenEdge(slot)
                 slot.caption:SetColorTexture(unpack(selected and colors.selected or colors.chrome))
                 slot.label:SetTextColor(unpack(selected and colors.accent or colors.text))
             end
@@ -212,10 +236,16 @@ function Guide:BindGrid()
     for i = used + 1, #self.slots do if self.slots[i].row then release(self.slots[i]) end end
 end
 
-function Guide:GridHeight(width)
-    self.columns = math.max(1, math.floor(width / 158))
-    self.cell = math.floor(width / self.columns)
+function Guide:GridHeight(width, widthFor)
     self.results = NS.CatalogStats:Filter(self.snapshot, self.filter)
+    local theme, minimum = YiboCore.UITheme, 158
+    for _, state in ipairs(self.options.states) do
+        minimum = math.max(minimum, theme:MeasureText(theme.Font.assist, self:Label("states", state)) + 18)
+    end
+    local fullColumns = math.max(1, math.floor(width / minimum))
+    width = widthFor(math.ceil(#self.results / fullColumns) * STEP)
+    self.columns = math.max(1, math.floor(width / minimum))
+    self.cell = math.floor(width / self.columns)
     if self.locate then
         for i, row in ipairs(self.results) do
             if row.id == self.locate then
@@ -225,5 +255,5 @@ function Guide:GridHeight(width)
         end
         self.locate = nil
     end
-    return math.max(1, math.ceil(#self.results / self.columns) * STEP)
+    return math.max(1, math.ceil(#self.results / self.columns) * STEP), width
 end

@@ -688,9 +688,14 @@ local function SetHeaderIdentity(frame, page, subtitle)
             pagerWidth = math.max(pagerWidth, pager.width or (Theme.Size.compact * 2 + Theme.Space.xxs * 2))
         end
     end
+    local pageFirst = FOREVER_SHELL and not frame.preview
+    local function Identity(technical)
+        if pageFirst then return pageTitle .. " · " .. technical end
+        return technical .. " · " .. pageTitle
+    end
     local candidates = {
-        { text = addonName .. " v" .. version .. " · " .. pageTitle, icon = true },
-        { text = addonName .. " · " .. pageTitle, icon = true },
+        { text = Identity(addonName .. " v" .. version), icon = true },
+        { text = Identity(addonName), icon = true },
         { text = pageTitle, icon = true }, { text = pageTitle, icon = false }, { text = "", icon = false },
     }
     local selected, selectedAvailable = candidates[#candidates], 1
@@ -700,13 +705,14 @@ local function SetHeaderIdentity(frame, page, subtitle)
         local available = math.max(0, (frame:GetWidth() or 0) - controlsWidth - scopeWidth - pageControlWidth - pagerWidth - leftInset - rightInset)
         if Theme:MeasureText(Theme.Font.title, candidate.text) <= available then selected, selectedAvailable = candidate, available; break end
     end
-    -- Tint only the identity prefix after measuring the original plain text.
+    -- Measure plain text before tinting the technical part (prefix in previews).
     local title = selected.text
     if FOREVER_SHELL and #title > #pageTitle then
         local muted = COLORS.muted
-        local prefix = title:sub(1, #title - #pageTitle)
-        title = string.format("|cff%02x%02x%02x%s|r%s", math.floor(muted[1] * 255 + 0.5),
-            math.floor(muted[2] * 255 + 0.5), math.floor(muted[3] * 255 + 0.5), prefix, pageTitle)
+        local technical = pageFirst and title:sub(#pageTitle + 1) or title:sub(1, #title - #pageTitle)
+        local secondary = string.format("|cff%02x%02x%02x%s|r", math.floor(muted[1] * 255 + 0.5),
+            math.floor(muted[2] * 255 + 0.5), math.floor(muted[3] * 255 + 0.5), technical)
+        title = pageFirst and (pageTitle .. secondary) or (secondary .. pageTitle)
     end
     frame.title:SetText(title); frame.title:SetWidth(math.max(1, selectedAvailable)); frame.title:SetShown(title ~= "")
     frame.version:Hide(); frame.subtitle:Hide()
@@ -1223,6 +1229,9 @@ function AccountView:FitSortCaption(resolved, frameWidth)
     return last, math.max(SORT_BUTTON_MIN, math.min(budget, Theme:MeasureText(Theme.Font.body, last) + SORT_BUTTON_PADDING)), captions[1]
 end
 
+local SORT_GAP = FOREVER_SHELL and Theme.Space.xs or 10
+local CLOSE_GAP = FOREVER_SHELL and Theme.Space.xxs or 6
+
 function AccountView:UpdateHeaderControls(pageID)
     local frame = self.frame
     if not (frame and frame.sortButton) then return end
@@ -1240,7 +1249,7 @@ function AccountView:UpdateHeaderControls(pageID)
     frame.sortButton:SetShown(show)
     if not show then
         frame.sortButton.menu:Hide()
-        frame.controls:SetWidth(frame.settingsButton:GetWidth() + frame.close:GetWidth() + 6)
+        frame.controls:SetWidth(frame.settingsButton:GetWidth() + frame.close:GetWidth() + CLOSE_GAP)
         return
     end
     local internal = Core.CharacterOrder:IsInternalPage(pageID)
@@ -1286,7 +1295,7 @@ function AccountView:UpdateHeaderControls(pageID)
         Core.CharacterOrder:SetPage(pageID, { mode = option.mode, direction = option.direction })
     end)
     if frame.controls and frame.settingsButton and frame.close then
-        frame.controls:SetWidth(frame.sortButton:GetWidth() + frame.settingsButton:GetWidth() + frame.close:GetWidth() + 16)
+        frame.controls:SetWidth(frame.sortButton:GetWidth() + frame.settingsButton:GetWidth() + frame.close:GetWidth() + SORT_GAP + CLOSE_GAP)
     end
     frame.sortButton.sortDescription = Core:Text(internal and "CORE.ORDER_TIP_INTERNAL"
         or (resolved.source == "page" and "CORE.ORDER_TIP_PAGE" or "CORE.ORDER_TIP_FOLLOW"))
@@ -1641,7 +1650,7 @@ function AccountView:CreateFrame()
     end)
     frame.sortButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
     frame.settingsButton = CreateChromeButton(frame.controls, 62, Theme.Size.standard, Core:Text("CORE.SETTINGS"))
-    frame.sortButton:SetPoint("RIGHT", frame.settingsButton, "LEFT", -10, 0)
+    frame.sortButton:SetPoint("RIGHT", frame.settingsButton, "LEFT", -SORT_GAP, 0)
     frame.settingsButton:SetScript("OnClick", function()
         if AccountView.activePageID == "settings" then
             AccountView:ReturnToMain()
@@ -1651,9 +1660,9 @@ function AccountView:CreateFrame()
     end)
     frame.close = CreateChromeButton(frame.controls, 28, Theme.Size.standard, "×", false)
     frame.close:SetPoint("RIGHT", frame.controls, "RIGHT")
-    frame.settingsButton:SetPoint("RIGHT", frame.close, "LEFT", -6, 0)
+    frame.settingsButton:SetPoint("RIGHT", frame.close, "LEFT", -CLOSE_GAP, 0)
     frame.close.label:SetFont(STANDARD_TEXT_FONT, Theme.Font.section)
-    frame.controls:SetWidth(frame.sortButton:GetWidth() + frame.settingsButton:GetWidth() + frame.close:GetWidth() + 16)
+    frame.controls:SetWidth(frame.sortButton:GetWidth() + frame.settingsButton:GetWidth() + frame.close:GetWidth() + SORT_GAP + CLOSE_GAP)
     -- Closing is an icon affordance, not a destructive text action.  Keep it
     -- visually light beside Settings instead of showing a second red button.
     frame.close.SetState = function(control)
@@ -1800,6 +1809,7 @@ local function NavigationPages(activePageID)
     return pages
 end
 
+local NAV_HEADING_FONT = FOREVER_SHELL and Theme.Font.meta or Theme.Font.assist
 local NAV_ICON_SIZE = 22
 local NAV_TOGGLE_HEIGHT = Theme.Size.standard + Theme.Space.xs
 local NAV_CELL = Theme.Size.standard + Theme.Geometry.compactNavigationGap
@@ -1815,16 +1825,33 @@ local function NavigationLayout(pageID, windowHeight)
     local step = height + (compact and Theme.Geometry.compactNavigationGap or 0)
     local y = Theme.Geometry.mainInset
     local rows, headings = {}, {}
-    local lastGroup
-    for index, page in ipairs(pages) do
-        if not compact and not settings then
+    local headingHeight = NAV_HEADING_FONT + Theme.Space.xxs
+    local gap = Theme.Space.sm
+    if not compact and not settings then
+        local lastGroup
+        for index, page in ipairs(pages) do
             local group = NavigationGroup(page)
             if group ~= lastGroup then
-                if lastGroup then y = y + Theme.Space.sm end
-                headings[#headings + 1] = { title = Core:Text(group.title), y = y }
-                y = y + Theme.Font.assist + Theme.Space.xxs
+                headings[#headings + 1] = { title = Core:Text(group.title), first = index }
                 lastGroup = group
             end
+        end
+        if FOREVER_SHELL and #headings > 1 then
+            -- Reserve every row and both insets before spending space on group gaps.
+            local spare = viewportHeight - 2 * y - #pages * step - #headings * headingHeight
+            local perGap = spare / (#headings - 1)
+            if perGap < Theme.Space.xs then gap = Theme.Space.xxs
+            elseif perGap < Theme.Space.sm then gap = Theme.Space.xs end
+        end
+    end
+    local nextHeading = 1
+    for index = 1, #pages do
+        local heading = headings[nextHeading]
+        if heading and heading.first == index then
+            if nextHeading > 1 then y = y + gap end
+            heading.y = y
+            y = y + headingHeight
+            nextHeading = nextHeading + 1
         end
         rows[index] = { y = y, column = (index - 1) % columns }
         if index % columns == 0 or index == #pages then y = y + step end
@@ -2005,7 +2032,7 @@ function AccountView:RefreshNavigation()
     for index, heading in ipairs(layout.headings) do
         local text = frame.navHeadings[index]
         if not text then
-            text = Theme:CreateText(frame.navContent, Theme.Font.assist, COLORS.muted, "LEFT")
+            text = Theme:CreateText(frame.navContent, NAV_HEADING_FONT, COLORS.muted, "LEFT")
             frame.navHeadings[index] = text
         end
         text:ClearAllPoints()

@@ -1,6 +1,10 @@
 local Addon, Core = _G.YiboReputation, _G.YiboCore
 local Theme = Core and Core.UITheme
 local progressInsetPixels = 3
+local forever = Addon.TARGET == "Forever"
+local function ToolbarHeight()
+    return forever and Theme.Size.standard or Theme.Size.compact
+end
 -- Keep the matrix's measurement contract beside the renderer.  Core uses
 -- these values when it chooses the account-window width, so a character is
 -- never paged merely because the measurement and the rendered columns drift.
@@ -250,7 +254,11 @@ function Addon:GetMatrixToolbarLayout(context, availableWidth)
     local function TextWidth(label) return Theme:MeasureText(Theme.Font.body, label) end
     local function SelectedWidth(options, value, minimum)
         for _, option in ipairs(options) do
-            if option.value == value then return math.max(minimum, TextWidth(option.label) + 28) end
+            if forever then
+                minimum = math.max(minimum, TextWidth(option.label) + 28)
+            elseif option.value == value then
+                return math.max(minimum, TextWidth(option.label) + 28)
+            end
         end
         return minimum
     end
@@ -273,14 +281,19 @@ function Addon:GetMatrixToolbarLayout(context, availableWidth)
     end
     local x, y = 0, 0
     local layout = {}
-    for _, item in ipairs(controls) do
+    for index, item in ipairs(controls) do
         local key, itemWidth, newGroup = item[1], math.min(item[2], width), item[3]
         local gap = x == 0 and 0 or (newGroup and Theme.Space.sm or Theme.Space.xxs)
-        if x + gap + itemWidth > width then x, y, gap = 0, y + Theme.Size.compact + Theme.Space.xs, 0 end
+        local needed, nextItem = itemWidth, controls[index + 1]
+        if forever and newGroup and nextItem and not nextItem[3] then
+            local pair = itemWidth + Theme.Space.xxs + nextItem[2]
+            if pair <= width then needed = pair end
+        end
+        if x + gap + needed > width then x, y, gap = 0, y + ToolbarHeight() + Theme.Space.xs, 0 end
         layout[key] = { x = x + gap, y = y, width = itemWidth }
         x = x + gap + itemWidth
     end
-    return y + Theme.Size.compact, layout, math.min(allWidth, layout.filterGroup.width * allWidth / (allWidth + watchWidth))
+    return y + ToolbarHeight(), layout, math.min(allWidth, layout.filterGroup.width * allWidth / (allWidth + watchWidth))
 end
 
 function Addon:RefreshMatrixView(parent, context)
@@ -321,7 +334,7 @@ function Addon:RefreshMatrixView(parent, context)
             toolbar.hideReached = Theme:CreateButton(toolbar, 100, self:T("MATRIX.HIDE_REACHED"), "view", { toggle = true })
         end
         local height, layout, firstWidth = self:GetMatrixToolbarLayout(context, context.surfaceAvailableWidth or parent:GetWidth())
-        local rowHeight = Theme.Size.compact
+        local rowHeight = ToolbarHeight()
         local function PlaceControl(control, key)
             local placement = layout[key]
             control:ClearAllPoints()
@@ -587,6 +600,11 @@ function Addon:PaintMatrixRows(parent)
                         bar.gain:SetPoint("LEFT", bar.track, "LEFT", width * bar.previousFraction, 0)
                         bar.gain:SetSize(width * (bar.fraction - bar.previousFraction), height)
                     end
+                end
+                if forever then
+                    -- Virtual rows are shared by the account page and its preview.
+                    bar.track:SetAlpha(context.preview and 1 or 0.55)
+                    bar.base:SetAlpha(context.preview and 1 or 0.72)
                 end
                 local color = value.color or Theme.Colors.muted
                 local background = Theme.Colors.chrome

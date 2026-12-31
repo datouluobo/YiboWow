@@ -3,6 +3,7 @@
 local Core = _G.YiboCore
 local Theme = Core.UITheme
 local COLORS = Theme.Colors
+local FOREVER = Core.Target and Core.Target:GetID() == "Forever"
 local Notes = Core._private.ReleaseNotes
 
 local Renderer = {}
@@ -56,7 +57,7 @@ function Renderer:Render(content, groups, width)
         return text
     end
     for groupIndex, group in ipairs(groups or {}) do
-        Text("addon", Theme.Font.section, COLORS.controlEdge and COLORS.text or COLORS.accent, group.displayName or group.name, 0, groupIndex > 1 and Theme.Space.lg or 0)
+        Text("addon", FOREVER and Theme.Font.title or Theme.Font.section, COLORS.controlEdge and COLORS.text or COLORS.accent, group.displayName or group.name, 0, groupIndex > 1 and Theme.Space.lg or 0)
         local rule = Acquire(content, "rule")
         y = y + Theme.Space.xxs
         rule:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
@@ -73,10 +74,10 @@ function Renderer:Render(content, groups, width)
             for _, section in ipairs(Notes.SECTIONS) do
                 local items = release[section]
                 if items then
-                    Text("section", Theme.Font.meta, COLORS.controlEdge and COLORS.muted or COLORS.accent, Core:Text(SECTION_KEYS[section]), INDENT, Theme.Space.xs)
+                    Text("section", FOREVER and Theme.Font.assist or Theme.Font.meta, COLORS.controlEdge and COLORS.muted or COLORS.accent, Core:Text(SECTION_KEYS[section]), INDENT, Theme.Space.xs)
                     for _, item in ipairs(items) do
                         Text("item", Theme.Font.assist, COLORS.text,
-                            Core:Text("RELEASE_NOTES.ITEM", Notes.PickText(item)), INDENT, 2)
+                            Core:Text("RELEASE_NOTES.ITEM", Notes.PickText(item)), INDENT, FOREVER and Theme.Space.xxs or 2)
                     end
                 end
             end

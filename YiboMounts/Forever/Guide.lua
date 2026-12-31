@@ -168,9 +168,7 @@ local function drill(item, key)
     Guide:Draw()
 end
 
-function Guide:DrawStats(width)
-    local rows = self:Breakdown()
-    table.insert(rows, 1, { title = NS:L("GUIDE_CATEGORY"), header = true })
+function Guide:DrawStats(width, rows)
     local cell = math.floor(width * 0.145)
     local left = width - 5 * cell
     for index, item in ipairs(rows) do
@@ -215,7 +213,6 @@ function Guide:Draw()
     self.drawing = true
     local snapshot = self:Snapshot()
     local inset, width = self.inset, self.width - self.inset * 2
-    local bodyWidth = width - theme.Geometry.scrollbarGutter
     local mode = self.tab == "stats" and "stats" or self.detail and "detail" or "book"
     self.mode = mode
     if mode ~= "book" then self:CloseMenus(); self:Release() end
@@ -231,13 +228,23 @@ function Guide:Draw()
     place(self.back, self.parent, inset + width - 144, inset, 144, theme.Size.action)
     self.back:SetShown(mode == "detail" or mode == "book" and (self.saved or self.drilled) and true or false)
     self.back:SetText(NS:L(mode == "detail" and "GUIDE_BACK" or self.saved and "GUIDE_RESTORE" or "GUIDE_STATS"))
-    local height, totals = 1, snapshot.totals
+    local toolsTop = top
+    if mode == "book" then top = top + theme.Size.standard + 2 end
+    local viewport = math.max(1, self.height - top - 30 - inset)
+    -- Fixed-size viewport: Core only adjusts right anchors, not SetSize.
+    local function widthFor(contentHeight)
+        if viewport > 1 and contentHeight > viewport + 1 then return width - theme.Geometry.scrollbarGutter end
+        return width
+    end
+    local height, bodyWidth, totals = 1, width, snapshot.totals
     if mode == "book" then
-        height = self:GridHeight(bodyWidth)
-        self:DrawTools(width, top)
-        top = top + theme.Size.standard + 2
+        height, bodyWidth = self:GridHeight(width, widthFor)
+        self:DrawTools(width, toolsTop)
     elseif mode == "stats" then
-        height = self:DrawStats(bodyWidth)
+        local rows = self:Breakdown()
+        table.insert(rows, 1, { title = NS:L("GUIDE_CATEGORY"), header = true })
+        bodyWidth = widthFor(#rows * 32)
+        height = self:DrawStats(bodyWidth, rows)
         self.summary:SetText(NS:L("GUIDE_NOTE"))
     else
         local row = snapshot.byID[self.detail]
@@ -247,6 +254,11 @@ function Guide:Draw()
         self.description:SetText(row and ((standing and (standing .. "\n") or "") .. row.detail) or NS:L("GUIDE_MISSING"))
         self.description:Show()
         height = math.ceil(self.description:GetStringHeight()) + 16
+        bodyWidth = widthFor(height)
+        if bodyWidth < width then
+            self.description:SetWidth(bodyWidth)
+            height = math.ceil(self.description:GetStringHeight()) + 16
+        end
         place(self.description, self.body, 0, 0, bodyWidth, height)
     end
     if totals.total == 0 then self.summary:SetText(NS:L("GUIDE_MISSING")) end
@@ -256,8 +268,7 @@ function Guide:Draw()
     place(self.summary, self.parent, inset, top, width, 28)
     top = top + 30
     self.scroll:Show()
-    local viewport = math.max(1, self.height - top - inset)
-    place(self.scroll, self.parent, inset, top, width, viewport)
+    place(self.scroll, self.parent, inset, top, bodyWidth, viewport)
     self.body:SetSize(bodyWidth, height)
     self.scroll:SetContentHeight(height)
     self.scroll:SetVerticalScroll(math.min(self.offsets[mode] or 0, math.max(0, height - viewport)))

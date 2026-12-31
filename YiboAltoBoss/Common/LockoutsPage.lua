@@ -118,19 +118,24 @@ function YAB.RefreshProgressPage(instance, context, view, compact)
     local keys = YAB.GetAccountCharacterKeys(context)
     local allColumns = compact and compact.columns or view.columns(context)
     local tableTop = TAB_H + (compact and compact.filterRowHeight or 0)
+    local compactEmpty = compact and #allColumns == 0
+    local empty = compactEmpty or view.empty and (#allColumns == 0 or #keys == 0)
+    local inline = forever and empty and not context.preview
+    local headerHeight = inline and 0 or Theme.Table.headerHeight
     instance.businessTabs:SetActive(view.tab)
     instance.header:ClearAllPoints()
     instance.header:SetPoint("TOPLEFT", inset.left, -tableTop)
     instance.header:SetPoint("TOPRIGHT", -inset.right, -tableTop)
     instance.body:ClearAllPoints()
-    instance.scroll:ClearAllPoints(); instance.scroll:SetPoint("TOPLEFT", instance.header, "BOTTOMLEFT", 0, 0)
+    instance.scroll:ClearAllPoints()
+    instance.scroll:SetPoint("TOPLEFT", instance.header, inline and "TOPLEFT" or "BOTTOMLEFT", 0, 0)
     instance.scroll:SetPoint("BOTTOMRIGHT", instance, "BOTTOMRIGHT", -inset.right, inset.bottom)
     instance.body:SetPoint("TOPLEFT", instance.scroll, "TOPLEFT", 0, 0)
     local characterTitle = Core.Locale:Get("YiboAltoBoss", "UI.CHARACTER")
     local availableWidth = math.max(
         1,
-        Core.AccountView:GetScrollSurfaceWidth(context, instance, #keys * ROW_H,
-            tableTop + Theme.Table.headerHeight + inset.bottom) - inset.left - inset.right
+        Core.AccountView:GetScrollSurfaceWidth(context, instance, inline and ROW_H or #keys * ROW_H,
+            tableTop + headerHeight + inset.bottom) - inset.left - inset.right
     )
     local columns, pageInfo, charWidth
     local widths, titles, values, names = {}, {}, {}, {}
@@ -187,9 +192,8 @@ function YAB.RefreshProgressPage(instance, context, view, compact)
     -- the active tab's connection to the matrix header.
     Core.AccountView:UpdateColumnPager(instance, view.id, compact and compact.pageKey or "instances", pageInfo, instance.businessTabs, view.title())
     Release(instance.headers)
-    local compactEmpty = compact and #allColumns == 0
-    local empty = compactEmpty or view.empty and (#allColumns == 0 or #keys == 0)
     if instance.empty then
+        if inline then instance.empty:SetWordWrap(true) end
         instance.empty:SetText(compactEmpty and view.compactEmpty() or empty and view.empty(#allColumns == 0, context) or "")
         instance.empty:SetShown(empty == true)
         instance.empty:SetWidth(math.max(1, availableWidth - 12))
@@ -247,11 +251,14 @@ function YAB.RefreshProgressPage(instance, context, view, compact)
         Release(row.cells, #columns + 1)
         y = y + ROW_H
     end
-    if empty then y = ROW_H end
+    if inline then
+        tableWidth = availableWidth
+        y = math.max(ROW_H, math.ceil(instance.empty:GetStringHeight()) + Theme.Space.xs)
+    elseif empty then y = ROW_H end
     Release(instance.rows, (empty and 0 or #keys) + 1)
     instance.body:SetSize(math.max(1, tableWidth), math.max(1, y))
     instance.scroll:SetContentHeight(math.max(1, y)); instance.scroll:RefreshScrollbar()
-    instance.renderedContentHeight = tableTop + Theme.Table.headerHeight
+    instance.renderedContentHeight = tableTop + headerHeight
         + math.max(1, y) + inset.bottom
 end
 
@@ -262,15 +269,17 @@ function YAB.GetProgressSurfaceMetrics(context, view)
     local empty = view.empty and (#columns == 0 or #keys == 0)
     local charWidth = empty and 340 or 150
     local columnCount = empty and 0 or #columns
-    local height = TAB_H + Theme.Table.headerHeight
-        + math.max(1, #keys) * ROW_H + inset.bottom
+    local inline = forever and empty and not context.preview
+    local fixed = TAB_H + (inline and 0 or Theme.Table.headerHeight) + inset.bottom
+    local body = inline and ROW_H or #keys * ROW_H
+    local height = fixed + math.max(ROW_H, body)
     return {
         naturalContentWidth = inset.left + charWidth + columnCount * CELL_W + inset.right,
         minContentWidth = inset.left + charWidth + math.min(1, columnCount) * CELL_W + inset.right,
         naturalContentHeight = height,
-        minContentHeight = TAB_H + Theme.Table.headerHeight + ROW_H + inset.bottom,
-        scrollContentHeight = #keys * ROW_H,
-        scrollFixedHeight = TAB_H + Theme.Table.headerHeight + inset.bottom,
+        minContentHeight = fixed + ROW_H,
+        scrollContentHeight = body,
+        scrollFixedHeight = fixed,
         fixedTopHeight = TAB_H,
         horizontalOverflow = "paginate",
         verticalOverflow = "content",

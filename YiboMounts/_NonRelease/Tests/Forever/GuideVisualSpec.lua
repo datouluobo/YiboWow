@@ -64,5 +64,77 @@ for _, language in ipairs({ 'zhCN', 'enUS' }) do
         end
     end
     assert(checked > 0)
+    local function boundary()
+        flush()
+        local scroll, inset = g.scroll, g.inset
+        local bar = scroll.ScrollBar
+        local _, _, _, left = scroll:GetPoint(1)
+        local right = left + scroll:GetWidth()
+        assert(g.body:GetWidth() == scroll:GetWidth())
+        assert(bar:IsShown() == (g.body:GetHeight() > scroll:GetHeight() + 1))
+        if bar:IsShown() then
+            local _, anchor, side, dx = bar:GetPoint(1)
+            assert(anchor == scroll and side == 'TOPRIGHT' and dx == 1)
+            right = right + dx + bar:GetWidth()
+            assert(right == g.width - inset - 1, right)
+        else
+            assert(right == g.width - inset)
+        end
+        return right
+    end
+    local edge
+    function slot:SetBackdropBorderColor(...) edge = { ... } end
+    for _, width in ipairs({ 660, 1120, 659, 660 }) do
+        g:Refresh(g.parent, { surfaceAvailableWidth = width, surfaceAvailableHeight = 600 })
+        boundary()
+        g.tabs.buttons.book:Fire('OnClick')
+        local right = boundary()
+        assert(g.columns == math.floor((width - g.inset * 2 - 16) / 158))
+        local inline, stacked = 0, 0
+        for _, card in ipairs(g.slots) do
+            if card.row then
+                local name, badge = card.label, card.badge
+                local _, _, _, x, y = name:GetPoint(1)
+                local _, _, _, dx, by = badge:GetPoint(1)
+                local badgeLeft = card:GetWidth() + dx - badge:GetWidth()
+                assert(name:GetJustifyH() == 'LEFT' and badge:GetJustifyH() == 'RIGHT')
+                assert(badge:GetStringWidth() <= badge:GetWidth() and badgeLeft >= 0)
+                assert(x >= 0 and x + name:GetWidth() <= card:GetWidth())
+                if y == by then
+                    assert(name:GetStringWidth() <= name:GetWidth() and x + name:GetWidth() + 4 <= badgeLeft)
+                    inline = inline + 1
+                else
+                    assert(y >= by + badge:GetHeight() and y + name:GetHeight() <= 42)
+                    assert(x + name:GetStringWidth() + 4 > badgeLeft)
+                    stacked = stacked + 1
+                end
+            end
+        end
+        assert(inline + stacked == g.columns * math.ceil(g.scroll:GetHeight() / 156))
+        print(language, width, 'track right', right, 'inline/stacked', inline, stacked)
+        slot:Fire('OnClick'); boundary()
+        g.back:Fire('OnClick'); boundary(); assert(slot.state == 'selected' and edge[1] == c.accent[1])
+        g.tabs.buttons.stats:Fire('OnClick'); boundary()
+    end
+    g.tabs.buttons.book:Fire('OnClick')
+    -- Exercise both caption layouts on one slot regardless of catalog ordering.
+    local original = slot.row.name
+    for _, length in ipairs({ 1, 12, 1 }) do
+        slot.row.name = string.rep(language == 'zhCN' and '马' or 'M', length)
+        g:Release(); g:BindGrid()
+        local y = select(5, slot.label:GetPoint(1))
+        local by = select(5, slot.badge:GetPoint(1))
+        assert((y == by) == (length == 1))
+    end
+    slot.row.name = original
+    g:Release(); g:BindGrid()
+    g.scroll:SetVerticalScroll(156); g:BindGrid()
+    assert(edge[4] == c.lineSoft[4])
+    slot:Fire('OnEnter'); assert(edge[1] == c.accent[1])
+    slot:Fire('OnLeave'); assert(edge[4] == c.lineSoft[4])
+    g.search:SetText('no-match-999999999'); g.search:Fire('OnTextChanged', true); boundary()
+    assert(#g.results == 0 and not g.scroll.ScrollBar:IsShown())
+    g.search.clearButton:Fire('OnClick'); boundary()
+    assert(g.filter.query == '' and g.scroll.ScrollBar:IsShown() and g.scroll:GetVerticalScroll() == 0)
     print(language, 'guide hover/detail/back/stats', w, h, checked)
 end

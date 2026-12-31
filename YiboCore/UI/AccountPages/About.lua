@@ -4,6 +4,7 @@ local Core = _G.YiboCore
 local AccountView = Core.AccountView
 local Theme = Core.UITheme
 local COLORS = Theme.Colors
+local FOREVER = Core.Target and Core.Target:GetID() == "Forever"
 local Helpers = AccountView._internal
 local AddText = Helpers.AddText
 local CreateChromeButton = Helpers.CreateChromeButton
@@ -120,7 +121,7 @@ local function CreateAboutAddonRow(parent, addon)
     row.version:SetWordWrap(true)
     row.version:SetText(FormatVersion(addon.version))
     row.description = AddText(row, "GameFontNormalSmall", Theme.Font.assist, COLORS.muted)
-    row.description:SetPoint("TOPLEFT", row.version, "BOTTOMLEFT", 0, -3); row.description:SetPoint("RIGHT", addon.url and -138 or -8, 0); row.description:SetText(addon.description)
+    row.description:SetPoint("TOPLEFT", row.version, "BOTTOMLEFT", 0, FOREVER and -4 or -3); row.description:SetPoint("RIGHT", addon.url and -138 or -8, 0); row.description:SetText(addon.description)
     row.description:SetWordWrap(true)
     row.relation = addon.relation or (addon.independent and "independent" or "core-child")
     row.isIndependent = row.relation == "independent"
@@ -249,7 +250,7 @@ local function CreateAbout(parent)
     parent.footer:SetPoint("BOTTOMRIGHT", -Theme.Geometry.mainInset, Theme.Geometry.mainInset); parent.footer:SetText(Core:Text("CORE.AUTHOR_YIBOSOFT_CURSEFORGE"))
     parent.LayoutAboutContent = function(container)
         for _, row in ipairs(container.addonRows) do
-            row:SetHeight(math.max(64, 21 + row.name:GetStringHeight() + row.version:GetStringHeight() + row.description:GetStringHeight(), row.badge and 47 + row.badge:GetStringHeight() or 0) + (row.linkBox and row.linkBox:IsShown() and 34 or 0))
+            row:SetHeight(math.max(64, (FOREVER and 22 or 21) + row.name:GetStringHeight() + row.version:GetStringHeight() + row.description:GetStringHeight(), row.badge and 47 + row.badge:GetStringHeight() or 0) + (row.linkBox and row.linkBox:IsShown() and 34 or 0))
         end
         local hero = container.hero
         local textHeight = hero.title:GetStringHeight() + hero.description:GetStringHeight() + hero.metadata:GetStringHeight()
@@ -269,17 +270,23 @@ local function CreateAbout(parent)
             if group.line then group.line:SetShown(#rows > 0) end
             if #rows > 0 then
                 group.heading:ClearAllPoints(); group.heading:SetPoint("TOPLEFT", 0, -y)
-                y = y + 26
+                if FOREVER then
+                    group.heading:SetWordWrap(true)
+                    group.heading:SetWidth(math.max(1, container.content:GetWidth()))
+                    y = y + group.heading:GetStringHeight() + (group.line and Theme.Space.xxs or Theme.Space.xs)
+                else
+                    y = y + 26
+                end
                 if group.line then
                     group.line:ClearAllPoints(); group.line:SetPoint("TOPLEFT", 0, -y); group.line:SetPoint("TOPRIGHT", 0, -y)
-                    y = y + 12
+                    y = y + (FOREVER and Theme.Space.xxs or 12)
                 end
                 for _, row in ipairs(rows) do
                     row:ClearAllPoints(); row:SetPoint("TOPLEFT", 0, -y); row:SetPoint("TOPRIGHT", 0, -y)
                     row.aboutOffset = y
                     y = y + row:GetHeight() + Theme.Space.xxs
                 end
-                y = y + Theme.Space.md - Theme.Space.xxs
+                y = y + (FOREVER and Theme.Space.sm or Theme.Space.md) - Theme.Space.xxs
             end
         end
         local contentHeight = y + 4
