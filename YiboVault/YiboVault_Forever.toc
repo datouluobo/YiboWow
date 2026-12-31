@@ -5,7 +5,7 @@
 ## Notes: Item snapshots for bags, equipment, banks, mail attachments, your auctions and visible guild bank tabs.
 ## Notes-zhCN: 背包、装备、角色银行、邮件附件、本人拍卖与可查看公会银行快照。
 ## Author: YiboSoft
-## Version: 0.12.0-api1
+## Version: 0.12.1-api1
 ## RequiredDeps: YiboCore
 ## Group: YiboCore
 ## SavedVariables: YiboVaultForeverDB

@@ -2,6 +2,15 @@ format: 1
 addon: YiboBuilds
 
 releases:
+  - date: 2027-01-01
+    versions:
+      Forever: 0.5.1
+    improved:
+      - zh: 角色列表中的等级靠齐显示，方便逐行比较。
+        en: Levels line up in the character list for easier comparison.
+      - zh: 天赋搜索框会根据窗口宽度为结果数和跳转按钮留出空间。
+        en: The talent search box adjusts to leave room for the match count and navigation button.
+
   - date: 2026-12-29
     versions:
       Mists: 1.7.0

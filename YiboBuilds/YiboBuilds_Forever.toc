@@ -6,7 +6,7 @@
 ## Notes-zhCN: 账号角色主副构筑、装备快照、天赋树与装备增强，需要 YiboCore API15。
 ## Notes-zhTW: 帳號角色主副構築、裝備快照、天賦樹與裝備強化，需要 YiboCore API15。
 ## Author: YiboSoft
-## Version: 0.5.0
+## Version: 0.5.1
 ## IconTexture: Interface\AddOns\YiboBuilds\Media\YiboBuildsIcon-128
 ## SavedVariables: YiboBuildsForeverDB
 ## RequiredDeps: YiboCore

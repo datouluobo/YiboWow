@@ -2,6 +2,13 @@ format: 1
 addon: YiboCrafting
 
 releases:
+  - date: 2027-01-01
+    versions:
+      Forever: 0.7.1
+    improved:
+      - zh: 配方搜索框和筛选菜单会随窗口宽度调整，相关筛选项排得更紧凑。
+        en: Recipe search and filters adapt to the window width, with related filters grouped closer together.
+
   - date: 2026-12-31
     versions:
       Forever: 0.7.0

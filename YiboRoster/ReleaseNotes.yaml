@@ -2,6 +2,13 @@ format: 1
 addon: YiboRoster
 
 releases:
+  - date: 2027-01-01
+    versions:
+      Forever: 0.3.1
+    improved:
+      - zh: 页签为方案操作留出空间，结果表头和悬停预览的行更易分辨。
+        en: Tabs leave room for plan actions, and the results header and preview rows are easier to distinguish.
+
   - date: 2026-12-30
     versions:
       Forever: 0.3.0

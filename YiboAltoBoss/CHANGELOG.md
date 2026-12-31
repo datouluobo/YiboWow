@@ -1,5 +1,9 @@
 # YiboAltoBoss 更新日志 / Changelog
 
+## Forever 0.4.1 — 2027-01-01
+
+- 锁定主表为空时收起表头，按提示换行后的高度计算滚动区域。
+
 ## Mists 2.11.0 · 团本周锁定联动（2026-12-27）
 
 - DEV-032：通过 Core.Contracts 提供只读 boss.raid-evidence v1，按角色、地图、难度和首领查询，不要求创建计划。

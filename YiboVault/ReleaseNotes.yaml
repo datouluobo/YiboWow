@@ -2,6 +2,13 @@ format: 1
 addon: YiboVault
 
 releases:
+  - date: 2027-01-01
+    versions:
+      Forever: 0.12.1-api1
+    improved:
+      - zh: 仓储来源页签在空间不足时自动换行，角色选择区也会随宽度调整。
+        en: Storage source tabs wrap on narrow screens, and the character picker adjusts to the available width.
+
   - date: 2026-12-29
     versions:
       Mists: 1.8.0-api1

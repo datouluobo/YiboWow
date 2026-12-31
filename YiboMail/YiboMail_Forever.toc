@@ -5,7 +5,7 @@
 ## Notes: Account mail snapshots, collection, contacts, rule-based sending and transit tracking.
 ## Notes-zhCN: 账号邮件快照、收件、联系人、规则寄与在途记录。
 ## Author: YiboSoft
-## Version: 0.9.0-api1
+## Version: 0.9.1-api1
 ## RequiredDeps: YiboCore
 ## Group: YiboCore
 ## SavedVariables: YiboMailForeverDB

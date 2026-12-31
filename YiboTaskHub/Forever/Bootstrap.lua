@@ -1,6 +1,8 @@
 -- Forever entry. The client identity is checked before any saved data is
 -- opened; the store is YiboTaskHubForeverDB (redo plan §9).
 local Addon = _G.YiboTaskHub
+Addon.VERSION = "1.1.3"
+Addon.REQUIRED_CORE_API = 16
 local TARGET = { id = "Forever", savedVariable = "YiboTaskHubForeverDB", modules = {} }
 
 local function MatchesClient()

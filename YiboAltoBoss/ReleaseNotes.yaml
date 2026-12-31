@@ -2,6 +2,13 @@ format: 1
 addon: YiboAltoBoss
 
 releases:
+  - date: 2027-01-01
+    versions:
+      Forever: 0.4.1
+    improved:
+      - zh: 没有锁定记录时，提示直接显示在页签下方，随窗口宽度换行。
+        en: When there are no lockouts, the message wraps to fit the space directly below the tabs.
+
   - date: 2026-12-27
     versions:
       Mists: 2.11.0

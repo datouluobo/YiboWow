@@ -2,6 +2,15 @@ format: 1
 addon: YiboMail
 
 releases:
+  - date: 2027-01-01
+    versions:
+      Forever: 0.9.1-api1
+    improved:
+      - zh: 邮箱当前页签和收件箱中选中的邮件更醒目。
+        en: The active mailbox tab and selected inbox messages are easier to spot.
+      - zh: 角色列表将邮件风险提示和摘要分列显示，方便逐行查看。
+        en: Mail warnings and summaries appear in separate columns in the character list.
+
   - date: 2026-12-29
     versions:
       Mists: 1.10.0-api1

@@ -2,6 +2,13 @@ format: 1
 addon: YiboUI
 
 releases:
+  - date: 2027-01-01
+    versions:
+      Forever: 0.2.1
+    improved:
+      - zh: 设置页按说明文字的长度调整行高，隔行底色方便对照状态。
+        en: Settings rows grow to fit their descriptions, with alternating shading to help compare statuses.
+
   - date: 2026-12-27
     versions:
       Forever: 0.2.0

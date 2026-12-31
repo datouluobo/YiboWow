@@ -2,6 +2,15 @@ format: 1
 addon: YiboHunterPets
 
 releases:
+  - date: 2027-01-01
+    versions:
+      Forever: 1.1.2
+    improved:
+      - zh: 窗口较窄时，搜索和筛选控件会按组换行。
+        en: Search and filter controls wrap in groups in narrow windows.
+      - zh: 展开的技能等级和地区会高亮显示，方便找到正在查看的内容。
+        en: Expanded skill ranks and zones are highlighted so you can keep your place.
+
   - date: 2026-12-26
     versions:
       Forever: 1.1.1

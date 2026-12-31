@@ -2,6 +2,13 @@ format: 1
 addon: YiboTodo
 
 releases:
+  - date: 2027-01-01
+    versions:
+      Forever: 0.1.2
+    improved:
+      - zh: 没有待办时，操作区下方直接显示提示和角色名单。
+        en: When there are no tasks, a hint and the character list appear just below the controls.
+
   - date: 2026-12-27
     versions:
       Forever: 0.1.1

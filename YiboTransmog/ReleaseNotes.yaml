@@ -2,6 +2,13 @@ format: 1
 addon: YiboTransmog
 
 releases:
+  - date: 2027-01-01
+    versions:
+      Forever: 0.5.1
+    improved:
+      - zh: 页签随可用宽度调整，鼠标指向的行和当前选项更醒目。
+        en: Tabs fit the available width, and hovered rows and selected options stand out more clearly.
+
   - date: 2026-12-31
     versions:
       Forever: 0.5.0

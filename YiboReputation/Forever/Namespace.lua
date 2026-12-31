@@ -1,4 +1,4 @@
-local Addon = { NAME = "YiboReputation", VERSION = "0.6.0", PAGE_ID = "reputation", TARGET = "Forever" }
+local Addon = { NAME = "YiboReputation", VERSION = "0.6.1", PAGE_ID = "reputation", TARGET = "Forever" }
 _G.YiboReputation = Addon
 Addon.Frame = CreateFrame("Frame")
 function Addon:T(key, ...) return _G.YiboCore.Locale:Get(self.NAME, key, ...) end

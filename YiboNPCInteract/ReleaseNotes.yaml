@@ -2,6 +2,13 @@ format: 1
 addon: YiboNPCInteract
 
 releases:
+  - date: 2027-01-01
+    versions:
+      Forever: 1.1.1
+    improved:
+      - zh: 规则列表隔行着色，受保护的任务和悬停提示使用相同的警示色。
+        en: Rules use alternating row colors, and protected quests and their tooltips share a warning color.
+
   - date: 2026-12-30
     versions:
       Forever: 1.1.0

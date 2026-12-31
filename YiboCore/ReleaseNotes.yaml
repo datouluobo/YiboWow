@@ -2,6 +2,15 @@ format: 1
 addon: YiboCore
 
 releases:
+  - date: 2027-01-01
+    versions:
+      Forever: 0.21.0
+    improved:
+      - zh: 账号窗口用主题色和下划线标出当前页签。
+        en: The active tab in the account window now has an accent color and an underline.
+      - zh: 设置里的输入框获得焦点时会亮起边框。
+        en: The border highlights the active text field in settings.
+
   - date: 2026-12-30
     versions:
       Forever: 0.20.0

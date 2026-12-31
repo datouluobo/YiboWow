@@ -532,6 +532,7 @@
                     ValidationState = 'mists-1.1.2-needs-feed-client-tested-20261229'
                 }
                 Forever = @{
+                    VersionFile = 'Forever/Bootstrap.lua'
                     SourceToc = 'YiboTaskHub_Forever.toc'
                     LoadToc = 'YiboTaskHub.toc'
                     Interfaces = @(16001)

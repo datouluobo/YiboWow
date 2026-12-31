@@ -2,6 +2,16 @@ format: 1
 addon: YiboReputation
 
 releases:
+  - date: 2027-01-01
+    versions:
+      Forever: 0.6.1
+    added:
+      - zh: 启用坐骑图鉴后，可在暴风城声望行查看坐骑收藏状态并跳转图鉴。
+        en: With YiboMounts enabled, check mount ownership on the Stormwind row and click to open the guide.
+    improved:
+      - zh: 声望筛选项随窗口宽度换行，悬停可读完整的阵营名称。
+        en: Reputation filters wrap to fit the window. Hover over a clipped faction name to read it in full.
+
   - date: 2026-12-27
     versions:
       Forever: 0.6.0
