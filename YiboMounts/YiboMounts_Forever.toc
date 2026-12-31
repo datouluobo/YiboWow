@@ -2,8 +2,8 @@
 ## Title: |cff20e070[Yibo]|r YiboMounts - Mount Collection
 ## Title-zhCN: |cff20e070[Yibo]|r YiboMounts - 坐骑图鉴
 ## Title-zhTW: |cff20e070[Yibo]|r YiboMounts - 坐騎圖鑑
-## Notes: Forever development build: mount acquisition sources and collection status (YiboCore API13).
-## Notes-zhCN: 无限服开发版：在提示中显示坐骑来源和收藏状态（需要 YiboCore API13）。
+## Notes: Forever development build: mount acquisition sources and collection status (YiboCore API15).
+## Notes-zhCN: 无限服开发版：在提示中显示坐骑来源和收藏状态（需要 YiboCore API15）。
 ## Author: YiboSoft
 ## Version: 0.3.3
 ## RequiredDeps: YiboCore
@@ -17,12 +17,17 @@ Common\Namespace.lua
 Locale\enUS.lua
 Locale\zhCN.lua
 Forever\Data\MountCatalog.lua
+Forever\Data\JournalGaps.lua
 Common\Catalog.lua
 Common\SourceFormatter.lua
 Forever\AuraTooltip.lua
 Forever\CollectionState.lua
 Forever\TooltipHooks.lua
 Common\Tooltip.lua
+Forever\CatalogStats.lua
+Forever\GuideData.lua
+Forever\GuideGrid.lua
+Forever\Guide.lua
 Common\CoreIntegration.lua
 Forever\Bootstrap.lua
 Forever\Commands.lua

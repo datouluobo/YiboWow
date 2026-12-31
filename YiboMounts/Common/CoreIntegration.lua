@@ -25,13 +25,15 @@ end
 
 function Integration:CreateSettingsPanel(parent, context)
     local settings = NS:GetSettings().collectionStatus
+    local height = NS.Guide and 235 or 205
     local panel = parent.yiboMountsSettings
     if not panel then
-        local section = context.createSection(parent, NS:L("SETTINGS_COLLECTION_STATUS"), parent:GetWidth(), 205)
+        local section = context.createSection(parent, NS:L("SETTINGS_COLLECTION_STATUS"), parent:GetWidth(), height)
         section:ClearAllPoints()
         section:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
         local keys = { "showName", "showSource", "showCost", "showCollected", "showUncollected" }
         local labels = { "SETTINGS_SHOW_NAME", "SETTINGS_SHOW_SOURCE", "SETTINGS_SHOW_COST", "SETTINGS_COLLECTION_STATUS_COLLECTED", "SETTINGS_COLLECTION_STATUS_UNCOLLECTED" }
+        if NS.Guide then keys[6], labels[6] = "showModels", "GUIDE_MODELS" end
         panel = { section = section, controls = {} }
         for i, key in ipairs(keys) do
             local control = context.createCheckbox(section, NS:L(labels[i]))
@@ -49,10 +51,11 @@ function Integration:CreateSettingsPanel(parent, context)
         control:SetScript("OnClick", function(box)
             settings[settingKey] = box:GetCheckState() ~= "checked"
             box:SetChecked(settings[settingKey])
+            if settingKey == "showModels" then NS.Guide:Release(); NS.Guide:Draw() end
         end)
     end
 
-    return 205
+    return height
 end
 
 function Integration:Initialize()
@@ -70,7 +73,7 @@ function Integration:Initialize()
         and Core.AccountView and Core.AccountView.ShowSettings
         and Core.IsInitialized and Core:IsInitialized()
         and Core.RegisterAddon and Core.RegisterSettingsPanel and Core.UITheme
-        and Core.Locale and Core.Locale.Register and Core.Locale.Get) then
+        and Core.Locale and Core.Locale.Register and Core.Locale.Get and (not NS.Guide or NS.Guide:Supported())) then
         WarnUnavailable()
         return nil, "core-api-incompatible"
     end
@@ -92,12 +95,19 @@ function Integration:Initialize()
         if type(Core.Print) == "function" then Core:Print(addonError) end
         return nil, addonError
     end
-    local panel, panelError = Core:RegisterSettingsPanel(NS.NAME, {
+    local settings = {
         id = SETTINGS_ID,
         title = NS:L("SETTINGS_TITLE"),
         icon = "Interface\\AddOns\\YiboMounts\\Media\\YiboMountsIcon",
         CreateSettingsPanel = function(parent, context) return self:CreateSettingsPanel(parent, context) end,
-    })
+    }
+    if NS.Guide then
+        local entry, err = NS.Guide:Register(settings)
+        if not entry then Core:Print(err); return nil, err end
+        self.initialized = true
+        return true
+    end
+    local panel, panelError = Core:RegisterSettingsPanel(NS.NAME, settings)
     if not panel then
         self.localeAvailable = false
         if type(Core.Print) == "function" then Core:Print(panelError) end

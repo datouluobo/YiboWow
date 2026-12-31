@@ -77,20 +77,25 @@ end
 local function NewCore(env, language)
     local Core = { printed = {}, panels = 0, registered = {} }
     Core.UITheme = { Font = { assist = 10 }, Colors = { muted = {} } }
+    for _, key in ipairs({ "CreateMultiSelectDropdown", "CreateInput", "CreateBusinessTabs", "CreateScrollFrame", "CreateButton", "CreateText" }) do
+        Core.UITheme[key] = function() end
+    end
     Core.Locale = { tables = {} }
     function Core.Locale:Register(owner, lang, tbl) self.tables[lang] = tbl end
     function Core.Locale:Get(owner, key) return (self.tables[language] or {})[key] or key end
     function Core.Locale:GetLanguage() return language end
     function Core:CheckAPIVersion(v) return 15 >= v, 15 end
     function Core:HasCapability(name, v)
-        return (name == "localization" and v <= 1) or (name == "settings-entry" and v <= 4)
+        return name == "account-entry" or name == "account-view" or name == "basic-input" or name == "settings-workbench"
+            or (name == "localization" and v <= 1) or (name == "settings-entry" and v <= 4)
             or (name == "builtin-entry-bar" and v <= 1) or (name == "item-resolver" and v <= 1)
             or (name == "addon-availability" and v <= 1)
     end
     Core.ItemResolver = { GetInfo = function() return {} end }
     Core.Addons = { IsSupported = function() return true end }
-    Core.AccountView = { ShowSettings = function() end }
-    Core.Entry = { RegisterSettingsEntry = function() return {} end }
+    Core.AccountView = { ShowSettings = function() end, Toggle = function() end, NotifyPageChanged = function() end,
+        RegisterPage = function(_, _, spec) Core.panels = Core.panels + 1; Core.panel = spec.settings; return spec end }
+    Core.Entry = { RegisterBusinessEntry = function() return {} end, RegisterSettingsEntry = function() return {} end }
     function Core:IsInitialized() return true end
     function Core:RegisterAddon(name) self.registered[#self.registered + 1] = name; return {} end
     function Core:RegisterSettingsPanel(name, spec) self.panels = self.panels + 1; self.panel = spec; return {} end
@@ -392,7 +397,7 @@ do
             SetWordWrap = function() end, SetPoint = function() end, SetHeight = function() end } end,
         createCheckbox = function() return Checkbox() end,
     }
-    Equal(env.YiboCore.panel.CreateSettingsPanel(parent, context), 205, "settings panel builds")
+    Equal(env.YiboCore.panel.CreateSettingsPanel(parent, context), 235, "settings panel builds")
     local panel = parent.yiboMountsSettings
     panel.controls.showCollected.OnClick(panel.controls.showCollected)
     Equal(settings.showCollected, false, "collected checkbox toggles off")
