@@ -90,6 +90,22 @@ g.search:SetValue('Katie Hunter', true); assert(#g.results > 0 and #g.results < 
 g.search:SetValue('灰狼', true); assert(g.results[1].id == 7)
 g.search:SetValue('not-a-mount', true); assert(#g.results == 0 and active() == 0)
 click(g.reset); flush()
+-- Search and clear reuse slots that previously held ready models.
+for _, query in ipairs({'魔', 'Devilsaur'}) do
+    g.search:SetValue(query, true); flush()
+    scroll:SetVerticalScroll(scroll:GetVerticalScrollRange()); flush()
+    local found = 0
+    for _, cell in ipairs(g.slots) do
+        if cell.row and cell.row.id >= 3120 and cell.row.id <= 3124 then
+            found = found + 1
+            assert(cell.artName:IsShown() and cell.artName:GetText() == cell.row.name)
+            assert(not cell.icon:IsShown() and not cell.placeholder:IsShown())
+            assert(not cell.model or not cell.model:IsShown())
+        end
+    end
+    assert(found == 5, query)
+    click(g.reset); flush(); assert(size() == initial)
+end
 -- Replay the screenshot identities through one recycled viewport slot.
 local slot, results = g.slots[1], g.results
 local model, journal = slot.model, env.C_MountJournal
@@ -99,18 +115,44 @@ local function bind(id)
     g.results = { assert(g.snapshot.byID[id]) }
     g:BindGrid()
 end
-for _, id in ipairs({3037, 3067, 3085, 3089, 3090, 3111, 3120, 3121, 3122, 3123, 3124}) do
-    bind(id)
-    assert(model.display == 10000 + id and model.alpha == 1 and model.zoom == 0)
-    assert(model.refreshed == model.distance and ((id == 3111 and model.distance < 1) or (id ~= 3111 and model.distance > 1)))
-    if id >= 3120 then assert(slot.icon:IsShown() and slot.icon:GetWidth() == 22 and slot.icon.texture == 9000 + id) end
+local function checkCamera(distance, ...)
+    for _, id in ipairs({...}) do
+        bind(id)
+        assert(model.display == 10000 + id and model.alpha == 1 and model.zoom == 0)
+        assert(model.refreshed == distance and model.distance == distance, id)
+    end
 end
+checkCamera(1.16, 70, 71, 72, 73, 74)
+checkCamera(1.18, 76, 101, 102, 103)
+checkCamera(1.30, 3037, 3067)
+checkCamera(1.24, 3089, 3090)
+checkCamera(1.42, 3085)
+checkCamera(0.80, 3111)
+checkCamera(1.70, 3130)
+-- Positive journal values and successful API calls cannot prove usable pixels.
+local stale = model:GetScript('OnModelLoaded')
+local setDisplay, setTexture = model.SetDisplayInfo, slot.icon.SetTexture
+local requests = 0
+model.SetDisplayInfo = function() requests = requests + 1 end
+slot.icon.SetTexture = function() requests = requests + 1 end
+for _, enabled in ipairs({true, false}) do
+    ns:GetSettings().collectionStatus.showModels = enabled
+    for id = 3120, 3124 do
+        bind(id); stale(); flush()
+        assert(requests == 0 and not slot.pending and not slot.binding)
+        assert(not model:IsShown() and not slot.icon:IsShown() and not slot.placeholder:IsShown())
+        assert(slot.artName:IsShown() and slot.artName:GetText() == slot.row.record.identity.names[language])
+    end
+end
+ns:GetSettings().collectionStatus.showModels = true
+model.SetDisplayInfo, slot.icon.SetTexture = setDisplay, setTexture
 model.file = 0
-bind(3120)
+bind(3130)
+assert(not slot.artName:IsShown())
 assert(slot.icon:IsShown() and slot.icon:GetWidth() == 58 and model.alpha == 0)
 model.file = 1
 model:Fire('OnModelLoaded')
-assert(model.alpha == 1 and slot.icon:GetWidth() == 22)
+assert(model.alpha == 1 and model.distance == 1.70 and not slot.icon:IsShown())
 model.waiting = true
 bind(3085)
 model.waiting, model.display = false, 13120
@@ -121,27 +163,26 @@ flush()
 assert(model.alpha == 1 and model.distance > 1 and not slot.icon:IsShown())
 journal.GetMountInfoExtraByID = function() return 0 end
 journal.GetMountInfoByID = function(id) return nil, index[id], 0 end
-bind(3121)
+bind(71)
 assert(slot.icon:IsShown() and slot.icon.texture == 'Interface\\Icons\\INV_Misc_QuestionMark' and not model.display)
 journal.GetMountInfoByID, journal.GetMountInfoExtraByID = info, extra
 flush()
-assert(model.display == 13121 and slot.icon.texture == 12121)
+assert(model.display == 10071 and slot.icon.texture == 9071)
 journal.GetMountInfoExtraByID = function() error('unavailable') end
-bind(3122)
+bind(72)
 assert(slot.icon:IsShown() and not model.display)
 journal.GetMountInfoExtraByID = extra
 bind(6); flush()
 assert(model.display == 10006 and model.distance == 1 and not slot.icon:IsShown())
 assert(not slot.placeholder:IsShown())
-local setDisplay, setTexture = model.SetDisplayInfo, slot.icon.SetTexture
 model.SetDisplayInfo = function() return false end
 slot.icon.SetTexture = function(self) self.texture = nil end
-bind(3123)
+bind(73)
 assert(not model:IsShown() and slot.placeholder:IsShown() and slot.placeholder:GetWidth() == 58)
 model.SetDisplayInfo = function() error('invalid display') end
 slot.icon.SetTexture = setTexture
-bind(3124)
-assert(not model:IsShown() and slot.icon:IsShown() and slot.icon.texture == 12124)
+bind(74)
+assert(not model:IsShown() and slot.icon:IsShown() and slot.icon.texture == 9074)
 model.SetDisplayInfo = setDisplay
 local loaded = model.IsLoaded
 model.IsLoaded = nil

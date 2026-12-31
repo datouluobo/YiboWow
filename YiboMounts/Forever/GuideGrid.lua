@@ -10,9 +10,10 @@ end
 
 -- Journal IDs, not display IDs. Tune the full-body camera inside the existing viewport.
 local distances = {
-    [3037] = 1.48, [3067] = 1.48, [3089] = 1.32, [3090] = 1.32,
-    [3085] = 1.42, [3111] = 0.80,
-    [3120] = 2, [3121] = 2, [3122] = 2, [3123] = 2, [3124] = 2,
+    [70] = 1.16, [71] = 1.16, [72] = 1.16, [73] = 1.16, [74] = 1.16,
+    [76] = 1.18, [101] = 1.18, [102] = 1.18, [103] = 1.18,
+    [3037] = 1.30, [3067] = 1.30, [3089] = 1.24, [3090] = 1.24,
+    [3085] = 1.42, [3111] = 0.80, [3130] = 1.70,
 }
 
 local function frameModel(model, id)
@@ -74,15 +75,8 @@ local function modelFor(slot, display)
         frameModel(model, id)
         applying = false
         model:SetAlpha(1)
-        -- Loading does not prove that the geometry intersects the camera.
-        if id >= 3120 and id <= 3124 then
-            slot.icon:ClearAllPoints()
-            slot.icon:SetPoint("TOPLEFT", 5, -5)
-            slot.icon:SetSize(22, 22)
-        else
-            slot.icon:Hide()
-            slot.placeholder:Hide()
-        end
+        slot.icon:Hide()
+        slot.placeholder:Hide()
         token.ready = true
     end
     model:SetAlpha(0)
@@ -103,6 +97,23 @@ end
 
 local function bindArt(slot, retry)
     local row = slot.row
+    -- Forever 71619: these journal entries can return both a green texture and
+    -- a loaded placeholder mesh. Recheck both native assets before enabling them.
+    if row.id >= 3120 and row.id <= 3124 then
+        slot.icon:Hide()
+        slot.placeholder:Hide()
+        if not slot.artName then
+            local theme = YiboCore.UITheme
+            slot.artName = theme:CreateText(slot, theme.Font.body, theme.Colors.text, "CENTER")
+            slot.artName:SetPoint("TOPLEFT", 8, -3)
+            slot.artName:SetPoint("BOTTOMRIGHT", -8, 43)
+            slot.artName:SetWordWrap(true)
+        end
+        slot.artName:SetText(row.name)
+        slot.artName:Show()
+        return
+    end
+    if slot.artName then slot.artName:Hide() end
     local spell = row.spell
     if not spell then spell = select(2, NS.CollectionState:ReadGuideEntry(row.id, row.record.ids.spellIDs or {})) end
     local icon, display = NS.CollectionState:GuideArt(row.id, spell)
