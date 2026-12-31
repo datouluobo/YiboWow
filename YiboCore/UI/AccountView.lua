@@ -652,6 +652,20 @@ end
 
 local CORE_ICON = "Interface\\AddOns\\YiboCore\\Media\\YiboCoreIcon"
 
+local function BusinessIcon(page, settings)
+    if page.icon then return page.icon end
+    if FOREVER_SHELL and not settings and not page.internal and page.addonName then
+        local entry = Core.Entry and Core.Entry:GetBusinessEntryByPageID(page.id)
+        if entry and entry.addonName == page.addonName and entry.icon then return entry.icon end
+        local registered = Core.Registry:Get(page.addonName)
+        local metadata = registered and registered.metadata
+        if metadata and metadata.icon then return metadata.icon end
+    end
+    for _, addon in ipairs(Core.AddonCatalog) do
+        if addon.name == page.addonName then return addon.icon end
+    end
+end
+
 local function GetHeaderIdentity(page)
     local addonName = page and page.addonName or Core.NAME or "YiboCore"
     local registered = Core.Registry and Core.Registry:Get(addonName)
@@ -669,7 +683,11 @@ local function SetHeaderIdentity(frame, page, subtitle)
     local addonName, version = GetHeaderIdentity(page)
     local pageTitle = subtitle or (page and page.title) or ""
     local icon = page and page.icon
-    if page and (page.id == "overview" or page.id == "characters") then icon = CORE_ICON end
+    if page and (page.id == "overview" or page.id == "characters") then
+        icon = CORE_ICON
+    elseif FOREVER_SHELL and not frame.preview and page and not page.internal then
+        icon = BusinessIcon(page)
+    end
     if icon then frame.pageIcon:SetTexture(icon) end
     -- Use complete identity levels instead of a clipped title or the old
     -- redundant “账号角色预览” suffix.
@@ -1747,10 +1765,8 @@ local function NavigationGroup(page)
 end
 
 local function NavigationIcon(page, settings)
-    if page.icon then return page.icon end
-    for _, addon in ipairs(Core.AddonCatalog) do
-        if addon.name == page.addonName then return addon.icon end
-    end
+    local icon = BusinessIcon(page, settings)
+    if icon then return icon end
     if not settings then return NAVIGATION_ICONS[page.id] or NAVIGATION_ICONS.overview end
 end
 

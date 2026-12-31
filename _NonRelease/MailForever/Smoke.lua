@@ -11,6 +11,9 @@ fire("PLAYER_ENTERING_WORLD"); flush()
 Check(data.reads == 0 and m.Items:GetState(e.TEST_GUID).status == "not-yet-scanned", "unvisited mailbox stays unknown")
 e.SlashCmdList.YIBOMAIL("open"); flush()
 Check(c.AccountView.activePageID == "mail-inbox", "Mail opens Core account page")
+local pageIcon = c.AccountView.frame.pageIcon
+Check(pageIcon:IsShown() and pageIcon:GetTexture() == "Interface\\AddOns\\YiboMail\\Media\\YiboMailIcon",
+    "Mail title uses the registered business texture")
 local panel = c.AccountView.frame.instances["mail-inbox"]
 local workspace = panel.mailWorkspace
 local function PreviewFor(characters)

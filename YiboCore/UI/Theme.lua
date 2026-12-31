@@ -1450,6 +1450,12 @@ function Theme:CreateMultiSelectDropdown(parent, width, options)
     return dropdown
 end
 
+if forever then
+    function Theme:GetBusinessTabWidth(title)
+        return math.max(112, self:MeasureText(self.Font.body, title) + self.Space.md * 2)
+    end
+end
+
 -- The group owns one movable underline above its buttons.
 function Theme:CreateBusinessTabs(parent, definitions, onSelect)
     local tabs = CreateFrame("Frame", nil, parent)
@@ -1462,14 +1468,32 @@ function Theme:CreateBusinessTabs(parent, definitions, onSelect)
     local left = 0
     for _, definition in ipairs(definitions) do
         local id = definition.id
-        local width = math.max(definition.width or 112, self:MeasureText(self.Font.body, definition.title) + self.Space.md * 2)
+        local width = forever and self:GetBusinessTabWidth(definition.title)
+            or math.max(definition.width or 112, self:MeasureText(self.Font.body, definition.title) + self.Space.md * 2)
         local button = self:CreateButton(tabs, width, definition.title, "view")
-        if forever then button.tabGroup = tabs end
+        if forever then button.tabGroup, button.businessWidth = tabs, width end
         button:SetSize(width, height)
         button:SetPoint("TOPLEFT", left, 0)
         button:SetScript("OnClick", function() if onSelect then onSelect(id) end end)
         tabs.buttons[id] = button
         left = left + width
+    end
+    if forever then
+        -- Only page layouts call this; embedded strips own their button sizes.
+        local naturalWidth = left
+        function tabs:FitBusinessTabs(available)
+            local scale = math.min(1, math.max(1, available) / math.max(1, naturalWidth))
+            local x = 0
+            for _, definition in ipairs(definitions) do
+                local button = self.buttons[definition.id]
+                local width = button.businessWidth * scale
+                button:ClearAllPoints()
+                button:SetPoint("TOPLEFT", x, 0)
+                button:SetWidth(width)
+                x = x + width
+            end
+            return x
+        end
     end
     local overlay = CreateFrame("Frame", nil, tabs)
     overlay:SetAllPoints()

@@ -88,7 +88,8 @@ local function ColumnWidths()
         require = MaxWidth(font, requireTexts),
         hunter = MaxWidth(font, { T("colHunter"), T("known"), T("unlearned"), T("unknown") }),
         pet = math.min(MaxWidth(font, petTexts), 130),
-        where = MaxWidth(font, { T("colWhere"), T("whereBeasts", 20) .. "  +", T("whereTrainer") }) + 8,
+        where = math.max(MaxWidth(font, { T("colWhere"), T("whereTrainer") }) + 8,
+            Measure(font, T("whereBeasts", 99) .. "  +") + 20),
         track = math.min(MaxWidth(font, trackTexts) + 20, 170),
     }
 end
@@ -221,7 +222,7 @@ local FILTER_MENUS = {
 local function FitDropdown(dropdown, options)
     local width = 0
     for _, option in ipairs(options) do width = math.max(width, Measure(Theme().Font.body, option.label)) end
-    dropdown:SetWidth(width + 40)
+    dropdown.toolbarWidth = width + 40
 end
 
 local function ClearActiveFilters()
@@ -236,7 +237,11 @@ local function CreateToolbar(page)
     page.viewButtons = {}
     for _, key in ipairs(Addon.PAGE_VIEWS) do
         local label = T(VIEW_LABELS[key])
-        local button = theme:CreateButton(page, Measure(theme.Font.body, label) + theme.Space.md * 2, label, "view")
+        local width = theme.GetBusinessTabWidth and theme:GetBusinessTabWidth(label)
+            or math.max(112, Measure(theme.Font.body, label) + 32)
+        local button = theme:CreateButton(page, width, label, "view")
+        button:SetHeight(theme.Size.action)
+        button.label:SetJustifyH("CENTER")
         button:SetScript("OnClick", function()
             if Addon.SetPageView(key) then Notify() end
         end)
@@ -293,14 +298,16 @@ end
 -- Keep the view tabs together and flow the context and filters beside them.
 local function FlowToolbar(page, width)
     local theme = Theme()
-    local inset, gap, rowHeight = theme.Geometry.mainInset, theme.Space.xxs, theme.Size.standard
-    local step = rowHeight + theme.Space.xs
+    local inset, gap, rowHeight = theme.Geometry.mainInset, theme.Space.xxs, theme.Size.action
     local skills, zones = page.viewButtons.skills, page.viewButtons.zones
     skills:ClearAllPoints()
     skills:SetPoint("TOPLEFT", page, "TOPLEFT", inset, -inset)
     zones:ClearAllPoints()
     zones:SetPoint("LEFT", skills, "RIGHT", 0, 0)
 
+    for _, control in ipairs(page.tools) do
+        if control.toolbarWidth then control:SetWidth(math.min(width, control.toolbarWidth)) end
+    end
     local x, y = skills:GetWidth() + zones:GetWidth(), 0
     local function StartsGroup(control)
         return control == page.characterSelect or control == page.search
@@ -319,9 +326,13 @@ local function FlowToolbar(page, width)
                 if needed > width then needed = w end
             end
             x = x + (newGroup and theme.Space.sm or gap)
-            if x + needed > width then x, y = 0, y + step end
+            if x + needed > width then
+                x, y, rowHeight = 0, y + rowHeight + theme.Space.xs, theme.Size.standard
+            end
+            local height = control:GetHeight()
+            rowHeight = math.max(rowHeight, height)
             control:ClearAllPoints()
-            control:SetPoint("TOPLEFT", page, "TOPLEFT", inset + x, -(inset + y))
+            control:SetPoint("TOPLEFT", page, "TOPLEFT", inset + x, -(inset + y + (rowHeight - height) / 2))
             x = x + w
         end
     end
@@ -330,9 +341,9 @@ local function FlowToolbar(page, width)
     summary:ClearAllPoints()
     local text = summary:GetText() or ""
     if text == "" then summary:Hide(); return y + rowHeight end
-    y = y + step
+    y = y + rowHeight + theme.Space.xs
     local lines = math.max(1, math.ceil(Measure(theme.Font.assist, text) / width))
-    local height = math.max(rowHeight, lines * (theme.Font.assist + 6))
+    local height = math.max(theme.Size.standard, lines * (theme.Font.assist + 6))
     summary:SetPoint("TOPLEFT", page, "TOPLEFT", inset, -(inset + y))
     summary:SetWordWrap(lines > 1)
     summary:SetSize(width, height)
@@ -427,6 +438,32 @@ local function BindRowHover(row)
         if self.ShowRowTooltip then self.tooltipShown = self:ShowRowTooltip() end
     end)
     row:SetScript("OnLeave", LeaveRow)
+end
+
+-- Leave the striped row visible until the disclosure is hovered or active.
+local function StyleDisclosure(button)
+    local setState = button.SetState
+    local function Paint(control)
+        local state = control:IsEnabled() and control.disclosureState or "disabled"
+        setState(control, state)
+        if state == "default" and not control.hovered then
+            control:SetBackdropColor(0, 0, 0, 0)
+            control:SetBackdropBorderColor(0, 0, 0, 0)
+        elseif state == "default" then
+            control:SetBackdropBorderColor(unpack(Theme().Colors.accent))
+        end
+    end
+    button.SetState = function(control, state)
+        control.disclosureState = state or "default"
+        Paint(control)
+    end
+    local function Leave(control) control.hovered = nil; Paint(control) end
+    button:HookScript("OnEnter", function(control) control.hovered = true; Paint(control) end)
+    button:HookScript("OnLeave", Leave)
+    button:HookScript("OnHide", Leave)
+    button:HookScript("OnDisable", Leave)
+    button:HookScript("OnEnable", Paint)
+    button:SetState("default")
 end
 
 local function KeepRowHover(row, control)
@@ -677,6 +714,7 @@ local function NewRow(page, kind)
             row.cells[key] = theme:CreateText(row, theme.Font.body, theme.Colors.text, "LEFT")
         end
         row.where = theme:CreateButton(row, 100, "", "disclosure")
+        StyleDisclosure(row.where)
         row.where:SetHeight(ROW.rank - 4)
         row.where.label:ClearAllPoints(); row.where.label:SetPoint("LEFT", 6, 0); row.where.label:SetPoint("RIGHT", -6, 0)
         row.where.label:SetJustifyH("LEFT")

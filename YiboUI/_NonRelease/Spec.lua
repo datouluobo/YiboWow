@@ -37,9 +37,12 @@ local function NewFrame()
     function frame:IsShown() return self.shown end
     function frame:CreateFontString()
         return NoOpObject({ GetStringHeight = function() return 14 end, SetText = function(s, t) s.text = t end,
-            SetPoint = frame.SetPoint, SetWidth = frame.SetWidth })
+            GetText = function(s) return s.text end, SetPoint = frame.SetPoint, SetWidth = frame.SetWidth })
     end
-    function frame:CreateTexture() return NoOpObject() end
+    function frame:CreateTexture()
+        return NoOpObject({ SetHeight = function(s, h) s.height = h end,
+            SetColorTexture = function(s, ...) s.color = table.concat({ ... }, ",") end })
+    end
     world.frames[#world.frames + 1] = frame
     return NoOpObject(frame)
 end
@@ -49,6 +52,10 @@ local function Fire(event, ...)
         if frame.events[event] and frame.scripts.OnEvent then frame.scripts.OnEvent(frame, event, ...) end
     end
 end
+
+local Harness = dofile("_NonRelease/BusinessReleaseHarness-20261122/Harness.lua")
+local forever = Harness.Boot({ client = "Forever", coreRoot = "YiboCore", coreManifest = "YiboCore_Forever.toc" })
+local theme = forever.Core.UITheme
 
 local function NewCore(api, capabilities)
     local core = { API_VERSION = api, calls = { RegisterAddon = 0, RegisterSettingsPanel = 0 }, ready = true }
@@ -86,8 +93,12 @@ local function NewCore(api, capabilities)
     }
     local colors = { text = { 1, 1, 1 }, muted = { 0.6, 0.6, 0.6 }, accent = { 0, 1, 0.6 }, warning = { 1, 0.7, 0.2 } }
     core.UITheme = {
+        CreateAdaptiveChoice = function(_, _, settings)
+            return theme:CreateAdaptiveChoice(forever.env.UIParent, settings)
+        end,
+        GetDataRowColor = function(_, index) return theme:GetDataRowColor(index) end,
         Colors = colors, Font = { section = 16, body = 16, meta = 12 },
-        MeasureText = function(_, size, text) return #text * size / 2 end,
+        MeasureText = function(_, size, text) return theme:MeasureText(size, text) end,
         CreateText = function(_, parent) return parent:CreateFontString() end,
         CreateButton = function() return NewFrame() end,
         BindTooltip = function(_, control, title) control.tooltipTitle = title end,
@@ -140,7 +151,7 @@ local function Reset(options)
     StaticPopupDialogs = {}
     YiboUIForeverDB = options.db
     if options.core ~= false then
-        YiboCore = NewCore(options.api or 16, options.capabilities or { localization = 1, ["settings-workbench"] = 2 })
+        YiboCore = NewCore(options.api or 16, options.capabilities or { localization = 1, ["settings-workbench"] = 2, ["adaptive-choice"] = 1 })
     end
     if options.setup then options.setup() end
 end
@@ -998,6 +1009,37 @@ do -- apply error rolls back and leaves no applied record
     check(not YiboUIForeverDB.applied.questie and profile.trackerBackdropEnabled == false, "apply error rolled back")
 end
 
+do -- Real Forever tabs and dropdown share the original settings actions.
+    local addon = Boot({})
+    Login()
+    world.language = "en"
+    local owner, host = NewFrame(), { createButton = NewFrame, bindTooltip = function() end }
+    addon.Settings:CreatePanel(owner, host)
+    local groups = owner.yiboUIPanel.choices
+    for _, group in ipairs(groups) do
+        local choice = group.control
+        local index = choice.options[1].value == choice:GetValue() and 2 or 1
+        choice.buttons[index]:Fire("OnClick")
+        check(choice:GetMode() == "tabs" and addon.db[group.field] == choice.options[index].value
+            and choice.buttons[index].state == "selected", group.field .. " click saves and selects")
+    end
+    local jade = groups[2].control
+    local saved = jade:GetValue()
+    world.combat = true
+    jade.buttons[3]:Fire("OnClick")
+    world.combat = false
+    check(jade:GetValue() == saved and addon.db.jadeLevel == saved, "rejected combat click restores selection")
+    owner:SetWidth(192)
+    addon.Settings:CreatePanel(owner, host)
+    check(jade:GetMode() == "dropdown" and jade.dropdown:IsShown(), "narrow intensity dropdown visible")
+    jade.dropdown:Fire("OnClick")
+    jade.dropdown.menu.buttons[3]:Fire("OnClick")
+    owner:SetWidth(600)
+    addon.Settings:CreatePanel(owner, host)
+    check(addon.db.jadeLevel == "rich" and jade.buttons[3].state == "selected" and not jade.dropdown.menu:IsShown()
+        and #forever.env.TEST_ERRORS == 0, "dropdown click persists on expansion")
+end
+
 do -- settings page renders, Apply All / Clear data
     local profile
     local addon = Boot({ loaded = { Questie = true }, setup = function() profile = QuestieStub() end })
@@ -1389,20 +1431,34 @@ do -- EUI 10.2.5: resident modules only, no LoadOnDemand options
     for _, lang in ipairs({ "en", "zh" }) do
         world.language = lang
         local owner = NewFrame()
-        for _, width in ipairs({ 600, 320, 600 }) do
+        for _, width in ipairs({ 600, 320, 192, 600 }) do
             owner:SetWidth(width)
             local before = addon.Settings:CreatePanel(owner, host)
             local panel = owner.yiboUIPanel
             for _, row in ipairs(panel.rows) do
                 check(row.name.x == panel.columns.addon.x and row.status.x == panel.columns.status.x
                     and row.method.x == panel.columns.method.x and row.button.x == panel.columns.action.x
+                    and math.min(row.name.width, row.status.width, row.method.width) >= theme.Font.body
                     and row.button.x + row.button.width <= width - 12, lang .. " aligned adapter columns")
             end
-            local last = panel.presetButtons[#panel.presetButtons]
-            check(panel.panelNote.y == last.y - 34 and last.x + last.width <= width - 12, lang .. " note follows buttons")
-            panel.panelNote.GetStringHeight = function() return 58 end
+            check(#panel.choices == 3, lang .. " three adaptive groups")
+            for _, group in ipairs(panel.choices) do
+                local choice = group.control
+                local _, _, _, x, y = choice:GetPoint(1)
+                check(x + choice:GetWidth() <= width - 12 and group.note.y == y - choice:GetHeight() - 4
+                    and group.note.x == x and group.note.x + group.note.width == width - 12, lang .. " choice and note fit")
+                check(choice:GetValue() == addon.Style[group.field] and choice:GetMode() ==
+                    (choice:GetTabsWidth() <= width - 24 and "tabs" or "dropdown"), lang .. " adaptive mode and value")
+            end
+            for i, row in ipairs(panel.rows) do
+                local detail = row.touches.text ~= "" and 18 or 0
+                check(row.background.color == table.concat(theme:GetDataRowColor(i), ",")
+                    and row.background.height == 30 + detail + 4, lang .. " one stripe per adapter and description")
+            end
+            local note = panel.choices[1].note
+            note.GetStringHeight = function() return 58 end
             check(addon.Settings:CreatePanel(owner, host) == before + 40, lang .. " wrapped note reserves height")
-            panel.panelNote.GetStringHeight = function() return 14 end
+            note.GetStringHeight = function() return 14 end
         end
     end
     world.language = nil

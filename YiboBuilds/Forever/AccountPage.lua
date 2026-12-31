@@ -297,7 +297,6 @@ function Page:Create(parent)
     parent.buildTabs:ClearAllPoints(); parent.buildTabs:SetAllPoints(parent)
     parent.tabs = parent.buildTabs.buttons
     parent.equipmentTab, parent.talentsTab = parent.tabs.equipment, parent.tabs.talents
-    for _, button in pairs(parent.tabs) do button:SetSize(76, Theme.Size.standard) end
     parent.status=Theme:CreateText(parent,Theme.Font.assist,Theme.Colors.muted)
     parent.status:SetPoint("TOPLEFT",12,-48); parent.status:SetPoint("RIGHT",-12,0); parent.status:SetHeight(42)
     parent.talentSearch=Theme:CreateInput(parent,{
@@ -781,10 +780,13 @@ local function LayoutMainControls(parent, layout, showFilter, showHeader, detail
         leading:SetPoint("TOPLEFT", left, -top)
     end
     if leadingWidth > 0 and not joined then top = top + step end
-    local x = right
+    local x, rowStep = right, step
     for _, group in ipairs(groups) do
         if group.width > 0 then
-            if x < right and x - group.width < right - layout.width then x, top = right, top + step end
+            if x < right and x - group.width < right - layout.width then
+                x, top, rowStep = right, top + rowStep, step
+            end
+            if group[1] == parent.talentsTab then rowStep = Theme.Size.action + Theme.Space.xs end
             local inside = x
             local spacing = group[1] == parent.talentsTab and 0 or gap
             for _, button in ipairs(group) do
@@ -797,7 +799,7 @@ local function LayoutMainControls(parent, layout, showFilter, showHeader, detail
             x = x - group.width - Theme.Space.xs
         end
     end
-    top = top + step
+    top = top + rowStep
     if showFilter then
         local nextWidth = parent.talentNext:IsShown() and parent.talentNext:GetWidth() + gap or 0
         local countWidth = Theme:MeasureText(Theme.Font.assist, parent.talentSearchCount:GetText() or "")

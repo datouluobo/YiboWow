@@ -223,6 +223,11 @@ local function LayoutHeader(page, x, y, width)
     end
     Action(page.save, saved and "savedPlan" or existing and "updatePlan" or "savePlan", true, not saved)
     Action(page.copy, "saveCopy", existing, true)
+    if page.tabs.FitBusinessTabs then
+        local reserve = planTab and (actions + 60 + theme.Space.sm * 2) or 0
+        tabsWidth = page.tabs:FitBusinessTabs(width - reserve)
+        page.tabs:SetWidth(tabsWidth)
+    end
     local available = width - tabsWidth - theme.Space.sm * 2
     -- The picker also contains New on the smallest surfaces.
     Action(page.newPlan, "startPlan", available - actions >= page.newPlan:GetWidth() + gap + 120, true)

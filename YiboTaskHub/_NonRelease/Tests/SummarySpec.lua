@@ -126,7 +126,19 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     Check(Order(rows):find(GUID, 1, true) and #instance.pool >= 3 and instance.pool[1].shown, target .. ": rows rendered in the Core page")
 
     if target == "Forever" then
-        for _, width in ipairs({ 920, 240, 920 }) do
+        local theme = core.UITheme
+        for id, button in pairs(instance.tabs.buttons) do
+            local measured = theme:MeasureText(theme.Font.body, L("SUMMARY.VIEW." .. id))
+            Check(button:GetHeight() == 34 and button:GetWidth() == math.max(112, measured + 32), "Core business tab size")
+        end
+        hub.env.CUSTOM_CLASS_COLORS = { MAGE = { r = 0.2, g = 0.6, b = 1 } }
+        db.characterDisplay = db.characterDisplay or {}
+        db.characterDisplay[ALT] = { shortName = "Ice" }
+        for _, widget in ipairs(instance.pool) do
+            widget.stripe.SetColorTexture = function(self, ...) self.fill = table.concat({ ... }, ",") end
+            widget.identity.SetTextColor = function(self, ...) self.rgb = table.concat({ ... }, ",") end
+        end
+        for _, width in ipairs({ 1280, 920, 240, 920 }) do
             instance.scroll:SetWidth(width)
             View._pages.taskhub.Refresh(instance, View:BuildContext(View._pages.taskhub))
             local firstWidget = instance.pool[1]
@@ -135,8 +147,26 @@ for _, target in ipairs({ "Mists", "Forever" }) do
                 Check(w.identity:GetText() == row.text and table.concat({ w.progress:GetText(), w.counts:GetText(), w.action:GetText() }, " · ") == row.sub,
                     "all summary fields preserved")
                 Check(w.progress.points[1][4] == firstWidget.progress.points[1][4] and w.action.points[1][4] == firstWidget.action.points[1][4], "shared column stops")
-                Check(width == 920 and w.action.points[1][5] == w.identity.points[1][5]
-                    or width == 240 and w.action.points[1][5] < w.counts.points[1][5], "action reflows with width")
+                if row.model.characterID == ALT then
+                    Check(w.identity:GetText() == "Ice" and w.identity.rgb == "0.2,0.6,1", "short name and Core class color")
+                end
+                local fill = table.concat(theme:GetDataRowColor(i), ",")
+                Check(w.stripe:IsShown() and w.stripe.fill == fill, "Core row stripe")
+                w:Fire("OnEnter")
+                Check(w.stripe.fill == table.concat(theme.Colors.toolbar, ",") and w.stripe.fill ~= fill, "hover highlights row")
+                w:Fire("OnLeave")
+                Check(w.stripe.fill == fill, "hover restores stripe")
+                if width == 240 then
+                    Check(w.action.points[1][5] <= w.counts.points[1][5] - w.counts:GetStringHeight(), "action below counts")
+                else
+                    local right = 0
+                    for _, label in ipairs({ w.identity, w.progress, w.counts, w.action }) do
+                        Check(label.points[1][5] == w.identity.points[1][5] and label.points[1][4] > right, "four separate columns on one row")
+                        right = label.points[1][4] + label:GetWidth()
+                    end
+                    Check(w.counts.points[1][4] == firstWidget.counts.points[1][4], "shared counts column")
+                    Check(width ~= 1280 or w:GetHeight() == theme.Size.standard, "single line at full width")
+                end
                 for _, label in ipairs({ w.identity, w.progress, w.counts, w.action }) do
                     Check(label.points[1][4] + label:GetWidth() <= width and -label.points[1][5] + label:GetStringHeight() <= w:GetHeight(), "text fits row")
                 end
@@ -180,7 +210,8 @@ for _, target in ipairs({ "Mists", "Forever" }) do
     hub.flush()
     Check(Summary.view == "notes" and instance.tabs.activeID == "notes", target .. ": view switch to 全部备忘")
     if target == "Forever" then
-        Check(instance.pool[1].text:IsShown() and not instance.pool[1].action:IsShown(), "notes reuse rows without stale actions")
+        Check(instance.pool[1].text:IsShown() and not instance.pool[1].action:IsShown()
+            and not instance.pool[1].stripe:IsShown(), "notes reuse rows without stale actions or stripes")
     end
     rows = Summary.lastRows
     local sections = {}

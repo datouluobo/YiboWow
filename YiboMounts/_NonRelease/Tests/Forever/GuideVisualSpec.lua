@@ -30,6 +30,10 @@ for _, language in ipairs({ 'zhCN', 'enUS' }) do
     ns:GetSettings().collectionStatus.showModels = false
     core.AccountView:Toggle('mounts'); flush()
     local g, c = ns.Guide, core.UITheme.Colors
+    color(g.summary, c.muted)
+    local plain, highlighted = g.summary:GetText():gsub('|cff%x%x%x%x%x%x(%d+)|r', '%1')
+    assert(highlighted == 2 and plain == string.format(ns:L('GUIDE_COUNT'), #g.results, #g.snapshot.rows))
+    assert(g.tabs.buttons.book:GetHeight() == g.tabs:GetHeight())
     local palette = { collected = c.accent, uncollected = c.warning, unknown = c.muted, total = c.text }
     local slot, seen = g.slots[1], {}
     local w, h = slot:GetWidth(), slot:GetHeight()

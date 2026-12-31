@@ -230,7 +230,11 @@ local function RefreshPage(instance, context)
     local width = math.max(1, (tonumber(context.surfaceAvailableWidth) or instance:GetWidth() or 1) - inset * 2)
     instance.tabBar:SetActive(Pages.activeTab)
     local tabsWidth = 0
-    for _, id in ipairs(Pages.TAB_ORDER) do tabsWidth = tabsWidth + instance.tabBar.buttons[id]:GetWidth() end
+    if instance.tabBar.FitBusinessTabs then
+        tabsWidth = instance.tabBar:FitBusinessTabs(width)
+    else
+        for _, id in ipairs(Pages.TAB_ORDER) do tabsWidth = tabsWidth + instance.tabBar.buttons[id]:GetWidth() end
+    end
     local room = width - tabsWidth - theme.Space.sm
     instance.note:ClearAllPoints()
     instance.note:SetPoint("TOPRIGHT", instance, "TOPRIGHT", -inset, -inset)

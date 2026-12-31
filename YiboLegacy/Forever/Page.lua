@@ -173,14 +173,16 @@ end
 -- Header line. Returns the y offset below it.
 local function LayoutHeader(page, account, x, y, width)
     local theme = Addon.core.UITheme
+    local refreshWidth = page.refresh:GetWidth()
     local tabsWidth = 0
-    -- `buttons` (indexed by tab ID) is part of the documented return value of
-    -- Core `CreateBusinessTabs` (API v6 增量接入指南), not a private field.
-    for _, key in ipairs(TABS) do tabsWidth = tabsWidth + page.tabs.buttons[key]:GetWidth() end
+    if page.tabs.FitBusinessTabs then
+        tabsWidth = page.tabs:FitBusinessTabs(width - refreshWidth - theme.Space.sm)
+    else
+        for _, key in ipairs(TABS) do tabsWidth = tabsWidth + page.tabs.buttons[key]:GetWidth() end
+    end
     page.tabs:ClearAllPoints(); page.tabs:SetPoint("TOPLEFT", page.main, "TOPLEFT", x, -y)
     page.tabs:SetSize(tabsWidth, theme.Size.action)
     page.tabs:SetActive(page.tab)
-    local refreshWidth = page.refresh:GetWidth()
     page.refresh:ClearAllPoints(); page.refresh:SetPoint("TOPRIGHT", page.main, "TOPLEFT", x + width, -(y + 2))
     local summary = Addon.View.Summary(account)
     local gap = theme.Space.sm

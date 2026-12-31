@@ -215,19 +215,21 @@ end
 -- Share column stops across the entire roster, including rows below the fold.
 local function CharacterLayout(Th, rows, width)
     if Addon.target ~= "Forever" or not rows[1] or not rows[1].model then return end
-    local name, progress, action = 0, 0, 0
+    local name, progress, counts, action = 0, 0, 0, 0
     for _, row in ipairs(rows) do
         name = math.max(name, Th:MeasureText(Th.Font.body, row.text))
         progress = math.max(progress, Th:MeasureText(Th.Font.body, row.progress))
+        counts = math.max(counts, Th:MeasureText(Th.Font.assist, row.counts))
         action = math.max(action, Th:MeasureText(Th.Font.body, row.action))
     end
     local gap, pad = Th.Space.sm, Th.Space.xs
     local right = width - pad
     local middle = pad + name + gap
-    local last = middle + progress + gap
+    local third = middle + progress + gap
+    local last = third + counts + gap
+    if last + math.min(action, Th.Font.body * 10) > right then third, last = nil, nil end
     if middle + progress > right then middle = pad end
-    if last + math.min(action, Th.Font.body * 10) > right then last = nil end
-    return { left = pad, middle = middle, last = last, right = right, gap = gap }
+    return { left = pad, middle = middle, third = third, last = last, right = right, gap = gap }
 end
 
 local function CharacterLine(widget, key, value, size, color, x, y, right)
@@ -247,25 +249,35 @@ local function CharacterLine(widget, key, value, size, color, x, y, right)
     return y + math.ceil(label:GetStringHeight())
 end
 
-local function RenderCharacter(Th, widget, row, layout)
+local function RenderCharacter(Th, widget, row, layout, index)
+    if not widget.stripe then
+        widget.stripe = widget:CreateTexture(nil, "BACKGROUND")
+        widget.stripe:SetAllPoints()
+        widget:SetScript("OnEnter", function(self) self.stripe:SetColorTexture(unpack(Th.Colors.toolbar)) end)
+        widget:SetScript("OnLeave", function(self) self.stripe:SetColorTexture(unpack(Th:GetDataRowColor(index))) end)
+    end
+    widget.stripe:SetColorTexture(unpack(Th:GetDataRowColor(index)))
+    widget.stripe:Show()
     local pad, gap = Th.Space.xxs, Th.Space.xxs
     local left, middle, last, right = layout.left, layout.middle, layout.last, layout.right
     local color = row.tone and Th.Colors[row.tone] or Th.Colors.text
-    local nameEnd = CharacterLine(widget, "identity", row.text, Th.Font.body, color, left, pad,
+    local nameColor = { Th:GetCharacterNameColor(row.class) }
+    local nameEnd = CharacterLine(widget, "identity", row.text, Th.Font.body, nameColor, left, pad,
         middle == left and right or middle - layout.gap)
     local progressEnd = CharacterLine(widget, "progress", row.progress, Th.Font.body, color, middle,
-        middle == left and nameEnd + gap or pad, last and last - layout.gap or right)
+        middle == left and nameEnd + gap or pad, layout.third and layout.third - layout.gap or right)
     local bottom = math.max(nameEnd, progressEnd)
     local actionColor = row.model.top and Th.Colors.text or Th.Colors.muted
     if last then
-        bottom = math.max(bottom, CharacterLine(widget, "action", row.action, Th.Font.body, actionColor, last, pad, right))
-    end
-    bottom = CharacterLine(widget, "counts", row.counts, Th.Font.assist, Th.Colors.muted, left, bottom + gap, right)
-    if not last then
+        bottom = math.max(bottom,
+            CharacterLine(widget, "counts", row.counts, Th.Font.assist, Th.Colors.muted, layout.third, pad, last - layout.gap),
+            CharacterLine(widget, "action", row.action, Th.Font.body, actionColor, last, pad, right))
+    else
+        bottom = CharacterLine(widget, "counts", row.counts, Th.Font.assist, Th.Colors.muted, left, bottom + gap, right)
         bottom = CharacterLine(widget, "action", row.action, Th.Font.body, actionColor, left, bottom + gap, right)
     end
     widget:EnableMouse(true)
-    return math.max(Th.Size.double, bottom + pad)
+    return math.max(Th.Size.standard, bottom + pad)
 end
 
 function Summary:Render(parent, rows)
@@ -283,10 +295,11 @@ function Summary:Render(parent, rows)
         local height = Th.Size.standard
         widget.text:SetShown(not layout)
         if not layout and widget.identity then
+            widget.stripe:Hide()
             widget.identity:Hide(); widget.progress:Hide(); widget.counts:Hide(); widget.action:Hide()
         end
         if layout then
-            height = RenderCharacter(Th, widget, row, layout)
+            height = RenderCharacter(Th, widget, row, layout, index)
         elseif row.kind == "section" then
             widget.text:SetFont(STANDARD_TEXT_FONT, Th.Font.section)
             widget.text:SetTextColor(unpack(Th.Colors.muted))

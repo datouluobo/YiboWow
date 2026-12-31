@@ -101,11 +101,9 @@ function Page:Create(parent)
     parent.sourceStrip = Theme:CreateBusinessTabs(parent, definitions)
     parent.sourceStrip:ClearAllPoints(); parent.sourceStrip:SetAllPoints(parent)
     parent.tabs = parent.sourceStrip.buttons
-    for index, source in ipairs(sources) do
+    for _, source in ipairs(sources) do
         local button = parent.tabs[source]
-        button:ClearAllPoints(); button:SetWidth(110)
-        button:SetHeight(28)
-        button:SetPoint("TOPLEFT", 12 + (index - 1) * 120, -45)
+        button.naturalWidth = button:GetWidth()
         button:SetScript("OnClick", function()
             parent.search:SetValue("")
             parent.browse:SetQuery("")
@@ -513,25 +511,23 @@ function Page:Refresh(parent, context)
         PaintRoster(parent, characters, character)
     end
     local source = Browse:ResolveSource(browse.normal.source, sourceTabs, offline and "guild-bank")
-    local gap = Theme.Space.xxs
-    local tabPitch = 28 + gap
-    local firstTab = headerTop + parent.search:GetHeight() + rowGap
-    local visibleTabs = {}
+    local tabX, tabTop = 0, headerTop + parent.search:GetHeight() + rowGap
+    local tabPitch = Theme.Size.action + rowGap
     for _, tab in ipairs(sourceTabs) do
         local allowed = not searching and (not offline or tab.id ~= "guild-bank")
-        if allowed then visibleTabs[#visibleTabs + 1] = { id = tab.id, label = self:SourceLabel(tab.id) } end
-        parent.tabs[tab.id]:SetShown(allowed)
-    end
-    local columns, tabWidth = Layout:TabColumns(visibleTabs, usable)
-    for index, tab in ipairs(visibleTabs) do
         local button = parent.tabs[tab.id]
-        button:ClearAllPoints()
-        button:SetPoint("TOPLEFT", left + ((index - 1) % columns) * tabWidth, -firstTab - math.floor((index - 1) / columns) * tabPitch)
-        button:SetWidth(tabWidth)
+        button:SetShown(allowed)
+        if allowed then
+            local tabWidth = math.min(usable, button.naturalWidth)
+            if tabX + tabWidth > usable then tabX, tabTop = 0, tabTop + tabPitch end
+            button:ClearAllPoints()
+            button:SetPoint("TOPLEFT", left + tabX, -tabTop)
+            button:SetWidth(tabWidth)
+            tabX = tabX + tabWidth
+        end
     end
     parent.sourceStrip:SetActive(not searching and source or nil)
-    local tabRows = math.ceil(#visibleTabs / columns)
-    local actionTop = firstTab + (tabRows > 0 and (tabRows * tabPitch - gap + rowGap) or 0)
+    local actionTop = tabTop + (tabX > 0 and tabPitch or 0)
     parent.status:ClearAllPoints()
     parent.status:SetPoint("TOPLEFT", left, -actionTop)
     local actionReserve = searching and 0 or parent.refresh:GetWidth() + groupGap

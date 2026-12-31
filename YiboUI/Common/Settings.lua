@@ -156,7 +156,9 @@ local function EnsurePopup()
 end
 
 local function Text(parent, size, color)
-    return Addon.Core.UITheme:CreateText(parent, size, color, "LEFT")
+    local text = Addon.Core.UITheme:CreateText(parent, size, color, "LEFT")
+    if text.SetNonSpaceWrap then text:SetNonSpaceWrap(true) end
+    return text
 end
 
 local function BuildRow(panel, host, adapter)
@@ -168,10 +170,13 @@ local function BuildRow(panel, host, adapter)
     row.status:SetWordWrap(true)
     row.method = Text(row, theme.Font.body, colors.muted)
     row.button = host.createButton(row, 80, "", "secondary")
-    row.touches = Text(panel, theme.Font.meta, colors.muted)
+    row.background = row:CreateTexture(nil, "BACKGROUND")
+    row.background:SetPoint("TOPLEFT")
+    row.background:SetPoint("TOPRIGHT")
+    row.touches = Text(row, theme.Font.meta, colors.muted)
     row.touches:SetWordWrap(true)
     row.touches:SetPoint("TOPLEFT", row, "BOTTOMLEFT", INSET + 8, 0)
-    row.touches:SetPoint("RIGHT", panel, "RIGHT", -12, 0)
+    row.touches:SetPoint("TOPRIGHT", row, "BOTTOMRIGHT", -INSET, 0)
     row.adapter = adapter
     return row
 end
@@ -212,11 +217,17 @@ local function PaintRow(row, host)
     row.touches:SetText(showTouches and Addon:T("SETTINGS.TOUCHES", table.concat(touches, Addon:T("SETTINGS.LIST_SEPARATOR"))) or "")
     local height = math.max(ROW_HEIGHT, math.max(row.name:GetStringHeight(), row.status:GetStringHeight(), row.method:GetStringHeight()) + GAP)
     row:SetHeight(height)
-    return height + (showTouches and math.max(TOUCH_HEIGHT, row.touches:GetStringHeight() or 0) or 0)
+    local detail = showTouches and math.max(TOUCH_HEIGHT, row.touches:GetStringHeight() or 0) or 0
+    row.background:SetHeight(height + detail + GAP)
+    return height + detail + GAP
 end
 
 function Settings:CreatePanel(parent, host)
     if not Addon.initialized then return 1 end
+    if not Addon.Core:HasCapability("adaptive-choice", 1) or not Addon.Core.UITheme.CreateAdaptiveChoice then
+        Addon:PrintStartupMessage("CORE_REQUIRED")
+        return 1
+    end
     EnsurePopup()
     local theme, colors = Addon.Core.UITheme, Addon.Core.UITheme.Colors
     local panel = parent.yiboUIPanel
@@ -242,35 +253,36 @@ function Settings:CreatePanel(parent, host)
             label:SetText(Addon:T("SETTINGS.COL_" .. key:upper()))
             panel.columns[key] = label
         end
-        panel.panelLabel = Text(panel, theme.Font.body, colors.text)
-        panel.presetButtons = {}
-        for _, preset in ipairs(Addon.Style.panelPresets) do
-            local button = host.createButton(panel, 96, "", "secondary")
-            button:SetScript("OnClick", function() Settings:SetPanelPreset(preset.id) end)
-            button.presetId = preset.id
-            panel.presetButtons[#panel.presetButtons + 1] = button
+        panel.choices = {}
+        local function AddChoice(key, values, field, setter)
+            local options = {}
+            for _, item in ipairs(values) do
+                local value = type(item) == "table" and item.id or item
+                options[#options + 1] = { value = value, label = Addon:T(key .. "." .. value) }
+            end
+            local label = Text(panel, theme.Font.body, colors.text)
+            label:SetWordWrap(true)
+            label:SetText(Addon:T("SETTINGS." .. key))
+            local note = Text(panel, theme.Font.meta, colors.muted)
+            note:SetWordWrap(true)
+            note:SetText(Addon:T("SETTINGS." .. key .. "_NOTE"))
+            local choice = theme:CreateAdaptiveChoice(panel, { options = options })
+            choice:SetOnValueChanged(function(value)
+                setter(Settings, value)
+                -- Combat can reject a change after the control has selected it.
+                choice:SetValue(Addon.Style[field])
+            end)
+            panel.choices[#panel.choices + 1] = { label = label, control = choice, note = note, field = field }
         end
-        panel.panelNote = Text(panel, theme.Font.meta, colors.muted)
-        panel.jadeLabel = Text(panel, theme.Font.body, colors.text)
-        panel.jadeNote = Text(panel, theme.Font.meta, colors.muted)
-        panel.jadeButtons = {}
-        for _, level in ipairs(Addon.Style.jadeLevels) do
-            local button = host.createButton(panel, 96, "", "secondary")
-            button:SetScript("OnClick", function() Settings:SetJadeLevel(level) end)
-            button.level = level
-            panel.jadeButtons[#panel.jadeButtons + 1] = button
-        end
-        panel.barColorLabel = Text(panel, theme.Font.body, colors.text)
-        panel.barColorButtons = {}
-        for _, mode in ipairs(Addon.Style.barColorModes) do
-            local button = host.createButton(panel, 96, "", "secondary")
-            button:SetScript("OnClick", function() Settings:SetBarColorMode(mode) end)
-            button.mode = mode
-            panel.barColorButtons[#panel.barColorButtons + 1] = button
-        end
-        panel.barColorNote = Text(panel, theme.Font.meta, colors.muted)
+        AddChoice("PANEL", Addon.Style.panelPresets, "panelPreset", Settings.SetPanelPreset)
+        AddChoice("JADE", Addon.Style.jadeLevels, "jadeLevel", Settings.SetJadeLevel)
+        AddChoice("BARCOLOR", Addon.Style.barColorModes, "barColorMode", Settings.SetBarColorMode)
         panel.rows = {}
-        for _, adapter in ipairs(Addon.Registry:List()) do panel.rows[#panel.rows + 1] = BuildRow(panel, host, adapter) end
+        for index, adapter in ipairs(Addon.Registry:List()) do
+            local row = BuildRow(panel, host, adapter)
+            row.background:SetColorTexture(unpack(theme:GetDataRowColor(index)))
+            panel.rows[index] = row
+        end
         panel.media = Text(panel, theme.Font.meta, colors.muted)
         panel.media:SetWordWrap(true)
         panel.clearNote = Text(panel, theme.Font.meta, colors.muted)
@@ -305,41 +317,28 @@ function Settings:CreatePanel(parent, host)
         and "default" or "disabled")
     y = y - ROW_HEIGHT - INSET
 
-    local labelWidth = math.max(Measure(Addon:T("SETTINGS.PANEL")), Measure(Addon:T("SETTINGS.JADE")),
-        Measure(Addon:T("SETTINGS.BARCOLOR")))
-    local function Choices(key, label, buttons, field, selected, note)
-        label:SetWordWrap(true)
-        label:SetText(Addon:T("SETTINGS." .. key))
-        local buttonWidth = 80
-        for _, button in ipairs(buttons) do
-            local text = Addon:T(key .. "." .. button[field])
-            buttonWidth = math.max(buttonWidth, Measure("● " .. text) + 20)
-            button:SetText((button[field] == selected and "● " or "") .. text)
-        end
-        buttonWidth = math.min(width, buttonWidth)
+    local labelWidth = 0
+    for _, group in ipairs(panel.choices) do
+        labelWidth = math.max(labelWidth, Measure(group.label:GetText()))
+    end
+    for _, group in ipairs(panel.choices) do
+        local choice = group.control
+        choice:SetValue(Addon.Style[group.field])
         local start = labelWidth + 8
-        if start + #buttons * (buttonWidth + GAP) - GAP > width then
-            Place(label, 0, y, width)
-            y = y - label:GetStringHeight() - GAP
+        if start + choice:GetTabsWidth() > width then
+            Place(group.label, 0, y, width)
+            y = y - group.label:GetStringHeight() - GAP
             start = 0
         else
-            Place(label, 0, y - 6, labelWidth)
+            Place(group.label, 0, y - 6, labelWidth)
         end
-        local x = start
-        for _, button in ipairs(buttons) do
-            if x + buttonWidth > width then x = start; y = y - ROW_HEIGHT - GAP end
-            Place(button, x, y, buttonWidth)
-            x = x + buttonWidth + GAP
-        end
-        y = y - ROW_HEIGHT - GAP
-        note:SetWordWrap(true)
-        Place(note, start, y, width - start)
-        note:SetText(Addon:T("SETTINGS." .. key .. "_NOTE"))
-        y = y - math.max(18, note:GetStringHeight()) - 8
+        choice:ClearAllPoints()
+        choice:SetPoint("TOPLEFT", panel, "TOPLEFT", INSET + start, y)
+        local _, _, height = choice:Layout(width - start)
+        y = y - height - GAP
+        Place(group.note, start, y, width - start)
+        y = y - math.max(18, group.note:GetStringHeight()) - 8
     end
-    Choices("PANEL", panel.panelLabel, panel.presetButtons, "presetId", Addon.Style.panelPreset, panel.panelNote)
-    Choices("JADE", panel.jadeLabel, panel.jadeButtons, "level", Addon.Style.jadeLevel, panel.jadeNote)
-    Choices("BARCOLOR", panel.barColorLabel, panel.barColorButtons, "mode", Addon.Style.barColorMode, panel.barColorNote)
     y = y - GAP
 
     -- Keep action and method columns stable when an adapter changes status.
@@ -351,11 +350,13 @@ function Settings:CreatePanel(parent, host)
     for _, row in ipairs(panel.rows) do
         method = math.max(method, Measure(Addon:T("METHOD." .. row.adapter.method)))
     end
-    local room = math.max(3, width - action - 24)
+    local columnGap = width < action + 6 * theme.Font.body + 24 and GAP or 8
+    local left = width < action + 3 * theme.Font.body + columnGap * 3 and GAP - INSET or 0
+    local room = math.max(3, width - left - action - columnGap * 3)
     method = math.min(method, math.floor(room / 3))
-    local name = math.floor((room - method) * 0.55)
+    local name = math.floor((room - method) * (columnGap == GAP and 0.5 or 0.55))
     local widths = { addon = name, status = room - method - name, method = method, action = action }
-    local x, headerHeight = 0, 16
+    local x, headerHeight = left, 16
     for _, key in ipairs({ "addon", "status", "method", "action" }) do
         local label = panel.columns[key]
         label:SetWordWrap(true)
@@ -368,13 +369,13 @@ function Settings:CreatePanel(parent, host)
             cell:SetWidth(widths[key])
             if cell ~= row.button then cell:SetWordWrap(true) end
         end
-        x = x + widths[key] + 8
+        x = x + widths[key] + columnGap
     end
     y = y - headerHeight - GAP
     for _, row in ipairs(panel.rows) do
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", 0, y); row:SetPoint("RIGHT", panel, "RIGHT", 0, 0)
-        y = y - PaintRow(row, host) - 4
+        y = y - PaintRow(row, host)
     end
     y = y - 8
     panel.media:ClearAllPoints()

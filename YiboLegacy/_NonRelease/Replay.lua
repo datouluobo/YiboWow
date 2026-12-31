@@ -930,10 +930,13 @@ Choose("all")
 -- character columns page through Core.
 accountPage.Refresh(view, { characters = characters, preview = false, surfaceAvailableWidth = 520, surfaceAvailableHeight = 520 })
 assert(view.category:GetMode() == "dropdown" and view.category.dropdown:IsShown() and not view.category.tabs:IsShown())
+assert(not view.summaryInline and Top(view.summary) > Top(view.tabs) and view.tabs:GetWidth() == 336)
+Render(false, characters, 640)
 assert(view.summaryInline and view.summary:GetText() == T("pageSummaryShort", 1, 65, 14) and Top(view.summary) == Top(view.tabs),
     "short summary stays on the tab line")
 accountPage.Refresh(view, { characters = characters, preview = false, surfaceAvailableWidth = 380, surfaceAvailableHeight = 520 })
 assert(not view.summaryInline and Top(view.summary) > Top(view.tabs), "too narrow even for the short form: own line")
+assert(view.tabs:GetWidth() + view.refresh:GetWidth() + YiboCore.UITheme.Space.sm <= 380 - YiboCore.UITheme.Geometry.mainInset * 2)
 accountPage.Refresh(view, { characters = characters, preview = false, surfaceAvailableWidth = 520, surfaceAvailableHeight = 520 })
 view.category.dropdown.onValueChanged("pvp", { value = "pvp" })
 assert(view.sub == "pvp" and view.category:GetValue() == "pvp")
@@ -1006,6 +1009,8 @@ Render(true, eligible)
 assert(view.hover.title:GetText() == "Account 1 / 65 points · next reward in 14")
 view:SetSize(1100, 620)
 Render(false)
+assert(view.summary:GetText() == T("pageSummaryShort", 1, 65, 14))
+Render(false, characters, 1300)
 assert(view.summary:GetText() == "Account 1 / 65 points · 16 per character · next reward in 14")
 language = "zh"
 for key, text in pairs(locale.zh) do

@@ -136,7 +136,11 @@ function Guide:DrawTools(width, top)
     local count = #self.results
     local label = string.format(NS:L("GUIDE_COUNT"), count, #self.snapshot.rows)
     if count == 0 then label = label .. "   " .. NS:L("GUIDE_EMPTY") end
-    self.summary:SetText(label)
+    local ink = theme.Colors.text
+    local number = string.format("|cff%02x%02x%02x", math.floor(ink[1] * 255 + 0.5),
+        math.floor(ink[2] * 255 + 0.5), math.floor(ink[3] * 255 + 0.5))
+    local styled = label:gsub("%d+", number .. "%0|r", 2)
+    self.summary:SetText(styled)
     self.chips = self.chips or {}
     for _, chip in ipairs(self.chips) do chip:Hide() end
     x = theme:MeasureText(theme.Font.body, label) + 14
@@ -224,7 +228,7 @@ function Guide:Draw()
     self.tabs:Show()
     self.tabs:SetActive(self.tab)
     self.tools:SetShown(mode == "book")
-    local top = inset + theme.Size.action + 6
+    local top = inset + self.tabs:GetHeight() + 6
     place(self.back, self.parent, inset + width - 144, inset, 144, theme.Size.action)
     self.back:SetShown(mode == "detail" or mode == "book" and (self.saved or self.drilled) and true or false)
     self.back:SetText(NS:L(mode == "detail" and "GUIDE_BACK" or self.saved and "GUIDE_RESTORE" or "GUIDE_STATS"))
@@ -263,7 +267,7 @@ function Guide:Draw()
     end
     if totals.total == 0 then self.summary:SetText(NS:L("GUIDE_MISSING")) end
     local summaryColor = mode == "detail" and snapshot.byID[self.detail] and theme.Colors.accent
-        or mode == "book" and totals.total > 0 and theme.Colors.text or theme.Colors.muted
+        or theme.Colors.muted
     self.summary:SetTextColor(unpack(summaryColor))
     place(self.summary, self.parent, inset, top, width, 28)
     top = top + 30
