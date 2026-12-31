@@ -1308,8 +1308,19 @@ function Theme:CreateMultiSelectDropdown(parent, width, options)
     return dropdown
 end
 
--- Business tabs share the segmented view style and keep a separate row for the content below.
+-- The group owns the underline; individual tabs only paint their surface and label.
+local function SetBusinessTabState(button, state)
+    button.state = state or "default"
+    local selected = button.state == "selected"
+    local colors = Theme.Colors
+    local surface = selected and colors.selected or (button.state == "disabled" and colors.bg or colors.panel)
+    button:SetBackdropColor(Color(surface))
+    button:SetBackdropBorderColor(0, 0, 0, 0)
+    button.label:SetTextColor(Color(selected and colors.accent or colors.muted))
+end
+
 function Theme:CreateBusinessTabs(parent, definitions, onSelect)
+    local continuous = Core.Target and Core.Target:GetID() == "Forever"
     local tabs = CreateFrame("Frame", nil, parent)
     local height = self.Size.action
     tabs:SetHeight(height)
@@ -1322,6 +1333,15 @@ function Theme:CreateBusinessTabs(parent, definitions, onSelect)
         local id = definition.id
         local width = math.max(definition.width or 112, self:MeasureText(self.Font.body, definition.title) + self.Space.md * 2)
         local button = self:CreateButton(tabs, width, definition.title, "view")
+        if continuous then
+            button.SetState = SetBusinessTabState
+            button:SetState("default")
+            button:SetScript("OnEnter", function(control)
+                if control.state == "default" and control:IsEnabled() then
+                    control:SetBackdropColor(Color(Theme.Colors.toolbar))
+                end
+            end)
+        end
         button:SetSize(width, height)
         button:SetPoint("TOPLEFT", left, 0)
         button:SetScript("OnClick", function() if onSelect then onSelect(id) end end)
@@ -1339,7 +1359,9 @@ function Theme:CreateBusinessTabs(parent, definitions, onSelect)
         self.activeID = active and id or nil
         for _, button in pairs(self.buttons) do
             button.active = button == active
-            button:SetState(button.active and "selected" or "default")
+            if not continuous or button.state ~= "disabled" then
+                button:SetState(button.active and "selected" or "default")
+            end
             button.viewMarker:Hide()
         end
         self.activeGap:SetShown(active ~= nil)
