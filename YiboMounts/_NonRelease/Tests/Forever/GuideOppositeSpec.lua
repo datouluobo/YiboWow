@@ -1,7 +1,7 @@
 -- Real guide and catalog, simulated journal. Run from the repository root.
 local env, _, ns = dofile('YiboMounts/_NonRelease/Tests/Forever/GuideSpec.lua')
-local note = arg[1] == 'enUS' and "Opposite faction. This character can't confirm collection status."
-    or '对立阵营，当前角色无法确认收藏'
+local note = arg[1] == 'enUS' and "Log in on the other faction to check collection status."
+    or '请登录另一阵营角色确认收藏。'
 local g, entries = ns.Guide, {}
 local covered, gaps = 0, 0
 for _, row in ipairs(g:Snapshot().rows) do

@@ -23,7 +23,7 @@ for _, language in ipairs({ 'zhCN', 'enUS' }) do
     env.C_MountJournal = { GetMountInfoByID = function(id)
         local owned
         if id % 3 ~= 0 then owned = id % 3 == 1 end
-        return nil, spells[id], 9000 + id, nil, nil, nil, nil, nil, nil, nil, owned
+        return nil, spells[id], 9000 + id, nil, nil, nil, nil, false, nil, nil, owned
     end }
     assert(ns.CoreIntegration:Initialize())
     ns.CollectionState:Initialize()

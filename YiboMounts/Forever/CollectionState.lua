@@ -22,7 +22,8 @@ local function CurrentFaction()
     if type(UnitFactionGroup) ~= "function" then return nil end
     local ok, faction = pcall(UnitFactionGroup, "player")
     faction = ok and Plain(faction) or nil
-    return type(faction) == "string" and faction:lower() or nil
+    faction = type(faction) == "string" and faction:lower() or nil
+    if faction == "alliance" or faction == "horde" then return faction end
 end
 
 local function Journal()
@@ -40,42 +41,30 @@ end
 
 -- Returns collected (true/false/nil), the entry's plain spell ID, and whether
 -- the spell ID was secret. Result four is a fixed reason, never a raw API value.
-local function ReadMountState(journal, mountJournalID, expectedSpellID, strictScope)
+local function ReadMountState(journal, mountJournalID)
     if type(mountJournalID) ~= "number" or IsSecret(mountJournalID) then return nil, nil, nil, "INVALID_ID" end
     local ok, _, spellID, _, _, _, _, _, isFactionSpecific, faction, _, isCollected =
         pcall(journal.GetMountInfoByID, mountJournalID)
     if not ok then return nil, nil, nil, "API_ERROR" end
     local secretSpell = IsSecret(spellID)
-    local restricted = strictScope and (IsSecret(isFactionSpecific) or IsSecret(faction))
+    local restricted = IsSecret(isFactionSpecific) or IsSecret(faction)
     spellID, isFactionSpecific, faction = Plain(spellID), Plain(isFactionSpecific), Plain(faction)
     local secretCollected = IsSecret(isCollected)
     local collected
     if not secretCollected then collected = isCollected end
     if type(spellID) ~= "number" then return nil, nil, secretSpell, secretSpell and "SPELL_SECRET" or "SPELL_MISSING" end
-    if type(expectedSpellID) == "number" and spellID ~= expectedSpellID then return nil, spellID end
     if collected == true then return true, spellID end
     if restricted then return nil, spellID, nil, "SCOPE_SECRET" end
-    if strictScope and isFactionSpecific == true then
+    if secretCollected then return nil, spellID, nil, "FLAG_SECRET" end
+    if collected ~= false then return nil, spellID, nil, "FLAG_INVALID" end
+    if isFactionSpecific == true then
         local side = faction == 0 and "horde" or faction == 1 and "alliance" or type(faction) == "string" and faction:lower()
         local player = side and CurrentFaction()
-        if not side or side ~= player then return nil, spellID, nil, scopeReason(side, player) end
+        if not player or side ~= player then return nil, spellID, nil, scopeReason(side, player) end
+    elseif isFactionSpecific ~= false then
+        return nil, spellID, nil, "SCOPE_UNKNOWN"
     end
-    -- Only a confirmed opposite-faction restriction makes a negative result
-    -- unsafe to label as uncollected (same rule as Mists).
-    if isFactionSpecific == true and type(faction) == "string" then
-        local playerFaction = CurrentFaction()
-        if playerFaction and faction:lower() ~= playerFaction then
-            return nil, spellID, nil, scopeReason(faction:lower(), playerFaction)
-        end
-    elseif isFactionSpecific == true and type(faction) == "number" then
-        local playerFaction = CurrentFaction()
-        local mountFaction = faction == 0 and "horde" or (faction == 1 and "alliance" or nil)
-        if playerFaction and mountFaction and mountFaction ~= playerFaction then
-            return nil, spellID, nil, scopeReason(mountFaction, playerFaction)
-        end
-    end
-    if collected == false then return false, spellID end
-    return nil, spellID, nil, secretCollected and "FLAG_SECRET" or "FLAG_INVALID"
+    return false, spellID
 end
 
 local function StatusAvailable()
@@ -83,16 +72,108 @@ local function StatusAvailable()
 end
 
 -- The guide has a journal identity. Do not borrow another entry's state by spell.
-function State:ReadGuideEntry(id, spells)
+function State:ReadNative(id, spells)
     local journal = Journal()
     if not journal then return nil, nil, "API_MISSING" end
     if not StatusAvailable() then return nil, nil, "UNAVAILABLE" end
-    local state, spell, _, reason = ReadMountState(journal, id, nil, true)
+    local state, spell, _, reason = ReadMountState(journal, id)
     if not spell then return nil, nil, reason end
     for _, expected in ipairs(spells) do
         if spell == expected then return state, spell, reason end
     end
     return nil, nil, "SPELL_MISMATCH"
+end
+
+-- Each faction owns only its observations, never another faction's projection.
+local sides = { "alliance", "horde" }
+local lifetime = 24 * 60 * 60
+local function now()
+    return type(time) == "function" and time() or nil
+end
+
+local function store(create)
+    if not StatusAvailable() or not NS.Target then return end
+    local db = _G[NS.Target.savedVariable]
+    if type(db) ~= "table" then return end
+    local data = db.collection
+    if create and data == nil then
+        data = { version = 1, target = NS.Target.id, alliance = {}, horde = {} }
+        db.collection = data
+    end
+    if type(data) == "table" and data.version == 1 and data.target == NS.Target.id
+        and type(data.alliance) == "table" and type(data.horde) == "table" then return data end
+end
+
+local function valid(entry, spell, clock)
+    return type(entry) == "table" and entry.spell == spell and type(entry.owned) == "boolean"
+        and type(entry.at) == "number" and entry.at > 0 and entry.at <= clock
+        and (entry.owned or clock - entry.at < lifetime)
+end
+
+function State:Resolve(id, spells, value, spell, reason)
+    local clock, data = now(), store(false)
+    if value == true or not data or not clock or reason == "SPELL_MISMATCH" or reason == "CONFLICT" then
+        return value, spell, reason
+    end
+    -- Never infer a negative from an unavailable or restricted journal.
+    local identity = spell or (#spells == 1 and spells[1])
+    if not identity then return value, spell, reason end
+    local player = CurrentFaction()
+    local negative, source
+    for _, side in ipairs(sides) do
+        local entry = data[side][id]
+        if valid(entry, identity, clock) then
+            if entry.owned then return true, spell, nil, side, entry.at end
+            if reason == "OPPOSITE" and player and player ~= side then negative, source = entry, side end
+        end
+    end
+    if negative then return false, spell, nil, source, negative.at, negative.at + lifetime end
+    return value, spell, reason
+end
+
+function State:ReadGuideEntry(id, spells)
+    return self:Resolve(id, spells, self:ReadNative(id, spells))
+end
+
+function State:Coverage(snapshot, side)
+    local data, clock = store(false), now()
+    local count = 0
+    if data and clock then
+        for _, row in ipairs(snapshot.rows) do
+            local spells = row.record.ids.spellIDs
+            local spell = row.spell or (#spells == 1 and spells[1])
+            if spell and row.nativeReason ~= "SPELL_MISMATCH" and row.nativeReason ~= "CONFLICT"
+                and valid(data[side][row.id], spell, clock) then count = count + 1 end
+        end
+    end
+    return count
+end
+
+function State:Capture()
+    local side, clock = CurrentFaction(), now()
+    local journal = Journal()
+    if not side or not clock or not NS.CatalogStats or not journal or not StatusAvailable() then return false end
+    if type(journal.GetMountIDs) == "function" then
+        local ok, ids = pcall(journal.GetMountIDs)
+        if not ok or IsSecret(ids) or type(ids) ~= "table" or not next(ids) then return false end
+    end
+    local raw = NS.CatalogStats:Build(NS.CatalogStats:Records(), true)
+    local complete, seen = true, false
+    for _, row in ipairs(raw.rows) do
+        if row.state ~= "unknown" then
+            local data = store(true)
+            if not data then return true end -- incompatible schema: retrying cannot help
+            local entries, owned = data[side], row.state == "collected"
+            local old = entries[row.id]
+            if owned or not valid(old, row.spell, clock) or not old.owned then
+                entries[row.id] = { spell = row.spell, owned = owned, at = clock }
+            end
+            seen = true
+        elseif row.unknownReason ~= "OPPOSITE" then
+            complete = false
+        end
+    end
+    return seen and complete
 end
 
 function State:GuideArt(id, expected)
@@ -119,12 +200,28 @@ end
 function State:Initialize()
     if self.frame or type(CreateFrame) ~= "function" then return end
     self.frame = CreateFrame("Frame")
-    -- Event existence on Forever is unverified; registration failures are
-    -- tolerated. These events invalidate only an ephemeral ID index.
-    for _, event in ipairs({ "NEW_MOUNT_ADDED", "PLAYER_ENTERING_WORLD" }) do
+    for _, event in ipairs({ "NEW_MOUNT_ADDED", "PLAYER_ENTERING_WORLD", "MOUNT_JOURNAL_SEARCH_UPDATED",
+        "MOUNT_JOURNAL_USABILITY_CHANGED", "COMPANION_UPDATE" }) do
         pcall(self.frame.RegisterEvent, self.frame, event)
     end
-    self.frame:SetScript("OnEvent", function() self:Invalidate() end)
+    local delays = { 0.4, 1, 3, 8 }
+    local function scan(attempt)
+        local ready = self:Capture()
+        self:Invalidate()
+        if not ready and delays[attempt + 1] and C_Timer and C_Timer.After then
+            C_Timer.After(delays[attempt + 1], function() scan(attempt + 1) end)
+        else
+            self.pending = nil
+        end
+    end
+    self.frame:SetScript("OnEvent", function(_, event, kind)
+        if event == "COMPANION_UPDATE" and kind and kind ~= "MOUNT" then return end
+        self.index = nil
+        if self.pending then return end
+        self.pending = true
+        if C_Timer and C_Timer.After then C_Timer.After(delays[1], function() scan(1) end)
+        else scan(1) end
+    end)
 end
 
 -- spellID -> { mountID, ... } from the current journal. A partially
@@ -209,7 +306,7 @@ end
 -- non-secret string with visible content is returned; empty text (observed
 -- for both owned sample mounts on build 70450) yields nil, never a guess.
 -- "alliance" / "horde" / nil. Read by Common/Tooltip.lua when the target sets
--- NS.Target.compactSources, to hide opposite-faction vendors.
+-- NS.Target.compactSources, to order faction vendors.
 function State:GetPlayerFaction()
     return CurrentFaction()
 end
@@ -225,27 +322,11 @@ function State:GetNativeSource(spellID)
     return nil
 end
 
--- record is optional: Forever records are rare (empty catalog), so spellID is
--- the primary key and is always re-resolved against the current journal.
+-- Catalog identities are authoritative; never borrow a different ID by spell.
 function State:Get(record, spellID)
-    if not StatusAvailable() then return nil end
-    if type(spellID) ~= "number" or IsSecret(spellID) then return nil end
-    local journal = Journal()
-    if not journal then return nil end
-    self:Initialize()
-
-    local foundUncollected = false
-    local catalogJournalID = type(record) == "table" and type(record.ids) == "table" and record.ids.mountJournalID or nil
-    if catalogJournalID then
-        local state = ReadMountState(journal, catalogJournalID, spellID)
-        if state == true then return true end
-        foundUncollected = state == false
-    end
-    for _, candidateID in ipairs(Index(self, journal)[spellID] or {}) do
-        local state = ReadMountState(journal, candidateID, spellID)
-        if state == true then return true end
-        if state == false then foundUncollected = true end
-    end
-    if foundUncollected then return false end
-    return nil
+    if not StatusAvailable() or type(spellID) ~= "number" or IsSecret(spellID) then return nil end
+    local id = record and record.ids and record.ids.mountJournalID
+    if id then return self:ReadGuideEntry(id, { spellID }) end
+    local ids = JournalIDs(self, spellID)
+    if ids and #ids == 1 then return self:ReadGuideEntry(ids[1], { spellID }) end
 end

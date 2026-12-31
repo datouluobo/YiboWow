@@ -46,8 +46,9 @@ local before = calls
 for run = 1, 2 do
     lines = {}
     command('unknown')
-    assert(calls == before and g.snapshot == snapshot and #lines == 1 + #reasons)
-    assert(lines[1] == ns:L('GUIDE_DIAG_TOTAL'):format(139, 2, 90, 47))
+    assert(calls == before and g.snapshot == snapshot and #lines == 2 * (1 + #reasons) + 1)
+    assert(lines[1] == ns:L('GUIDE_DIAG_NATIVE'):format(139, 2, 90, 47))
+    assert(lines[2+#reasons] == ns:L('GUIDE_DIAG_TOTAL'):format(139, 2, 90, 47))
     local sum = 0
     for i, reason in ipairs(reasons) do
         local n, ids = i == 9 and 39 or 1, {}
@@ -67,5 +68,5 @@ assert(merged.totals.unknown == 1 and merged.rows[1].unknownReason == 'CONFLICT'
 env.C_MountJournal = nil
 g.snapshot, lines = nil, {}
 command('unknown')
-assert(#lines == 2 and g.snapshot.totals.unknown == 139 and g.snapshot.rows[1].unknownReason == 'API_MISSING')
+assert(#lines == 5 and g.snapshot.totals.unknown == 139 and g.snapshot.rows[1].unknownReason == 'API_MISSING')
 print('Guide unknown: 47/47 attributed once, 54 source gaps separate, cached reads 0, conflicts and missing API passed')

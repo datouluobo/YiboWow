@@ -28,7 +28,7 @@ M = Mists，F = Forever，R = Retail（源码 `_Mainline.toc`）。短名均加 
 ### 收藏与声望（DEV-025 / DEV-041，2026-12-31 Forever 工作树）
 
 - `reputation.threshold` 1.0，Reputation API14 `Forever/MountRewards` → Mounts API15 `Forever/GuideLinks` ≥1.0，Read 当前角色最新 observed 普通声望与距崇拜点数。
-- `mounts.reputation` 1.0，Mounts → Reputation ≥1.0，Lookup / Open。仅阵营 72 与目录 6 的待验路径，原生收藏三态，不保证可买。两者均可选 `business-services:1`、`events:1`，缺失、过期或版本不合撤回，晚注册刷新。见[契约与证据](../YiboMounts/Docs/无限服全量坐骑图鉴与联动方案.md)。
+- `mounts.reputation` 1.0，Mounts → Reputation ≥1.0，Lookup / Open。仅阵营 72 与目录 6 的待验路径，返回 Forever 本机账号合并收藏三态（匹配身份的已收优先，对立方未收证据限 24 小时，缺证据未知），不保证可买。两者均可选 `business-services:1`、`events:1`，缺失、过期或版本不合撤回，晚注册刷新。见[契约与证据](../YiboMounts/Docs/无限服全量坐骑图鉴与联动方案.md)。
 
 ### 装备、制造与商人
 

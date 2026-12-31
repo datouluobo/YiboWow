@@ -61,7 +61,7 @@ function issecretvalue(value) return value == secret end
 C_MountJournal = { GetMountInfoByID = function(id)
     local value = secret
     if id == 6 then value = false elseif id == 7 then value = true end
-    return nil, index[id].ids.spellIDs[1], nil,nil,nil,nil,nil,nil,nil,nil,value
+    return nil, index[id].ids.spellIDs[1], nil,nil,nil,nil,nil,false,nil,nil,value
 end }
 local sample = stats:Build({index[6], index[7], index[6], index[3085]})
 assert(#sample.byID[6].paths == 4 and sample.byID[6].conditions.reputation)

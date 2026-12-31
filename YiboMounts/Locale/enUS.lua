@@ -1,7 +1,10 @@
 local _, NS = ...
 
 NS.Locale.enUS = {
-    GUIDE_DIAG_TOTAL = "Mount collection: %d total, %d owned, %d not owned, %d unknown",
+    GUIDE_SAVED = "%s journal · %s · not a riding or purchase check",
+    GUIDE_DIAG_COVERAGE = "Valid journal entries: Alliance %d, Horde %d (not owned expires after 24h)",
+    GUIDE_DIAG_NATIVE = "Current journal: %d total, %d owned, %d not owned, %d unknown",
+    GUIDE_DIAG_TOTAL = "Account (merged): %d total, %d owned, %d not owned, %d unknown",
     GUIDE_DIAG_GROUP = "%s: %d (mountID: %s)",
     GUIDE_DIAG_INVALID_ID = "Invalid journal ID",
     GUIDE_DIAG_API_MISSING = "Journal API unavailable",
@@ -45,7 +48,7 @@ NS.Locale.enUS = {
     GUIDE_NOTE = "Full catalog · Groups overlap. Owned % uses all entries in each group, including unknowns.",
     GUIDE_SPELL = "Spell ID",
     GUIDE_ITEM = "Item ID",
-    GUIDE_OPPOSITE_UNKNOWN = "Opposite faction. This character can't confirm collection status.",
+    GUIDE_OPPOSITE_UNKNOWN = "Log in on the other faction to check collection status.",
     GUIDE_GAP = "No recorded source. Requirements unknown.",
     GUIDE_NO_TERMS = "Requirements unknown",
     GUIDE_PENDING = "Unverified route",

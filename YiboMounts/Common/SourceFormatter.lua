@@ -177,31 +177,30 @@ local function IsForeignFaction(source, playerFaction)
     return type(playerFaction) == "string" and (side == "alliance" or side == "horde") and side ~= playerFaction
 end
 
--- Compact view (targets opting in with NS.Target.compactSources): one entry
--- per distinct route, opposite-faction routes hidden while an own-faction or
--- neutral route exists. entry.places counts the folded vendors (>= 1).
+-- Prefer local routes without dropping or folding another faction's vendors.
 function NS.SourceFormatter:FormatCompact(record, playerFaction)
     local sources = NS.Catalog:GetTooltipSources(record)
-    local hasOwn = false
-    for _, source in ipairs(sources) do
-        if not IsForeignFaction(source, playerFaction) then hasOwn = true break end
-    end
-
     local entries, byKey = {}, {}
-    for _, source in ipairs(sources) do
-        if not (hasOwn and IsForeignFaction(source, playerFaction)) then
-            local primary, secondary, cost = self:FormatSource(record, source)
-            if primary then
-                local terms = (secondary or "") .. "\031" .. (cost or "")
-                local key = FOLDABLE_TYPES[source.type] and (source.type .. "\031" .. terms)
-                    or ("route\031" .. primary .. "\031" .. terms)
-                local entry = byKey[key]
-                if entry then
-                    if FOLDABLE_TYPES[source.type] then entry.places = entry.places + 1 end
-                else
-                    entry = { primary = primary, secondary = secondary, cost = cost, places = 1, sourceID = source.sourceID }
-                    byKey[key] = entry
-                    table.insert(entries, entry)
+    for _, foreign in ipairs({ false, true }) do
+        for _, source in ipairs(sources) do
+            if IsForeignFaction(source, playerFaction) == foreign then
+                local primary, secondary, cost = self:FormatSource(record, source)
+                if primary then
+                    if source.faction == "alliance" or source.faction == "horde" then
+                        local label = NS:L("GUIDE_" .. source.faction:upper())
+                        secondary = secondary and (secondary .. NS:L("CONDITION_SEPARATOR") .. label) or label
+                    end
+                    local terms = (secondary or "") .. "\031" .. (cost or "")
+                    local key = FOLDABLE_TYPES[source.type] and (source.type .. "\031" .. terms)
+                        or ("route\031" .. primary .. "\031" .. terms)
+                    local entry = byKey[key]
+                    if entry then
+                        if FOLDABLE_TYPES[source.type] then entry.places = entry.places + 1 end
+                    else
+                        entry = { primary = primary, secondary = secondary, cost = cost, places = 1, sourceID = source.sourceID }
+                        byKey[key] = entry
+                        table.insert(entries, entry)
+                    end
                 end
             end
         end

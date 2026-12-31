@@ -39,29 +39,41 @@ local function addRoute(row, record, source)
     if source.markers and source.markers.pvp or source.type == "pvp_vendor" then row.conditions.pvp = true end
 end
 
-function Stats:Build(records)
+function Stats:Build(records, nativeOnly)
     local rows, byID = {}, {}
     for _, record in ipairs(records) do
         local id = record.ids.mountJournalID
         assert(type(id) == "number" and id > 0 and id % 1 == 0, "Invalid mountJournalID")
         local row = byID[id]
-        local value, spell, reason = NS.CollectionState:ReadGuideEntry(id, record.ids.spellIDs or {})
+        local value, spell, reason = NS.CollectionState:ReadNative(id, record.ids.spellIDs or {})
         local state = value == true and "collected" or value == false and "uncollected" or "unknown"
         if not row then
             row = { id = id, state = state, spell = spell, record = record, sources = {}, conditions = {}, paths = {}, seen = {} }
             row.unknownReason = reason
             byID[id] = row
             rows[#rows + 1] = row
-        elseif row.state ~= state or row.unknownReason ~= reason then
+        elseif row.spell ~= spell or row.state ~= state or row.unknownReason ~= reason then
             row.state, row.unknownReason = "unknown", "CONFLICT"
         end
-        for _, source in ipairs(NS.Catalog:GetTooltipSources(record)) do
-            addRoute(row, record, source)
+        if not nativeOnly then
+            for _, source in ipairs(NS.Catalog:GetTooltipSources(record)) do
+                addRoute(row, record, source)
+            end
         end
     end
+    if nativeOnly then return { rows = rows, byID = byID } end
 
     local totals = { total = #rows, collected = 0, uncollected = 0, unknown = 0, bySource = {} }
+    local expires
     for _, row in ipairs(rows) do
+        row.nativeState, row.nativeReason = row.state, row.unknownReason
+        local native
+        if row.state ~= "unknown" then native = row.state == "collected" end
+        local value, _, reason, side, at, deadline = NS.CollectionState:Resolve(row.id,
+            row.record.ids.spellIDs or {}, native, row.spell, row.nativeReason)
+        row.state = value == true and "collected" or value == false and "uncollected" or "unknown"
+        row.unknownReason, row.savedSide, row.observedAt = reason, side, at
+        if deadline and (not expires or deadline < expires) then expires = deadline end
         if not next(row.conditions) then row.conditions.unknown = true end
         totals[row.state] = totals[row.state] + 1
         if not next(row.sources) then row.sources.unknown = true end
@@ -69,7 +81,7 @@ function Stats:Build(records)
             totals.bySource[kind] = (totals.bySource[kind] or 0) + 1
         end
     end
-    return { rows = rows, totals = totals, byID = byID }
+    return { rows = rows, totals = totals, byID = byID, expires = expires }
 end
 
 local function matches(values, selected)

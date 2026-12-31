@@ -1,14 +1,13 @@
 local _, NS = ...
 
-local function ReportUnknown()
-    local snapshot = NS.Guide:Snapshot()
-    local totals = snapshot.totals
-    if totals.total == 0 then return NS.Target:Output(NS:L("GUIDE_MISSING")) end
-    NS.Target:Output(string.format(NS:L("GUIDE_DIAG_TOTAL"), totals.total, totals.collected, totals.uncollected, totals.unknown))
+local function report(snapshot, key, state, reasonKey)
+    local totals = { collected = 0, uncollected = 0, unknown = 0 }
+    for _, row in ipairs(snapshot.rows) do totals[row[state]] = totals[row[state]] + 1 end
+    NS.Target:Output(string.format(NS:L(key), #snapshot.rows, totals.collected, totals.uncollected, totals.unknown))
     local groups, order = {}, {}
     for _, row in ipairs(snapshot.rows) do
-        if row.state == "unknown" then
-            local reason = row.unknownReason
+        if row[state] == "unknown" then
+            local reason = row[reasonKey]
             local group = groups[reason]
             if not group then
                 group = { count = 0, ids = {} }
@@ -24,6 +23,15 @@ local function ReportUnknown()
         NS.Target:Output(string.format(NS:L("GUIDE_DIAG_GROUP"), NS:L("GUIDE_DIAG_" .. reason),
             group.count, table.concat(group.ids, ", ")))
     end
+end
+
+local function ReportUnknown()
+    local snapshot = NS.Guide:Snapshot()
+    if #snapshot.rows == 0 then return NS.Target:Output(NS:L("GUIDE_MISSING")) end
+    report(snapshot, "GUIDE_DIAG_NATIVE", "nativeState", "nativeReason")
+    report(snapshot, "GUIDE_DIAG_TOTAL", "state", "unknownReason")
+    NS.Target:Output(NS:L("GUIDE_DIAG_COVERAGE"):format(NS.CollectionState:Coverage(snapshot, "alliance"),
+        NS.CollectionState:Coverage(snapshot, "horde")))
 end
 
 function NS:RegisterCommands()

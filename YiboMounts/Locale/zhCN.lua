@@ -1,7 +1,10 @@
 local _, NS = ...
 
 NS.Locale.zhCN = {
-    GUIDE_DIAG_TOTAL = "坐骑收藏：共 %d，已收 %d，未收 %d，收藏未知 %d",
+    GUIDE_SAVED = "%s日志 · %s · 不代表当前角色可骑或可买",
+    GUIDE_DIAG_COVERAGE = "有效采集：联盟 %d，部落 %d（未收记录 24 小时有效）",
+    GUIDE_DIAG_NATIVE = "当前原生日志：共 %d，已收 %d，未收 %d，收藏未知 %d",
+    GUIDE_DIAG_TOTAL = "账号合并：共 %d，已收 %d，未收 %d，收藏未知 %d",
     GUIDE_DIAG_GROUP = "%s：%d（mountID: %s）",
     GUIDE_DIAG_INVALID_ID = "日志 ID 无效",
     GUIDE_DIAG_API_MISSING = "日志接口不可用",
@@ -45,7 +48,7 @@ NS.Locale.zhCN = {
     GUIDE_NOTE = "全目录统计 · 分类可重叠，已收占比按组内全部坐骑计算，含未知。",
     GUIDE_SPELL = "法术 ID",
     GUIDE_ITEM = "物品 ID",
-    GUIDE_OPPOSITE_UNKNOWN = "对立阵营，当前角色无法确认收藏",
+    GUIDE_OPPOSITE_UNKNOWN = "请登录另一阵营角色确认收藏。",
     GUIDE_GAP = "暂无来源记录，条件未知。",
     GUIDE_NO_TERMS = "条件未知",
     GUIDE_PENDING = "路径待核验",

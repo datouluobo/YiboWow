@@ -27,7 +27,7 @@ local Target = {
     -- (journal name, verbatim) there. Link/spell/aura tooltips already show it.
     mountNameOnUnitHover = true,
     -- Common/Tooltip.lua (B-006): fold vendors selling the mount on the same
-    -- terms into one line ("… and N more"), hide opposite-faction routes,
+    -- terms into one line ("… and N more"), label both factions' routes,
     -- merge condition and cost into one line, cap at MAX_COMPACT_SOURCES
     -- routes with a "N more sources" line. Reads
     -- CollectionState:GetPlayerFaction().

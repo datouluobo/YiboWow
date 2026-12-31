@@ -84,7 +84,12 @@ function Guide:AttachJournal()
         if not GameTooltip or not row then return end
         GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
         GameTooltip:SetText(row.name)
-        if NS:GetSettings().collectionStatus.showSource then
+        local settings = NS:GetSettings().collectionStatus
+        if row.state == "collected" and settings.showCollected or row.state == "uncollected" and settings.showUncollected
+            or row.state == "unknown" and (settings.showCollected or settings.showUncollected) then
+            GameTooltip:AddLine(self:Label("states", row.state), 1, 1, 1, true)
+        end
+        if settings.showSource then
             for _, line in ipairs(row.tip) do GameTooltip:AddLine(line, 1, 1, 1, true) end
             local standing = self:Standing(row)
             if standing then GameTooltip:AddLine(standing, 1, 1, 1, true) end

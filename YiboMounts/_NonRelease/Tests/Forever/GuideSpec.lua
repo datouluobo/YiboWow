@@ -35,7 +35,7 @@ env.C_MountJournal = {
     GetMountInfoByID = function(id)
         local state
         if id % 3 ~= 0 then state = id % 3 == 1 end
-        return nil, index[id], 9000 + id, nil, nil, nil, nil, nil, nil, nil, state
+        return nil, index[id], 9000 + id, nil, nil, nil, nil, false, nil, nil, state
     end,
     GetMountInfoExtraByID = function(id) if id ~= 7 then return 10000 + id end end,
 }

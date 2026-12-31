@@ -815,14 +815,15 @@ do
     local lines, e = Render("Alliance", 458)
     Equal(lines[1], "声望｜艾尔文森林 › 凯蒂·亨特 +3", "equivalent vendors fold; capital vendor first; Chinese NPC")
     Equal(e.GameTooltip.lines[1].wrap, false, "folded vendor count stays on the source line")
-    Equal(lines[2], "暴风城 崇拜", "one condition line")
+    Equal(lines[2], "暴风城 崇拜 · 联盟", "one condition line")
     Equal(#lines, 2, "brown horse: 2 source lines (was 8); mock journal has no status for it")
     Equal(e.ns.Catalog:GetBySpellID(458).primarySourceID, "att-2", "Katie Hunter is the primary source")
 
-    -- Pack Kodo (1301636): one vendor per faction; only your own is shown,
+    -- Pack Kodo (1301636): one vendor per faction; local route first,
     -- condition and cost share one line.
     lines = Render("Horde", 1301636)
-    Equal(#lines, 2, "kodo (horde): one route + detail line")
+    Equal(#lines, 4, "kodo: both vendors and details")
+    Check(lines[3]:find("休伊·阳光谷", 1, true) and lines[4]:find("联盟", 1, true), "alliance path retained")
     Check(lines[1]:find("奥卡玛什", 1, true) ~= nil, "horde sees the horde vendor")
     Check(lines[2]:find("崇拜", 1, true) and lines[2]:find("费用：", 1, true), "condition and cost on one line")
     lines = Render("Alliance", 1301636)
@@ -848,7 +849,7 @@ do
 
     -- Cost hidden, source shown: no detail line for cost-only routes.
     lines = Render("Horde", 1301636, { showCost = false })
-    Equal(lines[2], "杜隆塔尔补给后勤部 崇拜", "showCost off drops the cost part only")
+    Check(lines[2]:find("杜隆塔尔补给后勤部 崇拜", 1, true) and lines[2]:find("部落", 1, true) and not lines[2]:find("费用", 1, true), "showCost off drops the cost part only")
 
     -- Every catalog mount: at most 4 source lines (2 routes x 2) + overflow line.
     local all = NewEnv({ generatedCatalog = true, language = "zh", locale = "zhCN" })
