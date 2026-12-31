@@ -45,14 +45,15 @@ function Stats:Build(records)
         local id = record.ids.mountJournalID
         assert(type(id) == "number" and id > 0 and id % 1 == 0, "Invalid mountJournalID")
         local row = byID[id]
-        local value, spell = NS.CollectionState:ReadGuideEntry(id, record.ids.spellIDs or {})
+        local value, spell, reason = NS.CollectionState:ReadGuideEntry(id, record.ids.spellIDs or {})
         local state = value == true and "collected" or value == false and "uncollected" or "unknown"
         if not row then
             row = { id = id, state = state, spell = spell, record = record, sources = {}, conditions = {}, paths = {}, seen = {} }
+            row.unknownReason = reason
             byID[id] = row
             rows[#rows + 1] = row
-        elseif row.state ~= state then
-            row.state = "unknown"
+        elseif row.state ~= state or row.unknownReason ~= reason then
+            row.state, row.unknownReason = "unknown", "CONFLICT"
         end
         for _, source in ipairs(NS.Catalog:GetTooltipSources(record)) do
             addRoute(row, record, source)

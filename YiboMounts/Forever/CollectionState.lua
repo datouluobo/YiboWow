@@ -31,36 +31,51 @@ local function Journal()
     return journal
 end
 
+local function scopeReason(side, player)
+    if (side == "horde" or side == "alliance") and (player == "horde" or player == "alliance") then
+        return "OPPOSITE"
+    end
+    return "SCOPE_UNKNOWN"
+end
+
 -- Returns collected (true/false/nil), the entry's plain spell ID, and whether
--- the spell ID itself was a secret value (unreadable, not "not yet loaded").
+-- the spell ID was secret. Result four is a fixed reason, never a raw API value.
 local function ReadMountState(journal, mountJournalID, expectedSpellID, strictScope)
-    if type(mountJournalID) ~= "number" or IsSecret(mountJournalID) then return nil end
+    if type(mountJournalID) ~= "number" or IsSecret(mountJournalID) then return nil, nil, nil, "INVALID_ID" end
     local ok, _, spellID, _, _, _, _, _, isFactionSpecific, faction, _, isCollected =
         pcall(journal.GetMountInfoByID, mountJournalID)
-    if not ok then return nil end
+    if not ok then return nil, nil, nil, "API_ERROR" end
     local secretSpell = IsSecret(spellID)
     local restricted = strictScope and (IsSecret(isFactionSpecific) or IsSecret(faction))
-    spellID, isFactionSpecific, faction, isCollected = Plain(spellID), Plain(isFactionSpecific), Plain(faction), Plain(isCollected)
-    if type(spellID) ~= "number" then return nil, nil, secretSpell end
+    spellID, isFactionSpecific, faction = Plain(spellID), Plain(isFactionSpecific), Plain(faction)
+    local secretCollected = IsSecret(isCollected)
+    local collected
+    if not secretCollected then collected = isCollected end
+    if type(spellID) ~= "number" then return nil, nil, secretSpell, secretSpell and "SPELL_SECRET" or "SPELL_MISSING" end
     if type(expectedSpellID) == "number" and spellID ~= expectedSpellID then return nil, spellID end
-    if isCollected == true then return true, spellID end
-    if restricted then return nil, spellID end
+    if collected == true then return true, spellID end
+    if restricted then return nil, spellID, nil, "SCOPE_SECRET" end
     if strictScope and isFactionSpecific == true then
         local side = faction == 0 and "horde" or faction == 1 and "alliance" or type(faction) == "string" and faction:lower()
-        if not side or side ~= CurrentFaction() then return nil, spellID end
+        local player = side and CurrentFaction()
+        if not side or side ~= player then return nil, spellID, nil, scopeReason(side, player) end
     end
     -- Only a confirmed opposite-faction restriction makes a negative result
     -- unsafe to label as uncollected (same rule as Mists).
     if isFactionSpecific == true and type(faction) == "string" then
         local playerFaction = CurrentFaction()
-        if playerFaction and faction:lower() ~= playerFaction then return nil, spellID end
+        if playerFaction and faction:lower() ~= playerFaction then
+            return nil, spellID, nil, scopeReason(faction:lower(), playerFaction)
+        end
     elseif isFactionSpecific == true and type(faction) == "number" then
         local playerFaction = CurrentFaction()
         local mountFaction = faction == 0 and "horde" or (faction == 1 and "alliance" or nil)
-        if playerFaction and mountFaction and mountFaction ~= playerFaction then return nil, spellID end
+        if playerFaction and mountFaction and mountFaction ~= playerFaction then
+            return nil, spellID, nil, scopeReason(mountFaction, playerFaction)
+        end
     end
-    if isCollected == false then return false, spellID end
-    return nil, spellID
+    if collected == false then return false, spellID end
+    return nil, spellID, nil, secretCollected and "FLAG_SECRET" or "FLAG_INVALID"
 end
 
 local function StatusAvailable()
@@ -70,11 +85,14 @@ end
 -- The guide has a journal identity. Do not borrow another entry's state by spell.
 function State:ReadGuideEntry(id, spells)
     local journal = Journal()
-    if not journal or not StatusAvailable() then return end
-    local state, spell = ReadMountState(journal, id, nil, true)
+    if not journal then return nil, nil, "API_MISSING" end
+    if not StatusAvailable() then return nil, nil, "UNAVAILABLE" end
+    local state, spell, _, reason = ReadMountState(journal, id, nil, true)
+    if not spell then return nil, nil, reason end
     for _, expected in ipairs(spells) do
-        if spell == expected then return state, spell end
+        if spell == expected then return state, spell, reason end
     end
+    return nil, nil, "SPELL_MISMATCH"
 end
 
 function State:GuideArt(id, expected)

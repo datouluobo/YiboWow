@@ -1,6 +1,21 @@
 local _, NS = ...
 
 NS.Locale.zhCN = {
+    GUIDE_DIAG_TOTAL = "坐骑收藏：共 %d，已收 %d，未收 %d，收藏未知 %d",
+    GUIDE_DIAG_GROUP = "%s：%d（mountID: %s）",
+    GUIDE_DIAG_INVALID_ID = "日志 ID 无效",
+    GUIDE_DIAG_API_MISSING = "日志接口不可用",
+    GUIDE_DIAG_UNAVAILABLE = "收藏状态不可用",
+    GUIDE_DIAG_API_ERROR = "日志查询失败",
+    GUIDE_DIAG_SPELL_SECRET = "法术 ID 受限",
+    GUIDE_DIAG_SPELL_MISSING = "法术 ID 缺失或无效",
+    GUIDE_DIAG_SPELL_MISMATCH = "法术 ID 与目录不符",
+    GUIDE_DIAG_SCOPE_SECRET = "阵营字段受限",
+    GUIDE_DIAG_SCOPE_UNKNOWN = "阵营匹配无法确认",
+    GUIDE_DIAG_OPPOSITE = "日志限定对立阵营",
+    GUIDE_DIAG_FLAG_SECRET = "收藏标记受限",
+    GUIDE_DIAG_FLAG_INVALID = "收藏标记缺失或非布尔值",
+    GUIDE_DIAG_CONFLICT = "同一 ID 记录冲突",
     GUIDE_MODELS = "图鉴显示三维模型",
     GUIDE_STANDING = "当前角色声望 %d · 距崇拜 %d 点",
     GUIDE_STATS = "收藏统计",

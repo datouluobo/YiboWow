@@ -1,6 +1,21 @@
 local _, NS = ...
 
 NS.Locale.enUS = {
+    GUIDE_DIAG_TOTAL = "Mount collection: %d total, %d owned, %d not owned, %d unknown",
+    GUIDE_DIAG_GROUP = "%s: %d (mountID: %s)",
+    GUIDE_DIAG_INVALID_ID = "Invalid journal ID",
+    GUIDE_DIAG_API_MISSING = "Journal API unavailable",
+    GUIDE_DIAG_UNAVAILABLE = "Collection status unavailable",
+    GUIDE_DIAG_API_ERROR = "Journal query failed",
+    GUIDE_DIAG_SPELL_SECRET = "Restricted spell ID",
+    GUIDE_DIAG_SPELL_MISSING = "Missing or invalid spell ID",
+    GUIDE_DIAG_SPELL_MISMATCH = "Spell ID differs from catalog",
+    GUIDE_DIAG_SCOPE_SECRET = "Restricted faction fields",
+    GUIDE_DIAG_SCOPE_UNKNOWN = "Faction match unclear",
+    GUIDE_DIAG_OPPOSITE = "Opposite faction in journal",
+    GUIDE_DIAG_FLAG_SECRET = "Restricted ownership flag",
+    GUIDE_DIAG_FLAG_INVALID = "Missing or non-boolean ownership flag",
+    GUIDE_DIAG_CONFLICT = "Conflicting entries for one ID",
     GUIDE_MODELS = "Show 3D models in the guide",
     GUIDE_STANDING = "Current character: %d reputation · %d to Exalted",
     GUIDE_STATS = "Collection stats",
