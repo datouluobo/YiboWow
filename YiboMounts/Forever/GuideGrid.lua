@@ -3,13 +3,35 @@ local Guide = NS.Guide
 local STEP = 156
 local colors = { collected = "61e6b1", uncollected = "ffc474", unknown = "c4cbd5" }
 
-local function release(slot)
-    slot.binding, slot.row = nil, nil
+-- Journal IDs, not display IDs. Tune the full-body camera inside the existing viewport.
+local distances = {
+    [3037] = 1.48, [3067] = 1.48, [3089] = 1.32, [3090] = 1.32,
+    [3085] = 1.42, [3111] = 0.80,
+    [3120] = 2, [3121] = 2, [3122] = 2, [3123] = 2, [3124] = 2,
+}
+
+local function frameModel(model, id)
+    local distance = distances[id] or 1
+    if model.SetPortraitZoom then pcall(model.SetPortraitZoom, model, 0) end
+    if not (model.SetCamDistanceScale and pcall(model.SetCamDistanceScale, model, distance)) and model.SetModelScale then
+        pcall(model.SetModelScale, model, 1 / distance)
+    end
+    if model.RefreshCamera then pcall(model.RefreshCamera, model) end
+    if model.SetFacing then pcall(model.SetFacing, model, 0.65) end
+end
+
+local function clearModel(slot)
+    slot.binding, slot.pending = nil, nil
     if slot.model then
         slot.model:Hide()
         pcall(slot.model.SetScript, slot.model, "OnModelLoaded", nil)
         pcall(slot.model.ClearModel, slot.model)
     end
+end
+
+local function release(slot)
+    slot.row = nil
+    clearModel(slot)
     if GameTooltip and GameTooltip:IsOwned(slot) then GameTooltip:Hide() end
     slot:Hide()
 end
@@ -31,20 +53,73 @@ local function modelFor(slot, display)
         model:SetPoint("BOTTOMRIGHT", slot, "BOTTOMRIGHT", -3, 43)
         slot.model, slot.unsupported = model, nil
     end
-    local token = {}
-    slot.binding = token
+    local token, id = slot.binding, slot.row.id
+    local applying, requested, notified = false, false, false
     local function ready()
-        if slot.binding ~= token or model.IsLoaded and not model:IsLoaded() then return end
+        if slot.binding ~= token or applying or not requested then return end
+        if model.IsLoaded then
+            if not model:IsLoaded() then return end
+        elseif not notified then return end
         if model.GetDisplayInfo and model:GetDisplayInfo() ~= display then return end
-        slot.icon:Hide()
+        if model.GetModelFileID then
+            local file = model:GetModelFileID()
+            if type(file) ~= "number" or not (file > 0) then return end
+        end
+        applying = true
+        frameModel(model, id)
+        applying = false
         model:SetAlpha(1)
+        -- Loading does not prove that the geometry intersects the camera.
+        if id >= 3120 and id <= 3124 then
+            slot.icon:ClearAllPoints()
+            slot.icon:SetPoint("TOPLEFT", 5, -5)
+            slot.icon:SetSize(22, 22)
+        else
+            slot.icon:Hide()
+            slot.placeholder:Hide()
+        end
+        token.ready = true
     end
     model:SetAlpha(0)
-    model:SetScript("OnModelLoaded", function() pcall(ready) end)
     model:Show()
-    model:SetDisplayInfo(display)
-    if model.SetFacing then model:SetFacing(0.65) end
-    if model.IsLoaded then ready() end
+    pcall(model.SetScript, model, "OnModelLoaded", function()
+        notified = true
+        pcall(ready)
+    end)
+    if model:SetDisplayInfo(display) == false then clearModel(slot); return end
+    requested = true
+    pcall(ready)
+    if not token.ready and C_Timer and C_Timer.After then
+        C_Timer.After(0.5, function()
+            if slot.binding == token and not token.ready then pcall(ready) end
+        end)
+    end
+end
+
+local function bindArt(slot, retry)
+    local row = slot.row
+    local spell = row.spell
+    if not spell then spell = select(2, NS.CollectionState:ReadGuideEntry(row.id, row.record.ids.spellIDs or {})) end
+    local icon, display = NS.CollectionState:GuideArt(row.id, spell)
+    local ok, accepted = pcall(slot.icon.SetTexture, slot.icon, icon)
+    if not icon or not ok or accepted == false then slot.icon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark") end
+    slot.icon:ClearAllPoints()
+    slot.icon:SetSize(58, 58)
+    slot.icon:SetPoint("TOP", 0, -26)
+    slot.placeholder:Show()
+    slot.icon:Show()
+    if not slot.models then return end
+    local token = {}
+    slot.pending = nil
+    if display then
+        slot.binding = token
+        if not pcall(modelFor, slot, display) then clearModel(slot) end
+    elseif not retry and C_Timer and C_Timer.After then
+        slot.pending = token
+        C_Timer.After(0.5, function()
+            if slot.pending == token then bindArt(slot, true) end
+        end)
+    end
 end
 
 local function createSlot(body)
@@ -58,8 +133,10 @@ local function createSlot(body)
     slot.badge = theme:CreateText(slot, theme.Font.assist, theme.Colors.text, "CENTER")
     slot.badge:SetPoint("BOTTOM", 0, 5)
     slot.icon = slot:CreateTexture(nil, "ARTWORK")
-    slot.icon:SetSize(58, 58)
-    slot.icon:SetPoint("TOP", 0, -26)
+    -- A texture request can succeed yet resolve to no pixels. Keep a known asset underneath.
+    slot.placeholder = slot:CreateTexture(nil, "BORDER")
+    slot.placeholder:SetAllPoints(slot.icon)
+    slot.placeholder:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
     slot:HookScript("OnEnter", function(self)
         if not self.row or not GameTooltip then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -93,29 +170,18 @@ function Guide:BindGrid()
                 used = used + 1
                 local slot = self.slots[used] or createSlot(self.body)
                 self.slots[used] = slot
+                slot:ClearAllPoints()
+                slot:SetPoint("TOPLEFT", self.body, "TOPLEFT", col * self.cell, -line * STEP)
+                slot:SetSize(self.cell - 6, STEP - 6)
                 if slot.row ~= row or slot.models ~= models then
                     release(slot)
                     slot.row, slot.models = row, models
                     slot:SetText(row.name)
                     slot.badge:SetText("|cff" .. colors[row.state] .. Guide:Label("states", row.state) .. "|r")
-                    local icon, display = NS.CollectionState:GuideArt(row.id, row.spell)
-                    slot.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
-                    slot.icon:Show()
                     slot:Show()
-                    if models and display and not pcall(modelFor, slot, display) then
-                        slot.binding = nil
-                        if slot.model then
-                            slot.model:Hide()
-                            pcall(slot.model.SetScript, slot.model, "OnModelLoaded", nil)
-                            pcall(slot.model.ClearModel, slot.model)
-                        end
-                        slot.icon:Show()
-                    end
+                    bindArt(slot)
                 end
                 slot:SetState(row.id == self.focus and "selected" or "default")
-                slot:ClearAllPoints()
-                slot:SetPoint("TOPLEFT", self.body, "TOPLEFT", col * self.cell, -line * STEP)
-                slot:SetSize(self.cell - 6, STEP - 6)
             end
         end
     end

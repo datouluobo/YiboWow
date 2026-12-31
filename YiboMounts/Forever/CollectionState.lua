@@ -83,9 +83,13 @@ function State:GuideArt(id, expected)
     local ok, _, spell, icon = pcall(journal.GetMountInfoByID, id)
     if not ok or Plain(spell) ~= expected then return end
     icon = Plain(icon)
-    if type(icon) ~= "number" and type(icon) ~= "string" then icon = nil end
+    if type(icon) == "number" then
+        if icon <= 0 or icon % 1 ~= 0 then icon = nil end
+    elseif type(icon) ~= "string" or not icon:find("%S") or icon:find("[|:%c]") then
+        icon = nil
+    end
     local loaded, display = pcall(journal.GetMountInfoExtraByID, id)
-    if loaded and type(Plain(display)) == "number" and display > 0 then return icon, display end
+    if loaded and type(Plain(display)) == "number" and display > 0 and display % 1 == 0 then return icon, display end
     return icon
 end
 
