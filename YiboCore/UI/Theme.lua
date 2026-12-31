@@ -886,7 +886,33 @@ local function LeaveAction(button)
     PaintAction(button)
 end
 
-function Theme:CreateButton(parent, width, label, kind)
+-- Navigation uses the tab palette. A view with toggle=true edits a value instead.
+local function PaintTab(button)
+    local colors = Theme.Colors
+    local disabled = button.state == "disabled" or not button:IsEnabled()
+    local selected = not disabled and button.state == "selected"
+    local surface = disabled and colors.bg or selected and colors.selected
+        or button.tabHovered and colors.toolbar or colors.panel
+    button:SetBackdropColor(Color(surface))
+    button:SetBackdropBorderColor(0, 0, 0, 0)
+    button.viewMarker:SetShown(selected and not button.tabGroup)
+    if button.tabGroup and button.active then button.tabGroup.activeGap:SetShown(selected) end
+end
+
+local function SetTabState(button, state)
+    button.state = state or "default"
+    if button.state == "disabled" then button.tabHovered = nil end
+    PaintTab(button)
+    local selected = button.state == "selected" and button:IsEnabled()
+    button.label:SetTextColor(Color(selected and Theme.Colors.accent or Theme.Colors.muted))
+end
+
+local function LeaveTab(button)
+    button.tabHovered = nil
+    PaintTab(button)
+end
+
+function Theme:CreateButton(parent, width, label, kind, options)
     local button = CreateFrame("Button", nil, parent, "BackdropTemplate")
     button:SetSize(width or 84, self.Size.standard)
     Theme:ApplyPixelBackdrop(button)
@@ -915,6 +941,23 @@ function Theme:CreateButton(parent, width, label, kind)
         button.label:SetAllPoints()
     end
     button.SetText = function(control, text) control.label:SetText(text or "") end
+    if forever and button.viewMarker and not (options and options.toggle) then
+        button.SetState = SetTabState
+        button:SetText(label)
+        button:SetState("default")
+        button:SetScript("OnEnter", function(control)
+            control.tabHovered = control.state ~= "disabled" and control:IsEnabled()
+            PaintTab(control)
+        end)
+        button:SetScript("OnLeave", LeaveTab)
+        button:HookScript("OnHide", LeaveTab)
+        button:HookScript("OnDisable", function(control)
+            control.tabHovered = nil
+            SetTabState(control, control.state)
+        end)
+        button:HookScript("OnEnable", function(control) SetTabState(control, control.state) end)
+        return button
+    end
     if self.Colors.controlEdge and (button.kind == "default" or button.kind == "secondary") then
         button.SetState = function(control, state)
             control.state = state or "default"
@@ -1391,19 +1434,8 @@ function Theme:CreateMultiSelectDropdown(parent, width, options)
     return dropdown
 end
 
--- The group owns the underline; individual tabs only paint their surface and label.
-local function SetBusinessTabState(button, state)
-    button.state = state or "default"
-    local selected = button.state == "selected"
-    local colors = Theme.Colors
-    local surface = selected and colors.selected or (button.state == "disabled" and colors.bg or colors.panel)
-    button:SetBackdropColor(Color(surface))
-    button:SetBackdropBorderColor(0, 0, 0, 0)
-    button.label:SetTextColor(Color(selected and colors.accent or colors.muted))
-end
-
+-- The group owns one movable underline above its buttons.
 function Theme:CreateBusinessTabs(parent, definitions, onSelect)
-    local continuous = Core.Target and Core.Target:GetID() == "Forever"
     local tabs = CreateFrame("Frame", nil, parent)
     local height = self.Size.action
     tabs:SetHeight(height)
@@ -1416,15 +1448,7 @@ function Theme:CreateBusinessTabs(parent, definitions, onSelect)
         local id = definition.id
         local width = math.max(definition.width or 112, self:MeasureText(self.Font.body, definition.title) + self.Space.md * 2)
         local button = self:CreateButton(tabs, width, definition.title, "view")
-        if continuous then
-            button.SetState = SetBusinessTabState
-            button:SetState("default")
-            button:SetScript("OnEnter", function(control)
-                if control.state == "default" and control:IsEnabled() then
-                    control:SetBackdropColor(Color(Theme.Colors.toolbar))
-                end
-            end)
-        end
+        if forever then button.tabGroup = tabs end
         button:SetSize(width, height)
         button:SetPoint("TOPLEFT", left, 0)
         button:SetScript("OnClick", function() if onSelect then onSelect(id) end end)
@@ -1442,12 +1466,12 @@ function Theme:CreateBusinessTabs(parent, definitions, onSelect)
         self.activeID = active and id or nil
         for _, button in pairs(self.buttons) do
             button.active = button == active
-            if not continuous or button.state ~= "disabled" then
+            if not forever or button.state ~= "disabled" then
                 button:SetState(button.active and "selected" or "default")
             end
             button.viewMarker:Hide()
         end
-        self.activeGap:SetShown(active ~= nil)
+        self.activeGap:SetShown(active ~= nil and (not forever or (active.state ~= "disabled" and active:IsEnabled())))
         if active then
             self.activeGap:ClearAllPoints()
             self.activeGap:SetPoint("BOTTOMLEFT", active, "BOTTOMLEFT")
@@ -1467,6 +1491,7 @@ function Theme:CreateAdaptiveChoice(parent, settings)
     settings = settings or {}
     local theme = self
     local control = CreateFrame("Frame", nil, parent)
+    local tabMode = forever and not settings.toggle and settings.kind ~= "character"
     control.choiceHeight = tonumber(settings.height) or self.Size.standard
     control:SetHeight(control.choiceHeight)
     control.options, control.buttons, control.mode = {}, {}, "tabs"
@@ -1495,12 +1520,16 @@ function Theme:CreateAdaptiveChoice(parent, settings)
         for index, option in ipairs(self.options) do
             local button = self.buttons[index]
             if not button then
-                button = theme:CreateButton(self.tabs, 1, "", "view")
+                button = theme:CreateButton(self.tabs, 1, "", "view", settings)
                 self.buttons[index] = button
             end
             button.option = option
+            if tabMode then button:SetEnabled(not option.disabled) end
             button:SetText(option.label or tostring(option.value or ""))
-            button:SetScript("OnClick", function(clicked) Select(clicked.option.value, clicked.option) end)
+            button:SetScript("OnClick", function(clicked)
+                if tabMode and not clicked:IsEnabled() then return end
+                Select(clicked.option.value, clicked.option)
+            end)
         end
         for index = #self.options + 1, #self.buttons do self.buttons[index]:Hide(); self.buttons[index].option = nil end
         self.dropdown:SetOptions(self.options)
@@ -1510,7 +1539,10 @@ function Theme:CreateAdaptiveChoice(parent, settings)
     function control:SetValue(value)
         self.value = value
         for _, button in ipairs(self.buttons) do
-            if button.option then button:SetState(button.option.value == value and "selected" or "default") end
+            if button.option then
+                local disabled = tabMode and button.option.disabled
+                button:SetState(disabled and "disabled" or button.option.value == value and "selected" or "default")
+            end
         end
         self.dropdown:SetValue(value)
     end

@@ -39,6 +39,11 @@ local function UpdateMatrixTooltip(row)
     local cursorX = (GetCursorPosition and GetCursorPosition() or 0) / scale
     local offset = cursorX - (row:GetLeft() or cursorX)
     local columnIndex
+    local name = row.cells[1]
+    if Addon.TARGET == "Forever" and offset >= 0 and offset < row.tooltipColumns[1].width
+        and ((name.IsTruncated and name:IsTruncated()) or name:GetStringWidth() > name:GetWidth()) then
+        columnIndex = 1
+    end
     for index = 2, #row.tooltipColumns do
         local column = row.tooltipColumns[index]
         if offset >= column.left and offset < column.left + column.width then columnIndex = index; break end
@@ -50,14 +55,14 @@ local function UpdateMatrixTooltip(row)
     row.tooltipColumn = columnIndex
     if not columnIndex then HideMatrixTooltip(); return end
     local display = row.displays[columnIndex - 1]
-    if not display or #display.details == 0 then HideMatrixTooltip(); return end
+    if columnIndex ~= 1 and (not display or #display.details == 0) then HideMatrixTooltip(); return end
     GameTooltip:SetOwner(row, "ANCHOR_CURSOR")
     GameTooltip:ClearLines()
     GameTooltip:AddLine(row.tooltipNode.title, unpack(Theme.Colors.text))
-    for _, line in ipairs(display.details) do
+    for _, line in ipairs(display and display.details or {}) do
         GameTooltip:AddLine(line, unpack(Theme.Colors.text))
     end
-    if display.gainID then
+    if display and display.gainID then
         GameTooltip:AddLine(Addon.Gains:Detail(display.gainID, display.factionID), unpack(Theme.Colors.text))
     end
     GameTooltip:Show()
@@ -313,7 +318,7 @@ function Addon:RefreshMatrixView(parent, context)
                     ChangeFilter("matrixSearch", "")
                 end },
             })
-            toolbar.hideReached = Theme:CreateButton(toolbar, 100, self:T("MATRIX.HIDE_REACHED"), "view")
+            toolbar.hideReached = Theme:CreateButton(toolbar, 100, self:T("MATRIX.HIDE_REACHED"), "view", { toggle = true })
         end
         local height, layout, firstWidth = self:GetMatrixToolbarLayout(context, context.surfaceAvailableWidth or parent:GetWidth())
         local rowHeight = Theme.Size.compact

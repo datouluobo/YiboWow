@@ -1203,8 +1203,18 @@ end
 
 local SORT_BUTTON_MIN, SORT_BUTTON_PADDING = 110, 28
 function AccountView:FitSortCaption(resolved, frameWidth)
-    local budget = math.max(SORT_BUTTON_MIN, math.floor((tonumber(frameWidth) or 0) * 0.3))
     local captions = SortCaptions(resolved)
+    if FOREVER_SHELL then
+        local label = Core:Text("CORE.CHARACTER_SORTING")
+        if Core.Locale:GetLanguage() == "en" then
+            -- The existing English prefix is shorter than the settings heading.
+            label = Core:Text("CORE.SORT"):gsub(":%s*$", "")
+        end
+        -- Match the dropdown's left inset, arrow gap and right inset.
+        local padding = 10 + 6 + Theme:MeasureText(Theme.Font.assist, "v") + 8
+        return label, Theme:MeasureText(Theme.Font.body, label) + padding, captions[1]
+    end
+    local budget = math.max(SORT_BUTTON_MIN, math.floor((tonumber(frameWidth) or 0) * 0.3))
     for _, caption in ipairs(captions) do
         local width = Theme:MeasureText(Theme.Font.body, caption) + SORT_BUTTON_PADDING
         if width <= budget then return caption, math.max(SORT_BUTTON_MIN, width), captions[1] end
@@ -1269,6 +1279,8 @@ function AccountView:UpdateHeaderControls(pageID)
             self:ShowSettings("ordering")
             return
         end
+        -- SetValue writes the option label even when reselecting emits no refresh.
+        if FOREVER_SHELL then button:SetText(caption) end
         if internal then return end
         if value == "inherit" then Core.CharacterOrder:FollowSystem(pageID); return end
         Core.CharacterOrder:SetPage(pageID, { mode = option.mode, direction = option.direction })

@@ -184,20 +184,20 @@ function View.RenderPreviewModes(strip, options, selectedID, onSelect, context)
     local theme = _G.YiboCore.UITheme
     local buttons = strip.buttons or {}
     strip.buttons = buttons
-    local width = -4
+    local width = 0
     for index, option in ipairs(options) do
-        local buttonWidth = PreviewModeWidth(theme, option)
-        local button = buttons[index] or theme:CreateButton(strip, buttonWidth, "", "disclosure")
+        -- Fold the former gaps into the hit areas without changing the title bar budget.
+        local buttonWidth = PreviewModeWidth(theme, option) + (index > 1 and 2 or 0) + (index < #options and 2 or 0)
+        local button = buttons[index] or theme:CreateButton(strip, buttonWidth, "", "view")
         buttons[index] = button
         button:SetSize(buttonWidth, theme.Size.compact)
-        width = width + buttonWidth + 4
+        width = width + buttonWidth
         button:ClearAllPoints()
         if index == 1 then button:SetPoint("LEFT")
-        else button:SetPoint("LEFT", buttons[index - 1], "RIGHT", 4, 0) end
+        else button:SetPoint("LEFT", buttons[index - 1], "RIGHT", 0, 0) end
         local selected = option.id == selectedID
         button:SetText(option.label)
         button:SetState(selected and "selected" or "default")
-        button.label:SetTextColor(unpack(selected and theme.Colors.accent or theme.Colors.text))
         button:SetScript("OnClick", function() onSelect(option) end)
         button:Show()
     end

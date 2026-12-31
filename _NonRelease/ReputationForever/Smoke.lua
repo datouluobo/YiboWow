@@ -55,6 +55,13 @@ Check(not a.Migration and not a.FactionRegistry and a.GoalTargets and not a.Nomi
 Check(not a.Scanner:Scan() and d.reads==0,"no native reads before world entry")
 e.SlashCmdList.YIBOREPUTATION(""); flush()
 local panel=c.AccountView.frame.instances.reputation
+do
+    local all, watched=unpack(panel.matrixToolbar.filterButtons)
+    Check(all.viewMarker:IsShown() and not watched.viewMarker:IsShown(),"matrix filter underline")
+    for i,channel in ipairs(c.UITheme.Colors.accent) do
+        Check(all.label.textColor[i]==channel,"selected matrix tab uses accent")
+    end
+end
 local function Rows(panel) return panel.matrixView.rows end
 local function ID(panel, index) return Rows(panel)[index].node.factionID end
 local function Cell(panel, row, column) return panel.matrixRows[row].displays[column or 1] end

@@ -35,10 +35,31 @@ function Rewards:NotifyChanged()
     if self.ref then self.contracts:NotifyChanged(Addon.NAME, self.ref, { factionID = 72 }) end
 end
 
--- Only consume unused space at the end of a leaf's faction-name column.
--- Character hit targets, group toggles and the watch star keep their actions.
+local function resetIcon(button)
+    button.icon:SetAlpha(0.85)
+    if GameTooltip:IsOwned(button) then GameTooltip:Hide() end
+end
+
+local function createIcon(row)
+    local button = CreateFrame("Button", nil, row)
+    button:SetSize(20, 20)
+    button:RegisterForClicks("LeftButtonUp")
+    button.icon = button:CreateTexture(nil, "ARTWORK")
+    button.icon:SetSize(16, 16)
+    button.icon:SetPoint("CENTER")
+    button.icon:SetTexture("Interface\\AddOns\\YiboMounts\\Media\\YiboMountsIcon")
+    button:SetScript("OnLeave", resetIcon)
+    button:SetScript("OnHide", resetIcon)
+    resetIcon(button)
+    return button
+end
+
 function Rewards:Bind(row, node, width, preview)
-    if row.reward then row.reward:Hide() end
+    if row.reward then
+        row.reward:Hide()
+        row.reward:SetScript("OnEnter", nil)
+        row.reward:SetScript("OnClick", nil)
+    end
     if not self.contracts or preview or node.kind ~= "faction" or node.factionID ~= 72 or #node.children > 0 then return 0 end
     local service = self.contracts:Resolve(MOUNTS, { major = 1 })
     if not service then return 0 end
@@ -46,23 +67,23 @@ function Rewards:Bind(row, node, width, preview)
     local states = { collected = "OWNED", uncollected = "MISSING", unknown = "UNKNOWN" }
     if type(reward) ~= "table" or not states[reward.state] or type(reward.name) ~= "string"
         or type(reward.mountID) ~= "number" or reward.standing ~= "EXALTED" then return 0 end
-    local button = row.reward or Core.UITheme:CreateButton(row, 58, Addon:T("REWARD.MOUNT"), "secondary")
+    local button = row.reward or createIcon(row)
     row.reward = button
-    button:SetHeight(20)
+    local reserve = button:GetWidth() + Core.UITheme.Space.xxs
     button:ClearAllPoints()
-    button:SetPoint("LEFT", row, "LEFT", width - 62, 0)
+    button:SetPoint("LEFT", row, "LEFT", width - reserve, 0)
     button:SetScript("OnEnter", function()
+        button.icon:SetAlpha(1)
         GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
-        GameTooltip:SetText(reward.name .. "  #" .. reward.mountID)
+        GameTooltip:SetText(Addon:T("REWARD.MOUNT") .. "  " .. reward.name .. "  #" .. reward.mountID)
         GameTooltip:AddLine(Addon:T("REWARD." .. states[reward.state]), 1, 1, 1)
         GameTooltip:AddLine(Addon.Display:Standing(8), 1, 1, 1)
         if not reward.verified then GameTooltip:AddLine(Addon:T("REWARD.PENDING"), 1, 0.8, 0.5) end
         GameTooltip:Show()
     end)
-    button:SetScript("OnLeave", function() if GameTooltip:IsOwned(button) then GameTooltip:Hide() end end)
     button:SetScript("OnClick", function()
         self.contracts:Call(Addon.NAME, service, "Open", { factionID = node.factionID, mountID = reward.mountID })
     end)
     button:Show()
-    return 64
+    return reserve
 end

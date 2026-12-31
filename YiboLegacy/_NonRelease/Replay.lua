@@ -101,6 +101,7 @@ local profs = {}
 local locale, accountPage, entry, cleanup = {}, nil, nil, nil
 local missingCapability, language, coreAPI = nil, "zh", 15
 local core = {
+    Target = { GetID = function() return "Forever" end },
     CheckAPIVersion = function(_, api) return api <= coreAPI end,
     IsInitialized = function() return true end,
     HasCapability = function(_, capability) return capability ~= missingCapability end,
@@ -716,6 +717,15 @@ assert(Top(view.tabs) == Top(view.summary) and view.refresh:GetPoint(1) == "TOPR
 -- Category row below the header (Core adaptive choice in tab mode), then the
 -- toolbar (search, 待获点/全部, 仅看当前角色), then the table.
 assert(view.category:GetMode() == "tabs" and view.category.tabs:IsShown() and not view.category.dropdown:IsShown())
+do
+    local main, sub = view.tabs.buttons.challenges, view.category.buttons[1]
+    assert(view.tabs.activeGap:IsShown() and not main.viewMarker:IsShown())
+    assert(sub.label:GetText() == T("subTab", T("allCategories"), 1, 65))
+    assert(sub.viewMarker:IsShown() and view.filterButtons[1].viewMarker:IsShown())
+    for i, channel in ipairs(core.UITheme.Colors.accent) do
+        assert(main.label.textColor[i] == channel and sub.label.textColor[i] == channel)
+    end
+end
 assert(view.category.buttons[3].label:GetText() == T("subTab", T("profession"), 0, 18))
 assert(Top(view.category) > Top(view.tabs) and Top(view.toolbar) > Top(view.category) and Top(view.grid) > Top(view.toolbar))
 assert(view.search:IsShown() and view.filterButtons[1]:IsShown() and view.onlyCurrentBox:IsShown())

@@ -23,6 +23,14 @@ local function RowContains(row, text)
 end
 Check(workspace and workspace.tabs.buttons.overview and workspace.tabs.buttons.history,
     "Forever loads the shared inbox, overview and history workspace")
+do
+    local tabs, colors = workspace.tabs, c.UITheme.Colors
+    Check(tabs.activeGap:IsShown() and tabs.activeGap.points[1][2] == tabs.buttons.inbox, "inbox owns group underline")
+    for i, channel in ipairs(colors.accent) do
+        Check(tabs.buttons.inbox.label.textColor[i] == channel and tabs.buttons.overview.label.textColor[i] == colors.muted[i],
+            "mail tab labels follow selection")
+    end
+end
 data.open = true; fire("MAIL_SHOW"); flush()
 Check(m.Items:GetState(e.TEST_GUID).status == "known" and #workspace.data == 2, "full inbox and text-only letter displayed")
 local query = m.Items:GetByCharacter(e.TEST_GUID,{includeStale=true})

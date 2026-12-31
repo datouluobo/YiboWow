@@ -239,8 +239,19 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     Check(button.shown ~= false and #button.options == 2, target .. ": internal header has follow + open settings only")
     Check(button.options[1].value == "inherit" and button.options[2].value == "open-settings", target .. ": internal options")
     Check(button.value == "inherit", target .. ": internal header shows follow")
-    Check(button.label:GetText() == core:Text("CORE.ORDER_HEADER_FOLLOW", core:Text("CORE.RECENT_LOGIN") .. " ↓"),
-        target .. ": follow label, got " .. tostring(button.label:GetText()))
+    local function CheckHeader(full)
+        local label = target == "Forever" and (core.Locale:GetLanguage() == "zh" and core:Text("CORE.CHARACTER_SORTING") or "Character sort") or full
+        Check(button.label:GetText() == label and button.sortCaption == full, target .. ": header and tooltip: " .. full)
+        if target == "Forever" then
+            local theme = core.UITheme
+            local width = theme:MeasureText(theme.Font.body, label) + math.ceil(button.arrow:GetStringWidth()) + 24
+            Check(button:GetWidth() == width, target .. ": width follows only the fixed label and arrow")
+        end
+    end
+    if target == "Forever" then
+        button:SetValue("inherit"); button.onValueChanged("inherit", button.options[1]); flush()
+    end
+    CheckHeader(core:Text("CORE.ORDER_HEADER_FOLLOW", core:Text("CORE.RECENT_LOGIN") .. " ↓"))
     local beforeSystem = core.CharacterOrder:GetSystem()
     local count = #events
     button:SetValue("open-settings"); button.onValueChanged("open-settings", button.options[2]); flush()
@@ -262,11 +273,10 @@ for _, target in ipairs({ "Mists", "Forever", "Retail" }) do
     Check(Choose("level:desc"), target .. ": choose level desc")
     Check(View(core).pageCharacterSorts[BUSINESS].mode == "level" and core.CharacterOrder:GetSystem().mode == "recent", target .. ": header writes page only")
     button = core.AccountView.frame.sortButton
-    Check(button.label:GetText() == core:Text("CORE.ORDER_HEADER_PAGE", core:Text("CORE.CHARACTER_LEVEL") .. " ↓"),
-        target .. ": page label, got " .. tostring(button.label:GetText()))
+    CheckHeader(core:Text("CORE.ORDER_HEADER_PAGE", core:Text("CORE.CHARACTER_LEVEL") .. " ↓"))
     Check(button.value == "level:desc", target .. ": dropdown shows the override")
     Check(Choose("custom") and View(core).pageCharacterSorts[BUSINESS].direction == nil, target .. ": header custom has no direction")
-    Check(core.AccountView.frame.sortButton.label:GetText() == core:Text("CORE.ORDER_HEADER_PAGE", core:Text("CORE.CUSTOM")), target .. ": custom label has no arrow")
+    CheckHeader(core:Text("CORE.ORDER_HEADER_PAGE", core:Text("CORE.CUSTOM")))
     Check(Choose("recent:desc") and View(core).pageCharacterSorts[BUSINESS] == nil, target .. ": header choosing system value = follow")
     Check(Choose("name:asc") and Choose("inherit") and View(core).pageCharacterSorts[BUSINESS] == nil, target .. ": header follow")
     -- Narrow window: a shorter caption that fits the width budget.

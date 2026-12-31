@@ -153,7 +153,7 @@ local function Create(parent)
     frame.note:SetWordWrap(true)
     frame.states = {}
     for _, item in ipairs({ { "lock", "stateLock" }, { "must", "stateMust" }, { "free", "stateFree" } }) do
-        local button = theme:CreateButton(frame, 90, T(item[2]), "view")
+        local button = theme:CreateButton(frame, 90, T(item[2]), "view", { toggle = true })
         button.glyph = W.StateGlyph(button)
         button.glyph:SetPoint("LEFT", 8, 0)
         button.label:ClearAllPoints(); button.label:SetPoint("LEFT", button.glyph, "RIGHT", 4, 0); button.label:SetPoint("RIGHT", -4, 0)

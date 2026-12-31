@@ -148,6 +148,14 @@ assert(c2.Characters:SetShortName(e2.TEST_GUID,""))
 Check(#preview.previewRows[1].cells==19 and not preview.refresh:IsShown() and not preview.header:IsShown(),"preview renders an equipment icon row")
 Check(preview.previewModeStrip:GetParent()==c2.AccountView.frame.titleBar and preview.previewModeStrip:IsShown(),
     "the shared preview mode strip is hosted in the Core title bar")
+do
+    local strip, width = preview.previewModeStrip, 0
+    for index, button in ipairs(strip.buttons) do
+        width = width + button:GetWidth()
+        if index > 1 then Check(select(4,button:GetPoint(1))==0,"preview tabs touch") end
+    end
+    Check(width==strip:GetWidth() and strip.buttons[1].viewMarker:IsShown(),"continuous preview tabs fit title budget")
+end
 preview.previewModeStrip.buttons[2]:Fire("OnClick")
 Check(a2.AccountPage.previewMode==2 and preview.previewModeStrip.buttons[2].state=="selected","backup equipment mode can be selected from the title bar")
 preview.previewModeStrip.buttons[1]:Fire("OnClick")

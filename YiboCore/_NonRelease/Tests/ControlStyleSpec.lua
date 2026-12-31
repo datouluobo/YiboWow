@@ -49,7 +49,7 @@ local function replay(client, suffix, before)
         local _, _, _, x, y = unpack(b.points[1] or {})
         table.insert(trace, table.concat({ b:GetWidth(), b:GetHeight(), x or 0, y or 0, b.state or "", b:GetText(),
             b.label and b.label:GetText() or "", b.arrow and b.arrow:GetText() or "" }, ":"))
-        if client ~= "Forever" or protected then
+        if client ~= "Forever" or (protected and not b.viewMarker) then
             table.insert(trace, color(b.fill) .. color(b.edge) .. color((b.label or b).textColor)
                 .. (b.arrow and color(b.arrow.textColor) or ""))
         end
@@ -79,6 +79,38 @@ local function replay(client, suffix, before)
     cycle(theme:CreateBusinessTabs(parent, { { id = "one", title = "一" } }).buttons.one, true)
     local options = { { value = 1, label = "Long label 长名称" } }
     cycle(theme:CreateAdaptiveChoice(parent, { options = options }).buttons[1], true)
+    if modern then
+        local tabs = theme:CreateBusinessTabs(parent, { { id = "mail", title = "收件箱" } })
+        tabs:SetActive("mail")
+        local choice = theme:CreateAdaptiveChoice(parent, { options = options })
+        choice:SetValue(1)
+        local need = choice:GetTabsWidth()
+        assert(choice:Layout(need) == "tabs")
+        for _, b in ipairs({ tabs.buttons.mail, theme:CreateButton(parent, 68, "全部", "view"), choice.buttons[1] }) do
+            local width, height = b:GetWidth(), b:GetHeight()
+            local marker = b == tabs.buttons.mail and tabs.activeGap or b.viewMarker
+            b:SetState("selected"); b:Fire("OnEnter")
+            assert(marker:IsShown() and marker.__yiboPixelRule.pixels == 2)
+            assert(color(b.fill) == color(c.selected) and color(b.label.textColor) == color(c.accent) and b.edge[4] == 0)
+            b:Fire("OnLeave"); b:SetState("default")
+            assert(not marker:IsShown() and color(b.label.textColor) == color(c.muted))
+            b:Fire("OnEnter"); assert(color(b.fill) == color(c.toolbar) and b.edge[4] == 0)
+            b:Fire("OnLeave"); assert(color(b.fill) == color(c.panel))
+            b:Fire("OnEnter"); b:SetEnabled(false); b:Fire("OnLeave")
+            assert(color(b.fill) == color(c.bg) and b.edge[4] == 0)
+            b:SetEnabled(true); b:SetState("disabled"); b:Fire("OnEnter")
+            assert(color(b.fill) == color(c.bg) and not marker:IsShown())
+            assert(b:GetWidth() == width and b:GetHeight() == height)
+        end
+        choice:SetOptions({ { value = 1, label = "全部", disabled = true } })
+        assert(not choice.buttons[1]:IsEnabled() and not choice.buttons[1].viewMarker:IsShown())
+        choice:SetOptions(options)
+        assert(choice.buttons[1]:IsEnabled() and choice.buttons[1].viewMarker:IsShown())
+        assert(choice:Layout(need - 1) == "dropdown" and choice.dropdown.edge[4] ~= 0)
+        local toggle = theme:CreateButton(parent, 100, "隐藏已达成", "view", { toggle = true })
+        toggle:SetState("selected")
+        assert(color(toggle.edge) == color(c.line) and color(toggle.label.textColor) == color(c.text))
+    end
     cycle(theme:CreateDropdown(parent, 120, options, "character"), true)
     local single = theme:CreateDropdown(parent, 120, options)
     local multi = theme:CreateMultiSelectDropdown(parent, 132, {})

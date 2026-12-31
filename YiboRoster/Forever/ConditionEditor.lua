@@ -187,7 +187,7 @@ local function Create(parent)
     local content = frame.content
     frame.sections = { Section(content), Section(content), Section(content) }
     frame.labels = W.Pool(content, function(owner) return W.Text(owner, theme.Font.assist, theme.Colors.muted) end)
-    frame.factionChoice = theme:CreateAdaptiveChoice(content, { height = theme.Size.compact, onSelect = function(value)
+    frame.factionChoice = theme:CreateAdaptiveChoice(content, { toggle = true, height = theme.Size.compact, onSelect = function(value)
         Addon.Session.SetFaction(value)
     end })
     frame.newStepper = Stepper(content)
