@@ -1,4 +1,8 @@
 
+## Forever 开发中（2026-12-31）
+
+- 入口左键打开图鉴、右键设置，保留原通道选择。新增双页签、悬浮组合筛选、模型开关、详情与全目录统计反查，原生轻入口与声望样本待实机。
+
 ## Mists 1.1.1 / Forever 0.3.3（2026-12-26，未发布）
 
 - 设置入口声明 `supportsBroker`（`settings-entry:3`，已在 :4 门槛内）；Core 提供 `settings-entry:5` 时再声明 `supportsMinimap`。「页面与入口」的坐骑图鉴行出现 Broker 与小地图勾选，均默认关闭；左键仍打开设置页。CoreRegistrationSpec 增加通道检查。

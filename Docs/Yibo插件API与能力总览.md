@@ -10,6 +10,7 @@ M = Mists，F = Forever，R = Retail（源码 `_Mainline.toc`）。短名均加 
 |---|---|---|
 | 附件箱显示配方学习状态 | Mail MF → Crafting MF，Core `events:1` 同步 [MAIL_ITEM_CELL_CHANGED_V1](系列物品状态角标规则.md#附件箱配方角标) | Crafting 订阅并通知 Mail 重放当前绑定；释放即失效，缺任一侧仅无此标，不是 Contracts 查询 |
 | 配方物品同时看学习与制成品外观 | Crafting MF → Transmog MF，API15 `events:1` [RECIPE_PRODUCT_*_V1](DEV-040-配方物品双状态.md) | Transmog 订阅当前格子和悬停，晚注册请求重放；释放即失效，缺插件、未知或版本不匹配不补收藏 |
+| 棕马查声望、暴风城反查坐骑 | `reputation.threshold`、`mounts.reputation` | Mounts、Reputation F |
 | 查谁能做装备提升、跳到配方 | `crafting.recipes` | Builds MF |
 | 看材料缺口、物品代币、拍卖到期 | `vault.items` | Crafting、Currency、Mail MF，方法门槛各异 |
 | 区分收件箱、在途物品和金币 | `mail.items` | Vault MF |
@@ -20,9 +21,14 @@ M = Mists，F = Forever，R = Retail（源码 `_Mainline.toc`）。短名均加 
 | 显示配方学习等读数、行动列表、档案金币 | `display.readings`、`display.feeds`、`character-archive.fields` | Core MFR，业务来源限 MF |
 | 查旧刷取目录、旧待办投影 | `boss.target-catalog`、`action.todo` | 本基线未见正式消费，不能当成当前 TaskHub 输入 |
 
-**先分三层。** [Registry](../YiboCore/Runtime/Registry.lua) 登记身份与最低 API；[Contracts](../YiboCore/Runtime/Contracts.lua) 要求 owner 和 caller 已登记，单服务 `Resolve`，多来源 `List`，用返回描述 `Call`。最后按业务结果判断具体角色、范围、覆盖、采样与有效期。缺服务、调用失败、未采集、陈旧、部分覆盖、已知空和已知零分别处理；不要从无行推断没有。角色用 Core ID，存档与重置解释归来源。下列服务与来源合计 **8 个 service 名、6 个 provider 名**，不是登录成功数。
+**先分三层。** [Registry](../YiboCore/Runtime/Registry.lua) 登记身份与最低 API；[Contracts](../YiboCore/Runtime/Contracts.lua) 要求 owner 和 caller 已登记，单服务 `Resolve`，多来源 `List`，用返回描述 `Call`。最后按业务结果判断具体角色、范围、覆盖、采样与有效期。缺服务、调用失败、未采集、陈旧、部分覆盖、已知空和已知零分别处理；不要从无行推断没有。角色用 Core ID，存档与重置解释归来源。下列服务与来源合计 **10 个 service 名、6 个 provider 名**，不是登录成功数。
 
 ## 2. 单服务：提供版本 → 调用最低版本
+
+### 收藏与声望（DEV-025 / DEV-041，2026-12-31 Forever 工作树）
+
+- `reputation.threshold` 1.0，Reputation API14 `Forever/MountRewards` → Mounts API15 `Forever/GuideLinks` ≥1.0，Read 当前角色最新 observed 普通声望与距崇拜点数。
+- `mounts.reputation` 1.0，Mounts → Reputation ≥1.0，Lookup / Open。仅阵营 72 与目录 6 的待验路径，原生收藏三态，不保证可买。两者均可选 `business-services:1`、`events:1`，缺失、过期或版本不合撤回，晚注册刷新。见[契约与证据](../YiboMounts/Docs/无限服全量坐骑图鉴与联动方案.md)。
 
 ### 装备、制造与商人
 
@@ -107,10 +113,10 @@ ID 均为技术名加 `:targets`。各插件 `GoalTargets` 定义，表中注明
 | YiboLegacy | F | API15 `Forever/Bootstrap`、Data；传承挑战与探索分组未开放 |
 | YiboLegendary | M | 默认 `YiboLegendary.toc` 实载，API14 `Bootstrap:217–220`，周证据是可选增强 |
 | YiboMail | MF | API15 `Common/Lifecycle:86,129–132`，服务与旧待办、目标、读数、机会分别注册 |
-| YiboMounts | MF | `Common/CoreIntegration` API15、各端 Bootstrap；收藏与来源提示未开放 |
+| YiboMounts | MF | `Common/CoreIntegration` API15、各端 Bootstrap；F 另见 §2 声望样本，其余收藏与来源提示内部使用 |
 | YiboNPCInteract | MF | API15 `Common/Bootstrap`、NPCPanel；交互、任务规则与拒绝操作未开放，不提供 NPC 位置服务 |
 | YiboQuestBlocker | MF | 旧实现 API14 `Common/Bootstrap`、AccountPage；屏蔽与规则未开放 |
-| YiboReputation | MF | API14 `Mists/CoreIntegration`／`Forever/Bootstrap`，目标与读数；奖励、收益解释未作为独立服务 |
+| YiboReputation | MF | API14 `Mists/CoreIntegration`／`Forever/Bootstrap`，目标与读数；F 另见 §2 声望差额，收益解释内部使用 |
 | YiboRoster | F | API15 `Forever/Bootstrap`、PlanPage；方案与交接待办未开放 |
 | YiboTaskHub | MF | API16 `Namespace`、`Common/Lifecycle:54–69`，services/providers 1、floating-display 1、A5，M 另有 BossTargets |
 | YiboTodo | MF | M API14 `Namespace` → `CoreIntegration:108–113`；F API16 `Forever/Bootstrap:97` 仅机会 |

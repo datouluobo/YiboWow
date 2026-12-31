@@ -1,3 +1,5 @@
+2026-12-31 CAP-002／004／005／009：Mounts Forever API15 复用 basic-input:1、业务页与三通道入口、工作台、主题多选和双语资源；与 Reputation Forever API14 经 business-services:1、events:1 可选双向查询。无 Core 运行改动。部分接入，离线回放通过，宿主待测；[DEV-041 证据](../../YiboMounts/Docs/无限服全量坐骑图鉴与联动方案.md)。
+
 2026-12-31 CAP-003／009：YiboCrafting 与 YiboTransmog Mists／Forever 在 API15 下复用 `events:1` 同步投影唯一产物，制造沿用 `item-resolver`（Mists 1、Forever 2），两端复用 `localization:1`。无 Core 接口变更。[配方双状态](../../Docs/DEV-040-配方物品双状态.md)离线通过，实机待验。
 
 2026-12-29 CAP-003：YiboMail Forever 0.8.0-api1／Mists 1.9.0-api1 附件箱复用 `item-resolver:2` 解析仅有链接的格子。Mail 与 YiboCrafting Forever 0.6.0／Mists 1.6.0 经 `events:1` 同步绑定和释放，最低 API15 不变。无新 Core 接口。[双端首绘与回收](../../Docs/系列物品状态角标规则.md#附件箱配方角标)离线通过，实机待验。
