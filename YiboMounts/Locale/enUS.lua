@@ -45,6 +45,7 @@ NS.Locale.enUS = {
     GUIDE_NOTE = "Full catalog · Groups overlap. Owned % uses all entries in each group, including unknowns.",
     GUIDE_SPELL = "Spell ID",
     GUIDE_ITEM = "Item ID",
+    GUIDE_OPPOSITE_UNKNOWN = "Opposite faction. This character can't confirm collection status.",
     GUIDE_GAP = "No recorded source. Requirements unknown.",
     GUIDE_NO_TERMS = "Requirements unknown",
     GUIDE_PENDING = "Unverified route",

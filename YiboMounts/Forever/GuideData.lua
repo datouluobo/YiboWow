@@ -61,6 +61,12 @@ local function describe(row)
         end
     end
     row.search = table.concat(terms, " "):lower()
+    if row.state == "unknown" and row.unknownReason == "OPPOSITE" then
+        local note = NS:L("GUIDE_OPPOSITE_UNKNOWN")
+        table.insert(row.tip, 1, note)
+        table.insert(lines, 2, note)
+        row.detail = table.concat(lines, "\n")
+    end
 end
 
 function Guide:Snapshot()

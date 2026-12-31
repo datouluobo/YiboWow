@@ -45,6 +45,7 @@ NS.Locale.zhCN = {
     GUIDE_NOTE = "全目录统计 · 分类可重叠，已收占比按组内全部坐骑计算，含未知。",
     GUIDE_SPELL = "法术 ID",
     GUIDE_ITEM = "物品 ID",
+    GUIDE_OPPOSITE_UNKNOWN = "对立阵营，当前角色无法确认收藏",
     GUIDE_GAP = "暂无来源记录，条件未知。",
     GUIDE_NO_TERMS = "条件未知",
     GUIDE_PENDING = "路径待核验",
