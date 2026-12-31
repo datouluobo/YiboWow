@@ -57,8 +57,35 @@ local function ReadMountState(journal, mountJournalID, expectedSpellID)
     return nil, spellID
 end
 
+local function StatusAvailable()
+    return NS.CLIENT_SUPPORTED and NS.CoreIntegration and NS.CoreIntegration:IsCollectionStatusAvailable()
+end
+
+-- The guide has a journal identity. Do not borrow another entry's state by spell.
+function State:ReadGuideEntry(id, spells)
+    local journal = Journal()
+    if not journal or not StatusAvailable() then return end
+    local state, spell = ReadMountState(journal, id)
+    for _, expected in ipairs(spells) do
+        if spell == expected then return state, spell end
+    end
+end
+
+function State:GuideArt(id, expected)
+    local journal = Journal()
+    if not journal or not expected then return end
+    local ok, _, spell, icon = pcall(journal.GetMountInfoByID, id)
+    if not ok or Plain(spell) ~= expected then return end
+    icon = Plain(icon)
+    if type(icon) ~= "number" and type(icon) ~= "string" then icon = nil end
+    local loaded, display = pcall(journal.GetMountInfoExtraByID, id)
+    if loaded and type(Plain(display)) == "number" and display > 0 then return icon, display end
+    return icon
+end
+
 function State:Invalidate()
     self.index = nil
+    if NS.Guide then NS.Guide:Invalidate() end
 end
 
 function State:Initialize()
@@ -98,10 +125,6 @@ local function Index(self, journal)
     end
     if complete and next(index) then self.index = index end
     return index
-end
-
-local function StatusAvailable()
-    return NS.CLIENT_SUPPORTED and NS.CoreIntegration and NS.CoreIntegration:IsCollectionStatusAvailable()
 end
 
 -- Whether the current journal knows this spell. Lets Common/Tooltip.lua pick

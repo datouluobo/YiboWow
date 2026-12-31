@@ -6,18 +6,19 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'Tools'))
-from generate_forever_catalog import DEFAULT_JSON, lua_value
+from generate_forever_catalog import DEFAULT_JSON, DEFAULT_LUA, journal_lua, lua_value
 
 lua = shutil.which('lua5.1') or shutil.which('lua') or shutil.which('lua.exe')
 if not lua:
     raise SystemExit('Lua 5.1 required')
 records = json.loads(DEFAULT_JSON.read_text(encoding='utf-8'))['mounts']
+assert DEFAULT_LUA.with_name('JournalGaps.lua').read_text(encoding='utf8') == journal_lua({'mounts': records})
 spec = r'''
 assert(_VERSION == 'Lua 5.1')
 local ns = { CLIENT_SUPPORTED = true, CoreIntegration = {
     IsCollectionStatusAvailable = function() return true end,
 } }
-for _, path in ipairs({'Forever/Data/MountCatalog', 'Common/Catalog',
+for _, path in ipairs({'Forever/Data/MountCatalog', 'Forever/Data/JournalGaps', 'Common/Catalog',
                        'Forever/CollectionState', 'Forever/CatalogStats'}) do
     assert(loadfile('YiboMounts/' .. path .. '.lua'))('YiboMounts', ns)
 end
@@ -40,7 +41,13 @@ for _, record in ipairs(records) do
         for _, spell in ipairs(record.ids.spellIDs) do assert(ns.Catalog:GetBySpellID(spell) == live) end
     end
 end
-local offline = stats:Build(records)
+local full = stats:Records()
+assert(#full == 139)
+for _, record in ipairs(full) do
+    local ref = index[record.ids.mountJournalID]
+    assert(ref.identity.names.enUS == record.identity.names.enUS and ref.ids.spellIDs[1] == record.ids.spellIDs[1])
+end
+local offline = stats:Build(full)
 local t = offline.totals
 assert(t.total == 139 and t.unknown == 139 and t.uncollected == 0 and t.collected == 0)
 assert(t.bySource.unknown == 54 and t.bySource.reputation_vendor == 57)
@@ -57,6 +64,7 @@ C_MountJournal = { GetMountInfoByID = function(id)
     return nil, index[id].ids.spellIDs[1], nil,nil,nil,nil,nil,nil,nil,nil,value
 end }
 local sample = stats:Build({index[6], index[7], index[6], index[3085]})
+assert(#sample.byID[6].paths == 4 and sample.byID[6].conditions.reputation)
 local totals = sample.totals
 assert(totals.bySource.reputation_vendor == 1 and totals.bySource.legacy_reward == 1)
 C_MountJournal = nil
