@@ -2,6 +2,26 @@ format: 1
 addon: YiboCrafting
 
 releases:
+  - date: 2026-12-31
+    versions:
+      Forever: 0.7.0
+      Mists: 1.7.0
+    notice:
+      zh: 请在整合包和单独安装之间选择一种方式更新本插件，混用可能覆盖文件。
+      en: Update this addon through either the suite or the standalone package. Mixing them can overwrite files.
+    added:
+      - zh: 搭配新版「幻化助手」，可在装备配方上同时查看学习状态和成品外观收藏状态。
+        en: With the latest YiboTransmog, gear recipes show both learning and appearance collection status.
+    fixed:
+      - zh: 打开背包时，配方学习角标会直接显示，无需先移入鼠标。
+        en: Recipe learning badges now appear when you open your bags, before you hover.
+        targets: [Forever]
+      - zh: 修复任务奖励中的配方偶尔缺少学习角标的问题。
+        en: Fixed missing learning badges on recipe rewards in the quest window.
+      - zh: 拍卖行商品链接尚未显示时，配方也能显示学习角标。
+        en: Auction listings can show recipe learning badges while item links are loading.
+        targets: [Mists]
+
   - date: 2026-12-27
     versions:
       Forever: 0.6.0

@@ -2,6 +2,17 @@ format: 1
 addon: YiboTransmog
 
 releases:
+  - date: 2026-12-31
+    versions:
+      Forever: 0.5.0
+      Mists: 0.4.0
+    notice:
+      zh: 请在整合包和单独安装之间选择一种方式更新本插件，混用可能覆盖文件。
+      en: Update this addon through either the suite or the standalone package. Mixing them can overwrite files.
+    added:
+      - zh: 搭配新版「专业制造」，装备配方的角标和提示会显示成品外观的账号收藏进度。
+        en: With the latest YiboCrafting, gear recipe badges and tooltips show account appearance progress.
+
   - date: 2026-12-30
     versions:
       Forever: 0.4.4
