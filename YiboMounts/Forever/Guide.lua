@@ -78,11 +78,14 @@ function Guide:Create(parent)
         self:Draw()
     end)
     self.tools = CreateFrame("Frame", nil, parent)
+    local function setQuery(value)
+        if self.filter.query == value then return end
+        self.filter.query, self.offsets.book = value, 0
+        self:Draw()
+    end
     self.search = theme:CreateInput(self.tools, { clearable = true, placeholder = NS:L("GUIDE_SEARCH"),
-        OnChanged = function(value)
-            self.filter.query, self.offsets.book = value, 0
-            self:Draw()
-        end })
+        OnChanged = setQuery,
+        clearButtonOptions = { OnClear = function() setQuery("") end } })
     for i, group in ipairs(self.dimensions) do self.boxes[i] = createFilter(self.tools, group) end
     self.reset = theme:CreateButton(self.tools, 72, NS:L("GUIDE_RESET"))
     self.reset:SetScript("OnClick", function() self:CloseMenus(); self:Reset(); self:Draw() end)

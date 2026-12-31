@@ -90,6 +90,45 @@ g.search:SetValue('Katie Hunter', true); assert(#g.results > 0 and #g.results < 
 g.search:SetValue('灰狼', true); assert(g.results[1].id == 7)
 g.search:SetValue('not-a-mount', true); assert(#g.results == 0 and active() == 0)
 click(g.reset); flush()
+-- Exercise Core's actual clear button. Only vary host EditBox event delivery.
+local input = g.search
+local function clearSearch(defer)
+    assert(input.clearButton:IsShown() and input:GetText() ~= '')
+    if defer then input:SetFocus() else input:ClearFocus() end
+    local fire, draw, draws, pending = input.Fire, g.Draw, 0
+    function g:Draw(...) draws = draws + 1; return draw(self, ...) end
+    if defer then
+        function input:Fire(name, ...)
+            if name == 'OnTextChanged' then pending = {...}; return end
+            return fire(self, name, ...)
+        end
+    end
+    click(input.clearButton)
+    input.Fire = fire
+    local immediate = input:GetText() == '' and g.filter.query == '' and g.slots[1].row == g.results[1]
+    if defer then fire(input, 'OnTextChanged', unpack(assert(pending))) end
+    assert(immediate and g.filter.query == '', 'clear left query: ' .. g.filter.query .. ', hits: ' .. #g.results)
+    assert(g.offsets.book == 0 and scroll:GetVerticalScroll() == 0)
+    assert(draws == 1 and not input.clearButton:IsShown())
+    g.Draw = draw
+end
+input:InputText('a')
+assert(#g.results < 139 and scroll:GetVerticalScrollRange() > 0)
+scroll:SetVerticalScroll(156)
+assert(g.offsets.book > 0)
+clearSearch(false)
+assert(#g.results == 139 and size() == initial and g.slots[1].row == g.results[1])
+click(b); click(b.menu.checks[1]); click(b)
+local summary, first = g.summary:GetText(), g.results[1]
+input:InputText('not-a-mount')
+assert(#g.results == 0 and not g.slots[1].row and g.summary:GetText():find(ns:L('GUIDE_EMPTY'), 1, true))
+clearSearch(true)
+assert(g.filter.states.collected and #g.results == g.snapshot.totals.collected)
+assert(g.summary:GetText() == summary and g.slots[1].row == first and g.chips[1]:IsShown())
+input:InputText('not-a-mount'); input:InputText('')
+assert(g.summary:GetText() == summary and g.slots[1].row == first)
+input:InputText('not-a-mount'); click(g.reset)
+assert(input:GetText() == '' and #g.results == 139 and not g.chips[1]:IsShown())
 -- Search and clear reuse slots that previously held ready models.
 for _, query in ipairs({'魔', 'Devilsaur'}) do
     g.search:SetValue(query, true); flush()
@@ -225,7 +264,12 @@ for _, line in ipairs(g.lines) do
     if line.item and line.item.counts then
         for i, key in ipairs({ 'total', 'collected', 'uncollected', 'unknown' }) do
             local expected = line.item.counts[key]
-            click(line.cells[i]); assert(#g.results == expected and g.filter.query == '')
+            click(line.cells[i]); assert(#g.results == expected and g.filter.query == '' and input:GetText() == '')
+            if key == 'collected' and expected > 0 then
+                input:InputText('not-a-mount'); assert(#g.results == 0)
+                clearSearch(true)
+                assert(#g.results == expected and g.filter.states.collected and g.drilled)
+            end
             click(g.back); assert(g.mode == 'stats' and active() == 0 and scroll:GetVerticalScroll() == 70)
             count = count + 1
         end
