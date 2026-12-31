@@ -13,6 +13,7 @@ AccountView._sessionRealmScope = AccountView._sessionRealmScope or "all"
 
 local Theme = Core.UITheme
 local COLORS = Theme.Colors
+local FOREVER_SHELL = Core.Target and Core.Target:GetID() == "Forever"
 local SORT_MODES = { "recent", "name", "level", "custom" }
 local SORT_LABELS = Core.Locale:Bind(function() return { recent = Core:Text("CORE.RECENT_LOGIN"), name = Core:Text("CORE.CHARACTER_NAME"), level = Core:Text("CORE.CHARACTER_LEVEL"), custom = Core:Text("CORE.CUSTOM") } end)
 local Settings
@@ -699,7 +700,15 @@ local function SetHeaderIdentity(frame, page, subtitle)
         local available = math.max(0, (frame:GetWidth() or 0) - controlsWidth - scopeWidth - pageControlWidth - pagerWidth - leftInset - rightInset)
         if Theme:MeasureText(Theme.Font.title, candidate.text) <= available then selected, selectedAvailable = candidate, available; break end
     end
-    frame.title:SetText(selected.text); frame.title:SetWidth(math.max(1, selectedAvailable)); frame.title:SetShown(selected.text ~= "")
+    -- Tint only the identity prefix after measuring the original plain text.
+    local title = selected.text
+    if FOREVER_SHELL and not frame.preview and #title > #pageTitle then
+        local muted = COLORS.muted
+        local prefix = title:sub(1, #title - #pageTitle)
+        title = string.format("|cff%02x%02x%02x%s|r%s", math.floor(muted[1] * 255 + 0.5),
+            math.floor(muted[2] * 255 + 0.5), math.floor(muted[3] * 255 + 0.5), prefix, pageTitle)
+    end
+    frame.title:SetText(title); frame.title:SetWidth(math.max(1, selectedAvailable)); frame.title:SetShown(title ~= "")
     frame.version:Hide(); frame.subtitle:Hide()
     local showIcon = selected.icon and icon ~= nil
     frame.pageIcon:SetShown(showIcon)
@@ -2007,7 +2016,8 @@ function AccountView:RefreshNavigation()
             button.marker:SetPoint("BOTTOMLEFT", 0, 4)
             local hover = button:CreateTexture(nil, "HIGHLIGHT")
             hover:SetAllPoints()
-            hover:SetColorTexture(1, 1, 1, 0.055)
+            if FOREVER_SHELL then button.navHover = hover
+            else hover:SetColorTexture(1, 1, 1, 0.055) end
             button:SetHighlightTexture(hover)
             button:SetScript("OnClick", function(self)
                 if self.discoveryAddon then
@@ -2060,7 +2070,11 @@ function AccountView:RefreshNavigation()
         local selected = not page.coreHeading and (page.settingsTargetID and self:NormalizeSettingsTarget(self.settingsTargetPageID) == page.settingsTargetID
             or self.activePageID == page.id)
         button.marker:SetShown(selected)
-        button.label:SetTextColor(unpack(selected and COLORS.accent or ((page.coreHeading or page.discovery) and COLORS.muted or COLORS.text)))
+        local labelColor = (FOREVER_SHELL or page.coreHeading or page.discovery) and COLORS.muted or COLORS.text
+        button.label:SetTextColor(unpack(selected and COLORS.accent or labelColor))
+        if FOREVER_SHELL then
+            button.navHover:SetColorTexture(COLORS.text[1], COLORS.text[2], COLORS.text[3], selected and 0 or 0.055)
+        end
         if selected then button:SetBackdropColor(unpack(COLORS.selected))
         else button:SetBackdropColor(0, 0, 0, 0) end
         button:Show()

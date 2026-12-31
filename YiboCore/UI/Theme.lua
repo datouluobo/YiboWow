@@ -836,6 +836,36 @@ function Theme:UpdateCurrentCharacterColumnOutline(owner, header, viewport, x, w
     outline:Show()
 end
 
+-- Keep identifying edges opaque; lineSoft is for separators, not hit targets.
+if Core.Target and Core.Target.GetID and Core.Target:GetID() == "Forever" then
+    Theme.Colors.controlEdge = { 0.46, 0.51, 0.55, 1 }
+end
+
+local function PaintAction(button)
+    local colors = Theme.Colors
+    local disabled = button.state == "disabled" or button:IsEnabled() == false
+    local active = button.state == "selected" or (button.filterMenu and button.filterMenu:IsShown())
+    local fill = button.filterMenu and colors.nav or (button.kind == "secondary" and colors.panel or colors.chrome)
+    local edge = colors.controlEdge
+    if disabled then
+        fill, edge = colors.bg, colors.lineSoft
+    elseif active then
+        fill, edge = colors.selected, colors.accent
+    elseif button.actionHovered then
+        fill, edge = colors.toolbar, colors.accent
+    end
+    button:SetBackdropColor(Color(fill))
+    button:SetBackdropBorderColor(Color(edge))
+    if button.filterMenu then
+        button.arrow:SetTextColor(Color(disabled and colors.muted or colors.accent))
+    end
+end
+
+local function LeaveAction(button)
+    button.actionHovered = nil
+    PaintAction(button)
+end
+
 function Theme:CreateButton(parent, width, label, kind)
     local button = CreateFrame("Button", nil, parent, "BackdropTemplate")
     button:SetSize(width or 84, self.Size.standard)
@@ -865,6 +895,32 @@ function Theme:CreateButton(parent, width, label, kind)
         button.label:SetAllPoints()
     end
     button.SetText = function(control, text) control.label:SetText(text or "") end
+    if self.Colors.controlEdge and (button.kind == "default" or button.kind == "secondary") then
+        button.SetState = function(control, state)
+            control.state = state or "default"
+            if control.state == "disabled" then control.actionHovered = nil end
+            PaintAction(control)
+            local muted = control.state == "disabled" or (control.kind == "secondary"
+                and not control.filterMenu and control.state == "default")
+            control.label:SetTextColor(Color(muted and Theme.Colors.muted or Theme.Colors.text))
+        end
+        button:SetText(label)
+        button:SetState("default")
+        button:SetScript("OnEnter", function(control)
+            control.actionHovered = control.state ~= "disabled" and control:IsEnabled()
+            PaintAction(control)
+        end)
+        button:SetScript("OnLeave", LeaveAction)
+        -- Chrome controls such as the borderless close button can take over painting.
+        local actionState = button.SetState
+        local function ResetAction(control)
+            if control.SetState == actionState then LeaveAction(control) end
+        end
+        button:HookScript("OnHide", ResetAction)
+        button:HookScript("OnDisable", ResetAction)
+        button:HookScript("OnEnable", ResetAction)
+        return button
+    end
     button.SetState = function(control, state)
         control.state = state or "default"
         if control.characterMarker then
@@ -1058,6 +1114,13 @@ local function IsDropdownDescendant(control, menu)
 end
 
 local function TrackDropdown(dropdown)
+    if Theme.Colors.controlEdge and not dropdown.characterMarker then
+        dropdown.filterMenu = dropdown.menu
+        dropdown:SetState("default")
+        local function Refresh() PaintAction(dropdown) end
+        dropdown.menu:HookScript("OnShow", Refresh)
+        dropdown.menu:HookScript("OnHide", Refresh)
+    end
     dropdown.menu:HookScript("OnShow", function()
         local close = {}
         for other in pairs(openDropdowns) do

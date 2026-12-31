@@ -5,6 +5,37 @@ local function IsComposing(input)
     return check and check(input) or false
 end
 
+local function PaintSearch(input)
+    local colors = Theme.Colors
+    local enabled = input:IsEnabled()
+    local edge = colors.lineSoft
+    if enabled then
+        edge = input:HasFocus() and colors.accent or (input.searchHovered and colors.muted or colors.controlEdge)
+    end
+    input:SetBackdropBorderColor(unpack(edge))
+    local clear = input.clearButton
+    clear:SetEnabled(enabled)
+    clear:SetBackdropBorderColor(unpack(enabled and clear.searchHovered and colors.accent or colors.lineSoft))
+end
+
+local function BindSearch(input, clear)
+    local function Leave(control)
+        control.searchHovered = nil
+        PaintSearch(input)
+    end
+    for _, control in ipairs({ input, clear }) do
+        control:HookScript("OnEnter", function(owner)
+            owner.searchHovered = input:IsEnabled()
+            PaintSearch(input)
+        end)
+        control:HookScript("OnLeave", Leave)
+        control:HookScript("OnHide", Leave)
+    end
+    input:HookScript("OnEditFocusGained", PaintSearch)
+    input:HookScript("OnEditFocusLost", PaintSearch)
+    PaintSearch(input)
+end
+
 -- Shared search affordance used by Core and business-plugin inputs. The
 -- button lives inside the edit box and reserves text space for its hit target.
 function Theme:AttachClearButton(input, options)
@@ -26,18 +57,22 @@ function Theme:AttachClearButton(input, options)
         button:SetShown((input:GetText() or "") ~= "")
     end
     input:HookScript("OnTextChanged", Update)
-    button:SetScript("OnEnter", function(control)
-        control:SetBackdropBorderColor(unpack(Theme.Colors.accent))
-    end)
-    button:SetScript("OnLeave", function(control)
-        control:SetBackdropBorderColor(unpack(Theme.Colors.line))
-    end)
+    input.clearButton = button
+    if self.Colors.controlEdge then
+        BindSearch(input, button)
+    else
+        button:SetScript("OnEnter", function(control)
+            control:SetBackdropBorderColor(unpack(Theme.Colors.accent))
+        end)
+        button:SetScript("OnLeave", function(control)
+            control:SetBackdropBorderColor(unpack(Theme.Colors.line))
+        end)
+    end
     button:SetScript("OnClick", function()
         if input.SetValue then input:SetValue("", true) else input:SetText("") end
         if options.OnClear then options.OnClear(input) end
         input:SetFocus()
     end)
-    input.clearButton = button
     Update()
     return button
 end
@@ -110,6 +145,10 @@ function Theme:CreateInput(parent, options)
     function input:SetInputEnabled(enabled)
         self:SetEnabled(enabled); self:SetAlpha(enabled and 1 or 0.5)
         if not enabled then self:ClearFocus() end
+        if Theme.Colors.controlEdge and self.clearButton then
+            self.searchHovered, self.clearButton.searchHovered = nil, nil
+            PaintSearch(self)
+        end
     end
     input:SetScript("OnEditFocusGained", function(control)
         control.originalValue = control:GetText()
