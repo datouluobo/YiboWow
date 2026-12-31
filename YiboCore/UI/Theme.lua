@@ -5,6 +5,7 @@ local Core = _G.YiboCore
 local Theme = {}
 Core.UITheme = Theme
 
+local forever = Core.Target and Core.Target.GetID and Core.Target:GetID() == "Forever"
 Theme.Colors = {
     bg = { 0.067, 0.076, 0.088, 0.98 },
     chrome = { 0.135, 0.151, 0.169, 1 },
@@ -21,7 +22,7 @@ Theme.Colors = {
     lineSoft = { 0.31, 0.35, 0.38, 0.54 },
     -- Dense data grids use a single low-contrast neutral rule.  It remains
     -- visible on dark surfaces without reading as a white spreadsheet grid.
-    matrixLine = { 0.27, 0.31, 0.34, 0.58 },
+    matrixLine = { 0.27, 0.31, 0.34, forever and 0.34 or 0.58 },
     text = { 0.90, 0.96, 0.97 },
     muted = { 0.67, 0.72, 0.76 },
     accent = { 0.43, 0.85, 0.74 },
@@ -222,7 +223,9 @@ function Theme:ApplyDataColumnTints(row, columns, height, startX, gap)
             tint:ClearAllPoints(); tint:SetPoint("TOPLEFT", row, "TOPLEFT", x, 0)
             tint:SetSize(width, height or row:GetHeight() or 1)
             if index % 2 == 0 then
-                tint:SetColorTexture(self.Colors.alternate[1], self.Colors.alternate[2], self.Colors.alternate[3], 0.36)
+                -- An alternate-on-alternate overlay disappears on even rows.
+                local shade = forever and self.Colors.toolbar or self.Colors.alternate
+                tint:SetColorTexture(shade[1], shade[2], shade[3], forever and 0.15 or 0.36)
                 tint:Show()
             else tint:Hide() end
             local columnGap = type(gap) == "function" and (tonumber(gap(index)) or 0) or spacing
@@ -346,6 +349,14 @@ function Theme:SetPixelAnchor(region, anchor)
     end
 end
 
+-- Only soften decorative rules. Backdrops also use lineSoft for control edges.
+local function RuleColor(color)
+    if forever and color == Theme.Colors.lineSoft then
+        return color[1], color[2], color[3], 0.36
+    end
+    return Color(color)
+end
+
 local function RefreshPixelRule(texture)
     local state = texture.__yiboPixelRule
     local size = Theme:GetPixelSize(texture, state.pixels)
@@ -358,7 +369,7 @@ end
 function Theme:ApplyPixelRule(texture, orientation, options)
     options = options or {}
     texture.__yiboPixelRule = { orientation = orientation == "vertical" and "vertical" or "horizontal", pixels = PixelCount(options.pixels or self.Table.lineWidth) }
-    if options.color then texture:SetColorTexture(Color(options.color)) end
+    if options.color then texture:SetColorTexture(RuleColor(options.color)) end
     return Track(texture, RefreshPixelRule)
 end
 
@@ -478,7 +489,9 @@ function Theme:CreateText(parent, size, color, justify)
     text:SetJustifyH(justify or "LEFT")
     text:SetJustifyV("MIDDLE")
     text:SetWordWrap(false)
-    if color then text:SetTextColor(Color(color)) end
+    if forever and size == self.Font.title and color == self.Colors.text then
+        text:SetTextColor(color[1] / color[3], color[2] / color[3], 1)
+    elseif color then text:SetTextColor(Color(color)) end
     return text
 end
 
@@ -600,10 +613,17 @@ function Theme:SetMatrixHeader(header, title, options)
     if header.classIcon then header.classIcon:Hide() end
     header:SetHeight(height)
     header:SetBackdropColor(Color(fill))
-    header.rightRule:SetColorTexture(Color(rule)); header.bottomRule:SetColorTexture(Color(rule))
+    header.rightRule:SetColorTexture(RuleColor(rule)); header.bottomRule:SetColorTexture(RuleColor(rule))
     header.label:ClearAllPoints(); header.secondary:ClearAllPoints()
     header.label:SetJustifyH(justify); header.secondary:SetJustifyH(justify)
-    header.label:SetTextColor(titleColor.r or titleColor[1], titleColor.g or titleColor[2], titleColor.b or titleColor[3])
+    if forever and titleColor == self.Colors.muted then
+        -- Lift neutral headings above secondary labels without tinting names or states.
+        local body = self.Colors.text
+        header.label:SetTextColor(titleColor[1] * 0.65 + body[1] * 0.35,
+            titleColor[2] * 0.65 + body[2] * 0.35, titleColor[3] * 0.65 + body[3] * 0.35)
+    else
+        header.label:SetTextColor(titleColor.r or titleColor[1], titleColor.g or titleColor[2], titleColor.b or titleColor[3])
+    end
     header.secondary:SetTextColor(Color(options.secondaryColor or self.Colors.muted))
     header.label:SetText(title or "")
     if secondary and secondary ~= "" then
@@ -837,7 +857,7 @@ function Theme:UpdateCurrentCharacterColumnOutline(owner, header, viewport, x, w
 end
 
 -- Keep identifying edges opaque; lineSoft is for separators, not hit targets.
-if Core.Target and Core.Target.GetID and Core.Target:GetID() == "Forever" then
+if forever then
     Theme.Colors.controlEdge = { 0.46, 0.51, 0.55, 1 }
 end
 

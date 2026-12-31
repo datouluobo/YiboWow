@@ -190,6 +190,18 @@ local function Layout(parent, context, columns, rows, preview, projection)
     end
     for index = #columns + 1, #parent.currencyHeaders do parent.currencyHeaders[index]:Hide() end
     RenderCurrencyTable(parent.currencyScroll, parent.currencyBody, parent.currencyRows, rows, x, ROW_HEIGHT, function(row, entry)
+        if Core.Target and Core.Target.GetID and Core.Target:GetID() == "Forever" then
+            if Theme.ApplyDataColumnTints then
+                Theme:ApplyDataColumnTints(row, not preview and columns or nil, ROW_HEIGHT)
+            end
+            if not preview and Theme.CreatePixelBorder then
+                row.currencyBorder = Theme:CreatePixelBorder(row, { color = Theme.Colors.matrixLine,
+                    sides = { left = true, right = true, bottom = true } })
+                row.currencyBorder:SetShown(true)
+            elseif row.currencyBorder then
+                row.currencyBorder:SetShown(false)
+            end
+        end
         row.preview = preview
         row.entry, row.tooltipCharacters, row.projection = entry, entry.tooltipCharacters or {}, projection
         for ci, column in ipairs(columns) do
