@@ -209,7 +209,7 @@ function Guide:Draw()
     local snapshot = self:Snapshot()
     local inset, width = self.inset, self.width - self.inset * 2
     local bodyWidth = width - theme.Geometry.scrollbarGutter
-    local mode = self.preview and "preview" or self.tab == "stats" and "stats" or self.detail and "detail" or "book"
+    local mode = self.tab == "stats" and "stats" or self.detail and "detail" or "book"
     self.mode = mode
     if mode ~= "book" then self:CloseMenus(); self:Release() end
     for _, line in ipairs(self.lines) do
@@ -217,7 +217,7 @@ function Guide:Draw()
         for _, button in ipairs(line.cells) do button:Hide() end
     end
     self.description:Hide()
-    self.tabs:SetShown(not self.preview)
+    self.tabs:Show()
     self.tabs:SetActive(self.tab)
     self.tools:SetShown(mode == "book")
     local top = inset + theme.Size.action + 6
@@ -232,9 +232,6 @@ function Guide:Draw()
     elseif mode == "stats" then
         height = self:DrawStats(bodyWidth)
         self.summary:SetText(NS:L("GUIDE_NOTE"))
-    elseif mode == "preview" then
-        top = inset
-        self.summary:SetText(string.format(NS:L("GUIDE_OVERVIEW"), totals.total, totals.collected, totals.uncollected, totals.unknown))
     else
         local row = snapshot.byID[self.detail]
         self.summary:SetText(row and row.name or "")
@@ -248,20 +245,18 @@ function Guide:Draw()
     if totals.total == 0 then self.summary:SetText(NS:L("GUIDE_MISSING")) end
     place(self.summary, self.parent, inset, top, width, 28)
     top = top + 30
-    self.scroll:SetShown(not self.preview)
-    if not self.preview then
-        local viewport = math.max(1, self.height - top - inset)
-        place(self.scroll, self.parent, inset, top, width, viewport)
-        self.body:SetSize(bodyWidth, height)
-        self.scroll:SetContentHeight(height)
-        self.scroll:SetVerticalScroll(math.min(self.offsets[mode] or 0, math.max(0, height - viewport)))
-    end
+    self.scroll:Show()
+    local viewport = math.max(1, self.height - top - inset)
+    place(self.scroll, self.parent, inset, top, width, viewport)
+    self.body:SetSize(bodyWidth, height)
+    self.scroll:SetContentHeight(height)
+    self.scroll:SetVerticalScroll(math.min(self.offsets[mode] or 0, math.max(0, height - viewport)))
     self.drawing = false
     self:BindGrid()
 end
 
 function Guide:Refresh(parent, context)
-    self.visible, self.preview = true, context.preview
+    self.visible = true
     self.inset = theme.Geometry.mainInset
     self.width = context.surfaceAvailableWidth or parent:GetWidth()
     self.height = context.surfaceAvailableHeight or parent:GetHeight()
@@ -280,9 +275,8 @@ function Guide:Register(settings)
     if not self.page then
         local page, err = Core.AccountView:RegisterPage(NS.NAME, {
             id = self.id, title = settings.title, icon = icon, settings = settings,
-            defaultEnabled = true, previewEnabled = true, characterFilter = false,
+            defaultEnabled = true, previewEnabled = false, characterFilter = false,
             ShowScopeBar = function() return false end,
-            GetPreviewSize = function() return 460, 90 end,
             Create = function(parent) self:Create(parent) end,
             Refresh = function(parent, context) self:Refresh(parent, context) end,
         })

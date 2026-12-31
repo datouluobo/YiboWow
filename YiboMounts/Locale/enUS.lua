@@ -38,7 +38,6 @@ NS.Locale.enUS = {
     GUIDE_EMPTY = "No matches. Reset filters to see all mounts.",
     GUIDE_BACK = "Back to guide",
     GUIDE_RESTORE = "Restore filters",
-    GUIDE_OVERVIEW = "%d mounts · %d owned · %d missing · %d unknown",
     GUIDE_MISSING = "Catalog not ready. Reopen the guide later.",
     PROBE_MOVED = "Mount API sampling moved to the separate non-release probe /ymp.",
     SOURCE_BOSS_DROP = "Drop",

@@ -31,13 +31,34 @@ assert(core.Entry:SetEntryChannel('YiboMounts', 'broker', true), 'Broker channel
 assert(core.Entry:SetEntryChannel('YiboMounts', 'minimap', true) and mountEntry.button and mountEntry.button:IsShown(),
     'minimap channel shows the button')
 assert(mountEntry.button.icon:GetTexture() == 'Interface\\AddOns\\YiboMounts\\Media\\YiboMountsIcon', 'button uses the panel icon')
-assert(core.AccountView:ShowPreview('mounts', env.Minimap))
-assert(ns.Guide.mode == 'preview' and #ns.Guide.slots == 0)
-core.Entry:HandleEntryClick('YiboMounts', 'LeftButton')
+core.Entry:SetBuiltinBarEnabled(true)
+assert(core.Entry:SetEntryChannel('YiboMounts', 'builtinBar', true))
+local barButton
+for _, button in ipairs(core.EntryBar.buttons) do
+    if button.entryID == 'YiboMounts' then barButton = button end
+end
+assert(barButton and barButton:IsShown())
+local function checkHover()
+    flush()
+    local frame = core.AccountView.frame
+    assert(not core.Entry.previewOwner and not (frame and frame:IsShown()), 'hover must not open even an empty frame')
+    assert(not ns.Guide.mode, 'hover must not render the guide')
+end
+barButton:Fire('OnEnter')
+checkHover()
+mountEntry.button:Fire('OnEnter')
+checkHover()
+assert(not core.Entry:ShowEntryPreview('YiboMounts', env.Minimap, 'broker'))
+checkHover()
+assert(not core.AccountView:ShowPreview('mounts', env.Minimap))
+assert(ns.CoreIntegration:Initialize())
+channels = core.Entry:GetEntryChannels('YiboMounts')
+assert(channels.minimap and channels.broker and channels.builtinBar)
+barButton:Fire('OnClick', 'LeftButton')
+assert(core.AccountView.activePageID == 'mounts')
 assert(ns.Guide.mode == 'book' and #ns.Guide.results == 139)
-core.Entry:HandleEntryClick('YiboMounts', 'RightButton')
+barButton:Fire('OnClick', 'RightButton')
 assert(core.AccountView.activePageID == 'settings')
-core.AccountView:ShowSettings('mounts')
 local toggle
 for _, frame in ipairs(env.TEST_FRAMES) do
     if frame.yiboMountsSettings then toggle = frame.yiboMountsSettings.controls.showModels end
@@ -45,4 +66,4 @@ end
 assert(toggle and toggle:IsShown())
 toggle:Fire('OnClick')
 assert(not ns:GetSettings().collectionStatus.showModels)
-print('Forever Core and Mounts registration, preview, navigation and workbench passed')
+print('Forever Core and Mounts registration, page-only hover, navigation and workbench passed')

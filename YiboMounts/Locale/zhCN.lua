@@ -38,7 +38,6 @@ NS.Locale.zhCN = {
     GUIDE_EMPTY = "没有匹配项，重置筛选可查看全部坐骑。",
     GUIDE_BACK = "返回图鉴",
     GUIDE_RESTORE = "恢复筛选",
-    GUIDE_OVERVIEW = "目录 %d 匹 · 已收 %d · 未收 %d · 未知 %d",
     GUIDE_MISSING = "目录尚未就绪，请稍后重新打开图鉴。",
     PROBE_MOVED = "坐骑 API 采样已移至独立非发布探针 /ymp。",
     SOURCE_BOSS_DROP = "掉落",
