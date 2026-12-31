@@ -2,7 +2,8 @@ local _, NS = ...
 
 NS.Locale.zhCN = {
     GUIDE_SAVED = "%s日志 · %s · 不代表当前角色可骑或可买",
-    GUIDE_DIAG_COVERAGE = "有效采集：联盟 %d，部落 %d（未收记录 24 小时有效）",
+    GUIDE_DIAG_COVERAGE = "有效记录（最后采集）：联盟 %d（%s），部落 %d（%s）",
+    GUIDE_NO_RECORD = "无记录",
     GUIDE_DIAG_NATIVE = "当前原生日志：共 %d，已收 %d，未收 %d，收藏未知 %d",
     GUIDE_DIAG_TOTAL = "账号合并：共 %d，已收 %d，未收 %d，收藏未知 %d",
     GUIDE_DIAG_GROUP = "%s：%d（mountID: %s）",

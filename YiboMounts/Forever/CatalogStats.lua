@@ -64,16 +64,14 @@ function Stats:Build(records, nativeOnly)
     if nativeOnly then return { rows = rows, byID = byID } end
 
     local totals = { total = #rows, collected = 0, uncollected = 0, unknown = 0, bySource = {} }
-    local expires
     for _, row in ipairs(rows) do
         row.nativeState, row.nativeReason = row.state, row.unknownReason
         local native
         if row.state ~= "unknown" then native = row.state == "collected" end
-        local value, _, reason, side, at, deadline = NS.CollectionState:Resolve(row.id,
+        local value, _, reason, side, at = NS.CollectionState:Resolve(row.id,
             row.record.ids.spellIDs or {}, native, row.spell, row.nativeReason)
         row.state = value == true and "collected" or value == false and "uncollected" or "unknown"
         row.unknownReason, row.savedSide, row.observedAt = reason, side, at
-        if deadline and (not expires or deadline < expires) then expires = deadline end
         if not next(row.conditions) then row.conditions.unknown = true end
         totals[row.state] = totals[row.state] + 1
         if not next(row.sources) then row.sources.unknown = true end
@@ -81,7 +79,7 @@ function Stats:Build(records, nativeOnly)
             totals.bySource[kind] = (totals.bySource[kind] or 0) + 1
         end
     end
-    return { rows = rows, totals = totals, byID = byID, expires = expires }
+    return { rows = rows, totals = totals, byID = byID }
 end
 
 local function matches(values, selected)

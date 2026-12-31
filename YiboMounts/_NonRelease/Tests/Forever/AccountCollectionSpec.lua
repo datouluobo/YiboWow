@@ -93,7 +93,10 @@ for _, first in ipairs({'Alliance', 'Horde'}) do
     env.SlashCmdList.YIBOMOUNTS('unknown')
     assert(lines[1]:find(n:L('GUIDE_DIAG_NATIVE'):format(139, 1, s.totals.unknown - 1, 139 - s.totals.unknown), 1, true))
     assert(lines[3] == n:L('GUIDE_DIAG_TOTAL'):format(139, 2, 137, 0))
-    assert(lines[4] == n:L('GUIDE_DIAG_COVERAGE'):format(n.CollectionState:Coverage(merged, 'alliance'), n.CollectionState:Coverage(merged, 'horde')))
+    local a, h = n.CollectionState:Coverage(merged, 'alliance'), n.CollectionState:Coverage(merged, 'horde')
+    local stamp = env.date('%Y-%m-%d %H:%M', clock)
+    assert(lines[4] == n:L('GUIDE_DIAG_COVERAGE'):format(a, stamp, h, stamp))
+    assert(not lines[4]:find('24h') and not lines[4]:find('24 小时'))
     for _, item in ipairs(g:Breakdown()) do
         if item.counts then
             for _, state in ipairs(n.CatalogStats.states) do
@@ -135,15 +138,34 @@ for _, first in ipairs({'Alliance', 'Horde'}) do
     assert(change('NEW_MOUNT_ADDED', 4).byID[remote].unknownReason == 'SPELL_MISMATCH')
     local nextNS = login(first, reload(save))
     assert(nextNS.Guide:Snapshot().totals.collected == 3)
-    local expiryNS = login(other, reload(save))
-    assert(expiryNS.Guide:Snapshot().byID[remote].state == 'uncollected')
-    clock = clock + 86400
-    local expired = expiryNS.Guide:Snapshot()
-    assert(expired.byID[remote].state == 'unknown' and expired.byID[one].state == 'collected')
+    local old = login(other, reload(save))
+    local snapshot = old.Guide:Snapshot()
+    assert(snapshot.byID[remote].state == 'uncollected' and not snapshot.expires and not old.Guide.wakeAt)
+    clock = clock + 86401
+    assert(old.Guide:Snapshot() == snapshot)
+    for _, days in ipairs({0, 365}) do
+        clock = clock + days * 86400
+        local restored, copy = login(other, reload(save))
+        local current = restored.Guide:Snapshot()
+        local row = current.byID[remote]
+        assert(row.state == 'uncollected' and row.observedAt == remoteEntry.at)
+        assert(current.totals.unknown == 0 and current.totals.collected == 3)
+        assert(restored.CollectionState:Get(row.record, original) == false)
+        local count, last = restored.CollectionState:Coverage(current, first:lower())
+        assert(count == (first == 'Alliance' and a or h) and last == remoteEntry.at)
+        assert(copy.collection[other:lower()][missing].at == clock)
+        assert(restored.CollectionState:Resolve(remote, {original}, nil, original, 'CONFLICT') == nil)
+    end
+    local back, updated, journal, refresh = login(first, reload(save))
+    assert(updated.collection[first:lower()][remote].at == clock)
+    journal[remote].flag = true
+    assert(refresh('NEW_MOUNT_ADDED').byID[remote].state == 'collected')
+    local again = login(other, reload(updated))
+    assert(again.Guide:Snapshot().byID[remote].state == 'collected')
     for key, bad in pairs({ version = 2, target = 'Mists' }) do
         local copy = reload(save); copy.collection[key] = bad
         local isolated = login(other, copy)
         assert(isolated.Guide:Snapshot().byID[one].state == 'unknown' and copy.collection[key] == bad)
     end
 end
-print('Account collection: both login orders, disk reload, event coalescing/retry, source, service, filters, diagnostics, TTL and isolation passed')
+print('Account collection: both login orders, disk reload, event coalescing/retry, source, service, filters, diagnostics, year-long retention and isolation passed')

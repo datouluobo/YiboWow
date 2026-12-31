@@ -30,8 +30,12 @@ local function ReportUnknown()
     if #snapshot.rows == 0 then return NS.Target:Output(NS:L("GUIDE_MISSING")) end
     report(snapshot, "GUIDE_DIAG_NATIVE", "nativeState", "nativeReason")
     report(snapshot, "GUIDE_DIAG_TOTAL", "state", "unknownReason")
-    NS.Target:Output(NS:L("GUIDE_DIAG_COVERAGE"):format(NS.CollectionState:Coverage(snapshot, "alliance"),
-        NS.CollectionState:Coverage(snapshot, "horde")))
+    local alliance, allianceAt = NS.CollectionState:Coverage(snapshot, "alliance")
+    local horde, hordeAt = NS.CollectionState:Coverage(snapshot, "horde")
+    local function stamp(at)
+        return at and date("%Y-%m-%d %H:%M", at) or NS:L("GUIDE_NO_RECORD")
+    end
+    NS.Target:Output(NS:L("GUIDE_DIAG_COVERAGE"):format(alliance, stamp(allianceAt), horde, stamp(hordeAt)))
 end
 
 function NS:RegisterCommands()

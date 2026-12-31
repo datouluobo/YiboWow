@@ -86,7 +86,6 @@ end
 
 -- Each faction owns only its observations, never another faction's projection.
 local sides = { "alliance", "horde" }
-local lifetime = 24 * 60 * 60
 local function now()
     return type(time) == "function" and time() or nil
 end
@@ -107,7 +106,6 @@ end
 local function valid(entry, spell, clock)
     return type(entry) == "table" and entry.spell == spell and type(entry.owned) == "boolean"
         and type(entry.at) == "number" and entry.at > 0 and entry.at <= clock
-        and (entry.owned or clock - entry.at < lifetime)
 end
 
 function State:Resolve(id, spells, value, spell, reason)
@@ -127,7 +125,7 @@ function State:Resolve(id, spells, value, spell, reason)
             if reason == "OPPOSITE" and player and player ~= side then negative, source = entry, side end
         end
     end
-    if negative then return false, spell, nil, source, negative.at, negative.at + lifetime end
+    if negative then return false, spell, nil, source, negative.at end
     return value, spell, reason
 end
 
@@ -137,16 +135,19 @@ end
 
 function State:Coverage(snapshot, side)
     local data, clock = store(false), now()
-    local count = 0
+    local count, latest = 0, nil
     if data and clock then
         for _, row in ipairs(snapshot.rows) do
             local spells = row.record.ids.spellIDs
             local spell = row.spell or (#spells == 1 and spells[1])
             if spell and row.nativeReason ~= "SPELL_MISMATCH" and row.nativeReason ~= "CONFLICT"
-                and valid(data[side][row.id], spell, clock) then count = count + 1 end
+                and valid(data[side][row.id], spell, clock) then
+                count = count + 1
+                latest = math.max(latest or 0, data[side][row.id].at)
+            end
         end
     end
-    return count
+    return count, latest
 end
 
 function State:Capture()

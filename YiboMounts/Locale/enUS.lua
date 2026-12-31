@@ -2,7 +2,8 @@ local _, NS = ...
 
 NS.Locale.enUS = {
     GUIDE_SAVED = "%s journal · %s · not a riding or purchase check",
-    GUIDE_DIAG_COVERAGE = "Valid journal entries: Alliance %d, Horde %d (not owned expires after 24h)",
+    GUIDE_DIAG_COVERAGE = "Journal entries (last scan): Alliance %d (%s), Horde %d (%s)",
+    GUIDE_NO_RECORD = "no record",
     GUIDE_DIAG_NATIVE = "Current journal: %d total, %d owned, %d not owned, %d unknown",
     GUIDE_DIAG_TOTAL = "Account (merged): %d total, %d owned, %d not owned, %d unknown",
     GUIDE_DIAG_GROUP = "%s: %d (mountID: %s)",

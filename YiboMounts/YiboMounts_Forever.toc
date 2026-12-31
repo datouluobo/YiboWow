@@ -2,10 +2,10 @@
 ## Title: |cff20e070[Yibo]|r YiboMounts - Mount Collection
 ## Title-zhCN: |cff20e070[Yibo]|r YiboMounts - 坐骑图鉴
 ## Title-zhTW: |cff20e070[Yibo]|r YiboMounts - 坐騎圖鑑
-## Notes: Forever development build: mount acquisition sources and collection status (YiboCore API15).
-## Notes-zhCN: 无限服开发版：在提示中显示坐骑来源和收藏状态（需要 YiboCore API15）。
+## Notes: Browse mounts, filter collection stats and combine faction journals on this account (YiboCore API15).
+## Notes-zhCN: 浏览坐骑图鉴，筛选收藏统计，合并账号双方阵营的收藏记录（需要 YiboCore API15）。
 ## Author: YiboSoft
-## Version: 0.3.3
+## Version: 0.4.0
 ## RequiredDeps: YiboCore
 ## Group: YiboCore
 ## SavedVariables: YiboMountsForeverDB

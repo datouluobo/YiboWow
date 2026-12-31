@@ -75,7 +75,6 @@ local function describe(row)
 end
 
 function Guide:Snapshot()
-    if self.snapshot and self.snapshot.expires and time() >= self.snapshot.expires then self.snapshot = nil end
     if not self.snapshot then
         local snapshot = Stats:Build(Stats:Records())
         local sources = {}
@@ -85,16 +84,6 @@ function Guide:Snapshot()
         self.options = { states = Stats.states, sources = sources, conditions = Stats.conditions }
         for _, row in ipairs(snapshot.rows) do describe(row) end
         self.snapshot = snapshot
-        -- One wake-up for the earliest borrowed negative, even if the page stays open.
-        if snapshot.expires and C_Timer and C_Timer.After and self.wakeAt ~= snapshot.expires then
-            local deadline = snapshot.expires
-            self.wakeAt = deadline
-            C_Timer.After(math.max(1, deadline - time()), function()
-                if self.wakeAt ~= deadline then return end
-                self.wakeAt = nil
-                if self.snapshot and self.snapshot.expires == deadline and time() >= deadline then self:Invalidate() end
-            end)
-        end
     end
     return self.snapshot
 end

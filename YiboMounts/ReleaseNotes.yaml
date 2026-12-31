@@ -2,6 +2,33 @@ format: 1
 addon: YiboMounts
 
 releases:
+  - date: 2027-01-01
+    versions:
+      Forever: 0.4.0
+    added:
+      - zh: 左键点击入口打开坐骑图鉴，右键打开设置，也可从原生坐骑面板进入图鉴。
+        en: Left-click to open the guide, right-click for settings, or enter from the Mount Journal.
+      - zh: 可按名称或编号搜索，组合筛选收藏状态、来源和条件，点击统计数字查看列表。
+        en: Search by name or ID, combine status, source and requirement filters, or click counts to see mounts.
+      - zh: 图鉴收录139个坐骑条目，可查看详情和关闭模型，部分条目缺少来源或模型。
+        en: Browse 139 entries with details and optional models. Some sources and models are unavailable.
+      - zh: 在同一台电脑上分别登录双方阵营角色，图鉴和提示会合并同账号的收藏记录。
+        en: Log in on both factions on this PC to combine account records in the guide and tooltips.
+      - zh: 配合声望插件，可在棕马详情查看当前角色距暴风城崇拜还差多少声望。
+        en: With YiboReputation, Brown Horse details show how far you are from Exalted with Stormwind.
+    improved:
+      - zh: 长期不切换阵营也会保留上次确认的未收状态，重登该阵营可更新记录。
+        en: Unowned records persist between visits. Log back in on that faction to refresh them.
+      - zh: 详情标明补录阵营和时间，未采集的阵营专属坐骑可能显示未知。
+        en: Details show the saved faction and time. Unscanned faction mounts may show as unknown.
+      - zh: 输入 /ymt unknown 可查看双方最后采集时间、合并统计和未知原因。
+        en: Use /ymt unknown to see each faction’s last scan, merged counts and reasons for unknown status.
+      - zh: 调整模型取景和加载时的图标显示，补齐三名科多兽商人的中文名。
+        en: Improved model framing and loading icons, and added Chinese names for three kodo vendors.
+    fixed:
+      - zh: 点击搜索框的清除按钮后，列表会立即按保留的筛选条件刷新。
+        en: Clearing the search now refreshes the list immediately and keeps your filters.
+
   - date: 2026-12-26
     versions:
       Forever: 0.3.3
