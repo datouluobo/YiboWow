@@ -20,19 +20,21 @@ end
 
 local function modelFor(slot, display)
     local model = slot.model
+    if slot.unsupported then return end
     if not model then
+        slot.unsupported = true
         model = CreateFrame("PlayerModel", nil, slot)
         model:Hide()
-        if not (model.ClearModel and model.SetDisplayInfo and model.IsLoaded) then return end
+        if not (model.ClearModel and model.SetDisplayInfo) then return end
         model:EnableMouse(false)
         model:SetPoint("TOPLEFT", slot, "TOPLEFT", 3, -3)
         model:SetPoint("BOTTOMRIGHT", slot, "BOTTOMRIGHT", -3, 43)
-        slot.model = model
+        slot.model, slot.unsupported = model, nil
     end
     local token = {}
     slot.binding = token
     local function ready()
-        if slot.binding ~= token or not model:IsLoaded() then return end
+        if slot.binding ~= token or model.IsLoaded and not model:IsLoaded() then return end
         if model.GetDisplayInfo and model:GetDisplayInfo() ~= display then return end
         slot.icon:Hide()
         model:SetAlpha(1)
@@ -42,7 +44,7 @@ local function modelFor(slot, display)
     model:Show()
     model:SetDisplayInfo(display)
     if model.SetFacing then model:SetFacing(0.65) end
-    ready()
+    if model.IsLoaded then ready() end
 end
 
 local function createSlot(body)
@@ -63,6 +65,8 @@ local function createSlot(body)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(self.row.name .. "  #" .. self.row.id)
         for _, line in ipairs(self.row.tip) do GameTooltip:AddLine(line, 1, 1, 1, true) end
+        local standing = Guide:Standing(self.row)
+        if standing then GameTooltip:AddLine(standing, 1, 1, 1, true) end
         GameTooltip:Show()
     end)
     slot:HookScript("OnLeave", function(self) if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
@@ -98,7 +102,15 @@ function Guide:BindGrid()
                     slot.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
                     slot.icon:Show()
                     slot:Show()
-                    if models and display then pcall(modelFor, slot, display) end
+                    if models and display and not pcall(modelFor, slot, display) then
+                        slot.binding = nil
+                        if slot.model then
+                            slot.model:Hide()
+                            pcall(slot.model.SetScript, slot.model, "OnModelLoaded", nil)
+                            pcall(slot.model.ClearModel, slot.model)
+                        end
+                        slot.icon:Show()
+                    end
                 end
                 slot:SetState(row.id == self.focus and "selected" or "default")
                 slot:ClearAllPoints()

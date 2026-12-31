@@ -3,6 +3,11 @@ local Addon, Core = _G.YiboReputation, _G.YiboCore
 if Core and Core.Locale and type(Core.Locale.Register) == "function" then
 Core.Locale:Register("YiboReputation", "zh", {
     ["FOREVER.TITLE"] = "声望之路",
+    ["REWARD.MOUNT"] = "坐骑",
+    ["REWARD.PENDING"] = "来源待核验",
+    ["REWARD.OWNED"] = "已收",
+    ["REWARD.MISSING"] = "未收",
+    ["REWARD.UNKNOWN"] = "收藏未知",
     ["READINGS.CORE_UPGRADE"] = "升级 YiboCore 以使用固定到屏幕（需要 API16、floating-display:1 和 business-item-actions:5）；声望页面照常可用。",
     ["READINGS.DETAIL_STANDING"] = "等级：%s",
     ["READINGS.DETAIL_PROGRESS"] = "本级进度：%d/%d（%d%%）",
@@ -163,6 +168,11 @@ Core.Locale:Register("YiboReputation", "zh", {
 })
 Core.Locale:Register("YiboReputation", "en", {
     ["FOREVER.TITLE"] = "Reputation tracker",
+    ["REWARD.MOUNT"] = "Mount",
+    ["REWARD.PENDING"] = "Unverified source",
+    ["REWARD.OWNED"] = "Owned",
+    ["REWARD.MISSING"] = "Missing",
+    ["REWARD.UNKNOWN"] = "Ownership unknown",
     ["READINGS.CORE_UPGRADE"] = "Update YiboCore to use Pin to screen (requires API16, floating-display:1 and business-item-actions:5). The Reputation page remains available.",
     ["READINGS.DETAIL_STANDING"] = "Standing: %s",
     ["READINGS.DETAIL_PROGRESS"] = "Level progress: %d/%d (%d%%)",

@@ -26,4 +26,5 @@ Common/Page.lua
 Common/Settings.lua
 Common/DisplayReadings.lua
 Common/GoalTargets.lua
+Forever/MountRewards.lua
 Forever/Bootstrap.lua

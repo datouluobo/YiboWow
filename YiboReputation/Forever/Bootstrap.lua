@@ -42,6 +42,7 @@ function Addon:Initialize()
     if self.DisplayReadings then self.DisplayReadings:Initialize() end
     -- Optional Add to Action Center (API16 + business-item-actions:5): gated inside.
     if self.GoalTargets then self.GoalTargets:Initialize() end
+    if self.MountRewards then self.MountRewards:Initialize() end
     self.initialized, self._unsupportedEvents = true, {}
     for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_LEAVING_WORLD", "PLAYER_LOGOUT", "UPDATE_FACTION", "FACTION_STANDING_CHANGED", "BAG_UPDATE_DELAYED" }) do
         local registered, reason = pcall(self.Frame.RegisterEvent, self.Frame, event)

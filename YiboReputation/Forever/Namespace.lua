@@ -13,4 +13,5 @@ function Addon:NotifyChanged(characterID)
     if self.Core then self.Core.AccountView:NotifyPageChanged(self.PAGE_ID) end
     if characterID and self.DisplayReadings then self.DisplayReadings:NotifyChanged(characterID) end
     if self.GoalTargets then self.GoalTargets:NotifyChanged() end
+    if self.MountRewards then self.MountRewards:NotifyChanged() end
 end

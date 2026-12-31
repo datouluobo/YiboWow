@@ -33,16 +33,22 @@ end
 
 -- Returns collected (true/false/nil), the entry's plain spell ID, and whether
 -- the spell ID itself was a secret value (unreadable, not "not yet loaded").
-local function ReadMountState(journal, mountJournalID, expectedSpellID)
+local function ReadMountState(journal, mountJournalID, expectedSpellID, strictScope)
     if type(mountJournalID) ~= "number" or IsSecret(mountJournalID) then return nil end
     local ok, _, spellID, _, _, _, _, _, isFactionSpecific, faction, _, isCollected =
         pcall(journal.GetMountInfoByID, mountJournalID)
     if not ok then return nil end
     local secretSpell = IsSecret(spellID)
+    local restricted = strictScope and (IsSecret(isFactionSpecific) or IsSecret(faction))
     spellID, isFactionSpecific, faction, isCollected = Plain(spellID), Plain(isFactionSpecific), Plain(faction), Plain(isCollected)
     if type(spellID) ~= "number" then return nil, nil, secretSpell end
     if type(expectedSpellID) == "number" and spellID ~= expectedSpellID then return nil, spellID end
     if isCollected == true then return true, spellID end
+    if restricted then return nil, spellID end
+    if strictScope and isFactionSpecific == true then
+        local side = faction == 0 and "horde" or faction == 1 and "alliance" or type(faction) == "string" and faction:lower()
+        if not side or side ~= CurrentFaction() then return nil, spellID end
+    end
     -- Only a confirmed opposite-faction restriction makes a negative result
     -- unsafe to label as uncollected (same rule as Mists).
     if isFactionSpecific == true and type(faction) == "string" then
@@ -65,7 +71,7 @@ end
 function State:ReadGuideEntry(id, spells)
     local journal = Journal()
     if not journal or not StatusAvailable() then return end
-    local state, spell = ReadMountState(journal, id)
+    local state, spell = ReadMountState(journal, id, nil, true)
     for _, expected in ipairs(spells) do
         if spell == expected then return state, spell end
     end

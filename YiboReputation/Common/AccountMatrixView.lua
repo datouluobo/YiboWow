@@ -547,6 +547,9 @@ function Addon:PaintMatrixRows(parent)
             local contentWidth = column.width - Theme.Space.xs - (ci == 1 and starWidth or 0)
             cell:ClearAllPoints()
             cell:SetPoint("LEFT", row, "LEFT", left + Theme.Space.xxs + (ci == 1 and starWidth or 0), 0)
+            if ci == 1 and self.MountRewards then
+                contentWidth = contentWidth - self.MountRewards:Bind(row, node, column.width, context.preview)
+            end
             cell:SetWidth(contentWidth)
             cell:SetHeight(rowHeight)
             cell:SetWordWrap(false)

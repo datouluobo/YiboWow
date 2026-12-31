@@ -2,6 +2,7 @@ local _, NS = ...
 
 NS.Locale.zhCN = {
     GUIDE_MODELS = "图鉴显示三维模型",
+    GUIDE_STANDING = "当前角色声望 %d · 距崇拜 %d 点",
     GUIDE_STATS = "收藏统计",
     GUIDE_SEARCH = "名称、ID 或来源关键词",
     GUIDE_RESET = "重置",

@@ -37,9 +37,10 @@ local function createFilter(parent, group)
     menu:SetClampedToScreen(true)
     menu:HookScript("OnShow", function(control)
         Guide.search:ClearFocus()
+        box:SetText(box.guideCaption)
         control:SetWidth(math.max(196, box:GetWidth()))
         pcall(control.RegisterEvent, control, "GLOBAL_MOUSE_DOWN")
-        if control.EnableKeyboard and control.SetPropagateKeyboardInput then
+        if control.EnableKeyboard and control.SetPropagateKeyboardInput and not (InCombatLockdown and InCombatLockdown()) then
             control:EnableKeyboard(true)
             control:SetPropagateKeyboardInput(true)
         end
@@ -107,25 +108,51 @@ end
 function Guide:DrawTools(width, top)
     local h = theme.Size.standard
     place(self.tools, self.parent, self.inset, top, width, h)
-    local w = math.min(158, math.floor((width - 204) / 3))
+    local w = math.max(80, math.min(144, math.floor((width - 270) / 3)))
     local x = width - 76 - (w + 5) * 3
     place(self.search, self.tools, 0, 0, x - 5, h)
     self.search:SetValue(self.filter.query)
-    local summary = {}
+    local selected = {}
     for i, box in ipairs(self.boxes) do
         place(box, self.tools, x, 0, w, h)
         box:RefreshSummary()
         x = x + w + 5
         local group = self.dimensions[i]
+        local n = 0
         for _, key in ipairs(self.options[group]) do
-            if self.filter[group][key] then summary[#summary + 1] = self:Label(group, key) end
+            if self.filter[group][key] then
+                n = n + 1
+                selected[#selected + 1] = { group = group, key = key, title = self:Label(group, key) }
+            end
         end
+        box.guideCaption = NS:L("GUIDE_" .. group:upper()) .. (n > 0 and (" " .. n) or "")
+        box:SetText(box.guideCaption)
+        box:SetState(n > 0 and "selected" or "default")
     end
     place(self.reset, self.tools, width - 76, 0, 76, h)
     local count = #self.results
     local label = string.format(NS:L("GUIDE_COUNT"), count, #self.snapshot.rows)
     if count == 0 then label = label .. "   " .. NS:L("GUIDE_EMPTY") end
-    self.summary:SetText(label .. "     " .. table.concat(summary, " · "))
+    self.summary:SetText(label)
+    self.chips = self.chips or {}
+    for _, chip in ipairs(self.chips) do chip:Hide() end
+    x = theme:MeasureText(theme.Font.body, label) + 14
+    for i, item in ipairs(selected) do
+        local title = item.title .. " ×"
+        local size = theme:MeasureText(theme.Font.body, title) + 14
+        if x + size > width then break end
+        local chip = self.chips[i] or theme:CreateButton(self.tools, size, "", "secondary")
+        self.chips[i] = chip
+        place(chip, self.tools, x, h + 5, size, 22)
+        chip:SetText(title)
+        chip:SetScript("OnClick", function()
+            self.filter[item.group][item.key] = nil
+            self.offsets.book = 0
+            self:Draw()
+        end)
+        chip:Show()
+        x = x + size + 4
+    end
 end
 
 local function drill(item, key)
@@ -212,7 +239,8 @@ function Guide:Draw()
         local row = snapshot.byID[self.detail]
         self.summary:SetText(row and row.name or "")
         self.description:SetWidth(bodyWidth)
-        self.description:SetText(row and row.detail or NS:L("GUIDE_MISSING"))
+        local standing = row and self:Standing(row)
+        self.description:SetText(row and ((standing and (standing .. "\n") or "") .. row.detail) or NS:L("GUIDE_MISSING"))
         self.description:Show()
         height = math.ceil(self.description:GetStringHeight()) + 16
         place(self.description, self.body, 0, 0, bodyWidth, height)

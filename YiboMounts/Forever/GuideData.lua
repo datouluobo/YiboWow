@@ -79,6 +79,7 @@ end
 
 function Guide:Invalidate()
     self.snapshot = nil
+    if self.ref then self.contracts:NotifyChanged(NS.NAME, self.ref, { factionID = 72 }) end
     if self.visible then _G.YiboCore.AccountView:NotifyPageChanged(self.id) end
 end
 

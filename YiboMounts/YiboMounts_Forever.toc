@@ -28,6 +28,7 @@ Forever\CatalogStats.lua
 Forever\GuideData.lua
 Forever\GuideGrid.lua
 Forever\Guide.lua
+Forever\GuideLinks.lua
 Common\CoreIntegration.lua
 Forever\Bootstrap.lua
 Forever\Commands.lua

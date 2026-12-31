@@ -32,6 +32,7 @@ expect('MF', 'Mail', 'inbox-collection', 'action.todo')
 expect('MF', 'Currency', 'archive-currency', 'character-archive.fields')
 expect('MF', 'TaskHub', 'hub', 'display.feeds')
 for ends, owner, suffix, name, minor in [
+    ('F','Reputation','threshold','reputation.threshold',0), ('F','Mounts','reputation','mounts.reputation',0),
     ('MFR','Core','npc-locations','npc.locations',0), ('MF','Vault','inventory','vault.items',3),
     ('MF','Mail','inbox','mail.items',2), ('MF','Crafting','recipes','crafting.recipes',0),
     ('MF','TaskHub','demands','action.demands',1), ('M','TaskHub','boss-targets','task.boss-targets',0),
@@ -83,6 +84,7 @@ if __name__ == '__main__':
         tests = 'Tests/' if owner in ('Crafting','Todo') else '_NonRelease/Tests/'
         replay('Yibo'+owner+'/'+tests+'OpportunitiesSpec.lua', owner+' Core TaskHub')
     replay('YiboTodo/Tests/ForeverSpec.lua', 'Todo')
+    replay('YiboMounts/_NonRelease/Tests/Forever/GuideLinksSpec.lua', 'Mounts Reputation')
     replay('YiboReputation/_NonRelease/Tests/DisplayReadingsSpec.lua', 'Reputation')
     replay('YiboBuilds/_NonRelease/Tests/CraftingLinksSpec.lua', 'Builds')
     replay('YiboAltoBoss/_NonRelease/Tests/ForeverActionTargetsSpec.lua', 'AltoBoss')

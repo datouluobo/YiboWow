@@ -1,6 +1,9 @@
 -- Real Forever manifests and Core controls; simulated journal, frames and model completions.
 local boot = dofile('_NonRelease/CoreRetailR2/Harness.lua')
-local env, core, event, flush = boot('Forever')
+local language = arg and arg[1] == 'enUS' and 'enUS' or 'zhCN'
+local env, core, event, flush = boot('Forever', nil, nil, function(client)
+    client.GetLocale = function() return language end
+end)
 event('ADDON_LOADED'); event('PLAYER_LOGIN'); event('PLAYER_ENTERING_WORLD'); flush()
 local ns, models, create = {}, {}, env.CreateFrame
 function env.CreateFrame(kind, ...)
@@ -45,6 +48,13 @@ end
 local function click(button) button:Fire('OnClick') end
 core.AccountView:Toggle('mounts'); flush()
 assert(g.results, table.concat(env.TEST_MESSAGES, '\n'))
+assert(g.results[1].name == g.results[1].record.identity.names[language])
+for key, value in pairs(ns.Locale.enUS) do
+    if key:match('^GUIDE_') then
+        local other = assert(ns.Locale.zhCN[key])
+        assert(select(2, value:gsub('%%d', '')) == select(2, other:gsub('%%d', '')))
+    end
+end
 assert(#g.results == 139 and #g.results[1].paths == 4)
 assert(active() > 0 and g.slots[2].icon:IsShown())
 local scroll = g.scroll
@@ -66,6 +76,10 @@ assert(b.menu:IsShown() and scroll:GetHeight() == tonumber(initial:match('^%d+/(
 local filtered = size()
 click(g.boxes[3]); assert(not b.menu:IsShown()); click(g.boxes[3].menu.checks[1]); flush()
 for _, row in ipairs(g.results) do assert(row.conditions.reputation and row.state ~= 'unknown') end
+click(g.chips[1]); assert(not g.filter.states.collected)
+click(g.reset); flush(); assert(size() == initial)
+click(g.boxes[2]); click(g.boxes[2].menu.checks[#g.options.sources]); flush()
+assert(#g.results == 54 and g.boxes[2].menu:IsShown())
 click(g.reset); flush(); assert(size() == initial)
 g.search:SetValue('Katie Hunter', true); assert(#g.results > 0 and #g.results < 139)
 g.search:SetValue('灰狼', true); assert(g.results[1].id == 7)

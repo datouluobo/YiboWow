@@ -15,6 +15,7 @@ frame:SetScript("OnEvent", function(_, event, name)
             NS:EnsureDB()
             NS:RegisterCommands()
             NS.Tooltip:Initialize()
+            NS.Guide:InitializeLinks()
         end
     end
 end)

@@ -2,6 +2,7 @@ local _, NS = ...
 
 NS.Locale.enUS = {
     GUIDE_MODELS = "Show 3D models in the guide",
+    GUIDE_STANDING = "Current character: %d reputation · %d to Exalted",
     GUIDE_STATS = "Collection stats",
     GUIDE_SEARCH = "Name, ID or source",
     GUIDE_RESET = "Reset",
