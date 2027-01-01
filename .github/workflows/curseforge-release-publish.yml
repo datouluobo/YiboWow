@@ -18,6 +18,14 @@ on:
           - YiboHunterPets
           - YiboMounts
           - YiboTransmog
+          - YiboAltoBoss
+          - YiboBuilds
+          - YiboCrafting
+          - YiboCurrency
+          - YiboMail
+          - YiboReputation
+          - YiboTodo
+          - YiboVault
       target:
         description: Client target
         required: true
@@ -87,7 +95,13 @@ jobs:
           EXPECTED_VERSION: ${{ inputs.expected_version }}
         run: |
           $ErrorActionPreference = 'Stop'
-          if ($env:ADDON -notin @('YiboCore','YiboTaskHub','YiboAutoOpen','YiboNPCInteract','YiboRoster','YiboLegacy','YiboUI','YiboHunterPets','YiboMounts','YiboTransmog') -or $env:EXPECTED_VERSION -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid release identity.' }
+          $foreverOnly = @{
+            YiboAltoBoss = '0.4.1'; YiboBuilds = '0.5.1'; YiboCrafting = '0.7.1'; YiboCurrency = '0.4.1'
+            YiboMail = '0.9.1-api1'; YiboReputation = '0.6.1'; YiboTodo = '0.1.2'; YiboVault = '0.12.1-api1'
+          }
+          if ($foreverOnly.ContainsKey($env:ADDON)) {
+            if ($env:TARGET -cne 'Forever' -or $env:EXPECTED_VERSION -cne $foreverOnly[$env:ADDON]) { throw 'Invalid Forever release identity.' }
+          } elseif ($env:ADDON -notin @('YiboCore','YiboTaskHub','YiboAutoOpen','YiboNPCInteract','YiboRoster','YiboLegacy','YiboUI','YiboHunterPets','YiboMounts','YiboTransmog') -or $env:EXPECTED_VERSION -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid release identity.' }
           $out = Join-Path $env:RUNNER_TEMP 'curseforge-release-build'
           $result = & ./Tools/Test-CiPackage.ps1 -Addon $env:ADDON -Target $env:TARGET -OutputRoot $out
           Add-Type -AssemblyName System.IO.Compression.FileSystem
