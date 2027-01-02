@@ -291,6 +291,31 @@ local function ClearMerchant()
     for button in pairs(merchantButtons) do Display:Bind(button) end
 end
 
+-- Crop a transparent corner of the TOC icon. Inline spacing participates in
+-- AddDoubleLine sizing and disappears with the line on tooltip reuse.
+local spacer = [[|TInterface\AddOns\YiboCrafting\Media\YiboCraftingIcon-128:1:%d:0:0:128:128:2:4:2:4|t]]
+local measure
+local function LayoutNames(rows, options)
+    if #rows == 0 then return end
+    if not measure then
+        measure = UIParent:CreateFontString(nil, "OVERLAY", "GameTooltipText")
+        measure:Hide()
+    end
+    local widest = 0
+    for _, row in ipairs(rows) do
+        row.name = Core.Characters:DisplayName(row.character, options)
+        measure:SetText(row.name)
+        row.width = measure:GetStringWidth()
+        widest = math.max(widest, row.width)
+    end
+    measure:SetText(markers.unknown)
+    local questionOffset = (14 - measure:GetStringWidth()) / 2
+    for _, row in ipairs(rows) do
+        local gap = widest + 4 - row.width + (row.state == "unknown" and questionOffset or 0)
+        row.name = row.name .. spacer:format(math.max(1, math.floor(gap + 0.5))) .. markers[row.state]
+    end
+end
+
 local applied = setmetatable({}, { __mode = "k" })
 function Display:AddTooltip(tooltip, item)
     if not tooltip or tooltip:IsForbidden() or applied[tooltip] or not IsReadable(item) or tooltip:NumLines() < 1 then return end
@@ -307,10 +332,10 @@ function Display:AddTooltip(tooltip, item)
     tooltip:AddLine(markers[badge] .. " " .. L("MERCHANT_RECIPE_HEADER", profession or L("PROFESSION_" .. recipe.professionID)))
     local current = currentID and Core.Characters:Get(currentID, { identityOnly = true })
     local nameOptions = { nameMode = "short", realmMode = "sameRealm", referenceRealm = current and current.realm }
+    LayoutNames(rows, nameOptions)
     for _, row in ipairs(rows) do
-        local name = Core.Characters:DisplayName(row.character, nameOptions)
         local r, g, b = Core.Characters:GetDisplayColor(row.character)
-        tooltip:AddDoubleLine(name .. " " .. markers[row.state],
+        tooltip:AddDoubleLine(row.name,
             SkillText(row.skillLevel, row.maxSkillLevel), r, g, b, 1, 1, 1)
     end
     if events and recipe.productID and (type(item) == "number" or item:find("item:%d+")) then

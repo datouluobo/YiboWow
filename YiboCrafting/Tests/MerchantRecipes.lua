@@ -141,6 +141,14 @@ function GetMerchantItemLink(index) return "item:" .. (index == 11 and itemID or
 MerchantFrame_UpdateMerchantInfo = Noop
 MerchantFrame_UpdateBuybackInfo = Noop
 MerchantFrame_UpdateItemQualityBorders = Noop
+local widths = { current = 39.5, ["alt-Other"] = 64, third = 26, ["|cffb1b6bd?|r"] = 6 }
+UIParent = Region()
+function UIParent:CreateFontString(_, _, font)
+    assert(font == "GameTooltipText")
+    local label = Region()
+    function label:GetStringWidth() return assert(widths[self.value], self.value) end
+    return label
+end
 GameTooltip = Region()
 ItemRefTooltip = Region()
 for _, tip in ipairs({ GameTooltip, ItemRefTooltip }) do
@@ -305,9 +313,16 @@ GameTooltip:SetMerchantItem(11)
 GameTooltip:SetMerchantItem(11)
 assert(#lines == 5 and lines[2]:sub(1, #circle) == mark.text.value)
 local function AssertCharacterRows(tip)
-    assert(tip.lines[3] == "current " .. cross .. " | 20/75")
-    assert(tip.lines[4] == "alt-Other " .. check .. " | 600/600")
-    assert(tip.lines[5] == "third " .. question .. " | —")
+    local center = math.max(widths.current, widths["alt-Other"], widths.third) + 4 + 7
+    local function CheckLine(index, name, icon, progress)
+        local left, gap, rest = tip.lines[index]:match("^(.-)|T.-:1:(%d+):0:0:128:128:2:4:2:4|t(.*)$")
+        assert(left == name and rest == icon .. " | " .. progress)
+        local x = widths[left] + tonumber(gap) + (widths[icon] or 14) / 2
+        assert(math.abs(x - center) <= 0.5, "marker center: " .. x .. " expected " .. center)
+    end
+    CheckLine(3, "current", cross, "20/75")
+    CheckLine(4, "alt-Other", check, "600/600")
+    CheckLine(5, "third", question, "—")
     for i = 3, 5 do
         local r, g, b, rr, rg, rb = unpack(tip.colors[i])
         assert(r == (i == 4 and 0.5 or 1) and g == 0.6 and b == 0.7)
@@ -356,6 +371,13 @@ tooltipCallbacks[Enum.TooltipDataType.Spell](ItemRefTooltip, { id = recipeID })
 assert(#ItemRefTooltip.lines == 5)
 ItemRefTooltip:OnTooltipCleared()
 ItemRefTooltip.lines = {}
+-- Repaint with a proportional font where the fewest characters occupy the most space.
+widths["alt-Other"], widths.third = 41, 48
+tooltipCallbacks[Enum.TooltipDataType.Item](ItemRefTooltip, { id = target == "Mists" and 23632 or itemID })
+AssertCharacterRows(ItemRefTooltip)
+ItemRefTooltip:OnTooltipCleared()
+ItemRefTooltip.lines = {}
+widths["alt-Other"], widths.third = 64, 26
 -- O-009: use the cooking profession for Recipe: Cooked Crab Claw.
 local savedProfession = professionID
 professionID = 185
