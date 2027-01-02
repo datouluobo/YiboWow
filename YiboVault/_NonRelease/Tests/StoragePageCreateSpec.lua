@@ -580,7 +580,7 @@ function CreateFrame(_, _, parent)
         function icon:SetAtlas(atlas) self.atlas = atlas end
         return icon
     end
-    parent.badge = mark
+    if parent then parent.badge = mark end -- The recipe event frame has no parent.
     return mark
 end
 local display = YiboCrafting.MerchantRecipeDisplay

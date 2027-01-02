@@ -57,10 +57,11 @@ YiboCore = {
     Characters = { GetCurrentID = function() return currentID end, GetAllCached = function() return roster end,
         Get = function() return current end,
         DisplayName = function(_, role, options)
+            assert(options.nameMode == "short")
             assert(options.referenceRealm == "Home" and options.realmMode == "sameRealm")
             return role.realm and role.realm ~= options.referenceRealm and (role.id .. "-" .. role.realm) or role.id
         end,
-        GetDisplayColor = function(_, role) return role == alt and 0.5 or 1, 1, 1 end },
+        GetDisplayColor = function(_, role) return role == alt and 0.5 or 1, 0.6, 0.7 end },
     DataDomains = { Get = function(_, id)
         if id == unscanned.id then return nil end
         local eligible = id ~= unrelated.id and (id ~= current.id or currentHasProfession)
@@ -303,9 +304,17 @@ currentID = current.id
 GameTooltip:SetMerchantItem(11)
 GameTooltip:SetMerchantItem(11)
 assert(#lines == 5 and lines[2]:sub(1, #circle) == mark.text.value)
-assert(lines[3] == cross .. " current | 20/75")
-assert(lines[4] == check .. " alt-Other | 600/600" and GameTooltip.colors[4][1] == 0.5)
-assert(lines[5] == question .. " third | —")
+local function AssertCharacterRows(tip)
+    assert(tip.lines[3] == "current " .. cross .. " | 20/75")
+    assert(tip.lines[4] == "alt-Other " .. check .. " | 600/600")
+    assert(tip.lines[5] == "third " .. question .. " | —")
+    for i = 3, 5 do
+        local r, g, b, rr, rg, rb = unpack(tip.colors[i])
+        assert(r == (i == 4 and 0.5 or 1) and g == 0.6 and b == 0.7)
+        assert(rr == 1 and rg == 1 and rb == 1)
+    end
+end
+AssertCharacterRows(GameTooltip)
 GameTooltip:OnTooltipCleared()
 lines = {}
 GameTooltip.lines = lines
@@ -335,7 +344,8 @@ SetItemButtonQuality(bagButton)
 assert(not bagButton.badge:IsShown())
 
 tooltipCallbacks[Enum.TooltipDataType.Item](GameTooltip, { id = itemID })
-assert(#lines == 5 and lines[4] == check .. " alt-Other | 600/600")
+assert(#lines == 5)
+AssertCharacterRows(GameTooltip)
 GameTooltip:SetHyperlink("item:" .. itemID)
 assert(#lines == 5, "tooltip is appended only once across callbacks")
 ItemRefTooltip:SetHyperlink("enchant:" .. recipeID)
@@ -344,6 +354,14 @@ ItemRefTooltip:OnTooltipCleared()
 ItemRefTooltip.lines = {}
 tooltipCallbacks[Enum.TooltipDataType.Spell](ItemRefTooltip, { id = recipeID })
 assert(#ItemRefTooltip.lines == 5)
+ItemRefTooltip:OnTooltipCleared()
+ItemRefTooltip.lines = {}
+-- O-009: use the cooking profession for Recipe: Cooked Crab Claw.
+local savedProfession = professionID
+professionID = 185
+tooltipCallbacks[Enum.TooltipDataType.Item](ItemRefTooltip, { id = 2698 })
+AssertCharacterRows(ItemRefTooltip)
+professionID = savedProfession
 ItemRefTooltip:OnTooltipCleared()
 ItemRefTooltip.lines = {}
 local savedRoster = roster

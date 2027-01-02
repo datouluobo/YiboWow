@@ -155,7 +155,33 @@ local function HeaderStillPresent(tooltip)
     return not line or not line.GetText or line:GetText() == Addon:T(HEADER_KEY)
 end
 
-function Tooltip:Append(tooltip, knownItemID)
+-- Near the folding boundary, wait for the native layout and synchronous
+-- addon hooks to finish. Never carry a measured height across redraws.
+local function DeferLayout(tooltip, itemID)
+    if not (C_Timer and C_Timer.After and tooltip.IsShown and tooltip.GetHeight) then return false end
+    local pending = tooltip._yiboVaultPending
+    if pending and pending.itemID == itemID then return true end
+    tooltip._yiboVaultPending = nil
+    -- Keep the synchronous path for a laid-out tooltip with room for both
+    -- a full character roster and another roster-sized addon section.
+    if (tooltip:GetHeight() or 0) > 0 and RowBudget(tooltip) >= 40 then return false end
+    pending = { itemID = itemID, owner = tooltip.GetOwner and tooltip:GetOwner() }
+    tooltip._yiboVaultPending = pending
+    C_Timer.After(0, function()
+        if tooltip._yiboVaultPending ~= pending then return end
+        tooltip._yiboVaultPending = nil
+        if not tooltip:IsShown() or (tooltip.GetOwner and tooltip:GetOwner() ~= pending.owner) then return end
+        if tooltip.GetItem then
+            local _, link = tooltip:GetItem()
+            local currentID = ItemID(link)
+            if currentID and currentID ~= itemID then return end
+        end
+        Tooltip:Append(tooltip, itemID, true)
+    end)
+    return true
+end
+
+function Tooltip:Append(tooltip, knownItemID, settled)
     if not tooltip then return end
     if Addon.db and Addon.db.settings and Addon.db.settings.tooltipEnabled == false then return end
     local itemID = tonumber(knownItemID)
@@ -170,6 +196,7 @@ function Tooltip:Append(tooltip, knownItemID)
     if not Addon:IsGuildHidden(hiddenGuildKey) then hiddenGuildKey = nil end
     if tooltip._yiboVaultAppliedItemID == itemID
         and tooltip._yiboVaultAppliedGuildKey == hiddenGuildKey and HeaderStillPresent(tooltip) then return end
+    if not settled and DeferLayout(tooltip, itemID) then return end
     local scope, characters, allRealms = Addon.AccountPage:GetTooltipScope()
     tooltip._yiboVaultHeaderLine = nil
     tooltip._yiboVaultAppliedItemID = itemID
@@ -257,11 +284,12 @@ function Tooltip:Append(tooltip, knownItemID)
     end
     if not hasCharacterRows and knownTotal == 0 and not hiddenResult then return end
 
+    local budget = RowBudget(tooltip)
     tooltip:AddLine(" ")
     tooltip:AddDoubleLine(Addon:T(HEADER_KEY), GreenNumber(TotalLabel(knownTotal, anyUnknown)),
         0.90, 0.96, 0.97, 0.53, 0.70, 0.73)
     tooltip._yiboVaultHeaderLine = tooltip.NumLines and tooltip:NumLines()
-    local budget, used, shown, remaining = RowBudget(tooltip), 0, 0, 0
+    local used, shown, remaining = 0, 0, 0
     for _, character in ipairs(characters or {}) do
         local counts = byCharacter[character.id]
         if counts then
@@ -359,10 +387,15 @@ function Tooltip:Install()
     if self.installed or not GameTooltip or type(GameTooltip.HookScript) ~= "function" then return end
     self.installed = true
     pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipCleared",
-        function(tooltip) tooltip._yiboVaultAppliedItemID = nil; tooltip._yiboVaultAppliedGuildKey = nil end)
+        function(tooltip)
+            tooltip._yiboVaultPending = nil
+            tooltip._yiboVaultAppliedItemID = nil
+            tooltip._yiboVaultAppliedGuildKey = nil
+        end)
     pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetItem",
         function(tooltip) Tooltip:Append(tooltip) end)
     GameTooltip:HookScript("OnHide", function(tooltip)
+        tooltip._yiboVaultPending = nil
         tooltip._yiboVaultAppliedItemID = nil
         tooltip._yiboVaultAppliedGuildKey = nil
         tooltip._yiboVaultGuildKey = nil

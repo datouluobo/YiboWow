@@ -310,7 +310,7 @@ function Display:AddTooltip(tooltip, item)
     for _, row in ipairs(rows) do
         local name = Core.Characters:DisplayName(row.character, nameOptions)
         local r, g, b = Core.Characters:GetDisplayColor(row.character)
-        tooltip:AddDoubleLine(markers[row.state] .. " " .. name,
+        tooltip:AddDoubleLine(name .. " " .. markers[row.state],
             SkillText(row.skillLevel, row.maxSkillLevel), r, g, b, 1, 1, 1)
     end
     if events and recipe.productID and (type(item) == "number" or item:find("item:%d+")) then
